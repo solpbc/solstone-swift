@@ -99,6 +99,8 @@ struct ContentView: View {
     @Environment(PairingHandoffState.self) private var pairingHandoff
     @Environment(PendingObserverCommandState.self) private var pendingObserverCommand
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen
+    @Environment(WatchLink.self) private var watchLink
+    @Environment(GarminWatchManager.self) private var garminWatchManager
     @Environment(JournalSendRelease.self) private var journalSendRelease
     @Environment(PairFlowPresence.self) private var pairFlowPresence
     @Environment(\.scenePhase) private var scenePhase
@@ -379,6 +381,14 @@ struct ContentView: View {
         } message: {
             Text(AppStrings.ios_contentview_copythefulllinkfromyourchatandopenitagain())
         }
+        .alert(
+            AppStrings.ios_source_garmin_twowatches_title(),
+            isPresented: Bindable(self.garminWatchManager).showsTwoWatchesUnsupportedNotice
+        ) {
+            Button(AppStrings.ios_contentview_close(), role: .cancel) {}
+        } message: {
+            Text(AppStrings.ios_source_garmin_twowatches_body())
+        }
         .alert(SourceVocabulary.reinstallNoticeTitle, isPresented: self.$showingReinstallNotice) {
             Button(SourceVocabulary.reinstallNoticeKeep, role: .cancel) {}
             Button(SourceVocabulary.reinstallNoticeForget, role: .destructive) {
@@ -433,7 +443,18 @@ private extension ContentView {
                 pairingHandoff: self.pairingHandoff,
                 appConfig: self.appConfig,
                 pendingObserverCommand: self.pendingObserverCommand,
-                pendingJournalOpen: self.pendingJournalOpen
+                pendingJournalOpen: self.pendingJournalOpen,
+                onGarminLink: { route in
+                    switch route {
+                    case .activation:
+                        self.garminWatchManager.handleActivationLink(appleWatchPaired: self.watchLink.isPaired)
+                    case .deviceSelectionCallback(let callbackURL):
+                        self.garminWatchManager.handleDeviceSelectionCallback(
+                            callbackURL,
+                            appleWatchPaired: self.watchLink.isPaired
+                        )
+                    }
+                }
             )
         }
     }

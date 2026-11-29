@@ -1,0 +1,16 @@
+{
+  "description": "ready on your watch",
+  "context": "Garmin watch source on iPhone. Watch deck tile subtext when Garmin watch is linked and healthy.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "7eb1e5a88dfd52409fd5d160f07c49955d65e5bcdba23ef4e3ffc5c0c82fcfb8",
+  "risk": "routine",
+  "auto_merge": true
+}

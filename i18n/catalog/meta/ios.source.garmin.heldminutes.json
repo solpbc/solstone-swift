@@ -1,0 +1,31 @@
+{
+  "description": "about 1 min at last check-in",
+  "context": "Garmin watch source on iPhone. Estimated minutes of audio held on the watch at last check-in.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    },
+    {
+      "name": "value0",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "aaa18d4b5162656085f6b22fd21bf3c8f950d4eabfad106e42cd6ba5a98a0828",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

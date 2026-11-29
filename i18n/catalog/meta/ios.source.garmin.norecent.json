@@ -1,0 +1,16 @@
+{
+  "description": "no recent check-in. keep your watch near this iphone and open the solstone app on your watch. if you closed the solstone app on this iphone from the app switcher, leaving it open here lets your watch check in. saved audio stays on your watch and iphone.",
+  "context": "Garmin watch source on iPhone. Notice when the Garmin watch has not checked in recently.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "19e58aa4d6906d0d20c4cd6d5c1d7ad4fbcc822aeed71942bd4c4023eeb8abf0",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -3627,3 +3627,74 @@ ios.folders.attention.reason = the solstone app can't open { $folder } anymore. 
 ios.folders.attention.action = choose the folder
 
 ios.folders.rowsubline = { $items } · { $when }
+
+ios.source.garmin.hop = audio moves from your watch over Bluetooth to the solstone app on this iphone, then to your journal.
+
+ios.source.garmin.connectmissing = the solstone app finds your Garmin watch through the Garmin Connect app. install Garmin Connect and sign in, then try again.
+
+ios.source.garmin.getconnect = get Garmin Connect
+
+ios.source.garmin.bluetoothdenied = Bluetooth access is off for solstone. turn it on in Settings so audio can move from your watch to this iphone.
+
+ios.source.garmin.opensettings = open Settings
+
+ios.source.garmin.bluetoothoff = Bluetooth is off on this iphone. turn Bluetooth on so audio can move from your watch.
+
+ios.source.garmin.notpaired = choose your Garmin watch in Garmin Connect so audio can move to this iphone.
+
+ios.source.garmin.choosewatch = choose watch in Garmin Connect
+
+ios.source.garmin.appmissing = solstone isn't installed on your watch. install it from the Connect IQ Store.
+
+ios.source.garmin.openstore = open Connect IQ Store
+
+ios.source.garmin.watchtooold = update the solstone app on your watch so what's saved can move.
+
+ios.source.garmin.phonetooold = update the solstone app on this iphone so what's saved can move.
+
+ios.source.garmin.watchfull = your watch's storage is full. keep your watch near this iphone with the solstone app open so saved audio can move.
+
+ios.source.garmin.linkstalled = the Bluetooth link to your watch stalled. close the solstone app from the app switcher and open it again so audio can keep moving. saved audio stays on your watch until then.
+
+ios.source.garmin.awaitingfirstcheckin = haven't heard from your watch yet. keep your watch near this iphone and open the solstone app on your watch to check in.
+
+ios.source.garmin.norecent = no recent check-in. keep your watch near this iphone and open the solstone app on your watch. if you closed the solstone app on this iphone from the app switcher, leaving it open here lets your watch check in. saved audio stays on your watch and iphone.
+
+ios.source.garmin.unpairedjournal = connect this iphone to a journal so saved watch audio has a place to go.
+
+ios.source.garmin.twowatches.title = apple watch already paired
+
+ios.source.garmin.twowatches.body = the solstone app works with one watch per iphone. this iphone already has an apple watch paired, so Garmin watch setup isn't available here.
+
+ios.source.garmin.deviceheader = Garmin watch
+
+ios.source.garmin.lastcontact = last check-in
+
+ios.source.garmin.heldonwatch = held on watch
+
+ios.source.garmin.waitingonphone = waiting on this iphone
+
+ios.source.garmin.notyet = not yet
+
+ios.source.garmin.justnow = just now
+
+ios.source.garmin.startonwatch = start and stop audio from the solstone app on your watch.
+
+ios.source.garmin.tile.ready = ready on your watch
+
+ios.source.garmin.tile.setup = choose watch in Garmin Connect
+
+ios.source.garmin.tile.attention = needs attention
+
+ios.source.garmin.status.linked = connected
+
+ios.source.garmin.status.quiet = not connected
+
+ios.source.garmin.status.waiting = waiting for first check-in
+
+ios.source.garmin.changewatch = switch Garmin watch
+
+ios.source.garmin.heldminutes = { $count ->
+    [one] about 1 min at last check-in
+   *[other] about { $value0 } min at last check-in
+}

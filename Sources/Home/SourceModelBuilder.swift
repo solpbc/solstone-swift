@@ -88,13 +88,40 @@ nonisolated struct HomeSourceBundle: Equatable, Sendable {
 }
 
 @MainActor
+func effectiveWatchSourceModel(
+    watchLane: PhoneWatchSourceLane,
+    appleWatchPaired: Bool,
+    garminManager: GarminWatchManager?,
+    isJournalPaired: Bool,
+    waitingOnPhoneCount: Int = 0,
+    now: Date = Date()
+) -> Source? {
+    if !appleWatchPaired, let garmin = garminManager, garmin.isActivated {
+        let pageState = GarminWatchPageState.evaluate(
+            contact: garmin.contact,
+            isConnectMobileInstalled: garmin.isConnectMobileInstalled,
+            bluetoothState: garmin.bluetoothState,
+            connectionStatus: garmin.connectionStatus,
+            watchAppStatus: garmin.watchAppStatus,
+            isLinkStalled: garmin.isLinkStalled,
+            isJournalPaired: isJournalPaired,
+            waitingOnPhoneCount: waitingOnPhoneCount,
+            now: now
+        )
+        return GarminWatchPageState.sourceModel(pageState: pageState, isJournalPaired: isJournalPaired)
+    }
+    return watchSourceModel(from: watchLane, isJournalPaired: isJournalPaired)
+}
+
+@MainActor
 func makeHomeSourceBundle(
     isJournalPaired: Bool,
     observerManager: ObserverManager,
     observerSourcePauseState: ObserverSourcePauseState,
     locationManager: LocationManager,
     screencastManager: ScreencastManager,
-    watchLane: PhoneWatchSourceLane
+    watchLane: PhoneWatchSourceLane,
+    watchOverride: Source? = nil
 ) -> HomeSourceBundle {
     let presentation = audioOwnerPresentation(
         observerState: observerManager.state,
@@ -127,6 +154,6 @@ func makeHomeSourceBundle(
             enrolled: screencastManager.isEnrolled,
             systemEndedAt: screencastManager.systemEndedAt
         ),
-        watch: watchSourceModel(from: watchLane, isJournalPaired: isJournalPaired)
+        watch: watchOverride ?? watchSourceModel(from: watchLane, isJournalPaired: isJournalPaired)
     )
 }

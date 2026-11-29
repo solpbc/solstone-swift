@@ -1,0 +1,16 @@
+{
+  "description": "Bluetooth access is off for solstone. turn it on in Settings so audio can move from your watch to this iphone.",
+  "context": "Garmin watch source on iPhone. Dead-end notice on the Garmin watch page when Bluetooth permission is denied.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "4c99967af9611d302dc8c0eccbbd85f6218680b3bbb932d27f000546589b226c",
+  "risk": "routine",
+  "auto_merge": true
+}

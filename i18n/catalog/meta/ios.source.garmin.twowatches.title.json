@@ -1,0 +1,16 @@
+{
+  "description": "apple watch already paired",
+  "context": "Garmin watch source on iPhone. Alert title when an owner with a paired Apple Watch taps the Garmin watch setup link.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "de9a96881c20ae73a2eafbb2e6c92f7f567689e47124822a272cc3eadb0ae5c9",
+  "risk": "routine",
+  "auto_merge": true
+}

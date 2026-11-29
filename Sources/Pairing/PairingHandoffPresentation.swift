@@ -46,11 +46,16 @@ extension ExternalPairLinkIntake {
         pairingHandoff: PairingHandoffState,
         appConfig: AppConfig,
         pendingObserverCommand: PendingObserverCommandState = PendingObserverCommandState(),
-        pendingJournalOpen: PendingJournalOpenState = PendingJournalOpenState()
+        pendingJournalOpen: PendingJournalOpenState = PendingJournalOpenState(),
+        onGarminLink: ((GarminLinkRoute) -> Void)? = nil
     ) {
         // OAuth callbacks are intercepted by ASWebAuthenticationSession; ignore any stray
         // delivery without mutating pairing or journal-link state and without logging the URL.
         if JournalAuthValidation.isOAuthCallbackURL(url) {
+            return
+        }
+        if let garminRoute = GarminLinkRoute.route(url) {
+            onGarminLink?(garminRoute)
             return
         }
         // Journal links remain available while pairing is presented; the shell

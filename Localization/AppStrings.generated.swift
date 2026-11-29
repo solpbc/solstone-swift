@@ -2444,6 +2444,73 @@ nonisolated enum AppStrings {
     static func ios_shortcuts_audio_start(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e7374617274", [applicationName]) }
     static func ios_source_attention_spoken() -> String { render("m696f732e736f757263652e617474656e74696f6e2e73706f6b656e", []) }
     static func ios_source_attention_spoken_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e617474656e74696f6e2e73706f6b656e") }
+    static func ios_source_garmin_appmissing() -> String { render("m696f732e736f757263652e6761726d696e2e6170706d697373696e67", []) }
+    static func ios_source_garmin_appmissing_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6170706d697373696e67") }
+    static func ios_source_garmin_awaitingfirstcheckin() -> String { render("m696f732e736f757263652e6761726d696e2e6177616974696e676669727374636865636b696e", []) }
+    static func ios_source_garmin_awaitingfirstcheckin_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6177616974696e676669727374636865636b696e") }
+    static func ios_source_garmin_bluetoothdenied() -> String { render("m696f732e736f757263652e6761726d696e2e626c7565746f6f746864656e696564", []) }
+    static func ios_source_garmin_bluetoothdenied_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e626c7565746f6f746864656e696564") }
+    static func ios_source_garmin_bluetoothoff() -> String { render("m696f732e736f757263652e6761726d696e2e626c7565746f6f74686f6666", []) }
+    static func ios_source_garmin_bluetoothoff_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e626c7565746f6f74686f6666") }
+    static func ios_source_garmin_changewatch() -> String { render("m696f732e736f757263652e6761726d696e2e6368616e67657761746368", []) }
+    static func ios_source_garmin_changewatch_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6368616e67657761746368") }
+    static func ios_source_garmin_choosewatch() -> String { render("m696f732e736f757263652e6761726d696e2e63686f6f73657761746368", []) }
+    static func ios_source_garmin_choosewatch_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e63686f6f73657761746368") }
+    static func ios_source_garmin_connectmissing() -> String { render("m696f732e736f757263652e6761726d696e2e636f6e6e6563746d697373696e67", []) }
+    static func ios_source_garmin_connectmissing_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e636f6e6e6563746d697373696e67") }
+    static func ios_source_garmin_deviceheader() -> String { render("m696f732e736f757263652e6761726d696e2e646576696365686561646572", []) }
+    static func ios_source_garmin_deviceheader_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e646576696365686561646572") }
+    static func ios_source_garmin_getconnect() -> String { render("m696f732e736f757263652e6761726d696e2e676574636f6e6e656374", []) }
+    static func ios_source_garmin_getconnect_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e676574636f6e6e656374") }
+    static func ios_source_garmin_heldminutes(_ count: Int, _ value0: String) -> String { render("m696f732e736f757263652e6761726d696e2e68656c646d696e75746573", [Int64(count), value0, String(count)]) }
+    static func ios_source_garmin_heldonwatch() -> String { render("m696f732e736f757263652e6761726d696e2e68656c646f6e7761746368", []) }
+    static func ios_source_garmin_heldonwatch_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e68656c646f6e7761746368") }
+    static func ios_source_garmin_hop() -> String { render("m696f732e736f757263652e6761726d696e2e686f70", []) }
+    static func ios_source_garmin_hop_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e686f70") }
+    static func ios_source_garmin_justnow() -> String { render("m696f732e736f757263652e6761726d696e2e6a7573746e6f77", []) }
+    static func ios_source_garmin_justnow_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6a7573746e6f77") }
+    static func ios_source_garmin_lastcontact() -> String { render("m696f732e736f757263652e6761726d696e2e6c617374636f6e74616374", []) }
+    static func ios_source_garmin_lastcontact_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6c617374636f6e74616374") }
+    static func ios_source_garmin_linkstalled() -> String { render("m696f732e736f757263652e6761726d696e2e6c696e6b7374616c6c6564", []) }
+    static func ios_source_garmin_linkstalled_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6c696e6b7374616c6c6564") }
+    static func ios_source_garmin_norecent() -> String { render("m696f732e736f757263652e6761726d696e2e6e6f726563656e74", []) }
+    static func ios_source_garmin_norecent_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6e6f726563656e74") }
+    static func ios_source_garmin_notpaired() -> String { render("m696f732e736f757263652e6761726d696e2e6e6f74706169726564", []) }
+    static func ios_source_garmin_notpaired_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6e6f74706169726564") }
+    static func ios_source_garmin_notyet() -> String { render("m696f732e736f757263652e6761726d696e2e6e6f74796574", []) }
+    static func ios_source_garmin_notyet_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6e6f74796574") }
+    static func ios_source_garmin_opensettings() -> String { render("m696f732e736f757263652e6761726d696e2e6f70656e73657474696e6773", []) }
+    static func ios_source_garmin_opensettings_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6f70656e73657474696e6773") }
+    static func ios_source_garmin_openstore() -> String { render("m696f732e736f757263652e6761726d696e2e6f70656e73746f7265", []) }
+    static func ios_source_garmin_openstore_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e6f70656e73746f7265") }
+    static func ios_source_garmin_phonetooold() -> String { render("m696f732e736f757263652e6761726d696e2e70686f6e65746f6f6f6c64", []) }
+    static func ios_source_garmin_phonetooold_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e70686f6e65746f6f6f6c64") }
+    static func ios_source_garmin_startonwatch() -> String { render("m696f732e736f757263652e6761726d696e2e73746172746f6e7761746368", []) }
+    static func ios_source_garmin_startonwatch_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e73746172746f6e7761746368") }
+    static func ios_source_garmin_status_linked() -> String { render("m696f732e736f757263652e6761726d696e2e7374617475732e6c696e6b6564", []) }
+    static func ios_source_garmin_status_linked_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e7374617475732e6c696e6b6564") }
+    static func ios_source_garmin_status_quiet() -> String { render("m696f732e736f757263652e6761726d696e2e7374617475732e7175696574", []) }
+    static func ios_source_garmin_status_quiet_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e7374617475732e7175696574") }
+    static func ios_source_garmin_status_waiting() -> String { render("m696f732e736f757263652e6761726d696e2e7374617475732e77616974696e67", []) }
+    static func ios_source_garmin_status_waiting_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e7374617475732e77616974696e67") }
+    static func ios_source_garmin_tile_attention() -> String { render("m696f732e736f757263652e6761726d696e2e74696c652e617474656e74696f6e", []) }
+    static func ios_source_garmin_tile_attention_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e74696c652e617474656e74696f6e") }
+    static func ios_source_garmin_tile_ready() -> String { render("m696f732e736f757263652e6761726d696e2e74696c652e7265616479", []) }
+    static func ios_source_garmin_tile_ready_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e74696c652e7265616479") }
+    static func ios_source_garmin_tile_setup() -> String { render("m696f732e736f757263652e6761726d696e2e74696c652e7365747570", []) }
+    static func ios_source_garmin_tile_setup_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e74696c652e7365747570") }
+    static func ios_source_garmin_twowatches_body() -> String { render("m696f732e736f757263652e6761726d696e2e74776f776174636865732e626f6479", []) }
+    static func ios_source_garmin_twowatches_body_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e74776f776174636865732e626f6479") }
+    static func ios_source_garmin_twowatches_title() -> String { render("m696f732e736f757263652e6761726d696e2e74776f776174636865732e7469746c65", []) }
+    static func ios_source_garmin_twowatches_title_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e74776f776174636865732e7469746c65") }
+    static func ios_source_garmin_unpairedjournal() -> String { render("m696f732e736f757263652e6761726d696e2e756e7061697265646a6f75726e616c", []) }
+    static func ios_source_garmin_unpairedjournal_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e756e7061697265646a6f75726e616c") }
+    static func ios_source_garmin_waitingonphone() -> String { render("m696f732e736f757263652e6761726d696e2e77616974696e676f6e70686f6e65", []) }
+    static func ios_source_garmin_waitingonphone_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e77616974696e676f6e70686f6e65") }
+    static func ios_source_garmin_watchfull() -> String { render("m696f732e736f757263652e6761726d696e2e776174636866756c6c", []) }
+    static func ios_source_garmin_watchfull_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e776174636866756c6c") }
+    static func ios_source_garmin_watchtooold() -> String { render("m696f732e736f757263652e6761726d696e2e7761746368746f6f6f6c64", []) }
+    static func ios_source_garmin_watchtooold_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e7761746368746f6f6f6c64") }
     static func ios_sourceintakeformatting_april() -> String { render("m696f732e736f75726365696e74616b65666f726d617474696e672e617072696c", []) }
     static func ios_sourceintakeformatting_april_resource() -> LocalizedStringResource { resource("m696f732e736f75726365696e74616b65666f726d617474696e672e617072696c") }
     static func ios_sourceintakeformatting_august() -> String { render("m696f732e736f75726365696e74616b65666f726d617474696e672e617567757374", []) }

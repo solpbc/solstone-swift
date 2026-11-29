@@ -20,6 +20,9 @@ struct AddMoreView: View {
     @Environment(FoldersSourceHandle.self) private var foldersSourceHandle: FoldersSourceHandle?
     @Environment(SafariSourceModel.self) private var safariSource: SafariSourceModel?
     @WatchPipelineInputReader private var watchPipelineInputs
+    @Environment(WatchLink.self) private var watchLink
+    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
+    @Environment(WatchUploaderHolder.self) private var watchUploaderHolder: WatchUploaderHolder?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage(UserSettings.hiddenHomeSourceIDsKey) private var hiddenHomeSourceIDsData = Data()
     @State private var now = Date()
@@ -86,13 +89,24 @@ struct AddMoreView: View {
     }
 
     private var rows: [SourcesViewRow] {
+        let watchLane = self.watchPipelineInputs.assembly(now: self.now).lane
+        let waitingCount = (self.watchUploaderHolder?.pendingCount ?? 0) + (self.watchUploaderHolder?.failedCount ?? 0)
+        let effectiveWatch = effectiveWatchSourceModel(
+            watchLane: watchLane,
+            appleWatchPaired: self.watchLink.isPaired,
+            garminManager: self.garminWatchManager,
+            isJournalPaired: self.appConfig.isPaired,
+            waitingOnPhoneCount: waitingCount,
+            now: self.now
+        )
         let bundle = makeHomeSourceBundle(
             isJournalPaired: self.appConfig.isPaired,
             observerManager: self.observerManager,
             observerSourcePauseState: self.observerSourcePauseState,
             locationManager: self.locationManager,
             screencastManager: self.screencastManager,
-            watchLane: self.watchPipelineInputs.assembly(now: self.now).lane
+            watchLane: watchLane,
+            watchOverride: effectiveWatch
         )
         return SourcesViewRowBuilder.addMoreRows(
             audio: bundle.audio,

@@ -1,0 +1,16 @@
+{
+  "description": "waiting for first check-in",
+  "context": "Garmin watch source on iPhone. Status headline when the Garmin watch is linked and waiting for its first message.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "7d6a0cf9fe8b4ffffb28f43c61c0f53c89b112bd588ec5b65f91ee8504b2e697",
+  "risk": "routine",
+  "auto_merge": true
+}

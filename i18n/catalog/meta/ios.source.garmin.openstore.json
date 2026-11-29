@@ -1,0 +1,16 @@
+{
+  "description": "open Connect IQ Store",
+  "context": "Garmin watch source on iPhone. Button label to open the solstone watch listing in Garmin Connect.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "ae73e51e19045a13da937a29840add564153d93d7c5a98c34c0b86a5555bd6c6",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -39031,6 +39031,244 @@
       ]
     },
     {
+      "id": "ios.source.garmin.appmissing",
+      "source": "0d3ac0473bc7b89f643c3f1ca844513b6da3e3b6904458fb779b55826fc47efc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.awaitingfirstcheckin",
+      "source": "8b934367e739b9024f9af9261a39a3c5167e76b9bf78d0ce4c8e5edc2fe6afb2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.bluetoothdenied",
+      "source": "4c99967af9611d302dc8c0eccbbd85f6218680b3bbb932d27f000546589b226c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.bluetoothoff",
+      "source": "2bb6f9d3162afcc764befa02bfa65a6eeccccf49f5ca4ec376d1e61ae277f077",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.changewatch",
+      "source": "edfb02cab3e2f01c85e70580c8538fc618010d690590999bcad1f8b908f90b0e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.choosewatch",
+      "source": "a487db07cc215e339b63e14f4aecce950cf55cb24faf2b94dad127d6d0392d02",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.connectmissing",
+      "source": "44b25dae8d04f709fa0e7b006808d80be513752a8de4b27d3541b3cc6b20dc15",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.deviceheader",
+      "source": "dd17cd56672cdc66b6af82d6b550ee88832c027a92e464ccefbe409d12a4f6c8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.getconnect",
+      "source": "d505a9435d165862a01101217e6f95a9486f3c2668ccc977f6d76c5e5b8744f3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.heldminutes",
+      "source": "aaa18d4b5162656085f6b22fd21bf3c8f950d4eabfad106e42cd6ba5a98a0828",
+      "contract": "1a4ba58c3b3e57c6b14aedfc9bc4d8790046b3c77351b4cf2fbe7a85c8d48026",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.heldonwatch",
+      "source": "595f27f09a6bc9f4a2fb817b3f7c73e5c03b24e37728bb2a785bf73fc668c787",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.hop",
+      "source": "e004a45354bc54eec28505e8abaa9d5c849a3aac634567eb6ee5f6da0963fe8f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.justnow",
+      "source": "95d31b7ca8349d7453fae3cd77f41a7476baa262a222237aa2dfb2b4d2cc9f86",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.lastcontact",
+      "source": "94ccf43fbb0756fb43c44630e467c2239ca1fc10f0d4d16a44485d50f711a814",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.linkstalled",
+      "source": "649a11f52bc9089c002fb98787778c69178fa534e0c4b62d07a5174c453f2335",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.norecent",
+      "source": "19e58aa4d6906d0d20c4cd6d5c1d7ad4fbcc822aeed71942bd4c4023eeb8abf0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.notpaired",
+      "source": "6b14e98326d07991d5fc632bf74e63ade415ef5227efa89e00b7d027b5a55359",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.notyet",
+      "source": "e23cd835d56da49f05f716a7c100f56943c461f343b469927185d28e935753c1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.opensettings",
+      "source": "e1e6024bc6513d50d8b93396c7d36ce933e6ac8eef44331176aaecf2e86c9744",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.openstore",
+      "source": "ae73e51e19045a13da937a29840add564153d93d7c5a98c34c0b86a5555bd6c6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.phonetooold",
+      "source": "439c80e1b0acaf4a1e250cefb69446f3a69be60be56dd30464e8095515daef94",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.startonwatch",
+      "source": "985cd7506a97bb5e41de328fd1466dc6c4cb4d5b4350ffed14e067d9219e3d9c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.status.linked",
+      "source": "0fa3d3df46986856c35358f0cc3bcf11834b476f740b1696e356678e3ba4cf99",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.status.quiet",
+      "source": "0877c78c4bce87aeb75b0abaf1e0079cdd6dd1427daf8053507098246c046f09",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.status.waiting",
+      "source": "7d6a0cf9fe8b4ffffb28f43c61c0f53c89b112bd588ec5b65f91ee8504b2e697",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.tile.attention",
+      "source": "45cab31c4ee6314bb387731f0a8cec71ce70686b35352a27dab6f2ac88280859",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.tile.ready",
+      "source": "7eb1e5a88dfd52409fd5d160f07c49955d65e5bcdba23ef4e3ffc5c0c82fcfb8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.tile.setup",
+      "source": "a487db07cc215e339b63e14f4aecce950cf55cb24faf2b94dad127d6d0392d02",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.twowatches.body",
+      "source": "201724467c2bd15c6a50890ac643ebec311ff07424a09597d1c61f0147545a82",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.twowatches.title",
+      "source": "de9a96881c20ae73a2eafbb2e6c92f7f567689e47124822a272cc3eadb0ae5c9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.unpairedjournal",
+      "source": "10b55e045ef7c0e16de8dc2c4e688cced2b0d0b387cdc6f7fd0a811e0d4af342",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.waitingonphone",
+      "source": "e9898c564568853d71676536f86998abc6fdba90a70df921eaa55b22d5ae75ff",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.watchfull",
+      "source": "83b70940e176e9497c8cfd7f1b0b0a9d3b8dfe73048b853f8fed8fd1ede4ec50",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.source.garmin.watchtooold",
+      "source": "6682be7f27e39f883416dd094abed9aeac3740fb63817097a3ae1ef7d8078308",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.sourceintakeformatting.april",
       "source": "0042f1f635eab3c27cc16da518d2c711ccdac99933c6fcb0f2ed489621ee5d99",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

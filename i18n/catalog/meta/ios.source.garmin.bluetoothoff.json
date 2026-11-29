@@ -1,0 +1,16 @@
+{
+  "description": "Bluetooth is off on this iphone. turn Bluetooth on so audio can move from your watch.",
+  "context": "Garmin watch source on iPhone. Dead-end notice on the Garmin watch page when iPhone Bluetooth is turned off.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "2bb6f9d3162afcc764befa02bfa65a6eeccccf49f5ca4ec376d1e61ae277f077",
+  "risk": "routine",
+  "auto_merge": true
+}

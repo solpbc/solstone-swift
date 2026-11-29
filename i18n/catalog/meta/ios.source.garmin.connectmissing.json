@@ -1,0 +1,16 @@
+{
+  "description": "the solstone app finds your Garmin watch through the Garmin Connect app. install Garmin Connect and sign in, then try again.",
+  "context": "Garmin watch source on iPhone. Dead-end notice on the Garmin watch page when Garmin Connect Mobile is not installed.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "44b25dae8d04f709fa0e7b006808d80be513752a8de4b27d3541b3cc6b20dc15",
+  "risk": "routine",
+  "auto_merge": true
+}

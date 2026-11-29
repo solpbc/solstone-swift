@@ -1,0 +1,16 @@
+{
+  "description": "connect this iphone to a journal so saved watch audio has a place to go.",
+  "context": "Garmin watch source on iPhone. Dead-end notice on the Garmin watch page when the iPhone is not yet paired with a journal.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "10b55e045ef7c0e16de8dc2c4e688cced2b0d0b387cdc6f7fd0a811e0d4af342",
+  "risk": "routine",
+  "auto_merge": true
+}

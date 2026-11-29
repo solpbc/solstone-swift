@@ -381,6 +381,7 @@ struct StatusPane: View {
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(JournalGapVisit.self) private var journalGapVisit
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
+    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
     @Environment(ObsidianTransferHolder.self) private var obsidianTransferHolder: ObsidianTransferHolder?
     @Environment(ScreenshotsSourceEngine.self) private var screenshotsSource: ScreenshotsSourceEngine?
@@ -650,7 +651,7 @@ struct StatusPane: View {
                includeWatch: watchSourceModel(
                    from: self.watchPipelineInputs.assembly(now: model.now).lane,
                    isJournalPaired: self.appConfig.isPaired
-               ) != nil,
+               ) != nil || (self.garminWatchManager?.isActivated == true),
                locale: .current,
                calendar: .current
            ) {

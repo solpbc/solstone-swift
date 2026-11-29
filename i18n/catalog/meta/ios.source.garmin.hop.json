@@ -1,0 +1,16 @@
+{
+  "description": "audio moves from your watch over Bluetooth to the solstone app on this iphone, then to your journal.",
+  "context": "Garmin watch source on iPhone. Hop description on the Garmin watch source page explaining the Bluetooth path from watch to solstone on iPhone to the journal.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "e004a45354bc54eec28505e8abaa9d5c849a3aac634567eb6ee5f6da0963fe8f",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -90,6 +90,8 @@ nonisolated struct WatchDiagnosticsExport: Transferable, Equatable, Sendable {
 struct WatchSourceDetailView: View {
     @WatchPipelineInputReader private var watchPipelineInputs
     @Environment(WatchSourceFacts.self) private var watchSourceFacts
+    @Environment(WatchLink.self) private var watchLink
+    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -108,26 +110,30 @@ struct WatchSourceDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                self.content
-                SourceIntakeFacts(source: .watch)
-                SourceHomeTileControl(sourceID: "watch")
+        if let garmin = self.garminWatchManager, garmin.isActivated, !self.watchLink.isPaired {
+            GarminWatchDetailView()
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    self.content
+                    SourceIntakeFacts(source: .watch)
+                    SourceHomeTileControl(sourceID: "watch")
+                }
+                .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+                .padding()
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
-            .padding()
-            .frame(maxWidth: .infinity)
-        }
-        .navigationTitle(SourceVocabulary.watchSourceDisplayName)
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await self.refreshNowPeriodically()
-        }
-        .onChange(of: self.scenePhase) { _, newPhase in
-            self.handleScenePhaseChange(newPhase)
-        }
-        .onChange(of: self.setupDisclosureInputs) { _, _ in
-            self.refreshSetupDisclosureLatch()
+            .navigationTitle(SourceVocabulary.watchSourceDisplayName)
+            .navigationBarTitleDisplayMode(.inline)
+            .task {
+                await self.refreshNowPeriodically()
+            }
+            .onChange(of: self.scenePhase) { _, newPhase in
+                self.handleScenePhaseChange(newPhase)
+            }
+            .onChange(of: self.setupDisclosureInputs) { _, _ in
+                self.refreshSetupDisclosureLatch()
+            }
         }
     }
 }

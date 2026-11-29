@@ -405,6 +405,51 @@ final class ObserverAudioTransferEnqueuer {
         )
     }
 
+    @discardableResult
+    func enqueueGarminWatchSegment(
+        _ segment: GarminCommittedSegment
+    ) async throws -> TransferEnqueueIfAbsentOutcome {
+        let manifest = Self.makeGarminWatchManifest(segment)
+        let stagingDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("garmin-ingest-stage", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: stagingDir,
+            withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        )
+        let tempAudioURL = stagingDir.appendingPathComponent("\(segment.itemID.uuidString).ogg", isDirectory: false)
+        try segment.audioData.write(to: tempAudioURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        defer { try? FileManager.default.removeItem(at: tempAudioURL) }
+        return try await self.engine.enqueueIfAbsent(
+            manifest: manifest,
+            equivalentObserverSegmentID: segment.itemID,
+            payloadFileURLs: ["audio": tempAudioURL]
+        )
+    }
+
+    nonisolated static func makeGarminWatchManifest(
+        _ segment: GarminCommittedSegment
+    ) -> TransferManifest {
+        self.makeManifest(
+            itemID: segment.itemID,
+            source: ObserverAudioTransferSource.watch,
+            platform: "garmin",
+            createdAt: segment.startedAt,
+            segment: segment.segment,
+            day: segment.day,
+            startedAt: segment.startedAt,
+            durationS: TimeInterval(segment.durationSeconds),
+            sources: ["audio"],
+            chunkIndex: 0,
+            sessionID: segment.itemID,
+            modeRawValue: ObserverMode.meeting.rawValue,
+            segmentID: segment.itemID,
+            payloadParts: [Self.audioOggPart()],
+            tz: segment.zoneId,
+            utcOffsetSeconds: segment.utcOffsetSeconds
+        )
+    }
+
     nonisolated static func audioPart() -> TransferPayloadPartDescriptor {
         TransferPayloadPartDescriptor(
             partID: "audio",
@@ -412,6 +457,16 @@ final class ObserverAudioTransferEnqueuer {
             relativePath: "audio.m4a",
             filename: "audio.m4a",
             contentType: "audio/mp4"
+        )
+    }
+
+    nonisolated static func audioOggPart() -> TransferPayloadPartDescriptor {
+        TransferPayloadPartDescriptor(
+            partID: "audio",
+            kind: .audio,
+            relativePath: GarminSlv3Protocol.audioFileName,
+            filename: GarminSlv3Protocol.audioFileName,
+            contentType: GarminSlv3Protocol.audioContentType
         )
     }
 

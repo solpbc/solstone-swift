@@ -1,0 +1,469 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+import Foundation
+import Observation
+import UIKit
+import os
+
+nonisolated private let garminLog = Logger(subsystem: "app.solstone.swift", category: "garmin")
+
+/// Coordinates Garmin watch setup, BLE message reception, crash-safe SLV3 slab spooling,
+/// half-duplex cumulative ACKs, and CIQQA-4834 stall detection.
+///
+/// Privacy & non-interference invariants:
+/// - Zero Garmin SDK calls occur until the owner explicitly activates Garmin watch setup or
+///   a persisted Garmin device record already exists on disk.
+/// - All persisted watch data carries no journal identity, so held audio drains to whichever
+///   journal is paired and confirmed.
+/// - Outbound ACKs are strictly serialized (at most one in-flight `sendMessage` at a time),
+///   gated on `.ready` (`connected` + `deviceCharacteristicsDiscovered`), and guarded by a
+///   watchdog to surface Garmin's iOS SDK `CIQQA-4834` send stall without losing inbound audio.
+@MainActor
+@Observable
+final class GarminWatchManager {
+    typealias BackgroundTaskStarter = @MainActor @Sendable (String, @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier
+    typealias BackgroundTaskEnder = @MainActor @Sendable (UIBackgroundTaskIdentifier) -> Void
+
+    static let defaultAckWatchdogSeconds: TimeInterval = 30.0
+
+    private let contactStore: GarminWatchContactStore
+    private let spool: GarminSlabSpool
+    private let transport: any GarminTransportAdapting
+    private let kickTransferEngine: @Sendable () async -> Void
+    private let ackWatchdogSeconds: TimeInterval
+    private let bgDoorbellDelaySeconds: TimeInterval
+    private let nowProvider: @Sendable () -> Date
+    private let startBackgroundTask: BackgroundTaskStarter
+    private let endBackgroundTask: BackgroundTaskEnder
+    private let openExternalURL: @MainActor (URL) -> Void
+    private let isAgeGateClosed: @MainActor () -> Bool
+
+    private(set) var contact: GarminWatchContactRecord
+    private(set) var isConnectMobileInstalled: Bool
+    private(set) var bluetoothState: GarminBluetoothState
+    private(set) var connectionStatus: GarminConnectionStatus
+    private(set) var watchAppStatus: GarminInstalledAppStatus
+    private(set) var isLinkStalled: Bool = false
+    var showsTwoWatchesUnsupportedNotice: Bool = false
+    var pendingOpenWatchPage: Bool = false
+
+    @ObservationIgnored private var ackInFlight: Bool = false
+    @ObservationIgnored private var queuedAck: (device: GarminDeviceDescriptor, ackSeq: Int64, isBgOrigin: Bool)?
+    @ObservationIgnored private var doorbellTask: Task<Void, Never>?
+    @ObservationIgnored private var ackWatchdogTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingRxTask: Task<Void, Never>?
+    @ObservationIgnored private var activeBackgroundTasks: [UIBackgroundTaskIdentifier] = []
+
+    var isActivated: Bool {
+        self.contact.isActivated
+    }
+
+    init(
+        contactStore: GarminWatchContactStore = GarminWatchContactStore(),
+        spool: GarminSlabSpool,
+        transport: any GarminTransportAdapting,
+        kickTransferEngine: @escaping @Sendable () async -> Void = {},
+        ackWatchdogSeconds: TimeInterval = GarminWatchManager.defaultAckWatchdogSeconds,
+        bgDoorbellDelaySeconds: TimeInterval = GarminSlv3Protocol.bgDoorbellDelaySeconds,
+        nowProvider: @escaping @Sendable () -> Date = Date.init,
+        startBackgroundTask: @escaping BackgroundTaskStarter = { name, onExpire in
+            UIApplication.shared.beginBackgroundTask(withName: name) {
+                Task { @MainActor in onExpire() }
+            }
+        },
+        endBackgroundTask: @escaping BackgroundTaskEnder = { identifier in
+            if identifier != .invalid {
+                UIApplication.shared.endBackgroundTask(identifier)
+            }
+        },
+        openExternalURL: @escaping @MainActor (URL) -> Void = { url in
+            UIApplication.shared.open(url)
+        },
+        isAgeGateClosed: @escaping @MainActor () -> Bool = { false }
+    ) {
+        self.contactStore = contactStore
+        self.spool = spool
+        self.transport = transport
+        self.kickTransferEngine = kickTransferEngine
+        self.ackWatchdogSeconds = ackWatchdogSeconds
+        self.bgDoorbellDelaySeconds = bgDoorbellDelaySeconds
+        self.nowProvider = nowProvider
+        self.startBackgroundTask = startBackgroundTask
+        self.endBackgroundTask = endBackgroundTask
+        self.openExternalURL = openExternalURL
+        self.isAgeGateClosed = isAgeGateClosed
+
+        let loaded = contactStore.load()
+        self.contact = loaded
+        self.isConnectMobileInstalled = loaded.isActivated ? transport.isConnectMobileInstalled : true
+        self.bluetoothState = loaded.isActivated ? transport.bluetoothState : .unknown
+        self.connectionStatus = loaded.isActivated ? transport.connectionStatus : .unlinked
+        self.watchAppStatus = loaded.isActivated ? transport.watchAppStatus : .unknown
+
+        self.transport.onEvent = { [weak self] event in
+            Task { @MainActor [weak self] in
+                self?.handleTransportEvent(event)
+            }
+        }
+    }
+
+    /// Launch restoration entry point. Strictly no-op with zero SDK calls unless a Garmin watch
+    /// was already linked by the owner. Safe to invoke synchronously during app launch so
+    /// CoreBluetooth state restoration attaches immediately.
+    func restoreIfActivated() {
+        guard !self.isAgeGateClosed(), self.contact.isActivated else { return }
+        self.refreshTransportSnapshot()
+        if let device = self.contact.device {
+            self.transport.restoreIfSavedDevice(device)
+        }
+    }
+
+    /// Handles an explicit owner tap of `https://go.solstone.app/garmin`.
+    func handleActivationLink(appleWatchPaired: Bool) {
+        guard !self.isAgeGateClosed() else { return }
+        if appleWatchPaired {
+            self.showsTwoWatchesUnsupportedNotice = true
+            return
+        }
+        self.contact = self.contactStore.update { record in
+            record.isActivated = true
+        }
+        var hidden = UserSettings.hiddenHomeSourceIDs
+        if hidden.remove("watch") != nil {
+            UserSettings.hiddenHomeSourceIDs = hidden
+        }
+        self.pendingOpenWatchPage = true
+        self.refreshTransportSnapshot()
+        if let existing = self.contact.device {
+            self.transport.registerDevice(existing)
+            self.transport.refreshAppStatus(for: existing)
+        } else {
+            self.requestDeviceSelection()
+        }
+    }
+
+    /// Handles the local `solstone://?...` return URL from Garmin Connect Mobile device selection.
+    func handleDeviceSelectionCallback(_ url: URL, appleWatchPaired: Bool) {
+        guard !self.isAgeGateClosed(), !appleWatchPaired else { return }
+        self.contact = self.contactStore.update { record in
+            record.isActivated = true
+        }
+        self.pendingOpenWatchPage = true
+        guard let selected = self.transport.parseDeviceSelectionCallback(url) else {
+            self.refreshTransportSnapshot()
+            return
+        }
+        self.contact = self.contactStore.update { record in
+            record.isActivated = true
+            record.device = selected
+        }
+        self.isLinkStalled = false
+        self.transport.registerDevice(selected)
+        self.transport.refreshAppStatus(for: selected)
+        self.refreshTransportSnapshot()
+        garminLog.notice("garmin device selected uuid=\(selected.uuid, privacy: .public)")
+    }
+
+    func requestDeviceSelection() {
+        guard !self.isAgeGateClosed() else { return }
+        self.refreshTransportSnapshot()
+        self.transport.requestDeviceSelection()
+    }
+
+    func openAppStoreForConnectMobile() {
+        self.transport.openAppStoreForConnectMobile()
+    }
+
+    func openConnectIQStore() {
+        guard let device = self.contact.device else {
+            self.requestDeviceSelection()
+            return
+        }
+        self.transport.openConnectIQStore(for: device)
+    }
+
+    func openBluetoothSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        self.openExternalURL(url)
+    }
+
+    func refreshStatusIfActivated() {
+        guard self.contact.isActivated else { return }
+        self.refreshTransportSnapshot()
+        if let device = self.contact.device, self.connectionStatus == .ready {
+            self.transport.refreshAppStatus(for: device)
+        }
+    }
+
+    func consumePendingWatchPageOpen() -> Bool {
+        guard self.pendingOpenWatchPage else { return false }
+        self.pendingOpenWatchPage = false
+        return true
+    }
+
+    /// Processes an incoming binary payload from the watch (`SLV3` audio slab or `SLVS` status frame)
+    /// strictly in FIFO arrival order.
+    func handleIncomingPayload(device: GarminDeviceDescriptor, rawData: Data) {
+        let previous = self.pendingRxTask
+        self.pendingRxTask = Task { @MainActor [weak self] in
+            await previous?.value
+            await self?.processIncomingPayload(device: device, rawData: rawData)
+        }
+    }
+
+    func processIncomingPayload(device: GarminDeviceDescriptor, rawData: Data) async {
+        guard !self.isAgeGateClosed() else { return }
+
+        let bgTaskID = self.beginBoundedBackgroundTask(named: "solstone.garmin.rx")
+        let now = self.nowProvider()
+
+        if GarminSlv3Protocol.isSlvs(rawData) {
+            guard let status = GarminSlv3Protocol.parseSlvs(rawData) else {
+                self.finishBackgroundTask(bgTaskID)
+                return
+            }
+            self.contact = self.contactStore.update { record in
+                record.isActivated = true
+                if record.device == nil || record.device?.uuid.lowercased() == device.uuid.lowercased() {
+                    record.device = record.device ?? device
+                }
+                record.lastContactAt = now
+                record.watchProtoVersion = status.protoVer
+                record.waitingSlabs = status.pendingSlabs
+                record.storageFull = status.storageFull
+                record.lastEndReason = status.lastEndReason
+            }
+            if self.connectionStatus != .ready {
+                self.refreshTransportSnapshot()
+            }
+            if status.pendingSlabs == 0 {
+                // Idle channel hello: confirms version and supplies sun-arc tzdb coordinates.
+                self.enqueueAck(device: device, ackSeq: -1, isBgOrigin: false, bgTaskID: bgTaskID)
+            } else {
+                self.finishBackgroundTask(bgTaskID)
+            }
+            return
+        }
+
+        guard GarminSlv3Protocol.isSlv3(rawData) else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+
+        let action = await self.spool.onSlab(deviceKey: device.uuid, rawSlab: rawData)
+        if action.rejectedReason == "version_mismatch", action.watchProtoVer >= 0 {
+            self.contact = self.contactStore.update { record in
+                record.isActivated = true
+                record.device = record.device ?? device
+                record.lastContactAt = now
+                record.watchProtoVersion = action.watchProtoVer
+            }
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        if action.rejectedReason != nil {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+
+        self.contact = self.contactStore.update { record in
+            record.isActivated = true
+            record.device = record.device ?? device
+            record.lastContactAt = now
+            if action.segmentsCommitted > 0, record.firstReceiptAt == nil {
+                record.firstReceiptAt = now
+            }
+            record.watchProtoVersion = action.watchProtoVer
+            if action.queueDrained {
+                record.waitingSlabs = 0
+                record.storageFull = false
+            }
+        }
+
+        if action.segmentsCommitted > 0 {
+            let kick = self.kickTransferEngine
+            Task {
+                await kick()
+            }
+        }
+
+        if self.connectionStatus != .ready {
+            self.refreshTransportSnapshot()
+        }
+
+        if action.shouldAck, action.ackSeq >= 0 {
+            self.enqueueAck(device: device, ackSeq: action.ackSeq, isBgOrigin: action.isBgOrigin, bgTaskID: bgTaskID)
+        } else {
+            self.finishBackgroundTask(bgTaskID)
+        }
+    }
+
+    private func handleTransportEvent(_ event: GarminTransportEvent) {
+        switch event {
+        case .connectMobileMissing:
+            self.isConnectMobileInstalled = false
+        case .bluetoothStateChanged(let state):
+            self.bluetoothState = state
+        case .connectionStatusChanged(_, let status):
+            self.connectionStatus = status
+            if status == .ready {
+                if let device = self.contact.device {
+                    self.transport.refreshAppStatus(for: device)
+                }
+                self.flushQueuedAckIfPossible()
+            }
+        case .appStatusChanged(_, let status):
+            self.watchAppStatus = status
+        case .messageReceived(let device, let rawData):
+            self.handleIncomingPayload(device: device, rawData: rawData)
+        }
+    }
+
+    private func refreshTransportSnapshot() {
+        self.isConnectMobileInstalled = self.transport.isConnectMobileInstalled
+        self.bluetoothState = self.transport.bluetoothState
+        self.connectionStatus = self.transport.connectionStatus
+        self.watchAppStatus = self.transport.watchAppStatus
+    }
+
+    private func enqueueAck(
+        device: GarminDeviceDescriptor,
+        ackSeq: Int64,
+        isBgOrigin: Bool,
+        bgTaskID: UIBackgroundTaskIdentifier
+    ) {
+        if self.isLinkStalled {
+            // Do not pile more sends onto a wedged SDK queue; audio keeps landing deduped.
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+
+        if let existing = self.queuedAck {
+            let mergedSeq = max(existing.ackSeq, ackSeq)
+            let mergedBg = existing.isBgOrigin && isBgOrigin
+            self.queuedAck = (device, mergedSeq, mergedBg)
+        } else {
+            self.queuedAck = (device, ackSeq, isBgOrigin)
+        }
+
+        if isBgOrigin {
+            self.scheduleDoorbellFlush(bgTaskID: bgTaskID)
+        } else {
+            self.doorbellTask?.cancel()
+            self.doorbellTask = nil
+            self.flushQueuedAckIfPossible(completingBackgroundTask: bgTaskID)
+        }
+    }
+
+    private func scheduleDoorbellFlush(bgTaskID: UIBackgroundTaskIdentifier) {
+        self.doorbellTask?.cancel()
+        let delay = self.bgDoorbellDelaySeconds
+        self.doorbellTask = Task { @MainActor [weak self] in
+            if delay > 0 {
+                try? await Task.sleep(for: .seconds(delay))
+            }
+            guard !Task.isCancelled, let self else {
+                self?.finishBackgroundTask(bgTaskID)
+                return
+            }
+            self.doorbellTask = nil
+            self.flushQueuedAckIfPossible(completingBackgroundTask: bgTaskID)
+        }
+    }
+
+    private func flushQueuedAckIfPossible(completingBackgroundTask bgTaskID: UIBackgroundTaskIdentifier = .invalid) {
+        guard !self.isLinkStalled else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        guard !self.ackInFlight else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        guard self.connectionStatus == .ready else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        guard let next = self.queuedAck else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+
+        self.queuedAck = nil
+        self.ackInFlight = true
+
+        let tzInfo = self.tzPointIfNeeded(forHello: next.ackSeq < 0)
+        let payload = GarminSlv3Protocol.buildAckPayload(ackSeq: next.ackSeq, tzPointLatLon100: tzInfo.point)
+
+        let watchdogDelay = self.ackWatchdogSeconds
+        self.ackWatchdogTask?.cancel()
+        self.ackWatchdogTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(watchdogDelay))
+            guard !Task.isCancelled, let self, self.ackInFlight else { return }
+            self.isLinkStalled = true
+            self.ackInFlight = false
+            self.queuedAck = nil
+            garminLog.error("garmin outbound ACK watchdog expired; marking link stalled until app restart")
+            self.finishBackgroundTask(bgTaskID)
+        }
+
+        self.transport.sendAck(payload, to: next.device) { [weak self] outcome in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.ackWatchdogTask?.cancel()
+                self.ackWatchdogTask = nil
+                self.ackInFlight = false
+                switch outcome {
+                case .success:
+                    if let tzKey = tzInfo.key {
+                        self.contact = self.contactStore.update { record in
+                            record.lastAckTzKey = tzKey
+                        }
+                    }
+                case .failure(let reason):
+                    garminLog.warning("garmin outbound ACK failed reason=\(reason, privacy: .public)")
+                }
+                self.finishBackgroundTask(bgTaskID)
+                if self.queuedAck != nil {
+                    self.flushQueuedAckIfPossible()
+                }
+            }
+        }
+    }
+
+    /// Sends `"z": [lat100, lon100]` on hello frames or whenever the local calendar day or timezone changed,
+    /// keeping routine ACKs as small as possible (`{"a": seq, "v": 1}`).
+    private func tzPointIfNeeded(forHello: Bool) -> (point: (Int, Int)?, key: String?) {
+        let now = self.nowProvider()
+        let zoneId = SunArcZonePoints.systemZoneId
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .autoupdatingCurrent
+        let c = cal.dateComponents([.year, .month, .day], from: now)
+        let key = String(format: "%04d%02d%02d|%@", c.year ?? 1970, c.month ?? 1, c.day ?? 1, zoneId)
+        if forHello || self.contact.lastAckTzKey != key {
+            return (GarminSlv3Protocol.systemTzPointLatLon100(zoneId: zoneId), key)
+        }
+        return (nil, nil)
+    }
+
+    private func beginBoundedBackgroundTask(named name: String) -> UIBackgroundTaskIdentifier {
+        var boxID: UIBackgroundTaskIdentifier = .invalid
+        let identifier = self.startBackgroundTask(name) { [weak self] in
+            self?.finishBackgroundTask(boxID)
+        }
+        boxID = identifier
+        if identifier != .invalid {
+            self.activeBackgroundTasks.append(identifier)
+        }
+        return identifier
+    }
+
+    private func finishBackgroundTask(_ identifier: UIBackgroundTaskIdentifier) {
+        guard identifier != .invalid else { return }
+        if let idx = self.activeBackgroundTasks.firstIndex(of: identifier) {
+            self.activeBackgroundTasks.remove(at: idx)
+            self.endBackgroundTask(identifier)
+        }
+    }
+}

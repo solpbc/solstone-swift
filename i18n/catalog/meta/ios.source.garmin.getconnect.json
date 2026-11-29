@@ -1,0 +1,16 @@
+{
+  "description": "get Garmin Connect",
+  "context": "Garmin watch source on iPhone. Button label to open the App Store page for Garmin Connect.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "d505a9435d165862a01101217e6f95a9486f3c2668ccc977f6d76c5e5b8744f3",
+  "risk": "routine",
+  "auto_merge": true
+}

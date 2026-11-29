@@ -241,6 +241,8 @@ struct DayHomeView: View {
     @Environment(LocationManager.self) private var locationManager
     @Environment(ScreencastManager.self) private var screencastManager
     @WatchPipelineInputReader private var watchPipelineInputs
+    @Environment(WatchLink.self) private var watchLink
+    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
     @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
@@ -366,13 +368,23 @@ struct DayHomeView: View {
 
 private extension DayHomeView {
     var bundle: HomeSourceBundle {
-        makeHomeSourceBundle(
+        let watchLane = self.watchPipelineAssembly.lane
+        let effectiveWatch = effectiveWatchSourceModel(
+            watchLane: watchLane,
+            appleWatchPaired: self.watchLink.isPaired,
+            garminManager: self.garminWatchManager,
+            isJournalPaired: self.appConfig.isPaired,
+            waitingOnPhoneCount: self.watchUploaderHolder.pendingCount + self.watchUploaderHolder.failedCount,
+            now: self.now
+        )
+        return makeHomeSourceBundle(
             isJournalPaired: self.appConfig.isPaired,
             observerManager: self.observerManager,
             observerSourcePauseState: self.observerSourcePauseState,
             locationManager: self.locationManager,
             screencastManager: self.screencastManager,
-            watchLane: self.watchPipelineAssembly.lane
+            watchLane: watchLane,
+            watchOverride: effectiveWatch
         )
     }
 

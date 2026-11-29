@@ -1,0 +1,16 @@
+{
+  "description": "choose your Garmin watch in Garmin Connect so audio can move to this iphone.",
+  "context": "Garmin watch source on iPhone. Dead-end notice on the Garmin watch page when no Garmin watch is linked or the watch was unpaired.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "6b14e98326d07991d5fc632bf74e63ade415ef5227efa89e00b7d027b5a55359",
+  "risk": "routine",
+  "auto_merge": true
+}

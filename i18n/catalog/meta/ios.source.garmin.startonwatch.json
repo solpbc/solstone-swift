@@ -1,0 +1,16 @@
+{
+  "description": "start and stop audio from the solstone app on your watch.",
+  "context": "Garmin watch source on iPhone. Helper line noting that voice sessions are controlled only from the watch, with no remote start.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "985cd7506a97bb5e41de328fd1466dc6c4cb4d5b4350ffed14e067d9219e3d9c",
+  "risk": "routine",
+  "auto_merge": true
+}

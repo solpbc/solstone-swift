@@ -1,0 +1,16 @@
+{
+  "description": "switch Garmin watch",
+  "context": "Garmin watch source on iPhone. Button label to pick a different Garmin watch in Garmin Connect.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "edfb02cab3e2f01c85e70580c8538fc618010d690590999bcad1f8b908f90b0e",
+  "risk": "routine",
+  "auto_merge": true
+}

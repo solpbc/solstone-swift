@@ -1,0 +1,16 @@
+{
+  "description": "waiting on this iphone",
+  "context": "Garmin watch source on iPhone. Row label for watch audio segments queued on this iPhone waiting to sync to the journal.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "e9898c564568853d71676536f86998abc6fdba90a70df921eaa55b22d5ae75ff",
+  "risk": "routine",
+  "auto_merge": true
+}

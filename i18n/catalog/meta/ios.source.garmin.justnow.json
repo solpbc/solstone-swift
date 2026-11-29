@@ -1,0 +1,16 @@
+{
+  "description": "just now",
+  "context": "Garmin watch source on iPhone. Relative time value for very recent watch contact.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "95d31b7ca8349d7453fae3cd77f41a7476baa262a222237aa2dfb2b4d2cc9f86",
+  "risk": "routine",
+  "auto_merge": true
+}

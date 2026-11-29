@@ -1,0 +1,16 @@
+{
+  "description": "haven't heard from your watch yet. keep your watch near this iphone and open the solstone app on your watch to check in.",
+  "context": "Garmin watch source on iPhone. Notice after a watch is selected in Garmin Connect, before its first check-in.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "8b934367e739b9024f9af9261a39a3c5167e76b9bf78d0ce4c8e5edc2fe6afb2",
+  "risk": "routine",
+  "auto_merge": true
+}

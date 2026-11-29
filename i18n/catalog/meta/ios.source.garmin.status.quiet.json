@@ -1,0 +1,16 @@
+{
+  "description": "not connected",
+  "context": "Garmin watch source on iPhone. Status headline when the Garmin watch is linked but not currently connected.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "0877c78c4bce87aeb75b0abaf1e0079cdd6dd1427daf8053507098246c046f09",
+  "risk": "routine",
+  "auto_merge": true
+}

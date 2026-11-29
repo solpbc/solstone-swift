@@ -14703,6 +14703,368 @@
         }
       }
     },
+    "m696f732e736f757263652e6761726d696e2e6170706d697373696e67": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone isn't installed on your watch. install it from the Connect IQ Store."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6177616974696e676669727374636865636b696e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "haven't heard from your watch yet. keep your watch near this iphone and open the solstone app on your watch to check in."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e626c7565746f6f746864656e696564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth access is off for solstone. turn it on in Settings so audio can move from your watch to this iphone."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e626c7565746f6f74686f6666": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off on this iphone. turn Bluetooth on so audio can move from your watch."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6368616e67657761746368": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch Garmin watch"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e63686f6f73657761746368": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose watch in Garmin Connect"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e636f6e6e6563746d697373696e67": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the solstone app finds your Garmin watch through the Garmin Connect app. install Garmin Connect and sign in, then try again."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e646576696365686561646572": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin watch"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e676574636f6e6e656374": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "get Garmin Connect"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e68656c646d696e75746573": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "about 1 min at last check-in"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "about %2$@ min at last check-in"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e68656c646f6e7761746368": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "held on watch"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e686f70": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio moves from your watch over Bluetooth to the solstone app on this iphone, then to your journal."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6a7573746e6f77": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "just now"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6c617374636f6e74616374": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last check-in"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6c696e6b7374616c6c6564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the Bluetooth link to your watch stalled. close the solstone app from the app switcher and open it again so audio can keep moving. saved audio stays on your watch until then."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6e6f726563656e74": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no recent check-in. keep your watch near this iphone and open the solstone app on your watch. if you closed the solstone app on this iphone from the app switcher, leaving it open here lets your watch check in. saved audio stays on your watch and iphone."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6e6f74706169726564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose your Garmin watch in Garmin Connect so audio can move to this iphone."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6e6f74796574": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not yet"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6f70656e73657474696e6773": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open Settings"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e6f70656e73746f7265": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open Connect IQ Store"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e70686f6e65746f6f6f6c64": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "update the solstone app on this iphone so what's saved can move."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e73746172746f6e7761746368": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start and stop audio from the solstone app on your watch."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e7374617475732e6c696e6b6564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connected"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e7374617475732e7175696574": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not connected"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e7374617475732e77616974696e67": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "waiting for first check-in"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e74696c652e617474656e74696f6e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "needs attention"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e74696c652e7265616479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ready on your watch"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e74696c652e7365747570": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose watch in Garmin Connect"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e74776f776174636865732e626f6479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the solstone app works with one watch per iphone. this iphone already has an apple watch paired, so Garmin watch setup isn't available here."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e74776f776174636865732e7469746c65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "apple watch already paired"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e756e7061697265646a6f75726e616c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect this iphone to a journal so saved watch audio has a place to go."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e77616974696e676f6e70686f6e65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "waiting on this iphone"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e776174636866756c6c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your watch's storage is full. keep your watch near this iphone with the solstone app open so saved audio can move."
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e7761746368746f6f6f6c64": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "update the solstone app on your watch so what's saved can move."
+          }
+        }
+      }
+    },
     "m696f732e736f75726365696e74616b65666f726d617474696e672e617072696c": {
       "localizations": {
         "en-US": {

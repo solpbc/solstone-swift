@@ -57,6 +57,7 @@ struct SolstoneSwiftApp: App {
     @State private var screencastManager: ScreencastManager
     @State private var observerManager: ObserverManager
     @State private var watchLink: WatchLink
+    @State private var garminWatchManager: GarminWatchManager
     @State private var pendingObserverCommand = PendingObserverCommandState()
     @State private var pendingJournalOpen = PendingJournalOpenState()
     @State private var pairingHandoff = PairingHandoffState()
@@ -1254,8 +1255,38 @@ struct SolstoneSwiftApp: App {
             isIntegrationMode: Self.isIntegrationMode,
             isUITest: Self.isUITest
         )
+        let garminSpool = GarminSlabSpool(rootURL: GarminSlabSpool.defaultRootURL()) { [transferEnqueuer, sourceIntakeStore] segment in
+            do {
+                let outcome = try await transferEnqueuer.enqueueGarminWatchSegment(segment)
+                sourceIntakeStore?.recordWatch(
+                    id: segment.itemID,
+                    duration: TimeInterval(segment.durationSeconds),
+                    lost: false,
+                    now: Date()
+                )
+                switch outcome {
+                case .enqueued:
+                    return .committed
+                case .alreadyPresent:
+                    return .duplicate
+                }
+            } catch {
+                return .failed(String(describing: error))
+            }
+        }
+        let garminWatchManager = GarminWatchManager(
+            spool: garminSpool,
+            transport: Self.makeGarminTransportAdapter(),
+            kickTransferEngine: { [transferEngine] in
+                await transferEngine.kick()
+            },
+            isAgeGateClosed: { [weak ageSignal] in
+                !(ageSignal?.allowsActivity ?? true)
+            }
+        )
         if !Self.isUnitTest {
             observerBackgroundTunnelCoordinator.install(on: observerManager)
+            garminWatchManager.restoreIfActivated()
         }
         self.observerBackgroundTunnelCoordinator = observerBackgroundTunnelCoordinator
         self._appConfig = State(initialValue: appConfig)
@@ -1303,6 +1334,7 @@ struct SolstoneSwiftApp: App {
         self._screencastManager = State(initialValue: screencastManager)
         self._observerManager = State(initialValue: observerManager)
         self._watchLink = State(initialValue: watchLink)
+        self._garminWatchManager = State(initialValue: garminWatchManager)
         self._finishSyncingCoordinator = State(initialValue: finishSyncing)
         self._importBackgroundUploadCoordinator = State(initialValue: importBackgroundUpload)
         self._journalExportTransferManager = State(initialValue: journalExportTransferManager)
@@ -1358,6 +1390,7 @@ struct SolstoneSwiftApp: App {
                 .environment(self.watchUploaderHolder)
                 .environment(self.watchSourceFacts)
                 .environment(self.watchLink)
+                .environment(self.garminWatchManager)
                 .environment(self.watchRelayReceiver)
                 .environment(self.watchSegmentLedger)
                 .environment(self.phoneSessionHistoryStore)
@@ -1400,7 +1433,18 @@ struct SolstoneSwiftApp: App {
                         pairingHandoff: self.pairingHandoff,
                         appConfig: self.appConfig,
                         pendingObserverCommand: self.pendingObserverCommand,
-                        pendingJournalOpen: self.pendingJournalOpen
+                        pendingJournalOpen: self.pendingJournalOpen,
+                        onGarminLink: { route in
+                            switch route {
+                            case .activation:
+                                self.garminWatchManager.handleActivationLink(appleWatchPaired: self.watchLink.isPaired)
+                            case .deviceSelectionCallback(let callbackURL):
+                                self.garminWatchManager.handleDeviceSelectionCallback(
+                                    callbackURL,
+                                    appleWatchPaired: self.watchLink.isPaired
+                                )
+                            }
+                        }
                     )
                 }
                 .onChange(of: self.pendingObserverCommand.command) { _, command in

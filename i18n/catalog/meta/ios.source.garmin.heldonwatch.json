@@ -1,0 +1,16 @@
+{
+  "description": "held on watch",
+  "context": "Garmin watch source on iPhone. Row label for estimated audio minutes waiting on the Garmin watch.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "595f27f09a6bc9f4a2fb817b3f7c73e5c03b24e37728bb2a785bf73fc668c787",
+  "risk": "routine",
+  "auto_merge": true
+}

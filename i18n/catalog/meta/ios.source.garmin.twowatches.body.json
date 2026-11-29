@@ -1,0 +1,16 @@
+{
+  "description": "the solstone app works with one watch per iphone. this iphone already has an apple watch paired, so Garmin watch setup isn't available here.",
+  "context": "Garmin watch source on iPhone. Alert body explaining that using both an Apple Watch and a Garmin watch on one iPhone is unsupported.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "201724467c2bd15c6a50890ac643ebec311ff07424a09597d1c61f0147545a82",
+  "risk": "routine",
+  "auto_merge": true
+}

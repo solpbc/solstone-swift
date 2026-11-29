@@ -1,0 +1,16 @@
+{
+  "description": "choose watch in Garmin Connect",
+  "context": "Garmin watch source on iPhone. Button label to open Garmin Connect device selection.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "a487db07cc215e339b63e14f4aecce950cf55cb24faf2b94dad127d6d0392d02",
+  "risk": "routine",
+  "auto_merge": true
+}

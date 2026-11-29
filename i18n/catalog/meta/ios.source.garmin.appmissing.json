@@ -1,0 +1,16 @@
+{
+  "description": "solstone isn't installed on your watch. install it from the Connect IQ Store.",
+  "context": "Garmin watch source on iPhone. Dead-end notice on the Garmin watch page when the Connect IQ watch app is not installed.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "0d3ac0473bc7b89f643c3f1ca844513b6da3e3b6904458fb779b55826fc47efc",
+  "risk": "routine",
+  "auto_merge": true
+}

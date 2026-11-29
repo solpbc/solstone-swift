@@ -1,0 +1,16 @@
+{
+  "description": "Garmin watch",
+  "context": "Garmin watch source on iPhone. Section header for the Garmin watch details block.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "dd17cd56672cdc66b6af82d6b550ee88832c027a92e464ccefbe409d12a4f6c8",
+  "risk": "routine",
+  "auto_merge": true
+}

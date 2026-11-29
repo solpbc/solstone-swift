@@ -53,6 +53,7 @@ struct RootShellView: View {
     @Environment(ScreencastManager.self) private var screencastManager
     @Environment(PendingNotificationRouteState.self) private var pendingRoute
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen
+    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(PairFlowPresence.self) private var pairFlowPresence
     @Environment(PairFlowRouter.self) private var pairFlowRouter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -302,6 +303,13 @@ struct RootShellView: View {
         }
         .onChange(of: self.pendingJournalOpen.request) { _, _ in
             self.applyPendingJournalOpenIfNeeded()
+        }
+        .onChange(of: self.garminWatchManager?.pendingOpenWatchPage ?? false, initial: true) { _, pending in
+            guard pending, self.garminWatchManager?.consumePendingWatchPageOpen() == true else { return }
+            self.showingSources = false
+            self.showingJournalLives = false
+            self.presentedPane = nil
+            self.nav.selectFromDeck(.source(.watch))
         }
         .onChange(of: self.journalOpenBlockedByPairing) { _, _ in
             self.applyPendingJournalOpenIfNeeded()

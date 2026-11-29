@@ -1,0 +1,16 @@
+{
+  "description": "your watch's storage is full. keep your watch near this iphone with the solstone app open so saved audio can move.",
+  "context": "Garmin watch source on iPhone. Dead-end notice when Garmin watch local ring storage is full.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "83b70940e176e9497c8cfd7f1b0b0a9d3b8dfe73048b853f8fed8fd1ede4ec50",
+  "risk": "routine",
+  "auto_merge": true
+}

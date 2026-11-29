@@ -1,0 +1,16 @@
+{
+  "description": "update the solstone app on this iphone so what's saved can move.",
+  "context": "Garmin watch source on iPhone. Dead-end notice when the iPhone app protocol version is older than the Garmin watch app.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "439c80e1b0acaf4a1e250cefb69446f3a69be60be56dd30464e8095515daef94",
+  "risk": "routine",
+  "auto_merge": true
+}

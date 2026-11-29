@@ -21,6 +21,7 @@ struct SharedSourceLifecycle: ViewModifier {
     @Environment(FoldersSourceHandle.self) private var folders: FoldersSourceHandle?
     @Environment(SafariSourceModel.self) private var safari: SafariSourceModel?
     @Environment(WatchLink.self) private var watchLink
+    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @WatchPipelineInputReader private var watch
     @Environment(\.scenePhase) private var phase
 
@@ -37,9 +38,18 @@ struct SharedSourceLifecycle: ViewModifier {
             SharedSources.Connection(identity: identity, port: $0.port, epoch: $0.epoch)
         }
         guard connection != nil else { return Inputs(identity: identity) }
+        let now = Date()
+        let watchLane: PhoneWatchSourceLane = watchLink.isPaired ? watch.assembly(now: now).lane : .noWatchPaired
+        let effectiveWatch = effectiveWatchSourceModel(
+            watchLane: watchLane,
+            appleWatchPaired: watchLink.isPaired,
+            garminManager: garminWatchManager,
+            isJournalPaired: true,
+            now: now
+        )
         let bundle = makeHomeSourceBundle(isJournalPaired: true, observerManager: audio,
             observerSourcePauseState: pause, locationManager: location, screencastManager: screen,
-            watchLane: watchLink.isPaired ? watch.assembly(now: Date()).lane : .noWatchPaired)
+            watchLane: watchLane, watchOverride: effectiveWatch)
         var sources = [makeCalendarSource(calendar.source, isJournalPaired: true), makeScreenshotsSource(screenshots.source)]
         #if SOLSTONE_PHOTOS_LIBRARY
         if let photos {

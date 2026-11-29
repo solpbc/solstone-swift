@@ -1,0 +1,16 @@
+{
+  "description": "not yet",
+  "context": "Garmin watch source on iPhone. Value when the Garmin watch has not checked in yet.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "e23cd835d56da49f05f716a7c100f56943c461f343b469927185d28e935753c1",
+  "risk": "routine",
+  "auto_merge": true
+}
