@@ -213,6 +213,12 @@ final class ShellPaneShotTests: XCTestCase {
         self.attach(app, "22c-screencast-second-turn-on")
     }
 
+    /// Single-axis behavioral smoke proving the generic mark (nil identity) renders in UI.
+    @MainActor
+    func testGenericJournalMarkRenders() {
+        self.captureGenericMark(name: "40-generic-mark-light", style: "Light", ax5: false)
+    }
+
     /// Generic mark (nil identity): light/dark × default/AX5.
     @MainActor
     func testCaptureGenericJournalMark() {

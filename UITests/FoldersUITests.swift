@@ -70,7 +70,9 @@ final class FoldersUITests: XCTestCase {
         XCTAssertTrue(app.buttons["folders.detail.rechoose"].waitForExistence(timeout: 8))
     }
 
+    @MainActor
     func testPadSplitShowsDeckBesideFoldersListAndDetail() throws {
+        try XCTSkipUnless(self.isPadDevice(), "iPad split assertion runs on iPad lane")
         let app = self.launch(["--ui-test-folders-state", "populated"])
         try XCTSkipUnless(self.isPadShapedWindow(app), "iPad split assertion runs on iPad lane")
 

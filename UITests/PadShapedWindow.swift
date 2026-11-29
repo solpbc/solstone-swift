@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import UIKit
 import XCTest
+
+/// True when the test runner itself is executing on an iPad device/simulator.
+///
+/// Check this before `XCUIApplication().launch()` in iPad-only tests so the
+/// iPhone lane skips without spending several seconds booting the app first.
+/// Keep `UITestsIsPadShapedWindow(_:)` after launch so split-width iPad windows
+/// remain guarded accurately.
+@MainActor
+func UITestsIsPadDevice() -> Bool {
+    UIDevice.current.userInterfaceIdiom == .pad
+}
 
 /// True when the app is running in an iPad-shaped window.
 ///

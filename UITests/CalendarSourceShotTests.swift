@@ -19,6 +19,29 @@ final class CalendarSourceShotTests: XCTestCase {
     ]
 
     @MainActor
+    func testCalendarPageOpensInActiveState() throws {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "--ui-test",
+            "--ui-test-no-journal",
+            "--ui-test-calendar=on",
+            "--ui-test-open-pane=source:calendar",
+        ]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        try XCTSkipIf(self.isPadShapedWindow(app), "the phone shell's presentation; iPad opens sources in the split view")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["calendar.page.state.on"].waitForExistence(timeout: 15),
+            "calendar page never reached on"
+        )
+        XCTAssertTrue(
+            app.descendants(matching: .any)["calendar.pauseResume"].waitForExistence(timeout: 5),
+            "calendar.pauseResume missing in on"
+        )
+        app.terminate()
+    }
+
+    @MainActor
     func testCaptureEachCalendarPageState() throws {
         for (index, state) in Self.states.enumerated() {
             let app = XCUIApplication()

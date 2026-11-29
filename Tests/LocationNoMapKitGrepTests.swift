@@ -5,15 +5,35 @@ import Foundation
 import XCTest
 
 nonisolated final class LocationNoMapKitGrepTests: XCTestCase {
+    private static let importMapKitRegex: NSRegularExpression = {
+        try! NSRegularExpression(pattern: #"(?m)^\s*import\s+MapKit\b"#)
+    }()
+
+    private static let bannedTokenRegexes: [(token: String, regex: NSRegularExpression)] = [
+        "_MapKit_SwiftUI",
+        "Map(",
+        "MKMapView",
+        "Marker(",
+        "UserAnnotation",
+        "MapUserLocationButton",
+    ].map { token in
+        (token, LocationNoMapKitGrepTests.makeTokenRegex(for: token))
+    }
+
     func testSourcesDoNotImportMapKit() throws {
         let root = Self.worktreeRoot().appendingPathComponent("Sources")
         let files = try Self.swiftFiles(under: root)
 
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
+            let range = NSRange(text.startIndex..<text.endIndex, in: text)
+            guard Self.importMapKitRegex.firstMatch(in: text, range: range) != nil else {
+                continue
+            }
             for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
                 let lineText = String(line)
-                if lineText.range(of: #"^\s*import\s+MapKit\b"#, options: .regularExpression) != nil {
+                let lineRange = NSRange(lineText.startIndex..<lineText.endIndex, in: lineText)
+                if Self.importMapKitRegex.firstMatch(in: lineText, range: lineRange) != nil {
                     XCTFail("MapKit import at \(file.path):\(index + 1): \(lineText)")
                 }
             }
@@ -23,20 +43,18 @@ nonisolated final class LocationNoMapKitGrepTests: XCTestCase {
     func testSourcesDoNotUseNativeMapOrLiveDotTokens() throws {
         let root = Self.worktreeRoot().appendingPathComponent("Sources")
         let files = try Self.swiftFiles(under: root)
-        let bannedTokens = [
-            "_MapKit_SwiftUI",
-            "Map(",
-            "MKMapView",
-            "Marker(",
-            "UserAnnotation",
-            "MapUserLocationButton",
-        ]
 
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
+            let range = NSRange(text.startIndex..<text.endIndex, in: text)
+            let matched = Self.bannedTokenRegexes.filter { $0.regex.firstMatch(in: text, range: range) != nil }
+            guard !matched.isEmpty else {
+                continue
+            }
             for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
                 let lineText = String(line)
-                for token in bannedTokens where Self.containsToken(token, in: lineText) {
+                let lineRange = NSRange(lineText.startIndex..<lineText.endIndex, in: lineText)
+                for (token, regex) in matched where regex.firstMatch(in: lineText, range: lineRange) != nil {
                     XCTFail("native map/live-dot token \(token) at \(file.path):\(index + 1): \(lineText)")
                 }
             }
@@ -61,7 +79,7 @@ nonisolated final class LocationNoMapKitGrepTests: XCTestCase {
         XCTAssertFalse(Self.containsToken("Marker(", in: "customMarker("))
     }
 
-    private static func containsToken(_ token: String, in text: String) -> Bool {
+    private static func makeTokenRegex(for token: String) -> NSRegularExpression {
         let pattern: String
         if token.hasSuffix("(") {
             pattern = #"(?<![A-Za-z0-9_])"# +
@@ -70,7 +88,14 @@ nonisolated final class LocationNoMapKitGrepTests: XCTestCase {
             pattern = #"(?<![A-Za-z0-9_])"# +
                 NSRegularExpression.escapedPattern(for: token) + #"(?![A-Za-z0-9_])"#
         }
-        return text.range(of: pattern, options: .regularExpression) != nil
+        return try! NSRegularExpression(pattern: pattern)
+    }
+
+    private static func containsToken(_ token: String, in text: String) -> Bool {
+        let regex = Self.bannedTokenRegexes.first(where: { $0.token == token })?.regex
+            ?? Self.makeTokenRegex(for: token)
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        return regex.firstMatch(in: text, range: range) != nil
     }
 
     private static func worktreeRoot() -> URL {

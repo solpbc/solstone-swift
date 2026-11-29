@@ -141,9 +141,13 @@ nonisolated struct JournalEventStore: Sendable {
     static let unreadableLine = AppStrings.ios_journalevents_unreadableline()
 
     let rootURL: URL
+    let lossCap: Int
+    let diagnosticCap: Int
 
-    init(rootURL: URL) {
+    init(rootURL: URL, lossCap: Int = Self.lossCap, diagnosticCap: Int = Self.diagnosticCap) {
         self.rootURL = rootURL
+        self.lossCap = lossCap
+        self.diagnosticCap = diagnosticCap
     }
 
     /// The process file manager. Not stored: `FileManager` is not `Sendable`.
@@ -602,8 +606,8 @@ nonisolated struct JournalEventStore: Sendable {
         var diagnostics = events.filter { $0.kind == .diagnostic || $0.kind == .legacy }
         losses.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff, now: now, calendar: calendar) }
         diagnostics.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff, now: now, calendar: calendar) }
-        self.removeOverflow(losses, cap: Self.lossCap, now: now, calendar: calendar)
-        self.removeOverflow(diagnostics, cap: Self.diagnosticCap, now: now, calendar: calendar)
+        self.removeOverflow(losses, cap: self.lossCap, now: now, calendar: calendar)
+        self.removeOverflow(diagnostics, cap: self.diagnosticCap, now: now, calendar: calendar)
     }
 
     // MARK: - Import walk

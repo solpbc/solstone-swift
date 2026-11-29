@@ -1837,6 +1837,92 @@ final class HomeConnectionLifecycleTests: XCTestCase {
         XCTAssertEqual(try keychain.load()?.relayEnrollment, .unavailable)
     }
 
+    private final class TestManualClock: @unchecked Sendable {
+        private struct State {
+            var current: ContinuousClock.Instant
+            var waiters: [(id: UUID, deadline: ContinuousClock.Instant, continuation: CheckedContinuation<Void, Error>)] = []
+            var cancelledIDs: Set<UUID> = []
+        }
+
+        private enum RegisterResult {
+            case past
+            case cancelled
+            case waiting
+        }
+
+        private let state: OSAllocatedUnfairLock<State>
+
+        init(start: ContinuousClock.Instant = ContinuousClock.now) {
+            self.state = OSAllocatedUnfairLock(initialState: State(current: start))
+        }
+
+        deinit {
+            self.cancelAll()
+        }
+
+        func now() -> ContinuousClock.Instant {
+            self.state.withLock { $0.current }
+        }
+
+        func cancelAll() {
+            let pending: [CheckedContinuation<Void, Error>] = self.state.withLock { s in
+                let all = s.waiters.map(\.continuation)
+                s.waiters.removeAll()
+                return all
+            }
+            for continuation in pending {
+                continuation.resume(throwing: CancellationError())
+            }
+        }
+
+        func advance(by duration: Duration) {
+            let ready: [CheckedContinuation<Void, Error>] = self.state.withLock { s in
+                s.current = s.current.advanced(by: duration)
+                let due = s.waiters.filter { $0.deadline <= s.current }.map(\.continuation)
+                s.waiters.removeAll { $0.deadline <= s.current }
+                return due
+            }
+            for continuation in ready {
+                continuation.resume()
+            }
+        }
+
+        func sleep(until deadline: ContinuousClock.Instant) async throws {
+            let id = UUID()
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    let outcome: RegisterResult = self.state.withLock { s in
+                        if s.cancelledIDs.remove(id) != nil || Task.isCancelled {
+                            return .cancelled
+                        }
+                        if s.current >= deadline {
+                            return .past
+                        }
+                        s.waiters.append((id: id, deadline: deadline, continuation: continuation))
+                        return .waiting
+                    }
+                    switch outcome {
+                    case .past:
+                        continuation.resume()
+                    case .cancelled:
+                        continuation.resume(throwing: CancellationError())
+                    case .waiting:
+                        break
+                    }
+                }
+            } onCancel: {
+                let cancelled: CheckedContinuation<Void, Error>? = self.state.withLock { s in
+                    if let index = s.waiters.firstIndex(where: { $0.id == id }) {
+                        return s.waiters.remove(at: index).continuation
+                    }
+                    s.cancelledIDs.insert(id)
+                    return nil
+                }
+                cancelled?.resume(throwing: CancellationError())
+            }
+        }
+    }
+
     @MainActor
     func testMetadataFollowUpSharesOriginalDeadline() async throws {
         let pairing = makeSamplePairing()
@@ -1850,23 +1936,26 @@ final class HomeConnectionLifecycleTests: XCTestCase {
         // The lane arms one deadline at the first connected(). An earlier test in this
         // class can leave a clients/self task for port 7071 in flight under suite load;
         // this lane uses another port so that task cannot take the first ordinal.
-        // Release the first body after its handler is parked, with slack still inside
-        // the original deadline. Deliver the coalesced body after that deadline and
-        // before a follow-up that reset the deadline when the first body returned
-        // would time out. The next connected() is a new lane.
+        // Advance the test clock by 30 s before releasing pass 1 (inside the 90 s deadline),
+        // then advance to +108 s while pass 2 is in flight (past the shared 90 s deadline,
+        // before a wrongly-reset 120 s deadline). The next connected() is a new lane.
         let port = 18079
-        let clock = ContinuousClock()
+        let manualClock = TestManualClock()
         let deadline: Duration = .seconds(90)
         let releaseDelay: Duration = .seconds(30)
-        let coalescedBodyDelay: Duration = .seconds(108)
-        let connectedAt = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
+        let pastSharedBeforeResetDelay: Duration = .seconds(78)
 
         let firstStarted = expectation(description: "first metadata request")
         let firstAccepted = expectation(description: "first metadata version accepted")
+        let secondStarted = expectation(description: "coalesced metadata request started")
         let secondDelivered = expectation(description: "coalesced metadata response delivered")
         let thirdAccepted = expectation(description: "third metadata version accepted")
-        let release = AsyncStream<Void>.makeStream()
-        defer { release.continuation.finish() }
+        let releaseFirst = AsyncStream<Void>.makeStream()
+        let releaseSecond = AsyncStream<Void>.makeStream()
+        defer {
+            releaseFirst.continuation.finish()
+            releaseSecond.continuation.finish()
+        }
         let count = OSAllocatedUnfairLock(initialState: 0)
         let requestPaths = OSAllocatedUnfairLock(initialState: [String]())
         let deliveredSecond = OSAllocatedUnfairLock(initialState: false)
@@ -1900,12 +1989,10 @@ final class HomeConnectionLifecycleTests: XCTestCase {
             let ordinal = count.withLock { $0 += 1; return $0 }
             if ordinal == 1 {
                 firstStarted.fulfill()
-                for await _ in release.stream { break }
+                for await _ in releaseFirst.stream { break }
             } else if ordinal == 2 {
-                let armed = connectedAt.withLock { $0 }
-                if let armed {
-                    try? await clock.sleep(until: armed.advanced(by: coalescedBodyDelay))
-                }
+                secondStarted.fulfill()
+                for await _ in releaseSecond.stream { break }
                 let fulfill = deliveredSecond.withLock { seen -> Bool in
                     if seen { return false }
                     seen = true
@@ -1918,24 +2005,36 @@ final class HomeConnectionLifecycleTests: XCTestCase {
             """.utf8)
             return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, data)
         }
-        let jobs = HomeAuthenticatedJobs(store: store, journalVersion: metadata, client: makeTestClient(), deadline: deadline,
-            snapshotProvider: { DeviceDescriptionSnapshot(name: nil, platform: nil, deviceType: nil, appID: nil, appVersion: nil) })
-        defer { jobs.disconnected() }
-        let armedAt = clock.now
-        connectedAt.withLock { $0 = armedAt }
+        let jobs = HomeAuthenticatedJobs(
+            store: store,
+            journalVersion: metadata,
+            client: makeTestClient(),
+            deadline: deadline,
+            now: { manualClock.now() },
+            sleepUntil: { try await manualClock.sleep(until: $0) },
+            snapshotProvider: { DeviceDescriptionSnapshot(name: nil, platform: nil, deviceType: nil, appID: nil, appVersion: nil) }
+        )
+        defer {
+            jobs.disconnected()
+            manualClock.cancelAll()
+        }
         jobs.connected(localPort: port)
         await fulfillment(of: [firstStarted], timeout: 30)
         jobs.connected(localPort: port)
-        try await clock.sleep(for: releaseDelay)
-        release.continuation.yield(())
-        await fulfillment(of: [firstAccepted], timeout: 60)
-        await fulfillment(of: [secondDelivered], timeout: 120)
+        manualClock.advance(by: releaseDelay)
+        releaseFirst.continuation.yield(())
+        await fulfillment(of: [firstAccepted, secondStarted], timeout: 30)
+        // Advance past the original 90 s deadline (+108 s total), still inside a reset deadline (+120 s).
+        manualClock.advance(by: pastSharedBeforeResetDelay)
+        try await Task.sleep(for: .milliseconds(50))
+        releaseSecond.continuation.yield(())
+        await fulfillment(of: [secondDelivered], timeout: 30)
         // The handler signals before URLSession applies the body. A reset deadline
         // accepts version 2 during this settle; the shared deadline already timed
         // the request out, so the version stays 1.0.0.
-        let settleUntil = clock.now.advanced(by: .seconds(4))
-        while clock.now < settleUntil, metadata.version != "2.0.0" {
-            try await clock.sleep(for: .milliseconds(50))
+        let settleUntil = ContinuousClock.now.advanced(by: .milliseconds(500))
+        while ContinuousClock.now < settleUntil, metadata.version != "2.0.0" {
+            try await Task.sleep(for: .milliseconds(25))
         }
         XCTAssertEqual(count.withLock { $0 }, 2, "\(requestPaths.withLock { $0 })")
         XCTAssertEqual(metadata.version, "1.0.0", "\(requestPaths.withLock { $0 })")

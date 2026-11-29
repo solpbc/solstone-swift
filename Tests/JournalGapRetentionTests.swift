@@ -63,13 +63,16 @@ final class JournalGapRetentionTests: XCTestCase {
     }
 
     func testCapsDropTheOldestAndKeepAnUnseenLossInsideTheWindow() throws {
+        XCTAssertEqual(JournalEventStore.lossCap, 500)
+        XCTAssertEqual(JournalEventStore.diagnosticCap, 1000)
+        let capped = JournalEventStore(rootURL: self.events.rootURL, lossCap: 8, diagnosticCap: 8)
         let now = Date()
         let outside = try XCTUnwrap(self.calendar.date(byAdding: .day, value: -10, to: now))
         var oldestSeen: String?
-        for index in 0..<JournalEventStore.lossCap {
+        for index in 0..<capped.lossCap {
             let segmentID = UUID()
             let found = outside.addingTimeInterval(TimeInterval(index))
-            try self.events.recordLoss(
+            try capped.recordLoss(
                 segmentID: segmentID,
                 source: .audio,
                 reason: "audio_capture_unfinished",
@@ -78,11 +81,11 @@ final class JournalGapRetentionTests: XCTestCase {
                 calendar: self.calendar
             )
             let id = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
-            try self.events.markSeen(id: id)
+            try capped.markSeen(id: id)
             if oldestSeen == nil { oldestSeen = id }
         }
         let protected = UUID()
-        try self.events.recordLoss(
+        try capped.recordLoss(
             segmentID: protected,
             source: .audio,
             reason: "audio_capture_unfinished",
@@ -90,15 +93,15 @@ final class JournalGapRetentionTests: XCTestCase {
             now: now,
             calendar: self.calendar
         )
-        self.events.prune(now: now, calendar: self.calendar)
+        capped.prune(now: now, calendar: self.calendar)
         let rows = try self.losses()
-        XCTAssertEqual(rows.count, JournalEventStore.lossCap)
+        XCTAssertEqual(rows.count, capped.lossCap)
         XCTAssertTrue(rows.contains { $0.segmentID == protected.uuidString })
-        XCTAssertFalse(self.events.isSeen(id: JournalEventStore.lossID(segmentID: protected, source: .audio)))
+        XCTAssertFalse(capped.isSeen(id: JournalEventStore.lossID(segmentID: protected, source: .audio)))
         XCTAssertFalse(rows.contains { $0.id == oldestSeen })
 
-        for index in 0..<(JournalEventStore.diagnosticCap + 1) {
-            try self.events.recordDiagnostic(
+        for index in 0..<(capped.diagnosticCap + 1) {
+            try capped.recordDiagnostic(
                 segmentID: nil,
                 source: .audio,
                 reason: "observer_tap_write_stall_\(index)",
@@ -107,19 +110,20 @@ final class JournalGapRetentionTests: XCTestCase {
                 calendar: self.calendar
             )
         }
-        self.events.prune(now: now, calendar: self.calendar)
+        capped.prune(now: now, calendar: self.calendar)
         let diagnostics = try self.diagnostics()
-        XCTAssertEqual(diagnostics.count, JournalEventStore.diagnosticCap)
+        XCTAssertEqual(diagnostics.count, capped.diagnosticCap)
         XCTAssertFalse(diagnostics.contains { $0.reason == "observer_tap_write_stall_0" })
         XCTAssertTrue(FileManager.default.fileExists(atPath: self.segmentDirectory.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: self.cachesMarker.path))
     }
 
     func testDiagnosticCapEvictsByLastOccurrence() throws {
+        let capped = JournalEventStore(rootURL: self.events.rootURL, lossCap: 8, diagnosticCap: 8)
         let now = Date()
         let earliest = try XCTUnwrap(self.calendar.date(byAdding: .day, value: -20, to: now))
         let middle = try XCTUnwrap(self.calendar.date(byAdding: .day, value: -10, to: now))
-        try self.events.recordDiagnostic(
+        try capped.recordDiagnostic(
             segmentID: nil,
             source: .audio,
             reason: "observer_keep_recent",
@@ -127,7 +131,7 @@ final class JournalGapRetentionTests: XCTestCase {
             now: earliest,
             calendar: self.calendar
         )
-        try self.events.recordDiagnostic(
+        try capped.recordDiagnostic(
             segmentID: nil,
             source: .audio,
             reason: "observer_keep_recent",
@@ -135,8 +139,8 @@ final class JournalGapRetentionTests: XCTestCase {
             now: now,
             calendar: self.calendar
         )
-        for index in 0..<JournalEventStore.diagnosticCap {
-            try self.events.recordDiagnostic(
+        for index in 0..<capped.diagnosticCap {
+            try capped.recordDiagnostic(
                 segmentID: nil,
                 source: .audio,
                 reason: "observer_stall_\(index)",
@@ -145,9 +149,9 @@ final class JournalGapRetentionTests: XCTestCase {
                 calendar: self.calendar
             )
         }
-        self.events.prune(now: now, calendar: self.calendar)
+        capped.prune(now: now, calendar: self.calendar)
         let diagnostics = try self.diagnostics()
-        XCTAssertEqual(diagnostics.count, JournalEventStore.diagnosticCap)
+        XCTAssertEqual(diagnostics.count, capped.diagnosticCap)
         XCTAssertTrue(diagnostics.contains { $0.reason == "observer_keep_recent" })
         XCTAssertFalse(diagnostics.contains { $0.reason == "observer_stall_0" })
         let kept = try XCTUnwrap(diagnostics.first { $0.reason == "observer_keep_recent" })

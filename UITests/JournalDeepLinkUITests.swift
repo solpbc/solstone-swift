@@ -50,6 +50,7 @@ nonisolated final class JournalDeepLinkUITests: XCTestCase {
 
     @MainActor
     func testJournalDeepLinkOpensPadPane() throws {
+        try XCTSkipUnless(self.isPadDevice(), "the journal pane is the iPad shell's presentation")
         let app = self.launchApp()
         try XCTSkipUnless(self.isPadShapedWindow(app), "the journal pane is the iPad shell's presentation")
 

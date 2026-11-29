@@ -1,6 +1,6 @@
 # solstone-swift build targets
 
-.PHONY: generate build-metadata-bootstrap build-metadata build build-generic release sim sim-json sim-ipad sim-ipad-json watch-sim watch-sim-json sim-create sim-delete sim-state sim-launch verify-capture-audio test ui-test primer-shots integration-test integration-test-push integration-test-observer integration-test-onboarding integration-test-live test-one test-build test-fast ci ci-watch ci-ipad sim-shots-ipad ci-selftest test-release-helper brand-sync \
+.PHONY: generate build-metadata-bootstrap build-metadata build build-generic release sim sim-json sim-ipad sim-ipad-json watch-sim watch-sim-json sim-create sim-delete sim-state sim-launch verify-capture-audio test ui-test primer-shots ui-shots integration-test integration-test-push integration-test-observer integration-test-onboarding integration-test-live test-one test-build test-fast ci ci-watch ci-ipad sim-shots-ipad ci-selftest test-release-helper brand-sync \
 			       release-distribution ipa-appstore ipa-device verify-ipa-parity deploy-ipa-device device-gate testflight-upload testflight-release testflight check-asc-config \
 			       install deploy launch cycle run unlock \
 			       sim-shots watch-shots launch-shots sim-widget-shots screenshot logs logs-collect log-show crash devices deps clean signing-check
@@ -312,6 +312,24 @@ primer-shots: deps
 		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		-resultBundlePath build/primer-shots.xcresult
+
+# Multi-axis UI screenshot captures excluded from default `make ci` (behavioral twins stay in `make ci`).
+ui-shots: deps
+	@rm -rf build/ui-shots.xcresult
+	xcodebuild test -project $(PROJECT) -scheme $(SCHEME) \
+		-only-testing:solstone-swiftUITests/ShellPaneShotTests/testCaptureOwnedLeavesDefaultDark \
+		-only-testing:solstone-swiftUITests/ShellPaneShotTests/testCaptureOwnedLeavesAX5 \
+		-only-testing:solstone-swiftUITests/ShellPaneShotTests/testCaptureOwnedLeavesLandscape \
+		-only-testing:solstone-swiftUITests/ShellPaneShotTests/testCaptureAccessibilityThresholds \
+		-only-testing:solstone-swiftUITests/ShellPaneShotTests/testCaptureSplashAxes \
+		-only-testing:solstone-swiftUITests/ShellPaneShotTests/testCaptureGenericJournalMark \
+		-only-testing:solstone-swiftUITests/PairFlowAnswerUITests/testRenderEveryAnswerStateInBothAppearances \
+		-only-testing:solstone-swiftUITests/SafariSourceShotTests/testCaptureEachSafariPageState \
+		-only-testing:solstone-swiftUITests/CalendarSourceShotTests/testCaptureEachCalendarPageState \
+		-skipMacroValidation \
+		-destination '$(SIM_DESTINATION)' \
+		-derivedDataPath $(DERIVED) \
+		-resultBundlePath build/ui-shots.xcresult
 
 # The journal-gap notice, four attachments in one result bundle.
 gap-shots: deps

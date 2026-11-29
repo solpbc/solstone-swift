@@ -62,6 +62,33 @@ CI_SIM_DEVICETYPE="${CI_SIM_DEVICETYPE:-com.apple.CoreSimulator.SimDeviceType.iP
 CI_SIM_RUNTIME="${CI_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-26-5}"
 CI_ATTEMPT_TIMEOUT="${CI_ATTEMPT_TIMEOUT:-1800}"   # seconds; bounded for the expanded iOS suite
 CI_MAX_ATTEMPTS="${CI_MAX_ATTEMPTS:-2}"            # 1 retry
+# Multi-axis screenshot capture methods are skipped in `make ci` (no automated check inspects
+# their pixel attachments; behavioral twins stay in `make ci`). Run them via `make ui-shots`
+# or `make primer-shots`. Set CI_INCLUDE_VISUAL_SHOTS=1 to run them inside the CI harness.
+CI_INCLUDE_VISUAL_SHOTS="${CI_INCLUDE_VISUAL_SHOTS:-0}"
+
+VISUAL_SHOT_SKIP_TESTS=(
+    "solstone-swiftUITests/ShellPaneShotTests/testCaptureOwnedLeavesDefaultDark"
+    "solstone-swiftUITests/ShellPaneShotTests/testCaptureOwnedLeavesAX5"
+    "solstone-swiftUITests/ShellPaneShotTests/testCaptureOwnedLeavesLandscape"
+    "solstone-swiftUITests/ShellPaneShotTests/testCaptureAccessibilityThresholds"
+    "solstone-swiftUITests/ShellPaneShotTests/testCaptureSplashAxes"
+    "solstone-swiftUITests/ShellPaneShotTests/testCaptureGenericJournalMark"
+    "solstone-swiftUITests/PairFlowAnswerUITests/testRenderEveryAnswerStateInBothAppearances"
+    "solstone-swiftUITests/SafariSourceShotTests/testCaptureEachSafariPageState"
+    "solstone-swiftUITests/CalendarSourceShotTests/testCaptureEachCalendarPageState"
+)
+
+skip_testing_args_for_lane() {
+    local lane="$1" include_shots="$2"
+    if [ "$include_shots" = "1" ] || [ "$lane" = "watch" ]; then
+        return 0
+    fi
+    local entry
+    for entry in "${VISUAL_SHOT_SKIP_TESTS[@]}"; do
+        printf '%s\n' "-skip-testing:${entry}"
+    done
+}
 
 BUILD_DIR="build"
 
@@ -208,12 +235,19 @@ run_attempt() {
 
     log "attempt $attempt/$CI_MAX_ATTEMPTS — xcodebuild test (timeout ${CI_ATTEMPT_TIMEOUT}s) → $logf"
 
+    local skip_args=()
+    local skip_line
+    while IFS= read -r skip_line; do
+        [ -n "$skip_line" ] && skip_args+=("$skip_line")
+    done < <(skip_testing_args_for_lane "$CI_TEST_LANE" "$CI_INCLUDE_VISUAL_SHOTS")
+
     xcodebuild test \
         -project "$PROJECT" -scheme "$SCHEME" \
         -skipMacroValidation \
         -destination "$(destination_string "$CI_SIM_PLATFORM" "$CI_UDID")" \
         -derivedDataPath "$DERIVED" \
         -resultBundlePath "$bundle" \
+        ${skip_args[@]+"${skip_args[@]}"} \
         >"$logf" 2>&1 &
     local xb_pid=$!
     LAST_XB_PID="$xb_pid"
@@ -280,6 +314,9 @@ selftest() {
     check "lane bundle path"                   "build/ci-watch-test-attempt-2.xcresult" "$(attempt_bundle_path "build" "watch" 2)"
     check "lane log path"                      "build/ci-watch-test-attempt-2.log" "$(attempt_log_path "build" "watch" 2)"
     check "lane timeout marker"                "build/.ci-watch-test-timed-out" "$(timed_out_mark_path "build" "watch")"
+    check "ios skips visual shots by default"  "9" "$(skip_testing_args_for_lane "ios" "0" | wc -l | tr -d ' ')"
+    check "watch skips nothing"                "0" "$(skip_testing_args_for_lane "watch" "0" | wc -l | tr -d ' ')"
+    check "opt-in visual shots skips nothing"  "0" "$(skip_testing_args_for_lane "ios" "1" | wc -l | tr -d ' ')"
     echo
     if [ "$fails" -eq 0 ]; then
         echo "[ci-test] selftest: all checks passed"; return 0

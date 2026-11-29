@@ -16,6 +16,11 @@ extension XCTestCase {
     /// The definition and the threshold live in `UITests/PadShapedWindow.swift`, so
     /// no call site can drift from it. This is the ergonomic form for the many test
     /// classes that need it.
+    @MainActor
+    func isPadDevice() -> Bool {
+        UITestsIsPadDevice()
+    }
+
     func isPadShapedWindow(_ app: XCUIApplication) -> Bool {
         UITestsIsPadShapedWindow(app)
     }

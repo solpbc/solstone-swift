@@ -14,7 +14,9 @@ final class PadSplitShellUITests: XCTestCase {
         self.continueAfterFailure = false
     }
 
+    @MainActor
     private func launchPad(_ extra: [String] = []) throws -> XCUIApplication {
+        try XCTSkipUnless(self.isPadDevice(), "the split shape is the iPad lane's")
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test"] + extra
         app.launch()

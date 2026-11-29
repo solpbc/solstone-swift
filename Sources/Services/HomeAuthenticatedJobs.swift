@@ -24,6 +24,8 @@ final class HomeAuthenticatedJobs {
     private let journalVersion: JournalVersionMetadata
     private let client: AuthenticatedHomeClient
     private let deadline: Duration
+    private let now: @Sendable () -> ContinuousClock.Instant
+    private let sleepUntil: @Sendable (ContinuousClock.Instant) async throws -> Void
     private let snapshotProvider: @MainActor () -> DeviceDescriptionSnapshot
     private let isSendAdmissionAllowed: @Sendable () -> Bool
     private let deviceMigrationOwner: DeviceMigrationOwnerModel?
@@ -57,6 +59,10 @@ final class HomeAuthenticatedJobs {
         journalVersion: JournalVersionMetadata,
         client: AuthenticatedHomeClient = AuthenticatedHomeClient(),
         deadline: Duration = .seconds(15),
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
+        sleepUntil: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = {
+            try await Task.sleep(until: $0, clock: ContinuousClock())
+        },
         isSendAdmissionAllowed: @escaping @Sendable () -> Bool = { true },
         deviceMigrationOwner: DeviceMigrationOwnerModel? = nil,
         snapshotProvider: @escaping @MainActor () -> DeviceDescriptionSnapshot = { DeviceDescriptionSnapshot.current() }
@@ -65,6 +71,8 @@ final class HomeAuthenticatedJobs {
         self.journalVersion = journalVersion
         self.client = client
         self.deadline = deadline
+        self.now = now
+        self.sleepUntil = sleepUntil
         self.isSendAdmissionAllowed = isSendAdmissionAllowed
         self.deviceMigrationOwner = deviceMigrationOwner
         self.snapshotProvider = snapshotProvider
@@ -188,6 +196,8 @@ final class HomeAuthenticatedJobs {
             await work()
         }
         self.storeWorkTask(workTask, lane: lane, generation: generation)
+        let sleepUntil = self.sleepUntil
+        var deadlineTask: Task<Void, Never>?
         let finishedBeforeDeadline = await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
             let lock = NSLock()
             var resumed = false
@@ -202,11 +212,12 @@ final class HomeAuthenticatedJobs {
                 await workTask.value
                 resumeOnce(true)
             }
-            Task {
-                try? await Task.sleep(until: deadlineClock, clock: ContinuousClock())
+            deadlineTask = Task {
+                try? await sleepUntil(deadlineClock)
                 resumeOnce(false)
             }
         }
+        deadlineTask?.cancel()
         if !finishedBeforeDeadline {
             workTask.cancel()
             // do not await workTask
@@ -216,8 +227,8 @@ final class HomeAuthenticatedJobs {
     }
 
     private func startMetadataLane(localPort: Int, generation: UInt64) {
-        let deadlineClock = ContinuousClock.now + self.deadline
-        let permit = PairingMutationPermit(deadline: deadlineClock)
+        let deadlineClock = self.now() + self.deadline
+        let permit = PairingMutationPermit(deadline: deadlineClock, now: self.now)
         self.metadataPermit = permit
         self.metadataTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -301,7 +312,7 @@ final class HomeAuthenticatedJobs {
         self.metadataLaneAcceptedVersion = false
         self.aboutTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            let remaining = deadlineClock - ContinuousClock.now
+            let remaining = deadlineClock - self.now()
             guard remaining > .zero, permit.isValid, !Task.isCancelled else { return }
             let result = await self.client.fetchAbout(localPort: localPort, timeout: remaining)
             guard self.metadataGeneration == generation,
@@ -392,7 +403,7 @@ final class HomeAuthenticatedJobs {
               let pairingIdentity = snap.pairingIdentity else { return }
         let preFetchPairingGen = snap.pairingGeneration
 
-        var remaining = deadlineClock - ContinuousClock.now
+        var remaining = deadlineClock - self.now()
         guard remaining > .zero else { return }
 
         let client = self.client
@@ -415,7 +426,7 @@ final class HomeAuthenticatedJobs {
                 return
             }
 
-            remaining = deadlineClock - ContinuousClock.now
+            remaining = deadlineClock - self.now()
             guard remaining > .zero else { return }
 
             let payload = ClientsSelfPutPayload(expectedRevision: resource.revision, reported: localReported)
@@ -434,7 +445,7 @@ final class HomeAuthenticatedJobs {
                 )
 
             case .conflict:
-                remaining = deadlineClock - ContinuousClock.now
+                remaining = deadlineClock - self.now()
                 guard remaining > .zero else { return }
 
                 let refetchResult = await client.fetchClientsSelf(localPort: localPort, timeout: remaining)
@@ -454,7 +465,7 @@ final class HomeAuthenticatedJobs {
                     self.pendingFollowUpSnapshot = nil
                     let retryPayload = ClientsSelfPutPayload(expectedRevision: newResource.revision, reported: latestSnapshot.asReported())
 
-                    remaining = deadlineClock - ContinuousClock.now
+                    remaining = deadlineClock - self.now()
                     guard remaining > .zero else { return }
 
                     let retryPutResult = await client.putClientsSelf(localPort: localPort, payload: retryPayload, timeout: remaining)
@@ -478,7 +489,7 @@ final class HomeAuthenticatedJobs {
             }
 
         case .notFound:
-            remaining = deadlineClock - ContinuousClock.now
+            remaining = deadlineClock - self.now()
             guard remaining > .zero else { return }
 
             let statusVersion = await client.fetchStatus(localPort: localPort, timeout: remaining)
@@ -502,8 +513,8 @@ final class HomeAuthenticatedJobs {
     }
 
     private func startAccessLane(localPort: Int, generation: UInt64) {
-        let deadlineClock = ContinuousClock.now + self.deadline
-        let permit = PairingMutationPermit(deadline: deadlineClock)
+        let deadlineClock = self.now() + self.deadline
+        let permit = PairingMutationPermit(deadline: deadlineClock, now: self.now)
         self.accessPermit = permit
         self.accessTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -566,7 +577,7 @@ final class HomeAuthenticatedJobs {
         let preFetchPairingGen = snap.pairingGeneration
         let preFetchMutationGen = snap.accessMutationGeneration
 
-        let remaining = deadlineClock - ContinuousClock.now
+        let remaining = deadlineClock - self.now()
         guard remaining > .zero else { return }
 
         let client = self.client

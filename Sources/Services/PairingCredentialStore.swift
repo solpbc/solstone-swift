@@ -907,13 +907,18 @@ nonisolated final class PairingMutationPermit: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
     private let deadline: ContinuousClock.Instant?
+    private let now: @Sendable () -> ContinuousClock.Instant
 
-    init(deadline: ContinuousClock.Instant? = nil) {
+    init(
+        deadline: ContinuousClock.Instant? = nil,
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
+    ) {
         self.deadline = deadline
+        self.now = now
     }
 
     var isValid: Bool {
-        self.lock.withLock { !self.cancelled && (self.deadline.map { ContinuousClock.now < $0 } ?? true) }
+        self.lock.withLock { !self.cancelled && (self.deadline.map { self.now() < $0 } ?? true) }
     }
 
     func cancel() {
