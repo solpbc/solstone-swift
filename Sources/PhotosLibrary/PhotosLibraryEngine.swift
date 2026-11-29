@@ -124,6 +124,17 @@ final class PhotosLibraryEngine {
         photosEngineLog.error("\(logMessage, privacy: .public)")
     }
 
+    /// A scan the journal answered and refused (422) carries a reason the page must show,
+    /// so read the journal's state back instead of keeping the last one.
+    private func handleScanError(_ error: any Error, logMessage: String) async {
+        self.handleTransportError(error, logMessage: logMessage)
+        if let transportError = error as? PhotosLibraryTransportError,
+           transportError == .httpStatus(422)
+        {
+            await self.refreshJournalState()
+        }
+    }
+
     func refreshJournalState() async {
         guard self.isPaired() else {
             self.journalSummary = nil
@@ -356,7 +367,7 @@ final class PhotosLibraryEngine {
             self.syncStore()
             return true
         } catch {
-            self.handleTransportError(error, logMessage: "photos library full metadata scan failed")
+            await self.handleScanError(error, logMessage: "photos library full metadata scan failed")
             return false
         }
     }
@@ -416,7 +427,7 @@ final class PhotosLibraryEngine {
                     self.store.document.lastScanAt = Date()
                     self.syncStore()
                 } catch {
-                    self.handleTransportError(error, logMessage: "photos library delta sync failed")
+                    await self.handleScanError(error, logMessage: "photos library delta sync failed")
                 }
             } else if let nextToken {
                 self.store.document.changeToken = nextToken

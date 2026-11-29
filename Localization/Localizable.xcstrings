@@ -11953,6 +11953,16 @@
         }
       }
     },
+    "m696f732e70686f746f732e726561736f6e2e616c62756d636865636b": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal couldn't confirm which photos you took, so photo sync stopped rather than miss your photos. check for a solstone update."
+          }
+        }
+      }
+    },
     "m696f732e70686f746f732e726561736f6e2e6465636c696e6564": {
       "localizations": {
         "en-US": {
@@ -12009,6 +12019,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "connect a journal first to scan your library and choose which photos come in."
+          }
+        }
+      }
+    },
+    "m696f732e70686f746f732e74696c652e616c62756d636865636b": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "photo sync stopped. check for a solstone update."
           }
         }
       }

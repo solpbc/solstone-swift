@@ -37,6 +37,8 @@ nonisolated enum PhotosVocabulary {
     static let limitedLater = AppStrings.ios_photos_reason_limitedlater()
     static let accessOffTile = ScreenshotsVocabulary.accessOffTile
     static let accessOffLater = AppStrings.ios_photos_reason_offlater()
+    static let albumCheckTile = AppStrings.ios_photos_tile_albumcheck()
+    static let albumCheckReason = AppStrings.ios_photos_reason_albumcheck()
 
     static func scanningProgress(checked: Int, total: Int, locale: Locale = .current) -> String {
         guard total > 0 else { return self.scanningStarting }

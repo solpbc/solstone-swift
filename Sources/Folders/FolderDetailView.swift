@@ -412,6 +412,13 @@ struct FolderDetailView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                } else if engine.facetsAvailability == .needsJournalUpdate, folder.mode != .on {
+                    // An on folder already shows this line in its state block.
+                    Text(FoldersVocabulary.journalUpdate)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("folders.detail.facetJournalUpdate")
                 }
             }
         }
@@ -532,6 +539,9 @@ struct FolderDetailView: View {
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
+                            } else if engine.capabilityListed == false {
+                                // The facet section already says the journal needs an update.
+                                EmptyView()
                             } else {
                                 Text(FoldersVocabulary.estimateOffline)
                                     .font(.footnote)

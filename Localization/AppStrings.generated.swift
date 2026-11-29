@@ -2073,6 +2073,8 @@ nonisolated enum AppStrings {
     static func ios_photos_page_steady_widen_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e706167652e7374656164792e776964656e") }
     static func ios_photos_page_whatittakesin() -> String { render("m696f732e70686f746f732e706167652e77686174697474616b6573696e", []) }
     static func ios_photos_page_whatittakesin_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e706167652e77686174697474616b6573696e") }
+    static func ios_photos_reason_albumcheck() -> String { render("m696f732e70686f746f732e726561736f6e2e616c62756d636865636b", []) }
+    static func ios_photos_reason_albumcheck_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e616c62756d636865636b") }
     static func ios_photos_reason_declined() -> String { render("m696f732e70686f746f732e726561736f6e2e6465636c696e6564", []) }
     static func ios_photos_reason_declined_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e6465636c696e6564") }
     static func ios_photos_reason_journaltooold() -> String { render("m696f732e70686f746f732e726561736f6e2e6a6f75726e616c746f6f6f6c64", []) }
@@ -2085,6 +2087,8 @@ nonisolated enum AppStrings {
     static func ios_photos_reason_offlater_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e6f66666c61746572") }
     static func ios_photos_reason_unpaired() -> String { render("m696f732e70686f746f732e726561736f6e2e756e706169726564", []) }
     static func ios_photos_reason_unpaired_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e756e706169726564") }
+    static func ios_photos_tile_albumcheck() -> String { render("m696f732e70686f746f732e74696c652e616c62756d636865636b", []) }
+    static func ios_photos_tile_albumcheck_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e616c62756d636865636b") }
     static func ios_photos_tile_choose() -> String { render("m696f732e70686f746f732e74696c652e63686f6f7365", []) }
     static func ios_photos_tile_choose_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e63686f6f7365") }
     static func ios_photos_tile_paused() -> String { render("m696f732e70686f746f732e74696c652e706175736564", []) }

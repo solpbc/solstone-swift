@@ -22468,6 +22468,18 @@
       "selector": null
     },
     {
+      "id": "ios.photos.reason.albumcheck",
+      "resource": "m696f732e70686f746f732e726561736f6e2e616c62756d636865636b",
+      "namespace": "ios.photos.reason",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.photos.reason.declined",
       "resource": "m696f732e70686f746f732e726561736f6e2e6465636c696e6564",
       "namespace": "ios.photos.reason",
@@ -22531,6 +22543,18 @@
       "id": "ios.photos.reason.unpaired",
       "resource": "m696f732e70686f746f732e726561736f6e2e756e706169726564",
       "namespace": "ios.photos.reason",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.photos.tile.albumcheck",
+      "resource": "m696f732e70686f746f732e74696c652e616c62756d636865636b",
+      "namespace": "ios.photos.tile",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,

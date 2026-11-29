@@ -3365,6 +3365,8 @@ ios.photos.tile.progress = { $done } of { $total } checked
 
 ios.photos.tile.paused = paused. no photos are coming in.
 
+ios.photos.tile.albumcheck = photo sync stopped. check for a solstone update.
+
 ios.photos.page.whatittakesin = while this is on, the solstone app reads the details of the visible items in your library so your journal can choose which photos belong to your days. the solstone app then takes in small copies of only those and adds them to your journal. originals stay in your library, hidden photos are never read, and nothing in your library is changed.
 
 ios.photos.action.turnon = turn on photos
@@ -3408,6 +3410,8 @@ ios.photos.reason.declined = the solstone app can't read your photos. allow full
 ios.photos.reason.limitedlater = ios is sharing only the photos you picked, so new photos can't come in. allow full access in ios settings.
 
 ios.photos.reason.offlater = photo access is off in ios settings, so nothing new comes in. what's already in your journal stays.
+
+ios.photos.reason.albumcheck = your journal couldn't confirm which photos you took, so photo sync stopped rather than miss your photos. check for a solstone update.
 
 ios.photos.reason.journaltooold = waiting for a journal update.
 

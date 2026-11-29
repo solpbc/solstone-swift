@@ -57,6 +57,13 @@ nonisolated struct PhotosJournalDashboardSummary: Codable, Equatable, Sendable {
         case progress
         case scan
     }
+
+    /// The journal's smart-album guard: it could not confirm which photos the owner took,
+    /// so it stopped choosing rather than miss any.
+    var isAlbumCheckHold: Bool {
+        self.state == "needs_attention"
+            && (self.substate == "album_contract_error" || self.attentionReason == "smart_album_contract_failed")
+    }
 }
 
 /// Pure presentation model for the Photos Library tile and detail page.
@@ -284,7 +291,27 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
             )
         }
 
-        // 4. Scanning metadata -> setting up.
+        // 4. The journal refused the scan because it could not confirm which photos the
+        // owner took. It holds selection until a clean scan, so the page says why rather
+        // than showing a scan that never ends.
+        if !isScanning, let journal, journal.isAlbumCheckHold {
+            return Self(
+                sourceState: .needsAttention,
+                tileSubtext: PhotosVocabulary.albumCheckTile,
+                showsTileSubtext: true,
+                tileControl: .none,
+                pageSubline: nil,
+                pageReason: PhotosVocabulary.albumCheckReason,
+                primaryAction: .none,
+                showsAlreadyGrantedLine: false,
+                showsPauseResume: false,
+                isPaused: document.paused,
+                showsOpenJournalDoor: paired && capability == .listed,
+                showsWaitingForJournalUpdate: false
+            )
+        }
+
+        // 5. Scanning metadata -> setting up.
         if isScanning || (!document.scanComplete && journal?.substate != "choose") {
             if journalTooOld {
                 return Self(
@@ -320,7 +347,7 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
             )
         }
 
-        // 5. Scan finished, awaiting range choice in journal -> setting up.
+        // 6. Scan finished, awaiting range choice in journal -> setting up.
         let awaitingChoice: Bool = {
             if let journal {
                 return journal.substate == "choose" || (journal.state == "setting_up" && journal.choice.range == nil)
@@ -344,7 +371,7 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
             )
         }
 
-        // 6. Paused (either locally or in journal).
+        // 7. Paused (either locally or in journal).
         let paused = document.paused || journal?.state == "paused"
         if paused {
             return Self(
@@ -363,7 +390,7 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
             )
         }
 
-        // 7. Bringing in chosen photos -> on with progress counts.
+        // 8. Bringing in chosen photos -> on with progress counts.
         if let journal, journal.substate == "bringing_in", journal.progress.chosenTotal > 0 {
             let done = min(journal.progress.arrived, journal.progress.chosenTotal)
             let total = journal.progress.chosenTotal
@@ -383,7 +410,7 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
             )
         }
 
-        // 8. Steady on.
+        // 9. Steady on.
         let canWiden = journal?.choice.canWiden ?? true
         return Self(
             sourceState: .active,

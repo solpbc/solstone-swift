@@ -226,6 +226,29 @@ final class FoldersTests: XCTestCase {
     }
 
     @MainActor
+    func testAnOnlineJournalWithoutFoldersReadsAsNeedingAnUpdateNotOffline() async throws {
+        let root = try self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let transport = StubFoldersTransport()
+        let engine = FoldersEngine(store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+                                   transport: transport, clock: StubFolderClock(ms: 1_795_700_000_000))
+        engine.isPairedProvider = { true }
+
+        transport.capability = nil
+        await engine.refreshJournalMetadata()
+        XCTAssertEqual(engine.facetsAvailability, .offline)
+
+        transport.capability = false
+        await engine.refreshJournalMetadata()
+        XCTAssertEqual(engine.capabilityListed, false)
+        XCTAssertEqual(engine.facetsAvailability, .needsJournalUpdate)
+
+        transport.capability = true
+        await engine.refreshJournalMetadata()
+        XCTAssertEqual(engine.facetsAvailability, .ready)
+    }
+
+    @MainActor
     func testStructuredExportLargerThanANoteKeepsItsTranscriptBytes() async throws {
         let root = try self.makeTempDir()
         defer { try? FileManager.default.removeItem(at: root) }

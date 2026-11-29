@@ -1,0 +1,16 @@
+{
+  "description": "Reason line on the photos page when the journal stopped choosing photos because it could not confirm which photos the owner took.",
+  "context": "Native app presentation. Photos source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "7e9640f7f2d2293f919a9fec0b675f076cc3383ece66725ed162d54ab9e24ffc",
+  "risk": "routine",
+  "auto_merge": true
+}

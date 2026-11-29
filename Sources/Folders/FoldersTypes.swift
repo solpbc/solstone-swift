@@ -168,6 +168,8 @@ nonisolated enum FolderFacetsAvailability: String, Codable, Equatable, Sendable 
     case ready
     case unpaired
     case offline
+    /// The journal answered but does not offer folders yet.
+    case needsJournalUpdate
 }
 
 /// How far back to bring in existing files during setup or `bring in older files`.

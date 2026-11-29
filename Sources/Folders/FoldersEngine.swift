@@ -513,8 +513,8 @@ final class FoldersEngine {
             if availability == .ready {
                 self.facets = list
             }
-        } else if self.capabilityListed == nil {
-            self.facetsAvailability = .offline
+        } else if self.capabilityListed == false {
+            self.facetsAvailability = .needsJournalUpdate
         } else {
             self.facetsAvailability = .offline
         }

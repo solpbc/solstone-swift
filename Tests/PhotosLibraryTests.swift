@@ -103,7 +103,14 @@ final class PhotosLibraryTests: XCTestCase {
         }
         func postScanStart(_ payload: PhotosScanStartPayload) async throws { self.lock.withLock { self.scanStarts.append(payload) } }
         func postScanBatch(_ payload: PhotosScanBatchPayload) async throws { self.lock.withLock { self.scanBatches.append(payload) } }
-        func postScanFinish(_ payload: PhotosScanFinishPayload) async throws { self.lock.withLock { self.scanFinishes.append(payload) } }
+        var scanFinishError: (any Error)?
+        func postScanFinish(_ payload: PhotosScanFinishPayload) async throws {
+            let err: (any Error)? = self.lock.withLock {
+                self.scanFinishes.append(payload)
+                return self.scanFinishError
+            }
+            if let err { throw err }
+        }
         func postScanChanges(_ payload: PhotosScanChangesPayload) async throws { self.lock.withLock { self.scanChanges.append(payload) } }
         func postStatus(_ payload: PhotosDeviceStatusPayload) async throws {
             let err: (any Error)? = self.lock.withLock {
@@ -215,6 +222,44 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(transport.copyUploads[1].status, "gone")
         XCTAssertNil(transport.copyUploads[1].jpegBase64)
         XCTAssertEqual(engine.document.sentCount, 1)
+    }
+
+    func testAScanTheJournalRefusesShowsWhyInsteadOfScanningForever() async {
+        let media = FakeMedia()
+        media.rows = [self.makeRow(id: "asset-1", capturedAt: "2026-11-19T12:00:00Z")]
+        let transport = FakeTransport()
+        transport.scanFinishError = PhotosLibraryTransportError.httpStatus(422)
+        let held = PhotosJournalDashboardSummary(
+            state: "needs_attention", substate: "album_contract_error", attentionReason: "smart_album_contract_failed",
+            choice: .init(range: nil, canWiden: true),
+            progress: .init(chosenTotal: 0, arrived: 0, inJournal: 0, waitingOnPhone: 0),
+            scan: .init(itemsChecked: 1, itemsTotal: 1, paused: false)
+        )
+        transport.dashboardSummary = held
+        let engine = PhotosLibraryEngine(
+            media: media,
+            store: PhotosLibraryStore(fileURL: self.tempStoreURL()),
+            transport: transport
+        )
+        engine.isPaired = { true }
+
+        let ok = await engine.enableAndScan()
+        XCTAssertFalse(ok)
+        XCTAssertEqual(transport.scanFinishes.count, 1)
+        let view = engine.viewState()
+        XCTAssertEqual(view.sourceState, .needsAttention)
+        XCTAssertEqual(view.pageReason, PhotosVocabulary.albumCheckReason)
+        XCTAssertEqual(view.tileSubtext, PhotosVocabulary.albumCheckTile)
+        XCTAssertNil(view.pageSubline)
+        XCTAssertTrue(view.showsOpenJournalDoor)
+
+        // A rescan that is running shows its progress, since a clean scan clears the hold.
+        let rescanning = PhotosLibraryViewState.resolve(
+            paired: true, access: .full, capability: .listed, document: engine.document,
+            isScanning: true, scanChecked: 0, scanTotal: 1, journal: held, lastPromptResult: nil
+        )
+        XCTAssertEqual(rescanning.sourceState, .enrolling)
+        XCTAssertNil(rescanning.pageReason)
     }
 
     func testLimitedAccessReportsStatusAndRefusesScan() async {
