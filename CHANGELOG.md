@@ -8,7 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
-- on iphone and ipad, when your journal is too old for folders, choosing a facet for a folder now says it is waiting for a journal update, instead of saying your journal is offline.
+- on iphone and ipad, when your journal is too old for folders, choosing a facet for a folder now asks you to update your journal first, instead of saying your journal is offline.
 - on iphone and ipad, when your journal stops choosing photos because it couldn't confirm which photos you took, the photos page now says so and what to do. before, it kept showing the scan as still running.
 
 ## [2.0.17 (173)] - 2026-11-28

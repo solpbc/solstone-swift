@@ -3535,6 +3535,8 @@ ios.folders.facethelpactive = new segments from this folder go into { $facet }.
 
 ios.folders.facetunpaired = connect a journal to choose a facet.
 
+ios.folders.facetjournalupdate = update your journal to choose a facet.
+
 ios.folders.facetoffline = facets unavailable while your journal is offline.
 
 ios.folders.preview = preview

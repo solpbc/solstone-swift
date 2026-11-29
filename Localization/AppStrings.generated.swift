@@ -1235,6 +1235,8 @@ nonisolated enum AppStrings {
     static func ios_folders_facethelpnone() -> String { render("m696f732e666f6c646572732e666163657468656c706e6f6e65", []) }
     static func ios_folders_facethelpnone_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e666163657468656c706e6f6e65") }
     static func ios_folders_facethelpsetup(_ facet: String) -> String { render("m696f732e666f6c646572732e666163657468656c707365747570", [facet]) }
+    static func ios_folders_facetjournalupdate() -> String { render("m696f732e666f6c646572732e66616365746a6f75726e616c757064617465", []) }
+    static func ios_folders_facetjournalupdate_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e66616365746a6f75726e616c757064617465") }
     static func ios_folders_facetnone() -> String { render("m696f732e666f6c646572732e66616365746e6f6e65", []) }
     static func ios_folders_facetnone_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e66616365746e6f6e65") }
     static func ios_folders_facetoffline() -> String { render("m696f732e666f6c646572732e66616365746f66666c696e65", []) }

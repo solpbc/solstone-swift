@@ -412,9 +412,8 @@ struct FolderDetailView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if engine.facetsAvailability == .needsJournalUpdate, folder.mode != .on {
-                    // An on folder already shows this line in its state block.
-                    Text(FoldersVocabulary.journalUpdate)
+                } else if engine.facetsAvailability == .needsJournalUpdate {
+                    Text(FoldersVocabulary.facetJournalUpdate)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

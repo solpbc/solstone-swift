@@ -83,6 +83,7 @@ nonisolated enum FoldersVocabulary {
     static func facetHelpSetup(facet: String) -> String { AppStrings.ios_folders_facethelpsetup(facet) }
     static func facetHelpActive(facet: String) -> String { AppStrings.ios_folders_facethelpactive(facet) }
     static var facetUnpaired: String { AppStrings.ios_folders_facetunpaired() }
+    static var facetJournalUpdate: String { AppStrings.ios_folders_facetjournalupdate() }
     static var facetOffline: String { AppStrings.ios_folders_facetoffline() }
 
     // Range & Preview
