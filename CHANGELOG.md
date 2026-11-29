@@ -6,6 +6,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.18 (174)] - 2026-11-29
+
 ### Fixed
 
 - on iphone and ipad, when your journal is too old for folders, choosing a facet for a folder now asks you to update your journal first, instead of saying your journal is offline.
