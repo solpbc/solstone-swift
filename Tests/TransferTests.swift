@@ -1685,6 +1685,34 @@ nonisolated final class TransferTests: XCTestCase {
         XCTAssertEqual(mirror.queuedCount, 100)
     }
 
+    @MainActor
+    func testEnqueueIfAbsentReturnsWithTheMirrorCountingEveryQueuedItem() async throws {
+        let mirror = TransferStatusMirror()
+        let engine = self.makeEngine(
+            resolver: TransferEndpointResolverStub(.unavailable("held")),
+            statusMirror: mirror,
+            maxConcurrent: 1,
+            bodyBuilder: { _, _ in .inMemory(Data("body".utf8)) }
+        )
+        try await engine.start()
+
+        for index in 0..<20 {
+            _ = try await engine.enqueue(
+                manifest: self.makeManifest(itemID: Self.uuid(1_200 + index), source: "alpha"),
+                payloads: self.audioPayloads()
+            )
+        }
+        let sourceURL = self.tempDirectory.appendingPathComponent("if-absent-audio.m4a")
+        try Data("file-audio".utf8).write(to: sourceURL)
+        let outcome = try await engine.enqueueIfAbsent(
+            manifest: self.makeManifest(itemID: Self.uuid(1_250), source: "alpha"),
+            payloadFileURLs: ["audio": sourceURL]
+        )
+
+        XCTAssertEqual(outcome, .enqueued)
+        XCTAssertEqual(mirror.queuedCount, 21)
+    }
+
     func testParkedEngineSleepsOnlyOnWakeOrDeadline() async throws {
         let clock = FakeTransferClock(wall: Self.baseDate)
         let engine = self.makeEngine(clock: clock, resolver: TransferEndpointResolverStub(.unavailable("held")))

@@ -2654,26 +2654,46 @@ extension TransferEngine {
     func scheduleStatusUpdate(summary: String?) {
         self.lastEventSummary = summary ?? self.lastEventSummary
         self.pendingStatusSnapshot = self.snapshot()
+        self.armScheduledStatusUpdate()
+    }
+
+    private func armScheduledStatusUpdate() {
         guard self.statusMirror != nil, !self.statusUpdateScheduled else { return }
         self.statusUpdateScheduled = true
         Task {
             try? await Task.sleep(for: transferStatusCoalescingDelay)
-            await self.flushStatusUpdate()
+            await self.applyScheduledStatusUpdate()
         }
     }
 
-    func flushStatusUpdate() async {
-        guard self.pendingStatusSnapshot != nil else {
+    /// Applies one snapshot per coalescing window. Changes that arrive while it
+    /// applies wait for the next window, so a burst costs the main actor one
+    /// update per window rather than one per item.
+    private func applyScheduledStatusUpdate() async {
+        guard let snapshot = self.pendingStatusSnapshot else {
             self.statusUpdateScheduled = false
             return
         }
+        self.pendingStatusSnapshot = nil
+        if let statusMirror = self.statusMirror {
+            await statusMirror.apply(snapshot: snapshot)
+        }
+        self.statusUpdateScheduled = false
+        if self.pendingStatusSnapshot != nil {
+            self.armScheduledStatusUpdate()
+        }
+    }
+
+    /// Applies every pending snapshot before returning, for callers whose next
+    /// step reads the mirror. An armed window that fires afterwards finds
+    /// nothing pending and stands down.
+    func flushStatusUpdate() async {
         while let snapshot = self.pendingStatusSnapshot {
             self.pendingStatusSnapshot = nil
             if let statusMirror = self.statusMirror {
                 await statusMirror.apply(snapshot: snapshot)
             }
         }
-        self.statusUpdateScheduled = false
     }
 
     func nextState(forEngineOutcome outcome: TransferDiagnosticOutcomeSummary) -> TransferRuntimeState {
