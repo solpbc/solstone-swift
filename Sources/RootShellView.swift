@@ -71,6 +71,9 @@ struct RootShellView: View {
     @State private var pendingJournalPathAfterStatusDismiss: String?
     @State private var journalInitialPath: String = "/"
     @State private var journalOpenID = UUID()
+    /// Owned by the shell so moving the journal between the phone sheet and the split
+    /// detail pane (on fold, unfold, or rotation) resumes on the same journal page.
+    @State private var journalReconnectLocation = JournalWebReconnectLocation()
     /// Seeded from the store so the owner's own mark is on screen in the **first frame**,
     /// before any tunnel exists. See `JournalMarkStore` for why this is an absolute.
     @State private var journalMark: JournalMark? = RootShellView.storedJournalMark()
@@ -175,7 +178,12 @@ struct RootShellView: View {
     private var shellWithSheets: some View {
         self.shellLayers
         .sheet(isPresented: self.isJournalPresented) {
-            InAppJournalView(mark: self.journalMark, presentation: .phoneModal, path: self.journalInitialPath)
+            InAppJournalView(
+                mark: self.journalMark,
+                presentation: .phoneModal,
+                path: self.journalInitialPath,
+                sharedReconnectLocation: self.journalReconnectLocation
+            )
                 // Full height — the largest system detent, so the pane's top reaches
                 // the top of the screen instead of leaving the deck readable above it.
                 .presentationDetents([.large])
@@ -184,6 +192,7 @@ struct RootShellView: View {
         }
         .sheet(isPresented: self.$showingSources) {
             SourcesView()
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: self.$showingJournalLives) {
             JournalLivesSheet(isPresented: self.$showingJournalLives)
@@ -191,9 +200,7 @@ struct RootShellView: View {
         .sheet(isPresented: self.isStatusPresented, onDismiss: {
             if let path = self.pendingJournalPathAfterStatusDismiss {
                 self.pendingJournalPathAfterStatusDismiss = nil
-                self.journalInitialPath = path
-                self.pendingJournalOpen.noteNavigation()
-                self.presentedPane = .journal
+                self.openJournal(path: path)
             }
         }) {
             self.statusSheet
@@ -259,6 +266,11 @@ struct RootShellView: View {
         .onChange(of: self.liveIsPhoneShell, initial: true) { _, _ in
             self.syncForegroundShellShapeIfVisible()
         }
+        .onChange(of: self.isPhoneShell) { wasPhone, isPhone in
+            if wasPhone && !isPhone {
+                self.handoffPhonePresentationToSplit()
+            }
+        }
         .onChange(of: self.scenePhase) { _, phase in
             self.syncForegroundShellShapeIfVisible()
             guard phase == .active else {
@@ -298,8 +310,9 @@ struct RootShellView: View {
             self.statusDetent = count > 0 ? .large : .medium
         }
         .onChange(of: self.presentedPane) { previous, pane in
-            if previous == .journal && pane != .journal {
+            if previous == .journal && pane != .journal && !self.isJournalOpenInNav {
                 self.journalInitialPath = "/"
+                self.journalReconnectLocation.reset()
                 self.pendingJournalOpen.noteDismissal()
                 self.reconcileImportsAfterJournalClose()
             }
@@ -312,8 +325,9 @@ struct RootShellView: View {
             }
         }
         .onChange(of: self.nav.paneRoot) { previous, next in
-            if previous == .journal && next != .journal {
+            if previous == .journal && next != .journal && self.presentedPane != .journal && !self.nav.paneStack.contains(.journal) {
                 self.journalInitialPath = "/"
+                self.journalReconnectLocation.reset()
                 self.pendingJournalOpen.noteDismissal()
                 self.reconcileImportsAfterJournalClose()
             }
@@ -399,6 +413,46 @@ struct RootShellView: View {
         )
     }
 
+    private var isJournalOpenInNav: Bool {
+        self.nav.paneRoot == .journal || self.nav.paneStack.contains(.journal)
+    }
+
+    /// Maps an open phone-only presentation onto the split shell's pane root when
+    /// the window widens from the phone stack into the two-column split (for example,
+    /// unfolding or rotating a foldable display into landscape).
+    static func phonePresentationToSplitRoot(
+        presentedPane: PresentedShellPane?,
+        showingSources: Bool,
+        showingJournalLives: Bool
+    ) -> ShellDestination? {
+        if let presentedPane {
+            switch presentedPane {
+            case .journal: return .journal
+            case .status: return .status
+            case .shelf: return .shelf
+            }
+        }
+        if showingSources { return .addMore }
+        if showingJournalLives { return .journalSetup }
+        return nil
+    }
+
+    private func handoffPhonePresentationToSplit() {
+        guard let destination = Self.phonePresentationToSplitRoot(
+            presentedPane: self.presentedPane,
+            showingSources: self.showingSources,
+            showingJournalLives: self.showingJournalLives
+        ) else {
+            return
+        }
+        // Set the split destination before clearing the phone channel so closing
+        // the journal sheet sees the journal stay open in the detail pane.
+        self.nav.selectFromDeck(destination)
+        self.presentedPane = nil
+        self.showingSources = false
+        self.showingJournalLives = false
+    }
+
     private func syncForegroundShellShapeIfVisible() {
         guard self.scenePhase != .background else { return }
         self.lastForegroundIsPhoneShell = self.liveIsPhoneShell
@@ -472,7 +526,8 @@ struct RootShellView: View {
                         destination: destination,
                         journalMark: self.journalMark,
                         journalPath: self.journalInitialPath,
-                        journalOpenID: self.journalOpenID
+                        journalOpenID: self.journalOpenID,
+                        journalReconnectLocation: self.journalReconnectLocation
                     )
                 }
         }
@@ -569,7 +624,9 @@ struct RootShellView: View {
             onOpenSources: { self.openSources() },
             onOpenYourSolstone: { self.openYourSolstone() },
             onOpenStatus: { self.openStatus() },
-            sourcesBadgeVisible: self.sourcesBadgeVisible
+            sourcesBadgeVisible: self.sourcesBadgeVisible,
+            shelfOpen: self.presentedPane == .shelf,
+            inSplitSidebar: !self.isPhoneShell
         )
         .overlay(alignment: .leading) {
             if self.isPhoneShellAtRest {
@@ -588,7 +645,8 @@ struct RootShellView: View {
                 destination: self.paneRootDestination,
                 journalMark: self.journalMark,
                 journalPath: self.journalInitialPath,
-                journalOpenID: self.journalOpenID
+                journalOpenID: self.journalOpenID,
+                journalReconnectLocation: self.journalReconnectLocation
             )
                 .environment(\.paneBesideDeck, self.nav.columnVisibility != .detailOnly)
                 .navigationDestination(for: ShellDestination.self) { destination in
@@ -596,7 +654,8 @@ struct RootShellView: View {
                         destination: destination,
                         journalMark: self.journalMark,
                         journalPath: self.journalInitialPath,
-                        journalOpenID: self.journalOpenID
+                        journalOpenID: self.journalOpenID,
+                        journalReconnectLocation: self.journalReconnectLocation
                     )
                         .environment(\.paneBesideDeck, false)
                 }
@@ -976,7 +1035,8 @@ struct RootShellView: View {
                     destination: destination,
                     journalMark: self.journalMark,
                     journalPath: self.journalInitialPath,
-                    journalOpenID: self.journalOpenID
+                    journalOpenID: self.journalOpenID,
+                    journalReconnectLocation: self.journalReconnectLocation
                 )
             }
         }
@@ -1025,6 +1085,7 @@ struct RootShellView: View {
         if ProcessInfo.processInfo.arguments.contains("--ui-test") { return }
 #endif
         guard !priorInstanceID.isEmpty, priorInstanceID != currentInstanceID else { return }
+        self.journalReconnectLocation.reset()
         if !currentInstanceID.isEmpty {
             self.journalMarkStore.clear()
         }

@@ -28,7 +28,7 @@ nonisolated final class ShellDestinationRoutingTests: XCTestCase {
             ("case .source(.folders):", "FoldersListView()"),
             ("case .folderDetail(let folderID):", "FolderDetailView(folderID: folderID)"),
             ("case .status:", "StatusPane(presentation: .detail, journalMark: self.journalMark)"),
-            ("case .journal:", "InAppJournalView(mark: self.journalMark, presentation: .detail, path: self.journalPath)"),
+            ("case .journal:", "InAppJournalView("),
             ("case .journalSetup:", "JournalLivesPane()"),
             ("case .addMore:", "AddMoreView"),
             ("case .import:", "ImportView()"),

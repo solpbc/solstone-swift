@@ -4,6 +4,7 @@
 import SwiftUI
 
 struct SourcesView: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var path: [ShellDestination] = []
 
     var body: some View {
@@ -19,6 +20,11 @@ struct SourcesView: View {
                         // tap on `add more` appeared to land somewhere else.
                         Text(SourceVocabulary.addMoreTitle)
                             .font(ShellFont.display(22, relativeTo: .title2))
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(AppStrings.ios_home_done()) {
+                            self.dismiss()
+                        }
                     }
                 }
                 .navigationDestination(for: ShellDestination.self) { destination in

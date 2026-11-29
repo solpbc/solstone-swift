@@ -229,6 +229,8 @@ struct DayHomeView: View {
     let onOpenYourSolstone: () -> Void
     let onOpenStatus: () -> Void
     let sourcesBadgeVisible: Bool
+    var shelfOpen: Bool = false
+    var inSplitSidebar: Bool = false
 
     @Environment(AppConfig.self) private var appConfig
     @Environment(AppGroupMirror.self) private var appGroupMirror
@@ -255,6 +257,7 @@ struct DayHomeView: View {
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AccessibilityFocusState private var journalPillFocused: Bool
     @AppStorage(UserSettings.hiddenHomeSourceIDsKey) private var hiddenHomeSourceIDsData = Data()
     /// The full width of the column the deck occupies, including the deck's own
@@ -267,9 +270,29 @@ struct DayHomeView: View {
     @State private var now = Date()
     @State private var screencastStartRequest = 0
 
+    private var greetingText: String {
+        greeting(forHour: Calendar.current.component(.hour, from: self.now))
+    }
+
+    /// In regular width (split sidebar or wide full-width stack), the system bar
+    /// either squeezes the title inline beside the shelf, status, and sidebar
+    /// controls (truncating longer greetings) or drops large-title expansion across
+    /// split-to-stack transitions. Drawing the greeting at the top of the deck keeps
+    /// the display hierarchy intact and leaves the toolbar uncrowded.
+    private var usesInContentGreeting: Bool {
+        self.inSplitSidebar || self.horizontalSizeClass == .regular
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ShellMetrics.gutter) {
+                if self.usesInContentGreeting {
+                    Text(self.greetingText)
+                        .font(ShellFont.largeTitle)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 if self.dynamicTypeSize.isAccessibilitySize {
                     self.statusPill
                 }
@@ -296,12 +319,18 @@ struct DayHomeView: View {
             return false
         } action: { self.deckSpansFold = $0 }
         .accessibilityIdentifier("dayHome.surface")
-        .safeAreaBar(edge: .bottom) { self.journalPill }
-        .navigationTitle(greeting(forHour: Calendar.current.component(.hour, from: self.now)))
-        .navigationBarTitleDisplayMode(.large)
+        .safeAreaBar(edge: .bottom) {
+            self.journalPill
+                .frame(maxWidth: DeckMetrics.columnIdeal)
+                .frame(maxWidth: .infinity)
+        }
+        .navigationTitle(self.usesInContentGreeting ? "" : self.greetingText)
+        .navigationBarTitleDisplayMode(self.usesInContentGreeting ? .inline : .large)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                self.shelfButton
+            if !self.shelfOpen {
+                ToolbarItem(placement: .topBarLeading) {
+                    self.shelfButton
+                }
             }
             if !self.dynamicTypeSize.isAccessibilitySize {
                 ToolbarItem(placement: .topBarTrailing) {

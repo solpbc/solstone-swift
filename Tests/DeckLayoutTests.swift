@@ -283,6 +283,126 @@ final class ShellShapeTests: XCTestCase {
             .presentStatusSheet
         )
     }
+
+    func testPhonePresentationsHandOffToTheMatchingSplitRoot() {
+        XCTAssertEqual(
+            RootShellView.phonePresentationToSplitRoot(
+                presentedPane: .journal,
+                showingSources: false,
+                showingJournalLives: false
+            ),
+            .journal
+        )
+        XCTAssertEqual(
+            RootShellView.phonePresentationToSplitRoot(
+                presentedPane: .status,
+                showingSources: false,
+                showingJournalLives: false
+            ),
+            .status
+        )
+        XCTAssertEqual(
+            RootShellView.phonePresentationToSplitRoot(
+                presentedPane: .shelf,
+                showingSources: false,
+                showingJournalLives: false
+            ),
+            .shelf
+        )
+        XCTAssertEqual(
+            RootShellView.phonePresentationToSplitRoot(
+                presentedPane: nil,
+                showingSources: true,
+                showingJournalLives: false
+            ),
+            .addMore
+        )
+        XCTAssertEqual(
+            RootShellView.phonePresentationToSplitRoot(
+                presentedPane: nil,
+                showingSources: false,
+                showingJournalLives: true
+            ),
+            .journalSetup
+        )
+        XCTAssertNil(
+            RootShellView.phonePresentationToSplitRoot(
+                presentedPane: nil,
+                showingSources: false,
+                showingJournalLives: false
+            )
+        )
+    }
+}
+
+nonisolated final class JournalSetupLayoutTests: XCTestCase {
+    func testDoorsStackWhenRegularContainerIsTooNarrowForTwoColumns() {
+        XCTAssertFalse(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .regular,
+                dynamicTypeSize: .large,
+                containerWidth: 407
+            )
+        )
+        XCTAssertFalse(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .regular,
+                dynamicTypeSize: .large,
+                containerWidth: JournalSetupLayout.sideBySideMinimumWidth - 1
+            )
+        )
+    }
+
+    func testDoorsSitSideBySideAtAndAboveMinimumRegularWidth() {
+        XCTAssertTrue(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .regular,
+                dynamicTypeSize: .large,
+                containerWidth: JournalSetupLayout.sideBySideMinimumWidth
+            )
+        )
+        XCTAssertTrue(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .regular,
+                dynamicTypeSize: .large,
+                containerWidth: 560
+            )
+        )
+    }
+
+    func testDoorsStackOnCompactWidthAndAccessibilitySizes() {
+        XCTAssertFalse(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .compact,
+                dynamicTypeSize: .large,
+                containerWidth: 560
+            )
+        )
+        XCTAssertFalse(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .regular,
+                dynamicTypeSize: .accessibility1,
+                containerWidth: 560
+            )
+        )
+    }
+
+    func testUnmeasuredWidthKeepsSizeClassDecision() {
+        XCTAssertTrue(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .regular,
+                dynamicTypeSize: .large,
+                containerWidth: 0
+            )
+        )
+        XCTAssertFalse(
+            JournalSetupLayout.laysOutSideBySide(
+                horizontalSizeClass: .compact,
+                dynamicTypeSize: .large,
+                containerWidth: 0
+            )
+        )
+    }
 }
 
 nonisolated final class DeckFoldTests: XCTestCase {

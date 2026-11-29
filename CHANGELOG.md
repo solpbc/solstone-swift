@@ -8,8 +8,15 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
-- on iphone duo, open and upright, you get the phone layout at full width, with the fold between your source tiles. open and turned sideways, your sources sit beside the page you're on.
-- on ipad, a window too narrow to show your sources beside a page now shows the phone layout, instead of squeezing the page into a narrow column.
+- on iphone duo, open and upright, you get the full-width layout with three columns of source tiles. open and turned sideways, your sources sit beside the page you're on, with the fold between them.
+- on ipad, a window too narrow to show your sources beside a page now shows the full-width layout, instead of squeezing the page into a narrow column.
+
+### Fixed
+
+- on iphone duo and ipad, opening your journal, settings, status, or add more in the full-width layout and then turning sideways while open, unfolding sideways, or widening the window now carries that page into the side-by-side view instead of leaving a sheet or drawer over it. if your journal was open, it keeps your place.
+- on iphone duo and ipad, the greeting no longer gets cut off in the side-by-side layout or shrinks when turning upright, the bottom journal bar stays centered instead of stretching across the full screen, and the journal setup cards stack cleanly when the page beside your sources is narrow.
+- on iphone duo's cover display, opening settings now hides the menu button instead of leaving it over your tiles.
+- on iphone and in narrow ipad windows, the add more sheet now has a done button.
 
 ## [2.0.18 (174)] - 2026-11-29
 

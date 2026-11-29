@@ -7,6 +7,25 @@ enum JournalSetupLink {
     static let installURL = URL(string: "https://solstone.app/install#start")!
 }
 
+/// Layout policy for the two setup doors.
+nonisolated enum JournalSetupLayout {
+    /// Narrowest container width at which the two doors sit side by side without
+    /// wrapping their primary action labels. Below this they stack vertically even
+    /// in a regular horizontal size class (for example, a narrow split detail pane).
+    static let sideBySideMinimumWidth: CGFloat = 540
+
+    static func laysOutSideBySide(
+        horizontalSizeClass: UserInterfaceSizeClass?,
+        dynamicTypeSize: DynamicTypeSize,
+        containerWidth: CGFloat
+    ) -> Bool {
+        guard horizontalSizeClass == .regular, !dynamicTypeSize.isAccessibilitySize else {
+            return false
+        }
+        return containerWidth == 0 || containerWidth >= Self.sideBySideMinimumWidth
+    }
+}
+
 /// The one way to get from no journal to a journal, drawn the same everywhere it appears:
 /// the setup pane, the journal pane, status, and welcome.
 ///
@@ -23,6 +42,7 @@ struct JournalSetupRoute<PairControl: View>: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var containerWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 20) {
@@ -48,12 +68,20 @@ struct JournalSetupRoute<PairControl: View>: View {
                 .accessibilityIdentifier("journalSetup.dataLine")
         }
         .frame(maxWidth: 560)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { self.containerWidth = $0 }
     }
 
-    /// Side by side where there is room for both; stacked on a phone and at accessibility sizes.
+    /// Side by side where there is room for both; stacked on a phone, in narrow split
+    /// detail panes, and at accessibility sizes.
     @ViewBuilder
     private var doors: some View {
-        if self.horizontalSizeClass == .regular && !self.dynamicTypeSize.isAccessibilitySize {
+        if JournalSetupLayout.laysOutSideBySide(
+            horizontalSizeClass: self.horizontalSizeClass,
+            dynamicTypeSize: self.dynamicTypeSize,
+            containerWidth: self.containerWidth
+        ) {
             HStack(alignment: .top, spacing: ShellMetrics.gutter) {
                 self.newJournalDoor
                 self.haveOneDoor

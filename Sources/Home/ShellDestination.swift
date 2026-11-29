@@ -127,6 +127,7 @@ struct ShellDestinationView: View {
     var journalMark: JournalMark? = nil
     var journalPath: String = "/"
     var journalOpenID: UUID? = nil
+    var journalReconnectLocation: JournalWebReconnectLocation? = nil
     var onOpenJournal: (() -> Void)? = nil
 
     @Environment(ShellNavModel.self) private var nav
@@ -169,7 +170,12 @@ struct ShellDestinationView: View {
         case .status:
             StatusPane(presentation: .detail, journalMark: self.journalMark)
         case .journal:
-            InAppJournalView(mark: self.journalMark, presentation: .detail, path: self.journalPath)
+            InAppJournalView(
+                mark: self.journalMark,
+                presentation: .detail,
+                path: self.journalPath,
+                sharedReconnectLocation: self.journalReconnectLocation
+            )
         case .journalSetup:
             JournalLivesPane()
         case .addMore:

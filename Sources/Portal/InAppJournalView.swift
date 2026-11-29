@@ -446,6 +446,13 @@ final class JournalWebReconnectLocation {
         self.webView = nil
     }
 
+    func reset() {
+        self.webView = nil
+        self.entryURL = nil
+        self.ownerID = nil
+        self.lastAddress = nil
+    }
+
     private func rememberCurrentPage() {
         // The committed history item also tracks history.pushState, replaceState
         // and hash changes, including journal navigation without a document load.
@@ -531,6 +538,9 @@ struct InAppJournalView: View {
     var mark: JournalMark? = nil
     var presentation: ShellPanePresentation = .phoneModal
     var path: String = "/"
+    /// Optional shell-owned location tracker so switching between the sheet and
+    /// detail pane (such as folding or rotating) resumes on the same journal page.
+    var sharedReconnectLocation: JournalWebReconnectLocation? = nil
     @Environment(AppConfig.self) private var appConfig
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(ConnectionSyncModel.self) private var connectionSyncModel
@@ -549,6 +559,10 @@ struct InAppJournalView: View {
     @State private var reloadToken = 0
     @State private var reconnectLocation = JournalWebReconnectLocation()
     @State private var previousWebMount: InAppJournalPresentation.WebMount?
+
+    private var effectiveReconnectLocation: JournalWebReconnectLocation {
+        self.sharedReconnectLocation ?? self.reconnectLocation
+    }
 
     private var resolvedURL: URL? {
         JournalWebPresentation.resolvedURL(
@@ -687,6 +701,7 @@ struct InAppJournalView: View {
         }
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
             if !confirmed {
+                self.sharedReconnectLocation?.reset()
                 self.reconnectLocation = JournalWebReconnectLocation()
                 self.previousWebMount = nil
             }
@@ -734,7 +749,7 @@ struct InAppJournalView: View {
                             navigationToken: self.pendingJournalOpen?.navigationToken ?? 0,
                             journalInstanceID: self.appConfig.deviceID,
                             pairingOwnerID: mount.ownerID,
-                            reconnectLocation: self.reconnectLocation,
+                            reconnectLocation: self.effectiveReconnectLocation,
                             loadState: self.$loadState,
                             diagnosticLog: self.diagnosticLog,
                             importIntake: self.importIntake,
