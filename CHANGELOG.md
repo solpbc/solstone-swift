@@ -6,6 +6,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on iphone duo, open and upright, you get the phone layout at full width, with the fold between your source tiles. open and turned sideways, your sources sit beside the page you're on.
+- on ipad, a window too narrow to show your sources beside a page now shows the phone layout, instead of squeezing the page into a narrow column.
+
 ## [2.0.18 (174)] - 2026-11-29
 
 ### Fixed

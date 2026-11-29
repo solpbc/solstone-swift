@@ -205,3 +205,100 @@ nonisolated final class DeckLayoutTests: XCTestCase {
         XCTAssertGreaterThan(stepped, base)
     }
 }
+
+/// The stack-or-split decision at the widths real windows have.
+///
+/// A foldable phone's inner display is regular width at 669 pt in portrait and
+/// 951 pt in landscape; its cover display is compact. No headless tool folds a
+/// simulator, so the fold's two shapes are exercised here as the trait and width
+/// pairs the system reports for them.
+@MainActor
+final class ShellShapeTests: XCTestCase {
+    func testAnUnmeasuredWidthKeepsTheSizeClassDecision() {
+        XCTAssertTrue(splitFits(shellWidth: 0))
+        XCTAssertFalse(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: 0))
+        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .compact, dynamicTypeSize: .large, shellWidth: 0))
+    }
+
+    func testTheSplitNeedsTheDeckColumnAndAReadableDetailPane() {
+        let threshold = DeckMetrics.columnIdeal + DeckMetrics.splitDetailMinimum
+        XCTAssertTrue(splitFits(shellWidth: threshold))
+        XCTAssertFalse(splitFits(shellWidth: threshold - 1))
+    }
+
+    func testFoldableInnerDisplayIsTheStackInPortraitAndTheSplitInLandscape() {
+        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: 669))
+        XCTAssertFalse(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: 951))
+    }
+
+    func testFoldableCoverDisplayIsTheStack() {
+        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .compact, dynamicTypeSize: .large, shellWidth: 382))
+    }
+
+    /// Every full-screen iPad keeps its split, the smallest (mini, portrait) included.
+    func testFullScreenIPadsKeepTheSplit() {
+        for width: CGFloat in [744, 820, 834, 1024, 1032, 1133, 1180, 1194, 1366, 1376] {
+            XCTAssertFalse(
+                RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: width),
+                "\(width)"
+            )
+        }
+    }
+
+    /// The accessibility-size collapse still wins at any width.
+    func testAccessibilitySizesStillCollapseTheSplitWhenWide() {
+        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .accessibility3, shellWidth: 1376))
+    }
+
+    /// Turning the open foldable from landscape (split) to portrait (stack) is a
+    /// split-to-stack change, so the status carry that already serves iPad resizes
+    /// runs for it.
+    func testRotatingTheOpenDisplayToPortraitCarriesTheStatusLikeAnIPadResize() {
+        let split = JournalGapSurfaceTransition(
+            horizontalSizeClass: .regular,
+            verticalSizeClass: .regular,
+            dynamicTypeSize: .large,
+            columnVisibility: .all,
+            surfaceVisible: true,
+            splitFits: true
+        )
+        let unfoldedPortrait = JournalGapSurfaceTransition(
+            horizontalSizeClass: .regular,
+            verticalSizeClass: .regular,
+            dynamicTypeSize: .large,
+            columnVisibility: .all,
+            surfaceVisible: false,
+            splitFits: false
+        )
+        XCTAssertEqual(
+            RootShellView.journalGapSurfaceCarry(
+                from: split,
+                to: unfoldedPortrait,
+                paneRootIsNil: true,
+                paneStackIsEmpty: true,
+                statusSheetPresented: false,
+                otherSheetPresented: false,
+                visitShowsLoss: true
+            ),
+            .presentStatusSheet
+        )
+    }
+}
+
+nonisolated final class DeckFoldTests: XCTestCase {
+    /// The foldable's inner display in portrait holds three tiles across; with the
+    /// fold through the deck it holds two, so the fold lands in the gutter.
+    func testAFoldThroughTheDeckHoldsTheColumnCountEven() {
+        XCTAssertEqual(deckLayout(columnWidth: 669, dynamicTypeSize: .large).columnCount, 3)
+        XCTAssertEqual(deckLayout(columnWidth: 669, dynamicTypeSize: .large, spansFold: true).columnCount, 2)
+    }
+
+    func testEvenAndSingleCountsAreUntouchedByAFold() {
+        for width: CGFloat in [DeckMetrics.twoColumnThreshold, 382, 412, 1032] {
+            let plain = deckLayout(columnWidth: width, dynamicTypeSize: .large).columnCount
+            guard plain % 2 == 0 else { continue }
+            XCTAssertEqual(deckLayout(columnWidth: width, dynamicTypeSize: .large, spansFold: true).columnCount, plain, "\(width)")
+        }
+        XCTAssertEqual(deckLayout(columnWidth: 669, dynamicTypeSize: .accessibility2, spansFold: true).columnCount, 1)
+    }
+}

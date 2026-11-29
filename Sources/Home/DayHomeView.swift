@@ -73,6 +73,13 @@ nonisolated enum DeckMetrics {
     static let columnMinimum: CGFloat = 404
     static let columnIdeal: CGFloat = 412
     static let columnMaximum: CGFloat = 420
+
+    /// The narrowest detail pane the split may leave beside the deck column: the
+    /// content width of the narrowest iPhone. Below it the shell is the phone stack
+    /// at full width. Size class alone is not enough: a foldable phone's inner
+    /// display is regular width at 669 pt, which left a ~257 pt detail pane. The
+    /// narrowest full-screen iPad (mini, 744 pt portrait) keeps its split.
+    static let splitDetailMinimum: CGFloat = 320
 }
 
 /// How the deck lays out at one width and text size.
@@ -154,7 +161,15 @@ nonisolated func bodyTextScale(for size: DynamicTypeSize) -> CGFloat {
 ///
 /// `columnWidth` is the full width of the column the deck occupies, including the
 /// deck's own padding; this function subtracts it.
-nonisolated func deckLayout(columnWidth: CGFloat, dynamicTypeSize: DynamicTypeSize) -> DeckLayout {
+///
+/// `spansFold` is true when a vertical fold runs through the deck (a foldable's
+/// inner display). The count is then held even, so the fold falls in a gutter
+/// rather than through a tile when the device is half open.
+nonisolated func deckLayout(
+    columnWidth: CGFloat,
+    dynamicTypeSize: DynamicTypeSize,
+    spansFold: Bool = false
+) -> DeckLayout {
     let minimum = DeckMetrics.tileMinimum * bodyTextScale(for: dynamicTypeSize)
     if dynamicTypeSize.isAccessibilitySize {
         return DeckLayout(tileMinimum: minimum, columnCount: 1)
@@ -165,10 +180,20 @@ nonisolated func deckLayout(columnWidth: CGFloat, dynamicTypeSize: DynamicTypeSi
     // that wide, and holding it to two there pushed the last tiles off a screen only
     // ~390 pt tall — the deck's whole job is to show every source at once.
     let fits = Int((available + DeckMetrics.tileSpacing) / (minimum + DeckMetrics.tileSpacing))
-    return DeckLayout(
-        tileMinimum: minimum,
-        columnCount: max(1, min(DeckMetrics.maximumColumns, fits))
-    )
+    var count = max(1, min(DeckMetrics.maximumColumns, fits))
+    if spansFold && count > 1 && count % 2 == 1 {
+        count -= 1
+    }
+    return DeckLayout(tileMinimum: minimum, columnCount: count)
+}
+
+/// Whether the split leaves a readable detail pane beside the deck column.
+///
+/// An unmeasured width (0, the first frame) counts as fitting, so a shell that has
+/// not been measured yet keeps the size-class decision it always had.
+nonisolated func splitFits(shellWidth: CGFloat) -> Bool {
+    guard shellWidth > 0 else { return true }
+    return shellWidth - DeckMetrics.columnIdeal >= DeckMetrics.splitDetailMinimum
 }
 
 /// Whether a split shell has to collapse rather than show a one-column deck.
@@ -236,6 +261,9 @@ struct DayHomeView: View {
     /// padding. Measured on the scroll view so the value cannot depend on which
     /// side of `.padding()` the geometry read sits.
     @State private var deckColumnWidth: CGFloat = 0
+    /// A vertical fold runs through the deck. Inactive folds count: a flat inner
+    /// display can be half-folded at any moment, and the grid must not jump then.
+    @State private var deckSpansFold = false
     @State private var now = Date()
     @State private var screencastStartRequest = 0
 
@@ -260,6 +288,13 @@ struct DayHomeView: View {
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { self.deckColumnWidth = $0 }
+        .onGeometryChange(for: Bool.self) { proxy in
+            if #available(iOS 27.1, *) {
+                return proxy.reservedRegions(kind: .division, options: .includeInactive)
+                    .contains { $0.frame.height > $0.frame.width }
+            }
+            return false
+        } action: { self.deckSpansFold = $0 }
         .accessibilityIdentifier("dayHome.surface")
         .safeAreaBar(edge: .bottom) { self.journalPill }
         .navigationTitle(greeting(forHour: Calendar.current.component(.hour, from: self.now)))
@@ -383,7 +418,11 @@ private extension DayHomeView {
     }
 
     var layout: DeckLayout {
-        deckLayout(columnWidth: self.deckColumnWidth, dynamicTypeSize: self.dynamicTypeSize)
+        deckLayout(
+            columnWidth: self.deckColumnWidth,
+            dynamicTypeSize: self.dynamicTypeSize,
+            spansFold: self.deckSpansFold
+        )
     }
 
     /// Two equal columns, or one. `.adaptive` was letting the grid pick a column

@@ -14,6 +14,8 @@ struct JournalGapSurfaceTransition: Equatable {
     var dynamicTypeSize: DynamicTypeSize
     var columnVisibility: NavigationSplitViewVisibility
     var surfaceVisible: Bool
+    /// Whether the window holds the split's deck column and a readable detail pane.
+    var splitFits: Bool = true
 }
 
 /// A write through the collapsed shell's path.
@@ -84,6 +86,9 @@ struct RootShellView: View {
     /// one disturbed layout and presentation across surfaces that have nothing to do
     /// with the shelf.
     @State private var shellWidth: CGFloat = 0
+    /// The whole shell's width, for the stack-or-split decision. Measured with
+    /// `onGeometryChange` for the same reason as `shellWidth`.
+    @State private var windowWidth: CGFloat = 0
     @State private var lastForegroundIsPhoneShell: Bool?
 #if DEBUG
     @State private var sunArcDebugOverride: SunArcBackgroundDebugOverride?
@@ -227,6 +232,9 @@ struct RootShellView: View {
         .modifier(SharedSourceLifecycle())
         .environment(self.observerSourcePauseState)
         .environment(self.journalGapVisit)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { self.windowWidth = $0 }
         .task(id: self.appConfig.deviceID) {
             await self.refreshJournalMark()
         }
@@ -365,12 +373,17 @@ struct RootShellView: View {
     }
 
     private var liveIsPhoneShell: Bool {
-        Self.shellIsPhone(horizontalSizeClass: self.horizontalSizeClass, dynamicTypeSize: self.dynamicTypeSize)
+        Self.shellIsPhone(
+            horizontalSizeClass: self.horizontalSizeClass,
+            dynamicTypeSize: self.dynamicTypeSize,
+            shellWidth: self.windowWidth
+        )
     }
 
     /// Whether the shell is the phone's single stack rather than the split.
     ///
-    /// Compact width, or a pinned deck column that cannot hold two tiles. The deck
+    /// Compact width, a window too narrow for the deck column beside a readable
+    /// detail pane, or a pinned deck column that cannot hold two tiles. The deck
     /// is never degenerated to one column inside a split: at an accessibility text
     /// size, and past the text size the column band was derived for, the split
     /// collapses and the shell behaves as compact. While the scene is in the
@@ -380,6 +393,7 @@ struct RootShellView: View {
         Self.resolvedShellIsPhone(
             horizontalSizeClass: self.horizontalSizeClass,
             dynamicTypeSize: self.dynamicTypeSize,
+            shellWidth: self.windowWidth,
             scenePhase: self.scenePhase,
             lastForegroundIsPhone: self.lastForegroundIsPhoneShell
         )
@@ -704,6 +718,7 @@ struct RootShellView: View {
             || prior.verticalSizeClass != next.verticalSizeClass
             || prior.dynamicTypeSize != next.dynamicTypeSize
             || prior.columnVisibility != next.columnVisibility
+            || prior.splitFits != next.splitFits
         if geometryChanged && prior.surfaceVisible {
             return true
         }
@@ -723,11 +738,13 @@ struct RootShellView: View {
         guard self.journalGapKeepsVisit(from: prior, to: next), prior.surfaceVisible else { return nil }
         let wasPhone = Self.shellIsPhone(
             horizontalSizeClass: prior.horizontalSizeClass,
-            dynamicTypeSize: prior.dynamicTypeSize
+            dynamicTypeSize: prior.dynamicTypeSize,
+            splitFits: prior.splitFits
         )
         let isPhone = Self.shellIsPhone(
             horizontalSizeClass: next.horizontalSizeClass,
-            dynamicTypeSize: next.dynamicTypeSize
+            dynamicTypeSize: next.dynamicTypeSize,
+            splitFits: next.splitFits
         )
         if !wasPhone && isPhone && !otherSheetPresented {
             if paneRootIsNil && !paneStackIsEmpty {
@@ -775,20 +792,44 @@ struct RootShellView: View {
         return .end
     }
 
-    static func shellIsPhone(horizontalSizeClass: UserInterfaceSizeClass?, dynamicTypeSize: DynamicTypeSize) -> Bool {
+    static func shellIsPhone(
+        horizontalSizeClass: UserInterfaceSizeClass?,
+        dynamicTypeSize: DynamicTypeSize,
+        splitFits: Bool = true
+    ) -> Bool {
         if horizontalSizeClass != .regular {
+            return true
+        }
+        if !splitFits {
             return true
         }
         return splitCollapses(dynamicTypeSize: dynamicTypeSize)
     }
 
+    static func shellIsPhone(
+        horizontalSizeClass: UserInterfaceSizeClass?,
+        dynamicTypeSize: DynamicTypeSize,
+        shellWidth: CGFloat
+    ) -> Bool {
+        Self.shellIsPhone(
+            horizontalSizeClass: horizontalSizeClass,
+            dynamicTypeSize: dynamicTypeSize,
+            splitFits: splitFits(shellWidth: shellWidth)
+        )
+    }
+
     static func resolvedShellIsPhone(
         horizontalSizeClass: UserInterfaceSizeClass?,
         dynamicTypeSize: DynamicTypeSize,
+        shellWidth: CGFloat = 0,
         scenePhase: ScenePhase,
         lastForegroundIsPhone: Bool?
     ) -> Bool {
-        let live = Self.shellIsPhone(horizontalSizeClass: horizontalSizeClass, dynamicTypeSize: dynamicTypeSize)
+        let live = Self.shellIsPhone(
+            horizontalSizeClass: horizontalSizeClass,
+            dynamicTypeSize: dynamicTypeSize,
+            shellWidth: shellWidth
+        )
         if scenePhase == .background, let lastForegroundIsPhone {
             return lastForegroundIsPhone
         }
@@ -841,7 +882,8 @@ struct RootShellView: View {
             verticalSizeClass: self.verticalSizeClass,
             dynamicTypeSize: self.dynamicTypeSize,
             columnVisibility: self.nav.columnVisibility,
-            surfaceVisible: self.journalGapSurfaceVisible
+            surfaceVisible: self.journalGapSurfaceVisible,
+            splitFits: splitFits(shellWidth: self.windowWidth)
         )
     }
 
