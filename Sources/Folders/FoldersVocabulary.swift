@@ -161,6 +161,33 @@ nonisolated enum FoldersVocabulary {
     static var bringInOlder: String { AppStrings.ios_folders_bringinolder() }
     static var backfillStatus: String { AppStrings.ios_folders_backfillstatus() }
 
+    // iCloud
+    static var cloudHeading: String { AppStrings.ios_folders_cloud_heading() }
+    static var cloudToggle: String { AppStrings.ios_folders_cloud_toggle() }
+    static func cloudPreviewOff(count: Int, bytes: UInt64, locale: Locale = .current) -> String {
+        AppStrings.ios_folders_cloud_previewoff(count, SourceIntakeFormat.grouped(count, locale: locale), Self.formattedByteSize(bytes))
+    }
+    static func cloudPreviewOn(count: Int, bytes: UInt64, locale: Locale = .current) -> String {
+        AppStrings.ios_folders_cloud_previewon(count, SourceIntakeFormat.grouped(count, locale: locale), Self.formattedByteSize(bytes))
+    }
+    static func cloudWaitingOff(_ count: Int, locale: Locale = .current) -> String {
+        AppStrings.ios_folders_cloud_waitingoff(count, SourceIntakeFormat.grouped(count, locale: locale))
+    }
+    static func cloudDownloading(_ count: Int, locale: Locale = .current) -> String {
+        AppStrings.ios_folders_cloud_downloading(count, SourceIntakeFormat.grouped(count, locale: locale))
+    }
+    static var cloudOffNote: String { AppStrings.ios_folders_cloud_offnote() }
+    static func cloudOnNote(isPad: Bool) -> String {
+        isPad ? AppStrings.ios_folders_cloud_onnote_ipad() : AppStrings.ios_folders_cloud_onnote_iphone()
+    }
+    static var cloudConfirmTitle: String { AppStrings.ios_folders_cloud_confirmtitle() }
+    static func cloudConfirmBody(isPad: Bool) -> String {
+        isPad ? AppStrings.ios_folders_cloud_confirmbody_ipad() : AppStrings.ios_folders_cloud_confirmbody_iphone()
+    }
+    static func cloudConfirmSize(bytes: UInt64) -> String {
+        AppStrings.ios_folders_cloud_confirmsize(Self.formattedByteSize(bytes))
+    }
+
     // Errors & Platform Copy
     static func cantRead(_ count: Int) -> String {
         count == 1 ? AppStrings.ios_folders_cantreadone() : AppStrings.ios_folders_cantreadmany(Self.grouped(count))

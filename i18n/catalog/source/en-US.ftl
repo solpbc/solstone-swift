@@ -3582,6 +3582,44 @@ ios.folders.estunpaired = connect a journal to see an estimate. you can still co
 
 ios.folders.estoffline = journal estimate unavailable while your journal is offline. you can still confirm and files will wait on this device.
 
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.toggle = download from iCloud
+
+ios.folders.cloud.previewoff = { $count ->
+    [one] 1 more is only in iCloud ({ $size })
+   *[other] { $display } more are only in iCloud ({ $size })
+}
+
+ios.folders.cloud.previewon = { $count ->
+    [one] 1 of these downloads from iCloud first ({ $size })
+   *[other] { $display } of these download from iCloud first ({ $size })
+}
+
+ios.folders.cloud.waitingoff = { $count ->
+    [one] 1 file is only in iCloud, so it can't come in yet.
+   *[other] { $display } files are only in iCloud, so they can't come in yet.
+}
+
+ios.folders.cloud.downloading = { $count ->
+    [one] 1 file to download from iCloud. downloads happen while this app is open.
+   *[other] { $display } files to download from iCloud. downloads happen while this app is open.
+}
+
+ios.folders.cloud.offnote = files that are only in iCloud can't come in until you turn this on.
+
+ios.folders.cloud.onnote.iphone = only files whose contents can come in are downloaded. each one goes into your journal, then its download is removed from this iphone.
+
+ios.folders.cloud.onnote.ipad = only files whose contents can come in are downloaded. each one goes into your journal, then its download is removed from this ipad.
+
+ios.folders.cloud.confirmtitle = download from iCloud?
+
+ios.folders.cloud.confirmbody.iphone = turning this on downloads only the files whose contents can come in. each one goes into your journal, then its download is removed from this iphone. your files stay in iCloud, unchanged. a big folder can use a lot of data, so wi-fi is best.
+
+ios.folders.cloud.confirmbody.ipad = turning this on downloads only the files whose contents can come in. each one goes into your journal, then its download is removed from this ipad. your files stay in iCloud, unchanged. a big folder can use a lot of data, so wi-fi is best.
+
+ios.folders.cloud.confirmsize = about { $size } to download.
+
 ios.folders.scopenote = includes subfolders. unfinished downloads wait until they finish; hidden files are skipped.
 
 ios.folders.nothinguntilconfirm = nothing from this folder comes in until you confirm.

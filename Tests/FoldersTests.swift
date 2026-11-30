@@ -94,6 +94,14 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
     private let lock = NSLock()
     private(set) var walkedOnMainThread = false
     var forceIncomplete = false
+    /// Relative paths treated as iCloud-only (dataless): listed with real metadata, unreadable until fetched.
+    var placeholders: Set<String> = []
+    var fetchSucceeds = true
+    /// Paths whose download always fails.
+    var failingPaths: Set<String> = []
+    private(set) var placeholderReads: [String] = []
+    private(set) var fetched: [String] = []
+    private(set) var released: [String] = []
 
     func probePickedFolder(url: URL) throws -> FolderProbeResult {
         try self.inner.probePickedFolder(url: url)
@@ -109,15 +117,52 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
             outcome.complete = false
             outcome.unreadable += 1
         }
+        let cloudOnly = self.lock.withLock { self.placeholders }
+        for i in outcome.files.indices where cloudOnly.contains(outcome.files[i].relPath) {
+            outcome.files[i].isPlaceholder = true
+            outcome.files[i].isScreenshot = false
+            outcome.placeholdersSkipped += 1
+        }
         return outcome
     }
 
     func readFile(bookmarkData: Data?, fallbackPath: String, relPath: String, maxBytes: UInt64) throws -> Data? {
-        try self.inner.readFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, maxBytes: maxBytes)
+        let cloudOnly = self.lock.withLock {
+            let isPlaceholder = self.placeholders.contains(relPath)
+            if isPlaceholder { self.placeholderReads.append(relPath) }
+            return isPlaceholder
+        }
+        if cloudOnly { return nil }
+        return try self.inner.readFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, maxBytes: maxBytes)
     }
 
-    func fileExists(bookmarkData: Data?, fallbackPath: String, relPath: String) -> Bool {
-        self.inner.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath)
+    func fileExists(bookmarkData: Data?, fallbackPath: String, relPath: String, requireLocal: Bool) -> Bool {
+        if requireLocal && self.lock.withLock({ self.placeholders.contains(relPath) }) { return false }
+        return self.inner.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: requireLocal)
+    }
+
+    func fetchFromCloud(bookmarkData: Data?, fallbackPath: String, relPath: String, timeout: TimeInterval) -> Bool {
+        self.lock.withLock {
+            self.fetched.append(relPath)
+            guard self.fetchSucceeds, !self.failingPaths.contains(relPath) else { return false }
+            self.placeholders.remove(relPath)
+            return true
+        }
+    }
+
+    func releaseCloudDownload(bookmarkData: Data?, fallbackPath: String, relPath: String, sizeBytes: UInt64, mtimeMs: Int64) {
+        self.lock.withLock {
+            self.released.append(relPath)
+            self.placeholders.insert(relPath)
+        }
+    }
+
+    func markPlaceholders(_ paths: Set<String>) {
+        self.lock.withLock { self.placeholders.formUnion(paths) }
+    }
+
+    func snapshot() -> (reads: [String], fetched: [String], released: [String]) {
+        self.lock.withLock { (self.placeholderReads, self.fetched, self.released) }
     }
 
     func fileMetadata(bookmarkData: Data?, fallbackPath: String, relPath: String) -> FolderPlatformMetadata? {
@@ -1059,5 +1104,166 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(walk.files.map(\.relPath), ["ok.txt"])
         XCTAssertNil(try fs.readFile(bookmarkData: nil, fallbackPath: folderDir.path, relPath: "escape.txt", maxBytes: 1024))
         XCTAssertNil(try fs.readFile(bookmarkData: nil, fallbackPath: folderDir.path, relPath: "escape-dir/secret.txt", maxBytes: 1024))
+    }
+
+    // MARK: - iCloud-only files
+
+    func testCouldBeContentDecidesFromNameAndSizeAlone() {
+        let supported = FolderSupportedList.default
+        var kinds = FolderKinds.allOn
+        XCTAssertTrue(FoldersClassifier.couldBeContent(extensionLower: "pdf", sizeBytes: 10, kinds: kinds, supported: supported))
+        XCTAssertTrue(FoldersClassifier.couldBeContent(extensionLower: "heic", sizeBytes: 10, kinds: kinds, supported: supported))
+        XCTAssertFalse(FoldersClassifier.couldBeContent(extensionLower: "zip", sizeBytes: 10, kinds: kinds, supported: supported))
+        XCTAssertFalse(FoldersClassifier.couldBeContent(extensionLower: nil, sizeBytes: 10, kinds: kinds, supported: supported))
+        XCTAssertFalse(FoldersClassifier.couldBeContent(
+            extensionLower: "pdf", sizeBytes: supported.maxContentBytes + 1, kinds: kinds, supported: supported
+        ))
+        kinds.documents = false
+        XCTAssertFalse(FoldersClassifier.couldBeContent(extensionLower: "pdf", sizeBytes: 10, kinds: kinds, supported: supported))
+        // A long .md may turn out to be a document; with notes on it can still come in.
+        XCTAssertTrue(FoldersClassifier.couldBeContent(extensionLower: "md", sizeBytes: 10, kinds: kinds, supported: supported))
+        kinds.notes = false
+        XCTAssertFalse(FoldersClassifier.couldBeContent(extensionLower: "md", sizeBytes: 10, kinds: kinds, supported: supported))
+    }
+
+    @MainActor
+    func testICloudOnlyFilesDownloadOnlyWhenChosenAndOnlyWhatCanComeIn() async throws {
+        let root = try self.makeTempDir()
+        let folderDir = root.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+
+        let tBase: Int64 = 1_795_689_600_000 // 2026-11-27T10:40:00Z
+        let clock = StubFolderClock(ms: tBase + 360_000)
+        let oldMs = tBase - 400 * 86_400_000
+
+        try self.writeFile(folderDir.appendingPathComponent("local.md"), data: Data("# local\n- here\n".utf8), mtimeMs: tBase + 60_000)
+        try self.writeFile(folderDir.appendingPathComponent("Work/contract.pdf"), data: Data("%PDF-1.4 cloud".utf8), mtimeMs: tBase + 120_000)
+        try self.writeFile(folderDir.appendingPathComponent("Work/archive.zip"), data: Data("PK\u{03}\u{04}".utf8), mtimeMs: tBase + 150_000)
+        try self.writeFile(folderDir.appendingPathComponent("old.pdf"), data: Data("%PDF-1.4 old".utf8), mtimeMs: oldMs)
+
+        let store = FoldersStore(fileURL: root.appendingPathComponent("ledger.json"))
+        let transport = StubFoldersTransport()
+        let fs = ThreadCheckingFileSystem()
+        fs.markPlaceholders(["Work/contract.pdf", "Work/archive.zip", "old.pdf"])
+        let engine = FoldersEngine(store: store, fileSystem: fs, transport: transport, clock: clock)
+        engine.isPairedProvider = { true }
+
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let id = try XCTUnwrap(picked)
+
+        // Off (the default): the iCloud-only document is counted apart and nothing is downloaded.
+        let offPreview = await engine.computePreview(folderID: id, range: .last30Days)
+        let off = try XCTUnwrap(offPreview)
+        XCTAssertEqual(off.cloudItems, 1)
+        XCTAssertEqual(off.totalItems, 2, "local note + the zip's details; the iCloud-only document is not counted")
+        XCTAssertEqual(off.metadataOnlyItems, 1)
+
+        // On: the same document counts toward what comes in.
+        await engine.setDownloadsFromCloud(folderID: id, on: true)
+        let onPreview = await engine.computePreview(folderID: id, range: .last30Days)
+        let on = try XCTUnwrap(onPreview)
+        XCTAssertEqual(on.cloudItems, 1)
+        XCTAssertEqual(on.totalItems, 3)
+        XCTAssertEqual(on.documents, 1)
+        XCTAssertTrue(fs.snapshot().fetched.isEmpty, "a preview never downloads")
+
+        // Confirm records the old file as before the range, then starts the first download right away.
+        let confirmed = await engine.confirmFolder(folderID: id, range: .last30Days)
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(engine.folder(id: id)?.files["old.pdf"]?.excludedBeforeSpan, true)
+        let detailsSent = transport.recordedUploads().flatMap(\.events).map(\.relPath)
+        XCTAssertTrue(detailsSent.contains("Work/archive.zip"), "a details-only file goes even while it is only in iCloud")
+
+        // That check downloads exactly the one file that can come in.
+        await engine.cloudKickTask?.value
+        XCTAssertEqual(fs.snapshot().fetched, ["Work/contract.pdf"])
+        XCTAssertEqual(engine.folder(id: id)?.cloudRequested, ["Work/contract.pdf"])
+        XCTAssertEqual(engine.folder(id: id)?.cloudWaiting, 0)
+
+        // The check after reads it like any local file, sends it, then removes the download.
+        await engine.scanFolder(folderID: id)
+        XCTAssertEqual(engine.folder(id: id)?.files["Work/contract.pdf"]?.fetchedFromCloud, true)
+        XCTAssertNil(engine.folder(id: id)?.cloudRequested)
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 1, "a file that waited on its download counts toward bringing in older files")
+        clock.advance(ms: 600_000)
+        await engine.drainPending()
+        await engine.cloudReleaseTask?.value
+        let delivered = transport.recordedUploads().flatMap(\.contentFiles).map(\.relPath)
+        XCTAssertTrue(delivered.contains("Work/contract.pdf"))
+        XCTAssertEqual(fs.snapshot().released, ["Work/contract.pdf"])
+        XCTAssertNil(engine.folder(id: id)?.files["Work/contract.pdf"]?.fetchedFromCloud)
+
+        // Back to iCloud-only and unchanged: nothing more to download.
+        await engine.scanFolder(folderID: id)
+        XCTAssertEqual(fs.snapshot().fetched, ["Work/contract.pdf"])
+        XCTAssertFalse(fs.snapshot().reads.contains("Work/archive.zip"), "a details-only file is never read")
+        XCTAssertFalse(fs.snapshot().fetched.contains("old.pdf"))
+    }
+
+    @MainActor
+    func testICloudDownloadsWaitWhilePausedInBackgroundAndAfterAFailure() async throws {
+        let root = try self.makeTempDir()
+        let folderDir = root.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+        let tBase: Int64 = 1_795_689_600_000
+        let clock = StubFolderClock(ms: tBase + 360_000)
+        try self.writeFile(folderDir.appendingPathComponent("a.pdf"), data: Data("%PDF-1.4 a".utf8), mtimeMs: tBase + 60_000)
+
+        let store = FoldersStore(fileURL: root.appendingPathComponent("ledger.json"))
+        let fs = ThreadCheckingFileSystem()
+        fs.markPlaceholders(["a.pdf"])
+        let engine = FoldersEngine(store: store, fileSystem: fs, transport: StubFoldersTransport(), clock: clock)
+        engine.isPairedProvider = { true }
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let id = try XCTUnwrap(picked)
+        let confirmed = await engine.confirmFolder(folderID: id, range: .everything)
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(engine.folder(id: id)?.cloudWaiting, 1)
+        // On, but not yet checked by the app itself.
+        let idx = try XCTUnwrap(engine.store.ledger.folders.firstIndex { $0.id == id })
+        engine.store.ledger.folders[idx].downloadsFromCloud = true
+
+        _ = await engine.backgroundRefresh()
+        XCTAssertTrue(fs.snapshot().fetched.isEmpty, "a background refresh never downloads")
+
+        engine.pause(folderID: id)
+        await engine.scanFolder(folderID: id)
+        XCTAssertTrue(fs.snapshot().fetched.isEmpty, "a paused folder never downloads")
+
+        fs.fetchSucceeds = false
+        await engine.resume(folderID: id)
+        XCTAssertEqual(fs.snapshot().fetched, ["a.pdf"], "resuming checks the folder and tries the download")
+        await engine.scanFolder(folderID: id)
+        XCTAssertEqual(fs.snapshot().fetched, ["a.pdf"], "after a failed download, iCloud gets a rest")
+        XCTAssertEqual(engine.folder(id: id)?.cloudWaiting, 1)
+    }
+
+    @MainActor
+    func testAFileThatWontDownloadIsSetAsideAndTheRestStillCome() async throws {
+        let root = try self.makeTempDir()
+        let folderDir = root.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+        let tBase: Int64 = 1_795_689_600_000
+        let clock = StubFolderClock(ms: tBase + 360_000)
+        try self.writeFile(folderDir.appendingPathComponent("older.pdf"), data: Data("%PDF-1.4 a".utf8), mtimeMs: tBase + 60_000)
+        try self.writeFile(folderDir.appendingPathComponent("newer.pdf"), data: Data("%PDF-1.4 b".utf8), mtimeMs: tBase + 90_000)
+
+        let store = FoldersStore(fileURL: root.appendingPathComponent("ledger.json"))
+        let fs = ThreadCheckingFileSystem()
+        fs.markPlaceholders(["older.pdf", "newer.pdf"])
+        fs.failingPaths = ["newer.pdf"]
+        let engine = FoldersEngine(store: store, fileSystem: fs, transport: StubFoldersTransport(), clock: clock)
+        engine.isPairedProvider = { true }
+        engine.cloudFetchBackoffSeconds = 0
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let id = try XCTUnwrap(picked)
+        let confirmed = await engine.confirmFolder(folderID: id, range: .everything)
+        XCTAssertTrue(confirmed)
+        await engine.setDownloadsFromCloud(folderID: id, on: true)
+        XCTAssertEqual(fs.snapshot().fetched, ["newer.pdf"], "newest first, and it fails")
+
+        await engine.scanFolder(folderID: id)
+        XCTAssertEqual(fs.snapshot().fetched, ["newer.pdf", "older.pdf"], "the failing file is set aside, the next one comes")
+        XCTAssertEqual(engine.folder(id: id)?.cloudWaiting, 1)
     }
 }

@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- on iphone and ipad, a folder in iCloud Drive can now bring in files that are only in iCloud: turn on download from iCloud on the folder's page. only files whose contents can come in are downloaded, and once each one is in your journal, its downloaded copy is removed from this device. the file stays in iCloud.
+
 ### Changed
 
 - on iphone duo, open and upright, you get the full-width layout with three columns of source tiles. open and turned sideways, your sources sit beside the page you're on, with the fold between them.
@@ -19,6 +23,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone duo and ipad, the greeting no longer gets cut off in the side-by-side layout or shrinks when turning upright, the bottom journal bar stays centered instead of stretching across the full screen, and the journal setup cards stack cleanly when the page beside your sources is narrow.
 - on iphone duo's cover display, opening settings now hides the menu button instead of leaving it over your tiles.
 - on iphone and in narrow ipad windows, the add more sheet now has a done button.
+- on iphone and ipad, a folder in iCloud Drive now counts the files that are only in iCloud, including those in subfolders this device hasn't opened, instead of leaving them out.
+- on iphone and ipad, a document saved as a package, one item in Files that's really a folder of parts, is now left out, instead of being read as separate files.
 
 ## [2.0.18 (174)] - 2026-11-29
 

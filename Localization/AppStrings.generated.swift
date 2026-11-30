@@ -1217,6 +1217,27 @@ nonisolated enum AppStrings {
     static func ios_folders_chooseatleastone_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e63686f6f736561746c656173746f6e65") }
     static func ios_folders_choosefolder() -> String { render("m696f732e666f6c646572732e63686f6f7365666f6c646572", []) }
     static func ios_folders_choosefolder_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e63686f6f7365666f6c646572") }
+    static func ios_folders_cloud_confirmbody_ipad() -> String { render("m696f732e666f6c646572732e636c6f75642e636f6e6669726d626f64792e69706164", []) }
+    static func ios_folders_cloud_confirmbody_ipad_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e636f6e6669726d626f64792e69706164") }
+    static func ios_folders_cloud_confirmbody_iphone() -> String { render("m696f732e666f6c646572732e636c6f75642e636f6e6669726d626f64792e6970686f6e65", []) }
+    static func ios_folders_cloud_confirmbody_iphone_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e636f6e6669726d626f64792e6970686f6e65") }
+    static func ios_folders_cloud_confirmsize(_ size: String) -> String { render("m696f732e666f6c646572732e636c6f75642e636f6e6669726d73697a65", [size]) }
+    static func ios_folders_cloud_confirmtitle() -> String { render("m696f732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65", []) }
+    static func ios_folders_cloud_confirmtitle_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65") }
+    static func ios_folders_cloud_downloading(_ count: Int, _ display: String) -> String { render("m696f732e666f6c646572732e636c6f75642e646f776e6c6f6164696e67", [Int64(count), display, String(count)]) }
+    static func ios_folders_cloud_heading() -> String { render("m696f732e666f6c646572732e636c6f75642e68656164696e67", []) }
+    static func ios_folders_cloud_heading_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e68656164696e67") }
+    static func ios_folders_cloud_offnote() -> String { render("m696f732e666f6c646572732e636c6f75642e6f66666e6f7465", []) }
+    static func ios_folders_cloud_offnote_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e6f66666e6f7465") }
+    static func ios_folders_cloud_onnote_ipad() -> String { render("m696f732e666f6c646572732e636c6f75642e6f6e6e6f74652e69706164", []) }
+    static func ios_folders_cloud_onnote_ipad_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e6f6e6e6f74652e69706164") }
+    static func ios_folders_cloud_onnote_iphone() -> String { render("m696f732e666f6c646572732e636c6f75642e6f6e6e6f74652e6970686f6e65", []) }
+    static func ios_folders_cloud_onnote_iphone_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e6f6e6e6f74652e6970686f6e65") }
+    static func ios_folders_cloud_previewoff(_ count: Int, _ display: String, _ size: String) -> String { render("m696f732e666f6c646572732e636c6f75642e707265766965776f6666", [Int64(count), display, size, String(count)]) }
+    static func ios_folders_cloud_previewon(_ count: Int, _ display: String, _ size: String) -> String { render("m696f732e666f6c646572732e636c6f75642e707265766965776f6e", [Int64(count), display, size, String(count)]) }
+    static func ios_folders_cloud_toggle() -> String { render("m696f732e666f6c646572732e636c6f75642e746f67676c65", []) }
+    static func ios_folders_cloud_toggle_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e636c6f75642e746f67676c65") }
+    static func ios_folders_cloud_waitingoff(_ count: Int, _ display: String) -> String { render("m696f732e666f6c646572732e636c6f75642e77616974696e676f6666", [Int64(count), display, String(count)]) }
     static func ios_folders_estdays(_ count: Int, _ display: String) -> String { render("m696f732e666f6c646572732e65737464617973", [Int64(count), display, String(count)]) }
     static func ios_folders_estgloss() -> String { render("m696f732e666f6c646572732e657374676c6f7373", []) }
     static func ios_folders_estgloss_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e657374676c6f7373") }

@@ -188,6 +188,50 @@ nonisolated enum FoldersClassifier {
         return (fileKind, delivery)
     }
 
+    /// Whether a file whose bytes are not on this device could come in as content once downloaded.
+    /// Decided from name and size alone, so nothing is downloaded that the folder would only ever
+    /// describe: a kind the owner didn't tick, a type the journal can't read, or a file over the part limit.
+    static func couldBeContent(
+        extensionLower: String?,
+        sizeBytes: UInt64,
+        kinds: FolderKinds,
+        supported: FolderSupportedList
+    ) -> Bool {
+        guard sizeBytes <= supported.maxContentBytes else { return false }
+        let ext = extensionLower?.lowercased() ?? ""
+        var possible: [FolderFileKind] = []
+        if supported.acceptedImageExtensions.contains(ext) || supported.convertibleImageExtensions.contains(ext) {
+            possible += [.screenshot, .photo]
+        }
+        if supported.transcriptExtensions.contains(ext) {
+            possible.append(.transcript)
+        }
+        if supported.noteExtensions.contains(ext) {
+            possible += sizeBytes > supported.maxNoteBytes ? [.document] : [.note, .document]
+        }
+        if supported.documentExtensions.contains(ext) {
+            possible.append(.document)
+        }
+        return possible.contains { kinds.isEnabled(for: $0) }
+    }
+
+    /// Best guess at the kind a not-yet-downloaded file will turn out to be, for preview counts.
+    static func expectedCloudKind(extensionLower: String?, sizeBytes: UInt64, kinds: FolderKinds, supported: FolderSupportedList) -> FolderFileKind {
+        let ext = extensionLower?.lowercased() ?? ""
+        if supported.acceptedImageExtensions.contains(ext) || supported.convertibleImageExtensions.contains(ext) {
+            return kinds.photos || !kinds.screenshots ? .photo : .screenshot
+        }
+        let (kind, _) = Self.classifyFile(
+            extensionLower: extensionLower,
+            sizeBytes: sizeBytes,
+            isScreenshot: false,
+            noteBytes: nil,
+            kinds: kinds,
+            supported: supported
+        )
+        return kind
+    }
+
     static func classificationLimit(extensionLower: String?, supported: FolderSupportedList) -> UInt64? {
         guard let ext = extensionLower else { return nil }
         if FolderTranscriptLayout.structured.contains(ext), supported.transcriptExtensions.contains(ext) {

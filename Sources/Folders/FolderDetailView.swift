@@ -18,6 +18,7 @@ struct FolderDetailView: View {
     @State private var showingRechoosePicker = false
     @State private var showingRemoveDialog = false
     @State private var isConfirming = false
+    @State private var showingCloudConfirm = false
     @State private var now = Date()
 
     private var isPad: Bool {
@@ -62,6 +63,10 @@ struct FolderDetailView: View {
                     self.facetBlock(folder: folder, engine: engine, isSetup: false)
                 }
 
+                if self.showsCloudBlock(folder: folder, engine: engine) {
+                    self.cloudBlock(folder: folder, engine: engine)
+                }
+
                 self.factsBlock(folder: folder)
 
                 self.removeFooter(folder: folder)
@@ -82,6 +87,24 @@ struct FolderDetailView: View {
                     _ = await engine.rechooseFolder(folderID: folder.id, url: url)
                 }
             }
+        }
+        .confirmationDialog(
+            FoldersVocabulary.cloudConfirmTitle,
+            isPresented: self.$showingCloudConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(FoldersVocabulary.cloudToggle) {
+                Task {
+                    await engine.setDownloadsFromCloud(folderID: folder.id, on: true)
+                    if folder.mode == .settingUp || self.showingOlderChooser {
+                        await engine.computePreview(folderID: folder.id, range: self.selectedRange)
+                    }
+                }
+            }
+            .accessibilityIdentifier("folders.detail.cloud.confirm")
+            Button(FoldersVocabulary.cancel, role: .cancel) {}
+        } message: {
+            Text(self.cloudConfirmMessage(folder: folder, engine: engine))
         }
         .confirmationDialog(
             FoldersVocabulary.removeHeading(folder: folder.name),
@@ -515,6 +538,16 @@ struct FolderDetailView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
 
+                            if preview.cloudItems > 0 {
+                                Text(folder.downloadsFromCloudOn
+                                     ? FoldersVocabulary.cloudPreviewOn(count: preview.cloudItems, bytes: preview.cloudBytes)
+                                     : FoldersVocabulary.cloudPreviewOff(count: preview.cloudItems, bytes: preview.cloudBytes))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityIdentifier("folders.detail.preview.cloud")
+                            }
+
                             if let est = preview.estimate, est.fromJournal {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(FoldersVocabulary.estimateHeading)
@@ -589,6 +622,65 @@ struct FolderDetailView: View {
                 .accessibilityIdentifier("folders.detail.confirm")
             }
         }
+    }
+
+    // MARK: - iCloud Block
+
+    private func showsCloudBlock(folder: FolderRecord, engine: FoldersEngine) -> Bool {
+        folder.isCloudProvider
+            || folder.downloadsFromCloudOn
+            || (folder.cloudWaiting ?? 0) > 0
+            || (engine.previewsByFolderID[folder.id]?.cloudItems ?? 0) > 0
+    }
+
+    private func cloudBlock(folder: FolderRecord, engine: FoldersEngine) -> some View {
+        let waiting = folder.cloudWaiting ?? 0
+        return SourceDetailBlock(title: FoldersVocabulary.cloudHeading) {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle(FoldersVocabulary.cloudToggle, isOn: Binding(
+                    get: { folder.downloadsFromCloudOn },
+                    set: { wantsOn in
+                        if wantsOn {
+                            // Turning it on downloads: say what happens first.
+                            self.showingCloudConfirm = true
+                        } else {
+                            Task {
+                                await engine.setDownloadsFromCloud(folderID: folder.id, on: false)
+                                if folder.mode == .settingUp || self.showingOlderChooser {
+                                    await engine.computePreview(folderID: folder.id, range: self.selectedRange)
+                                }
+                            }
+                        }
+                    }
+                ))
+                .tint(.solOrange)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("folders.detail.cloud.toggle")
+
+                if folder.mode != .settingUp && waiting > 0 {
+                    Text(folder.downloadsFromCloudOn
+                         ? FoldersVocabulary.cloudDownloading(waiting)
+                         : FoldersVocabulary.cloudWaitingOff(waiting))
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("folders.detail.cloud.status")
+                }
+
+                Text(folder.downloadsFromCloudOn
+                     ? FoldersVocabulary.cloudOnNote(isPad: self.isPad)
+                     : FoldersVocabulary.cloudOffNote)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func cloudConfirmMessage(folder: FolderRecord, engine: FoldersEngine) -> String {
+        let body = FoldersVocabulary.cloudConfirmBody(isPad: self.isPad)
+        guard let bytes = engine.previewsByFolderID[folder.id]?.cloudBytes, bytes > 0 else { return body }
+        return body + "\n\n" + FoldersVocabulary.cloudConfirmSize(bytes: bytes)
     }
 
     // MARK: - Facts Block

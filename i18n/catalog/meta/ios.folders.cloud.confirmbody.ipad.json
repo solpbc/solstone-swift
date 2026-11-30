@@ -1,0 +1,16 @@
+{
+  "description": "Plain explanation in the confirmation before turning on downloads from iCloud, on iPad.",
+  "context": "Native app presentation. Folder source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "c192d951a7ff000a3e51b445d23b0fbf532cfbbca50476daa7bf4431ac0bad27",
+  "risk": "routine",
+  "auto_merge": true
+}
