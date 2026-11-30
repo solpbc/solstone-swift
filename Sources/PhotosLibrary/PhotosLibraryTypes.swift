@@ -151,6 +151,7 @@ nonisolated struct PhotosWantedResponse: Codable, Equatable, Sendable {
 
 /// Request body for `POST /app/devices/photos-library/scan/start`.
 nonisolated struct PhotosScanStartPayload: Encodable, Sendable {
+    let activate: Bool
     let deviceName: String
     let deviceKind: String
     let accessState: String
@@ -162,6 +163,7 @@ nonisolated struct PhotosScanStartPayload: Encodable, Sendable {
         case deviceKind = "device_kind"
         case accessState = "access_state"
         case totalItems = "total_items"
+        case activate
         case smartAlbums = "smart_albums"
     }
 }

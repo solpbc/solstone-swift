@@ -361,8 +361,9 @@ final class PhotosLibraryTests: XCTestCase {
         _ = await engine.enableAndScan()
         XCTAssertEqual(transport.scanStarts.count, 1)
 
+        transport.dashboardSummary = Self.dashboard(state: "on")
         await engine.libraryChanged()
-        XCTAssertEqual(transport.scanStarts.count, 2)
+        XCTAssertEqual(transport.scanStarts.map(\.activate), [true, false])
 
         engine.pause()
         transport.wantedQueue = [
@@ -494,6 +495,65 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(transport.copyUploads.map(\.assetID), ["first", "second"])
         let relaunched = PhotosLibraryEngine(media: media, store: PhotosLibraryStore(fileURL: url), transport: transport)
         XCTAssertEqual(relaunched.journalSummary, transport.dashboardSummary)
+    }
+
+    private static func dashboard(state: String) -> PhotosJournalDashboardSummary {
+        .init(state: state, substate: state == "on" ? "bringing_in" : state, attentionReason: nil,
+              choice: .init(range: "all", canWiden: false),
+              progress: .init(chosenTotal: 2, arrived: 0, inJournal: 0, waitingOnPhone: 2),
+              scan: .init(itemsChecked: 2, itemsTotal: 2, paused: false))
+    }
+
+    func testAutomaticRescanRequiresCurrentJournalStateBeforeStarting() async throws {
+        let store = PhotosLibraryStore(fileURL: self.tempStoreURL())
+        store.document = .init(everEnabled: true, enabled: true, lastDashboard: Self.dashboard(state: "on"))
+        let transport = FakeTransport()
+        let engine = PhotosLibraryEngine(media: FakeMedia(), store: store, transport: transport)
+        engine.isPaired = { true }
+        engine.setForegroundActive(false)
+        transport.dashboardResultOverride = .failed
+        let failedRead = await engine.backgroundRefresh()
+        XCTAssertFalse(failedRead)
+        XCTAssertTrue(transport.scanStarts.isEmpty)
+
+        transport.dashboardResultOverride = .ok(Self.dashboard(state: "off"))
+        _ = await engine.backgroundRefresh()
+        XCTAssertFalse(engine.wantsBackgroundRefresh)
+        XCTAssertTrue(transport.scanStarts.isEmpty)
+        let enabled = await engine.enableAndScan()
+        XCTAssertTrue(enabled)
+        let start = try XCTUnwrap(transport.scanStarts.first)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(start)) as? [String: Any])
+        XCTAssertEqual(body["activate"] as? Bool, true)
+    }
+
+    func testPausedBackgroundCheckCanDiscoverResumeAndSkipUnavailablePages() async {
+        let store = PhotosLibraryStore(fileURL: self.tempStoreURL())
+        store.document = .init(everEnabled: true, enabled: true, paused: true, scanComplete: true)
+        let media = FakeMedia()
+        media.exportResults["here"] = .jpeg(Data([1]))
+        let transport = FakeTransport()
+        let engine = PhotosLibraryEngine(media: media, store: store, transport: transport)
+        engine.isPaired = { true }
+        engine.setForegroundActive(false)
+        XCTAssertTrue(engine.wantsBackgroundRefresh)
+        transport.dashboardSummary = Self.dashboard(state: "paused")
+        _ = await engine.backgroundRefresh()
+        XCTAssertTrue(transport.copyUploads.isEmpty)
+        XCTAssertTrue(media.exportCalls.isEmpty)
+        transport.dashboardSummary = Self.dashboard(state: "on")
+
+        func page(_ id: String, remaining: Int) -> PhotosWantedResponse {
+            .init(paused: false, range: "all", wanted: [
+                .init(assetID: id, cloudID: nil, maxEdge: 512, capturedAt: nil, reasonKind: "keep")
+            ], remaining: remaining)
+        }
+        transport.wantedQueue = [page("unavailable", remaining: 2), page("here", remaining: 1),
+                                 page("unavailable", remaining: 1), page("later", remaining: 0)]
+        _ = await engine.backgroundRefresh()
+        XCTAssertEqual(transport.copyUploads.map(\.assetID), ["here"])
+        XCTAssertEqual(media.exportCalls.map(\.id), ["unavailable", "here"])
+        XCTAssertEqual(transport.wantedQueue.count, 1, "a legacy journal repeating an unavailable page ends this grant")
     }
 
     func testLastBatchUploadFailureRetriesWithoutAnotherEvent() async throws {

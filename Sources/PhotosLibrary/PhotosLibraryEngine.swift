@@ -58,6 +58,7 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private var workGeneration = 0
     @ObservationIgnored private var sendingPauseChoice = false
     @ObservationIgnored private var moreCopiesReady = false
+    @ObservationIgnored private var unavailableInPass: Set<String> = []
     @ObservationIgnored private var retrySeconds = 5
     @ObservationIgnored private var lastDeliveryStep = "idle"
     @ObservationIgnored private var lastPoll: Date?
@@ -157,32 +158,34 @@ final class PhotosLibraryEngine {
         }
     }
 
-    func refreshJournalState() async {
+    @discardableResult
+    func refreshJournalState() async -> Bool {
         guard self.isPaired() else {
             self.journalSummary = nil
-            return
+            return false
         }
         self.journalStateRevision += 1
         let revision = self.journalStateRevision
         let generation = self.workGeneration
         let result = await self.transport.fetchDashboardStateResult()
-        guard self.workGeneration == generation, self.isPaired(), self.journalStateRevision == revision else { return }
+        guard self.workGeneration == generation, self.isPaired(), self.journalStateRevision == revision else { return false }
         self.journalStateRevision += 1
         switch result {
         case .failed:
-            return
+            return false
         case .notFound:
             self.journalSummary = nil
             let cap = await self.refreshCapability()
             if cap != .listed {
                 self.capability = .notListed
             }
-            return
+            return false
         case .ok(let summary):
             self.journalSummary = summary
             if summary.state == "off" && self.store.document.enabled {
                 self.media.setPhotosLibraryObserving(false)
                 self.store.document.enabled = false
+                self.store.document.pendingJournalPause = nil
                 self.store.document.paused = false
                 self.store.document.scanComplete = false
                 self.store.document.changeToken = nil
@@ -193,12 +196,12 @@ final class PhotosLibraryEngine {
                 }
             }
             self.syncStore()
+            return true
         }
     }
 
     var wantsBackgroundRefresh: Bool {
         self.document.enabled && self.isPaired() && self.media.photosAccess() == .full
-            && (!self.document.paused || self.document.pendingJournalPause != nil)
     }
 
     func setForegroundActive(_ active: Bool) {
@@ -210,6 +213,7 @@ final class PhotosLibraryEngine {
     private func invalidateWork() {
         self.workGeneration += 1
         self.moreCopiesReady = false
+        self.unavailableInPass.removeAll()
         self.nextCheck?.cancel()
         self.nextCheck = nil
         self.retrySeconds = 5
@@ -237,6 +241,7 @@ final class PhotosLibraryEngine {
     }
 
     private func scheduleRetry() {
+        self.unavailableInPass.removeAll()
         self.scheduleCheck(after: .seconds(self.retrySeconds))
         self.retrySeconds = min(self.retrySeconds * 2, 120)
     }
@@ -248,6 +253,7 @@ final class PhotosLibraryEngine {
         let generation = self.workGeneration
         self.lastError = nil
         self.moreCopiesReady = false
+        self.unavailableInPass.removeAll()
         await self.runForegroundOnce()
         while self.moreCopiesReady && !self.foregroundActive && self.canDeliver(generation) {
             self.moreCopiesReady = false
@@ -292,7 +298,14 @@ final class PhotosLibraryEngine {
             }
             return
         }
-        guard await self.sendPendingPauseChoice(), !Task.isCancelled, generation == self.workGeneration else { return }
+        guard await self.sendPendingPauseChoice() else {
+            // A turn-off on another device supersedes an outstanding pause/resume.
+            if !Task.isCancelled, generation == self.workGeneration, self.store.document.pendingJournalPause != nil {
+                await self.refreshJournalState()
+            }
+            return
+        }
+        guard !Task.isCancelled, generation == self.workGeneration else { return }
         // Announce this photos-capable iPhone/iPad before reading dashboard state so the
         // journal makes the Photos row visible without enabling the source or creating a
         // holding area before the owner turns Photos on.
@@ -333,7 +346,7 @@ final class PhotosLibraryEngine {
         self.store.document.scanComplete = false
         self.syncStore()
         self.media.setPhotosLibraryObserving(true)
-        let ok = await self.runFullMetadataScan()
+        let ok = await self.runFullMetadataScan(activate: true)
         if ok {
             await self.refreshJournalState()
         }
@@ -408,7 +421,7 @@ final class PhotosLibraryEngine {
     }
 
     /// Run a complete metadata-only scan of all visible library assets (zero pixels).
-    func runFullMetadataScan() async -> Bool {
+    private func runFullMetadataScan(activate: Bool = false) async -> Bool {
         guard !self.isScanning else { return false }
         self.isScanning = true
         defer { self.isScanning = false }
@@ -423,6 +436,14 @@ final class PhotosLibraryEngine {
             return false
         }
 
+        // An older journal treats scan/start as an explicit activation. Never restart
+        // a partial scan or an expired change token from a cached enabled flag alone.
+        if !activate {
+            guard await self.refreshJournalState() else {
+                if self.canDeliver(generation) { self.lastError = "photos dashboard unavailable" }
+                return false
+            }
+        }
         guard self.canDeliver(generation) else { return false }
         self.lastError = nil
 
@@ -435,6 +456,7 @@ final class PhotosLibraryEngine {
             guard self.canDeliver(generation) else { return false }
             try await self.transport.postScanStart(
                 PhotosScanStartPayload(
+                    activate: activate,
                     deviceName: deviceName,
                     deviceKind: self.deviceKind,
                     accessState: PhotosLibraryWire.accessString(access),
@@ -595,16 +617,19 @@ final class PhotosLibraryEngine {
         }
         guard self.canDeliver(generation) else { return 0 }
         if response.paused || response.wanted.isEmpty {
+            self.unavailableInPass.removeAll()
             self.lastDeliveryStep = response.paused ? "paused" : "no_available_copies"
             await self.refreshJournalState()
             if !response.paused && response.remaining > 0 { self.scheduleRetry() }
             else { self.scheduleCheck(after: .seconds(60)) }
             return 0
         }
+        var newUnavailable: Set<String> = []
         var interrupted = false
         var reconciledReceipt = false
         for item in response.wanted {
             guard self.canDeliver(generation) else { return handled }
+            if self.unavailableInPass.contains(item.assetID) { continue }
             let edge = item.maxEdge > 0 ? item.maxEdge : PhotosLibraryWire.copyMaxEdge
             self.lastDeliveryStep = "export"
             var exportResult = await self.media.exportPhotoCopy(
@@ -633,6 +658,7 @@ final class PhotosLibraryEngine {
                     jpeg = data.base64EncodedString()
                 case .missingOnDevice where item.canReportGone != true:
                     // Another device can still have it. The journal rotates the unfulfilled lease.
+                    newUnavailable.insert(item.assetID)
                     continue
                 case .missingOnDevice:
                     status = "gone"
@@ -641,6 +667,7 @@ final class PhotosLibraryEngine {
                     status = "icloud_waiting"
                     jpeg = nil
                 case .failed:
+                    newUnavailable.insert(item.assetID)
                     continue
                 }
 
@@ -658,8 +685,10 @@ final class PhotosLibraryEngine {
                     self.intake?.recordPhoto(assetID: item.assetID, now: deliveredAt)
                 case .icloudWaiting:
                     icloudWaiting += 1
+                    newUnavailable.insert(item.assetID)
                 case .deferred:
                     deferred += 1
+                    newUnavailable.insert(item.assetID)
                 default:
                     break
                 }
@@ -695,11 +724,17 @@ final class PhotosLibraryEngine {
         await self.refreshJournalState()
         guard self.canDeliver(generation) else { return handled }
         let resolved = handled - icloudWaiting - deferred
-        if interrupted || resolved == 0 || (response.remaining == 0 && resolved < response.wanted.count) {
+        // A newer journal rotates unavailable photos behind untried ones. Keep
+        // using this grant while the pages change. An older journal can return
+        // the same unavailable items immediately, so wait before exporting those again.
+        self.unavailableInPass.formUnion(newUnavailable)
+        let canAdvance = response.remaining > 0 && (resolved > 0 || !newUnavailable.isEmpty)
+        if interrupted || (!canAdvance && (resolved == 0 || resolved < response.wanted.count)) {
             self.scheduleRetry()
         } else {
             self.retrySeconds = 5
-            self.moreCopiesReady = response.remaining > 0
+            self.moreCopiesReady = canAdvance
+            if !canAdvance { self.unavailableInPass.removeAll() }
             self.scheduleCheck(after: self.moreCopiesReady ? .zero : .seconds(60), copiesOnly: self.moreCopiesReady)
         }
         return handled
