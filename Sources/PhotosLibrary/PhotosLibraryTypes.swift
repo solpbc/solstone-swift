@@ -151,6 +151,7 @@ nonisolated struct PhotosWantedResponse: Codable, Equatable, Sendable {
 
 /// Request body for `POST /app/devices/photos-library/scan/start`.
 nonisolated struct PhotosScanStartPayload: Encodable, Sendable {
+    let scanID: UUID?
     let activate: Bool
     let deviceName: String
     let deviceKind: String
@@ -159,6 +160,7 @@ nonisolated struct PhotosScanStartPayload: Encodable, Sendable {
     let smartAlbums: [PhotosSmartAlbumEntry]
 
     enum CodingKeys: String, CodingKey {
+        case scanID = "scan_id"
         case deviceName = "device_name"
         case deviceKind = "device_kind"
         case accessState = "access_state"
@@ -170,11 +172,13 @@ nonisolated struct PhotosScanStartPayload: Encodable, Sendable {
 
 /// Request body for `POST /app/devices/photos-library/scan/batch`.
 nonisolated struct PhotosScanBatchPayload: Encodable, Sendable {
+    let scanID: UUID?
     let batchIndex: Int
     let rows: [PhotosScanAssetRow]
     let itemsChecked: Int
 
     enum CodingKeys: String, CodingKey {
+        case scanID = "scan_id"
         case batchIndex = "batch_index"
         case rows
         case itemsChecked = "items_checked"
@@ -183,12 +187,14 @@ nonisolated struct PhotosScanBatchPayload: Encodable, Sendable {
 
 /// Request body for `POST /app/devices/photos-library/scan/finish`.
 nonisolated struct PhotosScanFinishPayload: Encodable, Sendable {
+    let scanID: UUID?
     let itemsChecked: Int
     let earliestItemAt: String?
     let accessState: String
     let icloudWaitingCount: Int
 
     enum CodingKeys: String, CodingKey {
+        case scanID = "scan_id"
         case itemsChecked = "items_checked"
         case earliestItemAt = "earliest_item_at"
         case accessState = "access_state"

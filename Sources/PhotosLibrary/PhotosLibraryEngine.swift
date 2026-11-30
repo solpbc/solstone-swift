@@ -454,8 +454,10 @@ final class PhotosLibraryEngine {
             self.scanTotal = estimatedTotal
             let deviceName = self.deviceNameProvider()
             guard self.canDeliver(generation) else { return false }
+            let scanID = UUID()
             try await self.transport.postScanStart(
                 PhotosScanStartPayload(
+                    scanID: scanID,
                     activate: activate,
                     deviceName: deviceName,
                     deviceKind: self.deviceKind,
@@ -471,6 +473,7 @@ final class PhotosLibraryEngine {
                 guard await self?.canDeliver(generation) == true else { throw CancellationError() }
                 try await transport.postScanBatch(
                     PhotosScanBatchPayload(
+                        scanID: scanID,
                         batchIndex: batchIndex,
                         rows: rows,
                         itemsChecked: itemsChecked
@@ -486,6 +489,7 @@ final class PhotosLibraryEngine {
             guard self.canDeliver(generation) else { return false }
             try await self.transport.postScanFinish(
                 PhotosScanFinishPayload(
+                    scanID: scanID,
                     itemsChecked: summary.totalItems,
                     earliestItemAt: summary.earliestItemAt,
                     accessState: PhotosLibraryWire.accessString(access),

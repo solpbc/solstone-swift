@@ -347,7 +347,7 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(engine.capability, .unknown)
     }
 
-    func testExpiredTokenFallsBackToFullRescanAndPauseStopsDelivery() async {
+    func testExpiredTokenFallsBackToFullRescanAndPauseStopsDelivery() async throws {
         let media = FakeMedia()
         media.rows = [self.makeRow(id: "asset-1", capturedAt: "2026-11-19T12:00:00Z")]
         media.changesResult = .expired
@@ -364,6 +364,17 @@ final class PhotosLibraryTests: XCTestCase {
         transport.dashboardSummary = Self.dashboard(state: "on")
         await engine.libraryChanged()
         XCTAssertEqual(transport.scanStarts.map(\.activate), [true, false])
+
+        func wireID(_ payload: some Encodable) throws -> String {
+            let data = try JSONEncoder().encode(payload)
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            return try XCTUnwrap(object["scan_id"] as? String)
+        }
+        let starts = try transport.scanStarts.map { try wireID($0) }
+        XCTAssertEqual(Set(starts).count, 2)
+        XCTAssertTrue(starts.allSatisfy { UUID(uuidString: $0) != nil })
+        XCTAssertEqual(try transport.scanBatches.map { try wireID($0) }, starts)
+        XCTAssertEqual(try transport.scanFinishes.map { try wireID($0) }, starts)
 
         engine.pause()
         transport.wantedQueue = [
