@@ -44,6 +44,9 @@ nonisolated enum GarminTransportEvent: Sendable {
 /// Default builds ship `NoopGarminTransportAdapter` (zero `CoreBluetooth` linkage); builds with the
 /// Garmin Bluetooth companion enabled plug in the live `ConnectIQ` adapter.
 nonisolated protocol GarminTransportAdapting: AnyObject, Sendable {
+    /// Whether this transport can actually link a Garmin watch. `false` keeps Garmin setup links
+    /// inert, so an owner who opens one sees no Watch page and no home-screen change.
+    var canLinkWatch: Bool { get }
     var isConnectMobileInstalled: Bool { get }
     var bluetoothState: GarminBluetoothState { get }
     var connectionStatus: GarminConnectionStatus { get }
@@ -65,6 +68,7 @@ nonisolated protocol GarminTransportAdapting: AnyObject, Sendable {
 }
 
 nonisolated final class NoopGarminTransportAdapter: GarminTransportAdapting, @unchecked Sendable {
+    var canLinkWatch: Bool { false }
     var isConnectMobileInstalled: Bool { false }
     var bluetoothState: GarminBluetoothState { .unknown }
     var connectionStatus: GarminConnectionStatus { .unlinked }
