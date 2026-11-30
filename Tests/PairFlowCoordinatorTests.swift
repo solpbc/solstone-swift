@@ -31,7 +31,8 @@ private final class CountingThrowingLANPairTransport: LANPairTransport, @uncheck
     func prepare(
         host _: String,
         port _: Int,
-        caFingerprintBytes _: [UInt8]
+        caFingerprintBytes _: [UInt8],
+        unpinnedInterface _: Bool
     ) async throws -> any LANPairAttempt {
         countLock.withLock { $0 += 1 }
         throw CoordinatorDummyError()
@@ -55,7 +56,8 @@ private final class StubLANPairTransport: LANPairTransport, @unchecked Sendable 
     func prepare(
         host: String,
         port: Int,
-        caFingerprintBytes: [UInt8]
+        caFingerprintBytes: [UInt8],
+        unpinnedInterface _: Bool
     ) async throws -> any LANPairAttempt {
         StubLANPairAttempt(
             host: host,
@@ -224,7 +226,8 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
             XCTFail("expected pairing to fail")
         } catch {}
 
-        XCTAssertEqual(transport.count, 1)
+        // The link's one private address is dialled twice: local interfaces, then the system route.
+        XCTAssertEqual(transport.count, 2)
         XCTAssertFalse(coordinator.hasAutoPaired)
         XCTAssertTrue(coordinator.canStartPairingInput)
         guard case .failed = coordinator.state else {
@@ -236,7 +239,7 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
             XCTFail("expected retry pairing to fail")
         } catch {}
 
-        XCTAssertEqual(transport.count, 2)
+        XCTAssertEqual(transport.count, 4)
     }
 
     @MainActor

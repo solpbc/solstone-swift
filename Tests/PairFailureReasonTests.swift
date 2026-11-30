@@ -29,7 +29,8 @@ private final class ThrowingLANPairTransport: LANPairTransport, @unchecked Senda
     func prepare(
         host _: String,
         port _: Int,
-        caFingerprintBytes _: [UInt8]
+        caFingerprintBytes _: [UInt8],
+        unpinnedInterface _: Bool
     ) async throws -> any LANPairAttempt {
         throw error
     }

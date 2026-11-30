@@ -25,6 +25,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and in narrow ipad windows, the add more sheet now has a done button.
 - on iphone and ipad, a folder in iCloud Drive now counts the files that are only in iCloud, including those in subfolders this device hasn't opened, instead of leaving them out.
 - on iphone and ipad, a document saved as a package, one item in Files that's really a folder of parts, is now left out, instead of being read as separate files.
+- on iphone and ipad, pairing now works when your device reaches your journal through a VPN.
+- on iphone and ipad, when your journal's pairing window has closed, the app now asks you to show a new pairing code on your journal. before, it said it couldn't reach your journal.
 
 ## [2.0.18 (174)] - 2026-11-29
 
