@@ -1,0 +1,16 @@
+{
+  "description": "local network access is off for the solstone app, so it couldn't reach your journal. switch on solstone in Settings › Privacy & Security › Local Network, then try again.",
+  "context": "the solstone app, speaking to the owner, when pairing fails because iOS reported that Local Network access is off for the app. \"Settings › Privacy & Security › Local Network\" is the path iOS shows; use the localized names iOS uses for Settings, Privacy & Security and Local Network. Mac counterpart: macos.pairingcoordinator.localnetworkaccessisoff. Keep translations consistent.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "36d62a1e189e7e6c6dfefb251ba6e03e1dd3eddeab83179d3a00f1e06fe727c1",
+  "risk": "routine",
+  "auto_merge": true
+}

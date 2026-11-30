@@ -11651,6 +11651,16 @@
         }
       }
     },
+    "m696f732e70616972696e672e6c6f63616c6e6574776f726b6f6666": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "local network access is off for the solstone app, so it couldn't reach your journal. switch on solstone in Settings › Privacy & Security › Local Network, then try again."
+          }
+        }
+      }
+    },
     "m696f732e70616972696e672e6d61726b": {
       "localizations": {
         "en-US": {

@@ -1595,6 +1595,8 @@ ios.pairing.errormessage = enter a valid pairing link.
 
 ios.pairing.mark = mark
 
+ios.pairing.localnetworkoff = local network access is off for the solstone app, so it couldn't reach your journal. switch on solstone in Settings › Privacy & Security › Local Network, then try again.
+
 ios.pairing.message.native.bytes = this device and your journal are on different networks.{ $slot0 }this device:{ $slot1 }{ $value0 }{ $slot2 }your journal:{ $slot3 }{ $value1 }{ $slot4 }connect both to the same wi-fi, then try again.{ $slot5 }turning on private network on your journal lets your devices reach it from anywhere.
 
 ios.pairing.message10 = the pairing window closed. show a new pairing code on your journal, then try again.

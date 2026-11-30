@@ -20,6 +20,8 @@ nonisolated enum PairFailureReason: Equatable, Sendable {
     case codeExpired
     case wrongSolstone
     case relayInstanceMismatch
+    /// iOS would not let the app reach the local network: Local Network access is off.
+    case localNetworkDenied
     case generic
 
     static func classify(error: Error, targetAddress: String?, interfaces: [IPv4Interface]) -> PairFailureReason {
@@ -32,6 +34,8 @@ nonisolated enum PairFailureReason: Equatable, Sendable {
             return .wrongSolstone
         case PairError.relayInstanceMismatch:
             return .relayInstanceMismatch
+        case PairError.localNetworkDenied:
+            return .localNetworkDenied
         case PairError.directAddressNotLocal,
              PairURLError.disallowedDirectAddress:
             return .directAddressNotLocal
@@ -108,7 +112,7 @@ nonisolated enum PairFailureReason: Equatable, Sendable {
         case .hostUnreachable(let targetAddress):
             return .hostUnreachable(targetAddress: targetAddress.map(withPort))
         case .loopbackAddress, .journalUnreachableOffLAN, .directAddressNotLocal, .connectionDropped,
-             .codeExpired, .wrongSolstone, .relayInstanceMismatch, .generic:
+             .codeExpired, .wrongSolstone, .relayInstanceMismatch, .localNetworkDenied, .generic:
             return self
         }
     }
@@ -143,6 +147,8 @@ nonisolated enum PairFailureReason: Equatable, Sendable {
             AppStrings.ios_pairing_message12()
         case .relayInstanceMismatch:
             AppStrings.ios_pairing_message11()
+        case .localNetworkDenied:
+            AppStrings.ios_pairing_localnetworkoff()
         case .generic:
             AppStrings.ios_pairing_message7()
         }

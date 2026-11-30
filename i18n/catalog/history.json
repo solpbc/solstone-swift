@@ -20903,6 +20903,18 @@
       "selector": null
     },
     {
+      "id": "ios.pairing.localnetworkoff",
+      "resource": "m696f732e70616972696e672e6c6f63616c6e6574776f726b6f6666",
+      "namespace": "ios.pairing",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.pairing.mark",
       "resource": "m696f732e70616972696e672e6d61726b",
       "namespace": "ios.pairing",
