@@ -6,9 +6,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.19 (175)] - 2026-11-30
+
 ### Added
 
-- on iphone and ipad, a folder in iCloud Drive can now bring in files that are only in iCloud: turn on download from iCloud on the folder's page. only files whose contents can come in are downloaded, and once each one is in your journal, its downloaded copy is removed from this device. the file stays in iCloud.
+- on iphone and ipad, a folder in iCloud Drive can now bring in files that are only in iCloud: turn on "download from iCloud" on the folder's page. only files whose contents can come in are downloaded, and once each one is in your journal, its downloaded copy is removed from this device. the file stays in iCloud.
 
 ### Changed
 
@@ -17,9 +19,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
-- on iphone and ipad, the photos tile shows how many photos your journal has checked. the app keeps going through a large selection while it’s open. if the connection drops, the app picks up where it left off.
-
-- on iphone duo and ipad, opening your journal, settings, status, or add more in the full-width layout and then turning sideways while open, unfolding sideways, or widening the window now carries that page into the side-by-side view instead of leaving a sheet or drawer over it. if your journal was open, it keeps your place.
+- on iphone and ipad, the photos tile's count now goes up as your journal checks each photo. the app keeps going through a large selection while it's open. if the connection drops, the app picks up where it left off.
+- on iphone duo and ipad, opening your journal, settings, status, or add more in the full-width layout and then turning the open iphone duo sideways, unfolding it sideways, or widening the window now carries that page into the side-by-side layout instead of leaving a sheet or drawer over it. if your journal was open, it keeps your place.
 - on iphone duo and ipad, the greeting no longer gets cut off in the side-by-side layout or shrinks when turning upright, the bottom journal bar stays centered instead of stretching across the full screen, and the journal setup cards stack cleanly when the page beside your sources is narrow.
 - on iphone duo's cover display, opening settings now hides the menu button instead of leaving it over your tiles.
 - on iphone and in narrow ipad windows, the add more sheet now has a done button.
