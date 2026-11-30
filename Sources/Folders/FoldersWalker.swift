@@ -27,6 +27,8 @@ nonisolated struct FolderCloudOutcome: Equatable, Sendable {
     var fetched: Int = 0
     /// A download failed or timed out; stop asking for a while.
     var failed: Bool = false
+    /// The file whose download failed, set aside so it can't hold up the rest.
+    var failedPath: String? = nil
 }
 
 /// Result of a complete or partial recursive walk of one folder.

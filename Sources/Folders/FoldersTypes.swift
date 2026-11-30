@@ -38,6 +38,8 @@ nonisolated enum FolderConstants {
     static let cloudDownloadTimeoutSeconds: TimeInterval = 30
     /// Pause after a failed iCloud download (offline, Low Data Mode, iCloud unavailable).
     static let cloudDownloadBackoffSeconds: TimeInterval = 120
+    /// How long one file whose download failed is set aside before it is tried again.
+    static let cloudFileRetrySeconds: TimeInterval = 1_800
     /// Foreground check cadence while iCloud files are still to come (seconds).
     static let cloudDownloadPollSeconds: TimeInterval = 10
 }

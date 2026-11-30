@@ -60,6 +60,12 @@ final class FoldersEngine {
     private var lastScanDuration: TimeInterval = 0
     /// No iCloud downloads before this time, after one failed.
     private var cloudFetchPausedUntil = Date.distantPast
+    /// Files whose download failed, keyed `<folder id>/<relative path>`, set aside until the date.
+    private var cloudFileSetAside: [String: Date] = [:]
+    /// Pause after a failed iCloud download; overridable in tests.
+    var cloudFetchBackoffSeconds: TimeInterval = FolderConstants.cloudDownloadBackoffSeconds
+    /// The check started right after confirming a folder with iCloud files to download (awaitable in tests).
+    private(set) var cloudKickTask: Task<Void, Never>? = nil
     /// Most recent removal of local iCloud copies the journal already has (awaitable in tests).
     private(set) var cloudReleaseTask: Task<Void, Never>? = nil
     /// Foreground poll cadence (seconds); overridable in tests.
@@ -941,6 +947,12 @@ final class FoldersEngine {
         self.bump()
         self.ensureActiveLoop()
         await self.drainPending()
+        if prepared.cloud.waiting > 0,
+           self.store.ledger.folders.first(where: { $0.id == folderID })?.downloadsFromCloudOn == true
+        {
+            // Start the first iCloud downloads now rather than at the next timed check.
+            self.cloudKickTask = Task { await self.scanAll() }
+        }
         return true
     }
 
@@ -986,7 +998,8 @@ final class FoldersEngine {
         let nowMs = self.clock.nowMs()
         var delay = max(0.05, defaultInterval)
         if Date() >= self.cloudFetchPausedUntil, self.store.ledger.folders.contains(where: {
-            $0.attention == nil && (!($0.cloudRequested ?? []).isEmpty || ($0.downloadsFromCloudOn && ($0.cloudWaiting ?? 0) > 0))
+            $0.attention == nil && $0.downloadsFromCloudOn
+                && (!($0.cloudRequested ?? []).isEmpty || ($0.cloudWaiting ?? 0) > 0)
         }) {
             // Downloads finish on iCloud's schedule; look again soon so each one comes in promptly.
             delay = min(delay, FolderConstants.cloudDownloadPollSeconds)
@@ -1090,6 +1103,11 @@ final class FoldersEngine {
         let fetchBudget: TimeInterval = allowCloudFetch && Date() >= self.cloudFetchPausedUntil
             ? FolderConstants.cloudDownloadBudgetSeconds
             : 0
+        let now = Date()
+        self.cloudFileSetAside = self.cloudFileSetAside.filter { $0.value > now }
+        let skip = Set(self.cloudFileSetAside.keys.compactMap { key -> String? in
+            key.hasPrefix(folderID + "/") ? String(key.dropFirst(folderID.count + 1)) : nil
+        })
 
         let result = await Task.detached(priority: .utility) {
             Self.performScanOffMain(
@@ -1097,11 +1115,15 @@ final class FoldersEngine {
                 supported: supported,
                 clock: clock,
                 fileSystem: fs,
-                cloudFetchBudget: fetchBudget
+                cloudFetchBudget: fetchBudget,
+                cloudSkipPaths: skip
             )
         }.value
         if result.cloudFailed {
-            self.cloudFetchPausedUntil = Date().addingTimeInterval(FolderConstants.cloudDownloadBackoffSeconds)
+            self.cloudFetchPausedUntil = Date().addingTimeInterval(self.cloudFetchBackoffSeconds)
+        }
+        if let failedPath = result.cloudFailedPath {
+            self.cloudFileSetAside[folderID + "/" + failedPath] = Date().addingTimeInterval(FolderConstants.cloudFileRetrySeconds)
         }
 
         guard let freshIdx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
@@ -1134,8 +1156,9 @@ final class FoldersEngine {
         supported: FolderSupportedList,
         clock: any FolderClock,
         fileSystem: any FolderFileSystem,
-        cloudFetchBudget: TimeInterval
-    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool) {
+        cloudFetchBudget: TimeInterval,
+        cloudSkipPaths: Set<String> = []
+    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?) {
         var folder = input
         let nowStamp = clock.now()
         let nowMs = nowStamp.ms
@@ -1163,13 +1186,13 @@ final class FoldersEngine {
             case .refusedLocal:
                 folder.attention = .unreadable
             case .cancelled:
-                return (nowMs, folder, 0, false, false)
+                return (nowMs, folder, 0, false, false, nil)
             }
-            return (nowMs, folder, 0, true, false)
+            return (nowMs, folder, 0, true, false, nil)
         } catch {
             folder.lastCheckedMs = nowMs
             folder.attention = .unreadable
-            return (nowMs, folder, 0, true, false)
+            return (nowMs, folder, 0, true, false, nil)
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
@@ -1630,7 +1653,8 @@ final class FoldersEngine {
             folder: folder,
             fromMs: nil,
             fileSystem: fileSystem,
-            fetchBudget: cloudFetchBudget
+            fetchBudget: cloudFetchBudget,
+            skipPaths: cloudSkipPaths
         )
         let requested: [String]? = cloud.requested.isEmpty ? nil : cloud.requested
         if folder.cloudRequested != requested || folder.cloudWaiting != cloud.waiting {
@@ -1639,7 +1663,7 @@ final class FoldersEngine {
             changed = true
         }
 
-        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed)
+        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath)
     }
 
     /// Decide which iCloud-only files the folder still needs and, when the owner chose to download
@@ -1651,7 +1675,8 @@ final class FoldersEngine {
         folder: FolderRecord,
         fromMs: Int64?,
         fileSystem: any FolderFileSystem,
-        fetchBudget: TimeInterval = 0
+        fetchBudget: TimeInterval = 0,
+        skipPaths: Set<String> = []
     ) -> FolderCloudOutcome {
         let floorMs = fromMs ?? folder.spanFromMs ?? Int64.min
         let previouslyRequested = Set(folder.cloudRequested ?? [])
@@ -1681,7 +1706,9 @@ final class FoldersEngine {
 
         let deadline = Date().addingTimeInterval(fetchBudget)
         var fetched: [String] = []
-        for file in needed.sorted(by: { $0.metadata.modifiedMs > $1.metadata.modifiedMs })
+        for file in needed
+            .filter({ !skipPaths.contains($0.relPath) })
+            .sorted(by: { $0.metadata.modifiedMs > $1.metadata.modifiedMs })
             .prefix(FolderConstants.maxCloudDownloadsPerCheck)
         {
             let remaining = deadline.timeIntervalSinceNow
@@ -1694,6 +1721,7 @@ final class FoldersEngine {
             )
             guard ok else {
                 outcome.failed = true
+                outcome.failedPath = file.relPath
                 break
             }
             fetched.append(file.relPath)
@@ -1949,10 +1977,8 @@ final class FoldersEngine {
     /// The owner's choice to download a folder's iCloud-only files. Turning it on checks the folder now.
     func setDownloadsFromCloud(folderID: String, on: Bool) async {
         guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
+        // Turning it off keeps the record of files already downloaded, so their downloads are still removed.
         self.store.ledger.folders[idx].downloadsFromCloud = on
-        if !on {
-            self.store.ledger.folders[idx].cloudRequested = nil
-        }
         self.store.save()
         self.bump()
         let mode = self.store.ledger.folders[idx].mode
