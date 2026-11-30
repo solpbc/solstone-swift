@@ -7,6 +7,7 @@ import XCTest
 @testable import solstone_swift
 
 private final class MockGarminTransport: GarminTransportAdapting, @unchecked Sendable {
+    var canLinkWatch: Bool = true
     var isConnectMobileInstalled: Bool = true
     var bluetoothState: GarminBluetoothState = .poweredOn
     var connectionStatus: GarminConnectionStatus = .ready
@@ -313,6 +314,85 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertFalse(manager.isActivated)
         XCTAssertTrue(manager.showsTwoWatchesUnsupportedNotice)
         XCTAssertEqual(transport.selectionRequests, 0)
+    }
+
+    /// Default builds ship the no-op transport, so a Garmin link an owner opens (from the store
+    /// listing or anywhere else) must change nothing they can see: no Watch page, no notice, no
+    /// home tile swap, nothing persisted. A live transport re-enables both routes.
+    @MainActor
+    func testGarminLinksOnShippedNoopTransportLeaveHomeAndStateUnchanged() throws {
+        let stateURL = self.tempRoot.appendingPathComponent("state.json")
+        let store = GarminWatchContactStore(fileURL: stateURL)
+        let spool = GarminSlabSpool(rootURL: self.tempRoot.appendingPathComponent("slabs")) { _ in .committed }
+        let transport = SolstoneSwiftApp.makeGarminTransportAdapter()
+        XCTAssertFalse(transport.canLinkWatch)
+        let manager = GarminWatchManager(
+            contactStore: store,
+            spool: spool,
+            transport: transport,
+            startBackgroundTask: { _, _ in .invalid },
+            endBackgroundTask: { _ in }
+        )
+
+        let savedHidden = UserSettings.hiddenHomeSourceIDs
+        defer { UserSettings.hiddenHomeSourceIDs = savedHidden }
+        UserSettings.hiddenHomeSourceIDs = savedHidden.union(["watch"])
+        let hiddenBefore = UserSettings.hiddenHomeSourceIDs
+        let homeBefore = effectiveWatchSourceModel(
+            watchLane: .noWatchPaired,
+            appleWatchPaired: false,
+            garminManager: manager,
+            isJournalPaired: true
+        )
+
+        let activation = try XCTUnwrap(URL(string: "https://go.solstone.app/garmin"))
+        let callback = try XCTUnwrap(URL(string: "solstone://?d0id=1&ciq=2"))
+        XCTAssertEqual(GarminLinkRoute.route(activation), .activation)
+        XCTAssertEqual(GarminLinkRoute.route(callback), .deviceSelectionCallback(callback))
+
+        for appleWatchPaired in [false, true] {
+            manager.handleActivationLink(appleWatchPaired: appleWatchPaired)
+            manager.handleDeviceSelectionCallback(callback, appleWatchPaired: appleWatchPaired)
+        }
+
+        XCTAssertFalse(manager.isActivated)
+        XCTAssertEqual(manager.contact, .inactive)
+        XCTAssertFalse(manager.consumePendingWatchPageOpen())
+        XCTAssertFalse(manager.showsTwoWatchesUnsupportedNotice)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stateURL.path))
+        XCTAssertEqual(UserSettings.hiddenHomeSourceIDs, hiddenBefore)
+        XCTAssertEqual(
+            effectiveWatchSourceModel(
+                watchLane: .noWatchPaired,
+                appleWatchPaired: false,
+                garminManager: manager,
+                isJournalPaired: true
+            ),
+            homeBefore
+        )
+        XCTAssertEqual(homeBefore, watchSourceModel(from: .noWatchPaired, isJournalPaired: true))
+    }
+
+    @MainActor
+    func testGarminActivationLinkOnLiveTransportStillActivates() {
+        let store = GarminWatchContactStore(fileURL: self.tempRoot.appendingPathComponent("state.json"))
+        let spool = GarminSlabSpool(rootURL: self.tempRoot.appendingPathComponent("slabs")) { _ in .committed }
+        let transport = MockGarminTransport()
+        let manager = GarminWatchManager(
+            contactStore: store,
+            spool: spool,
+            transport: transport,
+            startBackgroundTask: { _, _ in .invalid },
+            endBackgroundTask: { _ in }
+        )
+        let savedHidden = UserSettings.hiddenHomeSourceIDs
+        defer { UserSettings.hiddenHomeSourceIDs = savedHidden }
+
+        manager.handleActivationLink(appleWatchPaired: false)
+
+        XCTAssertTrue(manager.isActivated)
+        XCTAssertTrue(manager.consumePendingWatchPageOpen())
+        XCTAssertEqual(transport.selectionRequests, 1)
     }
 
     @MainActor

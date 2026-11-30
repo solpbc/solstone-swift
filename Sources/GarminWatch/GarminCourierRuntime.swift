@@ -119,9 +119,10 @@ final class GarminWatchManager {
         }
     }
 
-    /// Handles an explicit owner tap of `https://go.solstone.app/garmin`.
+    /// Handles an explicit owner tap of `https://go.solstone.app/garmin`. Ignored while the
+    /// transport cannot link a watch, so the link changes nothing an owner can see.
     func handleActivationLink(appleWatchPaired: Bool) {
-        guard !self.isAgeGateClosed() else { return }
+        guard self.transport.canLinkWatch, !self.isAgeGateClosed() else { return }
         if appleWatchPaired {
             self.showsTwoWatchesUnsupportedNotice = true
             return
@@ -144,8 +145,9 @@ final class GarminWatchManager {
     }
 
     /// Handles the local `solstone://?...` return URL from Garmin Connect Mobile device selection.
+    /// Ignored while the transport cannot link a watch.
     func handleDeviceSelectionCallback(_ url: URL, appleWatchPaired: Bool) {
-        guard !self.isAgeGateClosed(), !appleWatchPaired else { return }
+        guard self.transport.canLinkWatch, !self.isAgeGateClosed(), !appleWatchPaired else { return }
         self.contact = self.contactStore.update { record in
             record.isActivated = true
         }
