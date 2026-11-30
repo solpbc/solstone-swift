@@ -743,6 +743,7 @@ struct SolstoneSwiftApp: App {
             wantsRefresh: {
                 appConfig.journalSendConfirmed && photosLibraryEngine.wantsBackgroundRefresh
             },
+            hasBacklog: { photosLibraryEngine.waitingCount > 0 },
             connect: { [weak tunnel] in
                 guard let tunnel else { return false }
                 switch tunnel.state {

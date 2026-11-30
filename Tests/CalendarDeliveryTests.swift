@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import BackgroundTasks
 import Foundation
 import os
 import XCTest
@@ -450,6 +451,26 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         XCTAssertEqual(submitted, 1, "a registered refresh is asked for")
     }
 
+    @MainActor
+    func testPhotosBacklogRequestsProcessingWithNetworkAndStopsWhenCaughtUp() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        var requests: [BGTaskRequest] = []
+        let refresh = CalendarBackgroundRefresh(engine: rig.harness.engine, registrationStandIn: { true },
+                                                submitter: { requests.append($0) })
+        var pending = true
+        refresh.photos = PhotosRefreshOpportunity(wantsRefresh: { true }, hasBacklog: { pending },
+                                                  connect: { true }, deliver: { true }, release: {})
+        refresh.register()
+        refresh.schedule()
+        XCTAssertEqual(requests.map(\.identifier), [CalendarBackgroundRefresh.photosProcessingIdentifier,
+                                                    CalendarBackgroundRefresh.identifier])
+        XCTAssertEqual((requests.first as? BGProcessingTaskRequest)?.requiresNetworkConnectivity, true)
+        pending = false
+        requests.removeAll()
+        refresh.schedule()
+        XCTAssertEqual(requests.map(\.identifier), [CalendarBackgroundRefresh.identifier])
+    }
+
     /// While a launch check has stopped or held the app, it asks iOS for no background time.
     @MainActor
     func testAStoppedOrHeldLaunchCheckAsksForNoRefreshTime() async throws {
@@ -480,6 +501,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         XCTAssertNil(info.object(forInfoDictionaryKey: "NSCalendarsWriteOnlyAccessUsageDescription"))
         let permitted = info.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
         XCTAssertTrue(permitted?.contains(CalendarBackgroundRefresh.identifier) == true)
+        XCTAssertTrue(permitted?.contains(CalendarBackgroundRefresh.photosProcessingIdentifier) == true)
         let modes = info.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
         XCTAssertTrue(modes?.contains("fetch") == true)
     }

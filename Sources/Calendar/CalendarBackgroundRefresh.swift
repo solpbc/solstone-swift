@@ -13,6 +13,7 @@ nonisolated private let calendarRefreshLog = Logger(subsystem: "app.solstone.swi
 @MainActor
 final class CalendarBackgroundRefresh {
     static let identifier = "app.solstone.swift.calendar-refresh"
+    static let photosProcessingIdentifier = "app.solstone.swift.photos-processing"
     static let interval: TimeInterval = 60 * 60
 
     typealias Submitter = (BGTaskRequest) throws -> Void
@@ -29,6 +30,7 @@ final class CalendarBackgroundRefresh {
     /// iOS refuses, by raising, a request for a task this process never registered. A launch
     /// that skips registration (test modes do) must therefore never ask for refresh time.
     private(set) var isRegistered = false
+    private var photosProcessingRegistered = false
 
     init(
         engine: CalendarSourceEngine,
@@ -54,6 +56,15 @@ final class CalendarBackgroundRefresh {
             }
         }
         self.isRegistered = registered
+        if self.photos != nil {
+            self.photosProcessingRegistered = self.registrationStandIn?() ?? BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: Self.photosProcessingIdentifier, using: .main
+            ) { [weak self] task in
+                MainActor.assumeIsolated {
+                    self?.run(CalendarRefreshTaskHandle(task), photosOnly: true)
+                }
+            }
+        }
         if !registered {
             calendarRefreshLog.error("calendar refresh registration failed")
         }
@@ -65,7 +76,15 @@ final class CalendarBackgroundRefresh {
             || self.screenshotsEngine?.wantsBackgroundRefresh == true
             || self.foldersEngine?.wantsBackgroundRefresh == true
             || self.photos?.wantsRefresh() == true
-        guard self.isRegistered, wants, self.ageGate.allowsActivity() else { return }
+        guard wants, self.ageGate.allowsActivity() else { return }
+        if self.photosProcessingRegistered, self.photos?.wantsRefresh() == true, self.photos?.hasBacklog() == true {
+            let processing = BGProcessingTaskRequest(identifier: Self.photosProcessingIdentifier)
+            processing.requiresNetworkConnectivity = true
+            do { try self.submitter(processing) } catch {
+                calendarRefreshLog.notice("photos processing not scheduled")
+            }
+        }
+        guard self.isRegistered else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.identifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: Self.interval)
         do {
@@ -75,7 +94,7 @@ final class CalendarBackgroundRefresh {
         }
     }
 
-    private func run(_ handle: CalendarRefreshTaskHandle) {
+    private func run(_ handle: CalendarRefreshTaskHandle, photosOnly: Bool = false) {
         // Stopped or held by the launch check: the sources read nothing and nothing is staged.
         guard self.ageGate.allowsActivity() else {
             handle.complete(success: false)
@@ -92,6 +111,12 @@ final class CalendarBackgroundRefresh {
             // The other sources keep their existing order. Photos uses the same
             // time grant alongside them rather than waiting behind a folder scan.
             async let photoChecked = photos?.run(grant: grant) ?? true
+            if photosOnly {
+                let succeeded = await photoChecked
+                await photos?.end(grant: grant)
+                handle.complete(success: succeeded && !Task.isCancelled)
+                return
+            }
             let calChecked = await engine.backgroundRefresh()
             let obsChecked = await obsidianEngine?.backgroundRefresh() ?? true
             let shotChecked = await screenshotsEngine?.backgroundRefresh() ?? true
@@ -116,15 +141,17 @@ final class CalendarBackgroundRefresh {
 @MainActor
 final class PhotosRefreshOpportunity {
     let wantsRefresh: () -> Bool
+    let hasBacklog: () -> Bool
     let connect: () async -> Bool
     let deliver: () async -> Bool
     let release: () async -> Void
     private var activeGrant: UUID?
     var isUsingTunnel: Bool { self.activeGrant != nil }
 
-    init(wantsRefresh: @escaping () -> Bool, connect: @escaping () async -> Bool,
+    init(wantsRefresh: @escaping () -> Bool, hasBacklog: @escaping () -> Bool = { false }, connect: @escaping () async -> Bool,
          deliver: @escaping () async -> Bool, release: @escaping () async -> Void) {
         self.wantsRefresh = wantsRefresh
+        self.hasBacklog = hasBacklog
         self.connect = connect
         self.deliver = deliver
         self.release = release
