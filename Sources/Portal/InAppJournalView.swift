@@ -423,7 +423,7 @@ final class JournalWebReconnectLocation {
     func attach(_ webView: WKWebView, entryURL: URL, ownerID: UUID?) -> URL? {
         // SwiftUI can create a replacement before dismantling the old view.
         self.rememberCurrentPage()
-        if ownerID == nil || ownerID != self.ownerID || entryURL.path != self.entryURL?.path {
+        if ownerID == nil || ownerID != self.ownerID || !Self.isSameEntry(entryURL, self.entryURL) {
             self.lastAddress = nil
         }
         self.webView = webView
@@ -438,6 +438,12 @@ final class JournalWebReconnectLocation {
         target.percentEncodedQuery = previous.percentEncodedQuery
         target.percentEncodedFragment = previous.percentEncodedFragment
         return target.url
+    }
+
+    /// A reconnect keeps the owner's place only for the same entry. A social join shares its
+    /// path with every other join, so its query is part of the entry.
+    nonisolated static func isSameEntry(_ entryURL: URL, _ previous: URL?) -> Bool {
+        entryURL.path == previous?.path && entryURL.query == previous?.query
     }
 
     func detach(_ webView: WKWebView) {

@@ -1138,6 +1138,33 @@ final class JournalWebNavigationSessionTests: XCTestCase {
         XCTAssertFalse(exported.contains("/app/open/"))
     }
 
+    func testSocialJoinRetryKeepsTheRefAndErrorsNeverExportIt() throws {
+        let gate = CoalescerSleepGate()
+        let recorder = SessionRecorder()
+        let log = DiagnosticLog()
+        let session = recorder.makeSession(gate: gate, diagnosticLog: log)
+        defer { session.teardown(); gate.fireAll() }
+        let canary = "joinprivacycanary"
+        let ref = "at:space/did:web:" + canary + ".example/app.solstone.memory.shared/3lbkxqpbsmt2c"
+        let url = try XCTUnwrap(JournalWebPresentation.resolvedURL(
+            activeLocalPort: 8080, path: "/app/experiences/?join=" + SocialJoinLink.encodeURIComponent(ref)
+        ))
+        let navigation = NavigationToken()
+        recorder.enqueueLoadNavigation(navigation)
+        session.requestLoad(url: url, reloadToken: 0)
+        session.didStart(navigation: navigation)
+        session.didFail(navigation: navigation, error: NSError(
+            domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost,
+            userInfo: [NSURLErrorFailingURLErrorKey: url, NSLocalizedDescriptionKey: url.absoluteString]
+        ))
+        session.requestLoad(url: url, reloadToken: 1)
+        XCTAssertEqual(recorder.loads.map(\.url), [url, url])
+        let exported = log.snapshot(tunnel: TunnelManager())
+        XCTAssertTrue(exported.contains("failure"))
+        XCTAssertFalse(exported.contains(canary))
+        XCTAssertFalse(exported.contains("join="))
+    }
+
     func testWebContentProcessTerminationBecomesActionableFailure() {
         let gate = CoalescerSleepGate()
         let recorder = SessionRecorder()

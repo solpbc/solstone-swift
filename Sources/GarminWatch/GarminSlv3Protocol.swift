@@ -411,7 +411,7 @@ nonisolated enum GarminLinkRoute: Equatable, Sendable {
             return .activation
         }
         if scheme == "solstone" {
-            if host == "pair" || host == "oauth" || host == "observer" || host == "journal" {
+            if host == "pair" || host == "oauth" || host == "observer" || host == "journal" || host == "social" {
                 return nil
             }
             if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
