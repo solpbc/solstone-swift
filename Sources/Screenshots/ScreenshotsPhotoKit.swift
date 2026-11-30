@@ -120,13 +120,17 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPho
                 var inserted: [String] = []
                 var updated: [String] = []
                 var deleted: [String] = []
+                var lastRead = stored
                 for change in result {
                     let details = try change.changeDetails(for: .asset)
                     inserted.append(contentsOf: details.insertedLocalIdentifiers)
                     updated.append(contentsOf: details.updatedLocalIdentifiers)
                     deleted.append(contentsOf: details.deletedLocalIdentifiers)
+                    lastRead = change.changeToken
                 }
-                guard let current = Self.archive(self.library.currentChangeToken) else { return .expired }
+                // A later change can already exist when enumeration finishes. Only advance
+                // past the changes included in this delta.
+                guard let current = Self.archive(lastRead) else { return .expired }
                 return .delta(inserted: inserted, updated: updated, deleted: deleted, token: current)
             } catch let error as NSError {
                 if error.domain == PHPhotosErrorDomain, error.code == PHPhotosError.persistentChangeTokenExpired.rawValue {

@@ -89,9 +89,10 @@ nonisolated func isBackgroundTunnelSustained(
     finishSyncingActive: Bool,
     importUploadActive: Bool = false,
     observerAudioSustaining: Bool = false,
-    exportDownloadActive: Bool = false
+    exportDownloadActive: Bool = false,
+    photosRefreshActive: Bool = false
 ) -> Bool {
-    locationSustaining || finishSyncingActive || importUploadActive || observerAudioSustaining || exportDownloadActive
+    locationSustaining || finishSyncingActive || importUploadActive || observerAudioSustaining || exportDownloadActive || photosRefreshActive
 }
 
 @MainActor

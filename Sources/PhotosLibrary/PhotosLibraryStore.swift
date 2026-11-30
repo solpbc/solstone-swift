@@ -14,6 +14,7 @@ nonisolated struct PhotosLibraryDocument: Codable, Equatable, Sendable {
     var everEnabled = false
     var enabled = false
     var paused = false
+    var pendingJournalPause: Bool?
     var scanComplete = false
     var itemsChecked = 0
     var itemsTotal = 0
@@ -22,6 +23,7 @@ nonisolated struct PhotosLibraryDocument: Codable, Equatable, Sendable {
     var lastUploadAt: Date?
     var sentCount = 0
     var icloudWaitingCount = 0
+    var lastDashboard: PhotosJournalDashboardSummary?
 }
 
 @MainActor

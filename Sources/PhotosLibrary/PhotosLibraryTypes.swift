@@ -80,9 +80,46 @@ nonisolated enum PhotosMetadataChanges: Equatable, Sendable {
 /// Result of exporting a reduced 512 px JPEG copy for one wanted asset.
 nonisolated enum PhotosCopyExportResult: Equatable, Sendable {
     case jpeg(Data)
-    case gone
+    case missingOnDevice
     case icloudWaiting
     case failed
+}
+
+/// Journal acknowledgement of a copy or a non-copy status report.
+nonisolated enum PhotosCopyReceipt: Equatable, Sendable {
+    case landed
+    case alreadyReceived
+    case leftOut(reason: String)
+    case acknowledgedGone
+    case deferred
+    case gone
+    case icloudWaiting
+
+    private struct Reply: Decodable, Sendable {
+        let status: String?
+        let reason: String?
+        let ok: Bool?
+    }
+
+    static func decode(_ data: Data, submittedStatus: String) throws -> Self {
+        let reply = try JSONDecoder().decode(Reply.self, from: data)
+        switch (submittedStatus, reply.status) {
+        case ("ok", "landed"): return .landed
+        case ("ok", "already_received"): return .alreadyReceived
+        case ("ok", "left_out"):
+            guard let reason = reply.reason else { throw PhotosLibraryTransportError.decodeFailed }
+            return .leftOut(reason: reason)
+        case ("gone", "gone") where reply.ok == true: return .gone
+        case ("gone", nil) where reply.ok == true: return .acknowledgedGone
+        case ("icloud_waiting", nil), ("icloud_waiting", "icloud_waiting"):
+            guard reply.ok == true else { throw PhotosLibraryTransportError.decodeFailed }
+            return .icloudWaiting
+        case ("gone", "deferred"), ("icloud_waiting", "deferred"):
+            guard reply.ok == true else { throw PhotosLibraryTransportError.decodeFailed }
+            return .deferred
+        default: throw PhotosLibraryTransportError.decodeFailed
+        }
+    }
 }
 
 /// One wanted photo item leased from `/app/devices/photos-library/wanted`.
@@ -92,6 +129,7 @@ nonisolated struct PhotosWantedItem: Codable, Equatable, Sendable {
     let maxEdge: Int
     let capturedAt: String?
     let reasonKind: String
+    var canReportGone: Bool?
 
     enum CodingKeys: String, CodingKey {
         case assetID = "asset_id"
@@ -99,6 +137,7 @@ nonisolated struct PhotosWantedItem: Codable, Equatable, Sendable {
         case maxEdge = "max_edge"
         case capturedAt = "captured_at"
         case reasonKind = "reason_kind"
+        case canReportGone = "can_report_gone"
     }
 }
 

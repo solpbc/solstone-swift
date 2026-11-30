@@ -18,7 +18,7 @@ nonisolated protocol PhotosLibraryTransport: Sendable {
     func postScanChanges(_ payload: PhotosScanChangesPayload) async throws
     func postStatus(_ payload: PhotosDeviceStatusPayload) async throws
     func fetchWanted(limit: Int) async throws -> PhotosWantedResponse
-    func postCopy(_ payload: PhotosCopyUploadPayload) async throws
+    func postCopy(_ payload: PhotosCopyUploadPayload) async throws -> PhotosCopyReceipt
     func fetchDashboardState() async -> PhotosJournalDashboardSummary?
     func fetchDashboardStateResult() async -> PhotosDashboardFetchResult
     func postPause() async throws
@@ -129,8 +129,9 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
         return decoded
     }
 
-    func postCopy(_ payload: PhotosCopyUploadPayload) async throws {
-        try await self.postJSON(path: "/app/devices/photos-library/copy", payload: payload, timeout: .seconds(60))
+    func postCopy(_ payload: PhotosCopyUploadPayload) async throws -> PhotosCopyReceipt {
+        let data = try await self.postJSON(path: "/app/devices/photos-library/copy", payload: payload, timeout: .seconds(60))
+        return try PhotosCopyReceipt.decode(data, submittedStatus: payload.status)
     }
 
     func fetchDashboardState() async -> PhotosJournalDashboardSummary? {
@@ -164,7 +165,8 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
         try await self.postJSON(path: "/app/sources/photos/api/resume", payload: [String: String](), timeout: .seconds(10))
     }
 
-    private func postJSON<T: Encodable>(path: String, payload: T, timeout: Duration) async throws {
+    @discardableResult
+    private func postJSON<T: Encodable>(path: String, payload: T, timeout: Duration) async throws -> Data {
         guard await self.admitSend() else {
             throw PhotosLibraryTransportError.sendNotAdmitted
         }
@@ -185,12 +187,13 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
 
         let session = self.sessionFactory(timeout)
         defer { session.invalidateAndCancel() }
-        let (_, response) = try await session.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
         guard (200..<300).contains(http.statusCode) else {
             throw PhotosLibraryTransportError.httpStatus(http.statusCode)
         }
+        return data
     }
 }

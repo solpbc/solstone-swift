@@ -937,6 +937,24 @@ final class TunnelManager {
         )
     }
 
+    /// Join an in-progress dial or try once during an iOS-granted source refresh.
+    func connectForSourceRefresh() async -> Bool {
+        guard !Task.isCancelled, self.store.hasActiveOwner, self.ageGate.allowsActivity() else { return false }
+        if let connectTask {
+            await connectTask.value
+        } else {
+            switch self.state {
+            case .error(let error) where !error.isRetryable:
+                return false
+            case .disconnected, .error, .waitingForHome:
+                await self.retryNow()
+            case .connected, .connecting:
+                break
+            }
+        }
+        return !Task.isCancelled && self.activeConnection != nil
+    }
+
     func connect() async {
         // A launch check that stopped or held the app keeps it from reaching the journal at all.
         guard self.ageGate.allowsActivity() else { return }

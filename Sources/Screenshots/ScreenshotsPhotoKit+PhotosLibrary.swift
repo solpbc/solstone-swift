@@ -18,7 +18,7 @@ nonisolated protocol PhotosLibraryMediaAccess: Sendable {
     ) async throws -> PhotosFullScanSummary
     func fetchMetadataChanges(since token: Data?) async -> PhotosMetadataChanges
     func currentPhotosChangeToken() async -> Data?
-    func exportPhotoCopy(localIdentifier: String, maxEdge: Int, allowNetwork: Bool) async -> PhotosCopyExportResult
+    func exportPhotoCopy(localIdentifier: String, cloudID: String?, maxEdge: Int, allowNetwork: Bool) async -> PhotosCopyExportResult
     func setPhotosLibraryObserving(_ on: Bool)
     func addPhotosLibraryOnChange(_ listener: @escaping @Sendable () -> Void)
 }
@@ -67,11 +67,13 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
 
     /// Metadata-only scan of all visible library assets. Never touches pixels and
     /// never reads hidden assets or the Hidden smart album.
+    @concurrent
     func scanAllVisibleMetadata(
         batchSize: Int,
         onBatch: @escaping @Sendable (Int, [PhotosScanAssetRow], Int) async throws -> Void
     ) async throws -> PhotosFullScanSummary {
-        let (rows, earliest, token): ([PhotosScanAssetRow], String?, Data?) = try await Self.runOffMainThrowing {
+        let (rows, earliest, token): ([PhotosScanAssetRow], String?, Data?) = try {
+            try Task.checkCancellation()
             guard PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized else {
                 throw PhotosLibraryPhotoKitError.fullAccessRequired
             }
@@ -79,11 +81,13 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
             let fetched = PHAsset.fetchAssets(with: Self.photosMetadataFetchOptions(extended: true))
             var visibleAssets: [PHAsset] = []
             visibleAssets.reserveCapacity(fetched.count)
-            fetched.enumerateObjects { asset, _, _ in
+            fetched.enumerateObjects { asset, _, stop in
+                if Task.isCancelled { stop.pointee = true; return }
                 if !asset.isHidden {
                     visibleAssets.append(asset)
                 }
             }
+            try Task.checkCancellation()
             visibleAssets.sort { $0.localIdentifier < $1.localIdentifier }
             let visibleIDs = Set(visibleAssets.map(\.localIdentifier))
             let memberships = Self.collectAlbumMemberships(visibleIDs: visibleIDs)
@@ -96,6 +100,7 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
             rows.reserveCapacity(visibleAssets.count)
             var earliest: String?
             for asset in visibleAssets {
+                try Task.checkCancellation()
                 guard !asset.isHidden else { continue }
                 let id = asset.localIdentifier
                 let row = Self.makeMetadataRow(
@@ -109,13 +114,15 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
                 }
                 rows.append(row)
             }
+            try Task.checkCancellation()
             return (rows, earliest, tokenBefore)
-        }
+        }()
 
         let effectiveBatch = max(1, batchSize)
         var batchIndex = 0
         var offset = 0
         while offset < rows.count {
+            try Task.checkCancellation()
             let end = min(offset + effectiveBatch, rows.count)
             let slice = Array(rows[offset..<end])
             try await onBatch(batchIndex, slice, end)
@@ -174,67 +181,87 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
     }
 
     /// Export one upright reduced JPEG copy (default 512 px max edge) for a wanted
-    /// visible photo. Never reads hidden assets. Reports `.gone` if removed or hidden,
-    /// and `.icloudWaiting` when `allowNetwork == false` and pixels live in iCloud.
+    /// visible photo. A missing local or cloud mapping leaves the decision to the
+    /// scanning device; an iCloud-only image can be retried with network access.
+    @concurrent
     func exportPhotoCopy(
         localIdentifier: String,
+        cloudID: String?,
         maxEdge: Int,
         allowNetwork: Bool
     ) async -> PhotosCopyExportResult {
-        await Task.detached(priority: .utility) {
-            guard Self.isVisibleNonScreenshotPhoto(localIdentifier) else {
-                return .gone
+        guard !Task.isCancelled else { return .failed }
+        guard self.photosAccess() == .full else { return .failed }
+        func visibleAsset(_ identifier: String) -> PHAsset? {
+            PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: Self.photosMetadataFetchOptions()).firstObject
+        }
+        // The journal may have selected the asset on a different device. A miss
+        // here cannot settle it for every device that shares the journal.
+        guard let asset = Self.resolveWantedAsset(
+            localIdentifier: localIdentifier, cloudID: cloudID, find: visibleAsset,
+            mapCloudID: { archivedID in
+                guard let identifier = PHCloudIdentifier(archivalStringValue: archivedID) else { return nil }
+                return try? self.library.localIdentifierMappings(for: [identifier])[identifier]?.get()
             }
-            let fetched = PHAsset.fetchAssets(
-                withLocalIdentifiers: [localIdentifier],
-                options: Self.photosMetadataFetchOptions()
-            )
-            guard let asset = fetched.firstObject,
-                  !asset.isHidden,
-                  asset.mediaType == .image,
-                  !asset.mediaSubtypes.contains(.photoScreenshot) else {
-                return .gone
-            }
-            let edge = max(64, min(maxEdge, 1024))
-            let options = PHImageRequestOptions()
-            options.deliveryMode = .highQualityFormat
-            options.resizeMode = .exact
-            options.isNetworkAccessAllowed = allowNetwork
-            options.version = .current
+        ) else { return self.photosAccess() == .full ? .missingOnDevice : .failed }
+        guard !asset.isHidden, asset.mediaType == .image, !asset.mediaSubtypes.contains(.photoScreenshot) else {
+            return .failed
+        }
 
-            let targetSize = CGSize(width: edge, height: edge)
-            let (image, inCloud): (UIImage?, Bool) = await withCheckedContinuation { continuation in
-                let gate = CopyContinuationGate()
-                PHImageManager.default().requestImage(
-                    for: asset,
-                    targetSize: targetSize,
-                    contentMode: .aspectFit,
-                    options: options
-                ) { @Sendable image, info in
-                    if info?[PHImageResultIsDegradedKey] as? Bool == true {
-                        return
-                    }
-                    let cloud = info?[PHImageResultIsInCloudKey] as? Bool == true
-                    gate.finish(with: (image, cloud), continuation: continuation)
-                }
+        let edge = max(64, min(maxEdge, 1024))
+        let options = PHImageRequestOptions()
+        options.deliveryMode = .highQualityFormat
+        options.resizeMode = .exact
+        options.isNetworkAccessAllowed = allowNetwork
+        options.version = .current
+
+        let manager = PHImageManager.default()
+        let (stream, result) = AsyncStream<(UIImage?, Bool)>.makeStream(bufferingPolicy: .bufferingOldest(1))
+        let request = manager.requestImage(
+            for: asset, targetSize: CGSize(width: edge, height: edge), contentMode: .aspectFit, options: options
+        ) { @Sendable image, info in
+            if info?[PHImageCancelledKey] as? Bool == true {
+                result.finish()
+                return
             }
-            // Re-check visibility after image export in case the asset was hidden or deleted
-            // while iCloud or PhotoKit was preparing the copy.
-            guard Self.isVisibleNonScreenshotPhoto(localIdentifier) else {
-                return .gone
+            let error = info?[PHImageErrorKey] as? NSError
+            let inCloud = info?[PHImageResultIsInCloudKey] as? Bool == true ||
+                (error?.domain == PHPhotosErrorDomain && error?.code == PHPhotosError.networkAccessRequired.rawValue)
+            if error != nil || (image == nil && inCloud) {
+                result.yield((nil, inCloud))
+            } else {
+                guard info?[PHImageResultIsDegradedKey] as? Bool != true else { return }
+                result.yield((image, inCloud))
             }
-            if let image {
-                if let jpeg = Self.encodeUprightJPEG(
-                    image,
-                    maxEdge: edge,
-                    quality: PhotosLibraryWire.copyJpegQuality
-                ) {
-                    return .jpeg(jpeg)
-                }
-                return .failed
-            }
-            return inCloud ? .icloudWaiting : .failed
-        }.value
+            result.finish()
+        }
+        // PhotoKit can take an unbounded time fetching a cloud original. Leave it
+        // eligible for another pass if the export stalls or the running grant expires.
+        let timeout = Task {
+            try await Task.sleep(for: .seconds(60))
+            result.finish()
+        }
+        defer {
+            timeout.cancel()
+            manager.cancelImageRequest(request)
+        }
+        var responses = stream.makeAsyncIterator()
+        guard let (image, inCloud) = await responses.next(), !Task.isCancelled else { return .failed }
+        // The owner may have hidden or removed it during the export.
+        guard self.photosAccess() == .full, Self.isVisibleNonScreenshotPhoto(asset.localIdentifier) else { return .failed }
+        guard let image else { return inCloud ? .icloudWaiting : .failed }
+        guard let jpeg = Self.encodeUprightJPEG(image, maxEdge: edge, quality: PhotosLibraryWire.copyJpegQuality) else {
+            return .failed
+        }
+        return .jpeg(jpeg)
+    }
+
+    static func resolveWantedAsset<Asset>(
+        localIdentifier: String, cloudID: String?, find: (String) -> Asset?, mapCloudID: (String) -> String?
+    ) -> Asset? {
+        if let local = find(localIdentifier) { return local }
+        guard let cloudID, let mappedID = mapCloudID(cloudID) else { return nil }
+        return find(mappedID)
     }
 
     private static func isVisibleNonScreenshotPhoto(_ localIdentifier: String) -> Bool {
@@ -273,6 +300,10 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
         guard !visibleIDs.isEmpty else { return [:] }
         var memberships: [String: [PhotosAlbumRef]] = [:]
         let albumOptions = Self.photosMetadataFetchOptions()
+        // A small incremental change must not enumerate every member of every album.
+        if visibleIDs.count <= Self.batchFetchChunkSize {
+            albumOptions.predicate = NSPredicate(format: "localIdentifier IN %@", Array(visibleIDs))
+        }
         for type in [PHAssetCollectionType.album, .smartAlbum] {
             let collections = PHAssetCollection.fetchAssetCollections(with: type, subtype: .any, options: nil)
             for index in 0..<collections.count {
@@ -286,6 +317,7 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
                 )
                 let members = PHAsset.fetchAssets(in: collection, options: albumOptions)
                 for mIndex in 0..<members.count {
+                    if Task.isCancelled { return [:] }
                     let member = members.object(at: mIndex)
                     if !member.isHidden && visibleIDs.contains(member.localIdentifier) {
                         memberships[member.localIdentifier, default: []].append(ref)
@@ -304,12 +336,13 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
         var out: [String: String] = [:]
         var offset = 0
         while offset < localIdentifiers.count {
+            if Task.isCancelled { return [:] }
             let end = min(offset + Self.batchFetchChunkSize, localIdentifiers.count)
             let chunk = Array(localIdentifiers[offset..<end])
             let mappings = self.library.cloudIdentifierMappings(forLocalIdentifiers: chunk)
             for (localID, result) in mappings {
                 if case .success(let cloudID) = result {
-                    out[localID] = cloudID.stringValue
+                    out[localID] = cloudID.archivalStringValue
                 }
             }
             offset = end
@@ -411,25 +444,5 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
             .jpegData(withCompressionQuality: quality) { _ in
                 image.draw(in: CGRect(origin: .zero, size: target))
             }
-    }
-}
-
-private nonisolated final class CopyContinuationGate: @unchecked Sendable {
-    private let lock = NSLock()
-    private var resumed = false
-
-    func finish(
-        with value: (UIImage?, Bool),
-        continuation: CheckedContinuation<(UIImage?, Bool), Never>
-    ) {
-        self.lock.lock()
-        let shouldResume = !self.resumed
-        if shouldResume {
-            self.resumed = true
-        }
-        self.lock.unlock()
-        if shouldResume {
-            continuation.resume(returning: value)
-        }
     }
 }

@@ -13,6 +13,7 @@ final class DiagnosticLog {
     nonisolated private static let exportFileName = "solstone-diagnostics.txt"
 
     private(set) var events: [DiagnosticEvent] = []
+    @ObservationIgnored var photosSyncDiagnostics: (() -> String?)?
     private let capacity: Int
     private let protectedFloor: Int
     private let defaults: UserDefaults?
@@ -181,6 +182,7 @@ final class DiagnosticLog {
         let iosVersion = UIDevice.current.systemVersion
         lines.append(AppStrings.ios_diagnostics_reporthead2("\(version)", "\(build)", "\(iosVersion)"))
 
+        if let photos = self.photosSyncDiagnostics?() { lines.append(photos) }
         if !syncState.isEmpty {
             lines.append(contentsOf: syncState)
         }

@@ -21,6 +21,7 @@ final class CalendarBackgroundRefresh {
     var obsidianEngine: ObsidianSourceEngine? = nil
     var screenshotsEngine: ScreenshotsSourceEngine? = nil
     var foldersEngine: FoldersEngine? = nil
+    var photos: PhotosRefreshOpportunity?
     /// Tests stand in for iOS's answer to registration; nil registers with iOS.
     private let registrationStandIn: (() -> Bool)?
     private let submitter: Submitter
@@ -63,6 +64,7 @@ final class CalendarBackgroundRefresh {
             || self.obsidianEngine?.wantsBackgroundRefresh == true
             || self.screenshotsEngine?.wantsBackgroundRefresh == true
             || self.foldersEngine?.wantsBackgroundRefresh == true
+            || self.photos?.wantsRefresh() == true
         guard self.isRegistered, wants, self.ageGate.allowsActivity() else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.identifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: Self.interval)
@@ -84,20 +86,65 @@ final class CalendarBackgroundRefresh {
         let obsidianEngine = self.obsidianEngine
         let screenshotsEngine = self.screenshotsEngine
         let foldersEngine = self.foldersEngine
+        let photos = self.photos
+        let grant = UUID()
         let work = Task { @MainActor in
+            // The other sources keep their existing order. Photos uses the same
+            // time grant alongside them rather than waiting behind a folder scan.
+            async let photoChecked = photos?.run(grant: grant) ?? true
             let calChecked = await engine.backgroundRefresh()
             let obsChecked = await obsidianEngine?.backgroundRefresh() ?? true
             let shotChecked = await screenshotsEngine?.backgroundRefresh() ?? true
             let foldersChecked = await foldersEngine?.backgroundRefresh() ?? true
-            let checked = calChecked && obsChecked && shotChecked && foldersChecked
+            let photosSucceeded = await photoChecked
+            // Other sources can use the same connection until the whole grant ends.
+            await photos?.end(grant: grant)
+            let checked = calChecked && obsChecked && shotChecked && foldersChecked && photosSucceeded
             handle.complete(success: checked && !Task.isCancelled)
         }
         handle.setExpirationHandler {
             work.cancel()
             Task { @MainActor in
+                await photos?.end(grant: grant)
                 handle.complete(success: false)
             }
         }
+    }
+}
+
+/// A Photos copy needs a live journal connection during the time iOS grants.
+@MainActor
+final class PhotosRefreshOpportunity {
+    let wantsRefresh: () -> Bool
+    let connect: () async -> Bool
+    let deliver: () async -> Bool
+    let release: () async -> Void
+    private var activeGrant: UUID?
+    var isUsingTunnel: Bool { self.activeGrant != nil }
+
+    init(wantsRefresh: @escaping () -> Bool, connect: @escaping () async -> Bool,
+         deliver: @escaping () async -> Bool, release: @escaping () async -> Void) {
+        self.wantsRefresh = wantsRefresh
+        self.connect = connect
+        self.deliver = deliver
+        self.release = release
+    }
+
+    func run(grant: UUID) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        guard self.wantsRefresh(), self.activeGrant == nil else { return true }
+        self.activeGrant = grant
+        var success = false
+        if await self.connect(), self.activeGrant == grant, !Task.isCancelled, self.wantsRefresh() {
+            success = await self.deliver()
+        }
+        return success && !Task.isCancelled
+    }
+
+    func end(grant: UUID) async {
+        guard self.activeGrant == grant else { return }
+        self.activeGrant = nil
+        await self.release()
     }
 }
 

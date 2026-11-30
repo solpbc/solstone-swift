@@ -9,7 +9,7 @@ import XCTest
 
 @MainActor
 final class PhotosLibraryTests: XCTestCase {
-    private nonisolated final class FakeMedia: PhotosLibraryMediaAccess, @unchecked Sendable {
+    nonisolated final class FakeMedia: PhotosLibraryMediaAccess, @unchecked Sendable {
         private let lock = NSLock()
         var accessState: ScreenshotsAccess = .full
         var smartAlbums: [PhotosSmartAlbumEntry] = [
@@ -55,10 +55,10 @@ final class PhotosLibraryTests: XCTestCase {
             self.lock.withLock { self.changesResult }
         }
 
-        func exportPhotoCopy(localIdentifier: String, maxEdge: Int, allowNetwork: Bool) async -> PhotosCopyExportResult {
+        func exportPhotoCopy(localIdentifier: String, cloudID: String?, maxEdge: Int, allowNetwork: Bool) async -> PhotosCopyExportResult {
             self.lock.withLock {
                 self.exportCalls.append((localIdentifier, maxEdge, allowNetwork))
-                return self.exportResults[localIdentifier] ?? .gone
+                return self.exportResults[localIdentifier] ?? .missingOnDevice
             }
         }
 
@@ -71,7 +71,7 @@ final class PhotosLibraryTests: XCTestCase {
         }
     }
 
-    private nonisolated final class FakeTransport: PhotosLibraryTransport, @unchecked Sendable {
+    nonisolated final class FakeTransport: PhotosLibraryTransport, @unchecked Sendable {
         private let lock = NSLock()
         var capabilityListed: Bool? = true
         var scanStarts: [PhotosScanStartPayload] = []
@@ -81,6 +81,21 @@ final class PhotosLibraryTests: XCTestCase {
         var statuses: [PhotosDeviceStatusPayload] = []
         var wantedQueue: [PhotosWantedResponse] = []
         var copyUploads: [PhotosCopyUploadPayload] = []
+        var transientCopyFailures = 0
+        var rejectsPauseChoice = false
+        var pauseChoices: [Bool] = []
+
+        func postPause() async throws {
+            try self.lock.withLock {
+                self.pauseChoices.append(true)
+                if self.rejectsPauseChoice { throw URLError(.notConnectedToInternet) }
+            }
+        }
+
+        func postResume() async throws {
+            self.lock.withLock { self.pauseChoices.append(false) }
+        }
+        var copyReply: (@Sendable (PhotosCopyUploadPayload) async throws -> PhotosCopyReceipt)?
         var dashboardSummary: PhotosJournalDashboardSummary?
         var dashboardResultOverride: PhotosDashboardFetchResult?
         var statusError: (any Error)?
@@ -129,8 +144,20 @@ final class PhotosLibraryTests: XCTestCase {
             }
         }
 
-        func postCopy(_ payload: PhotosCopyUploadPayload) async throws {
-            self.lock.withLock { self.copyUploads.append(payload) }
+        func postCopy(_ payload: PhotosCopyUploadPayload) async throws -> PhotosCopyReceipt {
+            try self.lock.withLock {
+                if self.transientCopyFailures > 0 {
+                    self.transientCopyFailures -= 1
+                    throw URLError(.timedOut)
+                }
+                self.copyUploads.append(payload)
+            }
+            if let copyReply { return try await copyReply(payload) }
+            switch payload.status {
+            case "gone": return .gone
+            case "icloud_waiting": return .icloudWaiting
+            default: return .landed
+            }
         }
     }
 
@@ -174,7 +201,7 @@ final class PhotosLibraryTests: XCTestCase {
             self.makeRow(id: "asset-2", cloudID: "cloud-2", capturedAt: "2026-11-19T12:15:00Z"),
         ]
         media.exportResults["asset-1"] = .jpeg(Data([0xFF, 0xD8, 0xFF, 0xD9]))
-        media.exportResults["asset-2"] = .gone
+        media.exportResults["asset-2"] = .missingOnDevice
 
         let transport = FakeTransport()
         let store = PhotosLibraryStore(fileURL: self.tempStoreURL())
@@ -205,7 +232,7 @@ final class PhotosLibraryTests: XCTestCase {
                 range: "all",
                 wanted: [
                     PhotosWantedItem(assetID: "asset-1", cloudID: "cloud-1", maxEdge: 512, capturedAt: "2026-11-19T12:00:00Z", reasonKind: "keep"),
-                    PhotosWantedItem(assetID: "asset-2", cloudID: "cloud-2", maxEdge: 512, capturedAt: "2026-11-19T12:15:00Z", reasonKind: "keep"),
+                    PhotosWantedItem(assetID: "asset-2", cloudID: "cloud-2", maxEdge: 512, capturedAt: "2026-11-19T12:15:00Z", reasonKind: "keep", canReportGone: true),
                 ],
                 remaining: 0
             )
@@ -396,6 +423,124 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(transport.copyUploads.count, 1)
         XCTAssertEqual(transport.copyUploads[0].assetID, "asset-1")
         XCTAssertEqual(transport.copyUploads[0].status, "ok")
+    }
+
+    func testMissingLocalAssetIsOnlyReportedGoneForAuthoritativeScanner() async {
+        let store = PhotosLibraryStore(fileURL: self.tempStoreURL())
+        store.document = .init(everEnabled: true, enabled: true, scanComplete: true)
+        let transport = FakeTransport()
+        let media = FakeMedia()
+        let items = [true, false, nil].enumerated().map { index, authority in
+            let id = "missing-\(index)"
+            media.exportResults[id] = .missingOnDevice
+            return PhotosWantedItem(assetID: id, cloudID: nil, maxEdge: 512, capturedAt: nil,
+                                    reasonKind: "keep", canReportGone: authority)
+        }
+        transport.wantedQueue = [.init(paused: false, range: "all", wanted: items, remaining: 0)]
+        let engine = PhotosLibraryEngine(media: media, store: store, transport: transport)
+        engine.isPaired = { true }
+        await engine.foreground()
+        engine.setForegroundActive(false)
+        XCTAssertEqual(transport.copyUploads.map(\.assetID), ["missing-0"])
+        XCTAssertEqual(transport.copyUploads.map(\.status), ["gone"])
+    }
+
+    func testOneForegroundDrainsMoreThanOneHundredAcrossBatches() async throws {
+        let media = FakeMedia()
+        let transport = FakeTransport()
+        for start in stride(from: 0, to: 121, by: 20) {
+            let end = min(start + 20, 121)
+            let wanted = (start..<end).map { index in
+                let id = "test-photo-\(index)"
+                media.exportResults[id] = .jpeg(Data([1]))
+                return PhotosWantedItem(assetID: id, cloudID: nil, maxEdge: 512, capturedAt: nil, reasonKind: "keep")
+            }
+            transport.wantedQueue.append(.init(paused: false, range: "all", wanted: wanted, remaining: 121 - end))
+        }
+        let store = PhotosLibraryStore(fileURL: self.tempStoreURL())
+        store.document = .init(everEnabled: true, enabled: true, scanComplete: true)
+        let engine = PhotosLibraryEngine(media: media, store: store, transport: transport)
+        engine.isPaired = { true }
+        await engine.foreground()
+        let deadline = ContinuousClock.now + .seconds(5)
+        while engine.document.sentCount < 121 && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        engine.setForegroundActive(false)
+        XCTAssertTrue(media.observing)
+        XCTAssertEqual(engine.document.sentCount, 121)
+        XCTAssertEqual(Set(transport.copyUploads.map(\.assetID)).count, 121)
+    }
+
+    func testBackgroundGrantContinuesWhileCopiesAreReadyAndRetainsDashboardOnRelaunch() async throws {
+        let url = self.tempStoreURL()
+        let store = PhotosLibraryStore(fileURL: url)
+        store.document = .init(everEnabled: true, enabled: true, scanComplete: true)
+        let media = FakeMedia()
+        let transport = FakeTransport()
+        let engine = PhotosLibraryEngine(media: media, store: store, transport: transport)
+        engine.isPaired = { true }
+        engine.setForegroundActive(false)
+        for id in ["first", "second"] {
+            media.exportResults[id] = .jpeg(Data([1]))
+            let item = PhotosWantedItem(assetID: id, cloudID: nil, maxEdge: 512, capturedAt: nil, reasonKind: "keep")
+            transport.wantedQueue.append(.init(paused: false, range: "all", wanted: [item], remaining: id == "first" ? 1 : 0))
+        }
+        transport.dashboardSummary = .init(state: "on", substate: "bringing_in", attentionReason: nil,
+            choice: .init(range: "all", canWiden: false), progress: .init(chosenTotal: 12, arrived: 10, inJournal: 9, waitingOnPhone: 2),
+            scan: .init(itemsChecked: 20, itemsTotal: 20, paused: false))
+        let success = await engine.backgroundRefresh()
+        XCTAssertTrue(success)
+        XCTAssertEqual(transport.copyUploads.map(\.assetID), ["first", "second"])
+        let relaunched = PhotosLibraryEngine(media: media, store: PhotosLibraryStore(fileURL: url), transport: transport)
+        XCTAssertEqual(relaunched.journalSummary, transport.dashboardSummary)
+    }
+
+    func testLastBatchUploadFailureRetriesWithoutAnotherEvent() async throws {
+        let media = FakeMedia()
+        media.exportResults["retry"] = .jpeg(Data([1]))
+        let transport = FakeTransport()
+        let wanted = PhotosWantedItem(assetID: "retry", cloudID: nil, maxEdge: 512, capturedAt: nil, reasonKind: "keep")
+        let batch = PhotosWantedResponse(paused: false, range: "all", wanted: [wanted], remaining: 0)
+        transport.wantedQueue = [batch, batch]
+        transport.transientCopyFailures = 1
+        let store = PhotosLibraryStore(fileURL: self.tempStoreURL())
+        store.document = .init(everEnabled: true, enabled: true, scanComplete: true)
+        let engine = PhotosLibraryEngine(media: media, store: store, transport: transport)
+        engine.isPaired = { true }
+        await engine.foreground()
+        XCTAssertEqual(engine.document.sentCount, 0)
+        let deadline = ContinuousClock.now + .seconds(10)
+        while engine.document.sentCount == 0 && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        engine.setForegroundActive(false)
+        XCTAssertEqual(engine.document.sentCount, 1)
+        XCTAssertEqual(transport.copyUploads.map(\.assetID), ["retry"])
+    }
+
+    func testOfflinePauseSurvivesRelaunchAndReplaysBeforeWork() async {
+        let url = self.tempStoreURL()
+        let media = FakeMedia()
+        let store = PhotosLibraryStore(fileURL: url)
+        store.document = .init(everEnabled: true, enabled: true, scanComplete: true)
+        let transport = FakeTransport()
+        transport.rejectsPauseChoice = true
+        let engine = PhotosLibraryEngine(media: media, store: store, transport: transport)
+        engine.isPaired = { true }
+        await engine.pauseWithJournalSync()
+        engine.setForegroundActive(false)
+        XCTAssertEqual(store.document.pendingJournalPause, true)
+        let restored = PhotosLibraryStore(fileURL: url)
+        let relaunched = PhotosLibraryEngine(media: media, store: restored, transport: transport)
+        relaunched.isPaired = { true }
+        transport.rejectsPauseChoice = false
+        await relaunched.foreground()
+        relaunched.setForegroundActive(false)
+        XCTAssertEqual(transport.pauseChoices, [true, true])
+        XCTAssertNil(restored.document.pendingJournalPause)
+        XCTAssertTrue(restored.document.paused)
+        XCTAssertTrue(transport.copyUploads.isEmpty)
     }
 
     func testWantedPollReportsICloudWaitingCountToJournal() async {
@@ -595,7 +740,8 @@ final class PhotosLibraryTests: XCTestCase {
                         cloudID: nil,
                         maxEdge: 512,
                         capturedAt: nil,
-                        reasonKind: "keep"
+                        reasonKind: "keep",
+                        canReportGone: true
                     ),
                 ],
                 remaining: 0
@@ -865,7 +1011,7 @@ final class PhotosLibraryTests: XCTestCase {
             func fetchWanted(limit: Int) async throws -> PhotosWantedResponse {
                 PhotosWantedResponse(paused: false, range: "all", wanted: [], remaining: 0)
             }
-            func postCopy(_ payload: PhotosCopyUploadPayload) async throws {}
+            func postCopy(_ payload: PhotosCopyUploadPayload) async throws -> PhotosCopyReceipt { .landed }
 
             func postScanChanges(_ payload: PhotosScanChangesPayload) async throws {
                 let shouldBlock: Bool = self.lock.withLock {

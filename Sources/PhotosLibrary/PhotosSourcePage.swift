@@ -17,10 +17,10 @@ nonisolated struct PhotosJournalDashboardSummary: Codable, Equatable, Sendable {
     }
 
     struct Progress: Codable, Equatable, Sendable {
-        let chosenTotal: Int
-        let arrived: Int
-        let inJournal: Int
-        let waitingOnPhone: Int
+        var chosenTotal: Int
+        var arrived: Int
+        var inJournal: Int
+        var waitingOnPhone: Int
 
         enum CodingKeys: String, CodingKey {
             case chosenTotal = "chosen_total"
@@ -46,7 +46,7 @@ nonisolated struct PhotosJournalDashboardSummary: Codable, Equatable, Sendable {
     let substate: String
     let attentionReason: String?
     let choice: Choice
-    let progress: Progress
+    var progress: Progress
     let scan: Scan
 
     enum CodingKeys: String, CodingKey {
@@ -56,6 +56,30 @@ nonisolated struct PhotosJournalDashboardSummary: Codable, Equatable, Sendable {
         case choice
         case progress
         case scan
+    }
+
+    /// Apply the same keep / staged-face-check rules as the journal's dashboard.
+    /// A duplicate has no known delta against our snapshot (another device may
+    /// have landed it), so the caller reads the authoritative state in that case.
+    mutating func applyReceipt(_ receipt: PhotosCopyReceipt, reasonKind: String, range: String?) -> Bool {
+        guard self.state == "on", self.substate == "bringing_in", self.choice.range == range,
+              self.progress.waitingOnPhone > 0 else { return false }
+        switch (reasonKind, receipt) {
+        case ("keep", .landed), ("others_face_check", .landed):
+            self.progress.arrived += 1
+            self.progress.inJournal += 1
+        case ("keep", .gone), ("keep", .leftOut(reason: "noise")):
+            self.progress.arrived += 1
+        case ("others_face_check", .gone), ("others_face_check", .leftOut(reason: "others_no_face_match")),
+             ("others_face_check", .leftOut(reason: "noise")):
+            self.progress.chosenTotal -= 1
+        case (_, .icloudWaiting), (_, .deferred):
+            return true
+        default:
+            return false
+        }
+        self.progress.waitingOnPhone -= 1
+        return true
     }
 
     /// The journal's smart-album guard: it could not confirm which photos the owner took,

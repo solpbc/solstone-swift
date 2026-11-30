@@ -736,6 +736,34 @@ struct SolstoneSwiftApp: App {
             deviceNameProvider: { UIDevice.current.name },
             deviceKind: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
         )
+        // A cold launch can be a background refresh with no active scene.
+        photosLibraryEngine.setForegroundActive(false)
+        var photosStartedConnection = false
+        calendarBackgroundRefresh.photos = PhotosRefreshOpportunity(
+            wantsRefresh: {
+                appConfig.journalSendConfirmed && photosLibraryEngine.wantsBackgroundRefresh
+            },
+            connect: { [weak tunnel] in
+                guard let tunnel else { return false }
+                switch tunnel.state {
+                case .connecting, .connected: photosStartedConnection = false
+                case .disconnected, .waitingForHome, .error: photosStartedConnection = true
+                }
+                return await tunnel.connectForSourceRefresh()
+            },
+            deliver: { await photosLibraryEngine.backgroundRefresh() },
+            release: { [weak tunnel] in
+                let ownsConnection = photosStartedConnection
+                photosStartedConnection = false
+                guard ownsConnection, let tunnel, UIApplication.shared.applicationState == .background,
+                      !tunnel.isBackgroundSustained() else { return }
+                tunnel.cancelConnect()
+                tunnel.cancelReconnect()
+                tunnel.stopNetworkMonitoring()
+                await tunnel.disconnect()
+            }
+        )
+        log.photosSyncDiagnostics = { [weak photosLibraryEngine] in photosLibraryEngine?.syncDiagnostics }
         let photosLibrarySourceHandle = PhotosLibrarySourceHandle(source: photosLibraryEngine)
         photosLibraryEngine.isPaired = { [weak appConfig] in
             appConfig?.isPaired ?? false
@@ -957,7 +985,8 @@ struct SolstoneSwiftApp: App {
                     finishSyncingActive: false,
                     importUploadActive: importBackgroundUploadRef?.isSustainingBackground ?? false,
                     observerAudioSustaining: observerManager.isSustainingBackground,
-                    exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false
+                    exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false,
+                    photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
                 )
             },
             disconnect: {
@@ -966,7 +995,8 @@ struct SolstoneSwiftApp: App {
                     finishSyncingActive: false,
                     importUploadActive: importBackgroundUploadRef?.isSustainingBackground ?? false,
                     observerAudioSustaining: observerManager.isSustainingBackground,
-                    exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false
+                    exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false,
+                    photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
                 ) else {
                     return
                 }
@@ -1018,7 +1048,8 @@ struct SolstoneSwiftApp: App {
                         finishSyncingActive: finishSyncing.isSustainingBackground,
                         importUploadActive: false,
                         observerAudioSustaining: observerManager.isSustainingBackground,
-                        exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false
+                        exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false,
+                        photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
                     )
             },
             disconnect: {
@@ -1046,7 +1077,8 @@ struct SolstoneSwiftApp: App {
                         finishSyncingActive: finishSyncing.isSustainingBackground,
                         importUploadActive: importBackgroundUpload.isSustainingBackground,
                         observerAudioSustaining: observerManager.isSustainingBackground,
-                        exportDownloadActive: false
+                        exportDownloadActive: false,
+                        photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
                     )
             },
             disconnect: {
@@ -1149,13 +1181,14 @@ struct SolstoneSwiftApp: App {
         if ageSignal.presentation == .stopped || ageSignal.presentation == .held {
             ageSignal.onBlocked()
         }
-        tunnel.isBackgroundSustained = { [weak locationManager, weak finishSyncing, weak importBackgroundUpload, weak exportBackgroundDownload, weak observerManager] in
+        tunnel.isBackgroundSustained = { [weak calendarBackgroundRefresh, weak locationManager, weak finishSyncing, weak importBackgroundUpload, weak exportBackgroundDownload, weak observerManager] in
             isBackgroundTunnelSustained(
                 locationSustaining: locationManager?.isSustainingBackground ?? false,
                 finishSyncingActive: finishSyncing?.isSustainingBackground ?? false,
                 importUploadActive: importBackgroundUpload?.isSustainingBackground ?? false,
                 observerAudioSustaining: observerManager?.isSustainingBackground ?? false,
-                exportDownloadActive: exportBackgroundDownload?.isSustainingBackground ?? false
+                exportDownloadActive: exportBackgroundDownload?.isSustainingBackground ?? false,
+                photosRefreshActive: calendarBackgroundRefresh?.photos?.isUsingTunnel == true
             )
         }
         let observerBackgroundTunnelCoordinator = ObserverBackgroundTunnelCoordinator(
@@ -1216,7 +1249,8 @@ struct SolstoneSwiftApp: App {
                     finishSyncingActive: finishSyncing.isSustainingBackground,
                     importUploadActive: importBackgroundUpload.isSustainingBackground,
                     observerAudioSustaining: observerManager.isSustainingBackground,
-                    exportDownloadActive: exportBackgroundDownload.isSustainingBackground
+                    exportDownloadActive: exportBackgroundDownload.isSustainingBackground,
+                    photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
                 )
             },
             totals: {
@@ -1596,6 +1630,11 @@ struct SolstoneSwiftApp: App {
         }
         .onChange(of: self.scenePhase, initial: true) { _, phase in
             self.ageSignal.scenePhaseChanged(phase)
+#if SOLSTONE_PHOTOS_LIBRARY
+            if !Self.isUITest {
+                self.photosLibraryEngine.setForegroundActive(self.ageSignal.allowsActivity && phase == .active)
+            }
+#endif
         }
         .onChange(of: self.scenePhase) { oldPhase, newPhase in
             self.handleScenePhase(oldPhase, newPhase)
@@ -1603,6 +1642,11 @@ struct SolstoneSwiftApp: App {
         // The first foreground's work waits for the launch check; it runs once the check lets
         // the app go, and again when a parent approves a hold.
         .onChange(of: self.ageSignal.allowsActivity) { _, allowed in
+#if SOLSTONE_PHOTOS_LIBRARY
+            if !Self.isUITest {
+                self.photosLibraryEngine.setForegroundActive(allowed && self.scenePhase == .active)
+            }
+#endif
             guard allowed else { return }
             self.handleScenePhase(.inactive, self.scenePhase)
         }
