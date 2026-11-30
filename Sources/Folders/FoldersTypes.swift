@@ -30,6 +30,16 @@ nonisolated enum FolderConstants {
     static let capability = "folder"
     /// Backoff schedule for transient delivery failures.
     static let retryMs: [Int64] = [30_000, 120_000, 600_000, 1_800_000]
+    /// Most iCloud downloads one check makes for one folder; the next check carries on.
+    static let maxCloudDownloadsPerCheck: Int = 16
+    /// Time one check may spend downloading from iCloud, so delivery keeps moving between checks.
+    static let cloudDownloadBudgetSeconds: TimeInterval = 20
+    /// Longest wait for one file's iCloud download.
+    static let cloudDownloadTimeoutSeconds: TimeInterval = 30
+    /// Pause after a failed iCloud download (offline, Low Data Mode, iCloud unavailable).
+    static let cloudDownloadBackoffSeconds: TimeInterval = 120
+    /// Foreground check cadence while iCloud files are still to come (seconds).
+    static let cloudDownloadPollSeconds: TimeInterval = 10
 }
 
 /// Owner-chosen file kinds to bring in from a folder. All six default on.
@@ -279,6 +289,10 @@ nonisolated struct FolderPreviewSummary: Codable, Equatable, Sendable {
     var newestMs: Int64? = nil
     var unreadable: Int = 0
     var placeholdersSkipped: Int = 0
+    /// Files in range that are only in iCloud and would come in as content once downloaded.
+    /// Counted in the totals above only when the owner chose to download from iCloud.
+    var cloudItems: Int = 0
+    var cloudBytes: UInt64 = 0
     var failed: Bool = false
     var estimate: FolderBackfillEstimate? = nil
 }
@@ -496,6 +510,9 @@ nonisolated struct FolderTrackedFile: Codable, Equatable, Sendable {
     /// Timestamp when an already-delivered document/transcript was saved with a new hash.
     var pendingRevisionSaveMs: Int64? = nil
     var pendingRevisionHash: String? = nil
+    /// True when this app downloaded the file from iCloud to read it, so the download
+    /// is removed again once the journal has it.
+    var fetchedFromCloud: Bool? = nil
 }
 
 /// Durable record for one configured folder. Holds ZERO journal identity.
@@ -542,6 +559,14 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     var fallbackToDetails: Int = 0
     var cantRead: Int = 0
     var attention: FolderAttention? = nil
+    /// Owner's choice to download files that are only in iCloud. `nil` = never chosen (off).
+    var downloadsFromCloud: Bool? = nil
+    /// Relative paths whose iCloud download this app asked for and has not read yet.
+    var cloudRequested: [String]? = nil
+    /// Files from the most recent check that are only in iCloud and would come in once downloaded.
+    var cloudWaiting: Int? = nil
+
+    var downloadsFromCloudOn: Bool { self.downloadsFromCloud == true }
 }
 
 /// On-disk ledger under Application Support/Folders/ledger.json. Zero journal identity.

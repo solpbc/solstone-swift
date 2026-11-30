@@ -12,6 +12,21 @@ nonisolated struct FolderWalkedFile: Equatable, Sendable {
     var mtimeMs: Int64
     var metadata: FolderPlatformMetadata
     var isScreenshot: Bool
+    /// The file's bytes are only in iCloud (`SF_DATALESS`): name, size and dates are real,
+    /// and nothing may read it without downloading it first.
+    var isPlaceholder: Bool = false
+}
+
+/// What a check decided about a folder's iCloud-only files.
+nonisolated struct FolderCloudOutcome: Equatable, Sendable {
+    /// Paths this app downloaded (or asked for) that a later check reads.
+    var requested: [String]
+    /// iCloud-only files that would come in once downloaded.
+    var waiting: Int
+    /// Files downloaded during this check.
+    var fetched: Int = 0
+    /// A download failed or timed out; stop asking for a while.
+    var failed: Bool = false
 }
 
 /// Result of a complete or partial recursive walk of one folder.
@@ -49,14 +64,20 @@ nonisolated protocol FolderFileSystem: Sendable {
     func probePickedFolder(url: URL) throws -> FolderProbeResult
     func walk(bookmarkData: Data?, fallbackPath: String, isCloudProvider: Bool) throws -> FolderWalkOutcome
     func readFile(bookmarkData: Data?, fallbackPath: String, relPath: String, maxBytes: UInt64) throws -> Data?
-    func fileExists(bookmarkData: Data?, fallbackPath: String, relPath: String) -> Bool
+    /// Whether the file is still there. `requireLocal`: and its bytes are on this device
+    /// (content needs them; details-only events need only the file to exist, even in iCloud alone).
+    func fileExists(bookmarkData: Data?, fallbackPath: String, relPath: String, requireLocal: Bool) -> Bool
     func fileMetadata(bookmarkData: Data?, fallbackPath: String, relPath: String) -> FolderPlatformMetadata?
+    /// Download one iCloud-only file so it can be read. Blocks until it is local, fails, or `timeout` passes.
+    func fetchFromCloud(bookmarkData: Data?, fallbackPath: String, relPath: String, timeout: TimeInterval) -> Bool
+    /// Remove the local copy of a file this app downloaded, if it is still exactly what was read.
+    func releaseCloudDownload(bookmarkData: Data?, fallbackPath: String, relPath: String, sizeBytes: UInt64, mtimeMs: Int64)
 }
 
 /// Live iOS/iPadOS filesystem adapter using security-scoped bookmarks,
-/// `NSFileCoordinator(.withoutChanges)`, non-hydrating iCloud placeholder detection
-/// (`SF_DATALESS`, `.icloud` stubs, `ubiquitousItemDownloadingStatusKey`),
-/// symlink root confinement, and POSIX `getxattr` download metadata.
+/// `NSFileCoordinator(.withoutChanges)`, iCloud placeholder detection by `SF_DATALESS`
+/// (never by `ubiquitousItemDownloadingStatus`, which can stay stale), folder listings
+/// that never download file contents, symlink root confinement, and POSIX `getxattr` download metadata.
 nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
     private static let sfDataless: UInt32 = 0x4000_0000
 
@@ -149,27 +170,15 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                 try Task.checkCancellation()
                 let children: [URL]
                 do {
-                    children = try FileManager.default.contentsOfDirectory(
-                        at: dirURL,
-                        includingPropertiesForKeys: [
-                            .isDirectoryKey,
-                            .isRegularFileKey,
-                            .isSymbolicLinkKey,
-                            .fileSizeKey,
-                            .contentModificationDateKey,
-                            .creationDateKey,
-                            .documentIdentifierKey,
-                            .isUbiquitousItemKey,
-                            .ubiquitousItemDownloadingStatusKey,
-                        ],
-                        options: []
-                    )
+                    children = try Self.listDirectory(dirURL)
                 } catch {
                     if prefix.isEmpty {
                         throw Self.classifyRefusal(error: error, isCloudProvider: isCloudProvider)
                     }
+                    // Not listed yet (offline, provider busy): never treat as empty; try again next check.
                     outcome.unreadable += 1
                     outcome.complete = false
+                    outcome.deferredPaths.insert(prefix)
                     continue
                 }
 
@@ -191,57 +200,40 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         continue
                     }
 
-                    // Non-hydrating lstat check BEFORE opening or touching file contents.
+                    // Metadata only: lstat never downloads, even on an iCloud-only entry.
                     var lstatBuf = stat()
                     guard lstat(entryURL.path, &lstatBuf) == 0 else {
                         outcome.unreadable += 1
                         outcome.complete = false
                         continue
                     }
-                    if (lstatBuf.st_flags & Self.sfDataless) != 0 {
-                        outcome.deferredPaths.insert(relPath)
-                        outcome.placeholdersSkipped += 1
-                        continue
-                    }
 
                     let isSymlink = (lstatBuf.st_mode & S_IFMT) == S_IFLNK
+                    var statBuf = lstatBuf
                     if isSymlink {
                         let resolved = Self.canonicalPath(of: entryURL)
                         guard Self.isPath(resolved, confinedUnder: canonicalRoot) else {
                             continue
                         }
-                    }
-
-                    // Check ubiquitous downloading status WITHOUT initiating download.
-                    if let values = try? entryURL.resourceValues(forKeys: [
-                        .isUbiquitousItemKey,
-                        .ubiquitousItemDownloadingStatusKey,
-                    ]), values.isUbiquitousItem == true {
-                        if values.ubiquitousItemDownloadingStatus != .current {
-                            outcome.deferredPaths.insert(relPath)
-                            outcome.placeholdersSkipped += 1
+                        guard stat(entryURL.path, &statBuf) == 0 else {
+                            outcome.unreadable += 1
+                            outcome.complete = false
                             continue
                         }
-                    }
-
-                    var statBuf = stat()
-                    guard stat(entryURL.path, &statBuf) == 0 else {
-                        outcome.unreadable += 1
-                        outcome.complete = false
-                        continue
-                    }
-                    if (statBuf.st_flags & Self.sfDataless) != 0 {
-                        outcome.deferredPaths.insert(relPath)
-                        outcome.placeholdersSkipped += 1
-                        continue
                     }
 
                     guard FoldersClassifier.isValidRelativePath(relPath) else {
                         continue
                     }
 
+                    // Type before the dataless flag: a folder iCloud hasn't listed on this device
+                    // is dataless too, and must still be walked.
                     let fileType = statBuf.st_mode & S_IFMT
                     if fileType == S_IFDIR {
+                        // A package (a Pages document, an app) is one item to its owner, not a folder of parts.
+                        if (try? entryURL.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true {
+                            continue
+                        }
                         let canonDir = Self.canonicalPath(of: entryURL)
                         let normRoot = FoldersClassifier.normalizedComparablePath(canonicalRoot)
                         let normDir = FoldersClassifier.normalizedComparablePath(canonDir)
@@ -257,6 +249,34 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         continue
                     }
 
+                    let mtimeMs = Self.statMtimeMs(statBuf, fallback: nil)
+                    let sizeBytes = UInt64(max(0, statBuf.st_size))
+                    let ext = FoldersClassifier.extensionLower(for: name)
+
+                    if (statBuf.st_flags & Self.sfDataless) != 0 {
+                        // Only in iCloud. Its name, size and dates are real; its bytes stay untouched.
+                        outcome.placeholdersSkipped += 1
+                        outcome.files.append(FolderWalkedFile(
+                            relPath: relPath,
+                            identity: FolderFileIdentity(
+                                documentIdentifier: nil,
+                                device: UInt64(bitPattern: Int64(statBuf.st_dev)),
+                                inode: UInt64(statBuf.st_ino)
+                            ),
+                            sizeBytes: sizeBytes,
+                            mtimeMs: mtimeMs,
+                            metadata: FolderPlatformMetadata(
+                                sizeBytes: sizeBytes,
+                                modifiedMs: mtimeMs,
+                                createdMs: Self.statBirthMs(statBuf),
+                                extensionLower: ext
+                            ),
+                            isScreenshot: false,
+                            isPlaceholder: true
+                        ))
+                        continue
+                    }
+
                     let values = try? entryURL.resourceValues(forKeys: [
                         .documentIdentifierKey,
                         .contentModificationDateKey,
@@ -268,14 +288,12 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         device: UInt64(bitPattern: Int64(statBuf.st_dev)),
                         inode: UInt64(statBuf.st_ino)
                     )
-                    let sizeBytes = UInt64(max(0, statBuf.st_size))
-                    let mtimeMs = Self.statMtimeMs(statBuf, fallback: values?.contentModificationDate)
+                    let localMtimeMs = Self.statMtimeMs(statBuf, fallback: values?.contentModificationDate)
                     let createdMs = values?.creationDate.map { Int64(($0.timeIntervalSince1970 * 1_000.0).rounded(.towardZero)) }
-                    let ext = FoldersClassifier.extensionLower(for: name)
                     let platformMeta = Self.collectMetadata(
                         at: entryURL, root: canonicalRoot,
                         sizeBytes: sizeBytes,
-                        modifiedMs: mtimeMs,
+                        modifiedMs: localMtimeMs,
                         createdMs: createdMs,
                         extensionLower: ext
                     )
@@ -290,9 +308,10 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         relPath: relPath,
                         identity: identity,
                         sizeBytes: sizeBytes,
-                        mtimeMs: mtimeMs,
+                        mtimeMs: localMtimeMs,
                         metadata: platformMeta,
-                        isScreenshot: isScreenshot
+                        isScreenshot: isScreenshot,
+                        isPlaceholder: false
                     ))
                 }
             }
@@ -313,7 +332,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
         }
     }
 
-    func fileExists(bookmarkData: Data?, fallbackPath: String, relPath: String) -> Bool {
+    func fileExists(bookmarkData: Data?, fallbackPath: String, relPath: String, requireLocal: Bool) -> Bool {
         guard FoldersClassifier.isValidRelativePath(relPath) else { return false }
         let exists = try? self.withResolvedRoot(
             bookmarkData: bookmarkData,
@@ -324,7 +343,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else { return false }
             var st = stat()
             guard lstat(fileURL.path, &st) == 0 else { return false }
-            if (st.st_flags & Self.sfDataless) != 0 { return false }
+            if requireLocal && (st.st_flags & Self.sfDataless) != 0 { return false }
             return (st.st_mode & S_IFMT) == S_IFREG
         }
         return exists ?? false
@@ -358,7 +377,125 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
         }
     }
 
+    func fetchFromCloud(bookmarkData: Data?, fallbackPath: String, relPath: String, timeout: TimeInterval) -> Bool {
+        guard FoldersClassifier.isValidRelativePath(relPath),
+              let rootURL = try? Self.resolveRootURL(bookmarkData: bookmarkData, fallbackPath: fallbackPath)
+        else { return false }
+        let accessed = rootURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                rootURL.stopAccessingSecurityScopedResource()
+            }
+        }
+        let fileURL = rootURL.appendingPathComponent(relPath, isDirectory: false)
+        guard Self.isParentConfined(fileURL: fileURL, underRoot: rootURL) else { return false }
+        var before = stat()
+        guard lstat(fileURL.path, &before) == 0, (before.st_mode & S_IFMT) == S_IFREG else { return false }
+        if (before.st_flags & Self.sfDataless) == 0 { return true }
+
+        // One file, one coordinator, with a watchdog: iCloud downloads it before the reader runs.
+        let coordinator = NSFileCoordinator()
+        let watchdog = FolderCoordinatorWatchdog(coordinator)
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
+            watchdog.fire()
+        }
+        var coordError: NSError?
+        var local = false
+        coordinator.coordinate(readingItemAt: fileURL, options: .withoutChanges, error: &coordError) { url in
+            local = (try? Self.withMaterialization(true) {
+                let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+                guard fd >= 0 else { return false }
+                defer { close(fd) }
+                var byte: UInt8 = 0
+                _ = read(fd, &byte, 1)
+                var after = stat()
+                return fstat(fd, &after) == 0 && (after.st_flags & Self.sfDataless) == 0
+            }) ?? false
+        }
+        watchdog.finish()
+        return coordError == nil && local
+    }
+
+    func releaseCloudDownload(bookmarkData: Data?, fallbackPath: String, relPath: String, sizeBytes: UInt64, mtimeMs: Int64) {
+        guard FoldersClassifier.isValidRelativePath(relPath),
+              let rootURL = try? Self.resolveRootURL(bookmarkData: bookmarkData, fallbackPath: fallbackPath)
+        else { return }
+        let accessed = rootURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                rootURL.stopAccessingSecurityScopedResource()
+            }
+        }
+        let fileURL = rootURL.appendingPathComponent(relPath, isDirectory: false)
+        guard Self.isParentConfined(fileURL: fileURL, underRoot: rootURL) else { return }
+        var st = stat()
+        // Only the exact copy this app downloaded and read; an edit since then stays put.
+        guard lstat(fileURL.path, &st) == 0,
+              (st.st_mode & S_IFMT) == S_IFREG,
+              (st.st_flags & Self.sfDataless) == 0,
+              UInt64(max(0, st.st_size)) == sizeBytes,
+              Self.statMtimeMs(st, fallback: nil) == mtimeMs
+        else { return }
+        try? FileManager.default.evictUbiquitousItem(at: fileURL)
+    }
+
     // MARK: - Internal helpers
+
+    /// List one folder's entries. A folder iCloud hasn't listed on this device is dataless; listing it
+    /// fetches its entries' names, sizes and dates, never their contents, so materialization is on for
+    /// that one call only and off everywhere else in a walk.
+    private static func listDirectory(_ dirURL: URL) throws -> [URL] {
+        let keys: [URLResourceKey] = [
+            .isDirectoryKey,
+            .isRegularFileKey,
+            .isSymbolicLinkKey,
+            .isPackageKey,
+            .fileSizeKey,
+            .contentModificationDateKey,
+            .creationDateKey,
+            .documentIdentifierKey,
+        ]
+        var st = stat()
+        let unlisted = lstat(dirURL.path, &st) == 0 && (st.st_flags & Self.sfDataless) != 0
+        guard unlisted else {
+            return try FileManager.default.contentsOfDirectory(at: dirURL, includingPropertiesForKeys: keys, options: [])
+        }
+        return try Self.withMaterialization(true) {
+            try FileManager.default.contentsOfDirectory(at: dirURL, includingPropertiesForKeys: keys, options: [])
+        }
+    }
+
+    /// Run `body` with this thread's dataless materialization set, then put the previous setting back.
+    private static func withMaterialization<T>(_ on: Bool, _ body: () throws -> T) throws -> T {
+        let type = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
+        let scope = IOPOL_SCOPE_THREAD
+        let previous = getiopolicy_np(type, scope)
+        let wanted = on ? IOPOL_MATERIALIZE_DATALESS_FILES_ON : IOPOL_MATERIALIZE_DATALESS_FILES_OFF
+        guard previous >= 0, setiopolicy_np(type, scope, wanted) == 0 else {
+            throw FolderWalkError.refusedProvider
+        }
+        defer { _ = setiopolicy_np(type, scope, previous) }
+        return try body()
+    }
+
+    private static func resolveRootURL(bookmarkData: Data?, fallbackPath: String) throws -> URL {
+        guard let bookmarkData else {
+            return URL(fileURLWithPath: fallbackPath, isDirectory: true)
+        }
+        var stale = false
+        return try URL(
+            resolvingBookmarkData: bookmarkData,
+            options: [.withoutUI, .withoutImplicitStartAccessing],
+            relativeTo: nil,
+            bookmarkDataIsStale: &stale
+        )
+    }
+
+    private static func statBirthMs(_ st: stat) -> Int64? {
+        let sec = Int64(st.st_birthtimespec.tv_sec)
+        guard sec > 0 else { return nil }
+        return sec * 1_000 + Int64(st.st_birthtimespec.tv_nsec) / 1_000_000
+    }
 
     private func withResolvedRoot<T>(
         bookmarkData: Data?,
@@ -422,13 +559,6 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
         guard lstat(url.path, &lstatBuf) == 0 else { return nil }
         if (lstatBuf.st_flags & Self.sfDataless) != 0 { return nil }
         if (lstatBuf.st_mode & S_IFMT) == S_IFLNK { return nil }
-
-        if let values = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
-           values.isUbiquitousItem == true,
-           values.ubiquitousItemDownloadingStatus != .current
-        {
-            return nil
-        }
 
         guard let resolved = realpath(url.path, nil) else { return nil }
         defer { free(resolved) }
@@ -616,5 +746,28 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             data.removeSubrange(readCount..<size)
         }
         return data
+    }
+}
+
+/// Cancels a coordinated read that is still waiting when its time is up.
+private nonisolated final class FolderCoordinatorWatchdog: @unchecked Sendable {
+    private let lock = NSLock()
+    private let coordinator: NSFileCoordinator
+    private var done = false
+
+    init(_ coordinator: NSFileCoordinator) {
+        self.coordinator = coordinator
+    }
+
+    func fire() {
+        self.lock.withLock {
+            if !self.done {
+                self.coordinator.cancel()
+            }
+        }
+    }
+
+    func finish() {
+        self.lock.withLock { self.done = true }
     }
 }

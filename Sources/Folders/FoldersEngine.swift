@@ -58,6 +58,10 @@ final class FoldersEngine {
     private var appIsActive = false
     private var activeLoopTask: Task<Void, Never>? = nil
     private var lastScanDuration: TimeInterval = 0
+    /// No iCloud downloads before this time, after one failed.
+    private var cloudFetchPausedUntil = Date.distantPast
+    /// Most recent removal of local iCloud copies the journal already has (awaitable in tests).
+    private(set) var cloudReleaseTask: Task<Void, Never>? = nil
     /// Foreground poll cadence (seconds); overridable in tests.
     var activePollIntervalSeconds: TimeInterval = 60
 
@@ -541,6 +545,7 @@ final class FoldersEngine {
         let fallbackPath = folder.canonicalPath
         let isCloud = folder.isCloudProvider
         let kinds = folder.kinds
+        let downloadsFromCloud = folder.downloadsFromCloudOn
         let alreadyDelivered = Set(folder.files.values.filter(\.deliveredToJournal).map(\.relPath))
         let supported = self.supported
         let clock = self.clock
@@ -573,6 +578,52 @@ final class FoldersEngine {
             for file in walk.files {
                 if file.metadata.modifiedMs < fromMs { continue }
                 if alreadyDelivered.contains(file.relPath) { continue }
+                if file.isPlaceholder && FoldersClassifier.couldBeContent(
+                    extensionLower: file.metadata.extensionLower,
+                    sizeBytes: file.sizeBytes,
+                    kinds: kinds,
+                    supported: supported
+                ) {
+                    summary.cloudItems += 1
+                    summary.cloudBytes = summary.cloudBytes &+ file.sizeBytes
+                    guard downloadsFromCloud else { continue }
+                    let kind = FoldersClassifier.expectedCloudKind(
+                        extensionLower: file.metadata.extensionLower,
+                        sizeBytes: file.sizeBytes,
+                        kinds: kinds,
+                        supported: supported
+                    )
+                    summary.totalItems += 1
+                    summary.contentItems += 1
+                    summary.contentBytes = summary.contentBytes &+ file.sizeBytes
+                    contentThoughts += 1
+                    switch kind {
+                    case .note: summary.notes += 1
+                    case .document: summary.documents += 1
+                    case .transcript: summary.transcripts += 1
+                    case .screenshot: summary.screenshots += 1
+                    case .photo: summary.photos += 1
+                    case .other: summary.other += 1
+                    }
+                    let clampedMs = min(file.metadata.modifiedMs, stamp.ms)
+                    summary.oldestMs = summary.oldestMs.map { min($0, clampedMs) } ?? clampedMs
+                    summary.newestMs = summary.newestMs.map { max($0, clampedMs) } ?? clampedMs
+                    let evStamp = clock.stamp(at: clampedMs)
+                    let win = evStamp.window()
+                    windows.insert(win)
+                    days.insert(win.day)
+                    if estimateItems.count < FolderConstants.maxEstimateItems {
+                        estimateItems.append(FolderEstimateItem(
+                            path: file.relPath,
+                            at: evStamp.rfc3339(),
+                            fileType: file.metadata.extensionLower,
+                            kindHint: kind.kindHint,
+                            contentHash: nil,
+                            hasContent: true
+                        ))
+                    }
+                    continue
+                }
                 let noteBytes: Data?
                 if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
                    file.sizeBytes <= limit
@@ -706,6 +757,7 @@ final class FoldersEngine {
             var refreshedBookmark: Data?
             var newEvents: [FolderPendingEvent]
             var updatedFiles: [String: FolderTrackedFile]
+            var cloud: FolderCloudOutcome
         }
 
         let prepared: ConfirmPrepared? = await Task.detached(priority: .userInitiated) {
@@ -716,6 +768,7 @@ final class FoldersEngine {
             }
             var updatedFiles = existingFiles
             var newEvents: [FolderPendingEvent] = []
+            var cloudCandidates: [FolderWalkedFile] = []
 
             for file in walk.files {
                 if waitingPaths.contains(file.relPath) { continue }
@@ -734,6 +787,16 @@ final class FoldersEngine {
                         deliveredToJournal: false,
                         excludedBeforeSpan: true
                     )
+                    continue
+                }
+                if file.isPlaceholder && FoldersClassifier.couldBeContent(
+                    extensionLower: file.metadata.extensionLower,
+                    sizeBytes: file.sizeBytes,
+                    kinds: kinds,
+                    supported: supported
+                ) {
+                    // Comes in once its download finishes, on a later check.
+                    cloudCandidates.append(file)
                     continue
                 }
 
@@ -821,6 +884,15 @@ final class FoldersEngine {
                 )
             }
 
+            var planned = initial
+            planned.files = updatedFiles
+            let cloud = Self.planCloudDownloads(
+                candidates: cloudCandidates,
+                folder: planned,
+                fromMs: fromMs,
+                fileSystem: fs
+            )
+
             return ConfirmPrepared(
                 nowMs: stamp.ms,
                 fromMs: fromMs,
@@ -828,7 +900,8 @@ final class FoldersEngine {
                 placeholdersSkipped: walk.placeholdersSkipped,
                 refreshedBookmark: walk.refreshedBookmark,
                 newEvents: newEvents,
-                updatedFiles: updatedFiles
+                updatedFiles: updatedFiles,
+                cloud: cloud
             )
         }.value
 
@@ -853,6 +926,8 @@ final class FoldersEngine {
             self.store.ledger.folders[freshIdx].spanFromMs = prepared.fromMs
         }
         self.store.ledger.folders[freshIdx].files = prepared.updatedFiles
+        self.store.ledger.folders[freshIdx].cloudRequested = prepared.cloud.requested.isEmpty ? nil : prepared.cloud.requested
+        self.store.ledger.folders[freshIdx].cloudWaiting = prepared.cloud.waiting
 
         let newPaths = Set(prepared.newEvents.map(\.relPath))
         self.store.ledger.folders[freshIdx].pending.removeAll { newPaths.contains($0.relPath) }
@@ -910,6 +985,12 @@ final class FoldersEngine {
     private func nextForegroundWakeDelay(defaultInterval: TimeInterval) -> TimeInterval {
         let nowMs = self.clock.nowMs()
         var delay = max(0.05, defaultInterval)
+        if Date() >= self.cloudFetchPausedUntil, self.store.ledger.folders.contains(where: {
+            $0.attention == nil && (!($0.cloudRequested ?? []).isEmpty || ($0.downloadsFromCloudOn && ($0.cloudWaiting ?? 0) > 0))
+        }) {
+            // Downloads finish on iCloud's schedule; look again soon so each one comes in promptly.
+            delay = min(delay, FolderConstants.cloudDownloadPollSeconds)
+        }
         for folder in self.store.ledger.folders where folder.canDeliver && folder.attention == nil {
             for ev in folder.pending {
                 let dueMs = max(ev.windowEndMs, ev.retryAtMs ?? 0)
@@ -948,14 +1029,15 @@ final class FoldersEngine {
     func backgroundRefresh() async -> Bool {
         guard self.wantsBackgroundRefresh else { return true }
         await self.refreshJournalMetadata()
-        await self.scanAll()
+        // A background refresh is a few seconds long: notice changes, but leave iCloud downloads for the app.
+        await self.scanAll(allowCloudFetch: false)
         await self.drainPending()
         return !Task.isCancelled
     }
 
     // MARK: - Scanning & Reconciliation (Off Main Actor)
 
-    func scanAll() async {
+    func scanAll(allowCloudFetch: Bool = true) async {
         if self.isScanning || self.isDraining {
             self.scanRequestedAgain = true
             return
@@ -971,7 +1053,7 @@ final class FoldersEngine {
                 .map(\.id)
             for id in ids {
                 if Task.isCancelled { break }
-                await self.scanFolder(folderID: id)
+                await self.scanFolder(folderID: id, allowCloudFetch: allowCloudFetch)
             }
         } while self.scanRequestedAgain && !Task.isCancelled
         self.isScanning = false
@@ -997,7 +1079,7 @@ final class FoldersEngine {
         }
     }
 
-    func scanFolder(folderID: String) async {
+    func scanFolder(folderID: String, allowCloudFetch: Bool = true) async {
         guard let snapshot = self.store.ledger.folders.first(where: { $0.id == folderID }),
               snapshot.mode == .on || snapshot.mode == .paused
         else { return }
@@ -1005,15 +1087,22 @@ final class FoldersEngine {
         let supported = self.supported
         let clock = self.clock
         let fs = self.fileSystem
+        let fetchBudget: TimeInterval = allowCloudFetch && Date() >= self.cloudFetchPausedUntil
+            ? FolderConstants.cloudDownloadBudgetSeconds
+            : 0
 
         let result = await Task.detached(priority: .utility) {
             Self.performScanOffMain(
                 folder: snapshot,
                 supported: supported,
                 clock: clock,
-                fileSystem: fs
+                fileSystem: fs,
+                cloudFetchBudget: fetchBudget
             )
         }.value
+        if result.cloudFailed {
+            self.cloudFetchPausedUntil = Date().addingTimeInterval(FolderConstants.cloudDownloadBackoffSeconds)
+        }
 
         guard let freshIdx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
         // Preserve any concurrent user edits or live delivery counters while adopting scan updates.
@@ -1028,6 +1117,7 @@ final class FoldersEngine {
         merged.mode = live.mode
         merged.kinds = live.kinds
         merged.facet = live.facet
+        merged.downloadsFromCloud = live.downloadsFromCloud
         merged.itemsTakenIn = max(merged.itemsTakenIn, live.itemsTakenIn)
         merged.lastTakenInMs = [merged.lastTakenInMs, live.lastTakenInMs].compactMap { $0 }.max()
         merged.fallbackToDetails = max(merged.fallbackToDetails, live.fallbackToDetails)
@@ -1043,8 +1133,9 @@ final class FoldersEngine {
         folder input: FolderRecord,
         supported: FolderSupportedList,
         clock: any FolderClock,
-        fileSystem: any FolderFileSystem
-    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool) {
+        fileSystem: any FolderFileSystem,
+        cloudFetchBudget: TimeInterval
+    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool) {
         var folder = input
         let nowStamp = clock.now()
         let nowMs = nowStamp.ms
@@ -1072,22 +1163,39 @@ final class FoldersEngine {
             case .refusedLocal:
                 folder.attention = .unreadable
             case .cancelled:
-                return (nowMs, folder, 0, false)
+                return (nowMs, folder, 0, false, false)
             }
-            return (nowMs, folder, 0, true)
+            return (nowMs, folder, 0, true, false)
         } catch {
             folder.lastCheckedMs = nowMs
             folder.attention = .unreadable
-            return (nowMs, folder, 0, true)
+            return (nowMs, folder, 0, true, false)
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
         var seenPaths = Set<String>()
         var newCandidates: [FolderWalkedFile] = []
         var modifiedCandidates: [FolderWalkedFile] = []
+        var cloudCandidates: [FolderWalkedFile] = []
+        let previouslyRequested = Set(folder.cloudRequested ?? [])
+        var arrivedFromCloud: [String] = []
 
         for file in walk.files {
             seenPaths.insert(file.relPath)
+            if file.isPlaceholder {
+                if FoldersClassifier.couldBeContent(
+                    extensionLower: file.metadata.extensionLower,
+                    sizeBytes: file.sizeBytes,
+                    kinds: folder.kinds,
+                    supported: supported
+                ) {
+                    // Its bytes are only in iCloud: never read here; downloaded below when the owner chose that.
+                    cloudCandidates.append(file)
+                    continue
+                }
+            } else if previouslyRequested.contains(file.relPath) {
+                arrivedFromCloud.append(file.relPath)
+            }
             // Let freshly written files settle before hashing/reading.
             if nowMs - file.metadata.modifiedMs < FolderConstants.settleMs {
                 continue
@@ -1504,7 +1612,96 @@ final class FoldersEngine {
             changed = true
         }
 
-        return (nowMs, folder, walk.placeholdersSkipped, changed)
+        // 6. Files this app downloaded from iCloud are read now; their downloads go once the journal has them.
+        for relPath in arrivedFromCloud where folder.files[relPath] != nil && folder.files[relPath]?.fetchedFromCloud != true {
+            folder.files[relPath]?.fetchedFromCloud = true
+            // It was waiting on its download, so it counts toward bringing in older files.
+            for i in folder.pending.indices where folder.pending[i].relPath == relPath && !folder.pending[i].backfill {
+                if folder.backfillTotal == 0 { folder.backfillDone = 0 }
+                folder.pending[i].backfill = true
+                folder.backfillTotal += 1
+            }
+            changed = true
+        }
+
+        // 7. Keep iCloud downloads going for files that could come in.
+        let cloud = Self.planCloudDownloads(
+            candidates: cloudCandidates,
+            folder: folder,
+            fromMs: nil,
+            fileSystem: fileSystem,
+            fetchBudget: cloudFetchBudget
+        )
+        let requested: [String]? = cloud.requested.isEmpty ? nil : cloud.requested
+        if folder.cloudRequested != requested || folder.cloudWaiting != cloud.waiting {
+            folder.cloudRequested = requested
+            folder.cloudWaiting = cloud.waiting
+            changed = true
+        }
+
+        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed)
+    }
+
+    /// Decide which iCloud-only files the folder still needs and, when the owner chose to download
+    /// from iCloud and `fetchBudget` allows, download them one at a time, newest first (the order
+    /// delivery runs in), stopping at the first failure. A file the folder would only describe is
+    /// never a candidate here, so it is never downloaded.
+    nonisolated static func planCloudDownloads(
+        candidates: [FolderWalkedFile],
+        folder: FolderRecord,
+        fromMs: Int64?,
+        fileSystem: any FolderFileSystem,
+        fetchBudget: TimeInterval = 0
+    ) -> FolderCloudOutcome {
+        let floorMs = fromMs ?? folder.spanFromMs ?? Int64.min
+        let previouslyRequested = Set(folder.cloudRequested ?? [])
+        var needed: [FolderWalkedFile] = []
+        for file in candidates {
+            let wanted: Bool
+            if let tracked = folder.files[file.relPath] {
+                if tracked.deliveredToJournal || tracked.excludedBeforeSpan {
+                    // Already handled: only a change made on another device needs the new bytes.
+                    wanted = tracked.sizeBytes != file.sizeBytes || tracked.mtimeMs != file.mtimeMs
+                } else {
+                    // Waiting to go to the journal, but iCloud took the local copy back.
+                    wanted = true
+                }
+            } else {
+                wanted = file.metadata.modifiedMs >= floorMs
+            }
+            if wanted { needed.append(file) }
+        }
+
+        var outcome = FolderCloudOutcome(
+            requested: needed.map(\.relPath).filter { previouslyRequested.contains($0) }.sorted(),
+            waiting: needed.count
+        )
+        // A paused folder keeps noticing changes but spends nothing on downloads until resumed.
+        guard folder.downloadsFromCloudOn, folder.mode != .paused, fetchBudget > 0, !needed.isEmpty else { return outcome }
+
+        let deadline = Date().addingTimeInterval(fetchBudget)
+        var fetched: [String] = []
+        for file in needed.sorted(by: { $0.metadata.modifiedMs > $1.metadata.modifiedMs })
+            .prefix(FolderConstants.maxCloudDownloadsPerCheck)
+        {
+            let remaining = deadline.timeIntervalSinceNow
+            if remaining <= 0 || Task.isCancelled { break }
+            let ok = fileSystem.fetchFromCloud(
+                bookmarkData: folder.bookmarkData,
+                fallbackPath: folder.canonicalPath,
+                relPath: file.relPath,
+                timeout: min(FolderConstants.cloudDownloadTimeoutSeconds, max(1, remaining))
+            )
+            guard ok else {
+                outcome.failed = true
+                break
+            }
+            fetched.append(file.relPath)
+        }
+        outcome.fetched = fetched.count
+        outcome.waiting = max(0, needed.count - fetched.count)
+        outcome.requested = Array(Set(outcome.requested).union(fetched)).sorted()
+        return outcome
     }
 
     // MARK: - Delivery
@@ -1557,7 +1754,12 @@ final class FoldersEngine {
 
             for ev in candidates {
                 if selectedEvents.count >= 5_000 { break }
-                if ev.verb != .removed && !fs.fileExists(bookmarkData: bookmark, fallbackPath: fallbackPath, relPath: ev.relPath) {
+                if ev.verb != .removed && !fs.fileExists(
+                    bookmarkData: bookmark,
+                    fallbackPath: fallbackPath,
+                    relPath: ev.relPath,
+                    requireLocal: ev.delivery == .content
+                ) {
                     continue
                 }
                 if ev.delivery != .content {
@@ -1624,6 +1826,7 @@ final class FoldersEngine {
             }
             var completedBackfill = 0
             var fallbackEvents: [FolderPendingEvent] = []
+            var cloudCopiesDone: [String] = []
             let intakeDate = Date(timeIntervalSince1970: Double(nowMs) / 1_000.0)
 
             for ev in delivery.events {
@@ -1654,12 +1857,16 @@ final class FoldersEngine {
                     if ev.kind == .note && ev.delivery == .content, let noteText = ev.notePayload {
                         tracked.lastNoteText = noteText
                     }
+                    if tracked.fetchedFromCloud == true {
+                        cloudCopiesDone.append(ev.relPath)
+                    }
                     self.store.ledger.folders[idx].files[ev.relPath] = tracked
                 }
             }
 
             self.store.ledger.folders[idx].pending.removeAll { ids.contains($0.id) }
             self.store.ledger.folders[idx].pending.append(contentsOf: fallbackEvents)
+            self.releaseCloudCopies(folderIndex: idx, relPaths: cloudCopiesDone)
             if completedBackfill > 0 {
                 self.store.ledger.folders[idx].backfillDone += completedBackfill
                 let remainingBackfill = self.store.ledger.folders[idx].pending.contains { $0.backfill }
@@ -1707,6 +1914,56 @@ final class FoldersEngine {
         self.bump()
     }
 
+    /// Remove the local copies this app downloaded from iCloud once the journal has them and nothing
+    /// else waits on their bytes, so bringing in a large iCloud folder doesn't fill the device.
+    private func releaseCloudCopies(folderIndex idx: Int, relPaths: [String]) {
+        let folder = self.store.ledger.folders[idx]
+        let waitingPaths = Set(folder.pending.map(\.relPath))
+        let done: [(path: String, size: UInt64, mtimeMs: Int64)] = relPaths.compactMap { path in
+            guard !waitingPaths.contains(path),
+                  let tracked = folder.files[path],
+                  tracked.pendingRevisionSaveMs == nil
+            else { return nil }
+            return (path, tracked.sizeBytes, tracked.mtimeMs)
+        }
+        guard !done.isEmpty else { return }
+        for item in done {
+            self.store.ledger.folders[idx].files[item.path]?.fetchedFromCloud = nil
+        }
+        let fs = self.fileSystem
+        let bookmark = folder.bookmarkData
+        let fallbackPath = folder.canonicalPath
+        self.cloudReleaseTask = Task.detached(priority: .utility) {
+            for item in done {
+                fs.releaseCloudDownload(
+                    bookmarkData: bookmark,
+                    fallbackPath: fallbackPath,
+                    relPath: item.path,
+                    sizeBytes: item.size,
+                    mtimeMs: item.mtimeMs
+                )
+            }
+        }
+    }
+
+    /// The owner's choice to download a folder's iCloud-only files. Turning it on checks the folder now.
+    func setDownloadsFromCloud(folderID: String, on: Bool) async {
+        guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
+        self.store.ledger.folders[idx].downloadsFromCloud = on
+        if !on {
+            self.store.ledger.folders[idx].cloudRequested = nil
+        }
+        self.store.save()
+        self.bump()
+        let mode = self.store.ledger.folders[idx].mode
+        if mode == .on || mode == .paused {
+            if on {
+                await self.scanFolder(folderID: folderID)
+                self.ensureActiveLoop()
+            }
+        }
+    }
+
     /// Drain all ready closed five-minute segments when paired and journal advertises `"folder"`.
     func drainPending() async {
         if self.isDraining || self.isScanning {
@@ -1750,7 +2007,12 @@ final class FoldersEngine {
                     canSend: { @MainActor [weak self] in
                         let stillPresent = await Task.detached(priority: .utility) {
                             delivery.events.allSatisfy { event in
-                                event.verb == .removed || fs.fileExists(bookmarkData: bookmark, fallbackPath: fallbackPath, relPath: event.relPath)
+                                event.verb == .removed || fs.fileExists(
+                                    bookmarkData: bookmark,
+                                    fallbackPath: fallbackPath,
+                                    relPath: event.relPath,
+                                    requireLocal: event.delivery == .content
+                                )
                             }
                         }.value
                         guard stillPresent, let self, self.isPaired, self.pairingGeneration == generation,

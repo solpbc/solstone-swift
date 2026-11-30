@@ -1,0 +1,16 @@
+{
+  "description": "Switch (and confirm button) that lets the app download a folder's iCloud-only files so they can come in.",
+  "context": "Native app presentation. Folder source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "379320169c9f53d851dd1ab7f6a3bb7cecd996271e570af80272e79e0135ceeb",
+  "risk": "routine",
+  "auto_merge": true
+}

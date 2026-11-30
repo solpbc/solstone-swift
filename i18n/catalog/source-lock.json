@@ -19552,6 +19552,97 @@
       "locales": []
     },
     {
+      "id": "ios.folders.cloud.confirmbody.ipad",
+      "source": "c192d951a7ff000a3e51b445d23b0fbf532cfbbca50476daa7bf4431ac0bad27",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.confirmbody.iphone",
+      "source": "b68584259a58e7d2f7b8a6fbd8c9500c63c4a8d6b3e03a4b667773cc4db881b7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.confirmsize",
+      "source": "cfe45b75978704bff1a0edb5c8738a9637a92c93710f31439f8077dd42791457",
+      "contract": "68fb0a44f8054f4a4d3821122aeac00f447eaee6a65b20851adc59131f0ac506",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.confirmtitle",
+      "source": "790fc1b91e447b29d1cf5e818af5fc055aa7e98f810a091d4c4812211d6f3b39",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.downloading",
+      "source": "5304e29e88be846c6eb4de742acc5f51547da7f41e5c4b08b7a7386b42f37db4",
+      "contract": "7074d50c192e020afb6a1b130029cf9a8839b3cbfac6aad3e09454695dc49c08",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.heading",
+      "source": "a4b80d72719334f8c90e4e13468f48f3b9ecde447f678a6ff7ba403899db4bda",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.offnote",
+      "source": "7c48eabca32ad127ffd8c8c7b0250a01836fc0dccfe1907827c6e980768b2d21",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.onnote.ipad",
+      "source": "58f896282864acca62e56d5509076edfb5167f23a42f395277a64b7f62d59308",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.onnote.iphone",
+      "source": "d5d292ecd5bf2faee444c7dae8f2b7793393cd6097a51d4e710604c1e9519f17",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.previewoff",
+      "source": "55fba0b6c165b161685696dd0a87496526f41a719671ab6bfdfb97246ee6edc4",
+      "contract": "773a2e1cc380d3eb0d5c5df81a4da70556827ae3f1646e5d790f13592e1777ec",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.previewon",
+      "source": "0b338f9df7449b67800622905dcb923629c65083bcfc37fcf73462780e6c0360",
+      "contract": "773a2e1cc380d3eb0d5c5df81a4da70556827ae3f1646e5d790f13592e1777ec",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.toggle",
+      "source": "379320169c9f53d851dd1ab7f6a3bb7cecd996271e570af80272e79e0135ceeb",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.folders.cloud.waitingoff",
+      "source": "1af99762c09af54c1a650994846af792ff7713ab3531f876823190354afc3598",
+      "contract": "7074d50c192e020afb6a1b130029cf9a8839b3cbfac6aad3e09454695dc49c08",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.folders.estdays",
       "source": "82fe0f7940c4c03b022802d2a68a1890f4a5ec5700fa392ef53cd3bab92acb69",
       "contract": "7074d50c192e020afb6a1b130029cf9a8839b3cbfac6aad3e09454695dc49c08",

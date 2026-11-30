@@ -11951,6 +11951,264 @@
       "selector": null
     },
     {
+      "id": "ios.folders.cloud.confirmbody.ipad",
+      "resource": "m696f732e666f6c646572732e636c6f75642e636f6e6669726d626f64792e69706164",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.confirmbody.iphone",
+      "resource": "m696f732e666f6c646572732e636c6f75642e636f6e6669726d626f64792e6970686f6e65",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.confirmsize",
+      "resource": "m696f732e666f6c646572732e636c6f75642e636f6e6669726d73697a65",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.confirmtitle",
+      "resource": "m696f732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.downloading",
+      "resource": "m696f732e666f6c646572732e636c6f75642e646f776e6c6f6164696e67",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.folders.cloud.heading",
+      "resource": "m696f732e666f6c646572732e636c6f75642e68656164696e67",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.offnote",
+      "resource": "m696f732e666f6c646572732e636c6f75642e6f66666e6f7465",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.onnote.ipad",
+      "resource": "m696f732e666f6c646572732e636c6f75642e6f6e6e6f74652e69706164",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.onnote.iphone",
+      "resource": "m696f732e666f6c646572732e636c6f75642e6f6e6e6f74652e6970686f6e65",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.previewoff",
+      "resource": "m696f732e666f6c646572732e636c6f75642e707265766965776f6666",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.folders.cloud.previewon",
+      "resource": "m696f732e666f6c646572732e636c6f75642e707265766965776f6e",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.folders.cloud.toggle",
+      "resource": "m696f732e666f6c646572732e636c6f75642e746f67676c65",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.cloud.waitingoff",
+      "resource": "m696f732e666f6c646572732e636c6f75642e77616974696e676f6666",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "ios.folders.estdays",
       "resource": "m696f732e666f6c646572732e65737464617973",
       "namespace": "ios.folders",

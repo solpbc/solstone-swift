@@ -1,0 +1,16 @@
+{
+  "description": "Footnote under the iCloud switch when it is off.",
+  "context": "Native app presentation. Folder source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "7c48eabca32ad127ffd8c8c7b0250a01836fc0dccfe1907827c6e980768b2d21",
+  "risk": "routine",
+  "auto_merge": true
+}
