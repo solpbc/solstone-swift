@@ -20,7 +20,7 @@ ios.about.relative.second = { $count ->
 
 ios.app.addmorealreadyonhome = schon auf Start
 
-ios.app.addmorefooter = öffne eine Quelle, um zu ändern, was sie tut, und um ihre Kachel hinzuzufügen oder zu entfernen.
+ios.app.addmorefooter = öffne eine Quelle. dort kannst du ändern, was sie tut, und ihre Kachel hinzufügen oder entfernen.
 
 ios.app.addmorenotonhome = nicht auf Start
 
@@ -48,13 +48,13 @@ ios.app.audioattentionmicrophoneoff = Mikrofonzugriff ist aus.
 
 ios.app.audioattentionnotrunning = Audio läuft nicht.
 
-ios.app.audioattentionstoragefull = der Speicher ist voll.
+ios.app.audioattentionstoragefull = Speicher voll.
 
 ios.app.audiocouldnotbesaved = Audio konnte nicht gespeichert werden
 
 ios.app.audioenrollmentvalue = was du sagst und der Ton um dich herum, auf diesem Gerät, bis du ein Journal verbindest. schalte es nur ein, wenn du Audio teilen willst.
 
-ios.app.audioenrollmentvaluepaired = was du sagst und der Ton um dich herum, in deinem Journal behalten. schalte es nur ein, wenn du Audio teilen willst.
+ios.app.audioenrollmentvaluepaired = was du sagst und was um dich herum zu hören ist, bleibt in deinem Journal. schalte es nur ein, wenn du Audio teilen willst.
 
 ios.app.audioplaybackhint = spielt dieses Audio von diesem Gerät ab.
 
@@ -64,17 +64,17 @@ ios.app.audioplaybackpauselabel = Audio pausieren
 
 ios.app.audioplaybackplaylabel = Audio abspielen
 
-ios.app.audiostoppeditself = Audio hat sich selbst angehalten
+ios.app.audiostoppeditself = Audio ist von selbst stehen geblieben
 
 ios.app.awaitingmarkconfirmationline = wartet darauf, dass du die mark deines Journals bestätigst
 
-ios.app.awaitingmarkconfirmationsubline = nichts, was wartet, geht in dein Journal, bis du es tust.
+ios.app.awaitingmarkconfirmationsubline = bis du bestätigst, gelangt nichts aus der Warteschlange in dein Journal.
 
 ios.app.body = Schließt diese Nachricht.
 
 ios.app.body2 = Verbindungsfehler, { $userMessage }
 
-ios.app.body3 = beginnt, auf diesem Gerät Audio entgegenzunehmen, und es geht in dein Journal.
+ios.app.body3 = nimmt jetzt auf diesem Gerät Audio entgegen. es gelangt in dein Journal.
 
 ios.app.body5.native = verbunden über das lokale Netzwerk
 
@@ -102,7 +102,7 @@ ios.app.connectionlostmessage = Verbindung zu deinem Journal verloren. lass die 
 
 ios.app.daytoday = heute
 
-ios.app.decktoggletitle = Deck umschalten
+ios.app.decktoggletitle = Quellen ein- oder ausblenden
 
 ios.app.details = Details
 
@@ -112,9 +112,9 @@ ios.app.diagnostic2 = Transfer-Spool nicht verfügbar source=app-group
 
 ios.app.dismiss = verwerfen
 
-ios.app.drop = ablegen
+ios.app.drop = entfernen
 
-ios.app.dropbutton = entfernt das von diesem Gerät.
+ios.app.dropbutton = entfernt das Element von diesem Gerät.
 
 ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } für { $formatted }
 
@@ -128,9 +128,9 @@ ios.app.finishsyncingcardheadline = wird noch mit deinem Journal abgeglichen
 
 ios.app.finishsyncingcompleted = fertig. alles ist in deinem Journal.
 
-ios.app.finishsyncinginprogress = wird im Hintergrund fertig. du kannst die App verlassen. die solstone-App gleicht so lange ab, wie iOS es zulässt.
+ios.app.finishsyncinginprogress = Abschluss im Hintergrund. du kannst die App wechseln. die solstone-App gleicht weiter ab, solange iOS es zulässt.
 
-ios.app.finishsyncinginterruptedfallback = vor dem vollständigen Abgleich gestoppt. der Rest ist auf diesem Gerät und versucht es weiter, immer wenn die solstone-App offen ist.
+ios.app.finishsyncinginterruptedfallback = der Abgleich wurde vorzeitig gestoppt. der Rest bleibt auf diesem Gerät. die solstone-App versucht es weiter, solange sie offen ist.
 
 ios.app.finishsyncingsystemdonetitle = Abgleich fertig
 
@@ -138,9 +138,9 @@ ios.app.finishsyncingsystempausedtitle = Abgleich pausiert
 
 ios.app.finishsyncingsystemtitle = Abgleich wird fertig
 
-ios.app.finishsyncingunavailablefallback = das Abschließen des Abgleichs konnte nicht starten.
+ios.app.finishsyncingunavailablefallback = der letzte Schritt des Abgleichs konnte nicht gestartet werden.
 
-ios.app.finishsyncingunavailableimmediateineligible = iOS kann das Abschließen des Abgleichs gerade nicht starten.
+ios.app.finishsyncingunavailableimmediateineligible = iOS kann den letzten Schritt des Abgleichs gerade nicht starten.
 
 ios.app.finishsyncingunavailablenotpermitted = iOS erlaubt das Abschließen des Abgleichs gerade nicht.
 
@@ -154,15 +154,15 @@ ios.app.gethelp = Hilfe holen
 
 ios.app.gettingready = wird vorbereitet…
 
-ios.app.givethisatileonhome = gib dem eine Kachel auf Start
+ios.app.givethisatileonhome = Kachel auf Start hinzufügen
 
-ios.app.greetingafternoon = guten Nachmittag
+ios.app.greetingafternoon = guten Tag
 
 ios.app.greetingevening = guten Abend
 
 ios.app.greetingmorning = guten Morgen
 
-ios.app.hidingthisneverturnsitoff = eine Kachel von Start zu nehmen schaltet die Quelle nicht aus. das belässt Start bei dem, was du dir tatsächlich ansiehst.
+ios.app.hidingthisneverturnsitoff = wenn du eine Kachel von Start entfernst, bleibt die Quelle an. auf Start bleibt nur, was du dir wirklich ansiehst.
 
 ios.app.importallhistory = der gesamte Importverlauf in deinem Journal
 
@@ -184,7 +184,7 @@ ios.app.importholdupdate = Importe warten, bis dein Journal aktualisiert ist.
 
 ios.app.importmoreimportsdetail = Anleitungen, Optionen und der Importverlauf in deinem Journal
 
-ios.app.importneedsattentionfallback = das Senden an dein Journal ist nicht gelungen.
+ios.app.importneedsattentionfallback = konnte nicht an dein Journal gesendet werden.
 
 ios.app.importrecentdetail = in deinem Journal · { $relative }
 
@@ -224,7 +224,7 @@ ios.app.importsendagainactionlabel = { $name } erneut zum Prüfen senden
 
 ios.app.importsendingdetail = wird an dein Journal gesendet…
 
-ios.app.importstatusleadattention = Importe brauchen dich
+ios.app.importstatusleadattention = Importe brauchen deine Aufmerksamkeit
 
 ios.app.importstatusleadattentionsubline = öffne den Import, um zu sehen, warum.
 
@@ -274,11 +274,11 @@ ios.app.importtitle = Import
 
 ios.app.importtrynowactionlabel = { $name } erneut versuchen
 
-ios.app.importwaitingdetail = wartet darauf, in dein Journal zu gehen
+ios.app.importwaitingdetail = wartet auf die Übertragung an dein Journal
 
 ios.app.importwaitingforreviewheading = wartet auf deine Prüfung
 
-ios.app.init = Teilungsverlauf ausgewechselt
+ios.app.init = Freigabeverlauf gekürzt
 
 ios.app.inyourjournal = in deinem Journal
 
@@ -286,15 +286,15 @@ ios.app.journalconnected = dein Journal · verbunden
 
 ios.app.journalgapheadline = in deinem Journal ist eine Lücke
 
-ios.app.journalgapon = einiges von dem, was du am { $weekday } geteilt hast, hat es nicht erreicht.
+ios.app.journalgapon = ein Teil dessen, was du am { $weekday } geteilt hast, ist nicht in deinem Journal angekommen.
 
-ios.app.journalgapsince = einiges von dem, was du seit { $earliest } geteilt hast, hat es nicht erreicht.
+ios.app.journalgapsince = ein Teil dessen, was du seit { $earliest } geteilt hast, ist nicht in deinem Journal angekommen.
 
-ios.app.journalgaptoday = einiges von dem, was du heute geteilt hast, hat es nicht erreicht.
+ios.app.journalgaptoday = ein Teil dessen, was du heute geteilt hast, ist nicht in deinem Journal angekommen.
 
-ios.app.journalgapundated = einiges von dem, was du geteilt hast, hat es nicht erreicht.
+ios.app.journalgapundated = ein Teil dessen, was du geteilt hast, ist nicht in deinem Journal angekommen.
 
-ios.app.journalgapyesterday = einiges von dem, was du gestern geteilt hast, hat es nicht erreicht.
+ios.app.journalgapyesterday = ein Teil dessen, was du gestern geteilt hast, ist nicht in deinem Journal angekommen.
 
 ios.app.journallivesconnectaction = verbinden
 
@@ -308,7 +308,7 @@ ios.app.journalmarkconfirmquestion = stimmt das mit deinem Journal überein?
 
 ios.app.journalmarkconfirmsubtext = dein Journal zeigt dieselbe mark in seiner Netzwerk-App. sie sollte genau übereinstimmen.
 
-ios.app.journalmarkcouldnotverifybody = die Prüfung für die mark deines Journals ist nicht fertig geworden. das heißt nicht, dass die marks voneinander abweichen.
+ios.app.journalmarkcouldnotverifybody = die mark deines Journals konnte nicht zu Ende geprüft werden. das heißt nicht, dass die marks voneinander abweichen.
 
 ios.app.journalmarkcouldnotverifycancel = Kopplung abbrechen
 
@@ -318,7 +318,7 @@ ios.app.journalmarkcouldnotverifycontinue = trotzdem fortfahren
 
 ios.app.journalmarkcouldnotverifycontinueaccessibility = Kopplung fortsetzen, ohne die mark des Journals zu prüfen
 
-ios.app.journalmarkcouldnotverifytitle = konnte nicht überprüfen
+ios.app.journalmarkcouldnotverifytitle = Prüfung nicht möglich
 
 ios.app.journalmarkmismatchbutton = das stimmt nicht überein
 
@@ -342,7 +342,7 @@ ios.app.magicmomentpendingheadline = deine erste Audio-Erinnerung wird vorbereit
 
 ios.app.magicmomentshownbody = die solstone-App hat gerade deine erste Erinnerung entgegengenommen. sie ist auf diesem Gerät, bis du ein Journal verbindest.
 
-ios.app.magicmomentshownbodypaired = die solstone-App hat gerade deine erste Erinnerung entgegengenommen. sie geht von hier in dein Journal.
+ios.app.magicmomentshownbodypaired = die solstone-App hat gerade deine erste Erinnerung entgegengenommen. von hier gelangt sie in dein Journal.
 
 ios.app.magicmomentshownheadline = es ist jetzt auf diesem Gerät
 
@@ -380,31 +380,31 @@ ios.app.onthisdevice = auf diesem Gerät
 
 ios.app.onthisphoneagedbacklog.native = 1 Erinnerung ist auf diesem Gerät. verbinde ein Journal, wann immer du bereit bist.
 
-ios.app.onthisphoneallquietbody = alles, was du geteilt hast, ist in deinem Journal. neue Momente ruhen hier auf der Durchreise.
+ios.app.onthisphoneallquietbody = alles, was du geteilt hast, ist in deinem Journal. neue Momente bleiben auf dem Weg dorthin kurz hier.
 
 ios.app.onthisphoneallquietheadline = alles ruhig
 
 ios.app.onthisphoneconnectjournalbutton = Journal verbinden
 
-ios.app.onthisphonedropconfirmmessage = das ist in deinem Journal. das Ablegen räumt es nur von diesem Gerät.
+ios.app.onthisphonedropconfirmmessage = das ist in deinem Journal. beim Entfernen verschwindet es nur von diesem Gerät.
 
-ios.app.onthisphonedropconfirmmessage2 = das ist nur auf diesem Gerät. es abzulegen heißt, dass es dein Journal nicht erreicht.
+ios.app.onthisphonedropconfirmmessage2 = das ist nur auf diesem Gerät. wenn du es entfernst, gelangt es nicht in dein Journal.
 
-ios.app.onthisphonedropconfirmtitle = dies von diesem Gerät ablegen?
+ios.app.onthisphonedropconfirmtitle = von diesem Gerät entfernen?
 
-ios.app.onthisphonedropfromphone = von diesem Gerät ablegen
+ios.app.onthisphonedropfromphone = von diesem Gerät entfernen
 
 ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }Erinnerungen
 
 ios.app.onthisphonedropscreencastdescriptor = Bildschirmvideo
 
-ios.app.onthisphonedropsnackbar = "{ $descriptor }" abgelegt.
+ios.app.onthisphonedropsnackbar = "{ $descriptor }" entfernt.
 
-ios.app.onthisphoneempty = hier ist noch nichts. schalte eine Quelle ein, und die solstone-App nimmt entgegen, was du mit ihr teilst, und es geht in dein Journal.
+ios.app.onthisphoneempty = hier ist noch nichts. schalte eine Quelle ein. was du mit der solstone-App teilst, nimmt sie entgegen, und es gelangt in dein Journal.
 
 ios.app.onthisphonefailurelasttried = zuletzt versucht { $datePhrase }
 
-ios.app.onthisphonefailurepermanentmessage = das kann nicht in dein Journal gehen. { $reason }. du kannst es von diesem Gerät entfernen.
+ios.app.onthisphonefailurepermanentmessage = das lässt sich nicht an dein Journal senden. { $reason }. du kannst es von diesem Gerät entfernen.
 
 ios.app.onthisphonefailurereasonlabel = warum
 
@@ -416,7 +416,7 @@ ios.app.onthisphonefailurereasontimeout = die Verbindung hat zu lange gedauert
 
 ios.app.onthisphonefailurereasonunknown = etwas kam dazwischen
 
-ios.app.onthisphonefailurerowhint = braucht einen Neuversuch
+ios.app.onthisphonefailurerowhint = erneut versuchen
 
 ios.app.onthisphonefilelabel = Datei
 
@@ -424,7 +424,7 @@ ios.app.onthisphonejournalhintlocationsaved = diese Orte wurden deinem Journal a
 
 ios.app.onthisphonejournalhintlocationunreachable = diese Orte wurden deinem Journal hinzugefügt. du kannst dein Journal von hier öffnen, wenn es sich wieder verbindet.
 
-ios.app.onthisphonejournalhintpending = noch nicht in deinem Journal. es wartet darauf, hineinzugehen.
+ios.app.onthisphonejournalhintpending = noch nicht in deinem Journal. wartet auf die Übertragung.
 
 ios.app.onthisphonejournalhintsaved = das wurde deinem Journal automatisch hinzugefügt.
 
@@ -438,7 +438,7 @@ ios.app.onthisphoneobservedsummary = auf diesem Gerät · { $datePhrase }
 
 ios.app.onthisphoneopenaction = sehen, was hier ist
 
-ios.app.onthisphonerefusalpacedmessage = dein Journal hat das abgewiesen. es bleibt auf diesem Gerät und versucht es etwa einmal am Tag erneut, nachdem die App oder dein Journal aktualisiert wurde, oder wenn du auf { $tryNow } tippst.
+ios.app.onthisphonerefusalpacedmessage = dein Journal hat das abgewiesen. es bleibt auf diesem Gerät. die App versucht es etwa einmal am Tag erneut, nach einem Update der App oder deines Journals oder wenn du auf { $tryNow } tippst.
 
 ios.app.onthisphonescope = alles, was du geteilt hast, auf diesem Gerät, bis du ein Journal verbindest.
 
@@ -454,7 +454,7 @@ ios.app.onthisphonetruthline = deine Erinnerungen sind auf diesem Gerät und wer
 
 ios.app.onthisphonetrynowfailed = das konnte nicht erneut versucht werden. es ist noch auf diesem Gerät.
 
-ios.app.onthisphoneturnonsourcebutton = eine Quelle einschalten
+ios.app.onthisphoneturnonsourcebutton = Quelle einschalten
 
 ios.app.onthisphonewaitingexplain = noch auf diesem Gerät. der Abgleich mit deinem Journal läuft automatisch weiter. du musst nichts tun.
 
@@ -478,7 +478,7 @@ ios.app.pairinglinked = Journal verbunden
 
 ios.app.pairingreconnected = Journalverbindung aktualisiert
 
-ios.app.pairingstilltrying = versucht immer noch, dein Journal zu erreichen.
+ios.app.pairingstilltrying = versucht noch, dein Journal zu erreichen.
 
 ios.app.pausedsubtext = du hast das pausiert. setze fort, um die Annahme wieder zu starten.
 
@@ -512,7 +512,7 @@ ios.app.problemreportsdelete = löschen
 
 ios.app.problemreportsdeleteall = alles löschen
 
-ios.app.problemreportsdeleteallconfirmbody = das entfernt die Berichte, die auf diesem Gerät behalten werden.
+ios.app.problemreportsdeleteallconfirmbody = damit entfernst du die Berichte auf diesem Gerät.
 
 ios.app.problemreportsdeleteallconfirmtitle = alle Problemberichte löschen?
 
@@ -520,7 +520,7 @@ ios.app.problemreportsdeleteallhint = löscht alle Problemberichte.
 
 ios.app.problemreportsdeletehint = löscht diesen Problembericht.
 
-ios.app.problemreportsemptybody = eine tägliche Zusammenfassung, wie die solstone-App gelaufen ist, wird hier erscheinen, und ein Bericht, wenn sie unerwartet beendet wird oder hängen bleibt.
+ios.app.problemreportsemptybody = hier erscheint täglich eine Zusammenfassung dazu, wie die solstone-App lief. wenn sie abstürzt oder hängen bleibt, erscheint hier ein Bericht.
 
 ios.app.problemreportsemptytitle = noch keine Problemberichte
 
@@ -528,13 +528,13 @@ ios.app.problemreportsmissingbody = es wurde vielleicht schon gelöscht.
 
 ios.app.problemreportsmissingtitle = Problembericht nicht verfügbar
 
-ios.app.problemreportsoptedoutbody = schalte sie ein, um eine tägliche Zusammenfassung, wie die App auf diesem Gerät gelaufen ist, und einen Bericht, wenn sie unerwartet beendet wird oder hängen bleibt, zu behalten.
+ios.app.problemreportsoptedoutbody = schalte sie ein, um auf diesem Gerät einen täglichen App-Bericht zu behalten. ein weiterer Bericht bleibt hier, wenn die App abstürzt oder hängen bleibt.
 
 ios.app.problemreportsoptedouttitle = Problemberichte sind aus
 
 ios.app.problemreportsreportrowhint = öffnet die Einzelheiten des Berichts.
 
-ios.app.problemreportsrowhint = öffnet die Problemberichte, die auf diesem Gerät behalten werden.
+ios.app.problemreportsrowhint = öffnet die auf diesem Gerät gespeicherten Problemberichte.
 
 ios.app.problemreportsshareall = alles teilen
 
@@ -554,13 +554,13 @@ ios.app.recent = kürzlich
 
 ios.app.recentempty = noch nichts aus letzter Zeit
 
-ios.app.recentfailed = die letzten ließen sich nicht laden
+ios.app.recentfailed = letzte Einträge konnten nicht geladen werden
 
 ios.app.recentunavailablepaired = erscheint hier, wenn dein Journal sich wieder verbindet.
 
 ios.app.recentunavailableunpaired = erscheint hier, sobald du ein Journal verbindest.
 
-ios.app.reinstallnoticebody = das Löschen der solstone-App trennt dieses Gerät nicht. zum Trennen vergiss dieses Journal.
+ios.app.reinstallnoticebody = wenn du die solstone-App löschst, bleibt dieses Gerät verbunden. wähle zum Trennen dieses Journal ab.
 
 ios.app.reinstallnoticekeep = verbunden bleiben
 
@@ -578,7 +578,7 @@ ios.app.screencastactivesubtext = du teilst deinen Bildschirm
 
 ios.app.screencastactivetext = Bildschirm ist aktiv
 
-ios.app.screencastattentionnotrunning = Bildschirm läuft nicht.
+ios.app.screencastattentionnotrunning = Bildschirmfreigabe läuft nicht.
 
 ios.app.screencastattentionnotsaved = das Bildschirmvideo ließ sich nicht speichern.
 
@@ -590,15 +590,15 @@ ios.app.screencastdeliverytitle = Zustellung
 
 ios.app.screencastopensystemsheet = Systemblatt öffnen
 
-ios.app.screencastprimerbodyactive = um das Teilen deines Bildschirms zu stoppen, tippe auf "Übertragung stoppen" in dem Blatt, das erscheint.
+ios.app.screencastprimerbodyactive = tippe im eingeblendeten Blatt auf "Übertragung stoppen", um die Bildschirmfreigabe zu beenden.
 
-ios.app.screencastprimerbodyoff = was auf deinem Bildschirm ist, geht in dein Journal. tippe auf "Übertragung starten" in dem Blatt, das erscheint. das System beendet die Bildschirmfreigabe, wenn dieses Gerät gesperrt wird.
+ios.app.screencastprimerbodyoff = was auf deinem Bildschirm zu sehen ist, gelangt in dein Journal. tippe im eingeblendeten Blatt auf "Übertragung starten". das System beendet die Bildschirmfreigabe, wenn sich dieses Gerät sperrt.
 
 ios.app.screencastreadytext = Bildschirm ist bereit
 
-ios.app.screencaststartbutton = Bildschirm starten
+ios.app.screencaststartbutton = Bildschirm teilen
 
-ios.app.screencaststopbutton = Bildschirm stoppen
+ios.app.screencaststopbutton = Bildschirmfreigabe beenden
 
 ios.app.screencastsystemendedsubtext = Bildschirmfreigabe beendet
 
@@ -626,7 +626,7 @@ ios.app.stalltrieseveryaddress = probiert jede Adresse, die dein Journal diesem 
 
 ios.app.stalltryinglabel = wird versucht…
 
-ios.app.standingsyncfootnote.native = gleicht ab, während die solstone-App offen ist, und läuft im Hintergrund weiter, solange der Ort an ist.
+ios.app.standingsyncfootnote.native = gleicht ab, solange die solstone-App offen ist, und läuft im Hintergrund weiter, wenn die Standortfunktion an ist.
 
 ios.app.start = starten
 
@@ -650,7 +650,7 @@ ios.app.transferrateidle = im Leerlauf
 
 ios.app.transferratelabel = Übertragungsrate
 
-ios.app.trustlineconfigured = gleicht nur zu deinem Journal ab
+ios.app.trustlineconfigured = gleicht nur mit deinem Journal ab
 
 ios.app.trynow = jetzt versuchen
 
@@ -672,7 +672,7 @@ ios.app.voiceovertext4.native = an.{ $slot0 }{ $value0 }
 
 ios.app.waitingforthesystemsheet = wartet auf das Systemblatt
 
-ios.app.waitinggoestonextjournal = von diesem Gerät geht nichts mehr in dein Journal, und das bringt dich zurück zur Ersteinrichtung. was es schon erreicht hat, bleibt dort, und alles, was noch wartet, geht an das Journal, das du als Nächstes koppelst.
+ios.app.waitinggoestonextjournal = von diesem Gerät gelangt nichts mehr in dein Journal. du kehrst zur Ersteinrichtung zurück. was schon angekommen ist, bleibt dort. was noch wartet, geht an das nächste Journal, das du koppelst.
 
 ios.app.watchactivationactivated = aktiviert
 
@@ -690,7 +690,7 @@ ios.app.watchappupdatehowtosummary = wie du es aktualisierst
 
 ios.app.watchappupdatereason = aktualisiere solstone auf deiner Uhr
 
-ios.app.watchappupdatesentence = die solstone-App auf deiner Uhr hat eine wartende Aktualisierung.
+ios.app.watchappupdatesentence = für die solstone-App auf deiner Uhr steht eine Aktualisierung bereit.
 
 ios.app.watchbooleanno = nein
 
@@ -720,7 +720,7 @@ ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → Uhr doppelte 
 
 ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Uhr ACK fehlerhaft/fehlend
 
-ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Uhr Angaben ohne ACK
+ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Uhr Nachrichten ohne ACK
 
 ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → Uhr ACK auswertbar
 
@@ -730,21 +730,21 @@ ios.app.watchdiagnosticsomittedactivelabel = ausgelassen aktiv
 
 ios.app.watchdiagnosticsomittedobservationslabel = ausgelassene Zeilen
 
-ios.app.watchdiagnosticsphoneledgerdroppedlabel = Telefon-Ledger verworfen
+ios.app.watchdiagnosticsphoneledgerdroppedlabel = verworfen laut Telefon-Ledger
 
-ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = Telefon-Ledger übergeben + verworfen
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = übergeben und verworfen laut Telefon-Ledger
 
-ios.app.watchdiagnosticsphoneledgerhandedlabel = Telefon-Ledger übergeben
+ios.app.watchdiagnosticsphoneledgerhandedlabel = übergeben laut Telefon-Ledger
 
 ios.app.watchdiagnosticsphoneledgerlabel = Telefon-Ledger
 
-ios.app.watchdiagnosticsphoneledgerreceivedlabel = Telefon-Ledger empfangen
+ios.app.watchdiagnosticsphoneledgerreceivedlabel = empfangen laut Telefon-Ledger
 
 ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = behaltene Einträge im Telefon-Ledger
 
 ios.app.watchdiagnosticsrelayassessmentlabel = Relay-Bewertung
 
-ios.app.watchdiagnosticsstageiphonestaging = iPhone-Empfang + Staging
+ios.app.watchdiagnosticsstageiphonestaging = iPhone: Empfang und Staging
 
 ios.app.watchdiagnosticsstagejournalhandoff = Journal-Übergabe
 
@@ -796,7 +796,7 @@ ios.app.watchlinknotconnected = Telefonverbindung: außer Reichweite
 
 ios.app.watchlisteningsubtext = auf deiner Uhr, nimmt Audio entgegen
 
-ios.app.watchlocationunavailable = Ort nicht verfügbar
+ios.app.watchlocationunavailable = Standort nicht verfügbar
 
 ios.app.watchmanifestcatalogpartial = einige gespeicherte Elemente brauchen Aufmerksamkeit
 
@@ -812,7 +812,7 @@ ios.app.watchnoticeaudiocouldnotbesavedbody = öffne die solstone-App auf deiner
 
 ios.app.watchnoticeaudiocouldnotstarttitle = Audio konnte nicht starten
 
-ios.app.watchnoticemicrophoneaccessbody = erlaube den Mikrofonzugriff auf deiner Uhr, dann starte erneut.
+ios.app.watchnoticemicrophoneaccessbody = erlaube den Mikrofonzugriff auf deiner Uhr und starte dann erneut.
 
 ios.app.watchnoticemicrophoneaccesstitle = Mikrofonzugriff nötig
 
@@ -838,7 +838,7 @@ ios.app.watchpipelinehandedoff = an dein iPhone übergeben
 
 ios.app.watchpipelinehandoffstucknextstep = lass die solstone-App hier offen, während dein Journal aufholt.
 
-ios.app.watchpipelinehandoffstuckreason = Segmente sind auf diesem Gerät und warten darauf, dein Journal zu erreichen.
+ios.app.watchpipelinehandoffstuckreason = Segmente sind auf diesem Gerät und warten darauf, in deinem Journal anzukommen.
 
 ios.app.watchpipelineknowngrouplabel = auf diesem Gerät bekannt
 
@@ -846,7 +846,7 @@ ios.app.watchpipelineorphanstucknextstep = öffne die solstone-App auf deiner Uh
 
 ios.app.watchpipelineorphanstuckreason = einige Segmente sind ins Stocken geraten, bevor sie dein Journal erreicht haben.
 
-ios.app.watchpipelinerelaystucknextstep = halte deine Uhr nahe bei diesem Gerät. öffne die solstone-App auf deiner Uhr, wenn sich das nicht bewegt.
+ios.app.watchpipelinerelaystucknextstep = halte deine Uhr nah an dieses Gerät. stockt die Übertragung, öffne die solstone-App auf deiner Uhr.
 
 ios.app.watchpipelinerelaystuckreason = auf deiner Uhr sind Segmente gespeichert, aber dieses Gerät hat seit einer Weile nichts empfangen.
 
@@ -858,11 +858,11 @@ ios.app.watchpreparediagnosticshint = bereitet die Uhrdiagnose vor.
 
 ios.app.watchpresenceconnectednow = deine Uhr ist gerade verbunden
 
-ios.app.watchpresencelastheard = zuletzt von deiner Uhr gehört · { $relative }
+ios.app.watchpresencelastheard = letzter Kontakt mit deiner Uhr · { $relative }
 
-ios.app.watchpresenceneverheard = noch nichts von deiner Uhr gehört
+ios.app.watchpresenceneverheard = noch kein Kontakt mit deiner Uhr
 
-ios.app.watchreadytosetupsubtext = die solstone-App kann auf deiner Uhr sein. tippe, um sie einzurichten.
+ios.app.watchreadytosetupsubtext = die solstone-App gibt es auch für deine Uhr. tippe, um sie einzurichten.
 
 ios.app.watchreceivedlabel = empfangen
 
@@ -884,7 +884,7 @@ ios.app.watchsetupinstalldisclosurebody = deine Uhr braucht vielleicht watchOS 2
 
 ios.app.watchsetupinstalldisclosuresummary = siehst du die solstone-App nicht in der Liste?
 
-ios.app.watchsetupinstallsubline = scrolle in Meine Uhr zu Verfügbare Apps und tippe neben der solstone-App auf Installieren.
+ios.app.watchsetupinstallsubline = scrolle in "Meine Watch" zu "Verfügbare Apps" und tippe neben der solstone-App auf "Installieren".
 
 ios.app.watchsetupinstalltitle = installiere die solstone-App aus der Watch-App
 
@@ -898,7 +898,7 @@ ios.app.watchsetupstepcomplete = fertig
 
 ios.app.watchsetupsteppending = ausstehend
 
-ios.app.watchsetupvalueline = die solstone-App auf deiner Uhr nimmt entgegen, was du von deinem Handgelenk teilst, übergibt es an dieses Gerät, und alles wird in dein Journal abgeglichen.
+ios.app.watchsetupvalueline = die solstone-App auf deiner Uhr nimmt entgegen, was du am Handgelenk teilst, und gibt es an dieses Gerät weiter. alles wird mit deinem Journal abgeglichen.
 
 ios.app.watchsharediagnosticshint = teilt die Uhrdiagnose.
 
@@ -928,7 +928,7 @@ ios.app.watchsteadydetailssummary = Details · Uhr { $watchWaiting } · iPhone {
 
 ios.app.watchsteadyobservingheadline = gerade an
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }wird zu deinem Journal abgeglichen…
+ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }wird mit deinem Journal abgeglichen…
 
 ios.app.watchsteadyquietheadline = gerade ruhig
 
@@ -974,7 +974,7 @@ ios.calendar.cannotread = die solstone-App kann deinen Kalender nicht lesen. erl
 
 ios.calendar.confirmhint = beginnt, Kalenderereignisse deinem Journal hinzuzufügen.
 
-ios.calendar.countfailed = das Zählen deiner Kalenderereignisse ist nicht gelungen.
+ios.calendar.countfailed = deine Kalenderereignisse konnten nicht gezählt werden.
 
 ios.calendar.honestyline = iOS lässt die solstone-App deinen Kalender nur prüfen, solange sie läuft, sodass eine Änderung eine Weile brauchen kann, bis sie dein Journal erreicht.
 
@@ -984,7 +984,7 @@ ios.calendar.lastchecked = zuletzt geprüft { $time }
 
 ios.calendar.pausehint = pausiert Kalenderaktualisierungen für dein Journal.
 
-ios.calendar.readytosetupsubline = schalte die Kalender ein, die du willst, und hol sie dann herein.
+ios.calendar.readytosetupsubline = schalte die gewünschten Kalender ein und importiere sie dann.
 
 ios.calendar.recent.added = hinzugefügt
 
@@ -1002,7 +1002,7 @@ ios.calendar.resumehint = setzt Kalenderaktualisierungen für dein Journal fort.
 
 ios.calendar.span.native = die letzten 30 Tage
 
-ios.calendar.spanfootnote = du wirst sehen, wie viele Ereignisse es gibt, bevor welche hereinkommen.
+ios.calendar.spanfootnote = du siehst zuerst, wie viele Ereignisse es gibt. erst danach werden sie übernommen.
 
 ios.calendar.spanheader = von vor heute
 
@@ -1012,13 +1012,13 @@ ios.calendar.turnon = Kalender einschalten
 
 ios.calendar.turnonhint = fragt iOS nach Zugriff auf deine Kalender.
 
-ios.calendar.valuelinepaired = die Ereignisse in deinem Kalender, in deinem Journal behalten, nur deins.
+ios.calendar.valuelinepaired = die Ereignisse in deinem Kalender bleiben in deinem Journal. sie gehören nur dir.
 
 ios.calendar.valuelineunpaired = die Ereignisse in deinem Kalender. sie bleiben auf diesem Gerät, bis du ein Journal verbindest.
 
-ios.calendar.waitingforjournalupdate = dein Journal braucht eine Aktualisierung, bevor Kalenderereignisse dorthin gehen können. sie warten bis dahin auf diesem Gerät.
+ios.calendar.waitingforjournalupdate = erst nach einer Aktualisierung können Kalenderereignisse in dein Journal gelangen. bis dahin bleiben sie auf diesem Gerät.
 
-ios.calendar.writeonly = der Kalenderzugriff ist auf nur Ereignisse hinzufügen gesetzt, sodass die solstone-App ihn nicht lesen kann. erlaube vollen Zugriff in den iOS-Einstellungen, um dein Journal auf dem neuesten Stand zu halten.
+ios.calendar.writeonly = die solstone-App darf nur Ereignisse hinzufügen. deinen Kalender kann sie deshalb nicht lesen. erlaube vollen Zugriff in den iOS-Einstellungen, damit dein Journal auf dem neuesten Stand bleibt.
 
 ios.calendarvocabulary.allofit = alles davon
 
@@ -1034,7 +1034,7 @@ ios.connection.statusline = verbunden · wird abgeglichen
 
 ios.connection.statusline2 = verbunden · wartet auf den Abgleich
 
-ios.connection.statusline3 = verbindet neu…
+ios.connection.statusline3 = wird erneut verbunden…
 
 ios.connection.statusline4 = wartet auf dein Journal…
 
@@ -1804,7 +1804,7 @@ ios.metadata.solstoneswift.nslocationwheninuseusagedescription = die solstone-Ap
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = die solstone-App nimmt das Audio aus den Besprechungen und Sprachnotizen entgegen, die du startest. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt.
 
-ios.metadata.solstoneswift.nsphotolibraryusagedescription = die solstone-App nimmt nur deine Bildschirmfotos entgegen und fügt sie deinem Journal hinzu. andere Fotos bleiben, wo sie sind.
+ios.metadata.solstoneswift.nsphotolibraryusagedescription = die solstone-App liest Details zu den Fotoquellen, die du einschaltest. sie nimmt nur Bildschirmfotos oder kleine Kopien der Fotos entgegen, die dein Journal auswählt, und fügt sie deinem Journal hinzu. in deiner Fotomediathek wird nichts geändert, und ausgeblendete Fotos werden nie gelesen.
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
@@ -2418,7 +2418,7 @@ ios.screenshots.thescreenshotsyoutakewait = die Bildschirmfotos, die du machst, 
 
 ios.screenshots.thesolstoneappcantread = die solstone-App kann deine Fotos nicht lesen. erlaube vollen Zugriff in den iOS-Einstellungen, um das einzuschalten.
 
-ios.screenshots.thesolstoneapptakesin = die solstone-App nimmt nur deine Bildschirmfotos entgegen und fügt sie deinem Journal hinzu. andere Fotos bleiben, wo sie sind.
+ios.screenshots.thesolstoneapptakesin = die solstone-App liest Details zu den Fotoquellen, die du einschaltest. sie nimmt nur Bildschirmfotos oder kleine Kopien der Fotos entgegen, die dein Journal auswählt, und fügt sie deinem Journal hinzu. in deiner Fotomediathek wird nichts geändert, und ausgeblendete Fotos werden nie gelesen.
 
 ios.screenshots.thisscreenshotcouldntbecopied = dieses Bildschirmfoto konnte nicht kopiert werden.
 
