@@ -1086,15 +1086,15 @@ ios.diagnostics.body4 = nur Probleme
 
 ios.diagnostics.body5 = Schweregrad: { $severityText }
 
-ios.diagnostics.body7.native = tippen zum Einklappen
+ios.diagnostics.body7.native = tippe zum Einklappen
 
 ios.diagnostics.copied = kopiert
 
-ios.diagnostics.detail = eine Anfrage wurde abgewiesen, weil dein Journal zu viele auf einmal bearbeitet hat. das Senden versucht es automatisch erneut. wenn eine Seite nicht geladen wurde, versuch, sie noch einmal zu öffnen.
+ios.diagnostics.detail = dein Journal hat eine Anfrage abgewiesen, weil es zu viele auf einmal bearbeitet hat. der Versand wird automatisch erneut versucht. wenn eine Seite nicht geladen wurde, versuch, sie erneut zu öffnen.
 
-ios.diagnostics.detail2 = solstone wird versuchen, sich neu zu verbinden. wenn das weiter passiert, prüfe, ob dein Journal läuft und dein Netzwerk verfügbar ist.
+ios.diagnostics.detail2 = solstone versucht, die Verbindung wiederherzustellen. wenn das öfter passiert, schau nach, ob dein Journal läuft und dein Netzwerk verfügbar ist.
 
-ios.diagnostics.detail3 = die Verbindung war noch offen. das Senden versucht es automatisch erneut. wenn eine Seite nicht geladen wurde, versuch, sie noch einmal zu öffnen.
+ios.diagnostics.detail3 = die Verbindung war noch offen. der Versand wird automatisch erneut versucht. wenn eine Seite nicht geladen wurde, versuch, sie erneut zu öffnen.
 
 ios.diagnostics.emptyeventsview = noch keine Ereignisse
 
@@ -1110,7 +1110,7 @@ ios.diagnostics.itemfields = keine Annahmemetadaten
 
 ios.diagnostics.itemfields2 = nicht vermerkt
 
-ios.diagnostics.journallinksection = jüngste Journallinkereignisse
+ios.diagnostics.journallinksection = jüngste Ereignisse zur Journalverbindung
 
 ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× Name mit Datumspräfix nicht repariert,{ $slot2 }{ $value1 }
 
@@ -1171,7 +1171,7 @@ ios.diagnostics.reporthead2 = App: { $version } ({ $build }) / iOS { $iosVersion
 
 ios.diagnostics.reporthead3 = Verbindung: { $state }
 
-ios.diagnostics.reporthead4 = jüngste Journallinkereignisse (letzte 7 Tage):
+ios.diagnostics.reporthead4 = Ereignisse der Journalverbindung (letzte 7 Tage):
 
 ios.diagnostics.reporthead5 = solstone-swift-Diagnoseabbild
 
@@ -1217,13 +1217,13 @@ ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } i
 
 ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=nie
 
-ios.diagnostics.syncstatesummarylines = (nichts wartet auf irgendeiner Quelle)
+ios.diagnostics.syncstatesummarylines = (bei keiner Quelle steht etwas aus)
 
 ios.diagnosticsview.error = Fehler
 
 ios.diagnosticsview.info = Info
 
-ios.diagnosticsview.taptoexpanddetails = tippen zum Aufklappen der Details
+ios.diagnosticsview.taptoexpanddetails = tippe, um die Details aufzuklappen
 
 ios.diagnosticsview.warning = Warnung
 
@@ -1237,7 +1237,7 @@ ios.display.diagnosticcategory.tunnel = Tunnel
 
 ios.display.diagnosticcategory.upload = Hochladen
 
-ios.display.transfersegmentrepairaudioissue.durationmismatch = Audio und gespeicherte Dauern stimmen nicht überein
+ios.display.transfersegmentrepairaudioissue.durationmismatch = Audiodauer stimmt nicht mit der gespeicherten Dauer überein
 
 ios.display.transfersegmentrepairaudioissue.invalidduration = Dauer ungültig
 
@@ -1323,7 +1323,7 @@ ios.home.body49 = Benachrichtigungen von deinem Journal
 
 ios.home.body5 = Build
 
-ios.home.body50 = aus, bis du es einschaltest. dein Journal verschlüsselt jede Benachrichtigung für den eigenen Schlüssel dieses Geräts.
+ios.home.body50 = aus, bis du es einschaltest. dein Journal verschlüsselt jede Benachrichtigung mit dem Schlüssel dieses Geräts.
 
 ios.home.body51 = an · { $hole1 }
 
@@ -1343,7 +1343,7 @@ ios.home.body59 = sol pbc · agpl-3.0
 
 ios.home.body6 = verbunden über
 
-ios.home.body60 = das vergisst zuerst das aktuelle Journal. alles, was noch wartet, geht an das Journal, das du als Nächstes koppelst.
+ios.home.body60 = zuerst wird das aktuelle Journal vergessen. alles, was noch aussteht, geht an das Journal, das du als Nächstes koppelst.
 
 ios.home.body61 = entkoppeln
 
@@ -1367,7 +1367,7 @@ ios.home.haptics = Schaltet die Oberflächenhaptik an oder aus.
 
 ios.home.headingfocused = dieses Journal vergessen?
 
-ios.home.message = das Senden einer Testbenachrichtigung ist nicht gelungen. versuch es in einem Moment noch einmal.
+ios.home.message = Testbenachrichtigung fehlgeschlagen. versuch es gleich noch einmal.
 
 ios.home.message2 = wird gesendet…
 
@@ -1383,7 +1383,7 @@ ios.home.panecontent12.native = lokales Netzwerk
 
 ios.home.panecontent13.native = Sondierung läuft
 
-ios.home.panecontent2 = lange drücken, um das Diagnoseabbild zu kopieren
+ios.home.panecontent2 = halte gedrückt, um das Diagnoseabbild zu kopieren
 
 ios.home.panecontent3 = Methode
 
@@ -1401,7 +1401,7 @@ ios.home.panecontent9 = Adresse deines Journals
 
 ios.home.reinstallnoticeforget = dieses Journal vergessen
 
-ios.home.rendertriedaddresses = versuchte Adressen
+ios.home.rendertriedaddresses = getestete Adressen
 
 ios.home.route = Relay
 
@@ -1415,13 +1415,13 @@ ios.home.shelftitle4 = dieses Gerät
 
 ios.home.showingunpairconfirm = Entfernt die Kopplung dieses Geräts und kehrt zur Ersteinrichtung zurück.
 
-ios.home.statustext = das Einschalten ist nicht gelungen. versuch es in einem Moment noch einmal.
+ios.home.statustext = einschalten fehlgeschlagen. versuch es gleich noch einmal.
 
 ios.home.statustext2 = wird eingeschaltet…
 
 ios.home.statustext3 = wartet auf dein Journal
 
-ios.home.taptotestconnectionhealth = tippe, um den Verbindungszustand zu testen
+ios.home.taptotestconnectionhealth = tippe für den Verbindungstest
 
 ios.home.throughtherelay = über das Relay
 
@@ -1482,7 +1482,7 @@ ios.journalevents.importline3 = Import: nicht ausgeführt
 
 ios.journalevents.unreadableline = Ereignisse des Journals konnten nicht gelesen werden
 
-ios.journalwebpanels.ok = ok
+ios.journalwebpanels.ok = OK
 
 ios.list.comma.n2 = { $value0 }, { $value1 }
 
@@ -1508,7 +1508,7 @@ ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
 
 ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
 
-ios.liveactivity.body = Audio, Ort, Bildschirm und Uhr mit wie viel auf den Abgleich wartet.
+ios.liveactivity.body = Audio, Ort, Bildschirm und Uhr, mit der Menge, die auf den Abgleich wartet.
 
 ios.liveactivity.body2 = geh direkt zu deinem Journal.
 
@@ -1518,7 +1518,7 @@ ios.liveactivity.body4 = eine Quelle
 
 ios.liveactivity.body5 = wähle eine Quelle und sieh dir ihren Zustand an.
 
-ios.liveactivity.body6 = Audio ein- und ausschalten.
+ios.liveactivity.body6 = schalte Audio ein und aus.
 
 ios.liveactivity.body7 = deine Quellen
 
@@ -1528,7 +1528,7 @@ ios.liveactivity.stopbuttontitle = Audio stoppen
 
 ios.liveactivity.title = dein Journal öffnen
 
-ios.liveactivity.unavailablelabel = kann nicht prüfen, was wartet
+ios.liveactivity.unavailablelabel = ausstehende Inhalte lassen sich nicht prüfen
 
 ios.liveactivity.waitingtosync = wartet auf den Abgleich
 
@@ -1538,17 +1538,17 @@ ios.location.activesubtextpaired = fügt deinem Journal hinzu, wo dein Tag statt
 
 ios.location.activesubtextunpaired = fügt hinzu, wo dein Tag stattfindet, auf diesem Gerät, solange das an ist.
 
-ios.location.balancedbody = deine Stopps, plus die Form, wie du dich zwischen ihnen bewegst.
+ios.location.balancedbody = deine Stopps und wie du dich dazwischen bewegst.
 
 ios.location.balanceddefaultbadge = empfohlen
 
 ios.location.balancedlabel = Orte + Kommen und Gehen
 
-ios.location.batteryhonesty = vollständigere Einstellungen laufen im Hintergrund und verbrauchen mehr Akku. iOS zeigt seinen Standortpfeil, wann immer der Ort an ist.
+ios.location.batteryhonesty = detailliertere Einstellungen laufen im Hintergrund und brauchen mehr Akku. iOS zeigt den Standortpfeil, solange die Ortung an ist.
 
 ios.location.body2 = Beginnt, Ortsaktualisierungen zu deinem Journal hinzuzufügen.
 
-ios.location.choosesthecompletepicturefor = Wählt das ganze Bild für den Ort.
+ios.location.choosesthecompletepicturefor = Wählt den vollen Detailgrad für den Standort.
 
 ios.location.delivery.attention = { $count ->
     [one] { $count } Ortsaktualisierung braucht Aufmerksamkeit.
@@ -1562,7 +1562,7 @@ ios.location.delivery.sending = { $count ->
 
 ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } Ort { $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 } Aufmerksamkeit.
 
-ios.location.deliveryquietline = nichts wartet gerade.
+ios.location.deliveryquietline = gerade steht nichts aus.
 
 ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } Ort { $slot2 }update{ $slot3 } auf dem Weg zu deinem Journal.
 
@@ -1580,7 +1580,7 @@ ios.location.fullbody = das volle, detaillierte Bild davon, wo dein Tag stattfan
 
 ios.location.fulllabel = das ganze Bild
 
-ios.location.honestgap = Lücke hier — der Ort war nicht verfügbar.
+ios.location.honestgap = Lücke hier — kein Standort verfügbar.
 
 ios.location.lightbody = die Orte, an denen du anhältst — Zuhause, Arbeit, ein Ereignis.
 
@@ -1592,9 +1592,9 @@ ios.location.locationattentiondenied = Ortszugriff ist aus.
 
 ios.location.locationattentionnotallowedyet = Ortszugriff wurde noch nicht erlaubt.
 
-ios.location.locationattentionnotrunning = Ort läuft nicht.
+ios.location.locationattentionnotrunning = Ortserfassung läuft nicht.
 
-ios.location.locationattentionrestricted = eine Einschränkung auf diesem Gerät blockiert den Ort.
+ios.location.locationattentionrestricted = eine Einschränkung auf diesem Gerät blockiert den Ortszugriff.
 
 ios.location.locationattentionservicesoff = Ortungsdienste sind aus.
 
@@ -1606,11 +1606,11 @@ ios.location.openiossettings = iOS-Einstellungen öffnen
 
 ios.location.pauseslocationupdatestoyour = Pausiert Ortsaktualisierungen an dein Journal.
 
-ios.location.preenrollmentvaluepaired = wo dein Tag stattfindet — in deinem Journal behalten, nur deins. so leicht oder vollständig, wie du willst.
+ios.location.preenrollmentvaluepaired = wo dein Tag stattfindet — in deinem Journal gespeichert, nur deins. so grob oder so genau, wie du willst.
 
-ios.location.preenrollmentvalueunpaired = wo dein Tag stattfindet. auf diesem Gerät und nicht verarbeitet, bis du ein Journal verbindest. so leicht oder vollständig, wie du willst.
+ios.location.preenrollmentvalueunpaired = wo dein Tag stattfindet. auf diesem Gerät und unverarbeitet, bis du ein Journal verbindest. so grob oder so genau, wie du willst.
 
-ios.location.restrictedbody = der Ort ist für die solstone-App durch eine Einschränkung auf diesem Gerät ausgeschaltet. die solstone-App kann den Ort nicht entgegennehmen, bis die Einschränkung aufgehoben ist.
+ios.location.restrictedbody = eine Einschränkung auf diesem Gerät schaltet den Ortszugriff für die solstone-App aus. bis sie aufgehoben wird, kann die App keine Ortsdaten entgegennehmen.
 
 ios.location.sharingstatus = Ort teilen: immer · genau
 
@@ -1644,9 +1644,9 @@ ios.location.tierdialheader = wie viel von deinem Tag behalten
 
 ios.location.tierdialsubhead = dein Tag, deine Entscheidung. du kannst das jederzeit ändern.
 
-ios.location.tieroption = Wählt nur Orte für den Ort.
+ios.location.tieroption = Wählt für die Ortung nur Orte.
 
-ios.location.tieroption2.native = Wählt Orte plus Kommen und Gehen für den Ort. Das ist die empfohlene Vorgabe.
+ios.location.tieroption2.native = Wählt für die Ortung Orte plus Kommen und Gehen. Das ist die empfohlene Vorgabe.
 
 ios.location.turnonlocation = Ort einschalten
 
@@ -1654,9 +1654,9 @@ ios.location.usesthecompletepicturefrom = Nutzt ab jetzt das ganze Bild.
 
 ios.lookup.about.licenses = Lizenzen
 
-ios.lookup.migration.choice.body.arguments = dasselbe Gerät setzt "{ $previous_device_label }" mit seinem Namen und seinem Verlauf fort und entfernt den Zugriff des alten Geräts auf dein Journal. neues Gerät behält beide.
+ios.lookup.migration.choice.body.arguments = dasselbe Gerät übernimmt Name und Verlauf von "{ $previous_device_label }". das alte Gerät verliert den Zugriff auf dein Journal. neues Gerät behält beide Geräte.
 
-ios.lookup.migration.choice.body.fallback = dasselbe Gerät setzt das alte Gerät mit seinem Namen und seinem Verlauf fort und entfernt dessen Zugriff auf dein Journal. neues Gerät behält beide.
+ios.lookup.migration.choice.body.fallback = dasselbe Gerät übernimmt Name und Verlauf des alten Geräts. das alte Gerät verliert den Zugriff auf dein Journal. neues Gerät behält beide Geräte.
 
 ios.lookup.migration.choice.defer = nicht jetzt
 
@@ -1682,7 +1682,7 @@ ios.lookup.migration.decision.unknown.title = deine Auswahl wird geprüft
 
 ios.lookup.migration.key.refused.action = erneut koppeln
 
-ios.lookup.migration.key.refused.body = dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple erneut, um wieder zu verbinden.
+ios.lookup.migration.key.refused.body = dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was noch auf den Versand wartet, ist weiterhin hier. kopple das Gerät erneut, um die Verbindung wiederherzustellen.
 
 ios.lookup.migration.key.refused.title = erneut koppeln
 
@@ -1750,13 +1750,13 @@ ios.lookup.migration.unsupported.body = dein Journal unterstützt diesen Umzug n
 
 ios.lookup.migration.unsupported.title = Journalaktualisierung nötig
 
-ios.lookup.pair.flow.not.changed.body = deine Kopplung bleibt, wie sie war. nichts, was auf diesem Gerät wartet, ging über diesen Link in jenes Journal.
+ios.lookup.pair.flow.not.changed.body = deine Kopplung bleibt unverändert. nichts, was auf diesem Gerät noch aussteht, wurde über diesen Link an dieses Journal gesendet.
 
 ios.lookup.pair.flow.not.changed.title = nicht geändert
 
 ios.lookup.unknown.journal.body.direct.arguments = etwas hat diesem Gerät unter { $address } geantwortet, und es ist nicht das Journal, mit dem dieses Gerät gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, wenn seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple dieses Gerät erneut.
 
-ios.lookup.unknown.journal.body.relay = etwas hat diesem Gerät über das Relay geantwortet, und es ist nicht das Journal, mit dem dieses Gerät gekoppelt ist. das ist weniger gewiss als eine direkte Verbindung.
+ios.lookup.unknown.journal.body.relay = etwas hat diesem Gerät über das Relay geantwortet. es ist nicht das Journal, mit dem es gekoppelt ist. das lässt sich hier weniger sicher beurteilen als bei einer direkten Verbindung.
 
 ios.lookup.unknown.journal.caption.claimed = behauptet, nicht überprüft
 
@@ -1770,7 +1770,7 @@ ios.lookup.unknown.journal.label.what.answered = was geantwortet hat
 
 ios.lookup.unknown.journal.label.your.journal = dein Journal
 
-ios.lookup.unknown.journal.row.direct.arguments = unbekanntes Journal gesehen bei { $address }
+ios.lookup.unknown.journal.row.direct.arguments = unbekanntes Journal unter { $address } erkannt
 
 ios.lookup.unknown.journal.row.relay = unbekanntes Journal über das Relay gesehen
 
@@ -1792,7 +1792,7 @@ ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
-ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = die solstone-App fügt die Ereignisse auf deinen Kalendern deinem Journal hinzu. nichts geht woandershin.
+ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = die solstone-App fügt die Ereignisse aus deinen Kalendern deinem Journal hinzu. nichts davon geht woandershin.
 
 ios.metadata.solstoneswift.nscamerausagedescription = wird verwendet, um den Kopplungscode deines Journals zu scannen
 
@@ -1842,7 +1842,7 @@ ios.observer.makesamplebuffer3 = Formatbeschreibung konnte nicht erzeugt werden
 
 ios.observer.makesamplebuffer4 = keine Kanaldaten
 
-ios.observer.makesamplebuffer5 = Probenpuffer konnte nicht erzeugt werden
+ios.observer.makesamplebuffer5 = Puffer für Abtastwerte konnte nicht erzeugt werden
 
 ios.observer.message = die Audiositzung hat sich beim Entgegennehmen von Audio geändert.
 
@@ -1852,7 +1852,7 @@ ios.observer.message3 = der Speicher ist voll
 
 ios.observer.message4 = mit deinem Journal abgeglichen
 
-ios.observer.message5 = das Hochladen ist nicht gelungen
+ios.observer.message5 = Hochladen fehlgeschlagen
 
 ios.observer.migratedirectory = sidecar nicht verfügbar
 
@@ -1880,7 +1880,7 @@ ios.obsidian.avaultwiththisname = ein Tresor mit diesem Namen ist schon in deine
 
 ios.obsidian.cantreadthisvaultchoose = dieser Tresor lässt sich nicht lesen. wähle ihn erneut, um den Zugriff wiederherzustellen.
 
-ios.obsidian.changesfromanothervaultstay = Änderungen aus einem anderen Tresor bleiben auf diesem Gerät. wähle jenen Tresor, um sie zu senden.
+ios.obsidian.changesfromanothervaultstay = Änderungen aus einem anderen Tresor bleiben auf diesem Gerät. wähle diesen Tresor, um sie zu senden.
 
 ios.obsidian.checknow = jetzt prüfen
 
@@ -1896,7 +1896,7 @@ ios.obsidian.chooseyourvaultinsidethe = wähle deinen Tresor im Obsidian-Ordner 
 
 ios.obsidian.chooseyourvaultinsidethe2 = wähle deinen Tresor im Obsidian-Ordner in "Auf meinem iPad"
 
-ios.obsidian.couldntfinishcheckingthevault = das Prüfen des Tresors ist nicht gelungen. die nächste Prüfung versucht es noch einmal.
+ios.obsidian.couldntfinishcheckingthevault = die Prüfung des Tresors konnte nicht abgeschlossen werden. bei der nächsten Prüfung wird es erneut versucht.
 
 ios.obsidian.lastchecked = zuletzt geprüft
 
@@ -1988,7 +1988,7 @@ ios.pairing.message4 = dein Journal war nicht erreichbar. stelle sicher, dass es
 
 ios.pairing.message5 = dein Journal war nicht erreichbar. stelle sicher, dass es läuft, dann versuch es noch einmal.
 
-ios.pairing.message6 = die Verbindung zu deinem Journal ist verloren gegangen, bevor es geantwortet hat. versuch es noch einmal.
+ios.pairing.message6 = die Verbindung brach ab, bevor dein Journal geantwortet hat. versuch es noch einmal.
 
 ios.pairing.message7 = die Kopplung ist nicht gelungen. zeige einen neuen Kopplungscode auf deinem Journal und versuch es noch einmal.
 
@@ -2101,8 +2101,8 @@ ios.plural.sourcevocabulary.n769 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n774 = { $count ->
-    [one] ist noch nicht in deinem Journal angekommen — 1 Mal versucht. es versucht es automatisch noch einmal, wenn du dich wieder verbindest.
-   *[other] ist noch nicht in deinem Journal angekommen — { $value0 } Mal versucht. es versucht es automatisch noch einmal, wenn du dich wieder verbindest.
+    [one] noch nicht in deinem Journal angekommen — 1 Versuch. der Versand wird automatisch erneut versucht, sobald du wieder verbunden bist.
+   *[other] noch nicht in deinem Journal angekommen — { $value0 } Versuche. der Versand wird automatisch erneut versucht, sobald du wieder verbunden bist.
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
@@ -2111,8 +2111,8 @@ ios.plural.sourcevocabulary.n796 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] Abgleich von 1 Segment in dein Journal
-   *[other] Abgleich von { $value0 } Segmenten in dein Journal
+    [one] 1 Segment wird mit deinem Journal abgeglichen
+   *[other] { $value0 } Segmente werden mit deinem Journal abgeglichen
 }
 
 ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
@@ -2152,7 +2152,7 @@ ios.plural.watchelapsedduration.n35 = { $count ->
 
 ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
 
-ios.portal.attemptstoreconnecttoyourjournal = Versuche, erneut eine Verbindung zu deinem Journal herzustellen
+ios.portal.attemptstoreconnecttoyourjournal = versucht, sich wieder mit deinem Journal zu verbinden
 
 ios.portal.decidepolicy = schemeClass={ $schemeClass } generation={ $generation }
 
@@ -2182,7 +2182,7 @@ ios.presentation.diagnosticlog.n20 = unbekannt
 
 ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
 
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = Sonde fehlgeschlagen
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = Prüfung fehlgeschlagen
 
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = braucht Aufmerksamkeit
 
@@ -2204,7 +2204,7 @@ ios.presentation.tunnelmanager.n40 = Journal verbunden
 
 ios.presentation.tunnelmanager.n43 = Zeitüberschreitung der Verbindung
 
-ios.presentation.tunnelmanager.n49 = wählt erneut
+ios.presentation.tunnelmanager.n49 = neuer Verbindungsversuch
 
 ios.presentation.tunnelmanager.n66 = { $value0 }
 
@@ -2218,7 +2218,7 @@ ios.presentation.tunnelmanager.n71 = nicht verfügbar
 
 ios.presentation.tunnelmanager.n82 = { $value0 }
 
-ios.presentation.tunnelmanager.n94 = Relaykandidat wartet auf Zuhause
+ios.presentation.tunnelmanager.n94 = Verbindungsversuch über das Relay wartet auf das Journal
 
 ios.presentation.tunnelmanager.n96 = dein Journal war nicht erreichbar
 
