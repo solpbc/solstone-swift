@@ -2232,7 +2232,7 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 } s
 
 ios.presentation.watchpipelinereducer.n157 = zugeordnet
 
-ios.presentation.watchpipelinereducer.n158 = app-active-not-in-apple-queue
+ios.presentation.watchpipelinereducer.n158 = in der App aktiv, nicht in der Apple-Warteschlange
 
 ios.presentation.watchpipelinereducer.n159 = Duplikat
 
@@ -2240,17 +2240,17 @@ ios.presentation.watchpipelinereducer.n16 = nichts
 
 ios.presentation.watchpipelinereducer.n160 = verwaist
 
-ios.presentation.watchpipelinereducer.n161 = nicht parsebar
+ios.presentation.watchpipelinereducer.n161 = nicht lesbar
 
 ios.presentation.watchpipelinereducer.n19 = nichts
 
 ios.presentation.watchpipelinereducer.n20 = nichts
 
-ios.presentation.watchpipelinereducer.n93 = nicht parsebar
+ios.presentation.watchpipelinereducer.n93 = nicht lesbar
 
-ios.presentation.watchpipelinereducer.n94 = nicht parsebar
+ios.presentation.watchpipelinereducer.n94 = nicht lesbar
 
-ios.presentation.watchpipelinereducer.n95 = nicht parsebar
+ios.presentation.watchpipelinereducer.n95 = nicht lesbar
 
 ios.presentation.watchtransferspoolmigrator.n27 = braucht Aufmerksamkeit
 
@@ -2280,7 +2280,7 @@ ios.safaribrowser.paused = pausiert
 
 ios.safarisource.activesubtextpaired = fügt Seiten von den Websites, die du erlaubst, deinem Journal hinzu.
 
-ios.safarisource.addorleaveouta = eine Website hinzufügen oder auslassen
+ios.safarisource.addorleaveouta = Website hinzufügen oder auslassen
 
 ios.safarisource.addsitesoneata = Websites einzeln hinzufügen
 
@@ -2298,7 +2298,7 @@ ios.safarisource.choosealwaysallowsoit = wähle Immer erlauben, damit es weiter 
 
 ios.safarisource.extensions = Erweiterungen
 
-ios.safarisource.flipallowextensioninsettings = lege Erweiterung erlauben in den Einstellungen um. damit jede Website in dein Journal kommt, setze auch Alle Websites (oder Andere Websites) auf Erlauben, weiter unten auf derselben Seite. komm dann hierher zurück.
+ios.safarisource.flipallowextensioninsettings = aktiviere „Erweiterung erlauben“ in den Einstellungen. sollen alle Websites in dein Journal, wähle weiter unten auf derselben Seite bei „Alle Websites“ (oder „Andere Websites“) auch „Erlauben“. komm dann hierher zurück.
 
 ios.safarisource.full = dieses Gerät hat keinen Speicher mehr für Safari-Seiten. gib etwas Speicher frei, dann gehen neue Seiten wieder in dein Journal.
 
@@ -2308,19 +2308,19 @@ ios.safarisource.ifallwebsitesorother = wenn Alle Websites (oder Andere Websites
 
 ios.safarisource.insafariopenthepage = öffne in Safari das Seitenmenü, dann Erweiterungen verwalten, und schalte solstone ein.
 
-ios.safarisource.insafaritaptheextensions = tippe in Safari auf die Erweiterungen-Schaltfläche in der Adressleiste und schalte solstone ein.
+ios.safarisource.insafaritaptheextensions = tippe in Safari auf die Schaltfläche für Erweiterungen in der Adressleiste und schalte solstone ein.
 
 ios.safarisource.insettingsgotoapps = geh in den Einstellungen zu Apps, Safari, Erweiterungen, solstone. wenn Erweiterung erlauben an ist, setze Alle Websites (oder Andere Websites) auf Erlauben. das ist jede Website, auch solche, die du später besuchst. du kannst Websites auslassen.
 
 ios.safarisource.itsworking = es funktioniert.
 
-ios.safarisource.nopagesfromsafariyet = noch keine Seiten aus Safari. öffne auf einer Website, die du in deinem Journal haben willst, solstone über die Erweiterungen-Schaltfläche in der Adressleiste von Safari und füge sie hinzu.
+ios.safarisource.nopagesfromsafariyet = noch keine Seiten aus Safari. öffne eine Website, die du in deinem Journal haben willst. tippe in Safaris Adressleiste auf die Schaltfläche für Erweiterungen, öffne solstone und füge die Website hinzu.
 
 ios.safarisource.nopageyet = noch keine Seiten aus Safari. öffne auf einer Website, die du in deinem Journal haben willst, solstone aus dem Seitenmenü von Safari und füge sie hinzu.
 
-ios.safarisource.nothingwaiting = nichts aus Safari wartet auf diesem Gerät.
+ios.safarisource.nothingwaiting = keine Safari-Seiten warten auf diesem Gerät.
 
-ios.safarisource.notonyetifsettings = noch nicht an. wenn die Einstellungen woanders aufgegangen sind, geh zu Apps, Safari, Erweiterungen, solstone. der Schalter ist Erweiterung erlauben.
+ios.safarisource.notonyetifsettings = noch nicht aktiv. wenn sich die Einstellungen an anderer Stelle öffnen, geh zu „Apps“, „Safari“, „Erweiterungen“ und „solstone“. der Schalter heißt „Erweiterung erlauben“.
 
 ios.safarisource.notpaired = es wird nichts entgegengenommen, bis du koppelst.
 
@@ -2356,7 +2356,7 @@ ios.safarisource.turnitonoroff2 = schalte es in den Einstellungen ein oder aus. 
 
 ios.safarisource.turnontheextension = die Erweiterung einschalten
 
-ios.safarisource.unreadable = diese App kann auf diesem Gerät gerade nicht nach Safari-Seiten prüfen.
+ios.safarisource.unreadable = diese App kann gerade nicht prüfen, ob auf diesem Gerät Seiten aus Safari vorliegen.
 
 ios.safarisource.unreadablecompact = kann gerade nicht prüfen.
 
@@ -2370,9 +2370,9 @@ ios.safarisource.whichsite = welche Website?
 
 ios.safarisource.whichsitesdoyouwant = welche Websites willst du in deinem Journal?
 
-ios.safarisource.whileclosed = solange das an ist, nimmt die solstone-Erweiterung weiter Seiten von den Websites entgegen, die du erlaubst, auch wenn diese App geschlossen ist. Seiten warten auf diesem Gerät und gehen in dein Journal, wenn du diese App das nächste Mal öffnest.
+ios.safarisource.whileclosed = solange das eingeschaltet ist, nimmt die solstone-Erweiterung weiter Seiten von den erlaubten Websites entgegen, auch wenn diese App geschlossen ist. die Seiten warten auf diesem Gerät und gehen in dein Journal, sobald du die App wieder öffnest.
 
-ios.safarisource.withallowextensiononset = mit Erweiterung erlauben an, setze Alle Websites (oder Andere Websites) in den Einstellungen auf Erlauben. das ist jede Website, auch die, die du später besuchst. du kannst Websites auslassen.
+ios.safarisource.withallowextensiononset = wenn „Erweiterung erlauben“ aktiviert ist, wähle in den Einstellungen bei „Alle Websites“ (oder „Andere Websites“) „Erlauben“. das gilt auch für Websites, die du erst später besuchst. du kannst Websites auslassen.
 
 ios.safarisource.yourfirstpagejustcame = deine erste Seite ist gerade eben angekommen. sie ist auf dem Weg zu deinem Journal.
 
@@ -2388,7 +2388,7 @@ ios.screenshots.choosehowfarbackto = wähle, wie weit zurück du anfängst, und 
 
 ios.screenshots.couldntcountyourscreenshots = deine Bildschirmfotos konnten nicht gezählt werden.
 
-ios.screenshots.iosissharingonlythe = iOS teilt nur die Fotos, die du ausgewählt hast, deshalb können neue Bildschirmfotos nicht ankommen. erlaube vollen Zugriff in den iOS-Einstellungen, um das einzuschalten.
+ios.screenshots.iosissharingonlythe = iOS teilt nur die ausgewählten Fotos. deshalb kommen keine neuen Bildschirmfotos an. erlaube in den iOS-Einstellungen vollen Zugriff, um die Funktion einzuschalten.
 
 ios.screenshots.iosissharingonlythe2 = iOS teilt nur die Fotos, die du ausgewählt hast, deshalb können neue Bildschirmfotos nicht ankommen. erlaube vollen Zugriff in den iOS-Einstellungen.
 
@@ -2406,7 +2406,7 @@ ios.screenshots.photoaccessisoff = Fotozugriff ist aus.
 
 ios.screenshots.photoaccessisoffin = der Fotozugriff ist in den iOS-Einstellungen aus, deshalb kommt nichts Neues an. was schon in deinem Journal ist, bleibt.
 
-ios.screenshots.photosareturnedofffor = Fotos sind für die solstone-App durch eine Einschränkung auf diesem Gerät ausgeschaltet.
+ios.screenshots.photosareturnedofffor = eine Geräteeinschränkung sperrt den Fotozugriff für die solstone-App.
 
 ios.screenshots.screenshotsalreadyinyourjournal = Bildschirmfotos, die schon in deinem Journal sind, werden nicht erneut hereingeholt.
 
@@ -2422,11 +2422,11 @@ ios.screenshots.thesolstoneapptakesin = die solstone-App liest Details zu den Fo
 
 ios.screenshots.thisscreenshotcouldntbecopied = dieses Bildschirmfoto konnte nicht kopiert werden.
 
-ios.screenshots.thisscreenshotcouldntcomein = dieses Bildschirmfoto konnte nicht ankommen.
+ios.screenshots.thisscreenshotcouldntcomein = dieses Bildschirmfoto konnte nicht hinzugefügt werden.
 
 ios.screenshots.thisscreenshotisina = dieses Bildschirmfoto ist in einem Format, das dein Journal nicht behalten kann, deshalb bleibt es in Fotos.
 
-ios.screenshots.thisscreenshotistoobig = dieses Bildschirmfoto ist zu groß, um anzukommen, deshalb bleibt es in Fotos.
+ios.screenshots.thisscreenshotistoobig = dieses Bildschirmfoto ist zu groß zum Hinzufügen und bleibt deshalb in Fotos.
 
 ios.screenshots.turnonscreenshots = Bildschirmfotos einschalten
 
@@ -2446,7 +2446,7 @@ ios.services.iosappline = iOS-App
 
 ios.services.journalline = Journal
 
-ios.services.journalpagestartedfresh = Journal-Seite neu begonnen
+ios.services.journalpagestartedfresh = Journalseite neu gestartet
 
 ios.services.lastknown = { $version } (zuletzt bekannt)
 
@@ -2561,11 +2561,11 @@ ios.sourcevocabularyconnectionprobe.checked = geprüft{ $slot0 }{ $value0 }{ $sl
 
 ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = die solstone-App gleicht mit deinem Journal ab, solange sie offen ist, und macht im Hintergrund weiter, solange iOS das erlaubt. mit Ort an dauert das länger.
 
-ios.sourcevocabularyswift.addspdfsaudioandtext = fügt jede Datei hinzu, die du hier auswählst oder aus dem Teilen-Blatt sendest. dein Journal findet heraus, was es ist.
+ios.sourcevocabularyswift.addspdfsaudioandtext = fügt jede Datei hinzu, die du hier auswählst oder über das Teilen-Menü sendest. dein Journal erkennt, um welche Datei es sich handelt.
 
 ios.sourcevocabularyswift.beforeiosasks = bevor iOS fragt
 
-ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = das Trennen dieses Geräts ist noch nicht gelungen. nichts, was es behalten hat, ging über diesen Link an jenes Journal. versuch es noch einmal.
+ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = dieses Gerät konnte noch nicht getrennt werden. über diesen Link ist nichts, was das Gerät behalten hat, an dieses Journal gegangen. versuch es noch einmal.
 
 ios.sourcevocabularyswift.couldntsaveyouranswertry = deine Antwort konnte nicht gespeichert werden. versuch es noch einmal.
 
@@ -2573,7 +2573,7 @@ ios.sourcevocabularyswift.ialreadyhaveone = ich habe schon eins
 
 ios.sourcevocabularyswift.memoriesareonthisdevice.native = { $value0 }{ $slot0 }Erinnerungen sind auf diesem Gerät. verbinde ein Journal, wann immer du bereit bist.
 
-ios.sourcevocabularyswift.nothingthisdevicehaskept = nichts, was dieses Gerät behalten hat, ging über diesen Link an jenes Journal. du hast vielleicht den falschen Code gescannt, oder etwas stimmt nicht. versuch es noch einmal, oder erreich uns, und wir helfen.
+ios.sourcevocabularyswift.nothingthisdevicehaskept = über diesen Link ist nichts, was dieses Gerät behalten hat, an dieses Journal gegangen. vielleicht hast du den falschen Code gescannt oder etwas stimmt nicht. versuch es noch einmal oder melde dich bei uns. wir helfen dir.
 
 ios.sourcevocabularyswift.openthesetuppage = Ersteinrichtungsseite öffnen
 
@@ -2581,7 +2581,7 @@ ios.sourcevocabularyswift.scanitspairingcode = seinen Kopplungscode scannen
 
 ios.sourcevocabularyswift.sendyourselfthelink = dir den Link senden
 
-ios.sourcevocabularyswift.setupajournal = ein Journal einrichten
+ios.sourcevocabularyswift.setupajournal = Journal einrichten
 
 ios.sourcevocabularyswift.thisdevicescertificate = Zertifikat dieses Geräts
 
@@ -2593,13 +2593,13 @@ ios.status.tunnel.running.spoken = privates Netzwerk: läuft
 
 ios.status.tunnel.unavailable.spoken = privates Netzwerk: nicht verfügbar
 
-ios.statuspane.na = k. A.
+ios.statuspane.na = nicht verfügbar
 
 ios.transfer.appendaudio = Audio anhängen fehlgeschlagen
 
 ios.transfer.appendaudio2 = unbekannter Startfehler
 
-ios.transfer.applypolicypause = Richtlinie fortgesetzt
+ios.transfer.applypolicypause = Übertragungen fortgesetzt
 
 ios.transfer.attentionreason = Speicheranfrage nicht unterstützt
 
@@ -2659,9 +2659,9 @@ ios.transfer.diagnostic4 = Abschlussfehler des mobilen Segments zurückgestellt 
 
 ios.transfer.diagnostic5 = Abschlussfehler des mobilen Segments zurückgestellt segment={ $uuidString } stage=schedule
 
-ios.transfer.diagnostic6 = Durchsuchung des Abschlussfehlers des mobilen Segments fehlgeschlagen stage=finalize-failure
+ios.transfer.diagnostic6 = mobile Segmente mit fehlgeschlagenem Abschluss konnten nicht aufgelistet werden stage=finalize-failure
 
-ios.transfer.diagnostic7 = Entfernen des mobilen Segments für dich fehlgeschlagen segment={ $uuidString }
+ios.transfer.diagnostic7 = mobiles Segment konnte auf deinen Wunsch hin nicht entfernt werden segment={ $uuidString }
 
 ios.transfer.diagnostic8 = Eigentumskonflikt des mobilen Segments segment={ $uuidString } stage=transfer-recovery
 
@@ -2713,7 +2713,7 @@ ios.transfer.performreconcileactivesegments = unsauberer Neustart, ungelöste Qu
 
 ios.transfer.quarantineobserverresidue = Größe nicht verfügbar
 
-ios.transfer.quarantineobserverresidue2 = source={ $path } reason=zero-byte Verwerfen fehlgeschlagen
+ios.transfer.quarantineobserverresidue2 = source={ $path } reason=Datei mit null Byte konnte nicht verworfen werden
 
 ios.transfer.quarantineobserverresidue3.native = herrenloser Block
 
@@ -2743,7 +2743,7 @@ ios.transfer.recordaudiofinalized = Audio-Quelle wurde nicht abgeschlossen
 
 ios.transfer.removedinjournaldetail = im Journal entfernt
 
-ios.transfer.retrydetail = Persistenz des erneuten Versuchs fehlgeschlagen
+ios.transfer.retrydetail = Status des erneuten Versuchs konnte nicht gespeichert werden
 
 ios.transfer.retrydetail2 = erneuter Versuch: abgebrochen
 
@@ -2761,7 +2761,7 @@ ios.transfer.screencastfinalizetimeouttext = Bildschirmvideo hat beim Speichern 
 
 ios.transfer.screencastnovideotext = kein Bildschirmvideo wurde gespeichert
 
-ios.transfer.screencaststoragelowtext = Bildschirm hat angehalten. auf diesem Gerät ist wenig Speicher frei.
+ios.transfer.screencaststoragelowtext = Bildschirmaufnahme beendet. auf diesem Gerät ist wenig Speicher frei.
 
 ios.transfer.screencastunavailabletext = Bildschirm ist nicht verfügbar
 
@@ -2862,7 +2862,7 @@ ios.tunnel.label4 = Netzwerk geändert
 
 ios.tunnel.lines.native = Journal-Fingerabdruck:{ $slot0 }{ $value0 }
 
-ios.tunnel.next = Broker-Wartezeit: aktiv { $age } s, Wiederanläufe { $reraceCount }, als Nächstes in { $next }
+ios.tunnel.next = Broker-Wartezeit: seit { $age } s aktiv, erneute Verbindungsversuche: { $reraceCount }, nächster in { $next }
 
 ios.tunnel.ownerlines = und { $omittedCount } weitere
 
@@ -2910,7 +2910,7 @@ ios.tunnel.schedulereconnect2 = Wiederverbindung wird geplant
 
 ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
 
-ios.tunnel.shouldschedulereconnect2 = Relay nicht berechtigt wiederholt
+ios.tunnel.shouldschedulereconnect2 = Zugriff über das Relay wiederholt verweigert
 
 ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
@@ -2928,7 +2928,7 @@ ios.tunnel.usermessage4 = dieses Journal ließ sich nicht überprüfen.
 
 ios.watch.backgroundwaketext = { $hole1 }; Grund { $reason }; zurückgehalten { $heldTaskCount }; abgeschlossen { $completedTaskCount }; Fristen { $deadlineCount }
 
-ios.watch.classificationtext = Apple-Beziehung { $hole1 }
+ios.watch.classificationtext = Abgleich mit der Apple-Warteschlange: { $hole1 }
 
 ios.watch.classificationtext2 = Sammlung { $hole1 }
 
@@ -2983,7 +2983,7 @@ ios.watch.failurereason = Audio nach dem Neustart nicht verfügbar
 
 ios.watch.initialerror = Uhr-Ledger nicht verfügbar: { $String_describing_error }
 
-ios.watch.iphonereceiptrows = ältestes Staging-Alter
+ios.watch.iphonereceiptrows = Wartezeit des ältesten Eintrags
 
 ios.watch.journalhandoffrows = fehlgeschlagene Journal-Übergabe
 
@@ -3045,11 +3045,11 @@ ios.watch.membershipunavailablestorechangedmidscan = Datenbestand während des S
 
 ios.watch.minutes.native = { $value0 } h{ $slot0 }{ $value1 } min
 
-ios.watch.noappactivemanifest = kein Manifest der aktiven App
+ios.watch.noappactivemanifest = kein aktives App-Manifest
 
 ios.watch.notavailableoffwatch = außerhalb der Uhr nicht verfügbar
 
-ios.watch.notpresentinretainedphoneledger = nicht im behaltenen Telefon-Ledger vorhanden
+ios.watch.notpresentinretainedphoneledger = nicht im auf dem Telefon gespeicherten Ledger
 
 ios.watch.notprovided = nicht angegeben
 
@@ -3093,7 +3093,7 @@ ios.watch.phoneoutcometext2 = Telefon-Ledger nicht verfügbar
 
 ios.watch.phoneoutcometext3 = empfangen/Staging, Journal-Übergabe nicht nachgewiesen
 
-ios.watch.phoneoutcometext4 = im Endzustand verworfen / Verzug der Aufbewahrungsbereinigung der Uhr
+ios.watch.phoneoutcometext4 = endgültig verworfen / Bereinigung auf der Uhr verzögert
 
 ios.watch.progresstext = Fortschrittsanteil { $fraction }, Einheiten { $completedUnitCount }/{ $totalUnitCount }, fertig { $hole4 }, abgebrochen { $hole5 }, Durchsatz { $throughput }, ETA { $eta }, Art { $kind }
 
@@ -3113,7 +3113,7 @@ ios.watch.recordrelayqueuereconciliation = Warteschlangenabstimmung
 
 ios.watch.recordrelaytransfercompletion = Abschluss der Übertragung
 
-ios.watch.relayassessmenttext = Apple besitzt passende ausstehende Übertragungen mit bestimmtem Fortschritt
+ios.watch.relayassessmenttext = Apple verwaltet die passenden ausstehenden Übertragungen mit messbarem Fortschritt
 
 ios.watch.relayassessmenttext10 = doppelte Einträge der Apple-Warteschlange
 
@@ -3129,9 +3129,9 @@ ios.watch.relayassessmenttext15 = jüngster strukturierter Übertragungsfehler: 
 
 ios.watch.relayassessmenttext16 = nicht auswertbare Einträge der Apple-Warteschlange
 
-ios.watch.relayassessmenttext2 = Apple besitzt passende ausstehende Übertragungen mit unbestimmtem Fortschritt
+ios.watch.relayassessmenttext2 = Apple verwaltet die passenden ausstehenden Übertragungen mit unbestimmtem Fortschritt
 
-ios.watch.relayassessmenttext3 = Apple besitzt passende ausstehende Übertragungen ohne angegebenen Fortschrittswert
+ios.watch.relayassessmenttext3 = Apple verwaltet die passenden ausstehenden Übertragungen ohne Angabe zum Fortschritt
 
 ios.watch.relayassessmenttext4 = Rückstandszusammenfassung unstimmig: { $reason }
 
@@ -3175,7 +3175,7 @@ ios.watch.sessionhistoryrows12 = Startverweigerung
 
 ios.watch.sessionhistoryrows13 = Wärme bei der letzten Prüfung
 
-ios.watch.sessionhistoryrows14 = Nulltakt-Proben bei der letzten Prüfung
+ios.watch.sessionhistoryrows14 = Messungen mit Audiozeit null bei der letzten Prüfung
 
 ios.watch.sessionhistoryrows16.native = { $value0 }{ $slot0 }von{ $slot1 }{ $value1 }
 
@@ -3205,7 +3205,7 @@ ios.watch.store = Laden des Uhr-Ledgers fehlgeschlagen: { $String_describing_err
 
 ios.watch.structuredfailuretext = { $hole1 }; Domain { $domain }; Code { $code }; { $hole4 }
 
-ios.watch.transfer = unbekannter Persistenzfehler des Versuchs
+ios.watch.transfer = unbekannter Fehler beim Speichern des Versuchs
 
 ios.watch.transfercompletiontext = { $hole1 }; Segment { $uuidString }; gelungen { $hole3 }; Erfolgsanzahl { $successCount }; Fehleranzahl { $failureCount }
 
@@ -3227,7 +3227,7 @@ ios.watch.watchretentionrows13 = behaltene Quellbytes
 
 ios.watch.watchretentionrows2 = Apple-Warteschlange
 
-ios.watch.watchretentionrows3 = verstrichene Zeit der bestätigenden Rückmeldung
+ios.watch.watchretentionrows3 = Warten auf iPhone-Bestätigung
 
 ios.watch.watchretentionrows4 = Diagnosedetail
 
@@ -3241,7 +3241,7 @@ ios.watch.watchretentionrows8 = älteste aktive Einreihung
 
 ios.watch.watchretentionrows9 = Alter der ältesten aktiven Einreihung
 
-ios.watch.watchsnapshotrows = Companion installiert
+ios.watch.watchsnapshotrows = Begleit-App installiert
 
 ios.watch.watchsnapshotrows10 = Uhr-Energiesparmodus zum Abbildzeitpunkt
 
@@ -3251,7 +3251,7 @@ ios.watch.watchsnapshotrows12 = watchOS-Version
 
 ios.watch.watchsnapshotrows2 = diagnostischer Nachweis
 
-ios.watch.watchsnapshotrows3 = iPhone-Entsperrung nach Neustart nötig für die Erreichbarkeit
+ios.watch.watchsnapshotrows3 = iPhone nach dem Neustart entsperren, damit es erreichbar ist
 
 ios.watch.watchsnapshotrows4 = Empfänger hat ausstehende Inhalte
 
