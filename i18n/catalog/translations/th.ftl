@@ -1,22 +1,22 @@
 ios.about.relative.day = { $count ->
-    *[other] { $count } วันที่แล้ว
-}
+    *[other] { $count } วันก่อน
+    }
 
 ios.about.relative.hour = { $count ->
-    *[other] { $count } ชั่วโมงที่แล้ว
-}
+    *[other] { $count } ชั่วโมงก่อน
+    }
 
 ios.about.relative.minute = { $count ->
-    *[other] { $count } นาทีที่แล้ว
-}
+    *[other] { $count } นาทีก่อน
+    }
 
 ios.about.relative.second = { $count ->
     *[other] { $count } วินาทีที่แล้ว
 }
 
-ios.app.addmorealreadyonhome = อยู่บนหน้าหลักแล้ว
+ios.app.addmorealreadyonhome = อยู่หน้าหลักแล้ว
 
-ios.app.addmorefooter = เปิดแหล่งข้อมูลเพื่อปรับการทำงาน หรือเพิ่มหรือนำไทล์ออก
+ios.app.addmorefooter = เปิดแหล่งข้อมูลใดก็ได้เพื่อปรับการทำงาน และเพิ่มหรือนำไทล์ออก
 
 ios.app.addmorenotonhome = ไม่อยู่บนหน้าหลัก
 
@@ -30,7 +30,7 @@ ios.app.addmoretitle = เพิ่มอีก
 
 ios.app.agesignalaskagain = ขออีกครั้ง
 
-ios.app.agesignalhold = พ่อแม่หรือผู้ปกครองต้องอนุมัติ solstone รุ่นนี้ก่อน คุณจึงจะใช้ต่อได้
+ios.app.agesignalhold = พ่อแม่หรือผู้ปกครองต้องอนุมัติ solstone เวอร์ชันนี้ก่อนที่คุณจะใช้ต่อได้
 
 ios.app.agesignalunder13 = solstone สำหรับผู้ที่มีอายุ 13 ปีขึ้นไป
 
@@ -64,7 +64,7 @@ ios.app.audiostoppeditself = การรับเสียงหยุดเอ
 
 ios.app.awaitingmarkconfirmationline = รอให้คุณยืนยันเครื่องหมายของ journal ของคุณ
 
-ios.app.awaitingmarkconfirmationsubline = ข้อมูลที่รออยู่จะยังไม่เข้า journal ของคุณจนกว่าจะยืนยัน
+ios.app.awaitingmarkconfirmationsubline = ข้อมูลที่รออยู่จะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน
 
 ios.app.body = ปิดข้อความนี้
 
@@ -114,7 +114,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } มา { $formatt
 
 ios.app.enrolledcontent = เปิดการตั้งค่า ios เพื่อจัดการสิทธิ์ไมโครโฟน
 
-ios.app.enrollingsubtextpaired = กำลังเตรียมเชื่อมต่อกับ journal ของคุณ
+ios.app.enrollingsubtextpaired = กำลังเตรียม กำลังเชื่อมต่อกับ journal ของคุณ
 
 ios.app.exportbgsystemchecking = กำลังตรวจสอบสำเนาที่บันทึกไว้
 
@@ -138,7 +138,7 @@ ios.app.finishsyncinginterruptedfallback = หยุดก่อนซิงก�
 
 ios.app.finishsyncingsystemdonetitle = ซิงก์เสร็จแล้ว
 
-ios.app.finishsyncingsystempausedtitle = การซิงก์พักอยู่
+ios.app.finishsyncingsystempausedtitle = พักการซิงก์แล้ว
 
 ios.app.finishsyncingsystemtitle = กำลังซิงก์ให้เสร็จ
 
@@ -210,11 +210,11 @@ ios.app.importexpired = หมดอายุ
 
 ios.app.importfaultexpired = รายการนำเข้าที่ยังไม่เสร็จหมดอายุเพราะรอนานเกินไป ลองอีกครั้งเพื่อเริ่มใหม่
 
-ios.app.importfaultintegrity = ไฟล์ส่งมาไม่สมบูรณ์ ลองส่งอีกครั้ง
+ios.app.importfaultintegrity = ไฟล์ที่ได้รับไม่สมบูรณ์ ลองส่งอีกครั้ง
 
 ios.app.importfaultspace = พื้นที่เก็บ journal ของคุณไม่พอสำหรับไฟล์ขนาด { $total } เพิ่มพื้นที่ว่างที่นั่นหรือรอให้รายการนำเข้าอื่นเสร็จ แล้วลองอีกครั้ง
 
-ios.app.importfaultunreadable = อ่านไฟล์นี้บนอุปกรณ์นี้ไม่ได้แล้ว ให้นำไฟล์ออกแล้วเลือกใหม่
+ios.app.importfaultunreadable = อ่านไฟล์นี้บนอุปกรณ์นี้ไม่ได้แล้ว นำออกแล้วเลือกไฟล์อีกครั้ง
 
 ios.app.importfileshint = เลือกไฟล์ที่จะนำเข้า
 
@@ -222,13 +222,13 @@ ios.app.importfilesrow = ไฟล์
 
 ios.app.importholdmark = รายการนำเข้าจะรอจนกว่าคุณจะยืนยันเครื่องหมายของ journal ของคุณ
 
-ios.app.importholdoffline = กำลังรอให้ journal ของคุณเชื่อมต่อใหม่
+ios.app.importholdoffline = กำลังรอให้ journal ของคุณเชื่อมต่ออีกครั้ง
 
 ios.app.importholdrefused = journal ของคุณหยุดรับข้อมูลจากอุปกรณ์นี้ รายการนำเข้าจะรอที่นี่จนกว่าจะจับคู่อีกครั้ง
 
-ios.app.importholdunpaired = รายการนำเข้าจะรอบนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal
+ios.app.importholdunpaired = รายการนำเข้าจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal
 
-ios.app.importholdupdate = รายการนำเข้าจะรอจนกว่า journal ของคุณจะอัปเดต
+ios.app.importholdupdate = รายการนำเข้าจะรอจนกว่า journal ของคุณจะได้รับการอัปเดต
 
 ios.app.importmoreimportsdetail = คู่มือ ตัวเลือก และประวัติการนำเข้าใน journal ของคุณ
 
@@ -236,11 +236,11 @@ ios.app.importneedsattentionfallback = ส่งเข้า journal ของ�
 
 ios.app.importrecentdetail = อยู่ใน journal ของคุณ · { $relative }
 
-ios.app.importrecentempty = ยังไม่มี
+ios.app.importrecentempty = ยังไม่มีรายการ
 
-ios.app.importrecentrowlabel = { $name }, อยู่ใน journal ของคุณ, { $relative }
+ios.app.importrecentrowlabel = { $name } อยู่ใน journal ของคุณ { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, อยู่ใน journal ของคุณ, { $relative }. เปิดใน journal ของคุณ
+ios.app.importrecentrowlabelopen = { $name } อยู่ใน journal ของคุณ { $relative } เปิดใน journal ของคุณ
 
 ios.app.importremoveaction = นำออก
 
@@ -250,7 +250,7 @@ ios.app.importremovebodylocal = การดำเนินการนี้จ
 
 ios.app.importremovebodymissing = สำเนาไม่มีอยู่แล้ว การดำเนินการนี้เพียงนำรายการออกจากที่นี่
 
-ios.app.importremovebodyreview = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รออยู่ใน journal ของคุณจะยังอยู่จนกว่าคุณจะทิ้งหรือสำเนาหมดอายุ
+ios.app.importremovebodyreview = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รออยู่ใน journal ของคุณจะยังอยู่จนกว่าคุณจะละทิ้งหรือจนกว่าจะหมดอายุ
 
 ios.app.importremovecancel = ยกเลิก
 
@@ -262,11 +262,11 @@ ios.app.importreviewactionlabel = ตรวจทาน { $name } ใน journal
 
 ios.app.importreviewdetail = เก็บไว้ใน journal ของคุณแล้ว ดูตัวอย่างและยืนยันเพื่อเริ่ม
 
-ios.app.importreviewdetailexpiry = เก็บไว้ใน journal ของคุณแล้ว ตรวจทานภายใน 1 ชั่วโมงก่อนที่ journal จะนำสำเนาที่รออยู่ออก
+ios.app.importreviewdetailexpiry = เก็บไว้ใน journal ของคุณแล้ว ตรวจทานภายใน 1 ชั่วโมงก่อนที่ journal ของคุณจะนำสำเนาที่รออยู่ออก
 
 ios.app.importreviewexpired = สำเนาที่รออยู่ใน journal ของคุณหมดอายุแล้ว อุปกรณ์นี้ยังเก็บไฟล์ไว้
 
-ios.app.importrowchecking = กำลังตรวจสอบไฟล์ทั้งหมด
+ios.app.importrowchecking = กำลังตรวจสอบไฟล์ที่ส่งครบแล้ว
 
 ios.app.importrowpaused = พักที่ { $sent } จาก { $total } จะเริ่มต่อจากจุดนี้เมื่อ journal ของคุณเชื่อมต่อใหม่
 
@@ -280,9 +280,9 @@ ios.app.importsendagainactionlabel = ส่ง { $name } อีกครั้�
 
 ios.app.importsendingdetail = กำลังส่งเข้า journal ของคุณ…
 
-ios.app.importstatusleadattention = รายการนำเข้าต้องตรวจสอบ
+ios.app.importstatusleadattention = ต้องตรวจสอบรายการนำเข้า
 
-ios.app.importstatusleadattentionsubline = เปิด "นำเข้า" เพื่อดูสาเหตุ
+ios.app.importstatusleadattentionsubline = เปิด "นำเข้า" เพื่อดูเหตุผล
 
 ios.app.importstatusleadready = { $count ->
     *[other] รายการนำเข้า { $count } รายการพร้อมให้ตรวจทาน
@@ -344,7 +344,7 @@ ios.app.inyourjournal = อยู่ใน journal ของคุณ
 
 ios.app.journalconnected = journal ของคุณ · เชื่อมต่อแล้ว
 
-ios.app.journalgapheadline = journal ของคุณมีข้อมูลขาดหาย
+ios.app.journalgapheadline = ข้อมูลใน journal ของคุณขาดช่วง
 
 ios.app.journalgapon = บางส่วนที่คุณแชร์เมื่อ { $weekday } ส่งไปไม่ถึง
 
@@ -366,7 +366,7 @@ ios.app.journalmarkconfirmbutton = ใช่ นี่คือ journal ขอ�
 
 ios.app.journalmarkconfirmquestion = ตรงกับ journal ของคุณไหม?
 
-ios.app.journalmarkconfirmsubtext = journal ของคุณแสดงเครื่องหมายนี้ในแอปเครือข่าย เครื่องหมายต้องตรงกันทุกประการ
+ios.app.journalmarkconfirmsubtext = journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายต้องตรงกันทุกประการ
 
 ios.app.journalmarkcouldnotverifybody = ตรวจสอบเครื่องหมายของ journal ของคุณไม่เสร็จ ยังสรุปไม่ได้ว่าเครื่องหมายไม่ตรงกัน
 
@@ -378,7 +378,7 @@ ios.app.journalmarkcouldnotverifycontinue = จับคู่ต่อแม้
 
 ios.app.journalmarkcouldnotverifycontinueaccessibility = จับคู่ต่อโดยไม่ยืนยันเครื่องหมายของ journal
 
-ios.app.journalmarkcouldnotverifytitle = ตรวจสอบไม่ได้
+ios.app.journalmarkcouldnotverifytitle = ยืนยันไม่ได้
 
 ios.app.journalmarkmismatchbutton = ไม่ตรงกัน
 
@@ -416,7 +416,7 @@ ios.app.migrationheadlineuptodate = journal ของคุณเป็นเว
 
 ios.app.moreimportshint = เปิดหน้านำเข้าของ journal ของคุณ
 
-ios.app.moreimportsrow = การนำเข้าเพิ่มเติม
+ios.app.moreimportsrow = นำเข้าเพิ่มเติม
 
 ios.app.notconnected = ไม่ได้เชื่อมต่อ
 
@@ -424,7 +424,7 @@ ios.app.notconnectedrowaffordancepaired = เปิดได้เมื่อ j
 
 ios.app.notconnectedrowaffordanceunpaired = เชื่อมต่อกับ journal ก่อน
 
-ios.app.notpaired = ยังไม่จับคู่
+ios.app.notpaired = ยังไม่ได้จับคู่
 
 ios.app.notreachable = เชื่อมต่อไม่ได้
 
@@ -540,7 +540,7 @@ ios.app.pairingreconnected = อัปเดตการเชื่อมต่
 
 ios.app.pairingstilltrying = ยังพยายามเชื่อมต่อกับ journal ของคุณ
 
-ios.app.pausedsubtext = คุณพักไว้ ทำต่อเพื่อเริ่มรับข้อมูลอีกครั้ง
+ios.app.pausedsubtext = คุณพักการรับข้อมูลไว้ เลือกทำต่อเพื่อเริ่มรับข้อมูลอีกครั้ง
 
 ios.app.pausedsubtextcompact = คุณพักไว้
 
@@ -1064,7 +1064,7 @@ ios.calendar.span.native = 30 วันที่ผ่านมา
 
 ios.calendar.spanfootnote = คุณจะเห็นจำนวนกิจกรรมก่อนนำเข้า
 
-ios.calendar.spanheader = ช่วงก่อนวันนี้
+ios.calendar.spanheader = ก่อนวันนี้
 
 ios.calendar.startfromtoday = เริ่มตั้งแต่วันนี้
 
@@ -1104,7 +1104,7 @@ ios.contentview.close = ปิด
 
 ios.contentview.connectedthroughtherelay = เชื่อมต่อผ่านรีเลย์
 
-ios.contentview.copythefulllinkfromyourchatandopenitagain = คัดลอกลิงก์แบบเต็มจากแชทแล้วเปิดอีกครั้ง
+ios.contentview.copythefulllinkfromyourchatandopenitagain = คัดลอกลิงก์แบบเต็มจากแชตแล้วเปิดอีกครั้ง
 
 ios.contentview.thisjournallinkisntvalid = ลิงก์ journal นี้ไม่ถูกต้อง
 
@@ -1266,7 +1266,7 @@ ios.diagnosticsview.taptoexpanddetails = แตะเพื่อขยายร
 
 ios.diagnosticsview.warning = คำเตือน
 
-ios.display.diagnosticcategory.diagnostics = ข้อมูลการวินิจฉัย
+ios.display.diagnosticcategory.diagnostics = ข้อมูลวินิจฉัย
 
 ios.display.diagnosticcategory.journal = journal
 
@@ -1292,7 +1292,7 @@ ios.folders.addfolder = เพิ่มโฟลเดอร์
 
 ios.folders.addfolderplus = + เพิ่มโฟลเดอร์
 
-ios.folders.alreadyadded = เพิ่ม { $folder } ไว้แล้ว
+ios.folders.alreadyadded = เพิ่ม { $folder } แล้ว
 
 ios.folders.attention.action = เลือกโฟลเดอร์
 
@@ -1300,7 +1300,7 @@ ios.folders.attention.reason = แอป solstone เปิด { $folder } ไ�
 
 ios.folders.attention.tile = เปิด { $folder } ไม่ได้
 
-ios.folders.backfillstatus = วันเก่าจะได้รับการประมวลผลหลังวันล่าสุด ดูความคืบหน้าใน "สถานะ" ใน journal ของคุณ
+ios.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะระบบ" ใน journal ของคุณ
 
 ios.folders.bringinmany = นำเข้า { $count } รายการ
 
@@ -1314,7 +1314,7 @@ ios.folders.cantreadone = อ่านไฟล์ 1 ไฟล์ไม่ได
 
 ios.folders.checkingfolder = กำลังตรวจสอบโฟลเดอร์นี้…
 
-ios.folders.chooseatleastone = เลือกอย่างน้อย 1 ประเภทที่จะรับเข้า
+ios.folders.chooseatleastone = เลือกอย่างน้อย 1 ประเภทที่จะนำเข้า
 
 ios.folders.choosefolder = เลือกโฟลเดอร์
 
@@ -1322,7 +1322,7 @@ ios.folders.cloud.confirmbody.ipad = การเปิดใช้งานจ�
 
 ios.folders.cloud.confirmbody.iphone = การเปิดใช้งานจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นสำเนาที่ดาวน์โหลดจะถูกนำออกจาก iphone เครื่องนี้ ไฟล์ของคุณจะอยู่ใน iCloud โดยไม่เปลี่ยนแปลง โฟลเดอร์ขนาดใหญ่อาจใช้ข้อมูลมาก จึงควรใช้ wi-fi
 
-ios.folders.cloud.confirmsize = ต้องดาวน์โหลดประมาณ { $size }
+ios.folders.cloud.confirmsize = ขนาดดาวน์โหลดประมาณ { $size }
 
 ios.folders.cloud.confirmtitle = ดาวน์โหลดจาก iCloud ไหม?
 
@@ -1358,7 +1358,7 @@ ios.folders.estdays = { $count ->
 
 ios.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ต้องใช้การคิด
 
-ios.folders.estheading = งานโดยประมาณใน journal ของคุณ
+ios.folders.estheading = ปริมาณงานโดยประมาณใน journal ของคุณ
 
 ios.folders.estoffline = ดูค่าประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ แล้วไฟล์จะรอบนอุปกรณ์นี้
 
@@ -1390,9 +1390,9 @@ ios.folders.facetoffline = ใช้ facet ไม่ได้ขณะที่ 
 
 ios.folders.facetunpaired = เชื่อมต่อกับ journal เพื่อเลือก facet
 
-ios.folders.fallbackmany = เพิ่มเนื้อหาของไฟล์ { $count } ไฟล์ไม่ได้ จึงรับเข้าเฉพาะรายละเอียด
+ios.folders.fallbackmany = เพิ่มเนื้อหาจากไฟล์ { $count } ไฟล์ไม่ได้ จึงรับเฉพาะรายละเอียด
 
-ios.folders.fallbackone = เพิ่มเนื้อหาของไฟล์ 1 ไฟล์ไม่ได้ จึงรับเข้าเฉพาะรายละเอียด
+ios.folders.fallbackone = เพิ่มเนื้อหาจากไฟล์ 1 ไฟล์ไม่ได้ จึงรับเฉพาะรายละเอียด
 
 ios.folders.finishsetup = ตั้งค่า { $folder } ให้เสร็จ
 
@@ -1400,21 +1400,21 @@ ios.folders.honesty.ipad = ระบบจะตรวจสอบขณะเ�
 
 ios.folders.honesty.iphone = ระบบจะตรวจสอบขณะเปิดแอปนี้ ios อาจอนุญาตให้ตรวจสอบในเบื้องหลังด้วย การเปลี่ยนแปลงจึงอาจใช้เวลากว่าจะถึง journal ของคุณ
 
-ios.folders.intro = ขณะที่เปิดอยู่ แอป solstone รับการเปลี่ยนแปลงจากโฟลเดอร์ที่คุณเลือกและเพิ่มเข้า journal ของคุณเป็นช่วงละ 5 นาที
+ios.folders.intro = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจากโฟลเดอร์ที่คุณเลือกและเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
 
-ios.folders.journalupdate = กำลังรอให้ journal อัปเดต การเปลี่ยนแปลงจะรอบนอุปกรณ์นี้
+ios.folders.journalupdate = กำลังรอการอัปเดต journal การเปลี่ยนแปลงจะรออยู่บนอุปกรณ์นี้
 
 ios.folders.kind.documents = เอกสาร
 
-ios.folders.kind.documents.desc = PDFs และเอกสารที่ยาวกว่า ระบบจะรับฉบับแก้ไขเมื่อไม่มีการบันทึกมา 1 ชั่วโมง
+ios.folders.kind.documents.desc = PDF และเอกสารขนาดยาว ฉบับแก้ไขจะเข้ามาเมื่อไม่มีการบันทึกเป็นเวลา 1 ชั่วโมง
 
 ios.folders.kind.notes = โน้ต
 
-ios.folders.kind.notes.desc = โน้ต markdown และข้อความ ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
+ios.folders.kind.notes.desc = โน้ต markdown และโน้ตข้อความ ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
 
 ios.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
 
-ios.folders.kind.other.desc = ตัวติดตั้ง เสียง วิดีโอ และไฟล์อื่น ๆ ระบบจะรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
+ios.folders.kind.other.desc = ตัวติดตั้ง ไฟล์เสียง วิดีโอ และไฟล์อื่น ๆ ระบบจะรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
 
 ios.folders.kind.photos = รูปภาพ
 
@@ -1422,27 +1422,27 @@ ios.folders.kind.photos.desc = ภาพถ่ายและรูปภาพ�
 
 ios.folders.kind.screenshots = ภาพหน้าจอ
 
-ios.folders.kind.screenshots.desc = ภาพหน้าจอที่เก็บไว้ในโฟลเดอร์นี้
+ios.folders.kind.screenshots.desc = ภาพหน้าจอที่บันทึกไว้ในโฟลเดอร์นี้
 
 ios.folders.kind.transcripts = ข้อความถอดเสียง
 
 ios.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่บันทึกไว้
 
-ios.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์มีผลจากนี้ไป สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+ios.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์จะมีผลต่อจากนี้ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 ios.folders.label = โฟลเดอร์
 
-ios.folders.many = โฟลเดอร์ { $count } โฟลเดอร์
+ios.folders.many = { $count } โฟลเดอร์
 
-ios.folders.needattentionmany = โฟลเดอร์ { $count } โฟลเดอร์ต้องตรวจสอบ
+ios.folders.needattentionmany = ต้องตรวจสอบ { $count } โฟลเดอร์
 
-ios.folders.norepeat = รายการที่อยู่ใน journal ของคุณแล้วจะไม่นำเข้าซ้ำ
+ios.folders.norepeat = รายการที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-ios.folders.nothinguntilconfirm = ระบบจะยังไม่รับข้อมูลจากโฟลเดอร์นี้จนกว่าคุณจะยืนยัน
+ios.folders.nothinguntilconfirm = แอปจะไม่รับข้อมูลจากโฟลเดอร์นี้จนกว่าคุณจะยืนยัน
 
 ios.folders.off = โฟลเดอร์นี้ปิดอยู่ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
-ios.folders.oneintro = ขณะที่เปิดอยู่ แอป solstone รับการเปลี่ยนแปลงจาก { $folder } และเพิ่มเข้า journal ของคุณเป็นช่วงละ 5 นาที
+ios.folders.oneintro = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจาก { $folder } และเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
 
 ios.folders.openfolder = เปิด { $folder }
 
@@ -1450,7 +1450,7 @@ ios.folders.otheroff = ไฟล์จะเข้า journal ของคุณ
 
 ios.folders.otheron = ไฟล์นอกประเภทที่คุณเลือก รวมถึงไฟล์ประเภทที่ไม่รู้จัก จะส่งเฉพาะชื่อและรายละเอียดเข้า journal ของคุณ ไฟล์ประเภทที่เลือกแต่มีขนาดใหญ่เกินไปหรืออ่านไม่ได้ ก็จะส่งเฉพาะชื่อและรายละเอียดเช่นกัน
 
-ios.folders.overlapbody = ไฟล์ที่อยู่ทั้งสองแห่งอาจเข้า journal ของคุณซ้ำ คุณจะเลือกโฟลเดอร์อื่นหรือใช้โฟลเดอร์นี้ต่อก็ได้
+ios.folders.overlapbody = ไฟล์ในทั้งสองตำแหน่งอาจเข้า journal ของคุณซ้ำ คุณเลือกโฟลเดอร์อื่นหรือใช้โฟลเดอร์นี้ต่อได้
 
 ios.folders.overlapchoose = เลือกโฟลเดอร์อื่น
 
@@ -1466,7 +1466,7 @@ ios.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่�
 
 ios.folders.pageprogress = { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
-ios.folders.pausedfolder = คุณพักการซิงก์โฟลเดอร์นี้ การเปลี่ยนแปลงจะรอบนอุปกรณ์นี้จนกว่าคุณจะให้ซิงก์ต่อ
+ios.folders.pausedfolder = คุณพักการซิงก์โฟลเดอร์นี้ไว้ การเปลี่ยนแปลงจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะให้ซิงก์ต่อ
 
 ios.folders.pickerhelper.ipad = เลือกโฟลเดอร์ในแอปไฟล์ โฟลเดอร์บน ipad เครื่องนี้จะทำงานได้ดีที่สุด หากแอปอื่นไม่อนุญาตให้เข้าถึง แอป solstone จะแจ้งให้คุณทราบ
 
@@ -1490,11 +1490,11 @@ ios.folders.previewspan = { $items } · { $start } ถึง { $end }
 
 ios.folders.refusedlocal = แอป solstone เปิดโฟลเดอร์นี้ไม่ได้ เลือกโฟลเดอร์อื่น
 
-ios.folders.refusedprovider = แอปจัดเก็บข้อมูลไม่ให้แอป solstone เปิดโฟลเดอร์นี้ เลือกโฟลเดอร์บนอุปกรณ์นี้
+ios.folders.refusedprovider = แอปจัดเก็บข้อมูลนั้นไม่อนุญาตให้แอป solstone เปิดโฟลเดอร์นี้ เลือกโฟลเดอร์บนอุปกรณ์นี้
 
 ios.folders.remove = นำโฟลเดอร์ออก
 
-ios.folders.removebody = จะไม่มีข้อมูลใหม่จากโฟลเดอร์นี้เข้า journal ของคุณ สิ่งที่อยู่ใน journal แล้วจะยังอยู่ และจะไม่มีการเปลี่ยนแปลงใด ๆ ใน { $folder }
+ios.folders.removebody = จะไม่มีอะไรจากโฟลเดอร์นี้เข้า journal ของคุณอีก สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ และจะไม่มีอะไรใน { $folder } เปลี่ยนแปลง
 
 ios.folders.removeheading = นำ { $folder } ออกจากแอป solstone ไหม?
 
@@ -1502,23 +1502,23 @@ ios.folders.rowsubline = { $items } · { $when }
 
 ios.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่ยังดาวน์โหลดไม่เสร็จจะรอจนกว่าจะดาวน์โหลดเสร็จ ระบบจะข้ามไฟล์ที่ซ่อนอยู่
 
-ios.folders.split = เปิด { $on } · พัก { $paused }
+ios.folders.split = เปิด { $on } · พักอยู่ { $paused }
 
 ios.folders.startfromtoday = เริ่มตั้งแต่วันนี้
 
-ios.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ แม้ลบไฟล์จากโฟลเดอร์ พัก หรือปิดรับข้อมูล
+ios.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
 
-ios.folders.tileprogress = { $folder } · { $done } จาก { $total } อยู่ใน journal ของคุณ
+ios.folders.tileprogress = { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
 ios.folders.two = { $first }, { $second }
 
-ios.folders.unpaired = การเปลี่ยนแปลงจะรอบนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal
+ios.folders.unpaired = การเปลี่ยนแปลงจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal
 
 ios.folders.waiting = รอซิงก์ { $count } รายการ
 
 ios.folders.waitingfolder = { $folder } · รอซิงก์ { $count } รายการ
 
-ios.folders.whatcomesin = สิ่งที่จะรับเข้า
+ios.folders.whatcomesin = ข้อมูลที่จะรับ
 
 ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
 
@@ -1584,7 +1584,7 @@ ios.home.body15 = ไดเรกทอรีรากของ journal
 
 ios.home.body16 = เวอร์ชันของ journal
 
-ios.home.body2 = แจ้งให้ทราบสั้น ๆ โดยไม่มีเนื้อหา
+ios.home.body2 = แจ้งสั้น ๆ โดยไม่ส่งเนื้อหา
 
 ios.home.body3 = เกี่ยวกับ
 
@@ -1622,7 +1622,7 @@ ios.home.body62 = เลิกจับคู่อุปกรณ์นี้�
 
 ios.home.body63 = เวอร์ชัน
 
-ios.home.body64 = เมื่อมีบางอย่างให้ดู
+ios.home.body64 = เมื่อมีสิ่งที่ควรดู
 
 ios.home.body7 = คัดลอก
 
@@ -1698,7 +1698,7 @@ ios.home.throughtherelay = ผ่านรีเลย์
 
 ios.home.unpairthisdevice = เลิกจับคู่อุปกรณ์นี้
 
-ios.home.watchdiagnosticsblocktitle = ข้อมูลการวินิจฉัย
+ios.home.watchdiagnosticsblocktitle = ข้อมูลวินิจฉัย
 
 ios.intake.count.events = { $count ->
     *[other] กิจกรรม { $display } รายการ
@@ -1938,9 +1938,9 @@ ios.lookup.migration.deciding.title = กำลังบันทึกตัว
 
 ios.lookup.migration.decision.refused.action = รายละเอียดทางเทคนิค
 
-ios.lookup.migration.decision.refused.body = journal ของคุณใช้ตัวเลือกนี้ไม่ได้ การเชื่อมต่อปัจจุบันยังใช้ได้
+ios.lookup.migration.decision.refused.body = journal ของคุณใช้ตัวเลือกนี้ไม่ได้ การเชื่อมต่อปัจจุบันยังใช้งานได้
 
-ios.lookup.migration.decision.refused.title = ตัวเลือกนี้ต้องตรวจสอบ
+ios.lookup.migration.decision.refused.title = ต้องตรวจสอบตัวเลือกนี้
 
 ios.lookup.migration.decision.unknown.action = ตรวจสอบอีกครั้ง
 
@@ -1956,7 +1956,7 @@ ios.lookup.migration.key.refused.title = จับคู่อีกครั้
 
 ios.lookup.migration.list.unavailable.action = ลองอีกครั้ง
 
-ios.lookup.migration.list.unavailable.body = โหลดอุปกรณ์ใน journal ของคุณไม่ได้ ลองอีกครั้งเมื่อเชื่อมต่อกับ journal ได้
+ios.lookup.migration.list.unavailable.body = โหลดรายการอุปกรณ์ใน journal ของคุณไม่ได้ ลองอีกครั้งเมื่อเชื่อมต่อกับ journal ได้
 
 ios.lookup.migration.list.unavailable.title = ดูอุปกรณ์ไม่ได้
 
@@ -1990,7 +1990,7 @@ ios.lookup.migration.replace.confirm.title.arguments = แทนที่ "{ $se
 
 ios.lookup.migration.replace.confirm.title.fallback = แทนที่อุปกรณ์ที่เลือกไหม?
 
-ios.lookup.migration.replace.offer.body = คุณจะเก็บอุปกรณ์ทั้งสองไว้ หรือเลือกอุปกรณ์ที่จะให้เครื่องนี้แทนที่ก็ได้
+ios.lookup.migration.replace.offer.body = คุณเก็บไว้ทั้งสองเครื่องได้ หรือเลือกอุปกรณ์ที่จะให้เครื่องนี้แทนที่
 
 ios.lookup.migration.replace.offer.defer = ไว้ทีหลัง
 
@@ -1998,11 +1998,11 @@ ios.lookup.migration.replace.offer.keep = เก็บไว้ทั้งค�
 
 ios.lookup.migration.replace.offer.pick = เลือกอุปกรณ์
 
-ios.lookup.migration.replace.offer.title = เครื่องนี้จะแทนที่อุปกรณ์เครื่องใดเครื่องหนึ่งของคุณไหม?
+ios.lookup.migration.replace.offer.title = อุปกรณ์นี้จะมาแทนที่อุปกรณ์เครื่องหนึ่งของคุณไหม?
 
 ios.lookup.migration.storage.unavailable.action = รายละเอียดทางเทคนิค
 
-ios.lookup.migration.storage.unavailable.body = อุปกรณ์นี้อ่านการเชื่อมต่อที่บันทึกไว้ไม่ได้ รายการที่รอส่งยังไม่ได้ถูกนำออก
+ios.lookup.migration.storage.unavailable.body = อุปกรณ์นี้อ่านการเชื่อมต่อที่บันทึกไว้ไม่ได้ รายการที่รอส่งยังอยู่
 
 ios.lookup.migration.storage.unavailable.title = ใช้การเชื่อมต่อที่บันทึกไว้ไม่ได้
 
@@ -2014,21 +2014,21 @@ ios.lookup.migration.target.missing.title = ใช้อุปกรณ์นี
 
 ios.lookup.migration.unsupported.action = ลองอีกครั้ง
 
-ios.lookup.migration.unsupported.body = journal ของคุณยังไม่รองรับการย้ายนี้ รายการที่รอส่งจะอยู่บนอุปกรณ์นี้ อัปเดต journal แล้วลองอีกครั้ง
+ios.lookup.migration.unsupported.body = journal ของคุณยังไม่รองรับการย้ายนี้ สิ่งที่รอส่งยังอยู่บนอุปกรณ์นี้ อัปเดต journal ของคุณแล้วลองอีกครั้ง
 
 ios.lookup.migration.unsupported.title = ต้องอัปเดต journal
 
 ios.lookup.pair.flow.not.changed.body = การจับคู่ยังเหมือนเดิม รายการที่รอบนอุปกรณ์นี้ไม่ได้ส่งไปยัง journal นั้นผ่านลิงก์นี้
 
-ios.lookup.pair.flow.not.changed.title = ไม่มีการเปลี่ยนแปลง
+ios.lookup.pair.flow.not.changed.title = ไม่ได้เปลี่ยน
 
 ios.lookup.unknown.journal.body.direct.arguments = มีบางอย่างตอบอุปกรณ์นี้ที่ { $address } แต่ไม่ใช่ journal ที่จับคู่กับอุปกรณ์นี้ อาจเป็นอุปกรณ์อื่นที่ใช้ที่อยู่นี้ หรือ journal ของคุณหากมีการรีเซ็ตตัวตน หากเครื่องหมายใต้ "สิ่งที่ตอบกลับ" ตรงกับเครื่องหมายที่ journal ของคุณแสดงตอนนี้ ให้จับคู่อุปกรณ์นี้อีกครั้ง
 
-ios.lookup.unknown.journal.body.relay = มีบางอย่างตอบอุปกรณ์นี้ผ่านรีเลย์ แต่ไม่ใช่ journal ที่จับคู่กับอุปกรณ์นี้ ผลนี้แน่นอนน้อยกว่าการเชื่อมต่อโดยตรง
+ios.lookup.unknown.journal.body.relay = มีการตอบกลับมายังอุปกรณ์นี้ผ่านรีเลย์ แต่ไม่ใช่ journal ที่จับคู่ไว้ กรณีนี้ยืนยันได้ไม่แน่ชัดเท่าการเชื่อมต่อโดยตรง
 
-ios.lookup.unknown.journal.caption.claimed = อ้างว่าเป็น แต่ยังไม่ได้ยืนยัน
+ios.lookup.unknown.journal.caption.claimed = อีกฝั่งระบุมา แต่ยังไม่ได้ยืนยัน
 
-ios.lookup.unknown.journal.caption.no.identity = ไม่ได้แสดงตัวตน
+ios.lookup.unknown.journal.caption.no.identity = ไม่ได้แสดงข้อมูลระบุตัวตน
 
 ios.lookup.unknown.journal.expand = ดูรายละเอียด
 
@@ -2042,7 +2042,7 @@ ios.lookup.unknown.journal.row.direct.arguments = พบ journal ที่ไม
 
 ios.lookup.unknown.journal.row.relay = พบ journal ที่ไม่รู้จักผ่านรีเลย์
 
-ios.lookup.unknown.journal.slot.spoken = ไม่ได้แสดงตัวตน
+ios.lookup.unknown.journal.slot.spoken = ไม่ได้แสดงข้อมูลระบุตัวตน
 
 ios.lookup.unknown.journal.slot.word.n1 = ไม่ได้
 
@@ -2188,7 +2188,7 @@ ios.obsidian.thisvaultsnamecantbe = ส่งชื่อ vault นี้ไป�
 
 ios.obsidian.vault = vault
 
-ios.obsidian.waitingforajournalupdate = กำลังรอให้ journal อัปเดต
+ios.obsidian.waitingforajournalupdate = กำลังรอการอัปเดต journal
 
 ios.obsidian.waitingtocheckyourjournal = กำลังรอตรวจสอบ journal ของคุณ
 
@@ -2204,7 +2204,7 @@ ios.onboarding.body5 = แอป solstone รับสิ่งที่คุ�
 
 ios.onboarding.body7 = ยินดีต้อนรับสู่ solstone
 
-ios.onboarding.journallivespromise = journal ของคุณเป็นส่วนตัวเสมอ เป็นของคุณคนเดียว
+ios.onboarding.journallivespromise = journal ของคุณเป็นส่วนตัวเสมอและเป็นของคุณคนเดียว
 
 ios.pairing.back = ย้อนกลับ
 
@@ -2220,7 +2220,7 @@ ios.pairing.confirmed.generic = นี่คือ journal ของคุณ
 
 ios.pairing.errormessage = ป้อนลิงก์จับคู่ที่ถูกต้อง
 
-ios.pairing.generic.spoken = journal ของคุณ ยังไม่ได้ตั้งค่า
+ios.pairing.generic.spoken = journal ของคุณยังไม่ได้ตั้งค่า
 
 ios.pairing.generic.your = ของคุณ
 
@@ -2256,7 +2256,7 @@ ios.pairing.message5 = เชื่อมต่อกับ journal ของค
 
 ios.pairing.message6 = การเชื่อมต่อกับ journal ของคุณขาดก่อนที่ journal จะตอบ ลองอีกครั้ง
 
-ios.pairing.message7 = จับคู่ไม่สำเร็จ แสดงรหัสจับคู่ใหม่บน journal ของคุณ แล้วลองอีกครั้ง
+ios.pairing.message7 = จับคู่ไม่สำเร็จ แสดงรหัสจับคู่ใหม่ใน journal ของคุณแล้วลองอีกครั้ง
 
 ios.pairing.message8 = ที่อยู่นั้นชี้กลับมาที่อุปกรณ์นี้ ให้วางลิงก์จับคู่ที่แสดงใน journal ของคุณแทน
 
@@ -2286,7 +2286,7 @@ ios.pairing.subtitleformode = เปิดแดชบอร์ดของ jour
 
 ios.pairing.subtitleformode2 = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ของคุณ ไปที่แอปเครือข่าย เลือก "จับคู่อุปกรณ์" แล้วคัดลอกลิงก์
 
-ios.pairing.unavailablespokenvalue = เครื่องหมายของ journal ของคุณยังดูไม่ได้ตอนนี้
+ios.pairing.unavailablespokenvalue = ตอนนี้ยังแสดงเครื่องหมายของ journal ของคุณไม่ได้
 
 ios.pairing.yourjournalmarknotconfirmed = journal ของคุณ ยังไม่ได้ยืนยันเครื่องหมาย
 
@@ -2304,7 +2304,7 @@ ios.photos.action.scan = สแกนคลังรูปภาพ
 
 ios.photos.action.turnon = เปิดรับรูปภาพ
 
-ios.photos.fact.keepswhatsin = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดการรับข้อมูลนี้
+ios.photos.fact.keepswhatsin = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดตัวเลือกนี้
 
 ios.photos.fact.staysifdeleted = รูปภาพที่อยู่ใน journal ของคุณแล้วจะยังอยู่ แม้ลบออกจากแอปรูปภาพ
 
@@ -2332,7 +2332,7 @@ ios.photos.page.steady.widen = เป็นปัจจุบันแล้ว 
 
 ios.photos.page.whatittakesin = ขณะที่เปิดอยู่ แอป solstone อ่านรายละเอียดของรายการที่มองเห็นได้ในคลังรูปภาพ เพื่อให้ journal ของคุณเลือกว่ารูปใดเป็นส่วนหนึ่งของวันของคุณ จากนั้นแอป solstone รับเฉพาะสำเนาขนาดเล็กของรูปเหล่านั้นและเพิ่มเข้า journal ของคุณ ไฟล์ต้นฉบับจะอยู่ในคลัง แอปจะไม่อ่านรูปที่ซ่อนอยู่และจะไม่เปลี่ยนแปลงสิ่งใดในคลัง
 
-ios.photos.reason.albumcheck = journal ของคุณยืนยันไม่ได้ว่าคุณถ่ายรูปไหนบ้าง จึงหยุดซิงก์เพื่อไม่ให้พลาดรูปภาพของคุณ ตรวจสอบการอัปเดต solstone
+ios.photos.reason.albumcheck = journal ของคุณยืนยันไม่ได้ว่าคุณถ่ายรูปใด จึงหยุดซิงก์เพื่อไม่ให้พลาดรูปของคุณ ตรวจสอบการอัปเดต solstone
 
 ios.photos.reason.declined = แอป solstone อ่านรูปภาพของคุณไม่ได้ ให้สิทธิ์เข้าถึงแบบเต็มในการตั้งค่า ios เพื่อเปิดใช้
 
@@ -2350,7 +2350,7 @@ ios.photos.tile.albumcheck = หยุดซิงก์รูปภาพแล
 
 ios.photos.tile.choose = สแกนแล้ว เปิด journal ของคุณเพื่อเลือกสิ่งที่จะรับเข้า
 
-ios.photos.tile.paused = พักอยู่ ยังไม่มีรูปภาพเข้ามา
+ios.photos.tile.paused = พักอยู่ ไม่มีรูปภาพเข้ามา
 
 ios.photos.tile.progress = ตรวจสอบแล้ว { $done } จาก { $total }
 
@@ -2654,7 +2654,7 @@ ios.safarisource.waitingforapagefrom = กำลังรอหน้าจา�
 
 ios.safarisource.whichsite = เว็บไซต์ไหน?
 
-ios.safarisource.whichsitesdoyouwant = คุณต้องการเก็บเว็บไซต์ไหนใน journal ของคุณ?
+ios.safarisource.whichsitesdoyouwant = คุณต้องการให้เว็บไซต์ใดอยู่ใน journal ของคุณ?
 
 ios.safarisource.whileclosed = ขณะที่เปิดอยู่ ส่วนขยาย solstone จะรับหน้าจากเว็บไซต์ที่คุณอนุญาตต่อไปแม้ปิดแอปนี้ หน้าเหล่านั้นจะรอบนอุปกรณ์นี้และเข้า journal ของคุณเมื่อเปิดแอปนี้ครั้งถัดไป
 
@@ -2664,13 +2664,13 @@ ios.safarisource.yourfirstpagejustcame = หน้าที่คุณแชร
 
 ios.screencast.body = วิดีโอหน้าจอ
 
-ios.screenshots.addsthescreenshotsyoutake = เพิ่มภาพหน้าจอที่คุณถ่ายเข้า journal ของคุณขณะที่เปิดอยู่
+ios.screenshots.addsthescreenshotsyoutake = เมื่อเปิดใช้ ภาพหน้าจอที่คุณถ่ายจะถูกเพิ่มใน journal ของคุณ
 
 ios.screenshots.ascreenshotalreadyinyour = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะยังอยู่ แม้ลบออกจากแอปรูปภาพ
 
 ios.screenshots.asksiosforaccessto = ขอสิทธิ์จาก ios เพื่อเข้าถึงรูปภาพของคุณ
 
-ios.screenshots.choosehowfarbackto = เลือกช่วงเวลาย้อนหลังที่จะเริ่ม แล้วนำเข้ามา
+ios.screenshots.choosehowfarbackto = เลือกว่าจะเริ่มย้อนหลังไปเท่าไร แล้วนำเข้า
 
 ios.screenshots.couldntcountyourscreenshots = นับภาพหน้าจอของคุณไม่ได้
 
@@ -2694,13 +2694,13 @@ ios.screenshots.photoaccessisoffin = ปิดสิทธิ์เข้าถ�
 
 ios.screenshots.photosareturnedofffor = ข้อจำกัดบนอุปกรณ์นี้ปิดการเข้าถึงรูปภาพของแอป solstone
 
-ios.screenshots.screenshotsalreadyinyourjournal = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่นำเข้าซ้ำ
+ios.screenshots.screenshotsalreadyinyourjournal = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-ios.screenshots.screenshotscomeinontheir = ภาพหน้าจอจะเข้ามาโดยอัตโนมัติ
+ios.screenshots.screenshotscomeinontheir = ระบบรับภาพหน้าจอเข้ามาเอง
 
 ios.screenshots.setupscreenshots = ตั้งค่าภาพหน้าจอ
 
-ios.screenshots.thescreenshotsyoutakewait = ภาพหน้าจอที่คุณถ่ายจะรอบนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal
+ios.screenshots.thescreenshotsyoutakewait = ภาพหน้าจอที่คุณถ่ายจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal
 
 ios.screenshots.thesolstoneappcantread = แอป solstone อ่านรูปภาพของคุณไม่ได้ ให้สิทธิ์เข้าถึงแบบเต็มในการตั้งค่า ios เพื่อเปิดใช้
 
@@ -2716,17 +2716,17 @@ ios.screenshots.thisscreenshotistoobig = ภาพหน้าจอนี้ใ
 
 ios.screenshots.turnonscreenshots = เปิดรับภาพหน้าจอ
 
-ios.screenshots.waitingforajournalupdate = กำลังรอให้ journal อัปเดต ภาพหน้าจอของคุณจะรอบนอุปกรณ์นี้
+ios.screenshots.waitingforajournalupdate = กำลังรอการอัปเดต journal ภาพหน้าจอของคุณยังรออยู่บนอุปกรณ์นี้
 
 ios.screenshots.whatittakesin.withphotos = เมื่อเปิดรับภาพหน้าจอ แอป solstone จะรับภาพหน้าจอที่คุณถ่าย และ journal ของคุณเก็บแต่ละรูปตามนาทีที่คุณถ่าย รูปภาพอื่นจะอยู่ที่เดิมจนกว่าคุณจะเปิดรับรูปภาพ
 
-ios.screenshots.whatsalreadyinyourjournal = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดการรับข้อมูลนี้
+ios.screenshots.whatsalreadyinyourjournal = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดตัวเลือกนี้
 
 ios.screenshots.whilethisisonthe = ขณะที่เปิดอยู่ แอป solstone รับเฉพาะภาพหน้าจอที่คุณถ่าย และ journal ของคุณเก็บแต่ละรูปตามนาทีที่คุณถ่าย
 
 ios.screenshots.youllseehowmanyscreenshots = คุณจะเห็นจำนวนภาพหน้าจอก่อนนำเข้า
 
-ios.screenshots.youpausedthisscreenshotsyou = คุณพักไว้ ภาพหน้าจอที่ถ่ายระหว่างพักจะไม่เข้ามา
+ios.screenshots.youpausedthisscreenshotsyou = คุณพักการรับภาพหน้าจอไว้ ภาพที่ถ่ายระหว่างพักจะไม่ถูกนำเข้า
 
 ios.services.connect = ยังไม่ได้จับคู่
 
@@ -2824,7 +2824,7 @@ ios.source.garmin.hop = เสียงจากนาฬิกาของค�
 
 ios.source.garmin.justnow = เมื่อสักครู่
 
-ios.source.garmin.lastcontact = ส่งสถานะล่าสุด
+ios.source.garmin.lastcontact = รายงานสถานะล่าสุด
 
 ios.source.garmin.linkstalled = การเชื่อมต่อ Bluetooth กับนาฬิกาค้าง ปิดแอป solstone จากตัวสลับแอปแล้วเปิดอีกครั้งเพื่อให้ส่งเสียงต่อได้ ระหว่างนั้นเสียงที่เก็บไว้จะอยู่บนนาฬิกาของคุณ
 
@@ -3344,7 +3344,7 @@ ios.watch.ledgertimestampparts6 = รับเมื่อ { $hole1 }
 
 ios.watch.legacynotprovided = รูปแบบเดิม / ไม่ได้ระบุ
 
-ios.watch.line = ไม่ทราบ journal
+ios.watch.line = ไม่ทราบว่าเป็น journal ใด
 
 ios.watch.makedecoder = รูปแบบบิตของวันที่แก้ไขไม่ถูกต้อง
 
