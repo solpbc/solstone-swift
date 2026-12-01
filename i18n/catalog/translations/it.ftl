@@ -1100,19 +1100,19 @@ ios.diagnostics.body4 = solo problemi
 
 ios.diagnostics.body5 = gravità: { $severityText }
 
-ios.diagnostics.body7.native = tocca per contrarre
+ios.diagnostics.body7.native = tocca per comprimere
 
 ios.diagnostics.copied = copiato
 
-ios.diagnostics.detail = una richiesta è stata respinta perché il tuo diario ne stava gestendo troppe contemporaneamente. l'invio riprova automaticamente. se una pagina non si è caricata, prova ad aprirla di nuovo.
+ios.diagnostics.detail = il tuo diario ha respinto una richiesta perché ne stava gestendo troppe insieme. l'invio riparte automaticamente. se una pagina non si è caricata, prova a riaprirla.
 
 ios.diagnostics.detail2 = solstone proverà a riconnettersi. se continua a succedere, controlla che il tuo diario sia in esecuzione e che la tua rete sia disponibile.
 
-ios.diagnostics.detail3 = la connessione era ancora aperta. l'invio riprova automaticamente. se una pagina non si è caricata, prova ad aprirla di nuovo.
+ios.diagnostics.detail3 = la connessione era ancora aperta. l'invio riparte automaticamente. se una pagina non si è caricata, prova a riaprirla.
 
 ios.diagnostics.emptyeventsview = ancora nessun evento
 
-ios.diagnostics.emptyeventsview2 = appariranno man mano che le cose accadono.
+ios.diagnostics.emptyeventsview2 = appariranno quando accadranno.
 
 ios.diagnostics.event.detail = { $record } — { $detail }
 
@@ -1138,7 +1138,7 @@ ios.diagnostics.lines13 = primo { $age_from_first_to_now } fa
 
 ios.diagnostics.lines14 = ultimo { $age_from_last_to_now } fa
 
-ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × fallimenti di riparazione su più avvii
+ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × riparazioni non riuscite in più avvii
 
 ios.diagnostics.lines4 = { $whitespace1 }{ $legacySanityCheckFailed } × nome con prefisso di data non riparato, data o ora di inizio non coincide
 
@@ -1188,9 +1188,9 @@ ios.diagnostics.reporthead3 = connessione: { $state }
 
 ios.diagnostics.reporthead4 = eventi recenti del link del diario (ultimi 7 giorni):
 
-ios.diagnostics.reporthead5 = istantanea diagnostica solstone-swift
+ios.diagnostics.reporthead5 = istantanea diagnostica di solstone-swift
 
-ios.diagnostics.reporthead6 = guasti del tunnel per chiusura in ingresso: { $inboundFaultBreakdown }
+ios.diagnostics.reporthead6 = guasti inbound-closed del tunnel: { $inboundFaultBreakdown }
 
 ios.diagnostics.reporthead7 = riconnessioni del tunnel (ultimi 5 min): { $hole1 }
 
@@ -1216,7 +1216,7 @@ ios.diagnostics.summary3 = il tuo diario era occupato con altre richieste
 
 ios.diagnostics.sync.heading = --- stato di sincronizzazione per fonte ---
 
-ios.diagnostics.sync.recent = { $space0 }{ $name } errore recente di nuovo tentativo: { $detail } { $age }fa ({ $count } recenti)
+ios.diagnostics.sync.recent = { $space0 }{ $name }: errore all'ultimo tentativo: { $detail }, { $age } fa ({ $count } recenti)
 
 ios.diagnostics.sync.source.audio = audio
 
@@ -1226,15 +1226,15 @@ ios.diagnostics.sync.source.share = condivisione
 
 ios.diagnostics.sync.source.watch = orologio
 
-ios.diagnostics.sync.summary.oldest.delivered = { $name }: in attesa={ $pending } in corso={ $inFlight } attenzione={ $attention } consegnato={ $delivered } attesa più vecchia={ $oldest } ultima consegna={ $last }fa
+ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered={ $last } fa
 
-ios.diagnostics.sync.summary.oldest.never = { $name }: in attesa={ $pending } in corso={ $inFlight } attenzione={ $attention } consegnato={ $delivered } attesa più vecchia={ $oldest } ultima consegna=mai
+ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=mai
 
-ios.diagnostics.sync.summary.plain.delivered = { $name }: in attesa={ $pending } in corso={ $inFlight } attenzione={ $attention } consegnato={ $delivered } ultima consegna={ $last }fa
+ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered={ $last } fa
 
-ios.diagnostics.sync.summary.plain.never = { $name }: in attesa={ $pending } in corso={ $inFlight } attenzione={ $attention } consegnato={ $delivered } ultima consegna=mai
+ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=mai
 
-ios.diagnostics.syncstatesummarylines = (niente in attesa su nessuna fonte)
+ios.diagnostics.syncstatesummarylines = (nessuna fonte ha elementi in attesa)
 
 ios.diagnosticsview.error = errore
 
@@ -1340,7 +1340,7 @@ ios.home.body49 = notifiche dal tuo diario
 
 ios.home.body5 = build
 
-ios.home.body50 = disattivo finché non lo attivi. il tuo diario cifra ogni notifica per la chiave propria di questo dispositivo.
+ios.home.body50 = disattivo finché non lo attivi. il tuo diario cifra ogni notifica con la chiave di questo dispositivo.
 
 ios.home.body51 = attivo · { $hole1 }
 
@@ -1360,7 +1360,7 @@ ios.home.body59 = sol pbc · agpl-3.0
 
 ios.home.body6 = connesso tramite
 
-ios.home.body60 = questo dimentica prima il diario attuale. ciò che è ancora in attesa va nel diario che accoppi dopo.
+ios.home.body60 = prima viene dimenticato il diario attuale. ciò che è ancora in attesa va al prossimo diario che accoppi.
 
 ios.home.body61 = disaccoppia
 
@@ -1398,7 +1398,7 @@ ios.home.panecontent = registro degli eventi
 
 ios.home.panecontent12.native = rete locale
 
-ios.home.panecontent13.native = sonda in corso
+ios.home.panecontent13.native = controllo in corso
 
 ios.home.panecontent2 = tieni premuto per copiare l'istantanea diagnostica
 
@@ -1418,7 +1418,7 @@ ios.home.panecontent9 = indirizzo del tuo diario
 
 ios.home.reinstallnoticeforget = dimentica questo diario
 
-ios.home.rendertriedaddresses = indirizzi provati
+ios.home.rendertriedaddresses = indirizzi tentati
 
 ios.home.route = relay
 
@@ -1430,7 +1430,7 @@ ios.home.shelftitle3 = notifiche
 
 ios.home.shelftitle4 = questo dispositivo
 
-ios.home.showingunpairconfirm = Cancella l'accoppiamento di questo dispositivo e torna alla configurazione iniziale
+ios.home.showingunpairconfirm = Disaccoppia il dispositivo e torna alla configurazione iniziale
 
 ios.home.statustext = non è stato possibile attivare. riprova tra un momento.
 
@@ -1530,7 +1530,7 @@ ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
 
 ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
 
-ios.liveactivity.body = audio, posizione, schermo e orologio, con quanto è in attesa di sincronizzazione.
+ios.liveactivity.body = audio, posizione, schermo, orologio e quanto resta da sincronizzare.
 
 ios.liveactivity.body2 = vai direttamente al tuo diario.
 
@@ -1560,13 +1560,13 @@ ios.location.activesubtextpaired = aggiunge dove si svolge la tua giornata al tu
 
 ios.location.activesubtextunpaired = aggiunge dove si svolge la tua giornata, su questo dispositivo mentre questo è attivo.
 
-ios.location.balancedbody = le tue fermate, più la forma di come ti muovi tra di esse.
+ios.location.balancedbody = le tue soste e come ti sposti tra l'una e l'altra.
 
 ios.location.balanceddefaultbadge = consigliato
 
-ios.location.balancedlabel = luoghi + andirivieni
+ios.location.balancedlabel = luoghi + spostamenti
 
-ios.location.batteryhonesty = le impostazioni più complete funzionano in secondo piano e usano più batteria. ios mostra la sua freccia della posizione ogni volta che la posizione è attiva.
+ios.location.batteryhonesty = i livelli più dettagliati funzionano in secondo piano e consumano più batteria. ios mostra la freccia della posizione quando la localizzazione è attiva.
 
 ios.location.body2 = Inizia ad aggiungere aggiornamenti di posizione al tuo diario.
 
@@ -1590,7 +1590,7 @@ ios.location.deliveryquietline = niente in attesa in questo momento.
 
 ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } posizione { $slot2 }update{ $slot3 } in arrivo nel tuo diario.
 
-ios.location.downgrade.complete = hai scelto { $tier }, ma ios non ha autorizzato questo. il tuo diario mostrerà le lacune.
+ios.location.downgrade.complete = hai scelto { $tier }, ma ios non l'ha autorizzato. il tuo diario mostrerà le lacune.
 
 ios.location.downgradebodytemplate.native = hai scelto { $slot0 }tier{ $slot1 }, ma ios non ha autorizzato questo. il tuo diario mostrerà le lacune.
 
@@ -1614,9 +1614,9 @@ ios.location.locationattentionbelowchosen = ios consente meno di quanto hai scel
 
 ios.location.locationattentiondenied = l'accesso alla posizione è disattivo.
 
-ios.location.locationattentionnotallowedyet = la posizione non è ancora stata consentita.
+ios.location.locationattentionnotallowedyet = l'accesso alla posizione non è ancora stato consentito.
 
-ios.location.locationattentionnotrunning = la posizione non è in esecuzione.
+ios.location.locationattentionnotrunning = la rilevazione della posizione non è in corso.
 
 ios.location.locationattentionrestricted = una restrizione su questo dispositivo blocca la posizione.
 
@@ -1630,9 +1630,9 @@ ios.location.openiossettings = apri le Impostazioni di ios
 
 ios.location.pauseslocationupdatestoyour = Mette in pausa gli aggiornamenti di posizione al tuo diario.
 
-ios.location.preenrollmentvaluepaired = dove si svolge la tua giornata — conservato nel tuo diario, solo tuo. leggero o completo quanto vuoi.
+ios.location.preenrollmentvaluepaired = dove si svolge la tua giornata — resta nel tuo diario, solo tuo. con il livello di dettaglio che vuoi.
 
-ios.location.preenrollmentvalueunpaired = dove si svolge la tua giornata. su questo dispositivo e non elaborato finché non connetti un diario. leggero o completo quanto vuoi.
+ios.location.preenrollmentvalueunpaired = dove si svolge la tua giornata. resta su questo dispositivo e non viene elaborato finché non connetti un diario. con il livello di dettaglio che vuoi.
 
 ios.location.restrictedbody = la posizione è disattivata per l'app di solstone da una restrizione su questo dispositivo. l'app di solstone non può prendere la posizione finché questa non viene rimossa.
 
@@ -1660,7 +1660,7 @@ ios.location.tierblocktitle = livello di dettaglio
 
 ios.location.tierbutton = Usa solo i luoghi da ora in poi.
 
-ios.location.tierbutton2.native = Usa i luoghi più gli andirivieni da ora in poi. Questo è il predefinito consigliato.
+ios.location.tierbutton2.native = Da ora in poi usa luoghi e spostamenti. È l'impostazione predefinita consigliata.
 
 ios.location.tierchangeframing = le modifiche si applicano da ora in poi — niente di ciò che è già nel tuo diario viene modificato.
 
@@ -1670,7 +1670,7 @@ ios.location.tierdialsubhead = la tua giornata, la tua scelta. puoi cambiarla in
 
 ios.location.tieroption = Sceglie solo i luoghi per la posizione.
 
-ios.location.tieroption2.native = Sceglie i luoghi più gli andirivieni per la posizione. Questo è il predefinito consigliato.
+ios.location.tieroption2.native = Sceglie luoghi e spostamenti per la posizione. È l'impostazione predefinita consigliata.
 
 ios.location.turnonlocation = attiva la posizione
 
@@ -1678,9 +1678,9 @@ ios.location.usesthecompletepicturefrom = Usa il quadro completo da ora in poi.
 
 ios.lookup.about.licenses = licenze
 
-ios.lookup.migration.choice.body.arguments = stesso dispositivo continua "{ $previous_device_label }" con il suo nome e la sua cronologia, e rimuove l'accesso del vecchio dispositivo al tuo diario. nuovo dispositivo tiene entrambi.
+ios.lookup.migration.choice.body.arguments = stesso dispositivo mantiene il nome e la cronologia di "{ $previous_device_label }" e revoca al vecchio dispositivo l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi.
 
-ios.lookup.migration.choice.body.fallback = stesso dispositivo continua il vecchio dispositivo con il suo nome e la sua cronologia, e ne rimuove l'accesso al tuo diario. nuovo dispositivo tiene entrambi.
+ios.lookup.migration.choice.body.fallback = stesso dispositivo mantiene il nome e la cronologia del vecchio dispositivo e gli revoca l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi.
 
 ios.lookup.migration.choice.defer = non ora
 
@@ -1694,7 +1694,7 @@ ios.lookup.migration.deciding.title = salvataggio della tua scelta
 
 ios.lookup.migration.decision.refused.action = dettagli tecnici
 
-ios.lookup.migration.decision.refused.body = non è stato possibile applicare questa scelta al tuo diario. la tua connessione attuale funziona ancora.
+ios.lookup.migration.decision.refused.body = il tuo diario non ha potuto applicare questa scelta. la tua connessione attuale funziona ancora.
 
 ios.lookup.migration.decision.refused.title = la scelta richiede attenzione
 
@@ -1868,13 +1868,13 @@ ios.observer.makesamplebuffer4 = nessun dato di canale
 
 ios.observer.makesamplebuffer5 = creazione del buffer del campione non riuscita
 
-ios.observer.message = la sessione audio è cambiata mentre viene preso l'audio
+ios.observer.message = la sessione audio è cambiata mentre l'app prendeva l'audio
 
 ios.observer.message2 = l'accesso al microfono è necessario per prendere l'audio
 
-ios.observer.message3 = lo spazio è pieno
+ios.observer.message3 = spazio esaurito
 
-ios.observer.message4 = sincronizzato nel tuo diario
+ios.observer.message4 = sincronizzato con il tuo diario
 
 ios.observer.message5 = caricamento non riuscito
 
@@ -1898,7 +1898,7 @@ ios.observer.startsession = priorità insufficiente
 
 ios.observer.startsession2 = segmento ID mancante
 
-ios.observer.title = la tua sessione in diretta finisce presto
+ios.observer.title = la sessione in corso sta per finire
 
 ios.obsidian.avaultwiththisname = un vault con questo nome è già nel tuo diario
 
@@ -1912,15 +1912,15 @@ ios.obsidian.checkswhilethisappis = controlla mentre questa app è aperta. ios p
 
 ios.obsidian.chooseavault = scegli un vault
 
-ios.obsidian.chooseavaultinon = scegli un vault in Sul mio iPhone. iCloud e gli altri fornitori di file non sono ancora supportati.
+ios.obsidian.chooseavaultinon = scegli un vault in "Su iPhone". iCloud e gli altri fornitori di file non sono ancora supportati.
 
-ios.obsidian.chooseavaultinon2 = scegli un vault in Sul mio iPad. iCloud e gli altri fornitori di file non sono ancora supportati.
+ios.obsidian.chooseavaultinon2 = scegli un vault in "Su iPad". iCloud e gli altri fornitori di file non sono ancora supportati.
 
-ios.obsidian.chooseyourvaultinsidethe = scegli il tuo vault nella cartella Obsidian in Sul mio iPhone
+ios.obsidian.chooseyourvaultinsidethe = scegli il tuo vault nella cartella Obsidian in "Su iPhone"
 
-ios.obsidian.chooseyourvaultinsidethe2 = scegli il tuo vault nella cartella Obsidian in Sul mio iPad
+ios.obsidian.chooseyourvaultinsidethe2 = scegli il tuo vault nella cartella Obsidian in "Su iPad"
 
-ios.obsidian.couldntfinishcheckingthevault = non è stato possibile finire di controllare il vault. il prossimo controllo riproverà.
+ios.obsidian.couldntfinishcheckingthevault = non è stato possibile completare il controllo del vault. verrà fatto un nuovo tentativo al prossimo controllo.
 
 ios.obsidian.lastchecked = ultimo controllo
 
@@ -1954,9 +1954,9 @@ ios.obsidian.waitingtocheckyourjournal = in attesa di controllare il tuo diario
 
 ios.obsidian.waitingtogotoyour = in attesa di andare nel tuo diario
 
-ios.obsidian.waslastsharedfromon = ultima condivisione di { $vault } da { $device } il { $date }. continua con questo vault?
+ios.obsidian.waslastsharedfromon = ultima condivisione di { $vault } da { $device } il { $date }. continuare con questo vault?
 
-ios.obsidian.waslastsharedoncontinue = ultima condivisione di { $vault } il { $date }. continua con questo vault?
+ios.obsidian.waslastsharedoncontinue = ultima condivisione di { $vault } il { $date }. continuare con questo vault?
 
 ios.onboarding.body2 = apre la tua giornata senza connettere un diario
 
@@ -1970,7 +1970,7 @@ ios.pairing.back = indietro
 
 ios.pairing.body3 = punta il tuo telefono verso il codice
 
-ios.pairing.cameraunavailablemessage = l'accesso alla fotocamera è disattivo per solstone. attivalo nelle Impostazioni, oppure incolla invece un link di accoppiamento.
+ios.pairing.cameraunavailablemessage = l'accesso alla fotocamera è disattivo per solstone. attivalo nelle Impostazioni oppure incolla un link di accoppiamento.
 
 ios.pairing.cameraunavailablemessage2 = l'accesso alla fotocamera non è consentito su questo dispositivo. incolla invece un link di accoppiamento.
 
@@ -2139,9 +2139,9 @@ ios.plural.sourcevocabulary.n769 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n774 = { $count ->
-    [one] non è ancora arrivato nel tuo diario — ha provato 1 volta. riproverà automaticamente quando ti riconnetti.
-    [many] non è ancora arrivato nel tuo diario — ha provato { $value0 } di volte. riproverà automaticamente quando ti riconnetti.
-   *[other] non è ancora arrivato nel tuo diario — ha provato { $value0 } volte. riproverà automaticamente quando ti riconnetti.
+    [one] non è ancora arrivato nel tuo diario — 1 tentativo. l'invio verrà ritentato automaticamente quando ti riconnetti.
+    [many] non è ancora arrivato nel tuo diario — { $value0 } di tentativi. l'invio verrà ritentato automaticamente quando ti riconnetti.
+   *[other] non è ancora arrivato nel tuo diario — { $value0 } tentativi. l'invio verrà ritentato automaticamente quando ti riconnetti.
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
@@ -2157,9 +2157,9 @@ ios.plural.sourcevocabulary.n801 = { $count ->
 }
 
 ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 segmento non è ancora arrivato. tocca per continuare questa sincronizzazione in secondo piano dopo che lasci l'app di solstone.
-    [many] { $value0 } di segmenti non sono ancora arrivati. tocca per continuare questa sincronizzazione in secondo piano dopo che lasci l'app di solstone.
-   *[other] { $value0 } segmenti non sono ancora arrivati. tocca per continuare questa sincronizzazione in secondo piano dopo che lasci l'app di solstone.
+    [one] 1 segmento non è ancora arrivato. tocca per continuare la sincronizzazione in secondo piano quando passi dall'app di solstone a un'altra app.
+    [many] { $value0 } di segmenti non sono ancora arrivati. tocca per continuare la sincronizzazione in secondo piano quando passi dall'app di solstone a un'altra app.
+   *[other] { $value0 } segmenti non sono ancora arrivati. tocca per continuare la sincronizzazione in secondo piano quando passi dall'app di solstone a un'altra app.
 }
 
 ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
@@ -2200,7 +2200,7 @@ ios.plural.watchelapsedduration.n35 = { $count ->
 
 ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
 
-ios.portal.attemptstoreconnecttoyourjournal = tentativi di riconnettersi al tuo diario
+ios.portal.attemptstoreconnecttoyourjournal = prova a riconnettersi al tuo diario
 
 ios.portal.decidepolicy = schemeClass={ $schemeClass } generation={ $generation }
 
@@ -2230,7 +2230,7 @@ ios.presentation.diagnosticlog.n20 = sconosciuto
 
 ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
 
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = sonda non riuscita
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = controllo non riuscito
 
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = richiede attenzione
 
@@ -2250,9 +2250,9 @@ ios.presentation.tunnelmanager.n36 = connessione in corso
 
 ios.presentation.tunnelmanager.n40 = diario connesso
 
-ios.presentation.tunnelmanager.n43 = connessione scaduta
+ios.presentation.tunnelmanager.n43 = tempo di connessione scaduto
 
-ios.presentation.tunnelmanager.n49 = ricomposizione in corso
+ios.presentation.tunnelmanager.n49 = nuovo tentativo di connessione
 
 ios.presentation.tunnelmanager.n66 = { $value0 }
 
@@ -2266,7 +2266,7 @@ ios.presentation.tunnelmanager.n71 = non disponibile
 
 ios.presentation.tunnelmanager.n82 = { $value0 }
 
-ios.presentation.tunnelmanager.n94 = candidato relay in attesa di casa
+ios.presentation.tunnelmanager.n94 = connessione tramite relay in attesa del diario
 
 ios.presentation.tunnelmanager.n96 = non è stato possibile connettersi al tuo diario
 
