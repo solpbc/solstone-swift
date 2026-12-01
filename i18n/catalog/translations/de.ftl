@@ -20,7 +20,7 @@ ios.about.relative.second = { $count ->
 
 ios.app.addmorealreadyonhome = schon auf Start
 
-ios.app.addmorefooter = öffne eine Quelle. dort kannst du ändern, was sie tut, und ihre Kachel hinzufügen oder entfernen.
+ios.app.addmorefooter = öffne eine Quelle, um ihr Verhalten zu ändern und ihre Kachel hinzuzufügen oder zu entfernen.
 
 ios.app.addmorenotonhome = nicht auf Start
 
@@ -68,7 +68,7 @@ ios.app.audiostoppeditself = Audio ist von selbst stehen geblieben
 
 ios.app.awaitingmarkconfirmationline = wartet darauf, dass du die mark deines Journals bestätigst
 
-ios.app.awaitingmarkconfirmationsubline = bis du bestätigst, gelangt nichts aus der Warteschlange in dein Journal.
+ios.app.awaitingmarkconfirmationsubline = ohne Bestätigung geht nichts Wartendes ins Journal.
 
 ios.app.body = Schließt diese Nachricht.
 
@@ -176,7 +176,7 @@ ios.app.importholdmark = Importe warten, bis du die mark deines Journals bestät
 
 ios.app.importholdoffline = wartet, bis dein Journal wieder verbunden ist.
 
-ios.app.importholdrefused = dein Journal nimmt dieses Gerät nicht mehr an. Importe warten hier, bis du erneut koppelst.
+ios.app.importholdrefused = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
 
 ios.app.importholdunpaired = Importe warten auf diesem Gerät, bis du ein Journal verbindest.
 
@@ -274,7 +274,7 @@ ios.app.importtitle = Import
 
 ios.app.importtrynowactionlabel = { $name } erneut versuchen
 
-ios.app.importwaitingdetail = wartet auf die Übertragung an dein Journal
+ios.app.importwaitingdetail = wartet auf dein Journal
 
 ios.app.importwaitingforreviewheading = wartet auf deine Prüfung
 
@@ -288,13 +288,13 @@ ios.app.journalgapheadline = in deinem Journal ist eine Lücke
 
 ios.app.journalgapon = ein Teil dessen, was du am { $weekday } geteilt hast, ist nicht in deinem Journal angekommen.
 
-ios.app.journalgapsince = ein Teil dessen, was du seit { $earliest } geteilt hast, ist nicht in deinem Journal angekommen.
+ios.app.journalgapsince = seit { $earliest } kam nicht alles im Journal an.
 
-ios.app.journalgaptoday = ein Teil dessen, was du heute geteilt hast, ist nicht in deinem Journal angekommen.
+ios.app.journalgaptoday = heute kam nicht alles im Journal an.
 
-ios.app.journalgapundated = ein Teil dessen, was du geteilt hast, ist nicht in deinem Journal angekommen.
+ios.app.journalgapundated = nicht alles kam im Journal an.
 
-ios.app.journalgapyesterday = ein Teil dessen, was du gestern geteilt hast, ist nicht in deinem Journal angekommen.
+ios.app.journalgapyesterday = gestern kam nicht alles im Journal an.
 
 ios.app.journallivesconnectaction = verbinden
 
@@ -308,7 +308,7 @@ ios.app.journalmarkconfirmquestion = stimmt das mit deinem Journal überein?
 
 ios.app.journalmarkconfirmsubtext = dein Journal zeigt dieselbe mark in seiner Netzwerk-App. sie sollte genau übereinstimmen.
 
-ios.app.journalmarkcouldnotverifybody = die mark deines Journals konnte nicht zu Ende geprüft werden. das heißt nicht, dass die marks voneinander abweichen.
+ios.app.journalmarkcouldnotverifybody = Prüfung der mark deines Journals unvollständig. das heißt nicht, dass die marks abweichen.
 
 ios.app.journalmarkcouldnotverifycancel = Kopplung abbrechen
 
@@ -318,7 +318,7 @@ ios.app.journalmarkcouldnotverifycontinue = trotzdem fortfahren
 
 ios.app.journalmarkcouldnotverifycontinueaccessibility = Kopplung fortsetzen, ohne die mark des Journals zu prüfen
 
-ios.app.journalmarkcouldnotverifytitle = Prüfung nicht möglich
+ios.app.journalmarkcouldnotverifytitle = Überprüfung nicht möglich
 
 ios.app.journalmarkmismatchbutton = das stimmt nicht überein
 
@@ -480,7 +480,7 @@ ios.app.pairingreconnected = Journalverbindung aktualisiert
 
 ios.app.pairingstilltrying = versucht noch, dein Journal zu erreichen.
 
-ios.app.pausedsubtext = du hast das pausiert. setze fort, um die Annahme wieder zu starten.
+ios.app.pausedsubtext = du hast das pausiert. setze die Annahme fort.
 
 ios.app.pausedsubtextcompact = du hast das pausiert.
 
@@ -588,11 +588,11 @@ ios.app.screencastattentionstoragelow = dieses Gerät hat wenig Speicher.
 
 ios.app.screencastdeliverytitle = Zustellung
 
-ios.app.screencastopensystemsheet = Systemblatt öffnen
+ios.app.screencastopensystemsheet = Dialog öffnen
 
-ios.app.screencastprimerbodyactive = tippe im eingeblendeten Blatt auf "Übertragung stoppen", um die Bildschirmfreigabe zu beenden.
+ios.app.screencastprimerbodyactive = tippe im eingeblendeten Dialog auf "Übertragung stoppen", um die Bildschirmfreigabe zu beenden.
 
-ios.app.screencastprimerbodyoff = was auf deinem Bildschirm zu sehen ist, gelangt in dein Journal. tippe im eingeblendeten Blatt auf "Übertragung starten". das System beendet die Bildschirmfreigabe, wenn sich dieses Gerät sperrt.
+ios.app.screencastprimerbodyoff = was auf deinem Bildschirm zu sehen ist, gelangt in dein Journal. tippe im eingeblendeten Dialog auf "Übertragung starten". das System beendet die Bildschirmfreigabe, wenn sich dieses Gerät sperrt.
 
 ios.app.screencastreadytext = Bildschirm ist bereit
 
@@ -626,7 +626,7 @@ ios.app.stalltrieseveryaddress = probiert jede Adresse, die dein Journal diesem 
 
 ios.app.stalltryinglabel = wird versucht…
 
-ios.app.standingsyncfootnote.native = gleicht ab, solange die solstone-App offen ist, und läuft im Hintergrund weiter, wenn die Standortfunktion an ist.
+ios.app.standingsyncfootnote.native = gleicht ab, solange die solstone-App offen ist, und läuft im Hintergrund weiter, wenn die Ortung an ist.
 
 ios.app.start = starten
 
@@ -670,7 +670,7 @@ ios.app.voiceovertext3 = wird eingerichtet. { $hole1 }
 
 ios.app.voiceovertext4.native = an.{ $slot0 }{ $value0 }
 
-ios.app.waitingforthesystemsheet = wartet auf das Systemblatt
+ios.app.waitingforthesystemsheet = wartet auf den Systemdialog
 
 ios.app.waitinggoestonextjournal = von diesem Gerät gelangt nichts mehr in dein Journal. du kehrst zur Ersteinrichtung zurück. was schon angekommen ist, bleibt dort. was noch wartet, geht an das nächste Journal, das du koppelst.
 
@@ -868,7 +868,7 @@ ios.app.watchreceivedlabel = empfangen
 
 ios.app.watchreceivingnowsubtext = wird von deiner Uhr empfangen
 
-ios.app.watchrelativejustnow = gerade eben
+ios.app.watchrelativejustnow = soeben
 
 ios.app.watchsetupcelebration = die erste Erinnerung deiner Uhr ist gerade auf diesem Gerät angekommen.
 
@@ -1004,7 +1004,7 @@ ios.calendar.span.native = die letzten 30 Tage
 
 ios.calendar.spanfootnote = du siehst zuerst, wie viele Ereignisse es gibt. erst danach werden sie übernommen.
 
-ios.calendar.spanheader = von vor heute
+ios.calendar.spanheader = vor heute
 
 ios.calendar.startfromtoday = ab heute starten
 
@@ -1401,7 +1401,7 @@ ios.home.panecontent9 = Adresse deines Journals
 
 ios.home.reinstallnoticeforget = dieses Journal vergessen
 
-ios.home.rendertriedaddresses = getestete Adressen
+ios.home.rendertriedaddresses = Adressversuche
 
 ios.home.route = Relay
 
@@ -1546,35 +1546,35 @@ ios.location.balancedlabel = Orte + Kommen und Gehen
 
 ios.location.batteryhonesty = detailliertere Einstellungen laufen im Hintergrund und brauchen mehr Akku. iOS zeigt den Standortpfeil, solange die Ortung an ist.
 
-ios.location.body2 = Beginnt, Ortsaktualisierungen zu deinem Journal hinzuzufügen.
+ios.location.body2 = Fügt neue Ortsdaten zu deinem Journal hinzu.
 
 ios.location.choosesthecompletepicturefor = Wählt den vollen Detailgrad für den Standort.
 
 ios.location.delivery.attention = { $count ->
-    [one] { $count } Ortsaktualisierung braucht Aufmerksamkeit.
-   *[other] { $count } Ortsaktualisierungen brauchen Aufmerksamkeit.
+    [one] { $count } Standortaktualisierung braucht Aufmerksamkeit.
+   *[other] { $count } Standortaktualisierungen brauchen Aufmerksamkeit.
 }
 
 ios.location.delivery.sending = { $count ->
-    [one] { $count } Ortsaktualisierung ist auf dem Weg zu deinem Journal.
-   *[other] { $count } Ortsaktualisierungen sind auf dem Weg zu deinem Journal.
+    [one] { $count } Standortaktualisierung ist auf dem Weg zu deinem Journal.
+   *[other] { $count } Standortaktualisierungen sind auf dem Weg zu deinem Journal.
 }
 
-ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } Ort { $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 } Aufmerksamkeit.
+ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } Standort { $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 } Aufmerksamkeit.
 
 ios.location.deliveryquietline = gerade steht nichts aus.
 
-ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } Ort { $slot2 }update{ $slot3 } auf dem Weg zu deinem Journal.
+ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } Standort { $slot2 }update{ $slot3 } auf dem Weg zu deinem Journal.
 
 ios.location.downgrade.complete = du hast { $tier } gewählt, aber iOS hat das nicht autorisiert. dein Journal wird die Lücken zeigen.
 
 ios.location.downgradebodytemplate.native = du hast { $slot0 }tier{ $slot1 } gewählt, aber iOS hat das nicht autorisiert. dein Journal wird die Lücken zeigen.
 
-ios.location.faultactionhint = Fragt iOS nach Ortszugriff.
+ios.location.faultactionhint = Fragt iOS nach dem Standort.
 
 ios.location.faultactionhint2 = Ändert den Detailgrad auf das, was iOS erlaubt.
 
-ios.location.faultactionhint3 = Öffnet die iOS-Einstellungen für den Ortszugriff.
+ios.location.faultactionhint3 = Öffnet iOS-Einstellungen zum Standort.
 
 ios.location.fullbody = das volle, detaillierte Bild davon, wo dein Tag stattfand. verbraucht mehr Akku.
 
@@ -1588,13 +1588,13 @@ ios.location.lightlabel = nur Orte
 
 ios.location.locationattentionbelowchosen = iOS erlaubt weniger, als du gewählt hast.
 
-ios.location.locationattentiondenied = Ortszugriff ist aus.
+ios.location.locationattentiondenied = Standortzugriff aus.
 
-ios.location.locationattentionnotallowedyet = Ortszugriff wurde noch nicht erlaubt.
+ios.location.locationattentionnotallowedyet = Standort noch nicht erlaubt.
 
-ios.location.locationattentionnotrunning = Ortserfassung läuft nicht.
+ios.location.locationattentionnotrunning = Ortung läuft nicht.
 
-ios.location.locationattentionrestricted = eine Einschränkung auf diesem Gerät blockiert den Ortszugriff.
+ios.location.locationattentionrestricted = Gerät blockiert den Standortzugriff.
 
 ios.location.locationattentionservicesoff = Ortungsdienste sind aus.
 
@@ -1604,33 +1604,33 @@ ios.location.onitsway = unterwegs
 
 ios.location.openiossettings = iOS-Einstellungen öffnen
 
-ios.location.pauseslocationupdatestoyour = Pausiert Ortsaktualisierungen an dein Journal.
+ios.location.pauseslocationupdatestoyour = Pausiert neue Ortsdaten fürs Journal.
 
 ios.location.preenrollmentvaluepaired = wo dein Tag stattfindet — in deinem Journal gespeichert, nur deins. so grob oder so genau, wie du willst.
 
 ios.location.preenrollmentvalueunpaired = wo dein Tag stattfindet. auf diesem Gerät und unverarbeitet, bis du ein Journal verbindest. so grob oder so genau, wie du willst.
 
-ios.location.restrictedbody = eine Einschränkung auf diesem Gerät schaltet den Ortszugriff für die solstone-App aus. bis sie aufgehoben wird, kann die App keine Ortsdaten entgegennehmen.
+ios.location.restrictedbody = eine Einschränkung auf diesem Gerät schaltet den Standortzugriff für die solstone-App aus. bis sie aufgehoben wird, kann die App keine Ortsdaten entgegennehmen.
 
-ios.location.sharingstatus = Ort teilen: immer · genau
+ios.location.sharingstatus = Standort teilen: immer · genau
 
-ios.location.sharingstatus2 = Ort teilen: immer · verringerte Genauigkeit
+ios.location.sharingstatus2 = Standort teilen: immer · verringerte Genauigkeit
 
-ios.location.sharingstatus3 = Ort teilen: noch nicht entschieden
+ios.location.sharingstatus3 = Standort teilen: noch nicht entschieden
 
-ios.location.sharingstatus4 = Ort teilen: aus
+ios.location.sharingstatus4 = Standort teilen: aus
 
-ios.location.sharingstatus5 = Ort teilen: aus · Ortungsdienste deaktiviert
+ios.location.sharingstatus5 = Standort teilen: aus · Ortungsdienste deaktiviert
 
-ios.location.sharingstatus6 = Ort teilen: eingeschränkt
+ios.location.sharingstatus6 = Standort teilen: eingeschränkt
 
-ios.location.sharingstatus7 = Ort teilen: solange die solstone-App offen ist · genau
+ios.location.sharingstatus7 = Standort teilen: solange die solstone-App offen ist · genau
 
-ios.location.sharingstatus8 = Ort teilen: solange die solstone-App offen ist · verringerte Genauigkeit
+ios.location.sharingstatus8 = Standort teilen: solange die solstone-App offen ist · verringerte Genauigkeit
 
 ios.location.sourcedisplayname = Ort
 
-ios.location.stateblock.native = Setzt Ortsaktualisierungen an dein Journal fort.
+ios.location.stateblock.native = Setzt Standortaktualisierungen an dein Journal fort.
 
 ios.location.tierblocktitle = Detailgrad
 
@@ -1648,7 +1648,7 @@ ios.location.tieroption = Wählt für die Ortung nur Orte.
 
 ios.location.tieroption2.native = Wählt für die Ortung Orte plus Kommen und Gehen. Das ist die empfohlene Vorgabe.
 
-ios.location.turnonlocation = Ort einschalten
+ios.location.turnonlocation = Ortung einschalten
 
 ios.location.usesthecompletepicturefrom = Nutzt ab jetzt das ganze Bild.
 
@@ -1670,7 +1670,7 @@ ios.lookup.migration.deciding.title = deine Auswahl wird gespeichert
 
 ios.lookup.migration.decision.refused.action = technische Details
 
-ios.lookup.migration.decision.refused.body = dein Journal konnte diese Auswahl nicht anwenden. deine aktuelle Verbindung funktioniert weiter.
+ios.lookup.migration.decision.refused.body = dein Journal konnte das nicht übernehmen. die Verbindung bleibt.
 
 ios.lookup.migration.decision.refused.title = Auswahl braucht Aufmerksamkeit
 
@@ -1682,7 +1682,7 @@ ios.lookup.migration.decision.unknown.title = deine Auswahl wird geprüft
 
 ios.lookup.migration.key.refused.action = erneut koppeln
 
-ios.lookup.migration.key.refused.body = dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was noch auf den Versand wartet, ist weiterhin hier. kopple das Gerät erneut, um die Verbindung wiederherzustellen.
+ios.lookup.migration.key.refused.body = dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple erneut, um wieder zu verbinden.
 
 ios.lookup.migration.key.refused.title = erneut koppeln
 
@@ -1712,7 +1712,7 @@ ios.lookup.migration.preparing.body = alles, was aufs Senden wartet, bleibt auf 
 
 ios.lookup.migration.preparing.title = dieses Gerät wird bereit gemacht
 
-ios.lookup.migration.replace.confirm.body = dieses Gerät führt seinen Namen und seinen Verlauf fort. das gewählte Gerät verliert den Zugriff auf dein Journal.
+ios.lookup.migration.replace.confirm.body = dieses Gerät übernimmt Namen und Verlauf. das gewählte Gerät verliert Zugriff auf dein Journal.
 
 ios.lookup.migration.replace.confirm.cancel = abbrechen
 
@@ -1722,7 +1722,7 @@ ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label
 
 ios.lookup.migration.replace.confirm.title.fallback = das gewählte Gerät ersetzen?
 
-ios.lookup.migration.replace.offer.body = du kannst beide behalten oder ein Gerät wählen, das von diesem ersetzt wird.
+ios.lookup.migration.replace.offer.body = beide behalten oder das zu ersetzende Gerät wählen
 
 ios.lookup.migration.replace.offer.defer = nicht jetzt
 
@@ -1752,15 +1752,15 @@ ios.lookup.migration.unsupported.title = Journalaktualisierung nötig
 
 ios.lookup.pair.flow.not.changed.body = deine Kopplung bleibt unverändert. nichts, was auf diesem Gerät noch aussteht, wurde über diesen Link an dieses Journal gesendet.
 
-ios.lookup.pair.flow.not.changed.title = nicht geändert
+ios.lookup.pair.flow.not.changed.title = unverändert
 
 ios.lookup.unknown.journal.body.direct.arguments = etwas hat diesem Gerät unter { $address } geantwortet, und es ist nicht das Journal, mit dem dieses Gerät gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, wenn seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple dieses Gerät erneut.
 
-ios.lookup.unknown.journal.body.relay = etwas hat diesem Gerät über das Relay geantwortet. es ist nicht das Journal, mit dem es gekoppelt ist. das lässt sich hier weniger sicher beurteilen als bei einer direkten Verbindung.
+ios.lookup.unknown.journal.body.relay = dieses Gerät hat über das Relay eine Antwort erhalten. sie kam nicht vom gekoppelten Journal. bei einer direkten Verbindung wäre das eindeutiger.
 
-ios.lookup.unknown.journal.caption.claimed = behauptet, nicht überprüft
+ios.lookup.unknown.journal.caption.claimed = angegeben, nicht überprüft
 
-ios.lookup.unknown.journal.caption.no.identity = keine Identität vorgelegt
+ios.lookup.unknown.journal.caption.no.identity = keine Identität angegeben
 
 ios.lookup.unknown.journal.expand = Details anzeigen
 
@@ -1772,9 +1772,9 @@ ios.lookup.unknown.journal.label.your.journal = dein Journal
 
 ios.lookup.unknown.journal.row.direct.arguments = unbekanntes Journal unter { $address } erkannt
 
-ios.lookup.unknown.journal.row.relay = unbekanntes Journal über das Relay gesehen
+ios.lookup.unknown.journal.row.relay = unbekanntes Journal über das Relay erkannt
 
-ios.lookup.unknown.journal.slot.spoken = keine Identität vorgelegt
+ios.lookup.unknown.journal.slot.spoken = keine Identität angegeben
 
 ios.lookup.unknown.journal.slot.word.n1 = nicht
 
@@ -1876,33 +1876,33 @@ ios.observer.startsession2 = fehlende Segment-ID
 
 ios.observer.title = deine laufende Sitzung endet bald
 
-ios.obsidian.avaultwiththisname = ein Tresor mit diesem Namen ist schon in deinem Journal
+ios.obsidian.avaultwiththisname = ein Vault mit diesem Namen ist schon in deinem Journal
 
-ios.obsidian.cantreadthisvaultchoose = dieser Tresor lässt sich nicht lesen. wähle ihn erneut, um den Zugriff wiederherzustellen.
+ios.obsidian.cantreadthisvaultchoose = dieser Vault lässt sich nicht lesen. wähle ihn erneut, um den Zugriff wiederherzustellen.
 
-ios.obsidian.changesfromanothervaultstay = Änderungen aus einem anderen Tresor bleiben auf diesem Gerät. wähle diesen Tresor, um sie zu senden.
+ios.obsidian.changesfromanothervaultstay = Änderungen aus einem anderen Vault bleiben auf diesem Gerät. wähle diesen Vault, um sie zu senden.
 
 ios.obsidian.checknow = jetzt prüfen
 
 ios.obsidian.checkswhilethisappis = prüft, solange diese App offen ist. iOS kann eine Prüfung auch im Hintergrund erlauben.
 
-ios.obsidian.chooseavault = Tresor wählen
+ios.obsidian.chooseavault = Vault wählen
 
-ios.obsidian.chooseavaultinon = wähle einen Tresor in "Auf meinem iPhone". iCloud und andere Dateianbieter werden noch nicht unterstützt.
+ios.obsidian.chooseavaultinon = wähle einen Vault in "Auf meinem iPhone". iCloud und andere Dateianbieter werden noch nicht unterstützt.
 
-ios.obsidian.chooseavaultinon2 = wähle einen Tresor in "Auf meinem iPad". iCloud und andere Dateianbieter werden noch nicht unterstützt.
+ios.obsidian.chooseavaultinon2 = wähle einen Vault in "Auf meinem iPad". iCloud und andere Dateianbieter werden noch nicht unterstützt.
 
-ios.obsidian.chooseyourvaultinsidethe = wähle deinen Tresor im Obsidian-Ordner in "Auf meinem iPhone"
+ios.obsidian.chooseyourvaultinsidethe = wähle deinen Vault im Obsidian-Ordner in "Auf meinem iPhone"
 
-ios.obsidian.chooseyourvaultinsidethe2 = wähle deinen Tresor im Obsidian-Ordner in "Auf meinem iPad"
+ios.obsidian.chooseyourvaultinsidethe2 = wähle deinen Vault im Obsidian-Ordner in "Auf meinem iPad"
 
-ios.obsidian.couldntfinishcheckingthevault = die Prüfung des Tresors konnte nicht abgeschlossen werden. bei der nächsten Prüfung wird es erneut versucht.
+ios.obsidian.couldntfinishcheckingthevault = die Prüfung des Vaults konnte nicht abgeschlossen werden. bei der nächsten Prüfung wird es erneut versucht.
 
 ios.obsidian.lastchecked = zuletzt geprüft
 
 ios.obsidian.notcheckedyet = noch nicht geprüft
 
-ios.obsidian.notesfromyourchosenvault = Notizen aus deinem gewählten Tresor gehen in dein Journal
+ios.obsidian.notesfromyourchosenvault = Notizen aus deinem gewählten Vault gehen in dein Journal
 
 ios.obsidian.notestoolargetosend = Notizen zu groß zum Senden
 
@@ -1918,21 +1918,21 @@ ios.obsidian.somenotesneedattentionbefore = einige Notizen brauchen Aufmerksamke
 
 ios.obsidian.thischangecouldntbesaved = diese Änderung konnte nicht gespeichert werden. versuch es noch einmal.
 
-ios.obsidian.thisfolderhasnoreadable = dieser Ordner hat keine lesbare Obsidian-Konfiguration. wähle den Tresorordner selbst.
+ios.obsidian.thisfolderhasnoreadable = dieser Ordner hat keine lesbare Obsidian-Konfiguration. wähle den Vault-Ordner selbst.
 
-ios.obsidian.thisvaultsnamecantbe = der Name dieses Tresors kann nicht an dein Journal gesendet werden. wähle einen anderen Tresor.
+ios.obsidian.thisvaultsnamecantbe = der Name dieses Vaults kann nicht an dein Journal gesendet werden. wähle einen anderen Vault.
 
-ios.obsidian.vault = Tresor
+ios.obsidian.vault = Vault
 
 ios.obsidian.waitingforajournalupdate = wartet auf eine Aktualisierung des Journals
 
 ios.obsidian.waitingtocheckyourjournal = wartet darauf, dein Journal zu prüfen
 
-ios.obsidian.waitingtogotoyour = wartet darauf, in dein Journal zu gehen
+ios.obsidian.waitingtogotoyour = wartet auf dein Journal
 
-ios.obsidian.waslastsharedfromon = { $vault } wurde zuletzt von { $device } am { $date } geteilt. mit diesem Tresor fortfahren?
+ios.obsidian.waslastsharedfromon = { $vault } wurde zuletzt von { $device } am { $date } geteilt. mit diesem Vault fortfahren?
 
-ios.obsidian.waslastsharedoncontinue = { $vault } wurde zuletzt am { $date } geteilt. mit diesem Tresor fortfahren?
+ios.obsidian.waslastsharedoncontinue = { $vault } wurde zuletzt am { $date } geteilt. mit diesem Vault fortfahren?
 
 ios.onboarding.body2 = öffnet deinen Tag, ohne ein Journal zu verbinden
 
@@ -1988,7 +1988,7 @@ ios.pairing.message4 = dein Journal war nicht erreichbar. stelle sicher, dass es
 
 ios.pairing.message5 = dein Journal war nicht erreichbar. stelle sicher, dass es läuft, dann versuch es noch einmal.
 
-ios.pairing.message6 = die Verbindung brach ab, bevor dein Journal geantwortet hat. versuch es noch einmal.
+ios.pairing.message6 = dein Journal hat vor dem Verbindungsabbruch nicht geantwortet. versuch es noch einmal.
 
 ios.pairing.message7 = die Kopplung ist nicht gelungen. zeige einen neuen Kopplungscode auf deinem Journal und versuch es noch einmal.
 
@@ -2408,9 +2408,9 @@ ios.screenshots.photoaccessisoffin = der Fotozugriff ist in den iOS-Einstellunge
 
 ios.screenshots.photosareturnedofffor = eine Geräteeinschränkung sperrt den Fotozugriff für die solstone-App.
 
-ios.screenshots.screenshotsalreadyinyourjournal = Bildschirmfotos, die schon in deinem Journal sind, werden nicht erneut hereingeholt.
+ios.screenshots.screenshotsalreadyinyourjournal = Bildschirmfotos im Journal werden nicht erneut übernommen.
 
-ios.screenshots.screenshotscomeinontheir = Bildschirmfotos kommen von selbst herein.
+ios.screenshots.screenshotscomeinontheir = Bildschirmfotos kommen von selbst.
 
 ios.screenshots.setupscreenshots = Bildschirmfotos einrichten
 
@@ -2436,7 +2436,7 @@ ios.screenshots.whatsalreadyinyourjournal = was schon in deinem Journal ist, ble
 
 ios.screenshots.whilethisisonthe = solange das an ist, nimmt die solstone-App nur die Bildschirmfotos, die du machst, entgegen, und dein Journal behält jedes in der Minute, in der du es gemacht hast.
 
-ios.screenshots.youllseehowmanyscreenshots = du siehst, wie viele Bildschirmfotos es gibt, bevor welche hereinkommen.
+ios.screenshots.youllseehowmanyscreenshots = du siehst vor dem Übernehmen, wie viele Bildschirmfotos es gibt.
 
 ios.screenshots.youpausedthisscreenshotsyou = du hast das pausiert. Bildschirmfotos, die du machst, solange es pausiert ist, kommen nicht herein.
 
@@ -2559,7 +2559,7 @@ ios.sourcevocabulary.repair = erneut koppeln
 
 ios.sourcevocabularyconnectionprobe.checked = geprüft{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = die solstone-App gleicht mit deinem Journal ab, solange sie offen ist, und macht im Hintergrund weiter, solange iOS das erlaubt. mit Ort an dauert das länger.
+ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = die solstone-App gleicht mit deinem Journal ab, solange sie offen ist, und macht im Hintergrund weiter, solange iOS das erlaubt. mit eingeschalteter Ortung dauert das länger.
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = fügt jede Datei hinzu, die du hier auswählst oder über das Teilen-Menü sendest. dein Journal erkennt, um welche Datei es sich handelt.
 
@@ -3187,7 +3187,7 @@ ios.watch.sessionhistoryrows4 = letzte Prüfung
 
 ios.watch.sessionhistoryrows5 = letztes bestätigtes Audio
 
-ios.watch.sessionhistoryrows6 = Orthinweis
+ios.watch.sessionhistoryrows6 = Standorthinweis
 
 ios.watch.sessionhistoryrows7 = Energiesparmodus bei der letzten Prüfung
 
