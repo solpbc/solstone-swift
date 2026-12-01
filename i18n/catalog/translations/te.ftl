@@ -2232,13 +2232,13 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 } సె
 
 ios.presentation.watchpipelinereducer.n157 = సరిపోయింది
 
-ios.presentation.watchpipelinereducer.n158 = app-active-not-in-apple-queue
+ios.presentation.watchpipelinereducer.n158 = యాప్‌లో యాక్టివ్‌గా ఉంది, Apple వరుసలో లేదు
 
 ios.presentation.watchpipelinereducer.n159 = నకలు
 
 ios.presentation.watchpipelinereducer.n16 = ఏదీ లేదు
 
-ios.presentation.watchpipelinereducer.n160 = వదిలేసినది
+ios.presentation.watchpipelinereducer.n160 = సరిపోలే రికార్డు లేదు
 
 ios.presentation.watchpipelinereducer.n161 = పార్స్ కాలేదు
 
@@ -2294,7 +2294,7 @@ ios.safarisource.awaitingmark = మీ జర్నల్ మార్క్‌�
 
 ios.safarisource.calendar = Safari నుండి చివరి పేజీ: { $hole1 }
 
-ios.safarisource.choosealwaysallowsoit = మీరు తిరిగి వచ్చినప్పుడు అది పని చేస్తూ ఉండేలా ఎల్లప్పుడూ అనుమతించండి ఎంచుకోండి.
+ios.safarisource.choosealwaysallowsoit = మీరు తిరిగి వచ్చినా ఇది పని చేస్తూ ఉండాలంటే "ఎల్లప్పుడూ అనుమతించండి" ఎంచుకోండి.
 
 ios.safarisource.extensions = ఎక్స్‌టెన్షన్‌లు
 
@@ -2306,7 +2306,7 @@ ios.safarisource.fullcompact = నిల్వ అయిపోయింది.
 
 ios.safarisource.ifallwebsitesorother = సెట్టింగ్‌లలో అన్ని వెబ్‌సైట్‌లు (లేదా ఇతర వెబ్‌సైట్‌లు) అనుమతించండికి సెట్ అయి ఉంటే, మీరు మినహాయించని ప్రతి సైట్ మీ జర్నల్‌లోకి వెళ్తుంది. సైట్‌లను ఒక్కొక్కటిగా చేర్చడానికి దాన్ని తిరిగి అడగండికి సెట్ చేయండి.
 
-ios.safarisource.insafariopenthepage = Safariలో పేజీ మెనూ తెరవండి, తర్వాత ఎక్స్‌టెన్షన్‌లను నిర్వహించండి, మరియు solstoneను ఆన్ చేయండి.
+ios.safarisource.insafariopenthepage = Safariలో పేజీ మెనూ తెరవండి. "ఎక్స్‌టెన్షన్‌లను నిర్వహించండి" ఎంచుకుని solstoneను ఆన్ చేయండి.
 
 ios.safarisource.insafaritaptheextensions = Safariలో చిరునామా బార్‌లోని ఎక్స్‌టెన్షన్‌ల బటన్‌ను ట్యాప్ చేసి solstoneను ఆన్ చేయండి.
 
@@ -2322,7 +2322,7 @@ ios.safarisource.nothingwaiting = ఈ పరికరంలో Safari నుం�
 
 ios.safarisource.notonyetifsettings = ఇంకా ఆన్ కాలేదు. సెట్టింగ్‌లు వేరే చోట తెరిస్తే, యాప్‌లు, Safari, ఎక్స్‌టెన్షన్‌లు, solstoneకు వెళ్లండి. స్విచ్ పేరు ఎక్స్‌టెన్షన్‌ను అనుమతించండి.
 
-ios.safarisource.notpaired = మీరు పెయిరింగ్ చేసే వరకు ఏదీ స్వీకరించబడదు.
+ios.safarisource.notpaired = మీరు పెయిరింగ్ చేసే వరకు యాప్ ఏదీ స్వీకరించదు.
 
 ios.safarisource.onceitssetopenany = సెట్ అయాక, Safariలో ఏదైనా సైట్ తెరవండి, తర్వాత పేజీ మెనూ నుండి solstone తెరిచి అది ఆన్‌లో ఉందో సరిచూడండి.
 
@@ -2342,7 +2342,7 @@ ios.safarisource.safari = Safari
 
 ios.safarisource.shareeverysite = ప్రతి సైట్‌ను పంచుకోండి
 
-ios.safarisource.solstoneisfurtherdownthe = solstone పేజీ మెనూలో ఇంకా కింద ఉంది. మీరు తిరిగి వచ్చినప్పుడు అది పని చేస్తూ ఉండేలా ఎల్లప్పుడూ అనుమతించండి ఎంచుకోండి.
+ios.safarisource.solstoneisfurtherdownthe = పేజీ మెనూలో కిందికి వెళ్తే solstone కనిపిస్తుంది. మీరు తిరిగి వచ్చినా ఇది పని చేస్తూ ఉండాలంటే "ఎల్లప్పుడూ అనుమతించండి" ఎంచుకోండి.
 
 ios.safarisource.theextensionisoffturn = ఎక్స్‌టెన్షన్ ఆఫ్‌లో ఉంది. తీసుకోలు మొదలుపెట్టడానికి సెట్టింగ్‌లలో దీన్ని ఆన్ చేయండి.
 
@@ -2384,7 +2384,7 @@ ios.screenshots.ascreenshotalreadyinyour = Photos నుండి తొలగ�
 
 ios.screenshots.asksiosforaccessto = మీ ఫోటోలకు యాక్సెస్ కోసం iosను అడుగుతుంది.
 
-ios.screenshots.choosehowfarbackto = ఎంత వెనక్కి మొదలు పెట్టాలో ఎంచుకుని, వాటిని తీసుకురండి.
+ios.screenshots.choosehowfarbackto = ఏ తేదీ నుంచి మొదలుపెట్టాలో ఎంచుకుని, స్క్రీన్‌షాట్‌లను చేర్చండి.
 
 ios.screenshots.couldntcountyourscreenshots = మీ స్క్రీన్‌షాట్‌లను లెక్కించలేకపోయింది.
 
@@ -2392,11 +2392,11 @@ ios.screenshots.iosissharingonlythe = ios మీరు ఎంచుకున్�
 
 ios.screenshots.iosissharingonlythe2 = ios మీరు ఎంచుకున్న ఫోటోలను మాత్రమే పంచుకుంటోంది, కాబట్టి కొత్త స్క్రీన్‌షాట్‌లు రాలేవు. ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్‌ను అనుమతించండి.
 
-ios.screenshots.iosletsthesolstoneapp = ios, solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే కొత్త స్క్రీన్‌షాట్‌ల కోసం చూడనిస్తుంది, కాబట్టి ఒకటి మీ జర్నల్‌కు చేరడానికి కొంతసేపు పట్టవచ్చు.
+ios.screenshots.iosletsthesolstoneapp = solstone యాప్ నడుస్తున్నప్పుడే కొత్త స్క్రీన్‌షాట్‌లను వెతకడానికి ios అనుమతిస్తుంది. అందుకే అవి మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
 
-ios.screenshots.ofinyourjournal.native = { $value0 }{ $slot0 }లో{ $slot1 }{ $value1 }{ $slot2 }మీ జర్నల్‌లో
+ios.screenshots.ofinyourjournal.native = మొత్తం{ $slot0 }{ $value1 }లో{ $slot1 }{ $value0 }{ $slot2 }మీ జర్నల్‌లో ఉన్నాయి
 
-ios.screenshots.ofscreenshotsinyourjournal.native = { $value0 }{ $slot0 }లో{ $slot1 }{ $value1 }{ $slot2 }స్క్రీన్‌షాట్‌లు మీ జర్నల్‌లో
+ios.screenshots.ofscreenshotsinyourjournal.native = మొత్తం{ $slot0 }{ $value1 }{ $slot1 }స్క్రీన్‌షాట్‌లలో{ $slot2 }{ $value0 } మీ జర్నల్‌లో ఉన్నాయి
 
 ios.screenshots.openscreenshots = స్క్రీన్‌షాట్‌లు తెరవండి
 
@@ -2406,7 +2406,7 @@ ios.screenshots.photoaccessisoff = ఫోటో యాక్సెస్ ఆఫ�
 
 ios.screenshots.photoaccessisoffin = ios సెట్టింగ్‌లలో ఫోటో యాక్సెస్ ఆఫ్, కాబట్టి కొత్తదేదీ రాదు. మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అక్కడే ఉంటుంది.
 
-ios.screenshots.photosareturnedofffor = ఈ పరికరంలోని ఒక పరిమితి వల్ల solstone యాప్‌కు ఫోటోలు ఆఫ్ చేయబడ్డాయి.
+ios.screenshots.photosareturnedofffor = ఈ పరికరంలోని పరిమితి వల్ల solstone యాప్ ఫోటోలను యాక్సెస్ చేయలేదు.
 
 ios.screenshots.screenshotsalreadyinyourjournal = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ తీసుకురాబడవు.
 
@@ -2422,7 +2422,7 @@ ios.screenshots.thesolstoneapptakesin = మీరు ఆన్ చేసిన �
 
 ios.screenshots.thisscreenshotcouldntbecopied = ఈ స్క్రీన్‌షాట్‌ను కాపీ చేయడం సాధ్యం కాలేదు.
 
-ios.screenshots.thisscreenshotcouldntcomein = ఈ స్క్రీన్‌షాట్ రావడం సాధ్యం కాలేదు.
+ios.screenshots.thisscreenshotcouldntcomein = ఈ స్క్రీన్‌షాట్‌ను చేర్చడం సాధ్యం కాలేదు.
 
 ios.screenshots.thisscreenshotisina = ఈ స్క్రీన్‌షాట్ మీ జర్నల్ ఉంచలేని ఆకృతిలో ఉంది, కాబట్టి అది ఫోటోల్లోనే ఉంటుంది.
 
@@ -2434,7 +2434,7 @@ ios.screenshots.waitingforajournalupdate = జర్నల్ అప్‌డే
 
 ios.screenshots.whatsalreadyinyourjournal = మీరు పాజ్ చేసినా, లేదా దీన్ని ఆఫ్ చేసినా, మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అలాగే ఉంటుంది.
 
-ios.screenshots.whilethisisonthe = ఇది ఆన్‌లో ఉన్నప్పుడు, solstone యాప్ మీరు తీసిన స్క్రీన్‌షాట్‌లను మాత్రమే స్వీకరిస్తుంది, మరియు మీరు తీసిన నిమిషానికి మీ జర్నల్ ప్రతిదాన్ని ఉంచుకుంటుంది.
+ios.screenshots.whilethisisonthe = ఇది ఆన్‌లో ఉంటే solstone యాప్ మీరు తీసిన స్క్రీన్‌షాట్‌లను మాత్రమే స్వీకరిస్తుంది. మీరు తీసిన నిమిషాన్ని నమోదు చేసి మీ జర్నల్ ప్రతి స్క్రీన్‌షాట్‌ను ఉంచుకుంటుంది.
 
 ios.screenshots.youllseehowmanyscreenshots = ఏవీ లోపలికి రాకముందే, స్క్రీన్‌షాట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
@@ -2464,11 +2464,11 @@ ios.share.adopt = చెల్లని అంశం ఐడి
 
 ios.share.adopt2 = source={ $path } reason=అడాప్షన్ విఫలమైంది
 
-ios.share.batchstatus.native = సేవ్ చేయడం సాధ్యం కాలేదు{ $slot0 }{ $value0 }{ $slot1 }అంశాలు — ఏదీ చేర్చబడలేదు.
+ios.share.batchstatus.native = { $value0 }{ $slot0 }అంశాలను{ $slot1 }సేవ్ చేయడం సాధ్యం కాలేదు. ఏదీ చేర్చలేదు.
 
-ios.share.batchstatus2.native = సేవ్ అయింది{ $slot0 }{ $value0 }{ $slot1 }లో{ $slot2 }{ $value1 }
+ios.share.batchstatus2.native = మొత్తం{ $slot0 }{ $value1 }లో{ $slot1 }{ $value0 }{ $slot2 }సేవ్ అయ్యాయి
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }సేవ్ అయింది ·{ $slot1 }{ $value1 }{ $slot2 }సాధ్యం కాలేదు
+ios.share.batchstatus3.native = { $value0 }{ $slot0 }సేవ్ అయ్యాయి ·{ $slot1 }{ $value1 }{ $slot2 }సేవ్ కాలేదు
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
@@ -2509,7 +2509,7 @@ ios.shortcuts.audio.after = { $applicationName } ఆడియో ఆన్
 
 ios.shortcuts.audio.on = { $applicationName }లో ఆడియో ఆన్ చేయండి
 
-ios.shortcuts.audio.start = { $applicationName }లో ఆడియో స్టార్ట్ చేయండి
+ios.shortcuts.audio.start = { $applicationName }లో ఆడియో మొదలుపెట్టండి
 
 ios.source.attention.spoken = శ్రద్ధ కావాలి.
 
@@ -2539,7 +2539,7 @@ ios.sourceintakeformatting.march = మార్చి
 
 ios.sourceintakeformatting.may = మే
 
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }ని క్రితం
+ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }నిమిషాల క్రితం
 
 ios.sourceintakeformatting.november = నవంబర్
 
@@ -2559,7 +2559,7 @@ ios.sourcevocabulary.repair = మళ్ళీ పెయిరింగ్ చే
 
 ios.sourcevocabularyconnectionprobe.checked = సరిచూడబడింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone యాప్ తెరిచి ఉన్నంతసేపు మీ జర్నల్‌కు సింక్ చేస్తుంది, మరియు ios అనుమతించినంతసేపు బ్యాక్‌గ్రౌండ్‌లో కొనసాగుతుంది. లొకేషన్ ఆన్‌లో ఉంటే అది ఎక్కువసేపు ఉంటుంది.
+ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone యాప్ తెరిచి ఉన్నప్పుడు మీ జర్నల్‌కు సింక్ అవుతుంది. ios అనుమతించినంతసేపు బ్యాక్‌గ్రౌండ్‌లోనూ సింక్ కొనసాగుతుంది. లొకేషన్ ఆన్‌లో ఉంటే ఇంకా ఎక్కువసేపు కొనసాగుతుంది.
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = మీరు ఇక్కడ ఎంచుకున్న లేదా షేర్ షీట్ నుండి పంపిన ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏమిటో మీ జర్నల్ తేల్చుతుంది.
 
@@ -2573,7 +2573,7 @@ ios.sourcevocabularyswift.ialreadyhaveone = నాకు ఇప్పటిక�
 
 ios.sourcevocabularyswift.memoriesareonthisdevice.native = { $value0 }{ $slot0 }జ్ఞాపకాలు ఈ పరికరంలో ఉన్నాయి. సిద్ధంగా ఉన్నప్పుడు జర్నల్‌ను కనెక్ట్ చేయండి.
 
-ios.sourcevocabularyswift.nothingthisdevicehaskept = ఈ పరికరం ఉంచినదేదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు వెళ్లలేదు. మీరు తప్పు కోడ్‌ను స్కాన్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మళ్ళీ ప్రయత్నించండి, లేదా మమ్మల్ని చేరండి. మేము సహాయం చేస్తాం.
+ios.sourcevocabularyswift.nothingthisdevicehaskept = ఈ పరికరం ఉంచినదేదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు వెళ్లలేదు. మీరు తప్పు కోడ్ స్కాన్ చేసి ఉండవచ్చు లేదా ఏదో సరిగా లేదు. మళ్ళీ ప్రయత్నించండి లేదా మమ్మల్ని సంప్రదించండి. మేము సహాయం చేస్తాం.
 
 ios.sourcevocabularyswift.openthesetuppage = సెటప్ పేజీ తెరవండి
 
@@ -2587,19 +2587,19 @@ ios.sourcevocabularyswift.thisdevicescertificate = ఈ పరికరం సర
 
 ios.sourcevocabularyswift.todayitlivesona = ఈరోజు అది మీ కంప్యూటర్‌లో ఉంటుంది.
 
-ios.sourcevocabularyswift.whatyousharestayson = మీరు పంచుకున్నది ఈ పరికరంలోనే ఉంటుంది, మరియు మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు అది ప్రాసెస్ కాదు.
+ios.sourcevocabularyswift.whatyousharestayson = మీరు పంచుకున్నది ఈ పరికరంలోనే ఉంటుంది. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు అది ప్రాసెస్ కాదు.
 
 ios.status.tunnel.running.spoken = ప్రైవేట్ నెట్‌వర్క్: నడుస్తోంది
 
 ios.status.tunnel.unavailable.spoken = ప్రైవేట్ నెట్‌వర్క్: అందుబాటులో లేదు
 
-ios.statuspane.na = వర్తించదు
+ios.statuspane.na = అందుబాటులో లేదు
 
 ios.transfer.appendaudio = ఆడియో జోడింపు విఫలమైంది
 
 ios.transfer.appendaudio2 = తెలియని స్టార్ట్ లోపం
 
-ios.transfer.applypolicypause = పాలసీ కొనసాగింది
+ios.transfer.applypolicypause = ట్రాన్స్‌ఫర్‌లు మళ్ళీ మొదలయ్యాయి
 
 ios.transfer.attentionreason = సేవ్ అభ్యర్థనకు మద్దతు లేదు
 
@@ -2655,13 +2655,13 @@ ios.transfer.diagnostic2 = మొబైల్ సెగ్మెంట్‌న�
 
 ios.transfer.diagnostic3 = మొబైల్ సెగ్మెంట్ ముగింపు విఫలమైంది segment={ $uuidString } stage=segment-finalize
 
-ios.transfer.diagnostic4 = మొబైల్ సెగ్మెంట్ ముగింపు వైఫల్యం వాయిదా పడింది segment={ $uuidString } stage=finalize-failure
+ios.transfer.diagnostic4 = మొబైల్ సెగ్మెంట్‌ను ముగించలేకపోయిన తర్వాత రికవరీ వాయిదా పడింది segment={ $uuidString } stage=finalize-failure
 
-ios.transfer.diagnostic5 = మొబైల్ సెగ్మెంట్ ముగింపు వైఫల్యం వాయిదా పడింది segment={ $uuidString } stage=schedule
+ios.transfer.diagnostic5 = మొబైల్ సెగ్మెంట్‌ను ముగించలేకపోయిన తర్వాత రికవరీ వాయిదా పడింది segment={ $uuidString } stage=schedule
 
 ios.transfer.diagnostic6 = మొబైల్ సెగ్మెంట్ finalize-failure స్కాన్ విఫలమైంది stage=finalize-failure
 
-ios.transfer.diagnostic7 = మొబైల్ సెగ్మెంట్ యాజమాన్యం తీసివేత విఫలమైంది segment={ $uuidString }
+ios.transfer.diagnostic7 = యజమాని కోరిన మొబైల్ సెగ్మెంట్ తొలగింపు విఫలమైంది segment={ $uuidString }
 
 ios.transfer.diagnostic8 = మొబైల్ సెగ్మెంట్ యాజమాన్య ఘర్షణ segment={ $uuidString } stage=transfer-recovery
 
@@ -2687,9 +2687,9 @@ ios.transfer.initialize = reason=యాజమాన్య ఘర్షణ
 
 ios.transfer.manifestunreadable = మానిఫెస్ట్ చదవలేం
 
-ios.transfer.markendpointavailable = కొనసాగింది: ఎండ్‌పాయింట్ అందుబాటులో ఉంది
+ios.transfer.markendpointavailable = కొనసాగింది: endpoint అందుబాటులో ఉంది
 
-ios.transfer.markendpointheld = నిలిపి ఉంచింది: ఎండ్‌పాయింట్ అందుబాటులో లేదు
+ios.transfer.markendpointheld = నిలిపి ఉంచింది: endpoint అందుబాటులో లేదు
 
 ios.transfer.migrate = source={ $path } reason=remove-root విఫలమైంది
 
@@ -2709,7 +2709,7 @@ ios.transfer.networkdetail = మళ్ళీ ప్రయత్నిస్త�
 
 ios.transfer.networkdetail2 = మళ్ళీ ప్రయత్నిస్తోంది: నెట్‌వర్క్ ({ $bounded })
 
-ios.transfer.performreconcileactivesegments = శుభ్రంగా లేని మళ్ళీ లాంచ్, పరిష్కారం కాని మూలం
+ios.transfer.performreconcileactivesegments = అంతరాయం తర్వాత యాప్ మళ్ళీ తెరుచుకుంది. మూలం ఇంకా పరిష్కారం కాలేదు
 
 ios.transfer.quarantineobserverresidue = పరిమాణం అందుబాటులో లేదు
 
@@ -2727,7 +2727,7 @@ ios.transfer.receiptshortdetail3 = ఈ రికార్డింగ్‌ల�
 
 ios.transfer.receiptshortdetail4 = ఈ రికార్డింగ్‌కు శ్రద్ధ కావాలి. అది ఇంకా మీ ఫోన్‌లో ఉంది.
 
-ios.transfer.receiptshortdetail5 = ఈ రికార్డింగ్‌లోని ఫైళ్లను మీ జర్నల్ నిర్ధారించలేదు. అవి ఇంకా మీ ఫోన్‌లో ఉన్నాయి.
+ios.transfer.receiptshortdetail5 = ఈ రికార్డింగ్‌లోని ఫైళ్లను మీ జర్నల్ నిర్ధారించలేదు. రికార్డింగ్ ఇంకా మీ ఫోన్‌లో ఉంది.
 
 ios.transfer.receiptshortdetail6 = మీ జర్నల్‌లో ఈ రికార్డింగ్ ఉంది, కానీ ఫైల్‌ను ఉంచలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది.
 
@@ -2743,7 +2743,7 @@ ios.transfer.recordaudiofinalized = ఆడియో మూలం ముగిం
 
 ios.transfer.removedinjournaldetail = జర్నల్‌లో తీసివేయబడింది
 
-ios.transfer.retrydetail = మళ్ళీ ప్రయత్నం నిలుపుదల విఫలమైంది
+ios.transfer.retrydetail = మళ్ళీ ప్రయత్నించే స్థితిని సేవ్ చేయడం సాధ్యం కాలేదు
 
 ios.transfer.retrydetail2 = మళ్ళీ ప్రయత్నిస్తోంది: రద్దు అయింది
 
@@ -2761,7 +2761,7 @@ ios.transfer.screencastfinalizetimeouttext = సేవ్ చేస్తుం�
 
 ios.transfer.screencastnovideotext = స్క్రీన్ వీడియో సేవ్ కాలేదు
 
-ios.transfer.screencaststoragelowtext = స్క్రీన్ ఆగింది. ఈ పరికరంలో నిల్వ తక్కువ.
+ios.transfer.screencaststoragelowtext = స్క్రీన్ రికార్డింగ్ ఆగింది. ఈ పరికరంలో నిల్వకు చోటు తక్కువగా ఉంది.
 
 ios.transfer.screencastunavailabletext = స్క్రీన్ అందుబాటులో లేదు
 
@@ -2854,7 +2854,7 @@ ios.tunnel.keepalivemissed = కీప్‌అలైవ్ తప్పిం�
 
 ios.tunnel.label = కేడెన్స్
 
-ios.tunnel.label2 = foreground
+ios.tunnel.label2 = ఫోర్‌గ్రౌండ్
 
 ios.tunnel.label3 = మాన్యువల్
 
@@ -2862,7 +2862,7 @@ ios.tunnel.label4 = నెట్‌వర్క్ మారింది
 
 ios.tunnel.lines.native = జర్నల్ ఫింగర్‌ప్రింట్:{ $slot0 }{ $value0 }
 
-ios.tunnel.next = బ్రోకర్ వేచి ఉండటం: యాక్టివ్ { $age } సె, రీరేస్‌లు { $reraceCount }, తదుపరిది { $next } లో
+ios.tunnel.next = బ్రోకర్ కోసం { $age } సెకన్లుగా వేచి ఉంది, మళ్ళీ కనెక్ట్ అయ్యే ప్రయత్నాలు: { $reraceCount }, తదుపరి ప్రయత్నం: { $next }
 
 ios.tunnel.ownerlines = మరియు మరో { $omittedCount }
 
@@ -2884,7 +2884,7 @@ ios.tunnel.phase2 = విఫలమైంది { $hole1 }
 
 ios.tunnel.phase3 = ఎంచుకోబడింది
 
-ios.tunnel.phase4 = స్టార్ట్ అయింది
+ios.tunnel.phase4 = మొదలైంది
 
 ios.tunnel.phase5 = ట్రాన్స్‌పోర్ట్ సిద్ధంగా ఉంది
 
@@ -2910,7 +2910,7 @@ ios.tunnel.schedulereconnect2 = మళ్ళీ కనెక్ట్ షెడ�
 
 ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
 
-ios.tunnel.shouldschedulereconnect2 = రిలే అర్హత లేదు, మళ్ళీ జరిగింది
+ios.tunnel.shouldschedulereconnect2 = రిలే ద్వారా యాక్సెస్ పలుమార్లు నిరాకరించబడింది
 
 ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
@@ -2928,7 +2928,7 @@ ios.tunnel.usermessage4 = ఈ జర్నల్‌ను ధృవీకరి�
 
 ios.watch.backgroundwaketext = { $hole1 }; కారణం { $reason }; నిలిచి ఉంది { $heldTaskCount }; పూర్తయింది { $completedTaskCount }; గడువులు { $deadlineCount }
 
-ios.watch.classificationtext = apple సంబంధం { $hole1 }
+ios.watch.classificationtext = Apple వరుసతో పోలిక: { $hole1 }
 
 ios.watch.classificationtext2 = సేకరణ { $hole1 }
 
@@ -2957,8 +2957,8 @@ ios.watch.count.watchconfirmingcount = { $count ->
 }
 
 ios.watch.count.watchhandedtophonecount = { $count ->
-    [one] { $count } మీ iphone‌కు హ్యాండాఫ్ అయింది
-   *[other] { $count } మీ iphone‌కు హ్యాండాఫ్ అయ్యాయి
+    [one] { $count } మీ iphone‌కు చేరింది
+   *[other] { $count } మీ iphone‌కు చేరాయి
 }
 
 ios.watch.count.watchsavedonwatchcount = { $count ->
@@ -2983,7 +2983,7 @@ ios.watch.failurereason = రీస్టార్ట్ తర్వాత ఆ�
 
 ios.watch.initialerror = వాచ్ లెడ్జర్ అందుబాటులో లేదు: { $String_describing_error }
 
-ios.watch.iphonereceiptrows = అతి పాత స్టేజ్ కాలం
+ios.watch.iphonereceiptrows = అన్నిటికంటే ముందు వచ్చిన అంశం వేచి ఉన్న సమయం
 
 ios.watch.journalhandoffrows = విఫలమైన జర్నల్ హ్యాండాఫ్
 
@@ -2991,13 +2991,13 @@ ios.watch.journalhandoffrows2 = జరుగుతున్న జర్నల�
 
 ios.watch.journalhandoffrows3 = వేచి ఉన్న జర్నల్ హ్యాండాఫ్
 
-ios.watch.labels = రిటెన్షన్ విండో
+ios.watch.labels = నిలుపుదల వ్యవధి
 
-ios.watch.labels2 = రిటెన్షన్ విండో కంటే పాతవిగా సెషన్‌లు వదలబడ్డాయి
+ios.watch.labels2 = నిలుపుదల వ్యవధి దాటిన సెషన్‌లు తొలగించబడ్డాయి
 
 ios.watch.labels3 = ఈ పరికరంలో ఉంచబడిన సెషన్‌లు
 
-ios.watch.lastfactrows = చివరి వాచ్ ఎన్‌క్యూ
+ios.watch.lastfactrows = వాచ్‌లో చివరిసారి వరుసలో చేర్చిన సమయం
 
 ios.watch.lastfactrows2 = చివరి వాచ్ ట్రాన్స్‌ఫర్ పూర్తి
 
@@ -3033,11 +3033,11 @@ ios.watch.line = జర్నల్ తెలియదు
 
 ios.watch.makedecoder = చెల్లని మార్పు-తేదీ బిట్ నమూనా
 
-ios.watch.manifestcountstext.native = ప్రారంభ{ $slot0 }{ $value0 }, పర్సిస్ట్{ $slot1 }{ $value1 }, ఫైనలైజ్{ $slot2 }{ $value2 }, వరుసలో{ $slot3 }{ $value3 }, ట్రాన్స్‌ఫర్{ $slot4 }{ $value4 }, చేరింది{ $slot5 }{ $value5 }, ack{ $slot6 }{ $value6 }, తొలగించవచ్చు{ $slot7 }{ $value7 }
+ios.watch.manifestcountstext.native = మొదట{ $slot0 }{ $value0 }, నిల్వైనవి{ $slot1 }{ $value1 }, ముగిసినవి{ $slot2 }{ $value2 }, వరుసలో{ $slot3 }{ $value3 }, పంపుతున్నవి{ $slot4 }{ $value4 }, చేరినవి{ $slot5 }{ $value5 }, నిర్ధారించినవి{ $slot6 }{ $value6 }, సురక్షితంగా తొలగించగలవి{ $slot7 }{ $value7 }
 
-ios.watch.membershipunavailableentryfactsincomplete = ఎంట్రీ వాస్తవాలు అసంపూర్ణం
+ios.watch.membershipunavailableentryfactsincomplete = ఎంట్రీ వివరాలు అసంపూర్ణం
 
-ios.watch.membershipunavailablemembershipundetermined = సభ్యత్వం తేలలేదు
+ios.watch.membershipunavailablemembershipundetermined = ఏ సమూహానికి చెందుతుందో తేలలేదు
 
 ios.watch.membershipunavailablescancancelled = స్కాన్ రద్దు అయింది
 
@@ -3045,7 +3045,7 @@ ios.watch.membershipunavailablestorechangedmidscan = స్కాన్ మధ�
 
 ios.watch.minutes.native = { $value0 } గం{ $slot0 }{ $value1 } ని
 
-ios.watch.noappactivemanifest = యాప్-యాక్టివ్ మానిఫెస్ట్ లేదు
+ios.watch.noappactivemanifest = యాప్‌లో యాక్టివ్ మానిఫెస్ట్ లేదు
 
 ios.watch.notavailableoffwatch = వాచ్ వెలుపల అందుబాటులో లేదు
 
@@ -3067,13 +3067,13 @@ ios.watch.observationtext2 = ప్రయత్నం id { $hole1 }
 
 ios.watch.observationtext3 = ప్రయత్నం స్టార్ట్ అయింది { $hole1 }
 
-ios.watch.observationtext4 = ప్రస్తుత ప్రయత్నం కాలం { $hole1 }
+ios.watch.observationtext4 = ప్రస్తుత ప్రయత్నం మొదలై { $hole1 }
 
 ios.watch.observationtext5 = id { $rawValue }
 
 ios.watch.observationtext6 = మానిఫెస్ట్ { $hole1 }
 
-ios.watch.observationtext7 = అసలు ఎన్‌క్యూ కాలం { $hole1 }
+ios.watch.observationtext7 = మొదటిసారి వరుసలో చేరి { $hole1 }
 
 ios.watch.observationtext8 = సంబంధం { $hole1 }
 
@@ -3093,17 +3093,17 @@ ios.watch.phoneoutcometext2 = ఫోన్ లెడ్జర్ అందుబ
 
 ios.watch.phoneoutcometext3 = అందింది/స్టేజ్ అయింది, జర్నల్ హ్యాండాఫ్ నిరూపించబడలేదు
 
-ios.watch.phoneoutcometext4 = చివరి స్థితిలో వదలబడింది / వాచ్ రిటెన్షన్-క్లీనప్ ఆలస్యం
+ios.watch.phoneoutcometext4 = పూర్తిగా తొలగించబడింది / వాచ్‌లో క్లీనప్ ఆలస్యమైంది
 
 ios.watch.progresstext = ప్రోగ్రెస్ భిన్నం { $fraction }, యూనిట్‌లు { $completedUnitCount }/{ $totalUnitCount }, పూర్తయింది { $hole4 }, రద్దు అయింది { $hole5 }, త్రూపుట్ { $throughput }, eta { $eta }, రకం { $kind }
 
 ios.watch.progresstext2 = ప్రోగ్రెస్ { $hole1 }
 
-ios.watch.pruneandpersist = వాచ్ లెడ్జర్ పర్సిస్ట్ సాధ్యం కాలేదు: { $String_describing_error }
+ios.watch.pruneandpersist = వాచ్ లెడ్జర్‌ను సేవ్ చేయడం సాధ్యం కాలేదు: { $String_describing_error }
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; Apple వరుసలో { $observedFileTransferCount }; యాక్టివ్ { $activeManifestCount }
 
-ios.watch.reconciliationtext = సరిపోలింది { $matched }, app-active-not-in-apple-queue { $appActiveNotObserved }, నకలు { $duplicate }, ఒంటరిగా మిగిలిన { $orphaned }, చదవలేని { $unparseable }
+ios.watch.reconciliationtext = సరిపోలినవి { $matched }, యాప్‌లో యాక్టివ్‌గా ఉండి Apple వరుసలో లేనివి { $appActiveNotObserved }, నకళ్లు { $duplicate }, సరిపోలే రికార్డు లేనివి { $orphaned }, చదవలేనివి { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = బ్యాక్‌గ్రౌండ్ మేల్కొలుపు
 
@@ -3113,7 +3113,7 @@ ios.watch.recordrelayqueuereconciliation = వరుస సమన్వయం
 
 ios.watch.recordrelaytransfercompletion = ట్రాన్స్‌ఫర్ పూర్తి
 
-ios.watch.relayassessmenttext = నిర్ణీత ప్రోగ్రెస్‌తో సరిపోలే మిగిలిన ట్రాన్స్‌ఫర్‌లను Apple కలిగి ఉంది
+ios.watch.relayassessmenttext = సరిపోలిన పెండింగ్ ట్రాన్స్‌ఫర్‌లను Apple నిర్వహిస్తోంది. అవి ఎంతవరకు పూర్తయ్యాయో కొలవచ్చు
 
 ios.watch.relayassessmenttext10 = నకలు Apple వరుస ఎంట్రీలు
 
@@ -3123,15 +3123,15 @@ ios.watch.relayassessmenttext12 = యాక్టివ్ బ్యాక్‌
 
 ios.watch.relayassessmenttext13 = ఒంటరిగా మిగిలిన Apple వరుస ఎంట్రీలు
 
-ios.watch.relayassessmenttext14 = ఆ క్షణం యాప్/Apple వరుస ఏకీభవం లేదు
+ios.watch.relayassessmenttext14 = ఆ సమయంలో యాప్ వరుస, Apple వరుస ఒకేలా లేవు
 
 ios.watch.relayassessmenttext15 = ఇటీవలి నిర్మిత ట్రాన్స్‌ఫర్ వైఫల్యం: { $domain } { $code } { $hole3 }
 
 ios.watch.relayassessmenttext16 = చదవలేని Apple వరుస ఎంట్రీలు
 
-ios.watch.relayassessmenttext2 = నిర్ణీతం కాని ప్రోగ్రెస్‌తో సరిపోలే మిగిలిన ట్రాన్స్‌ఫర్‌లను Apple కలిగి ఉంది
+ios.watch.relayassessmenttext2 = సరిపోలిన పెండింగ్ ట్రాన్స్‌ఫర్‌లను Apple నిర్వహిస్తోంది. అవి ఎంతవరకు పూర్తయ్యాయో తెలియదు
 
-ios.watch.relayassessmenttext3 = ప్రోగ్రెస్ విలువ ఇవ్వని సరిపోలే మిగిలిన ట్రాన్స్‌ఫర్‌లను Apple కలిగి ఉంది
+ios.watch.relayassessmenttext3 = సరిపోలిన పెండింగ్ ట్రాన్స్‌ఫర్‌లను Apple నిర్వహిస్తోంది. ప్రోగ్రెస్ విలువ ఇవ్వలేదు
 
 ios.watch.relayassessmenttext4 = బ్యాక్‌లాగ్ సారాంశం ఏకీభవించడం లేదు: { $reason }
 
@@ -3175,7 +3175,7 @@ ios.watch.sessionhistoryrows12 = స్టార్ట్ నిరాకరణ
 
 ios.watch.sessionhistoryrows13 = చివరి సరిచూపులో థర్మల్
 
-ios.watch.sessionhistoryrows14 = చివరి సరిచూపులో జీరో-క్లాక్ శాంపిల్‌లు
+ios.watch.sessionhistoryrows14 = చివరి తనిఖీలో ఆడియో సమయం సున్నాగా ఉన్న రీడింగ్‌లు
 
 ios.watch.sessionhistoryrows16.native = { $value1 }{ $slot1 }లో{ $slot0 }{ $value0 }
 
@@ -3195,7 +3195,7 @@ ios.watch.sessionhistoryrows8 = ఫలితం
 
 ios.watch.sessionhistoryrows9 = పర్సిస్టెన్స్ గమనిక
 
-ios.watch.setupstepaccessibilitylabel.native = అడుగు{ $slot0 }{ $value0 }{ $slot1 }మొత్తం{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
+ios.watch.setupstepaccessibilitylabel.native = మొత్తం{ $slot0 }{ $value1 }{ $slot1 }దశల్లో{ $slot2 }{ $value0 }వ దశ,{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 
 ios.watch.staleprogresstext = ప్రోగ్రెస్ చూపబడలేదు - స్నాప్‌షాట్ పాతబడింది ({ $hole1 } నాటికి)
 
@@ -3205,7 +3205,7 @@ ios.watch.store = వాచ్ లెడ్జర్ లోడ్ సాధ్�
 
 ios.watch.structuredfailuretext = { $hole1 }; డొమైన్ { $domain }; కోడ్ { $code }; { $hole4 }
 
-ios.watch.transfer = తెలియని ప్రయత్నం పర్సిస్టెన్స్ వైఫల్యం
+ios.watch.transfer = ప్రయత్నాన్ని సేవ్ చేస్తుండగా తెలియని లోపం
 
 ios.watch.transfercompletiontext = { $hole1 }; సెగ్మెంట్ { $uuidString }; సఫలమైంది { $hole3 }; విజయ సంఖ్య { $successCount }; వైఫల్య సంఖ్య { $failureCount }
 
@@ -3227,21 +3227,21 @@ ios.watch.watchretentionrows13 = ఉంచబడిన మూల బైట్‌
 
 ios.watch.watchretentionrows2 = Apple వరుస
 
-ios.watch.watchretentionrows3 = నిర్ధారణ తిరిగి రావడం గడిచింది
+ios.watch.watchretentionrows3 = iphone నిర్ధారణ కోసం వేచిన సమయం
 
 ios.watch.watchretentionrows4 = డయాగ్నస్టిక్ వివరం
 
-ios.watch.watchretentionrows5 = కాంపాక్షన్‌కు ముందు ఖచ్చితమైన అడ్డువరుసలు
+ios.watch.watchretentionrows5 = కాంపాక్షన్‌కు ముందు ఖచ్చితమైన వరుసలు
 
 ios.watch.watchretentionrows6 = మానిఫెస్ట్ సంఖ్యలు
 
 ios.watch.watchretentionrows7 = మానిఫెస్ట్ డయాగ్నస్టిక్స్
 
-ios.watch.watchretentionrows8 = అతి పాత యాక్టివ్ ఎన్‌క్యూ
+ios.watch.watchretentionrows8 = వరుసలో ఉన్న అత్యంత పాత యాక్టివ్ అంశం
 
-ios.watch.watchretentionrows9 = అతి పాత యాక్టివ్ ఎన్‌క్యూ కాలం
+ios.watch.watchretentionrows9 = అత్యంత పాత యాక్టివ్ అంశం వరుసలో చేరినప్పటి నుంచి గడిచిన సమయం
 
-ios.watch.watchsnapshotrows = కంపానియన్ ఇన్‌స్టాల్ అయింది
+ios.watch.watchsnapshotrows = అనుబంధ యాప్ ఇన్‌స్టాల్ అయింది
 
 ios.watch.watchsnapshotrows10 = స్నాప్‌షాట్ సమయంలో వాచ్ తక్కువ పవర్
 
