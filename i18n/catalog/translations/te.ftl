@@ -1090,11 +1090,11 @@ ios.diagnostics.body7.native = కుదించడానికి ట్యా
 
 ios.diagnostics.copied = కాపీ అయింది
 
-ios.diagnostics.detail = మీ జర్నల్ ఒకేసారి చాలా ఎక్కువ అభ్యర్థనలు నిర్వహిస్తున్నందున ఒక అభ్యర్థన నిరాకరించబడింది. పంపడం స్వయంచాలకంగా మళ్ళీ ప్రయత్నించబడుతుంది. ఒక పేజీ లోడ్ కాకపోతే, దాన్ని మళ్ళీ తెరవడానికి ప్రయత్నించండి.
+ios.diagnostics.detail = ఒకేసారి చాలా అభ్యర్థనలు రావడంతో మీ జర్నల్ ఒక అభ్యర్థనను తిరస్కరించింది. మళ్లీ ఆటోమేటిక్‌గా పంపుతుంది. పేజీ లోడ్ కాకపోతే మళ్లీ తెరవడానికి ప్రయత్నించండి.
 
 ios.diagnostics.detail2 = solstone మళ్ళీ కనెక్ట్ అవ్వడానికి ప్రయత్నిస్తుంది. ఇది ఇలాగే జరుగుతూ ఉంటే, మీ జర్నల్ నడుస్తోందో మరియు మీ నెట్‌వర్క్ అందుబాటులో ఉందో సరిచూడండి.
 
-ios.diagnostics.detail3 = కనెక్షన్ ఇంకా తెరిచి ఉంది. పంపడం స్వయంచాలకంగా మళ్ళీ ప్రయత్నించబడుతుంది. ఒక పేజీ లోడ్ కాకపోతే, దాన్ని మళ్ళీ తెరవడానికి ప్రయత్నించండి.
+ios.diagnostics.detail3 = కనెక్షన్ ఇంకా తెరిచే ఉంది. మళ్లీ ఆటోమేటిక్‌గా పంపుతుంది. పేజీ లోడ్ కాకపోతే మళ్లీ తెరవడానికి ప్రయత్నించండి.
 
 ios.diagnostics.emptyeventsview = ఇంకా ఈవెంట్‌లు లేవు
 
@@ -1102,7 +1102,7 @@ ios.diagnostics.emptyeventsview2 = అవి జరిగేకొద్దీ �
 
 ios.diagnostics.event.detail = { $record } — { $detail }
 
-ios.diagnostics.exporteddetail = నిల్వ చేసిన రెస్పాన్స్ చూపబడలేదు
+ios.diagnostics.exporteddetail = సేవ్ చేసిన సమాధానం కనిపించదు
 
 ios.diagnostics.fields = { $hole1 } క్రితం నిరాకరించబడింది
 
@@ -1114,7 +1114,7 @@ ios.diagnostics.journallinksection = ఇటీవలి జర్నల్ ల�
 
 ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× తేదీతో మొదలయ్యే పేరు రిపేర్ కాలేదు,{ $slot2 }{ $value1 }
 
-ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } కారణం వల్ల నిరాకరించబడింది: ఏదీ లేదు
+ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } తిరస్కరణలు, కారణాల వారీగా: ఏవీ లేవు
 
 ios.diagnostics.lines11 = { $whitespace1 }{ $sourceName } నిరాకరించిన అంశాలు: ఏదీ లేదు
 
@@ -1124,19 +1124,19 @@ ios.diagnostics.lines13 = మొదటిది { $age_from_first_to_now } క�
 
 ios.diagnostics.lines14 = చివరిది { $age_from_last_to_now } క్రితం
 
-ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × లాంచ్‌లన్నింటిలో రిపేర్ వైఫల్యాలు
+ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × వేర్వేరు ప్రారంభాల్లో రిపేర్ వైఫల్యాలు
 
-ios.diagnostics.lines4 = { $whitespace1 }{ $legacySanityCheckFailed } × తేదీతో మొదలయ్యే పేరు రిపేర్ కాలేదు, తేదీ లేదా ప్రారంభ సమయం ఒప్పడం లేదు
+ios.diagnostics.lines4 = { $whitespace1 }{ $legacySanityCheckFailed } × తేదీతో మొదలయ్యే పేరును రిపేర్ చేయలేదు, తేదీ లేదా ప్రారంభ సమయం సరిపోలలేదు
 
 ios.diagnostics.lines5 = { $whitespace1 }{ $noTwelveHourMatch } × రిపేర్ కాలేదు, సపోర్ట్ లేని నిల్వ చేసిన పేరు
 
 ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × రిపేర్ అయింది
 
-ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × రిపేర్ కాలేదు, సరిచూపు విఫలమైంది
+ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × రిపేర్ కాలేదు, వివరాలు సరిపోలుతున్నాయో సరిచూడలేకపోయింది
 
 ios.diagnostics.lines8 = { $whitespace1 }సెగ్మెంట్ పేరు రిపేర్‌లు:
 
-ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } కారణం వల్ల నిరాకరించబడింది:
+ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } తిరస్కరణలు, కారణాల వారీగా:
 
 ios.diagnostics.network = నెట్‌వర్క్: { $network }
 
@@ -1175,7 +1175,7 @@ ios.diagnostics.reporthead4 = ఇటీవలి జర్నల్ లింక
 
 ios.diagnostics.reporthead5 = solstone-swift డయాగ్నస్టిక్ స్నాప్‌షాట్
 
-ios.diagnostics.reporthead6 = టన్నెల్ inbound-closed ఫాల్ట్‌లు: { $inboundFaultBreakdown }
+ios.diagnostics.reporthead6 = టన్నెల్ inbound-closed లోపాలు: { $inboundFaultBreakdown }
 
 ios.diagnostics.reporthead7 = టన్నెల్ మళ్ళీ కనెక్ట్‌లు (గత 5 ని): { $hole1 }
 
@@ -1199,7 +1199,7 @@ ios.diagnostics.summary3 = మీ జర్నల్ ఇతర అభ్యర�
 
 ios.diagnostics.sync.heading = --- మూలం వారీగా సింక్ స్థితి ---
 
-ios.diagnostics.sync.recent = { $space0 }{ $name } ఇటీవలి మళ్ళీ ప్రయత్న లోపం: { $detail } { $age }క్రితం ({ $count } ఇటీవలి)
+ios.diagnostics.sync.recent = { $space0 }{ $name }: ఇటీవలి పునఃప్రయత్నంలో లోపం: { $detail }, { $age } క్రితం (ఇటీవలి లోపాలు: { $count })
 
 ios.diagnostics.sync.source.audio = ఆడియో
 
@@ -1217,7 +1217,7 @@ ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } i
 
 ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=ఎప్పుడూ లేదు
 
-ios.diagnostics.syncstatesummarylines = (ఏ మూలంలోనూ ఏదీ వేచి లేదు)
+ios.diagnostics.syncstatesummarylines = (ఏ మూలంలోనూ వేచి ఉన్న అంశాలు లేవు)
 
 ios.diagnosticsview.error = లోపం
 
@@ -1229,7 +1229,7 @@ ios.diagnosticsview.warning = హెచ్చరిక
 
 ios.display.diagnosticcategory.diagnostics = డయాగ్నస్టిక్స్
 
-ios.display.diagnosticcategory.journal = journal
+ios.display.diagnosticcategory.journal = జర్నల్
 
 ios.display.diagnosticcategory.network = నెట్‌వర్క్
 
@@ -1237,7 +1237,7 @@ ios.display.diagnosticcategory.tunnel = టన్నెల్
 
 ios.display.diagnosticcategory.upload = అప్‌లోడ్
 
-ios.display.transfersegmentrepairaudioissue.durationmismatch = ఆడియో మరియు నిల్వ వ్యవధులు ఒప్పడం లేదు
+ios.display.transfersegmentrepairaudioissue.durationmismatch = ఆడియో వ్యవధి, సేవ్ చేసిన వ్యవధి సరిపోలలేదు
 
 ios.display.transfersegmentrepairaudioissue.invalidduration = వ్యవధి చెల్లదు
 
@@ -1245,9 +1245,9 @@ ios.display.transfersegmentrepairaudioissue.missingaudio = ఆడియో ల�
 
 ios.display.transfersegmentrepairaudioissue.needsverification = ఆడియోకు ధృవీకరణ కావాలి
 
-ios.display.transfersegmentrepairaudioissue.unreadableaudio = ఆడియోను చదవలేకపోయింది
+ios.display.transfersegmentrepairaudioissue.unreadableaudio = ఆడియో చదవడం సాధ్యం కాలేదు
 
-ios.display.transfersegmentrepairaudioissue.writefailure = రిపేర్‌ను సేవ్ చేయలేకపోయింది
+ios.display.transfersegmentrepairaudioissue.writefailure = రిపేర్‌ను సేవ్ చేయడం సాధ్యం కాలేదు
 
 ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
 
@@ -1313,7 +1313,7 @@ ios.home.body15 = జర్నల్ రూట్
 
 ios.home.body16 = జర్నల్ వెర్షన్
 
-ios.home.body2 = ఒక చిన్న సూచన, ఎప్పుడూ కంటెంట్ కాదు
+ios.home.body2 = చిన్న హెచ్చరిక మాత్రమే, కంటెంట్ ఎప్పుడూ ఉండదు
 
 ios.home.body3 = గురించి
 
@@ -1323,7 +1323,7 @@ ios.home.body49 = మీ జర్నల్ నుండి నోటిఫి�
 
 ios.home.body5 = బిల్డ్
 
-ios.home.body50 = మీరు ఆన్ చేసే వరకు ఆఫ్. మీ జర్నల్ ప్రతి నోటిఫికేషన్‌ను ఈ పరికరం సొంత కీకు ఎన్‌క్రిప్ట్ చేస్తుంది.
+ios.home.body50 = మీరు ఆన్ చేసే వరకు ఆఫ్‌లో ఉంటుంది. మీ జర్నల్ ప్రతి నోటిఫికేషన్‌ను ఈ పరికరం సొంత కీతో ఎన్‌క్రిప్ట్ చేస్తుంది.
 
 ios.home.body51 = ఆన్ · { $hole1 }
 
@@ -1333,7 +1333,7 @@ ios.home.body53 = కొత్త జర్నల్‌ను పెయిరి
 
 ios.home.body54 = పెయిర్ అయింది
 
-ios.home.body56 = ప్రాధాన్యతలు
+ios.home.body56 = అభిరుచులు
 
 ios.home.body57 = పరీక్ష నోటిఫికేషన్ పంపండి
 
@@ -1343,7 +1343,7 @@ ios.home.body59 = sol pbc · agpl-3.0
 
 ios.home.body6 = ద్వారా కనెక్ట్ అయింది
 
-ios.home.body60 = ఇది ముందు ప్రస్తుత జర్నల్‌ను మర్చిపోతుంది. ఇంకా వేచి ఉన్నదంతా మీరు తర్వాత పెయిరింగ్ చేసే జర్నల్‌కు వెళ్తుంది.
+ios.home.body60 = ముందుగా ప్రస్తుత జర్నల్‌ను మర్చిపోతుంది. ఇంకా పంపాల్సినది మీరు తర్వాత పెయిరింగ్ చేసే జర్నల్‌కు వెళ్తుంది.
 
 ios.home.body61 = పెయిరింగ్ తీసివేయండి
 
@@ -1355,7 +1355,7 @@ ios.home.body64 = చూడదగినది ఏదైనా ఉన్నప్
 
 ios.home.body7 = కాపీ చేయండి
 
-ios.home.body8 = కాపీ చేయలేకపోయింది. వచనాన్ని ఎంచుకుని కాపీ చేయండి.
+ios.home.body8 = కాపీ చేయడం సాధ్యం కాలేదు. వచనాన్ని ఎంచుకుని కాపీ చేయండి.
 
 ios.home.body9 = పరికరం
 
@@ -1367,11 +1367,11 @@ ios.home.haptics = ఇంటర్‌ఫేస్ హాప్టిక్స్
 
 ios.home.headingfocused = ఈ జర్నల్‌ను మర్చిపోవాలా?
 
-ios.home.message = పరీక్ష నోటిఫికేషన్ పంపలేకపోయింది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+ios.home.message = పరీక్ష నోటిఫికేషన్ పంపడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
 ios.home.message2 = పంపుతోంది…
 
-ios.home.message3 = పంపబడింది. ఇది కాసేపట్లో ఈ పరికరంలో కనిపించాలి.
+ios.home.message3 = పంపబడింది. కాసేపట్లో ఈ పరికరంలో కనిపిస్తుంది అనుకుంటున్నాం.
 
 ios.home.opensettings = సెట్టింగ్‌లు తెరవండి
 
@@ -1381,9 +1381,9 @@ ios.home.panecontent = ఈవెంట్ లాగ్
 
 ios.home.panecontent12.native = లోకల్ నెట్‌వర్క్
 
-ios.home.panecontent13.native = ప్రోబ్ జరుగుతోంది
+ios.home.panecontent13.native = ప్రోబ్ నడుస్తోంది
 
-ios.home.panecontent2 = డయాగ్నస్టిక్ స్నాప్‌షాట్‌ను కాపీ చేయడానికి లాంగ్ ప్రెస్ చేయండి
+ios.home.panecontent2 = డయాగ్నస్టిక్ స్నాప్‌షాట్ కాపీ చేయడానికి నొక్కి పట్టుకోండి
 
 ios.home.panecontent3 = పద్ధతి
 
@@ -1391,9 +1391,9 @@ ios.home.panecontent4 = నెట్‌వర్క్
 
 ios.home.panecontent5 = నెట్‌వర్క్: { $hole1 }
 
-ios.home.panecontent6 = టన్నెల్ మళ్ళీ కనెక్ట్ సంఖ్య: { $reconnectCount }
+ios.home.panecontent6 = టన్నెల్ మళ్లీ కనెక్ట్ అయిన సార్లు: { $reconnectCount }
 
-ios.home.panecontent7 = టన్నెల్ మళ్ళీ కనెక్ట్‌లు
+ios.home.panecontent7 = టన్నెల్ మళ్లీ కనెక్ట్ అయిన సార్లు
 
 ios.home.panecontent8 = అప్‌టైమ్
 
@@ -1415,7 +1415,7 @@ ios.home.shelftitle4 = ఈ పరికరం
 
 ios.home.showingunpairconfirm = ఈ పరికరం పెయిరింగ్‌ను తీసివేసి ఆన్‌బోర్డింగ్‌కు తిరిగి వెళ్తుంది
 
-ios.home.statustext = ఆన్ చేయలేకపోయింది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+ios.home.statustext = ఆన్ చేయడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
 ios.home.statustext2 = ఆన్ అవుతోంది…
 
@@ -1478,9 +1478,9 @@ ios.journalevents.importline = ఇంపోర్ట్: పూర్తయి�
 
 ios.journalevents.importline2 = ఇంపోర్ట్: విఫలమైంది, { $reason }
 
-ios.journalevents.importline3 = ఇంపోర్ట్: నడవలేదు
+ios.journalevents.importline3 = ఇంపోర్ట్ జరగలేదు
 
-ios.journalevents.unreadableline = జర్నల్ ఈవెంట్‌లను చదవలేకపోయింది
+ios.journalevents.unreadableline = జర్నల్ ఈవెంట్‌లను చదవడం సాధ్యం కాలేదు
 
 ios.journalwebpanels.ok = సరే
 
@@ -1508,7 +1508,7 @@ ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
 
 ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
 
-ios.liveactivity.body = ఆడియో, లొకేషన్, స్క్రీన్ మరియు వాచ్, సింక్ కోసం ఎంత వేచి ఉందో దానితో.
+ios.liveactivity.body = ఆడియో, లొకేషన్, స్క్రీన్, వాచ్, సింక్ కోసం ఎంత వేచి ఉందో చూపిస్తుంది.
 
 ios.liveactivity.body2 = నేరుగా మీ జర్నల్‌కు వెళ్లండి.
 
@@ -1518,7 +1518,7 @@ ios.liveactivity.body4 = ఒక మూలం
 
 ios.liveactivity.body5 = ఒక మూలాన్ని ఎంచుకుని దాని స్థితిని చూడండి.
 
-ios.liveactivity.body6 = ఆడియోను ఆన్ మరియు ఆఫ్ చేయండి.
+ios.liveactivity.body6 = ఆడియో ఆన్ లేదా ఆఫ్ చేయండి.
 
 ios.liveactivity.body7 = మీ మూలాలు
 
@@ -1528,7 +1528,7 @@ ios.liveactivity.stopbuttontitle = ఆడియో ఆపండి
 
 ios.liveactivity.title = మీ జర్నల్‌ను తెరవండి
 
-ios.liveactivity.unavailablelabel = వేచి ఉన్నది సరిచూడలేకపోయింది
+ios.liveactivity.unavailablelabel = వేచి ఉన్నవి ఏవో సరిచూడడం సాధ్యం కాలేదు
 
 ios.liveactivity.waitingtosync = సింక్ కోసం వేచి ఉంది
 
@@ -1538,7 +1538,7 @@ ios.location.activesubtextpaired = ఇది ఆన్‌లో ఉన్నప�
 
 ios.location.activesubtextunpaired = ఇది ఆన్‌లో ఉన్నప్పుడు మీ రోజు ఎక్కడ జరుగుతుందో దాన్ని ఈ పరికరంలో చేరుస్తుంది.
 
-ios.location.balancedbody = మీరు ఆగే ప్రదేశాలు, మరియు వాటి మధ్య మీరు కదిలే ఆకారం.
+ios.location.balancedbody = మీరు ఎక్కడ ఆగారో, అక్కడి నుంచి ఎలా వెళ్లారో చూపిస్తుంది.
 
 ios.location.balanceddefaultbadge = సిఫార్సు
 
@@ -1548,7 +1548,7 @@ ios.location.batteryhonesty = మరింత పూర్తి సెట్ట
 
 ios.location.body2 = మీ జర్నల్‌కు లొకేషన్ అప్‌డేట్‌లను చేర్చడం మొదలుపెడుతుంది.
 
-ios.location.choosesthecompletepicturefor = లొకేషన్ కోసం పూర్తి చిత్రాన్ని ఎంచుకుంటుంది.
+ios.location.choosesthecompletepicturefor = లొకేషన్ కోసం పూర్తి వివరాలను ఎంచుకుంటుంది.
 
 ios.location.delivery.attention = { $count ->
     [one] { $count } లొకేషన్ అప్‌డేట్‌కు శ్రద్ధ కావాలి.
@@ -1560,15 +1560,15 @@ ios.location.delivery.sending = { $count ->
    *[other] { $count } లొకేషన్ అప్‌డేట్‌లు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
 }
 
-ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } లొకేషన్ { $slot2 }అప్‌డేట్{ $slot3 }{ $slot4 }{ $slot5 }శ్రద్ధ{ $slot6 } కావాలి.
+ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } లొకేషన్ { $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 } శ్రద్ధ కావాలి.
 
-ios.location.deliveryquietline = ఇప్పుడు ఏదీ వేచి లేదు.
+ios.location.deliveryquietline = ప్రస్తుతం వేచి ఉన్నవి ఏవీ లేవు.
 
-ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } లొకేషన్ { $slot2 }అప్‌డేట్{ $slot3 } మీ జర్నల్‌కు దారిలో ఉంది.
+ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } లొకేషన్ { $slot2 }update{ $slot3 } మీ జర్నల్‌కు దారిలో ఉంది.
 
 ios.location.downgrade.complete = మీరు { $tier } ఎంచుకున్నారు, కానీ ios దాన్ని అనుమతించలేదు. మీ జర్నల్ ఖాళీలను చూపుతుంది.
 
-ios.location.downgradebodytemplate.native = మీరు { $slot0 }స్థాయి{ $slot1 } ఎంచుకున్నారు, కానీ ios దాన్ని అనుమతించలేదు. మీ జర్నల్ ఖాళీలను చూపుతుంది.
+ios.location.downgradebodytemplate.native = మీరు { $slot0 }tier{ $slot1 } ఎంచుకున్నారు, కానీ ios దాన్ని అనుమతించలేదు. మీ జర్నల్ ఖాళీలను చూపుతుంది.
 
 ios.location.faultactionhint = ios నుండి లొకేషన్ యాక్సెస్ అడుగుతుంది.
 
@@ -1576,9 +1576,9 @@ ios.location.faultactionhint2 = వివరాల స్థాయిని ios 
 
 ios.location.faultactionhint3 = లొకేషన్ యాక్సెస్ కోసం ios సెట్టింగ్‌లను తెరుస్తుంది.
 
-ios.location.fullbody = మీ రోజు ఎక్కడ జరిగిందో దాని పూర్తి, వివరమైన చిత్రం. ఎక్కువ బ్యాటరీ వాడుతుంది.
+ios.location.fullbody = మీరు రోజంతా ఎక్కడ ఉన్నారో పూర్తి వివరాలు. ఎక్కువ బ్యాటరీ వాడుతుంది.
 
-ios.location.fulllabel = పూర్తి చిత్రం
+ios.location.fulllabel = పూర్తి వివరాలు
 
 ios.location.honestgap = ఇక్కడ ఖాళీ — లొకేషన్ అందుబాటులో లేదు.
 
@@ -1586,13 +1586,13 @@ ios.location.lightbody = మీరు ఆగే ప్రదేశాలు — 
 
 ios.location.lightlabel = ప్రదేశాలు మాత్రమే
 
-ios.location.locationattentionbelowchosen = మీరు ఎంచుకున్న దాని కంటే తక్కువను ios అనుమతిస్తుంది.
+ios.location.locationattentionbelowchosen = మీరు ఎంచుకున్న స్థాయి కంటే తక్కువ స్థాయినే ios అనుమతిస్తోంది.
 
 ios.location.locationattentiondenied = లొకేషన్ యాక్సెస్ ఆఫ్‌లో ఉంది.
 
 ios.location.locationattentionnotallowedyet = లొకేషన్ ఇంకా అనుమతించబడలేదు.
 
-ios.location.locationattentionnotrunning = లొకేషన్ నడవడం లేదు.
+ios.location.locationattentionnotrunning = లొకేషన్ పని చేయడం లేదు.
 
 ios.location.locationattentionrestricted = ఈ పరికరంలోని ఒక పరిమితి లొకేషన్‌ను అడ్డుకుంటుంది.
 
@@ -1606,11 +1606,11 @@ ios.location.openiossettings = ios సెట్టింగ్‌లు తె�
 
 ios.location.pauseslocationupdatestoyour = మీ జర్నల్‌కు లొకేషన్ అప్‌డేట్‌లను పాజ్ చేస్తుంది.
 
-ios.location.preenrollmentvaluepaired = మీ రోజు ఎక్కడ జరుగుతుందో — మీ జర్నల్‌లో ఉంచబడుతుంది, మీదే. మీకు కావలసినంత తేలికగా లేదా పూర్తిగా.
+ios.location.preenrollmentvaluepaired = మీ రోజు ఎక్కడ గడుస్తుందో మీ జర్నల్‌లో ఉంటుంది, అది మీ ఒక్కరిదే. వివరాలు ఎంతవరకు ఉండాలో మీరే ఎంచుకోండి.
 
-ios.location.preenrollmentvalueunpaired = మీ రోజు ఎక్కడ జరుగుతుందో. ఈ పరికరంలో, మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ప్రాసెస్ చేయబడదు. మీకు కావలసినంత తేలికగా లేదా పూర్తిగా.
+ios.location.preenrollmentvalueunpaired = మీ రోజు ఎక్కడ గడుస్తుందో ఈ పరికరంలోనే ఉంటుంది. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఆ వివరాలపై ప్రాసెసింగ్ జరగదు. వివరాలు ఎంతవరకు ఉండాలో మీరే ఎంచుకోండి.
 
-ios.location.restrictedbody = ఈ పరికరంలోని ఒక పరిమితి వల్ల solstone యాప్‌కు లొకేషన్ ఆఫ్ చేయబడింది. అది ఎత్తివేయబడే వరకు solstone యాప్ లొకేషన్‌ను స్వీకరించలేదు.
+ios.location.restrictedbody = ఈ పరికరంలోని పరిమితి వల్ల solstone యాప్‌కు లొకేషన్ ఆఫ్‌లో ఉంది. ఆ పరిమితి తొలగే వరకు యాప్ లొకేషన్‌ను స్వీకరించడం సాధ్యం కాదు.
 
 ios.location.sharingstatus = లొకేషన్ పంచుకోవడం: ఎప్పుడూ · ఖచ్చితం
 
@@ -1650,7 +1650,7 @@ ios.location.tieroption2.native = లొకేషన్‌కు ప్రదే
 
 ios.location.turnonlocation = లొకేషన్ ఆన్ చేయండి
 
-ios.location.usesthecompletepicturefrom = ఇప్పటి నుండి పూర్తి చిత్రాన్ని వాడుతుంది.
+ios.location.usesthecompletepicturefrom = ఇప్పటి నుంచి పూర్తి వివరాలను వాడుతుంది.
 
 ios.lookup.about.licenses = లైసెన్స్‌లు
 
@@ -1682,19 +1682,19 @@ ios.lookup.migration.decision.unknown.title = మీ ఎంపికను స�
 
 ios.lookup.migration.key.refused.action = మళ్ళీ పెయిరింగ్ చేయండి
 
-ios.lookup.migration.key.refused.body = ఈ పరికరం మీ జర్నల్‌తో సేవ్ అయిన కనెక్షన్‌ను తెరవలేకపోయింది. పంపడానికి వేచి ఉన్నది ఇక్కడే ఉంది. మళ్ళీ కనెక్ట్ కావడానికి మళ్ళీ పెయిరింగ్ చేయండి.
+ios.lookup.migration.key.refused.body = ఈ పరికరం మీ జర్నల్‌తో సేవ్ చేసిన కనెక్షన్‌ను తెరవలేకపోయింది. పంపాల్సినది ఇంకా ఇక్కడే ఉంది. తిరిగి కనెక్ట్ కావడానికి ఈ పరికరాన్ని మళ్ళీ పెయిరింగ్ చేయండి.
 
 ios.lookup.migration.key.refused.title = మళ్ళీ పెయిరింగ్ చేయండి
 
 ios.lookup.migration.list.unavailable.action = మళ్ళీ ప్రయత్నించండి
 
-ios.lookup.migration.list.unavailable.body = మీ జర్నల్‌లోని పరికరాలను లోడ్ చేయలేకపోయింది. మీ జర్నల్ కనెక్ట్ అవ్వగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
+ios.lookup.migration.list.unavailable.body = మీ జర్నల్‌లోని పరికరాలను లోడ్ చేయడం సాధ్యం కాలేదు. మీ జర్నల్‌కు కనెక్ట్ చేయగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
 
 ios.lookup.migration.list.unavailable.title = పరికరాలు అందుబాటులో లేవు
 
 ios.lookup.migration.offline.action = మళ్ళీ ప్రయత్నించండి
 
-ios.lookup.migration.offline.body = పంపడానికి వేచి ఉన్నది ఈ పరికరంలోనే ఉంటుంది. మీ జర్నల్ కనెక్ట్ అవ్వగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
+ios.lookup.migration.offline.body = పంపాల్సినదంతా ఈ పరికరంలోనే ఉంటుంది. మీ జర్నల్‌కు కనెక్ట్ చేయగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
 
 ios.lookup.migration.offline.title = మీ జర్నల్‌తో కనెక్ట్ కాలేదు
 
@@ -1722,7 +1722,7 @@ ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label
 
 ios.lookup.migration.replace.confirm.title.fallback = ఎంచుకున్న పరికరాన్ని భర్తీ చేయాలా?
 
-ios.lookup.migration.replace.offer.body = మీరు రెండూ ఉంచవచ్చు, లేదా ఈ పరికరం భర్తీ చేయాల్సిన పరికరాన్ని ఎంచుకోండి.
+ios.lookup.migration.replace.offer.body = మీరు రెండు పరికరాలనూ ఉంచుకోవచ్చు. లేదా ఈ పరికరం దేని స్థానంలో ఉండాలో ఎంచుకోవచ్చు.
 
 ios.lookup.migration.replace.offer.defer = ఇప్పుడు కాదు
 
@@ -1758,7 +1758,7 @@ ios.lookup.unknown.journal.body.direct.arguments = ఈ పరికరాని�
 
 ios.lookup.unknown.journal.body.relay = రిలే ద్వారా ఈ పరికరానికి ఏదో సమాధానం ఇచ్చింది, అది ఈ పరికరం పెయిర్ అయి ఉన్న జర్నల్ కాదు. ఇది నేరుగా కనెక్షన్ కంటే తక్కువ ఖచ్చితం.
 
-ios.lookup.unknown.journal.caption.claimed = క్లెయిమ్ చేయబడింది, ధృవీకరించబడలేదు
+ios.lookup.unknown.journal.caption.claimed = చెప్పిన గుర్తింపు, ధృవీకరణ కాలేదు
 
 ios.lookup.unknown.journal.caption.no.identity = గుర్తింపు చూపించలేదు
 
@@ -1780,7 +1780,7 @@ ios.lookup.unknown.journal.slot.word.n1 = కాదు
 
 ios.lookup.unknown.journal.slot.word.n2 = చూపించబడింది
 
-ios.metadata.solstonebroadcastextension.cfbundledisplayname = స్క్రీన్
+ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 
 ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstoneLiveActivityWidget
 
@@ -1796,21 +1796,21 @@ ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone య�
 
 ios.metadata.solstoneswift.nscamerausagedescription = మీ జర్నల్ పెయిరింగ్ కోడ్‌ను స్కాన్ చేయడానికి వాడబడుతుంది
 
-ios.metadata.solstoneswift.nslocalnetworkusagedescription = ఈ iphone లేదా ipad అదే నెట్‌వర్క్‌లో ఉన్నప్పుడు, దాన్ని మీ జర్నల్‌కు నేరుగా కనెక్ట్ చేయండి.
+ios.metadata.solstoneswift.nslocalnetworkusagedescription = ఈ iphone లేదా ipad, మీ జర్నల్ ఒకే నెట్‌వర్క్‌లో ఉన్నప్పుడు వాటిని నేరుగా కనెక్ట్ చేయండి.
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstone యాప్ మీరు ఎక్కడ ఉన్నారో స్వీకరిస్తుంది, మీరు దానితో పంచుకున్నదానిలో భాగంగా, బ్యాక్‌గ్రౌండ్‌లో కూడా. మీరు పంచుకున్నది, అది చేరేందుకు మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు, ఈ పరికరంలోనే ఉంటుంది. ఎంతో మీరు ఎంచుకుంటారు, దాన్ని ఎప్పుడైనా మార్చవచ్చు.
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. ఇది బ్యాక్‌గ్రౌండ్‌లోనూ జరుగుతుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
-ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone యాప్ మీరు ఎక్కడ ఉన్నారో స్వీకరిస్తుంది, మీరు దానితో పంచుకున్నదానిలో భాగంగా. మీరు పంచుకున్నది, అది చేరేందుకు మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు, ఈ పరికరంలోనే ఉంటుంది. ఎంతో మీరు ఎంచుకుంటారు, దాన్ని ఎప్పుడైనా మార్చవచ్చు.
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone యాప్ మీరు మొదలుపెట్టే సమావేశాల, గొంతు మెమోల ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరేందుకు మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు, ఈ పరికరంలోనే ఉంటుంది.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ప్రారంభించే సమావేశాలు, వాయిస్ నోట్‌ల ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = మీరు ఆన్ చేసిన ఫోటో మూలాల వివరాలను solstone యాప్ చదువుతుంది. స్క్రీన్‌షాట్‌లు లేదా మీ జర్నల్ ఎంచుకున్న ఫోటోల చిన్న కాపీలను మాత్రమే స్వీకరించి మీ జర్నల్‌లో చేర్చుతుంది. మీ ఫోటో లైబ్రరీలో ఏదీ మారదు. దాచిన ఫోటోలను ఎప్పుడూ చదవదు.
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = solstone యాప్ మీరు ఎక్కడ ఉన్నారో స్వీకరిస్తుంది, మీ వాచ్‌లో మీరు మొదలుపెట్టే ఒక క్షణంలో మీరు దానితో పంచుకున్నదానిలో భాగంగా. మీరు పంచుకున్నది వాచ్‌లోనే ఉంటుంది, అది మీ iphone‌కు వెళ్లగలిగే వరకు, అక్కడి నుండి మీ జర్నల్‌లోకి.
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలో పంచుకునే వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone యాప్ మీ వాచ్‌లో మీరు మొదలుపెట్టే ఒక క్షణం నుండి ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది వాచ్‌లోనే ఉంటుంది, అది మీ iphone‌కు వెళ్లగలిగే వరకు, అక్కడి నుండి మీ జర్నల్‌లోకి.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1854,7 +1854,7 @@ ios.observer.message4 = మీ జర్నల్‌కు సింక్ అ�
 
 ios.observer.message5 = అప్‌లోడ్ విఫలమైంది
 
-ios.observer.migratedirectory = సైడ్‌కార్ అందుబాటులో లేదు
+ios.observer.migratedirectory = sidecar అందుబాటులో లేదు
 
 ios.observer.migratedirectory2 = source={ $path } reason=enqueue విఫలమైంది
 
@@ -1866,7 +1866,7 @@ ios.observer.rotate = మద్దతు లేని ఆడియో ఆకృ�
 
 ios.observer.share = పంచుకోండి
 
-ios.observer.sourcereasonlistfailed = source={ $path } reason=జాబితా విఫలమైంది
+ios.observer.sourcereasonlistfailed = source={ $path } reason=జాబితా తీయడం విఫలమైంది
 
 ios.observer.stallwaitinglabel = వేచి ఉంది
 
@@ -1874,11 +1874,11 @@ ios.observer.startsession = ప్రాధాన్యత సరిపోదు
 
 ios.observer.startsession2 = సెగ్మెంట్ ID లేదు
 
-ios.observer.title = మీ లైవ్ సెషన్ త్వరలో ముగుస్తుంది
+ios.observer.title = కొనసాగుతున్న సెషన్ త్వరలో ముగుస్తుంది
 
 ios.obsidian.avaultwiththisname = ఈ పేరుతో వాల్ట్ మీ జర్నల్‌లో ఇప్పటికే ఉంది
 
-ios.obsidian.cantreadthisvaultchoose = ఈ వాల్ట్‌ను చదవలేకపోతోంది. యాక్సెస్ తిరిగి రావడానికి దాన్ని మళ్ళీ ఎంచుకోండి.
+ios.obsidian.cantreadthisvaultchoose = ఈ వాల్ట్‌ను చదవడం సాధ్యం కాలేదు. యాక్సెస్ తిరిగి పొందడానికి దాన్ని మళ్ళీ ఎంచుకోండి.
 
 ios.obsidian.changesfromanothervaultstay = మరొక వాల్ట్ మార్పులు ఈ పరికరంలోనే ఉంటాయి. వాటిని పంపడానికి ఆ వాల్ట్‌ను ఎంచుకోండి.
 
@@ -1896,7 +1896,7 @@ ios.obsidian.chooseyourvaultinsidethe = On My iPhone లోని Obsidian ఫ�
 
 ios.obsidian.chooseyourvaultinsidethe2 = On My iPad లోని Obsidian ఫోల్డర్‌లో మీ వాల్ట్‌ను ఎంచుకోండి
 
-ios.obsidian.couldntfinishcheckingthevault = వాల్ట్ సరిచూపు పూర్తి చేయలేకపోయింది. తర్వాతి సరిచూపు మళ్ళీ ప్రయత్నిస్తుంది.
+ios.obsidian.couldntfinishcheckingthevault = వాల్ట్‌ను సరిచూడడం పూర్తి కాలేదు. తర్వాతిసారి సరిచూసేటప్పుడు మళ్ళీ ప్రయత్నిస్తుంది.
 
 ios.obsidian.lastchecked = చివరిసారి సరిచూసింది
 
@@ -1912,11 +1912,11 @@ ios.obsidian.obsidian = Obsidian
 
 ios.obsidian.ofnotesinyourjournal.native = { $value0 }{ $slot0 }లో{ $slot1 }{ $value1 }{ $slot2 }నోట్‌లు మీ జర్నల్‌లో
 
-ios.obsidian.savedobsidianchangescantbe = సేవ్ అయిన Obsidian మార్పులను ఇప్పుడు చదవలేకపోతోంది. యాప్‌ను మళ్ళీ తెరవడానికి ప్రయత్నించండి.
+ios.obsidian.savedobsidianchangescantbe = సేవ్ చేసిన Obsidian మార్పులను ప్రస్తుతం చదవడం సాధ్యం కాలేదు. యాప్‌ను మళ్ళీ తెరవడానికి ప్రయత్నించండి.
 
 ios.obsidian.somenotesneedattentionbefore = కొన్ని నోట్‌లు మీ జర్నల్‌కు చేరే ముందు వాటికి శ్రద్ధ కావాలి.
 
-ios.obsidian.thischangecouldntbesaved = ఈ మార్పును సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+ios.obsidian.thischangecouldntbesaved = ఈ మార్పును సేవ్ చేయడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 ios.obsidian.thisfolderhasnoreadable = ఈ ఫోల్డర్‌లో చదవగల Obsidian కాన్ఫిగరేషన్ లేదు. వాల్ట్ ఫోల్డర్‌నే ఎంచుకోండి.
 
@@ -1936,7 +1936,7 @@ ios.obsidian.waslastsharedoncontinue = { $vault } చివరిసారి { 
 
 ios.onboarding.body2 = జర్నల్‌ను కనెక్ట్ చేయకుండా మీ రోజును తెరుస్తుంది
 
-ios.onboarding.body5 = solstone యాప్ మీరు పంచుకున్నదాన్ని స్వీకరిస్తుంది, మరియు అంతా మీ జర్నల్‌లోకి వెళుతుంది.
+ios.onboarding.body5 = solstone యాప్ మీరు పంచుకున్నదాన్ని స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 ios.onboarding.body7 = solstone‌కు స్వాగతం.
 
@@ -1944,7 +1944,7 @@ ios.onboarding.journallivespromise = మీ జర్నల్ ఎప్పు�
 
 ios.pairing.back = వెనుకకు
 
-ios.pairing.body3 = ఫోన్‌ను కోడ్ వైపు పెట్టండి
+ios.pairing.body3 = మీ ఫోన్‌ను కోడ్ వైపు చూపించండి
 
 ios.pairing.cameraunavailablemessage = solstone‌కు కెమెరా యాక్సెస్ ఆఫ్ అయి ఉంది. సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి, లేదా బదులుగా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
@@ -2022,7 +2022,7 @@ ios.pairing.subtitleformode2 = మీ కంప్యూటర్‌లో మ�
 
 ios.pairing.unavailablespokenvalue = మీ జర్నల్ మార్క్, ఇప్పుడు అందుబాటులో లేదు
 
-ios.pairing.yourjournalmarknotconfirmed = మీ జర్నల్, మార్క్ ఇంకా నిర్ధారణ కాలేదు
+ios.pairing.yourjournalmarknotconfirmed = మీ జర్నల్, మార్క్ ఇంకా నిర్ధారించబడలేదు
 
 ios.photolibrary.albumscreenshots = స్క్రీన్‌షాట్‌లు
 
@@ -2194,9 +2194,9 @@ ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.presentation.solstoneswiftapp.n20 = శ్రద్ధ కావాలి
 
-ios.presentation.tunnelmanager.n10 = stage: { $value0 } స్టార్ట్ అయింది{ $value1 }
+ios.presentation.tunnelmanager.n10 = దశ { $value0 } మొదలైంది{ $value1 }
 
-ios.presentation.tunnelmanager.n16 = stage: { $value0 } రద్దు అయింది
+ios.presentation.tunnelmanager.n16 = దశ { $value0 } రద్దయింది
 
 ios.presentation.tunnelmanager.n36 = కనెక్ట్ అవుతోంది
 
@@ -2204,7 +2204,7 @@ ios.presentation.tunnelmanager.n40 = జర్నల్ కనెక్ట్ �
 
 ios.presentation.tunnelmanager.n43 = కనెక్షన్ సమయం అయిపోయింది
 
-ios.presentation.tunnelmanager.n49 = మళ్ళీ డయల్ చేస్తోంది
+ios.presentation.tunnelmanager.n49 = మళ్ళీ కనెక్ట్ కావడానికి ప్రయత్నిస్తోంది
 
 ios.presentation.tunnelmanager.n66 = { $value0 }
 
@@ -2218,7 +2218,7 @@ ios.presentation.tunnelmanager.n71 = అందుబాటులో లేదు
 
 ios.presentation.tunnelmanager.n82 = { $value0 }
 
-ios.presentation.tunnelmanager.n94 = రిలే అభ్యర్థి ఇంటి కోసం వేచి ఉంది
+ios.presentation.tunnelmanager.n94 = రిలే మార్గం జర్నల్ కోసం వేచి ఉంది
 
 ios.presentation.tunnelmanager.n96 = మీ జర్నల్‌తో కనెక్ట్ కాలేకపోయింది
 
