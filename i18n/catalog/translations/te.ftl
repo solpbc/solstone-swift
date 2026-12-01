@@ -66,7 +66,7 @@ ios.app.audioplaybackplaylabel = ఆడియో ప్లే చేయండి
 
 ios.app.audiostoppeditself = ఆడియో దానంతట అదే ఆగింది
 
-ios.app.awaitingmarkconfirmationline = మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు వేచి ఉంది
+ios.app.awaitingmarkconfirmationline = మీ జర్నల్ మార్క్‌ను మీరు నిర్ధారించేందుకు వేచి ఉంది
 
 ios.app.awaitingmarkconfirmationsubline = మీరు నిర్ధారించే వరకు వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు.
 
@@ -120,7 +120,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } { $formatted } �
 
 ios.app.enrolledcontent = మైక్రోఫోన్ యాక్సెస్ కోసం ios సెట్టింగ్‌లను తెరుస్తుంది.
 
-ios.app.enrollingsubtextpaired = సిద్ధమవుతోంది. మీ జర్నల్‌తో కనెక్ట్ అవుతోంది.
+ios.app.enrollingsubtextpaired = సిద్ధమవుతోంది. మీ జర్నల్‌కు కనెక్ట్ అవుతోంది.
 
 ios.app.finishsyncingbutton = ఈ సింక్ కోసం బ్యాక్‌గ్రౌండ్‌ను ఎనేబుల్ చేయండి
 
@@ -154,7 +154,7 @@ ios.app.gethelp = సహాయం పొందండి
 
 ios.app.gettingready = సిద్ధమవుతోంది…
 
-ios.app.givethisatileonhome = హోమ్‌లో టైల్ చేర్చండి
+ios.app.givethisatileonhome = హోమ్‌లో దీనికి ఒక టైల్ చేర్చండి
 
 ios.app.greetingafternoon = శుభ మధ్యాహ్నం
 
@@ -180,7 +180,7 @@ ios.app.importholdrefused = మీ జర్నల్ ఈ పరికరాన�
 
 ios.app.importholdunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఈ పరికరంలో వేచి ఉంటాయి.
 
-ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయ్యే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
 
 ios.app.importmoreimportsdetail = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
 
@@ -202,7 +202,7 @@ ios.app.importremovebodylocal = ఇది ఈ పరికరంలోని క
 
 ios.app.importremovebodymissing = కాపీ ఇప్పటికే పోయింది, కాబట్టి ఇది దాన్ని ఇక్కడి నుండి మాత్రమే తీసివేస్తుంది.
 
-ios.app.importremovebodyreview = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీ, మీరు దాన్ని వదిలే వరకు లేదా అది గడువు అయే వరకు, అక్కడే ఉంటుంది.
+ios.app.importremovebodyreview = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీని మీరు వదిలే వరకు లేదా దాని గడువు అయ్యే వరకు అది అక్కడే ఉంటుంది.
 
 ios.app.importremovecancel = రద్దు చేయండి
 
@@ -212,7 +212,7 @@ ios.app.importreviewaction = మీ జర్నల్‌లో సమీక్�
 
 ios.app.importreviewactionlabel = మీ జర్నల్‌లో { $name } సమీక్షించండి
 
-ios.app.importreviewdetail = మీ జర్నల్‌లో సేవ్ అయింది. మొదలుపెట్టడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
+ios.app.importreviewdetail = మీ జర్నల్‌లో సేవ్ అయింది. ప్రారంభించడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
 
 ios.app.importreviewdetailexpiry = మీ జర్నల్‌లో సేవ్ అయింది. వేచి ఉన్న కాపీని మీ జర్నల్ తీసివేసే ముందు ఒక గంటలోపు సమీక్షించండి.
 
@@ -224,7 +224,7 @@ ios.app.importsendagainactionlabel = సమీక్షకు { $name } మళ�
 
 ios.app.importsendingdetail = మీ జర్నల్‌కు పంపిస్తోంది…
 
-ios.app.importstatusleadattention = ఇంపోర్ట్‌లను చూడాలి
+ios.app.importstatusleadattention = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
 
 ios.app.importstatusleadattentionsubline = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
 
@@ -274,7 +274,7 @@ ios.app.importtitle = ఇంపోర్ట్
 
 ios.app.importtrynowactionlabel = { $name } మళ్ళీ ప్రయత్నించండి
 
-ios.app.importwaitingdetail = మీ జర్నల్‌కు పంపడానికి వేచి ఉంది
+ios.app.importwaitingdetail = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
 
 ios.app.importwaitingforreviewheading = మీ సమీక్ష కోసం వేచి ఉంది
 
@@ -308,7 +308,7 @@ ios.app.journalmarkconfirmquestion = ఇది మీ జర్నల్‌త�
 
 ios.app.journalmarkconfirmsubtext = మీ జర్నల్ తన నెట్‌వర్క్ యాప్‌లో ఇదే మార్క్ చూపిస్తుంది. అది కచ్చితంగా సరిపోవాలి.
 
-ios.app.journalmarkcouldnotverifybody = మీ జర్నల్ మార్క్‌ను సరిచూడడం పూర్తికాలేదు. అంటే మార్క్‌లు సరిపోలలేదని కాదు.
+ios.app.journalmarkcouldnotverifybody = మీ జర్నల్ మార్క్‌ను సరిచూడడం పూర్తి కాలేదు. అంతమాత్రాన రెండు మార్క్‌లు సరిపోలడం లేదని కాదు.
 
 ios.app.journalmarkcouldnotverifycancel = పెయిరింగ్ రద్దు చేయండి
 
@@ -320,7 +320,7 @@ ios.app.journalmarkcouldnotverifycontinueaccessibility = జర్నల్ మ�
 
 ios.app.journalmarkcouldnotverifytitle = ధృవీకరించలేకపోయింది
 
-ios.app.journalmarkmismatchbutton = ఇది సరిపోలలేదు
+ios.app.journalmarkmismatchbutton = అది సరిపోలడం లేదు
 
 ios.app.journalmarkmismatchemailsupport = ఈమెయిల్ { $url1 }
 
@@ -372,7 +372,7 @@ ios.app.ofaudio = { $duration } ఆడియో
 
 ios.app.off = ఆఫ్
 
-ios.app.offsubtextpaired = తీసుకోలు ఆఫ్‌లో ఉంది. ఎప్పుడైనా ఆన్ చేయండి.
+ios.app.offsubtextpaired = స్వీకరణ ఆఫ్‌లో ఉంది. ఎప్పుడైనా ఆన్ చేయండి.
 
 ios.app.on = ఆన్
 
@@ -480,7 +480,7 @@ ios.app.pairingreconnected = జర్నల్ కనెక్షన్ అప�
 
 ios.app.pairingstilltrying = ఇంకా మీ జర్నల్‌తో కనెక్ట్ అవ్వడానికి ప్రయత్నిస్తోంది.
 
-ios.app.pausedsubtext = మీరు దీన్ని పాజ్ చేశారు. తీసుకోలు మళ్ళీ మొదలవడానికి కొనసాగించండి.
+ios.app.pausedsubtext = మీరు దీన్ని పాజ్ చేశారు. స్వీకరణ మళ్ళీ మొదలవడానికి కొనసాగించండి.
 
 ios.app.pausedsubtextcompact = మీరు దీన్ని పాజ్ చేశారు.
 
@@ -640,7 +640,7 @@ ios.app.stop = ఆపండి
 
 ios.app.syncedbody = అంతా మీ జర్నల్‌లో ఉంది
 
-ios.app.syncedheadline = అన్నీ తాజాగా ఉన్నాయి
+ios.app.syncedheadline = తాజాగా ఉంది
 
 ios.app.syncinglabel = సింక్ అవుతోంది
 
@@ -746,7 +746,7 @@ ios.app.watchdiagnosticsrelayassessmentlabel = రిలే అంచనా
 
 ios.app.watchdiagnosticsstageiphonestaging = iphone: స్వీకరణ, స్టేజింగ్
 
-ios.app.watchdiagnosticsstagejournalhandoff = జర్నల్ హ్యాండాఫ్
+ios.app.watchdiagnosticsstagejournalhandoff = జర్నల్‌కు చేరవేత
 
 ios.app.watchdiagnosticsstagereportenvironment = నివేదిక + iphone ఎన్విరాన్‌మెంట్
 
@@ -762,7 +762,7 @@ ios.app.watchdiagnosticswatchuserinfoqueuelabel = Watch → iPhone
 
 ios.app.watchgenericunavailable = ఏదో తప్పు జరిగింది
 
-ios.app.watchhandedtojournallabel = మీ జర్నల్‌కు హ్యాండాఫ్ అయింది
+ios.app.watchhandedtojournallabel = మీ జర్నల్‌కు చేరింది
 
 ios.app.watchheadlineenrolling = సెటప్ చేస్తోంది
 
@@ -834,7 +834,7 @@ ios.app.watchpipelineabandonedsubtext = ఆడియో మీ వాచ్ న�
 
 ios.app.watchpipelineconfirming = మీ iphone తో నిర్ధారిస్తోంది
 
-ios.app.watchpipelinehandedoff = మీ iphone కు హ్యాండాఫ్ అయింది
+ios.app.watchpipelinehandedoff = మీ iphone‌కు చేరింది
 
 ios.app.watchpipelinehandoffstucknextstep = మీ జర్నల్ తాజా అయ్యే వరకు solstone యాప్‌ను ఇక్కడ తెరిచి ఉంచండి.
 
@@ -978,7 +978,7 @@ ios.calendar.countfailed = మీ క్యాలెండర్ ఈవెంట
 
 ios.calendar.honestyline = solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే మీ క్యాలెండర్‌ను సరిచూడడానికి ios అనుమతిస్తుంది. అందుకే మార్పు మీ జర్నల్‌కు చేరడానికి కొంత సేపు పట్టవచ్చు.
 
-ios.calendar.keepswhatsin = మీరు పాజ్ చేసినా, క్యాలెండర్ ఆఫ్ చేసినా, మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+ios.calendar.keepswhatsin = క్యాలెండర్‌ను పాజ్ చేసినా, ఆఫ్ చేసినా, మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అలాగే ఉంటుంది.
 
 ios.calendar.lastchecked = చివరి సరిచూపు { $time }
 
@@ -1004,7 +1004,7 @@ ios.calendar.span.native = గత 30 రోజులు
 
 ios.calendar.spanfootnote = ఏవీ లోపలికి రాకముందే, ఈవెంట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
-ios.calendar.spanheader = ఈ రోజుకు ముందు నుండి
+ios.calendar.spanheader = నేటికి ముందు
 
 ios.calendar.startfromtoday = ఈ రోజు నుండి ప్రారంభించండి
 
@@ -1022,7 +1022,7 @@ ios.calendar.writeonly = క్యాలెండర్‌లో ఈవెంట
 
 ios.calendarvocabulary.allofit = అంతా
 
-ios.calendarvocabulary.nothingfrombeforetoday = ఈ రోజుకు ముందు నుండి ఏమీ లేదు
+ios.calendarvocabulary.nothingfrombeforetoday = ఈ రోజుకు ముందువి ఏమీ లేవు
 
 ios.calendarvocabulary.thelast6months = గత 6 నెలలు
 
@@ -1106,7 +1106,7 @@ ios.diagnostics.exporteddetail = సేవ్ చేసిన సమాధాన
 
 ios.diagnostics.fields = { $hole1 } క్రితం నిరాకరించబడింది
 
-ios.diagnostics.itemfields = ఇన్‌జెస్ట్ మెటాడేటా లేదు
+ios.diagnostics.itemfields = స్వీకరణ మెటాడేటా లేదు
 
 ios.diagnostics.itemfields2 = నమోదు కాలేదు
 
@@ -1313,7 +1313,7 @@ ios.home.body15 = జర్నల్ రూట్
 
 ios.home.body16 = జర్నల్ వెర్షన్
 
-ios.home.body2 = చిన్న హెచ్చరిక మాత్రమే, కంటెంట్ ఎప్పుడూ ఉండదు
+ios.home.body2 = చిన్న నోటిఫికేషన్ మాత్రమే, కంటెంట్ ఎప్పుడూ ఉండదు
 
 ios.home.body3 = గురించి
 
@@ -1355,7 +1355,7 @@ ios.home.body64 = చూడదగినది ఏదైనా ఉన్నప్
 
 ios.home.body7 = కాపీ చేయండి
 
-ios.home.body8 = కాపీ చేయడం సాధ్యం కాలేదు. వచనాన్ని ఎంచుకుని కాపీ చేయండి.
+ios.home.body8 = కాపీ చేయలేకపోయింది. వచనాన్ని ఎంచుకుని కాపీ చేయండి.
 
 ios.home.body9 = పరికరం
 
@@ -1458,7 +1458,7 @@ ios.intake.date.day = { $day } { $month }
 
 ios.intake.date.year = { $day } { $month }, { $year }
 
-ios.integrationgate.unreachable = కనెక్ట్ కాలేదు
+ios.integrationgate.unreachable = కనెక్ట్ కావడం లేదు
 
 ios.intents.connectajournal = ఒక జర్నల్‌ను కనెక్ట్ చేయండి
 
@@ -1688,13 +1688,13 @@ ios.lookup.migration.key.refused.title = మళ్ళీ పెయిరిం�
 
 ios.lookup.migration.list.unavailable.action = మళ్ళీ ప్రయత్నించండి
 
-ios.lookup.migration.list.unavailable.body = మీ జర్నల్‌లోని పరికరాలను లోడ్ చేయడం సాధ్యం కాలేదు. మీ జర్నల్‌కు కనెక్ట్ చేయగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
+ios.lookup.migration.list.unavailable.body = మీ జర్నల్‌లోని పరికరాలను లోడ్ చేయలేకపోయింది. జర్నల్‌కు కనెక్ట్ చేయగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
 
 ios.lookup.migration.list.unavailable.title = పరికరాలు అందుబాటులో లేవు
 
 ios.lookup.migration.offline.action = మళ్ళీ ప్రయత్నించండి
 
-ios.lookup.migration.offline.body = పంపాల్సినదంతా ఈ పరికరంలోనే ఉంటుంది. మీ జర్నల్‌కు కనెక్ట్ చేయగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
+ios.lookup.migration.offline.body = పంపడానికి వేచి ఉన్నది ఈ పరికరంలోనే ఉంటుంది. మీ జర్నల్‌కు కనెక్ట్ చేయగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
 
 ios.lookup.migration.offline.title = మీ జర్నల్‌తో కనెక్ట్ కాలేదు
 
@@ -1712,7 +1712,7 @@ ios.lookup.migration.preparing.body = పంపడానికి వేచి �
 
 ios.lookup.migration.preparing.title = ఈ పరికరాన్ని సిద్ధం చేస్తోంది
 
-ios.lookup.migration.replace.confirm.body = ఈ పరికరం తన పేరును, చరిత్రను కొనసాగిస్తుంది. ఎంచుకున్న పరికరం మీ జర్నల్‌కు యాక్సెస్ కోల్పోతుంది.
+ios.lookup.migration.replace.confirm.body = ఎంచుకున్న పరికరం పేరు, చరిత్ర ఈ పరికరానికి వస్తాయి. ఇక ఆ పరికరానికి మీ జర్నల్ యాక్సెస్ ఉండదు.
 
 ios.lookup.migration.replace.confirm.cancel = రద్దు చేయండి
 
@@ -1722,7 +1722,7 @@ ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label
 
 ios.lookup.migration.replace.confirm.title.fallback = ఎంచుకున్న పరికరాన్ని భర్తీ చేయాలా?
 
-ios.lookup.migration.replace.offer.body = మీరు రెండు పరికరాలనూ ఉంచుకోవచ్చు. లేదా ఈ పరికరం దేని స్థానంలో ఉండాలో ఎంచుకోవచ్చు.
+ios.lookup.migration.replace.offer.body = రెండింటినీ ఉంచవచ్చు. లేదా, ఈ పరికరం దేని స్థానంలో రావాలో ఎంచుకోండి.
 
 ios.lookup.migration.replace.offer.defer = ఇప్పుడు కాదు
 
@@ -1758,7 +1758,7 @@ ios.lookup.unknown.journal.body.direct.arguments = ఈ పరికరాని�
 
 ios.lookup.unknown.journal.body.relay = రిలే ద్వారా ఈ పరికరానికి ఏదో సమాధానం ఇచ్చింది, అది ఈ పరికరం పెయిర్ అయి ఉన్న జర్నల్ కాదు. ఇది నేరుగా కనెక్షన్ కంటే తక్కువ ఖచ్చితం.
 
-ios.lookup.unknown.journal.caption.claimed = చెప్పిన గుర్తింపు, ధృవీకరణ కాలేదు
+ios.lookup.unknown.journal.caption.claimed = క్లెయిమ్ చేయబడింది, ధృవీకరించబడలేదు
 
 ios.lookup.unknown.journal.caption.no.identity = గుర్తింపు చూపించలేదు
 
@@ -2022,7 +2022,7 @@ ios.pairing.subtitleformode2 = మీ కంప్యూటర్‌లో మ�
 
 ios.pairing.unavailablespokenvalue = మీ జర్నల్ మార్క్, ఇప్పుడు అందుబాటులో లేదు
 
-ios.pairing.yourjournalmarknotconfirmed = మీ జర్నల్, మార్క్ ఇంకా నిర్ధారించబడలేదు
+ios.pairing.yourjournalmarknotconfirmed = మీ జర్నల్, మార్క్ ఇంకా నిర్ధారణ కాలేదు
 
 ios.photolibrary.albumscreenshots = స్క్రీన్‌షాట్‌లు
 
@@ -2344,7 +2344,7 @@ ios.safarisource.shareeverysite = ప్రతి సైట్‌ను పం�
 
 ios.safarisource.solstoneisfurtherdownthe = పేజీ మెనూలో కిందికి వెళ్తే solstone కనిపిస్తుంది. మీరు తిరిగి వచ్చినా ఇది పని చేస్తూ ఉండాలంటే "ఎల్లప్పుడూ అనుమతించండి" ఎంచుకోండి.
 
-ios.safarisource.theextensionisoffturn = ఎక్స్‌టెన్షన్ ఆఫ్‌లో ఉంది. తీసుకోలు మొదలుపెట్టడానికి సెట్టింగ్‌లలో దీన్ని ఆన్ చేయండి.
+ios.safarisource.theextensionisoffturn = ఎక్స్‌టెన్షన్ ఆఫ్‌లో ఉంది. స్వీకరణ మొదలుపెట్టడానికి సెట్టింగ్‌లలో దీన్ని ఆన్ చేయండి.
 
 ios.safarisource.toturnitonor = దీన్ని ఆన్ లేదా ఆఫ్ చేయడానికి, Safariలో పేజీ మెనూ తెరవండి, తర్వాత ఎక్స్‌టెన్షన్‌లను నిర్వహించండి.
 
@@ -2408,7 +2408,7 @@ ios.screenshots.photoaccessisoffin = ios సెట్టింగ్‌లలో
 
 ios.screenshots.photosareturnedofffor = ఈ పరికరంలోని పరిమితి వల్ల solstone యాప్ ఫోటోలను యాక్సెస్ చేయలేదు.
 
-ios.screenshots.screenshotsalreadyinyourjournal = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ తీసుకురాబడవు.
+ios.screenshots.screenshotsalreadyinyourjournal = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ చేరవు.
 
 ios.screenshots.screenshotscomeinontheir = స్క్రీన్‌షాట్‌లు తమంతట తామే వస్తాయి.
 
@@ -2436,7 +2436,7 @@ ios.screenshots.whatsalreadyinyourjournal = మీరు పాజ్ చేస�
 
 ios.screenshots.whilethisisonthe = ఇది ఆన్‌లో ఉంటే solstone యాప్ మీరు తీసిన స్క్రీన్‌షాట్‌లను మాత్రమే స్వీకరిస్తుంది. మీరు తీసిన నిమిషాన్ని నమోదు చేసి మీ జర్నల్ ప్రతి స్క్రీన్‌షాట్‌ను ఉంచుకుంటుంది.
 
-ios.screenshots.youllseehowmanyscreenshots = ఏవీ లోపలికి రాకముందే, స్క్రీన్‌షాట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు.
+ios.screenshots.youllseehowmanyscreenshots = స్క్రీన్‌షాట్‌లు చేరకముందే అవి ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
 ios.screenshots.youpausedthisscreenshotsyou = మీరు దీన్ని పాజ్ చేశారు. పాజ్‌లో ఉన్నప్పుడు మీరు తీసిన స్క్రీన్‌షాట్‌లు రావు.
 
@@ -2486,7 +2486,7 @@ ios.share.plainreason4 = రక్షించబడిన ఫైల్
 
 ios.share.plainreason5 = మద్దతు లేని ఫైల్ రకం
 
-ios.sharedsources.also = వీటిలో కూడా
+ios.sharedsources.also = ఇతర పరికరాల్లో కూడా
 
 ios.sharedsources.heading = { $count ->
     [one] మరో పరికరం నుండి
@@ -2585,7 +2585,7 @@ ios.sourcevocabularyswift.setupajournal = జర్నల్‌ను సెట�
 
 ios.sourcevocabularyswift.thisdevicescertificate = ఈ పరికరం సర్టిఫికేట్
 
-ios.sourcevocabularyswift.todayitlivesona = ఈరోజు అది మీ కంప్యూటర్‌లో ఉంటుంది.
+ios.sourcevocabularyswift.todayitlivesona = ప్రస్తుతం అది మీ సొంత కంప్యూటర్‌లో ఉంటుంది.
 
 ios.sourcevocabularyswift.whatyousharestayson = మీరు పంచుకున్నది ఈ పరికరంలోనే ఉంటుంది. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు అది ప్రాసెస్ కాదు.
 
@@ -2611,9 +2611,9 @@ ios.transfer.classify = http స్పందన లేదు
 
 ios.transfer.classify2 = ఊహించని http { $statusCode }
 
-ios.transfer.classifyobserveringestsuccess = చెల్లని ఇన్‌జెస్ట్ స్పందన
+ios.transfer.classifyobserveringestsuccess = చెల్లని స్వీకరణ స్పందన
 
-ios.transfer.classifyobserveringestsuccess2 = తెలియని ఇన్‌జెస్ట్ స్థితి { $status }
+ios.transfer.classifyobserveringestsuccess2 = తెలియని స్వీకరణ స్థితి { $status }
 
 ios.transfer.classifysavesuccess = చెల్లని సేవ్ స్పందన
 
@@ -2631,7 +2631,7 @@ ios.transfer.description = కాపీ ధృవీకరణ విఫలమై
 
 ios.transfer.description2 = ట్రాన్స్‌ఫర్ ఇంజిన్ అందుబాటులో లేదు
 
-ios.transfer.detail = reason_code లేకుండా ఇన్‌జెస్ట్ స్థితి { $status }
+ios.transfer.detail = reason_code లేకుండా స్వీకరణ స్థితి { $status }
 
 ios.transfer.detail2 = థర్మల్ { $hole1 }
 
@@ -2985,11 +2985,11 @@ ios.watch.initialerror = వాచ్ లెడ్జర్ అందుబా�
 
 ios.watch.iphonereceiptrows = అన్నిటికంటే ముందు వచ్చిన అంశం వేచి ఉన్న సమయం
 
-ios.watch.journalhandoffrows = విఫలమైన జర్నల్ హ్యాండాఫ్
+ios.watch.journalhandoffrows = జర్నల్‌కు చేరవేత విఫలమైంది
 
-ios.watch.journalhandoffrows2 = జరుగుతున్న జర్నల్ హ్యాండాఫ్
+ios.watch.journalhandoffrows2 = జర్నల్‌కు చేరవేత జరుగుతోంది
 
-ios.watch.journalhandoffrows3 = వేచి ఉన్న జర్నల్ హ్యాండాఫ్
+ios.watch.journalhandoffrows3 = జర్నల్‌కు చేరవేత వేచి ఉంది
 
 ios.watch.labels = నిలుపుదల వ్యవధి
 
@@ -3087,11 +3087,11 @@ ios.watch.parts2 = ఫోన్ { $hole1 }
 
 ios.watch.parts3 = సెగ్మెంట్ { $uuidString }
 
-ios.watch.phoneoutcometext = ఇప్పటికే జర్నల్‌కు హ్యాండాఫ్ అయింది / వాచ్ రిటెన్షన్-క్లీనప్ ఆలస్యం; ack వరుసలో { $hole1 }
+ios.watch.phoneoutcometext = ఇప్పటికే జర్నల్‌కు చేరింది / వాచ్ రిటెన్షన్-క్లీనప్ ఆలస్యం; ack వరుసలో { $hole1 }
 
 ios.watch.phoneoutcometext2 = ఫోన్ లెడ్జర్ అందుబాటులో లేదు
 
-ios.watch.phoneoutcometext3 = అందింది/స్టేజ్ అయింది, జర్నల్ హ్యాండాఫ్ నిరూపించబడలేదు
+ios.watch.phoneoutcometext3 = అందింది/స్టేజ్ అయింది, జర్నల్‌కు చేరినట్లు నిర్ధారణ కాలేదు
 
 ios.watch.phoneoutcometext4 = పూర్తిగా తొలగించబడింది / వాచ్‌లో క్లీనప్ ఆలస్యమైంది
 
