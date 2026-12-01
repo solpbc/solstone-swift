@@ -3329,3 +3329,473 @@ ios.watchelapsedduration.m = { $value0 }m
 ios.watchelapsedduration.s = { $value0 }s
 
 ios.watchhomeview.turnsthesolstoneappon = attiva l'app di solstone
+
+ios.pairing.localnetworkoff = l'accesso alla rete locale è disattivo per l'app di solstone, che non ha potuto connettersi al tuo diario. attiva solstone in Impostazioni › Privacy e sicurezza › Rete locale, poi riprova.
+
+ios.share.plainreasontoolarge = troppo grande da importare da questo dispositivo
+
+ios.app.importtilechecking = controllo del file
+
+ios.app.importtilepaused = in pausa
+
+ios.app.importtileprogress = { $sent } su { $total }
+
+ios.app.importtileprogressmore = { $count ->
+    [one] { $sent } su { $total } · { $count } ancora in attesa
+    [many] { $sent } su { $total } · { $count } ancora in attesa
+   *[other] { $sent } su { $total } · { $count } ancora in attesa
+    }
+
+ios.app.importrowprogress = { $sent } su { $total } ({ $percent }%)
+
+ios.app.importrowchecking = controllo del file completo
+
+ios.app.importrowpaused = in pausa a { $sent } su { $total }. riprenderà da qui alla prossima connessione con il tuo diario.
+
+ios.app.importrowresuming = ripresa da { $sent } su { $total }
+
+ios.app.importfaultspace = non c'è spazio per questo file da { $total } dove tieni il diario. libera spazio lì o aspetta che terminino le altre importazioni, poi riprova.
+
+ios.app.importfaultintegrity = il file non è arrivato integro. prova a inviarlo di nuovo.
+
+ios.app.importfaultexpired = questa importazione incompleta è scaduta dopo un'attesa troppo lunga. riprova per ricominciare.
+
+ios.app.importfaultunreadable = non è più possibile leggere questo file su questo dispositivo. rimuovilo e sceglilo di nuovo.
+
+ios.app.importcancelaction = annulla
+
+ios.app.importcancelactionlabel = annulla { $name }
+
+ios.app.importcanceltitle = vuoi annullare { $name }?
+
+ios.app.importcancelbody = l'invio si interrompe, la copia viene rimossa da questo dispositivo e l'importazione incompleta viene cancellata dal tuo diario se è raggiungibile.
+
+ios.app.importcancelconfirm = annulla importazione
+
+ios.app.importcancelkeep = continua l'invio
+
+ios.app.importbgsystemtitle = invio in corso al tuo diario
+
+ios.app.importbgsystemsubtitle = { $filename } · { $sent } su { $total }
+
+ios.app.importbgsystemchecking = { $filename } · controllo del file
+
+ios.app.importbgsystemdonetitle = invio completato
+
+ios.app.importbgsystempausedtitle = importazione in pausa
+
+ios.app.importbgsystempausedsubtitle = { $filename } · in pausa a { $sent } su { $total }
+
+ios.app.importbgcardheadline = invio di un file di grandi dimensioni
+
+ios.app.importbgcardbody = mantieni attivo il trasferimento quando cambi app, finché il sistema lo consente.
+
+ios.app.importbgbutton = continua l'invio in secondo piano
+
+ios.app.importbginprogress = invio in secondo piano. puoi cambiare app mentre il sistema continua il trasferimento.
+
+ios.app.importbgcompleted = invio completato.
+
+ios.app.importbgpaused = trasferimento in pausa prima del completamento. il file resta su questo dispositivo e l'invio riprende da dove si era interrotto quando l'app di solstone è aperta.
+
+ios.screenshots.whatittakesin.withphotos = mentre la fonte screenshot è attiva, l'app di solstone prende gli screenshot che fai e il tuo diario conserva ciascuno al minuto in cui l'hai fatto. le altre foto restano dove sono, a meno che tu non attivi le foto.
+
+ios.intake.count.photos = { $count ->
+    [one] { $display } foto
+    [many] { $display } di foto
+   *[other] { $display } foto
+    }
+
+ios.photos.label = foto
+
+ios.photos.tile.steady = aggiunge al tuo diario le foto scelte dalla libreria mentre questa fonte è attiva.
+
+ios.photos.tile.scanning = scansione della tua libreria…
+
+ios.photos.tile.choose = scansione completata. apri il tuo diario per scegliere cosa arriva.
+
+ios.photos.tile.progress = { $done } controllati su { $total }
+
+ios.photos.tile.paused = in pausa. non arriva nessuna foto.
+
+ios.photos.tile.albumcheck = sincronizzazione delle foto interrotta. cerca un aggiornamento di solstone.
+
+ios.photos.page.whatittakesin = mentre questa fonte è attiva, l'app di solstone legge i dettagli degli elementi visibili nella tua libreria, così il tuo diario può scegliere quali foto appartengono alle tue giornate. l'app di solstone prende piccole copie solo di quelle foto e le aggiunge al tuo diario. gli originali restano nella libreria, le foto nascoste non vengono mai lette e nella libreria non cambia niente.
+
+ios.photos.action.turnon = attiva le foto
+
+ios.photos.hint.turnon = chiede a ios l'accesso alle tue foto.
+
+ios.photos.page.alreadygranted = l'accesso alle foto è già attivo per l'app di solstone.
+
+ios.photos.action.scan = esamina la tua libreria
+
+ios.photos.hint.scan = esamina i dettagli della tua libreria di foto, così puoi aprire il tuo diario e scegliere cosa arriva.
+
+ios.photos.page.scanning.progress = scansione di { $checked } elementi su { $total }… solo dettagli, non è ancora arrivata nessuna foto. tieni aperta l'app di solstone fino al termine della scansione.
+
+ios.photos.page.scanning.starting = scansione della tua libreria… solo dettagli, non è ancora arrivata nessuna foto. tieni aperta l'app di solstone fino al termine della scansione.
+
+ios.photos.page.scandone = scansione completata. non arriva nessuna foto finché non scegli nel tuo diario da quando partire.
+
+ios.photos.action.choose = scegli cosa arriva
+
+ios.photos.page.progress = { $done } foto controllate su { $total }
+
+ios.photos.page.steady.widen = tutto in pari. nel tuo diario puoi estendere l'intervallo, vedere quante foto sono state escluse, mettere in pausa o disattivare la fonte.
+
+ios.photos.page.steady.all = tutto in pari. nel tuo diario puoi vedere quante foto sono state escluse, mettere in pausa o disattivare la fonte.
+
+ios.photos.action.openjournal = apri le foto nel tuo diario
+
+ios.photos.page.honesty = ios consente all'app di solstone di cercare nuove foto solo mentre è in esecuzione, quindi può volerci un po' prima che le copie scelte arrivino nel tuo diario.
+
+ios.photos.fact.staysifdeleted = una foto che è già nel tuo diario ci resta se la elimini da Foto.
+
+ios.photos.fact.keepswhatsin = quello che è già nel tuo diario resta quando metti in pausa o disattivi questa fonte.
+
+ios.photos.reason.unpaired = connetti prima un diario per esaminare la libreria e scegliere quali foto arrivano.
+
+ios.photos.reason.limitedprompt = ios condivide solo le foto che hai scelto, quindi l'app di solstone non può esaminare la tua libreria. consenti l'accesso completo nelle impostazioni di ios per attivare questa fonte.
+
+ios.photos.reason.declined = l'app di solstone non può leggere le tue foto. consenti l'accesso completo nelle impostazioni di ios per attivare questa fonte.
+
+ios.photos.reason.limitedlater = ios condivide solo le foto che hai scelto, quindi non possono arrivarne di nuove. consenti l'accesso completo nelle impostazioni di ios.
+
+ios.photos.reason.offlater = l'accesso alle foto è disattivo nelle impostazioni di ios, quindi non arriva niente di nuovo. quello che è già nel tuo diario resta.
+
+ios.photos.reason.albumcheck = il tuo diario non ha potuto confermare quali foto hai scattato e ha interrotto la sincronizzazione per non perderne. cerca un aggiornamento di solstone.
+
+ios.photos.reason.journaltooold = in attesa di un aggiornamento del diario.
+
+ios.app.exportbgsystemtitle = salvataggio di una copia del diario
+
+ios.app.exportbgsystemchecking = controllo della copia salvata
+
+ios.app.exportbgsystemdonetitle = copia del diario salvata
+
+ios.app.exportbgsystempausedtitle = salvataggio in pausa
+
+ios.app.exportbgsystemstoppedtitle = salvataggio interrotto
+
+ios.folders.label = cartelle
+
+ios.folders.addfolder = aggiungi una cartella
+
+ios.folders.addfolderplus = + aggiungi una cartella
+
+ios.folders.choosefolder = scegli una cartella
+
+ios.folders.intro = mentre questa fonte è attiva, l'app di solstone prende le modifiche dalle cartelle che scegli e le aggiunge al tuo diario in segmenti di cinque minuti.
+
+ios.folders.oneintro = mentre è attiva, l'app di solstone prende le modifiche da { $folder } e le aggiunge al tuo diario in segmenti di cinque minuti.
+
+ios.folders.two = { $first }, { $second }
+
+ios.folders.many = { $count } cartelle
+
+ios.folders.split = { $on } attive · { $paused } in pausa
+
+ios.folders.tileprogress = { $folder } · { $done } su { $total } nel tuo diario
+
+ios.folders.pageprogress = { $done } elementi su { $total } nel tuo diario
+
+ios.folders.waiting = { $count } in attesa di sincronizzazione
+
+ios.folders.waitingfolder = { $folder } · { $count } in attesa di sincronizzazione
+
+ios.folders.unpaired = le modifiche restano in attesa su questo dispositivo finché non connetti un diario.
+
+ios.folders.journalupdate = in attesa di un aggiornamento del diario. le modifiche restano in attesa su questo dispositivo.
+
+ios.folders.finishsetup = completa la configurazione di { $folder }.
+
+ios.folders.pausedfolder = hai messo in pausa la sincronizzazione di questa cartella. le modifiche aspettano su questo dispositivo finché riprendi.
+
+ios.folders.off = questa cartella è disattiva. quello che è già nel tuo diario resta.
+
+ios.folders.stays = quello che è già nel tuo diario resta se elimini un file dalla cartella, metti in pausa o disattivi questa fonte.
+
+ios.folders.otheron = per i file dei tipi che non scegli, anche quelli non riconosciuti, nel tuo diario arrivano solo il nome e i dettagli. lo stesso vale per i file dei tipi scelti troppo grandi o illeggibili.
+
+ios.folders.otheroff = nel tuo diario arrivano solo i tipi che scegli. se un file è troppo grande o illeggibile, arrivano solo il nome e i dettagli.
+
+ios.folders.needattentionmany = { $count } cartelle richiedono attenzione
+
+ios.folders.alreadyadded = { $folder } è già tra le cartelle aggiunte.
+
+ios.folders.openfolder = apri { $folder }
+
+ios.folders.remove = rimuovi cartella
+
+ios.folders.removeheading = vuoi rimuovere { $folder } dall'app di solstone?
+
+ios.folders.removebody = da questa cartella non arriverà più niente nel tuo diario. quello che c'è già nel tuo diario resta e in { $folder } non cambia niente.
+
+ios.folders.overlapheading = questa cartella si sovrappone a { $other }.
+
+ios.folders.overlapbody = i file presenti in entrambe le cartelle potrebbero arrivare due volte nel tuo diario. scegli un'altra cartella o usa comunque questa.
+
+ios.folders.overlapchoose = scegli un'altra cartella
+
+ios.folders.overlapoverride = usa comunque questa cartella
+
+ios.folders.overlapfact = si sovrappone a { $other }.
+
+ios.folders.overlapobsidian = il tuo vault di Obsidian ({ $name })
+
+ios.folders.overlapfolder = la tua cartella { $name }
+
+ios.folders.whatcomesin = cosa arriva
+
+ios.folders.kind.notes = note
+
+ios.folders.kind.notes.desc = note markdown e di testo. le modifiche arrivano mentre le fai.
+
+ios.folders.kind.documents = documenti
+
+ios.folders.kind.documents.desc = PDF e documenti più lunghi. le revisioni arrivano dopo un'ora senza salvataggi.
+
+ios.folders.kind.transcripts = trascrizioni
+
+ios.folders.kind.transcripts.desc = sottotitoli e trascrizioni salvate.
+
+ios.folders.kind.screenshots = screenshot
+
+ios.folders.kind.screenshots.desc = screenshot salvati in questa cartella.
+
+ios.folders.kind.photos = foto
+
+ios.folders.kind.photos.desc = foto e altre immagini.
+
+ios.folders.kind.other = altri file (solo nomi e dettagli)
+
+ios.folders.kind.other.desc = programmi di installazione, audio, video e altri file. arrivano solo nomi, dimensioni e dettagli, mai il contenuto dei file.
+
+ios.folders.chooseatleastone = scegli almeno un tipo da importare.
+
+ios.folders.kindsgoingforward = le modifiche ai tipi valgono da ora in poi. quello che è già nel tuo diario resta.
+
+ios.folders.facetheading = faccetta (facoltativa)
+
+ios.folders.facetnone = nessuna
+
+ios.folders.facethelpnone = scegli una faccetta da associare a ogni segmento di questa cartella.
+
+ios.folders.facethelpsetup = ogni segmento di questa cartella va in { $facet }.
+
+ios.folders.facethelpactive = i nuovi segmenti di questa cartella vanno in { $facet }.
+
+ios.folders.facetunpaired = connetti un diario per scegliere una faccetta.
+
+ios.folders.facetjournalupdate = aggiorna il tuo diario per scegliere una faccetta.
+
+ios.folders.facetoffline = faccette non disponibili mentre il tuo diario è non in linea.
+
+ios.folders.preview = anteprima
+
+ios.folders.checkingfolder = controllo della cartella…
+
+ios.folders.previewspan = { $items } · da { $start } a { $end }
+
+ios.folders.previewcontentpart = { $count ->
+    [one] 1 file con contenuto ({ $size })
+    [many] { $display } di file con contenuto ({ $size })
+   *[other] { $display } file con contenuto ({ $size })
+    }
+
+ios.folders.previewmetapart = { $count ->
+    [one] 1 altro file (solo dettagli)
+    [many] { $display } di altri file (solo dettagli)
+   *[other] { $display } altri file (solo dettagli)
+    }
+
+ios.folders.previewboth = { $content } · { $meta }
+
+ios.folders.estheading = stima del lavoro nel tuo diario
+
+ios.folders.estsegments = { $count ->
+    [one] ~1 segmento
+    [many] ~{ $display } di segmenti
+   *[other] ~{ $display } segmenti
+    }
+
+ios.folders.estdays = { $count ->
+    [one] 1 giorno
+    [many] { $display } di giorni
+   *[other] { $display } giorni
+    }
+
+ios.folders.estthoughts = { $count ->
+    [one] ~1 ragionamento
+    [many] ~{ $display } di ragionamenti
+   *[other] ~{ $display } ragionamenti
+    }
+
+ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+ios.folders.estgloss = i file modificati entro 5 minuti condividono un segmento. i file di cui arrivano solo i dettagli non richiedono ragionamenti.
+
+ios.folders.estunpaired = connetti un diario per vedere una stima. puoi comunque confermare e i file resteranno in attesa su questo dispositivo.
+
+ios.folders.estoffline = la stima non è disponibile mentre il tuo diario è non in linea. puoi comunque confermare e i file resteranno in attesa su questo dispositivo.
+
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.toggle = scarica da iCloud
+
+ios.folders.cloud.previewoff = { $count ->
+    [one] 1 altro file è solo in iCloud ({ $size })
+    [many] { $display } di altri file sono solo in iCloud ({ $size })
+   *[other] { $display } altri file sono solo in iCloud ({ $size })
+    }
+
+ios.folders.cloud.previewon = { $count ->
+    [one] 1 di questi file si scarica prima da iCloud ({ $size })
+    [many] prima si scaricano { $display } di questi file da iCloud ({ $size })
+   *[other] prima si scaricano { $display } di questi file da iCloud ({ $size })
+    }
+
+ios.folders.cloud.waitingoff = { $count ->
+    [one] 1 file è solo in iCloud e non può ancora arrivare.
+    [many] { $display } di file sono solo in iCloud e non possono ancora arrivare.
+   *[other] { $display } file sono solo in iCloud e non possono ancora arrivare.
+    }
+
+ios.folders.cloud.downloading = { $count ->
+    [one] 1 file da scaricare da iCloud. il download avviene mentre questa app è aperta.
+    [many] { $display } di file da scaricare da iCloud. i download avvengono mentre questa app è aperta.
+   *[other] { $display } file da scaricare da iCloud. i download avvengono mentre questa app è aperta.
+    }
+
+ios.folders.cloud.offnote = i file che sono solo in iCloud non possono arrivare finché non attivi questa opzione.
+
+ios.folders.cloud.onnote.iphone = vengono scaricati solo i file il cui contenuto può essere importato. ciascuno va nel tuo diario e poi la copia scaricata viene rimossa da questo iphone.
+
+ios.folders.cloud.onnote.ipad = vengono scaricati solo i file il cui contenuto può essere importato. ciascuno va nel tuo diario e poi la copia scaricata viene rimossa da questo ipad.
+
+ios.folders.cloud.confirmtitle = vuoi scaricare da iCloud?
+
+ios.folders.cloud.confirmbody.iphone = se attivi questa opzione, vengono scaricati solo i file il cui contenuto può essere importato. ciascuno va nel tuo diario e poi la copia scaricata viene rimossa da questo iphone. i tuoi file restano invariati in iCloud. una cartella grande può usare molti dati. meglio usare il wi-fi.
+
+ios.folders.cloud.confirmbody.ipad = se attivi questa opzione, vengono scaricati solo i file il cui contenuto può essere importato. ciascuno va nel tuo diario e poi la copia scaricata viene rimossa da questo ipad. i tuoi file restano invariati in iCloud. una cartella grande può usare molti dati. meglio usare il wi-fi.
+
+ios.folders.cloud.confirmsize = circa { $size } da scaricare.
+
+ios.folders.scopenote = include le sottocartelle. i download in corso aspettano di finire e i file nascosti vengono ignorati.
+
+ios.folders.nothinguntilconfirm = da questa cartella non arriva niente finché non confermi.
+
+ios.folders.norepeat = gli elementi già nel tuo diario non vengono importati di nuovo.
+
+ios.folders.bringinone = importa 1 elemento
+
+ios.folders.bringinmany = importa { $count } elementi
+
+ios.folders.startfromtoday = inizia da oggi
+
+ios.folders.previewfailed = impossibile leggere questa cartella per contare gli elementi.
+
+ios.folders.bringinolder = importa i file meno recenti
+
+ios.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nello stato del tuo diario.
+
+ios.folders.cantreadone = impossibile leggere 1 file.
+
+ios.folders.cantreadmany = impossibile leggere { $count } file.
+
+ios.folders.fallbackone = impossibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli.
+
+ios.folders.fallbackmany = impossibile aggiungere il contenuto di { $count } file. sono arrivati solo i loro dettagli.
+
+ios.folders.refusedlocal = l'app di solstone non può aprire questa cartella. scegline un'altra.
+
+ios.folders.refusedprovider = l'app di archiviazione non consente all'app di solstone di aprire questa cartella. scegli una cartella su questo dispositivo.
+
+ios.folders.pickerhelper.iphone = scegli una cartella in File. le cartelle locali su questo iphone funzionano meglio. se un'altra app nega l'accesso, l'app di solstone te lo dirà.
+
+ios.folders.pickerhelper.ipad = scegli una cartella in File. le cartelle locali su questo ipad funzionano meglio. se un'altra app nega l'accesso, l'app di solstone te lo dirà.
+
+ios.folders.honesty.iphone = il controllo avviene mentre questa app è aperta. ios può consentirlo anche in secondo piano, quindi può volerci un po' prima che le modifiche arrivino nel tuo diario.
+
+ios.folders.honesty.ipad = il controllo avviene mentre questa app è aperta. ipados può consentirlo anche in secondo piano, quindi può volerci un po' prima che le modifiche arrivino nel tuo diario.
+
+ios.folders.attention.tile = impossibile aprire { $folder }.
+
+ios.folders.attention.reason = l'app di solstone non può più aprire { $folder }. sceglila di nuovo in File per continuare a ricevere le modifiche.
+
+ios.folders.attention.action = scegli la cartella
+
+ios.folders.rowsubline = { $items } · { $when }
+
+ios.source.garmin.hop = l'audio passa dal tuo orologio via Bluetooth all'app di solstone su questo iphone e poi al tuo diario.
+
+ios.source.garmin.connectmissing = l'app di solstone trova il tuo orologio Garmin tramite l'app Garmin Connect. installa Garmin Connect e accedi, poi riprova.
+
+ios.source.garmin.getconnect = scarica Garmin Connect
+
+ios.source.garmin.bluetoothdenied = l'accesso a Bluetooth è disattivo per solstone. attivalo in Impostazioni per trasferire l'audio dall'orologio a questo iphone.
+
+ios.source.garmin.opensettings = apri Impostazioni
+
+ios.source.garmin.bluetoothoff = Bluetooth è disattivo su questo iphone. attivalo per trasferire l'audio dal tuo orologio.
+
+ios.source.garmin.notpaired = scegli il tuo orologio Garmin in Garmin Connect per trasferire l'audio su questo iphone.
+
+ios.source.garmin.choosewatch = scegli l'orologio in Garmin Connect
+
+ios.source.garmin.appmissing = solstone non è installato sul tuo orologio. installalo dal Connect IQ Store.
+
+ios.source.garmin.openstore = apri il Connect IQ Store
+
+ios.source.garmin.watchtooold = aggiorna l'app di solstone sul tuo orologio per trasferire quello che hai salvato.
+
+ios.source.garmin.phonetooold = aggiorna l'app di solstone su questo iphone per trasferire quello che hai salvato.
+
+ios.source.garmin.watchfull = lo spazio sull'orologio è esaurito. tienilo vicino a questo iphone con l'app di solstone aperta per trasferire l'audio salvato.
+
+ios.source.garmin.linkstalled = la connessione Bluetooth con il tuo orologio si è bloccata. chiudi l'app di solstone dal selettore delle app e riaprila per riprendere il trasferimento dell'audio. fino ad allora, l'audio salvato resta sull'orologio.
+
+ios.source.garmin.awaitingfirstcheckin = il tuo orologio non ha ancora comunicato. tienilo vicino a questo iphone e apri l'app di solstone sull'orologio per farlo comunicare.
+
+ios.source.garmin.norecent = nessun contatto recente. tieni l'orologio vicino a questo iphone e apri l'app di solstone sull'orologio. se hai chiuso l'app di solstone su questo iphone dal selettore delle app, lasciala aperta qui per consentire all'orologio di comunicare. l'audio salvato resta sull'orologio e sull'iphone.
+
+ios.source.garmin.unpairedjournal = connetti questo iphone a un diario per ricevere l'audio salvato sull'orologio.
+
+ios.source.garmin.twowatches.title = apple watch già abbinato
+
+ios.source.garmin.twowatches.body = l'app di solstone funziona con un orologio per iphone. a questo iphone è già abbinato un apple watch, quindi qui non puoi configurare un orologio Garmin.
+
+ios.source.garmin.deviceheader = Orologio Garmin
+
+ios.source.garmin.lastcontact = ultimo contatto
+
+ios.source.garmin.heldonwatch = in attesa sull'orologio
+
+ios.source.garmin.waitingonphone = in attesa su questo iphone
+
+ios.source.garmin.notyet = non ancora
+
+ios.source.garmin.justnow = proprio ora
+
+ios.source.garmin.startonwatch = avvia e interrompi l'audio dall'app di solstone sul tuo orologio.
+
+ios.source.garmin.tile.ready = pronto sul tuo orologio
+
+ios.source.garmin.tile.setup = scegli l'orologio in Garmin Connect
+
+ios.source.garmin.tile.attention = richiede attenzione
+
+ios.source.garmin.status.linked = connesso
+
+ios.source.garmin.status.quiet = non connesso
+
+ios.source.garmin.status.waiting = in attesa del primo contatto
+
+ios.source.garmin.changewatch = cambia orologio Garmin
+
+ios.source.garmin.heldminutes = { $count ->
+    [one] circa 1 min all'ultimo contatto
+    [many] circa { $value0 } min all'ultimo contatto
+   *[other] circa { $value0 } min all'ultimo contatto
+    }
