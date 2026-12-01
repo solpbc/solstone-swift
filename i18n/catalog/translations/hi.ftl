@@ -1,0 +1,3650 @@
+ios.about.relative.day = { $count ->
+    [one] { $count } दिन पहले
+    *[other] { $count } दिन पहले
+}
+
+ios.about.relative.hour = { $count ->
+    [one] { $count } घंटे पहले
+    *[other] { $count } घंटे पहले
+}
+
+ios.about.relative.minute = { $count ->
+    [one] { $count } मिनट पहले
+    *[other] { $count } मिनट पहले
+}
+
+ios.about.relative.second = { $count ->
+    [one] { $count } सेकंड पहले
+    *[other] { $count } सेकंड पहले
+}
+
+ios.app.addmorealreadyonhome = पहले से होम पर है
+
+ios.app.addmorefooter = किसी भी डेटा स्रोत का काम बदलने या उसकी टाइल जोड़ने या हटाने के लिए उसे खोलें।
+
+ios.app.addmorenotonhome = होम पर नहीं
+
+ios.app.addmoresubline = डेटा स्रोत
+
+ios.app.addmoresuggestionsbody = सुझाएँ कि यहाँ और कौन-से डेटा स्रोत होने चाहिए
+
+ios.app.addmoresuggestionstitle = सुझाव
+
+ios.app.addmoretitle = और जोड़ें
+
+ios.app.agesignalaskagain = फिर अनुरोध करें
+
+ios.app.agesignalhold = solstone का इस्तेमाल जारी रखने के लिए इस वर्शन को माता या पिता या किसी अभिभावक की मंज़ूरी चाहिए।
+
+ios.app.agesignalunder13 = solstone 13 साल या उससे ज़्यादा उम्र के लोगों के लिए है।
+
+ios.app.agesignalupdatedescription = App Store पर solstone की उम्र की रेटिंग बदल गई है।
+
+ios.app.at = { $relativeDay }, { $shortTime }
+
+ios.app.audio = ऑडियो
+
+ios.app.audioattentionmicrophoneoff = माइक्रोफ़ोन की अनुमति बंद है।
+
+ios.app.audioattentionnotrunning = ऑडियो नहीं चल रहा है।
+
+ios.app.audioattentionstoragefull = स्टोरेज भर गया है।
+
+ios.app.audiocouldnotbesaved = ऑडियो सहेजा नहीं जा सका
+
+ios.app.audioenrollmentvalue = आपकी कही बातें और आस-पास की आवाज़ें जर्नल से कनेक्ट करने तक इस डिवाइस पर रहती हैं। ऑडियो साझा करना हो तभी इसे चालू करें।
+
+ios.app.audioenrollmentvaluepaired = आपकी कही बातें और आस-पास की आवाज़ें आपके जर्नल में रखी जाती हैं। ऑडियो साझा करना हो तभी इसे चालू करें।
+
+ios.app.audioplaybackhint = यह ऑडियो इस डिवाइस से चलता है।
+
+ios.app.audioplaybackobserveractivehint = इसे चलाने के लिए रोकें
+
+ios.app.audioplaybackpauselabel = ऑडियो रोकें
+
+ios.app.audioplaybackplaylabel = ऑडियो चलाएँ
+
+ios.app.audiostoppeditself = ऑडियो अपने आप रुक गया
+
+ios.app.awaitingmarkconfirmationline = आपके जर्नल के निशान की पुष्टि की प्रतीक्षा है
+
+ios.app.awaitingmarkconfirmationsubline = तब तक प्रतीक्षा में रखा कोई भी डेटा आपके जर्नल में नहीं जाएगा।
+
+ios.app.body = यह संदेश बंद करता है।
+
+ios.app.body2 = कनेक्शन में त्रुटि, { $userMessage }
+
+ios.app.body3 = इस डिवाइस पर ऑडियो लेना शुरू होता है और वह आपके जर्नल में जाता है।
+
+ios.app.body5.native = स्थानीय नेटवर्क से कनेक्शन है
+
+ios.app.bootstraptransfer = app-group उपलब्ध नहीं
+
+ios.app.bootstraptransfer2 = माइग्रेशन विफल
+
+ios.app.bootstraptransfer3 = मिलान विफल
+
+ios.app.bootstraptransfer5 = शुरू नहीं हो सका
+
+ios.app.buttonlabel = फिर कोशिश करें
+
+ios.app.checkconnection = कनेक्शन जाँचें
+
+ios.app.confirmthemarkaction = निशान की पुष्टि करें
+
+ios.app.connectdoorownsubtitle = इस डिवाइस की जोड़ी अपने कंप्यूटर पर चल रहे जर्नल से बनाएँ।
+
+ios.app.connecting = कनेक्शन बन रहा है…
+
+ios.app.connectionlostmessage = आपके जर्नल से कनेक्शन टूट गया। solstone ऐप खुला रखें और फिर कोशिश करें।
+
+ios.app.daytoday = आज
+
+ios.app.decktoggletitle = नेविगेशन पैनल खोलें या बंद करें
+
+ios.app.details = विवरण
+
+ios.app.diagnostic = मोबाइल खंड का स्टोरेज उपलब्ध नहीं है source=app-group
+
+ios.app.diagnostic2 = ट्रांसफ़र स्पूल उपलब्ध नहीं है source=app-group
+
+ios.app.dismiss = बंद करें
+
+ios.app.drop = हटाएँ
+
+ios.app.dropbutton = इसे इस डिवाइस से हटाता है।
+
+ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext }, { $formatted } से
+
+ios.app.enrolledcontent = माइक्रोफ़ोन की अनुमति के लिए iOS की सेटिंग्स खोलता है।
+
+ios.app.enrollingsubtextpaired = तैयारी हो रही है। आपके जर्नल से कनेक्शन बन रहा है।
+
+ios.app.exportbgsystemchecking = सहेजी गई कॉपी की जाँच जारी है
+
+ios.app.exportbgsystemdonetitle = जर्नल की कॉपी सहेज दी गई
+
+ios.app.exportbgsystempausedtitle = सहेजना रुका है
+
+ios.app.exportbgsystemstoppedtitle = सहेजना बंद हो गया
+
+ios.app.exportbgsystemtitle = जर्नल की कॉपी सहेजी जा रही है
+
+ios.app.finishsyncingbutton = इस सिंक को बैकग्राउंड में चालू रखें
+
+ios.app.finishsyncingcardheadline = आपके जर्नल में सिंक अब भी जारी है
+
+ios.app.finishsyncingcompleted = हो गया। सब कुछ आपके जर्नल में है।
+
+ios.app.finishsyncinginprogress = बैकग्राउंड में काम पूरा हो रहा है। आप दूसरी जगह जा सकते हैं। iOS की अनुमति रहने तक solstone ऐप सिंक करता रहेगा।
+
+ios.app.finishsyncinginterruptedfallback = सब कुछ सिंक होने से पहले रुक गया। बाकी डेटा इस डिवाइस पर है और solstone ऐप खुला होने पर उसे भेजने की कोशिश जारी रहेगी।
+
+ios.app.finishsyncingsystemdonetitle = सिंक पूरा हुआ
+
+ios.app.finishsyncingsystempausedtitle = सिंक रुका है
+
+ios.app.finishsyncingsystemtitle = सिंक पूरा हो रहा है
+
+ios.app.finishsyncingunavailablefallback = सिंक पूरा करने का काम शुरू नहीं हो सका।
+
+ios.app.finishsyncingunavailableimmediateineligible = iOS अभी सिंक पूरा करने का काम शुरू नहीं कर सकता।
+
+ios.app.finishsyncingunavailablenotpermitted = iOS अभी सिंक पूरा करने की अनुमति नहीं दे रहा है।
+
+ios.app.finishsyncingunavailabletoomanypending = iOS में पहले से बहुत सारे बैकग्राउंड काम प्रतीक्षा में हैं।
+
+ios.app.finishsyncingunavailableunavailable = अभी बैकग्राउंड में सिंक उपलब्ध नहीं है।
+
+ios.app.formattedduration.native = { $value0 } मिनट{ $slot0 }{ $value1 } सेकंड
+
+ios.app.gethelp = मदद लें
+
+ios.app.gettingready = तैयारी हो रही है…
+
+ios.app.givethisatileonhome = होम पर इसकी टाइल जोड़ें
+
+ios.app.greetingafternoon = शुभ दोपहर
+
+ios.app.greetingevening = शुभ संध्या
+
+ios.app.greetingmorning = सुप्रभात
+
+ios.app.hidingthisneverturnsitoff = होम से टाइल हटाने पर डेटा स्रोत बंद नहीं होता। इससे होम पर वही दिखता है जिसे आप देखते हैं।
+
+ios.app.importallhistory = आपके जर्नल में इंपोर्ट का पूरा इतिहास
+
+ios.app.importbgbutton = बैकग्राउंड में भेजना जारी रखें
+
+ios.app.importbgcardbody = दूसरी जगह जाने के बाद भी सिस्टम की अनुमति रहने तक यह ट्रांसफ़र जारी रखें।
+
+ios.app.importbgcardheadline = बड़ी फ़ाइल भेजी जा रही है
+
+ios.app.importbgcompleted = भेजना पूरा हुआ।
+
+ios.app.importbginprogress = बैकग्राउंड में भेजा जा रहा है। सिस्टम यह ट्रांसफ़र जारी रखेगा, आप दूसरी जगह जा सकते हैं।
+
+ios.app.importbgpaused = ट्रांसफ़र पूरा होने से पहले रुक गया। फ़ाइल इस डिवाइस पर रहती है और solstone ऐप खुलने पर भेजना वहीं से जारी होता है।
+
+ios.app.importbgsystemchecking = { $filename } · फ़ाइल की जाँच जारी है
+
+ios.app.importbgsystemdonetitle = भेजना पूरा हुआ
+
+ios.app.importbgsystempausedsubtitle = { $filename } · { $total } में से { $sent } पर रुका है
+
+ios.app.importbgsystempausedtitle = इंपोर्ट रुका है
+
+ios.app.importbgsystemsubtitle = { $filename } · { $total } में से { $sent }
+
+ios.app.importbgsystemtitle = आपके जर्नल में भेजा जा रहा है
+
+ios.app.importcancelaction = रद्द करें
+
+ios.app.importcancelactionlabel = { $name } रद्द करें
+
+ios.app.importcancelbody = इससे भेजना रुकता है, इस डिवाइस से कॉपी हटती है और अगर आपके जर्नल से कनेक्शन बन सकता है, तो अधूरा इंपोर्ट वहाँ से हट जाता है।
+
+ios.app.importcancelconfirm = इंपोर्ट रद्द करें
+
+ios.app.importcancelkeep = भेजना जारी रखें
+
+ios.app.importcanceltitle = { $name } रद्द करें?
+
+ios.app.importexpired = समय सीमा पूरी हो गई
+
+ios.app.importfaultexpired = बहुत देर तक प्रतीक्षा में रहने से इस अधूरे इंपोर्ट की समय सीमा पूरी हो गई। शुरू से करने के लिए फिर कोशिश करें।
+
+ios.app.importfaultintegrity = फ़ाइल सही-सलामत नहीं पहुँची। उसे फिर भेजने की कोशिश करें।
+
+ios.app.importfaultspace = जहाँ आपका जर्नल है, वहाँ { $total } की इस फ़ाइल के लिए पर्याप्त जगह नहीं है। वहाँ जगह खाली करें या दूसरे इंपोर्ट पूरे होने दें, फिर कोशिश करें।
+
+ios.app.importfaultunreadable = इस डिवाइस पर अब यह फ़ाइल पढ़ी नहीं जा सकी। इसे हटाएँ और फ़ाइल फिर चुनें।
+
+ios.app.importfileshint = इंपोर्ट के लिए फ़ाइलें चुनता है।
+
+ios.app.importfilesrow = फ़ाइलें
+
+ios.app.importholdmark = इंपोर्ट आपके जर्नल के निशान की पुष्टि होने तक प्रतीक्षा में हैं।
+
+ios.app.importholdoffline = आपके जर्नल से दोबारा कनेक्शन बनने की प्रतीक्षा है।
+
+ios.app.importholdrefused = आपका जर्नल अब इस डिवाइस को स्वीकार नहीं करता। दोबारा जोड़ी बनाने तक इंपोर्ट यहीं प्रतीक्षा में रहेंगे।
+
+ios.app.importholdunpaired = जर्नल से कनेक्ट करने तक इंपोर्ट इस डिवाइस पर प्रतीक्षा में रहेंगे।
+
+ios.app.importholdupdate = आपके जर्नल के अपडेट होने तक इंपोर्ट प्रतीक्षा में रहेंगे।
+
+ios.app.importmoreimportsdetail = आपके जर्नल में गाइड, विकल्प और इंपोर्ट का इतिहास
+
+ios.app.importneedsattentionfallback = आपके जर्नल में भेजा नहीं जा सका।
+
+ios.app.importrecentdetail = आपके जर्नल में · { $relative }
+
+ios.app.importrecentempty = अभी कुछ नहीं।
+
+ios.app.importrecentrowlabel = { $name }, आपके जर्नल में, { $relative }।
+
+ios.app.importrecentrowlabelopen = { $name }, आपके जर्नल में, { $relative }। अपने जर्नल में खोलें।
+
+ios.app.importremoveaction = हटाएँ
+
+ios.app.importremoveactionlabel = { $name } हटाएँ
+
+ios.app.importremovebodylocal = इससे इस डिवाइस की कॉपी हट जाएगी और वह आपके जर्नल तक नहीं पहुँचेगी।
+
+ios.app.importremovebodymissing = कॉपी पहले ही हट चुकी है। इससे सिर्फ़ यहाँ की प्रविष्टि हटेगी।
+
+ios.app.importremovebodyreview = इससे इस डिवाइस की कॉपी हट जाएगी। आपके जर्नल में प्रतीक्षा कर रही कॉपी तब तक वहीं रहेगी, जब तक आप उसे हटाएँ या उसकी समय सीमा पूरी हो जाए।
+
+ios.app.importremovecancel = रद्द करें
+
+ios.app.importremovetitle = { $name } हटाएँ?
+
+ios.app.importreviewaction = अपने जर्नल में समीक्षा करें
+
+ios.app.importreviewactionlabel = अपने जर्नल में { $name } की समीक्षा करें
+
+ios.app.importreviewdetail = आपके जर्नल में सहेजा गया। शुरू करने के लिए प्रीव्यू देखें और पुष्टि करें।
+
+ios.app.importreviewdetailexpiry = आपके जर्नल में सहेजा गया। एक घंटे के भीतर समीक्षा करें, उसके बाद आपका जर्नल प्रतीक्षा में रखी कॉपी हटा देगा।
+
+ios.app.importreviewexpired = आपके जर्नल में प्रतीक्षा कर रही कॉपी की समय सीमा पूरी हो गई। फ़ाइल अब भी इस डिवाइस पर है।
+
+ios.app.importrowchecking = पूरी फ़ाइल की जाँच जारी है
+
+ios.app.importrowpaused = { $total } में से { $sent } पर रुका है। आपके जर्नल से कनेक्शन बनने पर यहीं से जारी होगा।
+
+ios.app.importrowprogress = { $total } में से { $sent } ({ $percent }%)
+
+ios.app.importrowresuming = { $total } में से { $sent } पर फिर शुरू हो रहा है
+
+ios.app.importsendagainaction = समीक्षा के लिए फिर भेजें
+
+ios.app.importsendagainactionlabel = { $name } को समीक्षा के लिए फिर भेजें
+
+ios.app.importsendingdetail = आपके जर्नल में भेजा जा रहा है…
+
+ios.app.importstatusleadattention = इंपोर्ट पर ध्यान देने की ज़रूरत
+
+ios.app.importstatusleadattentionsubline = कारण जानने के लिए इंपोर्ट खोलें।
+
+ios.app.importstatusleadready = { $count ->
+    [one] { $count } इंपोर्ट समीक्षा के लिए तैयार
+    *[other] { $count } इंपोर्ट समीक्षा के लिए तैयार
+}
+
+ios.app.importstatusleadreadysubline = समीक्षा करने और शुरू करने के लिए इंपोर्ट खोलें।
+
+ios.app.importstatuspillready = { $count ->
+    [one] { $count } समीक्षा के लिए तैयार
+    *[other] { $count } समीक्षा के लिए तैयार
+}
+
+ios.app.importsubline = फ़ोटो और फ़ाइलें
+
+ios.app.importtilechecking = फ़ाइल की जाँच जारी है
+
+ios.app.importtilefilescount = { $count ->
+    [one] { $count } फ़ाइल
+    *[other] { $count } फ़ाइलें
+}
+
+ios.app.importtileitemscount = { $count ->
+    [one] { $count } आइटम
+    *[other] { $count } आइटम
+}
+
+ios.app.importtilepaused = रुका है
+
+ios.app.importtileprogress = { $total } में से { $sent }
+
+ios.app.importtileprogressmore = { $count ->
+    [one] { $total } में से { $sent } · { $count } और प्रतीक्षा में
+    *[other] { $total } में से { $sent } · { $count } और प्रतीक्षा में
+}
+
+ios.app.importtilereadycount = { $count ->
+    [one] { $count } आपके जर्नल में तैयार
+    *[other] { $count } आपके जर्नल में तैयार
+}
+
+ios.app.importtilereadytoreview = समीक्षा के लिए तैयार
+
+ios.app.importtilespoken = इंपोर्ट, { $status }। { $detail }।
+
+ios.app.importtilewaiting = प्रतीक्षा में
+
+ios.app.importtilewaitingcount = { $count ->
+    [one] { $count } प्रतीक्षा में
+    *[other] { $count } प्रतीक्षा में
+}
+
+ios.app.importtilewaitingforjournal = आपके जर्नल की प्रतीक्षा है
+
+ios.app.importtitle = इंपोर्ट
+
+ios.app.importtrynowactionlabel = { $name } के लिए फिर कोशिश करें
+
+ios.app.importwaitingdetail = आपके जर्नल में भेजने की प्रतीक्षा
+
+ios.app.importwaitingforreviewheading = आपकी समीक्षा की प्रतीक्षा है
+
+ios.app.init = शेयर इतिहास रोटेट किया गया
+
+ios.app.inyourjournal = आपके जर्नल में
+
+ios.app.journalconnected = आपका जर्नल · कनेक्शन है
+
+ios.app.journalgapheadline = आपके जर्नल में कुछ डेटा नहीं पहुँचा
+
+ios.app.journalgapon = { $weekday } को आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
+
+ios.app.journalgapsince = { $earliest } से आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
+
+ios.app.journalgaptoday = आज आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
+
+ios.app.journalgapundated = आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
+
+ios.app.journalgapyesterday = बीते कल आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
+
+ios.app.journallivesconnectaction = कनेक्ट करें
+
+ios.app.journallivesownbody = अपने कंप्यूटर पर मौजूद जर्नल से जोड़ी बनाएँ। अब तक आपने जो कुछ साझा किया है, वह सब उसमें जाएगा।
+
+ios.app.journallivestitle = आपका जर्नल कहाँ है
+
+ios.app.journalmarkconfirmbutton = हाँ, यह मेरा जर्नल है
+
+ios.app.journalmarkconfirmquestion = क्या यह आपके जर्नल से मेल खाता है?
+
+ios.app.journalmarkconfirmsubtext = आपका जर्नल अपने नेटवर्क ऐप में यही निशान दिखाता है। इसका हूबहू मेल खाना ज़रूरी है।
+
+ios.app.journalmarkcouldnotverifybody = आपके जर्नल के निशान की जाँच पूरी नहीं हुई। इसका मतलब यह नहीं कि निशान अलग हैं।
+
+ios.app.journalmarkcouldnotverifycancel = जोड़ी बनाना रद्द करें
+
+ios.app.journalmarkcouldnotverifycancelaccessibility = जोड़ी बनाना रद्द करें और यह कोशिश छोड़ें
+
+ios.app.journalmarkcouldnotverifycontinue = फिर भी जारी रखें
+
+ios.app.journalmarkcouldnotverifycontinueaccessibility = जर्नल के निशान की पुष्टि किए बिना जोड़ी बनाना जारी रखें
+
+ios.app.journalmarkcouldnotverifytitle = पुष्टि नहीं हो सकी
+
+ios.app.journalmarkmismatchbutton = यह मेल नहीं खाता
+
+ios.app.journalmarkmismatchemailsupport = { $url1 } पर ईमेल करें
+
+ios.app.journalmarkmismatchscanagain = फिर स्कैन करें
+
+ios.app.journaloffline = आपका जर्नल · ऑफ़लाइन
+
+ios.app.journaltunnel = निजी नेटवर्क
+
+ios.app.lastactiveline = आखिरी बार सक्रिय · { $relative }
+
+ios.app.lastsyncedlabel = आखिरी सिंक
+
+ios.app.loadfailuremessage = आपके जर्नल से कनेक्शन नहीं बन सका। solstone ऐप खुला रखें और फिर कोशिश करें।
+
+ios.app.magicmomentpendingbody = रोकने पर यह इस डिवाइस पर होगा।
+
+ios.app.magicmomentpendingheadline = ऑडियो की आपकी पहली याद तैयार हो रही है
+
+ios.app.magicmomentshownbody = solstone ऐप ने अभी आपकी पहली याद ली है। जर्नल से कनेक्ट करने तक यह इस डिवाइस पर है।
+
+ios.app.magicmomentshownbodypaired = solstone ऐप ने अभी आपकी पहली याद ली है। यह यहाँ से आपके जर्नल में जाती है।
+
+ios.app.magicmomentshownheadline = अब यह इस डिवाइस पर है
+
+ios.app.magicmomentshownsecondary = कभी भी जर्नल से कनेक्ट करें →
+
+ios.app.microphonetakensubtext = किसी कॉल या दूसरे ऐप ने माइक्रोफ़ोन इस्तेमाल किया। जब वह खाली हो, फिर शुरू करें।
+
+ios.app.microphonetakensubtextcompact = दूसरे ऐप ने माइक्रोफ़ोन इस्तेमाल किया।
+
+ios.app.migrationheadlineuptodate = आपका जर्नल अपडेट है
+
+ios.app.moreimportshint = आपके जर्नल का इंपोर्ट पेज खोलता है।
+
+ios.app.moreimportsrow = और इंपोर्ट
+
+ios.app.notconnected = कनेक्शन नहीं है
+
+ios.app.notconnectedrowaffordancepaired = आपके जर्नल से दोबारा कनेक्शन बनने पर खुलता है।
+
+ios.app.notconnectedrowaffordanceunpaired = पहले किसी जर्नल से कनेक्ट करें।
+
+ios.app.notpaired = जोड़ी नहीं बनी है
+
+ios.app.notreachable = कनेक्शन नहीं बन सकता
+
+ios.app.ofaudio = { $duration } का ऑडियो
+
+ios.app.off = बंद
+
+ios.app.offsubtextpaired = डेटा लेना बंद है। इसे किसी भी समय चालू कर सकते हैं।
+
+ios.app.on = चालू
+
+ios.app.onthisdevice = इस डिवाइस पर
+
+ios.app.onthisphoneagedbacklog.native = इस डिवाइस पर 1 याद है। जब भी ठीक लगे, किसी जर्नल से कनेक्ट करें।
+
+ios.app.onthisphoneallquietbody = आपने जो कुछ साझा किया है, वह आपके जर्नल में है। नए पल जर्नल तक जाते हुए कुछ देर यहाँ रहते हैं।
+
+ios.app.onthisphoneallquietheadline = सब शांत है
+
+ios.app.onthisphoneconnectjournalbutton = जर्नल से कनेक्ट करें
+
+ios.app.onthisphonedropconfirmmessage = यह आपके जर्नल में है। हटाने से सिर्फ़ इस डिवाइस से हटेगा।
+
+ios.app.onthisphonedropconfirmmessage2 = यह सिर्फ़ इस डिवाइस पर है। इसे हटाने पर यह आपके जर्नल तक नहीं पहुँचेगा।
+
+ios.app.onthisphonedropconfirmtitle = इसे इस डिवाइस से हटाएँ?
+
+ios.app.onthisphonedropfromphone = इस डिवाइस से हटाएँ
+
+ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }यादें
+
+ios.app.onthisphonedropscreencastdescriptor = स्क्रीन वीडियो
+
+ios.app.onthisphonedropsnackbar = "{ $descriptor }" हटा दिया।
+
+ios.app.onthisphoneempty = अभी कोई आइटम नहीं। कोई डेटा स्रोत चालू करें। आप जो साझा करें, solstone ऐप उसे लेता है और वह आपके जर्नल में जाता है।
+
+ios.app.onthisphonefailurelasttried = आखिरी कोशिश { $datePhrase }
+
+ios.app.onthisphonefailurepermanentmessage = यह आपके जर्नल में नहीं जा सकता। { $reason }। इसे इस डिवाइस से हटा सकते हैं।
+
+ios.app.onthisphonefailurereasonlabel = कारण
+
+ios.app.onthisphonefailurereasonnetwork = कनेक्शन उपलब्ध नहीं था
+
+ios.app.onthisphonefailurereasonserver = आपका जर्नल इसे स्वीकार नहीं कर सका
+
+ios.app.onthisphonefailurereasontimeout = कनेक्शन में बहुत समय लगा
+
+ios.app.onthisphonefailurereasonunknown = कुछ रुकावट आई
+
+ios.app.onthisphonefailurerowhint = दोबारा कोशिश चाहिए
+
+ios.app.onthisphonefilelabel = फ़ाइल
+
+ios.app.onthisphonejournalhintlocationsaved = ये जगहें अपने आप आपके जर्नल में जुड़ गईं।
+
+ios.app.onthisphonejournalhintlocationunreachable = ये जगहें आपके जर्नल में जुड़ गईं। दोबारा कनेक्शन बनने पर आप यहाँ से अपना जर्नल खोल सकते हैं।
+
+ios.app.onthisphonejournalhintpending = अभी आपके जर्नल में नहीं है। वहाँ जाने की प्रतीक्षा में है।
+
+ios.app.onthisphonejournalhintsaved = यह अपने आप आपके जर्नल में जुड़ गया।
+
+ios.app.onthisphonejournalhintunreachable = यह आपके जर्नल में जुड़ गया। दोबारा कनेक्शन बनने पर आप यहाँ से अपना जर्नल खोल सकते हैं।
+
+ios.app.onthisphonenotbackedup = यहाँ किसी चीज़ का अभी बैकअप नहीं है। कॉपी रखने के लिए किसी जर्नल से कनेक्ट करें।
+
+ios.app.onthisphoneobservationslabel = यादें
+
+ios.app.onthisphoneobservedsummary = इस डिवाइस पर · { $datePhrase }
+
+ios.app.onthisphoneopenaction = देखें कि यहाँ क्या है
+
+ios.app.onthisphonerefusalpacedmessage = आपके जर्नल ने इसे स्वीकार नहीं किया। यह इस डिवाइस पर रहता है। भेजने की फिर कोशिश करीब रोज़ एक बार, ऐप या आपके जर्नल के अपडेट के बाद, या "{ $tryNow }" पर टैप करने पर होती है।
+
+ios.app.onthisphonescope = आपने जो कुछ साझा किया है, जर्नल से कनेक्ट करने तक वह इस डिवाइस पर है।
+
+ios.app.onthisphonescopeconnected = आपने जो कुछ साझा किया है, वह आपके जर्नल में जा रहा है।
+
+ios.app.onthisphonescopeofflinepaired = आपने जो कुछ साझा किया है, वह दोबारा कनेक्शन बनने पर आपके जर्नल में जाने के लिए तैयार है।
+
+ios.app.onthisphonesharesummary = { $origin } से
+
+ios.app.onthisphonesharesummary2 = { $origin } से · { $datePhrase }
+
+ios.app.onthisphonetruthline = आपकी यादें इस डिवाइस पर हैं। जर्नल से कनेक्ट करने तक इनकी प्रोसेसिंग नहीं होती।
+
+ios.app.onthisphonetrynowfailed = फिर कोशिश नहीं हो सकी। यह अब भी इस डिवाइस पर है।
+
+ios.app.onthisphoneturnonsourcebutton = डेटा स्रोत चालू करें
+
+ios.app.onthisphonewaitingexplain = अब भी इस डिवाइस पर है। आपके जर्नल में सिंक अपने आप जारी रहता है। आपको कुछ करने की ज़रूरत नहीं है।
+
+ios.app.onthisphonewatchaudiosourcelabel = घड़ी का ऑडियो
+
+ios.app.onthisphonewhenlabel = कब
+
+ios.app.openinjournal = जर्नल में खोलें
+
+ios.app.openjournallink = जर्नल खोलें ↗
+
+ios.app.openthesolstoneapponyourwatch = अपनी घड़ी पर solstone ऐप खोलें
+
+ios.app.openthesolstoneapponyourwatchto = फिर शुरू करने के लिए अपनी घड़ी पर solstone ऐप खोलें।
+
+ios.app.originappnotprovided = मूल ऐप नहीं बताया गया
+
+ios.app.pairingalreadyconnected = इस जर्नल से पहले से कनेक्शन है
+
+ios.app.pairinglinked = जर्नल से कनेक्शन है
+
+ios.app.pairingreconnected = जर्नल का कनेक्शन अपडेट हुआ
+
+ios.app.pairingstilltrying = आपके जर्नल से कनेक्शन बनाने की कोशिश जारी है।
+
+ios.app.pausedsubtext = आपने इसे रोक दिया था। फिर से डेटा लेने के लिए इसे फिर शुरू करें।
+
+ios.app.pausedsubtextcompact = आपने इसे रोका है।
+
+ios.app.pendingseam = अभी कुछ प्रतीक्षा में नहीं है।
+
+ios.app.positionrow = मौजूदा
+
+ios.app.probechecked.native = जाँच हुई{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
+
+ios.app.problemreportkindappexit = ऐप बंद होने का सार
+
+ios.app.problemreportkindapplaunch = ऐप खुलने में बहुत समय लगा
+
+ios.app.problemreportkindcpuexception = ऐप ने प्रोसेसिंग में बहुत समय लिया
+
+ios.app.problemreportkindcrash = ऐप अचानक बंद हो गया
+
+ios.app.problemreportkinddiskwriteexception = ऐप ने स्टोरेज में बहुत ज़्यादा लिखा
+
+ios.app.problemreportkindhang = ऐप अटक गया
+
+ios.app.problemreportkindmetrics = ऐप का दैनिक सार
+
+ios.app.problemreportkindunknown = ऐप की समस्या की रिपोर्ट
+
+ios.app.problemreports = समस्या रिपोर्ट
+
+ios.app.problemreportsdelete = मिटाएँ
+
+ios.app.problemreportsdeleteall = सब मिटाएँ
+
+ios.app.problemreportsdeleteallconfirmbody = इससे इस डिवाइस पर रखी रिपोर्टें हट जाती हैं।
+
+ios.app.problemreportsdeleteallconfirmtitle = सभी समस्या रिपोर्ट मिटाएँ?
+
+ios.app.problemreportsdeleteallhint = सभी समस्या रिपोर्ट मिटाता है।
+
+ios.app.problemreportsdeletehint = यह समस्या रिपोर्ट मिटाता है।
+
+ios.app.problemreportsemptybody = solstone ऐप कैसे चला, इसका दैनिक सार यहाँ दिखेगा। ऐप अचानक बंद हो जाए या अटक जाए, तो उसकी रिपोर्ट भी दिखेगी।
+
+ios.app.problemreportsemptytitle = अभी कोई समस्या रिपोर्ट नहीं
+
+ios.app.problemreportsmissingbody = हो सकता है इसे पहले ही मिटा दिया गया हो।
+
+ios.app.problemreportsmissingtitle = समस्या रिपोर्ट उपलब्ध नहीं
+
+ios.app.problemreportsoptedoutbody = इस डिवाइस पर ऐप कैसे चला, इसका दैनिक सार रखने के लिए इन्हें चालू करें। ऐप अचानक बंद हो जाए या अटक जाए, तो उसकी रिपोर्ट भी रखी जाएगी।
+
+ios.app.problemreportsoptedouttitle = समस्या रिपोर्ट बंद हैं
+
+ios.app.problemreportsreportrowhint = रिपोर्ट का विवरण खोलता है।
+
+ios.app.problemreportsrowhint = इस डिवाइस पर रखी समस्या रिपोर्ट खोलता है।
+
+ios.app.problemreportsshareall = सब साझा करें
+
+ios.app.problemreportsshareallhint = सभी समस्या रिपोर्ट साझा करता है।
+
+ios.app.problemreportssharehint = यह समस्या रिपोर्ट साझा करता है।
+
+ios.app.problemreportstoggle = समस्या रिपोर्ट रखें
+
+ios.app.problemreportstogglehint = ऐप की समस्या रिपोर्ट इस डिवाइस पर रखता है ताकि आप चाहें तो उन्हें साझा कर सकें।
+
+ios.app.raworiginalunavailable = मूल प्रति अब इस डिवाइस पर नहीं है।
+
+ios.app.reachable = कनेक्शन बन सकता है
+
+ios.app.recent = हाल के
+
+ios.app.recentempty = अभी हाल का कुछ नहीं
+
+ios.app.recentfailed = हाल के आइटम लोड नहीं हो सके
+
+ios.app.recentunavailablepaired = आपके जर्नल से दोबारा कनेक्शन बनने पर यहाँ दिखता है।
+
+ios.app.recentunavailableunpaired = जर्नल से कनेक्ट करने पर यहाँ दिखता है।
+
+ios.app.reinstallnoticebody = solstone ऐप मिटाने से इस डिवाइस का कनेक्शन नहीं टूटता। कनेक्शन हटाने के लिए इस जर्नल से जोड़ी हटाएँ।
+
+ios.app.reinstallnoticekeep = कनेक्शन बनाए रखें
+
+ios.app.reinstallnoticetitle = इस डिवाइस का आपके जर्नल से अब भी कनेक्शन है
+
+ios.app.relativedaylabel = बीता कल
+
+ios.app.repairline = आपके जर्नल ने इस डिवाइस से दोबारा कनेक्ट करने को कहा।
+
+ios.app.reportaproblem = समस्या बताएँ
+
+ios.app.savedonyourwatch = आपकी घड़ी पर सहेजा गया
+
+ios.app.screencastactivesubtext = आपकी स्क्रीन साझा हो रही है
+
+ios.app.screencastactivetext = स्क्रीन चालू है
+
+ios.app.screencastattentionnotrunning = स्क्रीन नहीं चल रही है।
+
+ios.app.screencastattentionnotsaved = स्क्रीन का वीडियो सहेजा नहीं जा सका।
+
+ios.app.screencastattentionnovideo = स्क्रीन का कोई वीडियो सहेजा नहीं गया।
+
+ios.app.screencastattentionstoragelow = इस डिवाइस पर स्टोरेज कम है।
+
+ios.app.screencastdeliverytitle = पहुँच की स्थिति
+
+ios.app.screencastopensystemsheet = सिस्टम पैनल खोलें
+
+ios.app.screencastprimerbodyactive = अपनी स्क्रीन साझा करना रोकने के लिए खुलने वाले पैनल में "Stop Broadcast" पर टैप करें।
+
+ios.app.screencastprimerbodyoff = आपकी स्क्रीन पर जो है, वह आपके जर्नल में जाता है। खुलने वाले पैनल में "Start Broadcast" पर टैप करें। इस डिवाइस के लॉक होने पर सिस्टम स्क्रीन साझा करना बंद कर देता है।
+
+ios.app.screencastreadytext = स्क्रीन तैयार है
+
+ios.app.screencaststartbutton = स्क्रीन शुरू करें
+
+ios.app.screencaststopbutton = स्क्रीन रोकें
+
+ios.app.screencastsystemendedsubtext = स्क्रीन साझा करना बंद हुआ
+
+ios.app.sending = भेजा जा रहा है
+
+ios.app.sendstatecompactontheway = रास्ते में
+
+ios.app.settingstitle = सेटिंग्स
+
+ios.app.sharedeliveredprogress = आपके जर्नल में सहेजा गया
+
+ios.app.sharesendingprogress = आपके जर्नल में भेजा जा रहा है…
+
+ios.app.shelfdismisslabel = सेटिंग्स बंद करें
+
+ios.app.sourcestatecheckinglabel = जाँच जारी है…
+
+ios.app.sourcestatereadytosetuplabel = सेटअप के लिए तैयार
+
+ios.app.stalllastreached = आखिरी कनेक्शन { $relative }।
+
+ios.app.stallpairagaindetail = अगर आपके जर्नल का कंप्यूटर चालू है और ऐसा बार-बार हो रहा है, तो शायद आपके जर्नल के पते बदल गए हैं। दोबारा जोड़ी बनाने पर इस फ़ोन को मौजूदा पते मिलते हैं।
+
+ios.app.stalltrieseveryaddress = आपके जर्नल ने इस फ़ोन को जो पते दिए हैं, उन सभी पर कोशिश होती है।
+
+ios.app.stalltryinglabel = कोशिश जारी है…
+
+ios.app.standingsyncfootnote.native = solstone ऐप खुला होने पर सिंक होता है। डिवाइस का स्थान पता करना चालू रहने पर सिंक बैकग्राउंड में भी जारी रहता है।
+
+ios.app.start = शुरू करें
+
+ios.app.state = स्थिति
+
+ios.app.status = स्थिति
+
+ios.app.statusblock = डायग्नोस्टिक्स खोलता है
+
+ios.app.stop = रोकें
+
+ios.app.syncedbody = सब कुछ आपके जर्नल में है
+
+ios.app.syncedheadline = सिंक पूरा है
+
+ios.app.syncinglabel = सिंक जारी है
+
+ios.app.syncingtoyourjournal = आपके जर्नल में सिंक हो रहा है…
+
+ios.app.transferrateidle = निष्क्रिय
+
+ios.app.transferratelabel = ट्रांसफ़र की रफ़्तार
+
+ios.app.trustlineconfigured = सिर्फ़ आपके जर्नल में सिंक होता है
+
+ios.app.trynow = अभी आज़माएँ
+
+ios.app.turnitonanytime = इसे किसी भी समय चालू कर सकते हैं।
+
+ios.app.turnon = चालू करें
+
+ios.app.unavailable = उपलब्ध नहीं
+
+ios.app.undo = पहले जैसा करें
+
+ios.app.voiceovertext = बंद। { $hole1 }
+
+ios.app.voiceovertext2 = रुका है। { $pausedSubtext }
+
+ios.app.voiceovertext3 = सेटअप जारी है। { $hole1 }
+
+ios.app.voiceovertext4.native = चालू।{ $slot0 }{ $value0 }
+
+ios.app.waitingforthesystemsheet = सिस्टम पैनल की प्रतीक्षा है
+
+ios.app.waitinggoestonextjournal = अब इस डिवाइस से आपके जर्नल में और कुछ नहीं जाएगा। इससे शुरुआती सेटअप फिर खुलेगा। जो कुछ पहले पहुँच चुका है, वह वहीं रहेगा। जो अभी प्रतीक्षा में है, वह उस जर्नल में जाएगा जिसकी जोड़ी अगली बार बनाई जाए।
+
+ios.app.watchactivationactivated = सक्रिय
+
+ios.app.watchactivationfailedsubtext = अभी आपकी घड़ी की जाँच नहीं हो सकती।
+
+ios.app.watchactivationinactive = निष्क्रिय
+
+ios.app.watchactivationlabel = सक्रियण
+
+ios.app.watchactivationnotactivated = सक्रिय नहीं
+
+ios.app.watchappupdatehowtobody = अपनी घड़ी पर "रोकें" पर टैप करें। फिर solstone में रहते हुए साइड बटन तब तक दबाए रखें जब तक स्लाइडर न दिखें। फिर Digital Crown तब तक दबाए रखें जब तक वॉच फ़ेस न दिखे। आपकी घड़ी अपडेट पूरा करती है। solstone खोलें और फिर "शुरू करें" पर टैप करें।
+
+ios.app.watchappupdatehowtosummary = अपडेट कैसे करें
+
+ios.app.watchappupdatereason = अपनी घड़ी पर solstone अपडेट करें
+
+ios.app.watchappupdatesentence = आपकी घड़ी पर solstone ऐप का एक अपडेट प्रतीक्षा में है।
+
+ios.app.watchbooleanno = नहीं
+
+ios.app.watchbooleanyes = हाँ
+
+ios.app.watchcheckingline = आपकी घड़ी की जाँच जारी है…
+
+ios.app.watchcomplicationunknownheadline = solstone ऐप से स्थिति संकेत नहीं मिला
+
+ios.app.watchcomplicationunknowninline = स्थिति संकेत नहीं मिला
+
+ios.app.watchdetailnone = कोई नहीं
+
+ios.app.watchdiagnosticsactivebackloglabel = सक्रिय लंबित आइटम
+
+ios.app.watchdiagnosticsevidenceunavailablelabel = साक्ष्य उपलब्ध नहीं
+
+ios.app.watchdiagnosticsexporttitle = घड़ी के डायग्नोस्टिक्स
+
+ios.app.watchdiagnosticsindeterminate = तय नहीं हो सका
+
+ios.app.watchdiagnosticsiphoneackqueuelabel = iPhone → घड़ी: टिकाऊ ACK/कंट्रोल
+
+ios.app.watchdiagnosticsiphonedistinctackidentitieslabel = iPhone → घड़ी: अलग-अलग ACK पहचान
+
+ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → घड़ी: अतिरिक्त डुप्लिकेट ACK
+
+ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → घड़ी: गलत फ़ॉर्मैट का या गायब ACK
+
+ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → घड़ी: ACK के अलावा user info
+
+ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → घड़ी: पार्स किया जा सकने वाला ACK
+
+ios.app.watchdiagnosticsiphonerecognizedacklabel = iPhone → घड़ी: पहचाना गया ACK
+
+ios.app.watchdiagnosticsomittedactivelabel = छोड़े गए सक्रिय आइटम
+
+ios.app.watchdiagnosticsomittedobservationslabel = छोड़ी गई पंक्तियाँ
+
+ios.app.watchdiagnosticsphoneledgerdroppedlabel = फ़ोन लेजर से हटाए गए
+
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = फ़ोन लेजर से भेजे और हटाए गए
+
+ios.app.watchdiagnosticsphoneledgerhandedlabel = फ़ोन लेजर से भेजे गए
+
+ios.app.watchdiagnosticsphoneledgerlabel = फ़ोन लेजर
+
+ios.app.watchdiagnosticsphoneledgerreceivedlabel = फ़ोन लेजर को मिले
+
+ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = फ़ोन लेजर में रखी प्रविष्टियाँ
+
+ios.app.watchdiagnosticsrelayassessmentlabel = रिले का आकलन
+
+ios.app.watchdiagnosticsstageiphonestaging = iPhone पर प्राप्ति और स्टेजिंग
+
+ios.app.watchdiagnosticsstagejournalhandoff = जर्नल तक भेजना
+
+ios.app.watchdiagnosticsstagereportenvironment = रिपोर्ट और iPhone परिवेश
+
+ios.app.watchdiagnosticsstageretentionapplequeue = घड़ी पर रखा डेटा और Apple की कतार
+
+ios.app.watchdiagnosticsstagewatchsnapshot = घड़ी का सबसे नया स्नैपशॉट
+
+ios.app.watchdiagnosticsvisibleactiveclassificationlabel = दिख रहे सक्रिय आइटम का वर्गीकरण
+
+ios.app.watchdiagnosticsvisibleactivelabel = दिख रहे सक्रिय आइटम
+
+ios.app.watchdiagnosticswatchuserinfoqueuelabel = घड़ी → iPhone
+
+ios.app.watchgenericunavailable = कुछ गड़बड़ी हुई
+
+ios.app.watchhandedtojournallabel = आपके जर्नल तक भेजा गया
+
+ios.app.watchheadlineenrolling = सेटअप जारी है
+
+ios.app.watchheadlinestopping = रुक रहा है
+
+ios.app.watchidlenowsubtext = जब इसे साथ रखना हो, अपनी घड़ी पर solstone ऐप शुरू करें।
+
+ios.app.watchinstalledlabel = इंस्टॉल है
+
+ios.app.watchinstalledneveropenedsubtext = इंस्टॉल हो गया। अब अपनी घड़ी पर solstone ऐप खोलें।
+
+ios.app.watchlastledgerdetaillabel = लेजर का आखिरी विवरण
+
+ios.app.watchlastreceivedlabel = आखिरी प्राप्ति
+
+ios.app.watchlastreceivednever = अभी कुछ नहीं मिला
+
+ios.app.watchlaststagingdetaillabel = स्टेजिंग का आखिरी विवरण
+
+ios.app.watchlastsyncdetaillabel = आखिरी सिंक का विवरण
+
+ios.app.watchlastsynclabel = आखिरी सिंक
+
+ios.app.watchlastsyncnever = अभी सिंक नहीं हुआ
+
+ios.app.watchlastuploaderrorlabel = अपलोड की आखिरी त्रुटि
+
+ios.app.watchlinkconnected = फ़ोन कनेक्शन: रेंज में
+
+ios.app.watchlinknotconnected = फ़ोन कनेक्शन: रेंज से बाहर
+
+ios.app.watchlisteningsubtext = आपकी घड़ी पर ऑडियो लिया जा रहा है
+
+ios.app.watchlocationunavailable = डिवाइस का स्थान उपलब्ध नहीं
+
+ios.app.watchmanifestcatalogpartial = कुछ सहेजे गए आइटम पर ध्यान देने की ज़रूरत है
+
+ios.app.watchmanifestscanfailed = सहेजे गए आइटम की जाँच नहीं हो सकी
+
+ios.app.watchmicrophoneunavailable = माइक्रोफ़ोन उपलब्ध नहीं
+
+ios.app.watchnoticeaudiocouldnotbeconfirmedbody = ऑडियो की जाँच के लिए अपनी घड़ी पर solstone ऐप खोलें।
+
+ios.app.watchnoticeaudiocouldnotbeconfirmedtitle = ऑडियो की पुष्टि नहीं हो सकी
+
+ios.app.watchnoticeaudiocouldnotbesavedbody = अपने अगले पल से पहले अपनी घड़ी पर solstone ऐप खोलें।
+
+ios.app.watchnoticeaudiocouldnotstarttitle = ऑडियो शुरू नहीं हो सका
+
+ios.app.watchnoticemicrophoneaccessbody = अपनी घड़ी पर माइक्रोफ़ोन की अनुमति दें, फिर से शुरू करें।
+
+ios.app.watchnoticemicrophoneaccesstitle = माइक्रोफ़ोन की अनुमति चाहिए
+
+ios.app.watchnotyetinjournallabel = अभी आपके जर्नल में नहीं
+
+ios.app.watchnowatchpairedsubtext = इस डिवाइस से किसी घड़ी की जोड़ी नहीं बनी है।
+
+ios.app.watchobservingsentence = { $watchObservingSentenceBase } · { $elapsedMinutes } मिनट
+
+ios.app.watchobservingsentencebase = आपकी घड़ी पर ऑडियो लिया जा रहा है
+
+ios.app.watchpairedwithphonelabel = इस डिवाइस से जोड़ी बनी है
+
+ios.app.watchpanelrunning = चल रहा है
+
+ios.app.watchpipelineabandoned = आपके iPhone तक नहीं पहुँचा
+
+ios.app.watchpipelineabandonedsubtext = ऑडियो आपकी घड़ी से मिटा दिया गया
+
+ios.app.watchpipelineconfirming = आपके iPhone से पुष्टि जारी है
+
+ios.app.watchpipelinehandedoff = आपके iPhone तक भेजा गया
+
+ios.app.watchpipelinehandoffstucknextstep = जब तक आपके जर्नल का सिंक पूरा न हो जाए, यहाँ solstone ऐप खुला रखें।
+
+ios.app.watchpipelinehandoffstuckreason = खंड इस डिवाइस पर हैं और आपके जर्नल तक पहुँचने की प्रतीक्षा में हैं।
+
+ios.app.watchpipelineknowngrouplabel = इस डिवाइस को जानकारी है
+
+ios.app.watchpipelineorphanstucknextstep = अपनी घड़ी पर solstone ऐप खोलें और घड़ी को इस डिवाइस के पास रखें ताकि वे फिर यहाँ आ सकें।
+
+ios.app.watchpipelineorphanstuckreason = कुछ खंड आपके जर्नल तक पहुँचने से पहले अटक गए।
+
+ios.app.watchpipelinerelaystucknextstep = अपनी घड़ी इस डिवाइस के पास रखें। अगर आगे नहीं बढ़ता, तो अपनी घड़ी पर solstone ऐप खोलें।
+
+ios.app.watchpipelinerelaystuckreason = आपकी घड़ी पर खंड सहेजे हुए हैं, लेकिन इस डिवाइस को कुछ समय से कुछ नहीं मिला है।
+
+ios.app.watchpipelinereportedgrouplabel = आपकी घड़ी से मिली रिपोर्ट
+
+ios.app.watchpipelinestaleasof = { $relative } की स्थिति
+
+ios.app.watchpreparediagnosticshint = घड़ी के डायग्नोस्टिक्स तैयार करता है।
+
+ios.app.watchpresenceconnectednow = आपकी घड़ी का अभी कनेक्शन है
+
+ios.app.watchpresencelastheard = आपकी घड़ी से आखिरी जानकारी · { $relative }
+
+ios.app.watchpresenceneverheard = आपकी घड़ी से अभी कोई जानकारी नहीं मिली
+
+ios.app.watchreadytosetupsubtext = solstone ऐप आपकी घड़ी पर भी चल सकता है। सेट अप करने के लिए टैप करें।
+
+ios.app.watchreceivedlabel = मिला
+
+ios.app.watchreceivingnowsubtext = आपकी घड़ी से आ रहा है
+
+ios.app.watchrelativejustnow = अभी-अभी
+
+ios.app.watchsetupcelebration = आपकी घड़ी की पहली याद अभी इस डिवाइस पर पहुँची है।
+
+ios.app.watchsetupfirstmomenttitle = अपने पहले पल के लिए "शुरू करें" पर टैप करें
+
+ios.app.watchsetupheader = आपकी घड़ी पर solstone ऐप
+
+ios.app.watchsetupinstallbutton = Watch ऐप खोलें
+
+ios.app.watchsetupinstallbuttonhint = Watch ऐप खोलता है।
+
+ios.app.watchsetupinstalldisclosurebody = आपकी घड़ी को watchOS 26 या उसके बाद के वर्शन की ज़रूरत हो सकती है। Watch ऐप में "Software Update" देखें। solstone की बाकी सभी सुविधाएँ घड़ी के बिना भी काम करती हैं।
+
+ios.app.watchsetupinstalldisclosuresummary = सूची में solstone ऐप नहीं दिख रहा?
+
+ios.app.watchsetupinstallsubline = "My Watch" में "Available Apps" तक स्क्रॉल करें और solstone ऐप के पास "install" पर टैप करें।
+
+ios.app.watchsetupinstalltitle = Watch ऐप से solstone ऐप इंस्टॉल करें
+
+ios.app.watchsetupnowatchbody = इस डिवाइस से Apple Watch की जोड़ी बनाएँ और solstone ऐप आपकी कलाई पर भी चलेगा। solstone की बाकी सभी सुविधाएँ उसके बिना भी काम करती हैं।
+
+ios.app.watchsetupopensubline = solstone ऐप पहली बार खुलने पर इस डिवाइस को स्थिति संकेत भेजता है।
+
+ios.app.watchsetupstepactive = सक्रिय
+
+ios.app.watchsetupstepcomplete = पूरा
+
+ios.app.watchsetupsteppending = लंबित
+
+ios.app.watchsetupvalueline = आप अपनी घड़ी से जो साझा करें, solstone ऐप उसे लेता है और इस डिवाइस तक भेजता है। फिर वह सब आपके जर्नल में सिंक होता है।
+
+ios.app.watchsharediagnosticshint = घड़ी के डायग्नोस्टिक्स साझा करता है।
+
+ios.app.watchsharediagnosticslabel = डायग्नोस्टिक्स साझा करें
+
+ios.app.watchsourcedisplayname = घड़ी
+
+ios.app.watchstatusasof = { $relative } की घड़ी की स्थिति
+
+ios.app.watchstatusaudiooutcomelabel = ऑडियो का नतीजा
+
+ios.app.watchstatusaudiooutcomeownerstopped = आपने रोका
+
+ios.app.watchstatuslabel = घड़ी की स्थिति
+
+ios.app.watchstatussavefailed = स्थिति सहेजी नहीं जा सकी
+
+ios.app.watchstatusunknownreason = आपकी घड़ी की स्थिति अभी तक नहीं मिली
+
+ios.app.watchstatusunknownsubtext = आपकी घड़ी के स्थिति संकेत की प्रतीक्षा है
+
+ios.app.watchstatusunreadable = स्थिति पढ़ी नहीं जा सकी
+
+ios.app.watchsteadycaughtupsentence = आपकी घड़ी से आया सब कुछ आपके जर्नल में है।
+
+ios.app.watchsteadydetailssummary = विवरण · घड़ी पर { $watchWaiting } · iPhone पर { $phoneWaiting } प्रतीक्षा में
+
+ios.app.watchsteadyobservingheadline = अभी चालू है
+
+ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }आपके जर्नल में सिंक हो रहे हैं…
+
+ios.app.watchsteadyquietheadline = अभी शांत
+
+ios.app.watchsteadyreceivingheadline = अभी आ रहा है
+
+ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }आपकी घड़ी पर हैं और यहाँ आने की प्रतीक्षा में हैं। अपनी घड़ी पास रखें।
+
+ios.app.watchstucknoticetitle = सिंक पर ध्यान देने की ज़रूरत
+
+ios.app.watchtechnicaldetailtitle = तकनीकी विवरण
+
+ios.app.watchtodayhandedline.native = आज ·{ $slot0 }{ $value0 }{ $slot1 }आपके जर्नल तक भेजे गए
+
+ios.app.watchwaitingforphone = आपके iPhone की प्रतीक्षा है
+
+ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }आपकी घड़ी से सिंक होने की प्रतीक्षा में
+
+ios.app.whatiswaitingsection = क्या प्रतीक्षा में है
+
+ios.app.whatitadds = यह चालू रहने पर आपकी कही बात और आस-पास की आवाज़ें जोड़ता है।
+
+ios.app.whatitaddstitle = यह क्या जोड़ता है
+
+ios.app.yourownjournal = आपका अपना जर्नल
+
+ios.brand.broadcastname = स्क्रीन
+
+ios.calendar.accessrevoked = iOS की सेटिंग्स में कैलेंडर की अनुमति बंद है, इसलिए नया डेटा नहीं आता। आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.calendar.activesubtextpaired = यह चालू रहने पर आपके कैलेंडर में जो है, उसे आपके जर्नल में जोड़ता है।
+
+ios.calendar.activesubtextunpaired = जर्नल से कनेक्ट करने तक आपके कैलेंडर में जो है, वह इस डिवाइस पर प्रतीक्षा में रहता है।
+
+ios.calendar.calendar = कैलेंडर
+
+ios.calendar.calendarsblocktitle = कैलेंडर
+
+ios.calendar.calendarsheader = कौन-से कैलेंडर
+
+ios.calendar.calendarswitchhint = इस कैलेंडर के इवेंट आपके जर्नल में शामिल करता है।
+
+ios.calendar.cannotread = solstone ऐप आपका कैलेंडर नहीं पढ़ सकता। इसे चालू करने के लिए iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.calendar.confirmhint = आपके जर्नल में कैलेंडर इवेंट जोड़ना शुरू करता है।
+
+ios.calendar.countfailed = आपके कैलेंडर इवेंट की गिनती नहीं हो सकी।
+
+ios.calendar.honestyline = iOS, solstone ऐप को कैलेंडर की जाँच तभी करने देता है जब ऐप चल रहा हो। इसलिए किसी बदलाव को आपके जर्नल तक पहुँचने में समय लग सकता है।
+
+ios.calendar.keepswhatsin = रोकने या किसी कैलेंडर को बंद करने पर आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.calendar.lastchecked = आखिरी जाँच { $time }
+
+ios.calendar.pausehint = आपके जर्नल में कैलेंडर के अपडेट रोकता है।
+
+ios.calendar.readytosetupsubline = जिन कैलेंडर को शामिल करना है, उन्हें चालू करें और फिर उनका डेटा लें।
+
+ios.calendar.recent.added = जोड़ा गया
+
+ios.calendar.recent.changed = बदला गया
+
+ios.calendar.recent.moved = समय बदला
+
+ios.calendar.recent.removed = हटाया गया
+
+ios.calendar.recent.title = { $kind } · { $title }
+
+ios.calendar.restricted = इस डिवाइस की एक पाबंदी के कारण solstone ऐप के लिए कैलेंडर बंद है।
+
+ios.calendar.resumehint = आपके जर्नल में कैलेंडर के अपडेट फिर शुरू करता है।
+
+ios.calendar.span.native = पिछले 30 दिन
+
+ios.calendar.spanfootnote = कोई भी इवेंट आने से पहले उनकी संख्या दिखेगी।
+
+ios.calendar.spanheader = आज से पहले का
+
+ios.calendar.startfromtoday = आज से शुरू करें
+
+ios.calendar.turnon = कैलेंडर चालू करें
+
+ios.calendar.turnonhint = आपके कैलेंडर की अनुमति iOS से माँगता है।
+
+ios.calendar.valuelinepaired = आपके कैलेंडर के इवेंट आपके जर्नल में रखे जाते हैं और सिर्फ़ आपके हैं।
+
+ios.calendar.valuelineunpaired = आपके कैलेंडर के इवेंट। जर्नल से कनेक्ट करने तक वे इस डिवाइस पर रहते हैं।
+
+ios.calendar.waitingforjournalupdate = कैलेंडर इवेंट भेजने से पहले आपका जर्नल अपडेट होना चाहिए। तब तक वे इस डिवाइस पर प्रतीक्षा में रहते हैं।
+
+ios.calendar.writeonly = कैलेंडर की अनुमति सिर्फ़ इवेंट जोड़ने के लिए है। इसलिए solstone ऐप इसे पढ़ नहीं सकता। अपना जर्नल अपडेट रखने के लिए iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.calendarvocabulary.allofit = सब कुछ
+
+ios.calendarvocabulary.nothingfrombeforetoday = आज से पहले का कुछ भी नहीं
+
+ios.calendarvocabulary.thelast6months = पिछले 6 महीने
+
+ios.calendarvocabulary.thelastyear = बीते 12 महीने
+
+ios.connection.connectedlabel = कनेक्शन है
+
+ios.connection.statusline = कनेक्शन है · सिंक जारी है
+
+ios.connection.statusline2 = कनेक्शन है · सिंक होने की प्रतीक्षा
+
+ios.connection.statusline3 = कनेक्शन फिर बन रहा है…
+
+ios.connection.statusline4 = आपके जर्नल की प्रतीक्षा है…
+
+ios.connection.statusofflinelabel = ऑफ़लाइन
+
+ios.contentview.close = बंद करें
+
+ios.contentview.connectedthroughtherelay = रिले से कनेक्शन है
+
+ios.contentview.copythefulllinkfromyourchatandopenitagain = अपनी चैट से पूरा लिंक कॉपी करें और उसे फिर खोलें।
+
+ios.contentview.thisjournallinkisntvalid = यह जर्नल लिंक मान्य नहीं है।
+
+ios.delivery.audio.attention = { $count ->
+    [one] { $count } रिकॉर्डिंग पर ध्यान देने की ज़रूरत है।
+    *[other] { $count } रिकॉर्डिंग पर ध्यान देने की ज़रूरत है।
+}
+
+ios.delivery.audio.sending = { $count ->
+    [one] { $count } रिकॉर्डिंग आपके जर्नल के रास्ते में।
+    *[other] { $count } रिकॉर्डिंग आपके जर्नल के रास्ते में।
+}
+
+ios.delivery.screen.attention = { $count ->
+    [one] स्क्रीन के { $count } हिस्सों पर ध्यान देने की ज़रूरत है।
+    *[other] स्क्रीन के { $count } हिस्सों पर ध्यान देने की ज़रूरत है।
+}
+
+ios.delivery.screen.sending = { $count ->
+    [one] स्क्रीन के { $count } हिस्से आपके जर्नल के रास्ते में।
+    *[other] स्क्रीन के { $count } हिस्से आपके जर्नल के रास्ते में।
+}
+
+ios.diagnostics.appversionnote = अस्वीकार किए गए आइटम: यहाँ ऐप का सिर्फ़ छोटा वर्शन नंबर है। इससे एक ही वर्शन के बिल्ड अलग नहीं किए जा सकते।
+
+ios.diagnostics.body = स्नैपशॉट कॉपी करें
+
+ios.diagnostics.body2 = एक्सपोर्ट
+
+ios.diagnostics.body3 = फ़िल्टर और कार्रवाइयाँ
+
+ios.diagnostics.body4 = सिर्फ़ समस्याएँ
+
+ios.diagnostics.body5 = गंभीरता: { $severityText }
+
+ios.diagnostics.body7.native = समेटने के लिए टैप करें
+
+ios.diagnostics.copied = कॉपी हो गया
+
+ios.diagnostics.detail = आपका जर्नल एक साथ बहुत सारे अनुरोध संभाल रहा था, इसलिए एक अनुरोध स्वीकार नहीं हुआ। भेजने की फिर कोशिश अपने आप होती है। अगर कोई पेज लोड नहीं हुआ, तो उसे फिर खोलें।
+
+ios.diagnostics.detail2 = solstone दोबारा कनेक्ट करने की कोशिश करेगा। अगर ऐसा बार-बार हो, तो जाँचें कि आपका जर्नल चल रहा है और आपका नेटवर्क उपलब्ध है।
+
+ios.diagnostics.detail3 = कनेक्शन अभी खुला था। भेजने की फिर कोशिश अपने आप होती है। अगर कोई पेज लोड नहीं हुआ, तो उसे फिर खोलें।
+
+ios.diagnostics.emptyeventsview = अभी कोई इवेंट नहीं
+
+ios.diagnostics.emptyeventsview2 = जब इवेंट होंगे, यहाँ दिखेंगे।
+
+ios.diagnostics.event.detail = { $record } — { $detail }
+
+ios.diagnostics.exporteddetail = सहेजा गया जवाब नहीं दिखाया गया
+
+ios.diagnostics.fields = { $hole1 } पहले अस्वीकार किया गया
+
+ios.diagnostics.itemfields = लिए गए डेटा का मेटाडेटा नहीं
+
+ios.diagnostics.itemfields2 = दर्ज नहीं
+
+ios.diagnostics.journallinksection = जर्नल लिंक के हाल के इवेंट
+
+ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× तारीख से शुरू होने वाला नाम ठीक नहीं हुआ,{ $slot2 }{ $value1 }
+
+ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } के अस्वीकार के कारण: कोई नहीं
+
+ios.diagnostics.lines11 = { $whitespace1 }{ $sourceName } के अस्वीकार किए गए आइटम: कोई नहीं
+
+ios.diagnostics.lines12 = तारीख से शुरू होने वाला { $legacy }
+
+ios.diagnostics.lines13 = पहली बार { $age_from_first_to_now } पहले
+
+ios.diagnostics.lines14 = आखिरी बार { $age_from_last_to_now } पहले
+
+ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × अलग-अलग बार ऐप खुलने पर सुधार विफल
+
+ios.diagnostics.lines4 = { $whitespace1 }{ $legacySanityCheckFailed } × तारीख से शुरू होने वाला नाम ठीक नहीं हुआ, तारीख या शुरू होने का समय मेल नहीं खाता
+
+ios.diagnostics.lines5 = { $whitespace1 }{ $noTwelveHourMatch } × ठीक नहीं हुआ, सहेजा गया नाम समर्थित नहीं
+
+ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × ठीक हुआ
+
+ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × ठीक नहीं हुआ, बुनियादी जाँच विफल
+
+ios.diagnostics.lines8 = { $whitespace1 }खंडों के नामों में सुधार:
+
+ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } के अस्वीकार के कारण:
+
+ios.diagnostics.network = नेटवर्क: { $network }
+
+ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
+
+ios.diagnostics.reasonlabel = { $code } (सहेजे गए विवरण से)
+
+ios.diagnostics.reconnect.bucket = { $reason } { $count }
+
+ios.diagnostics.refused.field.app = ऐप { $value }
+
+ios.diagnostics.refused.field.day = दिन { $value }
+
+ios.diagnostics.refused.field.reason = कारण { $value }
+
+ios.diagnostics.refused.field.segment = खंड { $value }
+
+ios.diagnostics.refused.heading = { $count ->
+    [one] { $space1 }{ $source } के अस्वीकार किए गए आइटम ({ $count } में से हाल के { $listed }):
+    *[other] { $space2 }{ $source } के अस्वीकार किए गए आइटम ({ $count } में से हाल के { $listed }):
+}
+
+ios.diagnostics.refused.repaired = { $value } से ठीक किया गया
+
+ios.diagnostics.repaired.period = { $period } { $count }
+
+ios.diagnostics.repaired.summary = { $space0 }{ $count } × ठीक हुआ ({ $detail })
+
+ios.diagnostics.reporthead = (कोई इवेंट नहीं)
+
+ios.diagnostics.reporthead2 = ऐप: { $version } ({ $build }) / iOS { $iosVersion }
+
+ios.diagnostics.reporthead3 = कनेक्शन: { $state }
+
+ios.diagnostics.reporthead4 = जर्नल लिंक के हाल के इवेंट (पिछले 7 दिन):
+
+ios.diagnostics.reporthead5 = solstone-swift का डायग्नोस्टिक स्नैपशॉट
+
+ios.diagnostics.reporthead6 = टनल में इनकमिंग कनेक्शन बंद होने की त्रुटियाँ: { $inboundFaultBreakdown }
+
+ios.diagnostics.reporthead7 = टनल के दोबारा कनेक्शन (पिछले 5 मिनट): { $hole1 }
+
+ios.diagnostics.reporthead8 = टनल के दोबारा कनेक्शन: { $reconnectCount } ({ $reconnectBreakdown })
+
+ios.diagnostics.stuck.items = { $count ->
+    [one] { $space1 }{ $name } अटका: { $reason }, { $detail } ({ $age } पहले, { $count } आइटम)
+    *[other] { $space2 }{ $name } अटका: { $reason }, { $detail } ({ $age } पहले, { $count } आइटम)
+}
+
+ios.diagnostics.stuck.retried.items = { $count ->
+    [one] { $space1 }{ $name } अटका: { $reason }, { $detail } ({ $age } पहले, { $count } आइटम), फिर { $retries } बार कोशिश हुई, आखिरी कोशिश { $retryAge } पहले
+    *[other] { $space2 }{ $name } अटका: { $reason }, { $detail } ({ $age } पहले, { $count } आइटम), फिर { $retries } बार कोशिश हुई, आखिरी कोशिश { $retryAge } पहले
+}
+
+ios.diagnostics.summary = आपके जर्नल से कनेक्शन समाप्त हुआ
+
+ios.diagnostics.summary2 = आपके जर्नल ने एक अनुरोध समय से पहले समाप्त कर दिया
+
+ios.diagnostics.summary3 = आपका जर्नल दूसरे अनुरोधों में व्यस्त था
+
+ios.diagnostics.sync.recent = { $space0 }{ $name } की दोबारा कोशिश में हाल की त्रुटि: { $detail }, { $age } पहले (हाल की { $count })
+
+ios.diagnostics.sync.source.audio = ऑडियो
+
+ios.diagnostics.sync.source.calendar = कैलेंडर
+
+ios.diagnostics.sync.source.share = साझा करना
+
+ios.diagnostics.sync.source.watch = घड़ी
+
+ios.diagnostics.syncstatesummarylines = (किसी डेटा स्रोत पर कोई आइटम प्रतीक्षा में नहीं)
+
+ios.diagnosticsview.error = त्रुटि
+
+ios.diagnosticsview.info = जानकारी
+
+ios.diagnosticsview.taptoexpanddetails = विवरण फैलाने के लिए टैप करें
+
+ios.diagnosticsview.warning = चेतावनी
+
+ios.display.diagnosticcategory.diagnostics = डायग्नोस्टिक्स
+
+ios.display.diagnosticcategory.journal = जर्नल
+
+ios.display.diagnosticcategory.network = नेटवर्क
+
+ios.display.diagnosticcategory.tunnel = टनल
+
+ios.display.diagnosticcategory.upload = अपलोड
+
+ios.display.transfersegmentrepairaudioissue.durationmismatch = ऑडियो की अवधि और सहेजी गई अवधि मेल नहीं खातीं
+
+ios.display.transfersegmentrepairaudioissue.invalidduration = अवधि मान्य नहीं
+
+ios.display.transfersegmentrepairaudioissue.missingaudio = ऑडियो गायब है या स्पष्ट नहीं
+
+ios.display.transfersegmentrepairaudioissue.needsverification = ऑडियो की पुष्टि चाहिए
+
+ios.display.transfersegmentrepairaudioissue.unreadableaudio = ऑडियो पढ़ा नहीं जा सका
+
+ios.display.transfersegmentrepairaudioissue.writefailure = सुधार सहेजा नहीं जा सका
+
+ios.folders.addfolder = फ़ोल्डर जोड़ें
+
+ios.folders.addfolderplus = + फ़ोल्डर जोड़ें
+
+ios.folders.alreadyadded = { $folder } पहले से जुड़ा है।
+
+ios.folders.attention.action = फ़ोल्डर चुनें
+
+ios.folders.attention.reason = solstone ऐप अब { $folder } नहीं खोल सकता। बदलाव आते रहें, इसके लिए Files में उसे फिर चुनें।
+
+ios.folders.attention.tile = { $folder } नहीं खुल सकता।
+
+ios.folders.backfillstatus = पुराने दिनों की प्रोसेसिंग हाल के दिनों के बाद होती है। प्रगति अपने जर्नल की स्थिति में देखें।
+
+ios.folders.bringinmany = { $count } आइटम शामिल करें
+
+ios.folders.bringinolder = पुरानी फ़ाइलें शामिल करें
+
+ios.folders.bringinone = 1 आइटम शामिल करें
+
+ios.folders.cantreadmany = { $count } फ़ाइलें पढ़ी नहीं जा सकीं।
+
+ios.folders.cantreadone = 1 फ़ाइल पढ़ी नहीं जा सकी।
+
+ios.folders.checkingfolder = इस फ़ोल्डर की जाँच जारी है…
+
+ios.folders.chooseatleastone = शामिल करने के लिए कम से कम एक प्रकार चुनें।
+
+ios.folders.choosefolder = फ़ोल्डर चुनें
+
+ios.folders.cloud.confirmbody.ipad = इसे चालू करने पर सिर्फ़ वे फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री ली जा सकती है। हर फ़ाइल आपके जर्नल में जाती है, फिर डाउनलोड की गई कॉपी इस iPad से हटा दी जाती है। iCloud में आपकी फ़ाइलें जैसी हैं वैसी ही रहती हैं। बड़े फ़ोल्डर में बहुत डेटा लग सकता है, इसलिए Wi-Fi बेहतर रहता है।
+
+ios.folders.cloud.confirmbody.iphone = इसे चालू करने पर सिर्फ़ वे फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री ली जा सकती है। हर फ़ाइल आपके जर्नल में जाती है, फिर डाउनलोड की गई कॉपी इस iPhone से हटा दी जाती है। iCloud में आपकी फ़ाइलें जैसी हैं वैसी ही रहती हैं। बड़े फ़ोल्डर में बहुत डेटा लग सकता है, इसलिए Wi-Fi बेहतर रहता है।
+
+ios.folders.cloud.confirmsize = करीब { $size } डाउनलोड होगा।
+
+ios.folders.cloud.confirmtitle = iCloud से डाउनलोड करें?
+
+ios.folders.cloud.downloading = { $count ->
+    [one] iCloud से 1 फ़ाइल डाउनलोड होनी है। डाउनलोड तब होते हैं जब यह ऐप खुला हो।
+    *[other] iCloud से { $display } फ़ाइलें डाउनलोड होनी हैं। डाउनलोड तब होते हैं जब यह ऐप खुला हो।
+}
+
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.offnote = जो फ़ाइलें सिर्फ़ iCloud में हैं, उनका डेटा इसे चालू करने तक नहीं आ सकता।
+
+ios.folders.cloud.onnote.ipad = सिर्फ़ वे फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री ली जा सकती है। हर फ़ाइल आपके जर्नल में जाती है, फिर डाउनलोड की गई कॉपी इस iPad से हटा दी जाती है।
+
+ios.folders.cloud.onnote.iphone = सिर्फ़ वे फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री ली जा सकती है। हर फ़ाइल आपके जर्नल में जाती है, फिर डाउनलोड की गई कॉपी इस iPhone से हटा दी जाती है।
+
+ios.folders.cloud.previewoff = { $count ->
+    [one] 1 और फ़ाइल सिर्फ़ iCloud में है ({ $size })
+    *[other] { $display } और फ़ाइलें सिर्फ़ iCloud में हैं ({ $size })
+}
+
+ios.folders.cloud.previewon = { $count ->
+    [one] इनमें से 1 फ़ाइल पहले iCloud से डाउनलोड होती है ({ $size })
+    *[other] इनमें से { $display } फ़ाइलें पहले iCloud से डाउनलोड होती हैं ({ $size })
+}
+
+ios.folders.cloud.toggle = iCloud से डाउनलोड करें
+
+ios.folders.cloud.waitingoff = { $count ->
+    [one] 1 फ़ाइल सिर्फ़ iCloud में है, इसलिए वह अभी नहीं आ सकती।
+    *[other] { $display } फ़ाइलें सिर्फ़ iCloud में हैं, इसलिए वे अभी नहीं आ सकतीं।
+}
+
+ios.folders.estdays = { $count ->
+    [one] 1 दिन
+    *[other] { $display } दिन
+}
+
+ios.folders.estgloss = 5 मिनट के भीतर इस्तेमाल हुई फ़ाइलें एक ही खंड में जाती हैं। जिन फ़ाइलों से सिर्फ़ विवरण लिया जाता है, उनके लिए विश्लेषण नहीं लगता।
+
+ios.folders.estheading = आपके जर्नल में काम का अनुमान
+
+ios.folders.estoffline = आपका जर्नल ऑफ़लाइन होने के कारण उसका अनुमान उपलब्ध नहीं है। फिर भी पुष्टि कर सकते हैं। फ़ाइलें इस डिवाइस पर प्रतीक्षा में रहेंगी।
+
+ios.folders.estsegments = { $count ->
+    [one] ~1 खंड
+    *[other] ~{ $display } खंड
+}
+
+ios.folders.estthoughts = { $count ->
+    [one] ~1 विश्लेषण
+    *[other] ~{ $display } विश्लेषण
+}
+
+ios.folders.estunpaired = अनुमान देखने के लिए जर्नल से कनेक्ट करें। फिर भी पुष्टि कर सकते हैं। फ़ाइलें इस डिवाइस पर प्रतीक्षा में रहेंगी।
+
+ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+ios.folders.facetheading = पहलू (वैकल्पिक)
+
+ios.folders.facethelpactive = इस फ़ोल्डर के नए खंड { $facet } में जाते हैं।
+
+ios.folders.facethelpnone = इस फ़ोल्डर के हर खंड से जोड़ने के लिए कोई पहलू चुनें।
+
+ios.folders.facethelpsetup = इस फ़ोल्डर के सभी खंड { $facet } में जाते हैं।
+
+ios.folders.facetjournalupdate = पहलू चुनने के लिए अपना जर्नल अपडेट करें।
+
+ios.folders.facetnone = कोई नहीं
+
+ios.folders.facetoffline = आपका जर्नल ऑफ़लाइन होने के कारण पहलू उपलब्ध नहीं हैं।
+
+ios.folders.facetunpaired = पहलू चुनने के लिए जर्नल से कनेक्ट करें।
+
+ios.folders.fallbackmany = { $count } फ़ाइलों की सामग्री जोड़ी नहीं जा सकी, इसलिए सिर्फ़ उनका विवरण आया।
+
+ios.folders.fallbackone = 1 फ़ाइल की सामग्री जोड़ी नहीं जा सकी, इसलिए सिर्फ़ उसका विवरण आया।
+
+ios.folders.finishsetup = { $folder } का सेटअप पूरा करें।
+
+ios.folders.honesty.ipad = यह ऐप खुला होने पर जाँच होती है। iPadOS बैकग्राउंड में भी जाँच की अनुमति दे सकता है, इसलिए बदलावों को आपके जर्नल तक पहुँचने में समय लग सकता है।
+
+ios.folders.honesty.iphone = यह ऐप खुला होने पर जाँच होती है। iOS बैकग्राउंड में भी जाँच की अनुमति दे सकता है, इसलिए बदलावों को आपके जर्नल तक पहुँचने में समय लग सकता है।
+
+ios.folders.intro = यह चालू रहने पर solstone ऐप आपके चुने फ़ोल्डरों के बदलाव लेता है और उन्हें पाँच मिनट के खंडों में आपके जर्नल में जोड़ता है।
+
+ios.folders.journalupdate = जर्नल के अपडेट की प्रतीक्षा है। बदलाव इस डिवाइस पर प्रतीक्षा में हैं।
+
+ios.folders.kind.documents = दस्तावेज़
+
+ios.folders.kind.documents.desc = PDF और लंबे दस्तावेज़। एक घंटे तक दोबारा सहेजे न जाने पर बदलाव आते हैं।
+
+ios.folders.kind.notes = नोट
+
+ios.folders.kind.notes.desc = Markdown और टेक्स्ट नोट। बदलाव आपके संपादन के साथ आते हैं।
+
+ios.folders.kind.other = अन्य फ़ाइलें (सिर्फ़ नाम और विवरण)
+
+ios.folders.kind.other.desc = इंस्टॉलर, ऑडियो, वीडियो और अन्य फ़ाइलें। सिर्फ़ नाम, आकार और फ़ाइल का विवरण आता है। फ़ाइल की सामग्री कभी नहीं आती।
+
+ios.folders.kind.photos = फ़ोटो
+
+ios.folders.kind.photos.desc = फ़ोटो और अन्य चित्र।
+
+ios.folders.kind.screenshots = स्क्रीनशॉट
+
+ios.folders.kind.screenshots.desc = इस फ़ोल्डर में सहेजे गए स्क्रीनशॉट।
+
+ios.folders.kind.transcripts = बातचीत का टेक्स्ट
+
+ios.folders.kind.transcripts.desc = सबटाइटल और बातचीत के सहेजे गए टेक्स्ट।
+
+ios.folders.kindsgoingforward = इन प्रकारों में बदलाव आगे से लागू होते हैं। आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.folders.label = फ़ोल्डर
+
+ios.folders.many = { $count } फ़ोल्डर
+
+ios.folders.needattentionmany = { $count } फ़ोल्डरों पर ध्यान देने की ज़रूरत
+
+ios.folders.norepeat = जो आइटम आपके जर्नल में पहले से हैं, उन्हें दोबारा नहीं लिया जाता।
+
+ios.folders.nothinguntilconfirm = आपकी पुष्टि तक इस फ़ोल्डर से कुछ भी नहीं आता।
+
+ios.folders.off = यह फ़ोल्डर बंद है। आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.folders.oneintro = यह चालू रहने पर solstone ऐप { $folder } के बदलाव लेता है और उन्हें पाँच मिनट के खंडों में आपके जर्नल में जोड़ता है।
+
+ios.folders.openfolder = { $folder } खोलें
+
+ios.folders.otheroff = सिर्फ़ आपके चुने प्रकारों की फ़ाइलें आपके जर्नल में जाती हैं। उनमें कोई फ़ाइल बहुत बड़ी हो या पढ़ी न जा सके, तो सिर्फ़ उसका नाम और विवरण जाता है।
+
+ios.folders.otheron = आपके चुने प्रकारों से बाहर की फ़ाइलों के सिर्फ़ नाम और विवरण आपके जर्नल में जाते हैं। इनमें ऐसे प्रकार भी शामिल हैं जिनकी पहचान नहीं हुई। चुने प्रकार की जो फ़ाइल बहुत बड़ी हो या पढ़ी न जा सके, उसका भी सिर्फ़ नाम और विवरण आता है।
+
+ios.folders.overlapbody = जो फ़ाइलें दोनों जगह हैं, वे आपके जर्नल में दो बार आ सकती हैं। कोई दूसरा फ़ोल्डर चुन सकते हैं या फिर भी इसे इस्तेमाल कर सकते हैं।
+
+ios.folders.overlapchoose = दूसरा फ़ोल्डर चुनें
+
+ios.folders.overlapfact = { $other } से कुछ हिस्सा साझा है।
+
+ios.folders.overlapfolder = आपका { $name } फ़ोल्डर
+
+ios.folders.overlapheading = इस फ़ोल्डर का कुछ हिस्सा { $other } से साझा है।
+
+ios.folders.overlapobsidian = आपका Obsidian वॉल्ट ({ $name })
+
+ios.folders.overlapoverride = फिर भी यह फ़ोल्डर इस्तेमाल करें
+
+ios.folders.pageprogress = { $total } में से { $done } आइटम आपके जर्नल में
+
+ios.folders.pausedfolder = आपने इस फ़ोल्डर का सिंक रोक दिया था। आपके फिर शुरू करने तक बदलाव इस डिवाइस पर प्रतीक्षा में हैं।
+
+ios.folders.pickerhelper.ipad = Files में कोई फ़ोल्डर चुनें। इस iPad के स्थानीय फ़ोल्डर सबसे अच्छे काम करते हैं। किसी अन्य ऐप ने पहुँच की अनुमति न दी, तो solstone ऐप आपको बताएगा।
+
+ios.folders.pickerhelper.iphone = Files में कोई फ़ोल्डर चुनें। इस iPhone के स्थानीय फ़ोल्डर सबसे अच्छे काम करते हैं। किसी अन्य ऐप ने पहुँच की अनुमति न दी, तो solstone ऐप आपको बताएगा।
+
+ios.folders.preview = प्रीव्यू
+
+ios.folders.previewboth = { $content } · { $meta }
+
+ios.folders.previewcontentpart = { $count ->
+    [one] सामग्री वाली 1 फ़ाइल ({ $size })
+    *[other] सामग्री वाली { $display } फ़ाइलें ({ $size })
+}
+
+ios.folders.previewfailed = इस फ़ोल्डर के अंदर क्या है, उसकी गिनती के लिए फ़ोल्डर पढ़ा नहीं जा सका।
+
+ios.folders.previewmetapart = { $count ->
+    [one] 1 अन्य फ़ाइल (सिर्फ़ विवरण)
+    *[other] { $display } अन्य फ़ाइलें (सिर्फ़ विवरण)
+}
+
+ios.folders.previewspan = { $items } · { $start } से { $end } तक
+
+ios.folders.refusedlocal = solstone ऐप यह फ़ोल्डर नहीं खोल सकता। दूसरा फ़ोल्डर चुनें।
+
+ios.folders.refusedprovider = वह स्टोरेज ऐप solstone ऐप को यह फ़ोल्डर खोलने नहीं देता। इस डिवाइस पर कोई फ़ोल्डर चुनें।
+
+ios.folders.remove = फ़ोल्डर हटाएँ
+
+ios.folders.removebody = अब इस फ़ोल्डर से आपके जर्नल में और कुछ नहीं जाएगा। आपके जर्नल में जो पहले से है, वह वहीं रहेगा और { $folder } में कुछ नहीं बदलेगा।
+
+ios.folders.removeheading = solstone ऐप से { $folder } हटाएँ?
+
+ios.folders.rowsubline = { $items } · { $when }
+
+ios.folders.scopenote = अंदर के फ़ोल्डर भी शामिल हैं। अधूरे डाउनलोड पूरे होने तक प्रतीक्षा में रहते हैं। छिपी हुई फ़ाइलें छोड़ दी जाती हैं।
+
+ios.folders.split = { $on } चालू · { $paused } रुके
+
+ios.folders.startfromtoday = आज से शुरू करें
+
+ios.folders.stays = फ़ोल्डर से फ़ाइल मिटाने, सिंक रोकने या इसे बंद करने पर आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.folders.tileprogress = { $folder } · { $total } में से { $done } आपके जर्नल में
+
+ios.folders.two = { $first }, { $second }
+
+ios.folders.unpaired = जर्नल से कनेक्ट करने तक बदलाव इस डिवाइस पर प्रतीक्षा में हैं।
+
+ios.folders.waiting = { $count } सिंक होने की प्रतीक्षा में
+
+ios.folders.waitingfolder = { $folder } · { $count } सिंक होने की प्रतीक्षा में
+
+ios.folders.whatcomesin = क्या आता है
+
+ios.frame.addmoreview.n148 = { $value0 }। { $value1 }
+
+ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
+
+ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
+
+ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
+
+ios.frame.homesourcetile.n66 = { $value0 }। { $value1 }
+
+ios.frame.journallinkevent.n44 = { $value0 } { $value1 }: { $value2 }। { $value3 }
+
+ios.frame.journalmarkgeneric.n44 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.frame.journalmarkgeneric.n46 = { $value0 }, { $value1 }
+
+ios.frame.locationsourcedetailview.n173 = { $value0 }। { $value1 }
+
+ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
+
+ios.frame.sourcemodels.n90 = { $value0 }। { $value1 }
+
+ios.frame.sourcerowview.n63 = { $value0 }। { $value1 }
+
+ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
+
+ios.frame.statuspane.n565 = { $value0 }, { $value1 }
+
+ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
+
+ios.frame.unknownjournalnotice.n103 = { $value0 }, { $value1 }
+
+ios.frame.watchpipelinereducer.n1213 = { $value0 }
+
+ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
+
+ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
+
+ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
+
+ios.home.alwaysprimercontinue = जारी रखें
+
+ios.home.body = दिखाता है कि आपने अपने जर्नल में क्या भेजा है।
+
+ios.home.body10 = डिवाइस का नाम
+
+ios.home.body12 = जोड़ी हटाएँ
+
+ios.home.body13 = हैप्टिक फ़ीडबैक
+
+ios.home.body14 = iOS में solstone की सूचनाएँ बंद हैं।
+
+ios.home.body15 = जर्नल की रूट डायरेक्टरी
+
+ios.home.body16 = जर्नल का वर्शन
+
+ios.home.body2 = सिर्फ़ छोटी-सी सूचना, सामग्री कभी नहीं
+
+ios.home.body3 = परिचय
+
+ios.home.body4 = पते
+
+ios.home.body49 = आपके जर्नल से सूचनाएँ
+
+ios.home.body5 = बिल्ड
+
+ios.home.body50 = आपके चालू करने तक यह बंद है। आपका जर्नल हर सूचना को इस डिवाइस की अपनी कुंजी से एन्क्रिप्ट करता है।
+
+ios.home.body51 = चालू · { $hole1 }
+
+ios.home.body52 = नए जर्नल से जोड़ी बनाएँ
+
+ios.home.body53 = नए जर्नल से जोड़ी बनाएँ?
+
+ios.home.body54 = जोड़ी बनी है
+
+ios.home.body56 = पसंद
+
+ios.home.body57 = जाँच के लिए सूचना भेजें
+
+ios.home.body58 = तकनीकी विवरण दिखाएँ
+
+ios.home.body59 = sol pbc · agpl-3.0
+
+ios.home.body6 = कनेक्शन का रास्ता
+
+ios.home.body60 = इससे पहले मौजूदा जर्नल से जोड़ी हटती है। जो कुछ अभी प्रतीक्षा में है, वह उस जर्नल में जाएगा जिससे आप अगली बार जोड़ी बनाएँगे।
+
+ios.home.body61 = जोड़ी हटाएँ
+
+ios.home.body62 = इस डिवाइस की जोड़ी हटाएँ?
+
+ios.home.body63 = वर्शन
+
+ios.home.body64 = जब कुछ देखने लायक हो
+
+ios.home.body7 = कॉपी करें
+
+ios.home.body8 = कॉपी नहीं हो सकी। टेक्स्ट चुनें और उसे कॉपी करें।
+
+ios.home.body9 = डिवाइस
+
+ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }प्रतीक्षा में
+
+ios.home.done = हो गया
+
+ios.home.haptics = इंटरफ़ेस का हैप्टिक फ़ीडबैक चालू या बंद करता है
+
+ios.home.headingfocused = इस जर्नल से जोड़ी हटाएँ?
+
+ios.home.message = जाँच के लिए सूचना भेजी नहीं जा सकी। थोड़ी देर में फिर कोशिश करें।
+
+ios.home.message2 = भेजा जा रहा है…
+
+ios.home.message3 = भेज दिया। थोड़ी देर में इस डिवाइस पर दिखना चाहिए।
+
+ios.home.opensettings = सेटिंग्स खोलें
+
+ios.home.opensyourjournalinsidethesolstoneapp = solstone ऐप के अंदर आपका जर्नल खोलता है।
+
+ios.home.panecontent = इवेंट लॉग
+
+ios.home.panecontent12.native = स्थानीय नेटवर्क
+
+ios.home.panecontent13.native = कनेक्शन की जाँच जारी है
+
+ios.home.panecontent2 = डायग्नोस्टिक स्नैपशॉट कॉपी करने के लिए दबाए रखें
+
+ios.home.panecontent3 = तरीका
+
+ios.home.panecontent4 = नेटवर्क
+
+ios.home.panecontent5 = नेटवर्क: { $hole1 }
+
+ios.home.panecontent6 = टनल के दोबारा कनेक्शन की संख्या: { $reconnectCount }
+
+ios.home.panecontent7 = टनल के दोबारा कनेक्शन
+
+ios.home.panecontent8 = चलने का समय
+
+ios.home.panecontent9 = आपके जर्नल का पता
+
+ios.home.reinstallnoticeforget = इस जर्नल से जोड़ी हटाएँ
+
+ios.home.rendertriedaddresses = जिन पतों पर कोशिश हुई
+
+ios.home.route = रिले
+
+ios.home.shelftitle = solstone के बारे में
+
+ios.home.shelftitle2 = मदद
+
+ios.home.shelftitle3 = सूचनाएँ
+
+ios.home.shelftitle4 = यह डिवाइस
+
+ios.home.showingunpairconfirm = इस डिवाइस की जोड़ी हटाता है और शुरुआती सेटअप पर लौटाता है
+
+ios.home.statustext = चालू नहीं हो सका। थोड़ी देर में फिर कोशिश करें।
+
+ios.home.statustext2 = चालू हो रहा है…
+
+ios.home.statustext3 = आपके जर्नल की प्रतीक्षा है
+
+ios.home.taptotestconnectionhealth = कनेक्शन की स्थिति जाँचने के लिए टैप करें
+
+ios.home.throughtherelay = रिले के ज़रिए
+
+ios.home.unpairthisdevice = इस डिवाइस की जोड़ी हटाएँ
+
+ios.home.watchdiagnosticsblocktitle = डायग्नोस्टिक्स
+
+ios.intake.count.events = { $count ->
+    [one] 1 इवेंट
+    *[other] { $display } इवेंट
+}
+
+ios.intake.count.items = { $count ->
+    [one] 1 आइटम
+    *[other] { $display } आइटम
+}
+
+ios.intake.count.notes = { $count ->
+    [one] 1 नोट
+    *[other] { $display } नोट
+}
+
+ios.intake.count.pages = { $count ->
+    [one] 1 पेज
+    *[other] { $display } पेज
+}
+
+ios.intake.count.photos = { $count ->
+    [one] { $display } फ़ोटो
+    *[other] { $display } फ़ोटो
+}
+
+ios.intake.count.screenshots = { $count ->
+    [one] 1 स्क्रीनशॉट
+    *[other] { $display } स्क्रीनशॉट
+}
+
+ios.intake.date.day = { $day } { $month }
+
+ios.intake.date.year = { $day } { $month } { $year }
+
+ios.integrationgate.unreachable = कनेक्शन नहीं बन सकता
+
+ios.intents.connectajournal = जर्नल से कनेक्ट करें
+
+ios.intents.onthisphonesourcelabel = डेटा स्रोत
+
+ios.intents.text = माइक्रोफ़ोन की अनुमति दें
+
+ios.intents.text2 = iOS की सेटिंग्स में माइक्रोफ़ोन की अनुमति दें
+
+ios.intents.text3 = solstone ऐप खोलें
+
+ios.intents.turnonaudio = ऑडियो चालू करें
+
+ios.item.spoken = { $source }। { $payload }। { $state }
+
+ios.journalevents.importline = इंपोर्ट: पूरा, { $imported } शामिल, { $skipped } छोड़े गए
+
+ios.journalevents.importline2 = इंपोर्ट: विफल, { $reason }
+
+ios.journalevents.importline3 = इंपोर्ट: चला नहीं
+
+ios.journalevents.unreadableline = जर्नल के इवेंट पढ़े नहीं जा सके
+
+ios.journalwebpanels.ok = ठीक है
+
+ios.list.comma.n2 = { $value0 }, { $value1 }
+
+ios.list.comma.n3 = { $value0 }, { $value1 }, { $value2 }
+
+ios.list.comma.n4 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.list.comma.n5 = { $value0 }, { $value1 }, { $value2 }, { $value3 }, { $value4 }
+
+ios.list.middledot.n2 = { $value0 } · { $value1 }
+
+ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
+
+ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
+
+ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
+
+ios.list.semicolon.n2 = { $value0 }; { $value1 }
+
+ios.list.semicolon.n3 = { $value0 }; { $value1 }; { $value2 }
+
+ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
+
+ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
+
+ios.liveactivity.body = ऑडियो, डिवाइस का स्थान, स्क्रीन और घड़ी। साथ में सिंक की प्रतीक्षा में कितना डेटा है।
+
+ios.liveactivity.body2 = सीधे अपने जर्नल में जाएँ।
+
+ios.liveactivity.body3 = सिंक की प्रतीक्षा में कितना डेटा है।
+
+ios.liveactivity.body4 = एक डेटा स्रोत
+
+ios.liveactivity.body5 = किसी डेटा स्रोत को चुनें और उसकी स्थिति देखें।
+
+ios.liveactivity.body6 = ऑडियो चालू या बंद करें।
+
+ios.liveactivity.body7 = आपके डेटा स्रोत
+
+ios.liveactivity.stalelabel = ऑडियो बंद हुआ
+
+ios.liveactivity.stopbuttontitle = ऑडियो रोकें
+
+ios.liveactivity.title = अपना जर्नल खोलें
+
+ios.liveactivity.unavailablelabel = प्रतीक्षा में रखा डेटा जाँचा नहीं जा सका
+
+ios.liveactivity.waitingtosync = सिंक होने की प्रतीक्षा
+
+ios.liveactivity.yourjournalsection = आपका जर्नल
+
+ios.location.activesubtextpaired = यह चालू रहने पर उन जगहों को आपके जर्नल में जोड़ता है जहाँ आपका दिन बीतता है।
+
+ios.location.activesubtextunpaired = यह चालू रहने पर उन जगहों को इस डिवाइस पर जोड़ता है जहाँ आपका दिन बीतता है।
+
+ios.location.balancedbody = आपके ठहराव और उनके बीच आने-जाने की रूपरेखा।
+
+ios.location.balanceddefaultbadge = सुझाया गया
+
+ios.location.balancedlabel = जगहें + आना-जाना
+
+ios.location.batteryhonesty = ज़्यादा जानकारी वाली सेटिंग्स बैकग्राउंड में चलती हैं और ज़्यादा बैटरी लेती हैं। डिवाइस का स्थान चालू रहने पर iOS अपना स्थान वाला तीर दिखाता है।
+
+ios.location.body2 = आपके जर्नल में स्थान के अपडेट जोड़ना शुरू करता है।
+
+ios.location.choosesthecompletepicturefor = डिवाइस के स्थान के लिए पूरी तस्वीर चुनता है।
+
+ios.location.delivery.attention = { $count ->
+    [one] स्थान के { $count } अपडेट पर ध्यान देने की ज़रूरत है।
+    *[other] स्थान के { $count } अपडेट पर ध्यान देने की ज़रूरत है।
+}
+
+ios.location.delivery.sending = { $count ->
+    [one] स्थान के { $count } अपडेट आपके जर्नल के रास्ते में।
+    *[other] स्थान के { $count } अपडेट आपके जर्नल के रास्ते में।
+}
+
+ios.location.deliveryquietline = अभी कुछ प्रतीक्षा में नहीं है।
+
+ios.location.downgrade.complete = आपने { $tier } चुना, लेकिन iOS ने उसकी अनुमति नहीं दी है। आपका जर्नल दिखाएगा कि कहाँ जानकारी नहीं मिली।
+
+ios.location.faultactionhint = डिवाइस के स्थान की अनुमति iOS से माँगता है।
+
+ios.location.faultactionhint2 = विवरण का स्तर iOS की अनुमति के अनुसार बदलता है।
+
+ios.location.faultactionhint3 = डिवाइस के स्थान की अनुमति के लिए iOS की सेटिंग्स खोलता है।
+
+ios.location.fullbody = जहाँ आपका दिन बीता, उसकी पूरी तस्वीर, बारीकियों के साथ। ज़्यादा बैटरी इस्तेमाल होती है।
+
+ios.location.fulllabel = पूरी तस्वीर
+
+ios.location.honestgap = यहाँ जानकारी नहीं है, डिवाइस का स्थान उपलब्ध नहीं था।
+
+ios.location.lightbody = वे जगहें जहाँ आप रुकते हैं, जैसे घर, काम की जगह या कोई इवेंट।
+
+ios.location.lightlabel = सिर्फ़ जगहें
+
+ios.location.locationattentionbelowchosen = iOS की अनुमति आपके चुनाव से कम है।
+
+ios.location.locationattentiondenied = डिवाइस के स्थान की अनुमति बंद है।
+
+ios.location.locationattentionnotallowedyet = डिवाइस के स्थान की अनुमति अभी नहीं मिली है।
+
+ios.location.locationattentionnotrunning = डिवाइस का स्थान चालू नहीं है।
+
+ios.location.locationattentionrestricted = इस डिवाइस की एक पाबंदी स्थान पता करने से रोकती है।
+
+ios.location.locationattentionservicesoff = स्थान सेवाएँ बंद हैं।
+
+ios.location.matchtoallowedaction = अनुमति के मुताबिक बदलें
+
+ios.location.onitsway = रास्ते में
+
+ios.location.openiossettings = iOS की सेटिंग्स खोलें
+
+ios.location.pauseslocationupdatestoyour = आपके जर्नल में स्थान के अपडेट रोकता है।
+
+ios.location.preenrollmentvaluepaired = जहाँ आपका दिन बीता, उसकी जानकारी आपके जर्नल में रखी जाती है और सिर्फ़ आपकी है। जितनी कम या जितनी पूरी जानकारी रखना हो, चुनें।
+
+ios.location.preenrollmentvalueunpaired = जहाँ आपका दिन बीता, उसकी जानकारी इस डिवाइस पर है। जर्नल से कनेक्ट करने तक उसकी प्रोसेसिंग नहीं होती। जितनी कम या जितनी पूरी जानकारी रखना हो, चुनें।
+
+ios.location.restrictedbody = इस डिवाइस की एक पाबंदी के कारण solstone ऐप के लिए डिवाइस का स्थान बंद है। पाबंदी हटने तक solstone ऐप स्थान का डेटा नहीं ले सकता।
+
+ios.location.sharingstatus = स्थान साझा करना: हमेशा · सटीक
+
+ios.location.sharingstatus2 = स्थान साझा करना: हमेशा · कम सटीक
+
+ios.location.sharingstatus3 = स्थान साझा करना: अभी तय नहीं
+
+ios.location.sharingstatus4 = स्थान साझा करना: बंद
+
+ios.location.sharingstatus5 = स्थान साझा करना: बंद · स्थान सेवाएँ बंद
+
+ios.location.sharingstatus6 = स्थान साझा करना: पाबंदी है
+
+ios.location.sharingstatus7 = स्थान साझा करना: solstone ऐप खुला होने पर · सटीक
+
+ios.location.sharingstatus8 = स्थान साझा करना: solstone ऐप खुला होने पर · कम सटीक
+
+ios.location.sourcedisplayname = डिवाइस का स्थान
+
+ios.location.stateblock.native = आपके जर्नल में स्थान के अपडेट फिर शुरू करता है।
+
+ios.location.tierblocktitle = विवरण का स्तर
+
+ios.location.tierbutton = अब से सिर्फ़ जगहों का इस्तेमाल करता है।
+
+ios.location.tierbutton2.native = अब से जगहों और आने-जाने का इस्तेमाल करता है। यही डिफ़ॉल्ट सुझाया गया है।
+
+ios.location.tierchangeframing = बदलाव अब से लागू होते हैं। आपके जर्नल में पहले से मौजूद कुछ भी नहीं बदलता।
+
+ios.location.tierdialheader = अपने दिन की कितनी जानकारी रखें
+
+ios.location.tierdialsubhead = आपका दिन, आपका फ़ैसला। इसे किसी भी समय बदल सकते हैं।
+
+ios.location.tieroption = स्थान के लिए सिर्फ़ जगहें चुनता है।
+
+ios.location.tieroption2.native = स्थान के लिए जगहें और आना-जाना चुनता है। यही डिफ़ॉल्ट सुझाया गया है।
+
+ios.location.turnonlocation = डिवाइस का स्थान चालू करें
+
+ios.location.usesthecompletepicturefrom = अब से पूरी तस्वीर का इस्तेमाल करता है।
+
+ios.lookup.about.licenses = लाइसेंस
+
+ios.lookup.migration.choice.body.arguments = "वही डिवाइस" चुनने पर "{ $previous_device_label }" का नाम और इतिहास जारी रहते हैं और पुराने डिवाइस की आपके जर्नल तक पहुँच हट जाती है। "नया डिवाइस" चुनने पर दोनों बने रहते हैं।
+
+ios.lookup.migration.choice.body.fallback = "वही डिवाइस" चुनने पर पुराने डिवाइस का नाम और इतिहास जारी रहते हैं और उसकी आपके जर्नल तक पहुँच हट जाती है। "नया डिवाइस" चुनने पर दोनों बने रहते हैं।
+
+ios.lookup.migration.choice.defer = अभी नहीं
+
+ios.lookup.migration.choice.new = नया डिवाइस
+
+ios.lookup.migration.choice.same = वही डिवाइस
+
+ios.lookup.migration.choice.title = वही डिवाइस है या नया?
+
+ios.lookup.migration.deciding.title = आपकी पसंद सहेजी जा रही है
+
+ios.lookup.migration.decision.refused.action = तकनीकी विवरण
+
+ios.lookup.migration.decision.refused.body = आपका जर्नल यह विकल्प लागू नहीं कर सका। आपका मौजूदा कनेक्शन अब भी काम करता है।
+
+ios.lookup.migration.decision.refused.title = चुने गए विकल्प पर ध्यान देने की ज़रूरत
+
+ios.lookup.migration.decision.unknown.action = फिर जाँचें
+
+ios.lookup.migration.decision.unknown.body = आपके जर्नल ने अभी नतीजे की पुष्टि नहीं की है।
+
+ios.lookup.migration.decision.unknown.title = आपकी पसंद की जाँच जारी है
+
+ios.lookup.migration.key.refused.action = फिर जोड़ी बनाएँ
+
+ios.lookup.migration.key.refused.body = यह डिवाइस आपके जर्नल से अपना सहेजा हुआ कनेक्शन नहीं खोल सका। भेजने की प्रतीक्षा में जो कुछ है, वह अब भी यहीं है। फिर कनेक्ट करने के लिए दोबारा जोड़ी बनाएँ।
+
+ios.lookup.migration.key.refused.title = फिर जोड़ी बनाएँ
+
+ios.lookup.migration.list.unavailable.action = फिर कोशिश करें
+
+ios.lookup.migration.list.unavailable.body = आपके जर्नल के डिवाइस लोड नहीं हो सके। आपके जर्नल से कनेक्शन बन सके, तब फिर कोशिश करें।
+
+ios.lookup.migration.list.unavailable.title = डिवाइस उपलब्ध नहीं
+
+ios.lookup.migration.offline.action = फिर कोशिश करें
+
+ios.lookup.migration.offline.body = भेजने की प्रतीक्षा में जो कुछ है, वह इस डिवाइस पर रहता है। आपके जर्नल से कनेक्शन बन सके, तब फिर कोशिश करें।
+
+ios.lookup.migration.offline.title = आपके जर्नल से कनेक्शन नहीं बन सका
+
+ios.lookup.migration.pending.row = डिवाइस का चुनाव
+
+ios.lookup.migration.pending.value = जवाब नहीं मिला
+
+ios.lookup.migration.picker.cancel = रद्द करें
+
+ios.lookup.migration.picker.empty = किसी और डिवाइस की जोड़ी नहीं बनी है
+
+ios.lookup.migration.picker.title = डिवाइस चुनें
+
+ios.lookup.migration.preparing.body = तैयार होने तक भेजने की प्रतीक्षा में जो कुछ है, वह इस डिवाइस पर रहता है।
+
+ios.lookup.migration.preparing.title = यह डिवाइस तैयार हो रहा है
+
+ios.lookup.migration.replace.confirm.body = इस डिवाइस पर उसका नाम और इतिहास जारी रहेगा। चुने गए डिवाइस की आपके जर्नल तक पहुँच हट जाएगी।
+
+ios.lookup.migration.replace.confirm.cancel = रद्द करें
+
+ios.lookup.migration.replace.confirm.replace = डिवाइस बदलें
+
+ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label }" बदलें?
+
+ios.lookup.migration.replace.confirm.title.fallback = चुना गया डिवाइस बदलें?
+
+ios.lookup.migration.replace.offer.body = आप दोनों रख सकते हैं या वह डिवाइस चुन सकते हैं जिसकी जगह यह डिवाइस लेगा।
+
+ios.lookup.migration.replace.offer.defer = अभी नहीं
+
+ios.lookup.migration.replace.offer.keep = दोनों रखें
+
+ios.lookup.migration.replace.offer.pick = डिवाइस चुनें
+
+ios.lookup.migration.replace.offer.title = क्या यह आपके किसी डिवाइस की जगह ले रहा है?
+
+ios.lookup.migration.storage.unavailable.action = तकनीकी विवरण
+
+ios.lookup.migration.storage.unavailable.body = यह डिवाइस अपना सहेजा हुआ कनेक्शन पढ़ नहीं सका। भेजने की प्रतीक्षा में जो कुछ है, उसे हटाया नहीं गया है।
+
+ios.lookup.migration.storage.unavailable.title = सहेजा गया कनेक्शन उपलब्ध नहीं
+
+ios.lookup.migration.target.missing.action = डिवाइस चुनें
+
+ios.lookup.migration.target.missing.body = वह डिवाइस अब आपके जर्नल की सूची में नहीं है। कोई दूसरा डिवाइस चुनें या दोनों रखें।
+
+ios.lookup.migration.target.missing.title = डिवाइस अब उपलब्ध नहीं
+
+ios.lookup.migration.unsupported.action = फिर कोशिश करें
+
+ios.lookup.migration.unsupported.body = आपका जर्नल अभी यह बदलाव नहीं कर सकता। भेजने की प्रतीक्षा में जो कुछ है, वह इस डिवाइस पर रहता है। अपना जर्नल अपडेट करें, फिर कोशिश करें।
+
+ios.lookup.migration.unsupported.title = जर्नल अपडेट करना ज़रूरी है
+
+ios.lookup.pair.flow.not.changed.body = आपकी जोड़ी जैसी थी वैसी ही है। इस डिवाइस पर प्रतीक्षा में रखा कुछ भी इस लिंक से उस जर्नल में नहीं गया।
+
+ios.lookup.pair.flow.not.changed.title = बदलाव नहीं हुआ
+
+ios.lookup.unknown.journal.body.direct.arguments = { $address } पर किसी ने इस डिवाइस को जवाब दिया। इस डिवाइस की जोड़ी जिस जर्नल से बनी है, जवाब उससे नहीं आया। यह कोई दूसरा डिवाइस हो सकता है जो अब उस पते का इस्तेमाल कर रहा है। अगर आपके जर्नल की पहचान रीसेट हुई है, तो यह आपका जर्नल भी हो सकता है। अगर "जवाब किसने दिया" के नीचे का निशान आपके जर्नल में अभी दिख रहे निशान से मेल खाता है, तो इस डिवाइस की जोड़ी फिर बनाएँ।
+
+ios.lookup.unknown.journal.body.relay = रिले के ज़रिए किसी ने इस डिवाइस को जवाब दिया। इस डिवाइस की जोड़ी जिस जर्नल से बनी है, जवाब उससे नहीं आया। इसमें सीधे कनेक्शन के मुकाबले कम निश्चितता है।
+
+ios.lookup.unknown.journal.caption.claimed = दावा किया गया, पुष्टि नहीं हुई
+
+ios.lookup.unknown.journal.caption.no.identity = पहचान नहीं दिखाई गई
+
+ios.lookup.unknown.journal.expand = विवरण देखें
+
+ios.lookup.unknown.journal.heading = आपके जर्नल की जगह किसी और ने जवाब दिया
+
+ios.lookup.unknown.journal.label.what.answered = जवाब किसने दिया
+
+ios.lookup.unknown.journal.label.your.journal = आपका जर्नल
+
+ios.lookup.unknown.journal.row.direct.arguments = { $address } पर अनजान जर्नल दिखा
+
+ios.lookup.unknown.journal.row.relay = रिले के ज़रिए अनजान जर्नल दिखा
+
+ios.lookup.unknown.journal.slot.spoken = पहचान नहीं दिखाई गई
+
+ios.lookup.unknown.journal.slot.word.n1 = नहीं
+
+ios.lookup.unknown.journal.slot.word.n2 = दिखाया गया
+
+ios.metadata.solstonebroadcastextension.cfbundledisplayname = स्क्रीन
+
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
+
+ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
+
+ios.metadata.solstonesafariextension.cfbundledisplayname = solstone
+
+ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
+
+ios.metadata.solstoneswift.cfbundledisplayname = solstone
+
+ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone ऐप आपके कैलेंडर के इवेंट आपके जर्नल में जोड़ता है। कुछ भी कहीं और नहीं जाता।
+
+ios.metadata.solstoneswift.nscamerausagedescription = आपके जर्नल का जोड़ी बनाने वाला कोड स्कैन करने के लिए इस्तेमाल होता है।
+
+ios.metadata.solstoneswift.nslocalnetworkusagedescription = जब यह iPhone या iPad और आपका जर्नल एक ही नेटवर्क पर हों, तो इन्हें सीधे कनेक्ट करें।
+
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपके डिवाइस का स्थान लेता है, बैकग्राउंड में भी। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
+
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपके डिवाइस का स्थान लेता है। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
+
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone ऐप उन मीटिंग और वॉइस मेमो का ऑडियो लेता है जिन्हें आप शुरू करते हैं। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके।
+
+ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone ऐप आपके चालू किए गए फ़ोटो डेटा स्रोतों का विवरण पढ़ता है। यह सिर्फ़ स्क्रीनशॉट या आपके जर्नल की चुनी हुई फ़ोटो की छोटी कॉपियाँ लेता है और उन्हें आपके जर्नल में जोड़ता है। आपकी लाइब्रेरी में कुछ नहीं बदला जाता और छिपी हुई फ़ोटो कभी नहीं पढ़ी जातीं।
+
+ios.metadata.solstonewatch.cfbundledisplayname = solstone
+
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = आप अपनी घड़ी पर जो पल शुरू करें, उसमें आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपकी घड़ी का स्थान लेता है। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
+
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करें। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
+
+ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
+
+ios.migration.choice.defer = अभी नहीं
+
+ios.migration.keyrefused.title = फिर जोड़ी बनाएँ
+
+ios.migration.offline.action = फिर कोशिश करें
+
+ios.migration.offline.title = आपके जर्नल से कनेक्शन नहीं बन सका
+
+ios.migration.picker.cancel = रद्द करें
+
+ios.migration.storageunavailable.action = तकनीकी विवरण
+
+ios.observer.audioinputunavailable = ऑडियो इनपुट उपलब्ध नहीं
+
+ios.observer.body = इसे जारी रखने के लिए टैप करें। वरना यह अपने आप खत्म हो जाएगा।
+
+ios.observer.init = दिन के मैनिफ़ेस्ट की प्रविष्टियों में सिर्फ़ फ़ाइलें होती हैं
+
+ios.observer.init2 = फ़ाइलें मौजूद नहीं
+
+ios.observer.makesamplebuffer = ब्लॉक बफ़र नहीं बन सका
+
+ios.observer.makesamplebuffer2 = ब्लॉक बफ़र नहीं भरा जा सका
+
+ios.observer.makesamplebuffer3 = फ़ॉर्मैट का विवरण नहीं बन सका
+
+ios.observer.makesamplebuffer4 = चैनल का डेटा नहीं
+
+ios.observer.makesamplebuffer5 = सैंपल बफ़र नहीं बन सका
+
+ios.observer.message = ऑडियो लेते समय ऑडियो सत्र बदल गया
+
+ios.observer.message2 = ऑडियो लेने के लिए माइक्रोफ़ोन की अनुमति चाहिए
+
+ios.observer.message3 = स्टोरेज भर गया है
+
+ios.observer.message4 = आपके जर्नल में सिंक हुआ
+
+ios.observer.message5 = अपलोड विफल
+
+ios.observer.migratedirectory = साइडकार उपलब्ध नहीं
+
+ios.observer.resolve = एंडपॉइंट मान्य नहीं
+
+ios.observer.resolve2 = एंडपॉइंट समर्थित नहीं
+
+ios.observer.rotate = ऑडियो फ़ॉर्मैट समर्थित नहीं
+
+ios.observer.share = साझा करें
+
+ios.observer.stallwaitinglabel = प्रतीक्षा में
+
+ios.observer.startsession = प्राथमिकता पर्याप्त नहीं
+
+ios.observer.startsession2 = खंड ID मौजूद नहीं
+
+ios.observer.title = आपका लाइव सत्र जल्द खत्म होगा
+
+ios.obsidian.avaultwiththisname = इस नाम का वॉल्ट आपके जर्नल में पहले से है
+
+ios.obsidian.cantreadthisvaultchoose = यह वॉल्ट पढ़ा नहीं जा सका। पहुँच वापस पाने के लिए इसे फिर चुनें।
+
+ios.obsidian.changesfromanothervaultstay = दूसरे वॉल्ट के बदलाव इस डिवाइस पर रहते हैं। उन्हें भेजने के लिए वह वॉल्ट चुनें।
+
+ios.obsidian.checknow = अभी जाँचें
+
+ios.obsidian.checkswhilethisappis = यह ऐप खुला होने पर जाँच होती है। iOS बैकग्राउंड में भी जाँच की अनुमति दे सकता है।
+
+ios.obsidian.chooseavault = वॉल्ट चुनें
+
+ios.obsidian.chooseavaultinon = "On My iPhone" में वॉल्ट चुनें। iCloud और दूसरे फ़ाइल प्रदाता अभी समर्थित नहीं हैं।
+
+ios.obsidian.chooseavaultinon2 = "On My iPad" में वॉल्ट चुनें। iCloud और दूसरे फ़ाइल प्रदाता अभी समर्थित नहीं हैं।
+
+ios.obsidian.chooseyourvaultinsidethe = "On My iPhone" में Obsidian फ़ोल्डर के अंदर अपना वॉल्ट चुनें
+
+ios.obsidian.chooseyourvaultinsidethe2 = "On My iPad" में Obsidian फ़ोल्डर के अंदर अपना वॉल्ट चुनें
+
+ios.obsidian.couldntfinishcheckingthevault = वॉल्ट की जाँच पूरी नहीं हो सकी। अगली जाँच में फिर कोशिश होगी।
+
+ios.obsidian.lastchecked = आखिरी जाँच
+
+ios.obsidian.notcheckedyet = अभी जाँच नहीं हुई
+
+ios.obsidian.notesfromyourchosenvault = आपके चुने वॉल्ट के नोट आपके जर्नल में जाते हैं
+
+ios.obsidian.notestoolargetosend = भेजने के लिए बहुत बड़े नोट
+
+ios.obsidian.notonthisdevice = इस डिवाइस पर नहीं
+
+ios.obsidian.obsidian = Obsidian
+
+ios.obsidian.ofnotesinyourjournal.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }नोट आपके जर्नल में
+
+ios.obsidian.savedobsidianchangescantbe = Obsidian के सहेजे हुए बदलाव अभी पढ़े नहीं जा सकते। ऐप दोबारा खोलकर देखें।
+
+ios.obsidian.somenotesneedattentionbefore = कुछ नोट आपके जर्नल तक पहुँच सकें, इसके लिए उन पर ध्यान देने की ज़रूरत है।
+
+ios.obsidian.thischangecouldntbesaved = यह बदलाव सहेजा नहीं जा सका। फिर कोशिश करें।
+
+ios.obsidian.thisfolderhasnoreadable = इस फ़ोल्डर में Obsidian का पढ़ने योग्य कॉन्फ़िगरेशन नहीं है। सीधे वॉल्ट फ़ोल्डर चुनें।
+
+ios.obsidian.thisvaultsnamecantbe = इस वॉल्ट का नाम आपके जर्नल में नहीं भेजा जा सकता। कोई दूसरा वॉल्ट चुनें।
+
+ios.obsidian.vault = वॉल्ट
+
+ios.obsidian.waitingforajournalupdate = जर्नल के अपडेट की प्रतीक्षा
+
+ios.obsidian.waitingtocheckyourjournal = आपके जर्नल की जाँच करने की प्रतीक्षा है
+
+ios.obsidian.waitingtogotoyour = आपके जर्नल में भेजने की प्रतीक्षा
+
+ios.obsidian.waslastsharedfromon = { $vault } आखिरी बार { $date } को { $device } से साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
+
+ios.obsidian.waslastsharedoncontinue = { $vault } आखिरी बार { $date } को साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
+
+ios.onboarding.body2 = जर्नल से कनेक्ट किए बिना आपका दिन खोलता है
+
+ios.onboarding.body5 = आप जो साझा करें, solstone ऐप उसे लेता है और वह सब आपके जर्नल में जाता है।
+
+ios.onboarding.body7 = solstone में आपका स्वागत है।
+
+ios.onboarding.journallivespromise = आपका जर्नल हमेशा निजी है, सिर्फ़ आपका।
+
+ios.pairing.back = वापस
+
+ios.pairing.body3 = अपने फ़ोन को कोड की ओर करें
+
+ios.pairing.cameraunavailablemessage = solstone के लिए कैमरे की अनुमति बंद है। सेटिंग्स में उसे चालू करें या उसकी जगह जोड़ी बनाने का लिंक पेस्ट करें।
+
+ios.pairing.cameraunavailablemessage2 = इस डिवाइस पर कैमरे की अनुमति नहीं है। उसकी जगह जोड़ी बनाने का लिंक पेस्ट करें।
+
+ios.pairing.cameraunavailablemessage3 = इस डिवाइस पर कैमरा उपलब्ध नहीं है। उसकी जगह जोड़ी बनाने का लिंक पेस्ट करें।
+
+ios.pairing.confirmed.generic = यह आपका जर्नल है
+
+ios.pairing.errormessage = जोड़ी बनाने का मान्य लिंक डालें।
+
+ios.pairing.generic.spoken = आपका जर्नल, अभी सेट अप नहीं हुआ
+
+ios.pairing.generic.your = आपका
+
+ios.pairing.localnetworkoff = solstone ऐप के लिए स्थानीय नेटवर्क की अनुमति बंद है, इसलिए आपके जर्नल से कनेक्शन नहीं बन सका। "सेटिंग्स › निजता और सुरक्षा › स्थानीय नेटवर्क" में solstone चालू करें, फिर कोशिश करें।
+
+ios.pairing.mark = निशान
+
+ios.pairing.message.native.bytes = यह डिवाइस और आपका जर्नल अलग-अलग नेटवर्क पर हैं।{ $slot0 }यह डिवाइस:{ $slot1 }{ $value0 }{ $slot2 }आपका जर्नल:{ $slot3 }{ $value1 }{ $slot4 }दोनों को एक ही Wi-Fi से कनेक्ट करें, फिर कोशिश करें।{ $slot5 }अपने जर्नल पर निजी नेटवर्क चालू करने से आपके डिवाइस कहीं से भी उससे कनेक्ट कर सकते हैं।
+
+ios.pairing.message10 = जोड़ी बनाने की समय सीमा पूरी हो गई। अपने जर्नल पर जोड़ी बनाने का नया कोड दिखाएँ, फिर कोशिश करें।
+
+ios.pairing.message11 = रिले का कनेक्शन गलत जर्नल से बना।
+
+ios.pairing.message12 = इस जर्नल की पहचान जोड़ी बनाने के कोड से मेल नहीं खाती। फिर जाँचें कि आप किस जर्नल से जोड़ी बना रहे हैं। फिर नए कोड के साथ कोशिश करें।
+
+ios.pairing.message13 = जोड़ी बनाने का यह लिंक खराब है।
+
+ios.pairing.message14 = जोड़ी बनाने का यह लिंक आपके जर्नल के नए वर्शन से है।
+
+ios.pairing.message15 = जोड़ी बनाने के इस लिंक में पते का फ़ॉर्मैट समर्थित नहीं है।
+
+ios.pairing.message16 = जोड़ी बनाने के इस लिंक में पुष्टि का फ़ॉर्मैट समर्थित नहीं है।
+
+ios.pairing.message17 = यहाँ से आपके जर्नल से कनेक्शन नहीं बन सकता। आप मोबाइल डेटा पर हैं और जोड़ी बनाने के लिए जर्नल से सीधा कनेक्शन चाहिए। अपने जर्नल वाले Wi-Fi से जुड़ें या घर पर फिर कोशिश करें। solstone ऐप ने जो कुछ लिया है, वह सब इस डिवाइस पर है। दोबारा कनेक्ट करने पर वह सिंक होगा।
+
+ios.pairing.message2 = { $targetAddress } पर आपके जर्नल से कनेक्शन नहीं बन सका। पक्का करें कि जर्नल चल रहा है और उसी Wi-Fi पर है, फिर कोशिश करें। कुछ नेटवर्क डिवाइसों को सीधे कनेक्ट करने से रोकते हैं। अपने जर्नल पर निजी नेटवर्क चालू करने से आपके डिवाइस कहीं से भी उससे कनेक्ट कर सकते हैं।
+
+ios.pairing.message3 = { $targetAddress } पर आपके जर्नल से कनेक्शन नहीं बन सका। पक्का करें कि जर्नल चल रहा है, फिर कोशिश करें।
+
+ios.pairing.message4 = आपके जर्नल से कनेक्शन नहीं बन सका। पक्का करें कि जर्नल चल रहा है और उसी Wi-Fi पर है, फिर कोशिश करें। अपने जर्नल पर निजी नेटवर्क चालू करने से आपके डिवाइस कहीं से भी उससे कनेक्ट कर सकते हैं।
+
+ios.pairing.message5 = आपके जर्नल से कनेक्शन नहीं बन सका। पक्का करें कि जर्नल चल रहा है, फिर कोशिश करें।
+
+ios.pairing.message6 = जवाब आने से पहले आपके जर्नल से कनेक्शन टूट गया। फिर कोशिश करें।
+
+ios.pairing.message7 = जोड़ी नहीं बन सकी। अपने जर्नल पर जोड़ी बनाने का नया कोड दिखाएँ और फिर कोशिश करें।
+
+ios.pairing.message8 = वह पता इसी डिवाइस का है। उसकी जगह अपने जर्नल पर दिख रहा जोड़ी बनाने का लिंक पेस्ट करें।
+
+ios.pairing.message9 = जोड़ी बनाने का वह लिंक ऐसे पते का है जिसे खोला नहीं जा सकता। अपने जर्नल से लिंक फिर कॉपी करें और फिर कोशिश करें।
+
+ios.pairing.pairingcontent = जोड़ी बनाने में त्रुटि: { $errorMessage }
+
+ios.pairing.pairingcontent3 = इस डिवाइस की जोड़ी बनाएँ
+
+ios.pairing.pairingcontent4 = जोड़ी बनाने का तरीका
+
+ios.pairing.pairingcontent5 = पेस्ट करें
+
+ios.pairing.pairingcontent6 = इसकी जगह लिंक पेस्ट करें
+
+ios.pairing.pairingcontent7 = स्कैन करें
+
+ios.pairing.pairingcontent8 = इसकी जगह कोड स्कैन करें
+
+ios.pairing.pairingtitle = जोड़ी बनाने का लिंक पेस्ट करें
+
+ios.pairing.pairingtitle2 = जोड़ी बनाने का कोड स्कैन करें
+
+ios.pairing.scannedlinknotrecognizedmessage = यह जोड़ी बनाने का लिंक नहीं लगता।
+
+ios.pairing.subtitleformode = अपने कंप्यूटर पर जर्नल का डैशबोर्ड खोलें, नेटवर्क ऐप पर जाएँ और "डिवाइस की जोड़ी बनाएँ" चुनें।
+
+ios.pairing.subtitleformode2 = अपने कंप्यूटर पर जर्नल का डैशबोर्ड खोलें, नेटवर्क ऐप पर जाएँ, "डिवाइस की जोड़ी बनाएँ" चुनें, फिर लिंक कॉपी करें।
+
+ios.pairing.unavailablespokenvalue = आपके जर्नल का निशान, अभी उपलब्ध नहीं
+
+ios.pairing.yourjournalmarknotconfirmed = आपका जर्नल, निशान की अभी पुष्टि नहीं हुई
+
+ios.photolibrary.albumscreenshots = स्क्रीनशॉट
+
+ios.photolibrary.pause = रोकें
+
+ios.photolibrary.resume = फिर शुरू करें
+
+ios.photos.action.choose = चुनें कि क्या आएगा
+
+ios.photos.action.openjournal = अपने जर्नल में फ़ोटो खोलें
+
+ios.photos.action.scan = अपनी लाइब्रेरी स्कैन करें
+
+ios.photos.action.turnon = फ़ोटो चालू करें
+
+ios.photos.fact.keepswhatsin = रोकने या इसे बंद करने पर आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.photos.fact.staysifdeleted = अगर आप Photos से कोई ऐसी फ़ोटो मिटाएँ जो आपके जर्नल में पहले से है, तो वह जर्नल में रहती है।
+
+ios.photos.hint.scan = आपकी फ़ोटो लाइब्रेरी का विवरण स्कैन करता है, ताकि आप जर्नल खोलकर चुन सकें कि क्या आएगा।
+
+ios.photos.hint.turnon = आपकी फ़ोटो की अनुमति iOS से माँगता है।
+
+ios.photos.label = फ़ोटो
+
+ios.photos.page.alreadygranted = solstone ऐप के लिए फ़ोटो की अनुमति पहले से चालू है।
+
+ios.photos.page.honesty = iOS, solstone ऐप को नई फ़ोटो की जाँच तभी करने देता है जब ऐप चल रहा हो। इसलिए चुनी हुई कॉपियों को आपके जर्नल तक पहुँचने में समय लग सकता है।
+
+ios.photos.page.progress = { $total } में से { $done } फ़ोटो की जाँच हुई
+
+ios.photos.page.scandone = स्कैन पूरा हुआ। जब तक आप अपने जर्नल में यह नहीं चुनते कि कितने पुराने समय की फ़ोटो चाहिए, कोई फ़ोटो नहीं आती।
+
+ios.photos.page.scanning.progress = { $total } में से { $checked } आइटम स्कैन हो रहे हैं… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं ली गई। स्कैन पूरा होने तक solstone ऐप खुला रखें।
+
+ios.photos.page.scanning.starting = आपकी लाइब्रेरी स्कैन हो रही है… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं ली गई। स्कैन पूरा होने तक solstone ऐप खुला रखें।
+
+ios.photos.page.steady.all = सब अपडेट है। अपने जर्नल में देखें कि कितनी फ़ोटो शामिल नहीं की गईं। वहीं इसे रोक या बंद कर सकते हैं।
+
+ios.photos.page.steady.widen = सब अपडेट है। अपने जर्नल में समय की सीमा बढ़ाएँ, शामिल न की गई फ़ोटो की संख्या देखें, या इसे रोकें या बंद करें।
+
+ios.photos.page.whatittakesin = यह चालू रहने पर solstone ऐप आपकी लाइब्रेरी में दिख रहे आइटम का विवरण पढ़ता है, ताकि आपका जर्नल चुन सके कि कौन-सी फ़ोटो आपके दिनों से जुड़ी हैं। फिर solstone ऐप सिर्फ़ उनकी छोटी कॉपियाँ लेता है और आपके जर्नल में जोड़ता है। मूल प्रतियाँ आपकी लाइब्रेरी में रहती हैं, छिपी हुई फ़ोटो कभी नहीं पढ़ी जातीं और आपकी लाइब्रेरी में कुछ नहीं बदला जाता।
+
+ios.photos.reason.albumcheck = आपका जर्नल पुष्टि नहीं कर सका कि कौन-सी फ़ोटो आपने ली थीं, इसलिए आपकी फ़ोटो छूटने से बचाने के लिए फ़ोटो सिंक रुक गया। solstone के अपडेट की जाँच करें।
+
+ios.photos.reason.declined = solstone ऐप आपकी फ़ोटो नहीं पढ़ सकता। इसे चालू करने के लिए iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.photos.reason.journaltooold = जर्नल के अपडेट की प्रतीक्षा है।
+
+ios.photos.reason.limitedlater = iOS सिर्फ़ आपकी चुनी हुई फ़ोटो साझा कर रहा है, इसलिए नई फ़ोटो नहीं आ सकतीं। iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.photos.reason.limitedprompt = iOS सिर्फ़ आपकी चुनी हुई फ़ोटो साझा कर रहा है, इसलिए solstone ऐप आपकी लाइब्रेरी स्कैन नहीं कर सकता। इसे चालू करने के लिए iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.photos.reason.offlater = iOS की सेटिंग्स में फ़ोटो की अनुमति बंद है, इसलिए नई फ़ोटो नहीं आतीं। आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.photos.reason.unpaired = अपनी लाइब्रेरी स्कैन करने और आने वाली फ़ोटो चुनने के लिए पहले जर्नल से कनेक्ट करें।
+
+ios.photos.tile.albumcheck = फ़ोटो सिंक रुक गया। solstone के अपडेट की जाँच करें।
+
+ios.photos.tile.choose = स्कैन हो गया। क्या आएगा यह चुनने के लिए अपना जर्नल खोलें।
+
+ios.photos.tile.paused = रुका है। कोई फ़ोटो नहीं आ रही है।
+
+ios.photos.tile.progress = { $total } में से { $done } की जाँच हुई
+
+ios.photos.tile.scanning = आपकी लाइब्रेरी स्कैन हो रही है…
+
+ios.photos.tile.steady = यह चालू रहने पर आपकी लाइब्रेरी की चुनी हुई फ़ोटो आपके जर्नल में जोड़ता है।
+
+ios.plural.calendarvocabulary.n62 = { $count ->
+    [one] 1 इवेंट शामिल करें
+    *[other] { $value0 } इवेंट शामिल करें
+}
+
+ios.plural.calendarvocabulary.n83 = { $count ->
+    [one] कैलेंडर का 1 बदलाव आपके जर्नल के रास्ते में।
+    *[other] कैलेंडर के { $value0 } बदलाव आपके जर्नल के रास्ते में।
+}
+
+ios.plural.calendarvocabulary.n87 = { $count ->
+    [one] कैलेंडर के 1 बदलाव पर ध्यान देने की ज़रूरत है।
+    *[other] कैलेंडर के { $value0 } बदलावों पर ध्यान देने की ज़रूरत है।
+}
+
+ios.plural.calendarvocabulary.n91 = { $count ->
+    [one] 1 कैलेंडर में से { $value0 } चालू
+    *[other] { $value1 } कैलेंडर में से { $value0 } चालू
+}
+
+ios.plural.locationvocabulary.n90 = { $count ->
+    [one] अपडेट
+    *[other] अपडेट
+}
+
+ios.plural.screenshotsvocabulary.n96 = { $count ->
+    [one] 1 स्क्रीनशॉट शामिल करें
+    *[other] { $value0 } स्क्रीनशॉट शामिल करें
+}
+
+ios.plural.sourceintakeformatting.n124 = { $count ->
+    [one] 1 मिनट
+    *[other] { $value0 } मिनट
+}
+
+ios.plural.sourceintakeformatting.n127 = { $count ->
+    [one] 1 घंटा
+    *[other] { $value0 } घंटे
+}
+
+ios.plural.sourceintakeformatting.n138 = { $count ->
+    [one] 1 किलोमीटर
+    *[other] { $value0 } किलोमीटर
+}
+
+ios.plural.sourceintakeformatting.n140 = { $count ->
+    [one] 1 मील
+    *[other] { $value0 } मील
+}
+
+ios.plural.sourceintakeformatting.n90 = { $count ->
+    [one] 1 घंटे पहले
+    *[other] { $value0 } घंटे पहले
+}
+
+ios.plural.sourcevocabulary.n710 = { $count ->
+    [one] 1 याद
+    *[other] { $value0 } यादें
+}
+
+ios.plural.sourcevocabulary.n737 = { $count ->
+    [one] 1 याद
+    *[other] { $value0 } यादें
+}
+
+ios.plural.sourcevocabulary.n769 = { $count ->
+    [one] 1 कोशिश के बाद अपलोड विफल
+    *[other] { $value0 } कोशिशों के बाद अपलोड विफल
+}
+
+ios.plural.sourcevocabulary.n774 = { $count ->
+    [one] अभी आपके जर्नल तक नहीं पहुँचा। 1 बार कोशिश हुई। कनेक्शन फिर बनने पर अपने आप फिर कोशिश होगी।
+    *[other] अभी आपके जर्नल तक नहीं पहुँचा। { $value0 } बार कोशिश हुई। कनेक्शन फिर बनने पर अपने आप फिर कोशिश होगी।
+}
+
+ios.plural.sourcevocabulary.n796 = { $count ->
+    [one] स्थान की 1 रीडिंग
+    *[other] स्थान की { $value0 } रीडिंग
+}
+
+ios.plural.sourcevocabulary.n801 = { $count ->
+    [one] आपके जर्नल में 1 खंड का सिंक जारी है
+    *[other] आपके जर्नल में { $value0 } खंडों का सिंक जारी है
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
+    [one] 1 खंड अभी नहीं पहुँचा। solstone ऐप से दूसरी जगह जाने के बाद भी बैकग्राउंड में सिंक जारी रखने के लिए टैप करें।
+    *[other] { $value0 } खंड अभी नहीं पहुँचे। solstone ऐप से दूसरी जगह जाने के बाद भी बैकग्राउंड में सिंक जारी रखने के लिए टैप करें।
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
+    [one] रुक गया। 1 अभी प्रतीक्षा में है। यह इस डिवाइस पर है और solstone ऐप खुला रहने पर सिंक जारी रहेगा।
+    *[other] रुक गया। { $value0 } अभी प्रतीक्षा में हैं। ये इस डिवाइस पर हैं और solstone ऐप खुला रहने पर सिंक जारी रहेगा।
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
+    [one] 1 आइटम अब भी आपके जर्नल की प्रतीक्षा में
+    *[other] { $value0 } आइटम अब भी आपके जर्नल की प्रतीक्षा में
+}
+
+ios.plural.watchelapsedduration.n23 = { $count ->
+    [one] 1 सेकंड
+    *[other] { $value0 } सेकंड
+}
+
+ios.plural.watchelapsedduration.n27 = { $count ->
+    [one] 1 मिनट
+    *[other] { $value0 } मिनट
+}
+
+ios.plural.watchelapsedduration.n31 = { $count ->
+    [one] 1 घंटा
+    *[other] { $value0 } घंटे
+}
+
+ios.plural.watchelapsedduration.n35 = { $count ->
+    [one] 1 मिनट
+    *[other] { $value0 } मिनट
+}
+
+ios.portal.attemptstoreconnecttoyourjournal = आपके जर्नल से दोबारा कनेक्ट करने की कोशिश करता है
+
+ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
+
+ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
+
+ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
+
+ios.presentation.diagnosticlog.n14 = (कोई नहीं)
+
+ios.presentation.diagnosticlog.n18 = Wi-Fi
+
+ios.presentation.diagnosticlog.n19 = मोबाइल डेटा
+
+ios.presentation.diagnosticlog.n20 = मालूम नहीं
+
+ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = कनेक्शन की जाँच विफल
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n29 = ध्यान देने की ज़रूरत
+
+ios.presentation.shareimporttransferadoption.n48 = ध्यान देने की ज़रूरत
+
+ios.presentation.shareimporttransferspoolmigrator.n6 = ध्यान देने की ज़रूरत
+
+ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
+
+ios.presentation.solstoneswiftapp.n20 = ध्यान देने की ज़रूरत
+
+ios.presentation.tunnelmanager.n10 = चरण: { $value0 } शुरू हुआ{ $value1 }
+
+ios.presentation.tunnelmanager.n16 = चरण: { $value0 } रद्द हुआ
+
+ios.presentation.tunnelmanager.n36 = कनेक्शन बन रहा है
+
+ios.presentation.tunnelmanager.n40 = जर्नल से कनेक्शन है
+
+ios.presentation.tunnelmanager.n43 = कनेक्शन की समय सीमा पूरी हो गई
+
+ios.presentation.tunnelmanager.n49 = फिर कनेक्ट करने की कोशिश
+
+ios.presentation.tunnelmanager.n66 = { $value0 }
+
+ios.presentation.tunnelmanager.n67 = { $value0 }
+
+ios.presentation.tunnelmanager.n68 = { $value0 }
+
+ios.presentation.tunnelmanager.n70 = { $value0 } सेकंड
+
+ios.presentation.tunnelmanager.n71 = उपलब्ध नहीं
+
+ios.presentation.tunnelmanager.n82 = { $value0 }
+
+ios.presentation.tunnelmanager.n94 = रिले का संभावित विकल्प जर्नल की प्रतीक्षा में
+
+ios.presentation.tunnelmanager.n96 = आपके जर्नल से कनेक्शन नहीं बन सका
+
+ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
+
+ios.presentation.watchpipelinereducer.n11 = मिला
+
+ios.presentation.watchpipelinereducer.n12 = समाप्त
+
+ios.presentation.watchpipelinereducer.n153 = { $value0 } सेकंड
+
+ios.presentation.watchpipelinereducer.n157 = मेल मिला
+
+ios.presentation.watchpipelinereducer.n159 = डुप्लिकेट
+
+ios.presentation.watchpipelinereducer.n16 = कोई नहीं
+
+ios.presentation.watchpipelinereducer.n160 = संबंधित आइटम नहीं मिला
+
+ios.presentation.watchpipelinereducer.n161 = पढ़ने योग्य फ़ॉर्मैट नहीं
+
+ios.presentation.watchpipelinereducer.n19 = कोई नहीं
+
+ios.presentation.watchpipelinereducer.n20 = कोई नहीं
+
+ios.presentation.watchpipelinereducer.n93 = पढ़ने योग्य फ़ॉर्मैट नहीं
+
+ios.presentation.watchpipelinereducer.n94 = पढ़ने योग्य फ़ॉर्मैट नहीं
+
+ios.presentation.watchpipelinereducer.n95 = पढ़ने योग्य फ़ॉर्मैट नहीं
+
+ios.presentation.watchtransferspoolmigrator.n27 = ध्यान देने की ज़रूरत
+
+ios.problemreports.ingest = समस्या रिपोर्ट सहेजी नहीं जा सकी
+
+ios.problemreports.make = iOS के लिए solstone
+
+ios.problemreports.problemreportcouldnotberead = समस्या रिपोर्ट पढ़ी नहीं जा सकी
+
+ios.problemreports.problemreportcouldnotbeshared = समस्या रिपोर्ट साझा नहीं की जा सकी
+
+ios.problemreports.supportstate.native = हाल की कोई समस्या रिपोर्ट नहीं
+
+ios.problemreportsview.ondevicereportsoff = डिवाइस पर रिपोर्ट बंद हैं
+
+ios.push.fallbackbody.native = आपके पास एक नई सूचना है।
+
+ios.push.test.title = solstone
+
+ios.safari.steps.four = { $first }, फिर { $second }, फिर { $third }, फिर { $fourth }
+
+ios.safari.steps.two = { $first }, फिर { $second }
+
+ios.safaribrowser.paused = रुका है
+
+ios.safarisource.activesubtextpaired = आपकी अनुमति वाली वेबसाइटों के पेज आपके जर्नल में जोड़ता है।
+
+ios.safarisource.addorleaveouta = साइट जोड़ें या शामिल न करें
+
+ios.safarisource.addsitesoneata = एक बार में एक साइट जोड़ें
+
+ios.safarisource.addthissite = यह साइट जोड़ें
+
+ios.safarisource.allowextension = एक्सटेंशन की अनुमति दें
+
+ios.safarisource.alwaysallow = हमेशा अनुमति दें
+
+ios.safarisource.awaitingmark = आपके जर्नल के निशान की पुष्टि होने पर शुरू होता है।
+
+ios.safarisource.calendar = Safari से आखिरी पेज: { $hole1 }
+
+ios.safarisource.choosealwaysallowsoit = "हमेशा अनुमति दें" चुनें, ताकि वापस आने पर यह काम करता रहे।
+
+ios.safarisource.extensions = एक्सटेंशन
+
+ios.safarisource.flipallowextensioninsettings = सेटिंग्स में "एक्सटेंशन की अनुमति दें" चालू करें। हर वेबसाइट को अपने जर्नल में शामिल करने के लिए उसी पेज पर नीचे "सभी वेबसाइटें" (या "अन्य वेबसाइटें") को भी "अनुमति दें" पर सेट करें। फिर यहाँ लौटें।
+
+ios.safarisource.full = इस डिवाइस पर Safari के पेज रखने की जगह नहीं बची है। कुछ जगह खाली करें, फिर नए पेज आपके जर्नल में जाने लगेंगे।
+
+ios.safarisource.fullcompact = स्टोरेज भर गया।
+
+ios.safarisource.ifallwebsitesorother = सेटिंग्स में "सभी वेबसाइटें" (या "अन्य वेबसाइटें") का विकल्प "अनुमति दें" हो, तो जिन साइटों को आप बाहर नहीं रखते, वे सब आपके जर्नल में जाती हैं। एक-एक करके साइट जोड़ने के लिए इसे वापस "पूछें" पर सेट करें।
+
+ios.safarisource.insafariopenthepage = Safari में पेज मेनू खोलें, फिर "एक्सटेंशन प्रबंधित करें" खोलें और solstone चालू करें।
+
+ios.safarisource.insafaritaptheextensions = Safari के पता बार में एक्सटेंशन बटन पर टैप करें और solstone चालू करें।
+
+ios.safarisource.insettingsgotoapps = सेटिंग्स में "ऐप्स", "Safari", "एक्सटेंशन", फिर "solstone" पर जाएँ। "एक्सटेंशन की अनुमति दें" चालू रखें और "सभी वेबसाइटें" (या "अन्य वेबसाइटें") को "अनुमति दें" पर सेट करें। इसमें हर वेबसाइट शामिल है, जिन पर आप बाद में जाएँ वे भी। आप साइटों को बाहर रख सकते हैं।
+
+ios.safarisource.itsworking = यह काम कर रहा है।
+
+ios.safarisource.nopagesfromsafariyet = अभी Safari से कोई पेज नहीं आया। जिस साइट को अपने जर्नल में शामिल करना है, उस पर Safari के पता बार में एक्सटेंशन बटन से solstone खोलें और साइट जोड़ें।
+
+ios.safarisource.nopageyet = अभी Safari से कोई पेज नहीं आया। जिस साइट को अपने जर्नल में शामिल करना है, उस पर Safari के पेज मेनू से solstone खोलें और साइट जोड़ें।
+
+ios.safarisource.nothingwaiting = Safari का कोई पेज इस डिवाइस पर प्रतीक्षा में नहीं है।
+
+ios.safarisource.notonyetifsettings = अभी चालू नहीं है। अगर सेटिंग्स में कोई और पेज खुला, तो "ऐप्स", "Safari", "एक्सटेंशन", फिर "solstone" पर जाएँ। स्विच है "एक्सटेंशन की अनुमति दें"।
+
+ios.safarisource.notpaired = जोड़ी बनने तक कोई डेटा नहीं लिया जाता।
+
+ios.safarisource.onceitssetopenany = सेटअप होने पर Safari में कोई साइट खोलें, फिर पेज मेनू से solstone खोलकर देखें कि यह चालू है।
+
+ios.safarisource.onceitssetopenany2 = सेटअप होने पर Safari में कोई साइट खोलें, फिर पता बार में एक्सटेंशन बटन से solstone खोलकर देखें कि यह चालू है।
+
+ios.safarisource.oneswitchinsettingsflip = सेटिंग्स में एक स्विच है। उसे चालू करें, फिर यहाँ लौटें।
+
+ios.safarisource.openinsafari = Safari में खोलें
+
+ios.safarisource.opensettings = सेटिंग्स खोलें
+
+ios.safarisource.pagemenu = पेज मेनू
+
+ios.safarisource.privatebrowsing = निजी ब्राउज़िंग से solstone एक्सटेंशन कोई डेटा नहीं लेता।
+
+ios.safarisource.safari = Safari
+
+ios.safarisource.shareeverysite = हर साइट साझा करें
+
+ios.safarisource.solstoneisfurtherdownthe = पेज मेनू में नीचे solstone है। "हमेशा अनुमति दें" चुनें, ताकि वापस आने पर यह काम करता रहे।
+
+ios.safarisource.theextensionisoffturn = एक्सटेंशन बंद है। डेटा लेना शुरू करने के लिए इसे सेटिंग्स में चालू करें।
+
+ios.safarisource.toturnitonor = इसे चालू या बंद करने के लिए Safari का पेज मेनू खोलें, फिर "एक्सटेंशन प्रबंधित करें" खोलें।
+
+ios.safarisource.toturnitonor2 = इसे चालू या बंद करने के लिए Safari के पता बार में एक्सटेंशन बटन पर टैप करें, फिर "एक्सटेंशन प्रबंधित करें" खोलें।
+
+ios.safarisource.turnitonoroff = सेटिंग्स में इसे चालू या बंद करें। हर साइट अपने जर्नल में शामिल करने के लिए वहाँ "सभी वेबसाइटें" (या "अन्य वेबसाइटें") को "अनुमति दें" पर सेट करें। किसी एक साइट की सेटिंग बदलने के लिए उसे खोलें, फिर Safari के पेज मेनू से solstone खोलें।
+
+ios.safarisource.turnitonoroff2 = सेटिंग्स में इसे चालू या बंद करें। हर साइट अपने जर्नल में शामिल करने के लिए वहाँ "सभी वेबसाइटें" (या "अन्य वेबसाइटें") को "अनुमति दें" पर सेट करें। किसी एक साइट की सेटिंग बदलने के लिए उसे खोलें, फिर Safari के पता बार में एक्सटेंशन बटन से solstone खोलें।
+
+ios.safarisource.turnontheextension = एक्सटेंशन चालू करें
+
+ios.safarisource.unreadable = यह ऐप अभी इस डिवाइस पर Safari के पेज की जाँच नहीं कर सकता।
+
+ios.safarisource.unreadablecompact = अभी जाँच नहीं हो सकती।
+
+ios.safarisource.valueline = Safari में आप जिन साइटों की अनुमति दें, उनसे solstone एक्सटेंशन पेज का टेक्स्ट और उसका मोटा लेआउट लेता है। यह सब आपके जर्नल में जाता है।
+
+ios.safarisource.waiting = कुछ पेज इस डिवाइस पर प्रतीक्षा में हैं।
+
+ios.safarisource.waitingforapagefrom = { $site } से एक पेज की प्रतीक्षा है।
+
+ios.safarisource.whichsite = कौन-सी साइट?
+
+ios.safarisource.whichsitesdoyouwant = अपने जर्नल में कौन-सी साइटें शामिल करें?
+
+ios.safarisource.whileclosed = यह चालू रहने पर solstone एक्सटेंशन आपकी अनुमति वाली साइटों से पेज लेता रहता है, यह ऐप बंद होने पर भी। पेज इस डिवाइस पर प्रतीक्षा में रहते हैं और अगली बार यह ऐप खोलने पर आपके जर्नल में जाते हैं।
+
+ios.safarisource.withallowextensiononset = "एक्सटेंशन की अनुमति दें" चालू हो, तो सेटिंग्स में "सभी वेबसाइटें" (या "अन्य वेबसाइटें") को "अनुमति दें" पर सेट करें। इसमें हर वेबसाइट शामिल है, जिन पर आप बाद में जाएँ वे भी। आप साइटों को बाहर रख सकते हैं।
+
+ios.safarisource.yourfirstpagejustcame = आपका पहला पेज अभी आया है। वह आपके जर्नल के रास्ते में है।
+
+ios.screencast.body = स्क्रीन वीडियो
+
+ios.screenshots.addsthescreenshotsyoutake = यह चालू रहने पर आप जो स्क्रीनशॉट लेते हैं, उन्हें आपके जर्नल में जोड़ता है।
+
+ios.screenshots.ascreenshotalreadyinyour = अगर आप Photos से कोई ऐसा स्क्रीनशॉट मिटाएँ जो आपके जर्नल में पहले से है, तो वह जर्नल में रहता है।
+
+ios.screenshots.asksiosforaccessto = आपकी फ़ोटो की अनुमति iOS से माँगता है।
+
+ios.screenshots.choosehowfarbackto = चुनें कि कितने पुराने समय से शुरू करना है, फिर उन्हें शामिल करें।
+
+ios.screenshots.couldntcountyourscreenshots = आपके स्क्रीनशॉट की गिनती नहीं हो सकी।
+
+ios.screenshots.iosissharingonlythe = iOS सिर्फ़ आपकी चुनी हुई फ़ोटो साझा कर रहा है, इसलिए नए स्क्रीनशॉट नहीं आ सकते। इसे चालू करने के लिए iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.screenshots.iosissharingonlythe2 = iOS सिर्फ़ आपकी चुनी हुई फ़ोटो साझा कर रहा है, इसलिए नए स्क्रीनशॉट नहीं आ सकते। iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.screenshots.iosletsthesolstoneapp = iOS, solstone ऐप को नए स्क्रीनशॉट की जाँच तभी करने देता है जब ऐप चल रहा हो। इसलिए किसी स्क्रीनशॉट को आपके जर्नल तक पहुँचने में समय लग सकता है।
+
+ios.screenshots.ofinyourjournal.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }आपके जर्नल में
+
+ios.screenshots.ofscreenshotsinyourjournal.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }स्क्रीनशॉट आपके जर्नल में
+
+ios.screenshots.openscreenshots = स्क्रीनशॉट खोलें
+
+ios.screenshots.photoaccessislimitedto = फ़ोटो की अनुमति सिर्फ़ आपकी चुनी हुई फ़ोटो तक है।
+
+ios.screenshots.photoaccessisoff = फ़ोटो की अनुमति बंद है।
+
+ios.screenshots.photoaccessisoffin = iOS की सेटिंग्स में फ़ोटो की अनुमति बंद है, इसलिए नई फ़ोटो नहीं आतीं। आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.screenshots.photosareturnedofffor = इस डिवाइस की एक पाबंदी के कारण solstone ऐप के लिए फ़ोटो बंद हैं।
+
+ios.screenshots.screenshotsalreadyinyourjournal = आपके जर्नल में पहले से मौजूद स्क्रीनशॉट दोबारा नहीं लिए जाते।
+
+ios.screenshots.screenshotscomeinontheir = स्क्रीनशॉट अपने आप आते हैं।
+
+ios.screenshots.setupscreenshots = स्क्रीनशॉट सेट अप करें
+
+ios.screenshots.thescreenshotsyoutakewait = आप जो स्क्रीनशॉट लेते हैं, वे जर्नल से कनेक्ट करने तक इस डिवाइस पर प्रतीक्षा में रहते हैं।
+
+ios.screenshots.thesolstoneappcantread = solstone ऐप आपकी फ़ोटो नहीं पढ़ सकता। इसे चालू करने के लिए iOS की सेटिंग्स में पूरी पहुँच की अनुमति दें।
+
+ios.screenshots.thesolstoneapptakesin = solstone ऐप आपके चालू किए गए फ़ोटो डेटा स्रोतों का विवरण पढ़ता है। यह सिर्फ़ स्क्रीनशॉट या आपके जर्नल की चुनी हुई फ़ोटो की छोटी कॉपियाँ लेता है और उन्हें आपके जर्नल में जोड़ता है। आपकी लाइब्रेरी में कुछ नहीं बदला जाता और छिपी हुई फ़ोटो कभी नहीं पढ़ी जातीं।
+
+ios.screenshots.thisscreenshotcouldntbecopied = यह स्क्रीनशॉट कॉपी नहीं हो सका।
+
+ios.screenshots.thisscreenshotcouldntcomein = यह स्क्रीनशॉट शामिल नहीं हो सका।
+
+ios.screenshots.thisscreenshotisina = यह स्क्रीनशॉट ऐसे फ़ॉर्मैट में है जिसे आपका जर्नल नहीं रख सकता, इसलिए यह फ़ोटो में रहता है।
+
+ios.screenshots.thisscreenshotistoobig = यह स्क्रीनशॉट शामिल करने के लिए बहुत बड़ा है, इसलिए यह फ़ोटो में रहता है।
+
+ios.screenshots.turnonscreenshots = स्क्रीनशॉट चालू करें
+
+ios.screenshots.waitingforajournalupdate = जर्नल के अपडेट की प्रतीक्षा है। आपके स्क्रीनशॉट इस डिवाइस पर प्रतीक्षा में हैं।
+
+ios.screenshots.whatittakesin.withphotos = स्क्रीनशॉट चालू रहने पर solstone ऐप वे स्क्रीनशॉट लेता है जो आपने लिए हैं। आपका जर्नल हर स्क्रीनशॉट को उसी मिनट में रखता है जिसमें आपने उसे लिया। बाकी फ़ोटो अपनी जगह रहती हैं, जब तक आप फ़ोटो चालू न करें।
+
+ios.screenshots.whatsalreadyinyourjournal = रोकने या इसे बंद करने पर आपके जर्नल में जो पहले से है, वह वहीं रहता है।
+
+ios.screenshots.whilethisisonthe = यह चालू रहने पर solstone ऐप सिर्फ़ वे स्क्रीनशॉट लेता है जो आपने लिए हैं। आपका जर्नल हर स्क्रीनशॉट को उसी मिनट में रखता है जिसमें आपने उसे लिया।
+
+ios.screenshots.youllseehowmanyscreenshots = कोई भी स्क्रीनशॉट आने से पहले उनकी संख्या दिखेगी।
+
+ios.screenshots.youpausedthisscreenshotsyou = आपने इसे रोक दिया था। उस दौरान आप जो स्क्रीनशॉट लेते हैं, वे शामिल नहीं होते।
+
+ios.services.connect = जोड़ी नहीं बनी है
+
+ios.services.iosappline = iOS ऐप
+
+ios.services.journalline = जर्नल
+
+ios.services.journalpagestartedfresh = जर्नल का पेज नए सिरे से खुला
+
+ios.services.lastknown = { $version } (आखिरी ज्ञात)
+
+ios.services.networkstatustext = मोबाइल डेटा · ऑफ़लाइन
+
+ios.services.networkstatustext2 = Wi-Fi · ऑफ़लाइन
+
+ios.services.observe = कनेक्ट करते समय सत्र का कनेक्शन टूट गया
+
+ios.services.watchapp = घड़ी का ऐप
+
+ios.services.watchline = watchOS
+
+ios.share.adopt = आइटम ID मान्य नहीं
+
+ios.share.batchstatus.native = { $value0 }{ $slot0 }आइटम सहेजे नहीं जा सके।{ $slot1 }कुछ भी नहीं जोड़ा गया।
+
+ios.share.batchstatus2.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }सहेजे गए
+
+ios.share.batchstatus3.native = { $value0 }{ $slot0 }सहेजे गए ·{ $slot1 }{ $value1 }{ $slot2 }सहेजे नहीं जा सके
+
+ios.share.failuremessage = इसे सहेजा नहीं जा सका। { $plainReason }। कुछ भी नहीं जोड़ा गया।
+
+ios.share.plainreason = इसे पढ़ा नहीं जा सका
+
+ios.share.plainreason2 = चित्र पढ़ा नहीं जा सका
+
+ios.share.plainreason3 = पर्याप्त जगह नहीं
+
+ios.share.plainreason4 = सुरक्षित फ़ाइल
+
+ios.share.plainreason5 = फ़ाइल का प्रकार समर्थित नहीं
+
+ios.share.plainreasontoolarge = इस डिवाइस से इंपोर्ट करने के लिए यह बहुत बड़ा है
+
+ios.sharedsources.also = इन पर भी
+
+ios.sharedsources.heading = { $count ->
+    [one] दूसरे डिवाइस से
+    *[other] { $count } दूसरे डिवाइसों से
+}
+
+ios.sharedsources.pair = { $first } · { $second }
+
+ios.sharedsources.spokenpair = { $first }, { $second }
+
+ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
+
+ios.sharedsources.triple = { $first } · { $second } · { $third }
+
+ios.shareimportcoordinator.saved = सहेजा गया
+
+ios.shelfpane.unpaired = जोड़ी नहीं बनी है
+
+ios.shortcuts.audio.after = { $applicationName } का ऑडियो चालू
+
+ios.shortcuts.audio.on = { $applicationName } में ऑडियो चालू करें
+
+ios.shortcuts.audio.start = { $applicationName } में ऑडियो शुरू करें
+
+ios.source.attention.spoken = ध्यान देने की ज़रूरत है।
+
+ios.source.garmin.appmissing = आपकी घड़ी पर solstone इंस्टॉल नहीं है। इसे Connect IQ Store से इंस्टॉल करें।
+
+ios.source.garmin.awaitingfirstcheckin = आपकी घड़ी से अभी कोई जानकारी नहीं मिली। घड़ी को इस iPhone के पास रखें और स्थिति संकेत भेजने के लिए अपनी घड़ी पर solstone ऐप खोलें।
+
+ios.source.garmin.bluetoothdenied = solstone के लिए Bluetooth की अनुमति बंद है। सेटिंग्स में उसे चालू करें, ताकि ऑडियो आपकी घड़ी से इस iPhone पर आ सके।
+
+ios.source.garmin.bluetoothoff = इस iPhone पर Bluetooth बंद है। Bluetooth चालू करें, ताकि ऑडियो आपकी घड़ी से आ सके।
+
+ios.source.garmin.changewatch = Garmin घड़ी बदलें
+
+ios.source.garmin.choosewatch = Garmin Connect में घड़ी चुनें
+
+ios.source.garmin.connectmissing = solstone ऐप, Garmin Connect ऐप के ज़रिए आपकी Garmin घड़ी ढूँढता है। Garmin Connect इंस्टॉल करें और साइन इन करें, फिर कोशिश करें।
+
+ios.source.garmin.deviceheader = Garmin घड़ी
+
+ios.source.garmin.getconnect = Garmin Connect लें
+
+ios.source.garmin.heldminutes = { $count ->
+    [one] आखिरी स्थिति संकेत पर करीब 1 मिनट
+    *[other] आखिरी स्थिति संकेत पर करीब { $value0 } मिनट
+}
+
+ios.source.garmin.heldonwatch = घड़ी पर रखा है
+
+ios.source.garmin.hop = ऑडियो आपकी घड़ी से Bluetooth के ज़रिए इस iPhone पर solstone ऐप तक आता है, फिर आपके जर्नल में जाता है।
+
+ios.source.garmin.justnow = अभी-अभी
+
+ios.source.garmin.lastcontact = आखिरी स्थिति संकेत
+
+ios.source.garmin.linkstalled = आपकी घड़ी का Bluetooth कनेक्शन अटक गया। ऐप स्विचर से solstone ऐप बंद करके फिर खोलें, ताकि ऑडियो आता रहे। तब तक सहेजा गया ऑडियो आपकी घड़ी पर रहता है।
+
+ios.source.garmin.norecent = हाल में कोई स्थिति संकेत नहीं मिला। घड़ी को इस iPhone के पास रखें और अपनी घड़ी पर solstone ऐप खोलें। अगर आपने इस iPhone पर ऐप स्विचर से solstone ऐप बंद किया था, तो यहाँ ऐप खुला रखने पर आपकी घड़ी स्थिति संकेत भेज सकती है। सहेजा गया ऑडियो आपकी घड़ी और iPhone पर रहता है।
+
+ios.source.garmin.notpaired = Garmin Connect में अपनी Garmin घड़ी चुनें, ताकि ऑडियो इस iPhone पर आ सके।
+
+ios.source.garmin.notyet = अभी तक नहीं
+
+ios.source.garmin.opensettings = सेटिंग्स खोलें
+
+ios.source.garmin.openstore = Connect IQ Store खोलें
+
+ios.source.garmin.phonetooold = इस iPhone पर solstone ऐप अपडेट करें, ताकि सहेजा गया डेटा आगे जा सके।
+
+ios.source.garmin.startonwatch = अपनी घड़ी पर solstone ऐप से ऑडियो शुरू करें और रोकें।
+
+ios.source.garmin.status.linked = कनेक्शन है
+
+ios.source.garmin.status.quiet = कनेक्शन नहीं है
+
+ios.source.garmin.status.waiting = पहले स्थिति संकेत की प्रतीक्षा है
+
+ios.source.garmin.tile.attention = ध्यान देने की ज़रूरत
+
+ios.source.garmin.tile.ready = आपकी घड़ी पर तैयार
+
+ios.source.garmin.tile.setup = Garmin Connect में घड़ी चुनें
+
+ios.source.garmin.twowatches.body = solstone ऐप हर iPhone पर एक घड़ी के साथ काम करता है। इस iPhone की जोड़ी पहले से Apple Watch से बनी है, इसलिए यहाँ Garmin घड़ी का सेटअप उपलब्ध नहीं है।
+
+ios.source.garmin.twowatches.title = Apple Watch से पहले से जोड़ी बनी है
+
+ios.source.garmin.unpairedjournal = इस iPhone को जर्नल से कनेक्ट करें, ताकि घड़ी पर सहेजा हुआ ऑडियो वहाँ जा सके।
+
+ios.source.garmin.waitingonphone = इस iPhone पर प्रतीक्षा में
+
+ios.source.garmin.watchfull = आपकी घड़ी का स्टोरेज भर गया है। solstone ऐप खुला रखें और घड़ी को इस iPhone के पास रखें, ताकि सहेजा हुआ ऑडियो आ सके।
+
+ios.source.garmin.watchtooold = अपनी घड़ी पर solstone ऐप अपडेट करें, ताकि सहेजा गया डेटा आगे जा सके।
+
+ios.sourceintakeformatting.april = अप्रैल
+
+ios.sourceintakeformatting.august = अगस्त
+
+ios.sourceintakeformatting.december = दिसंबर
+
+ios.sourceintakeformatting.february = फ़रवरी
+
+ios.sourceintakeformatting.january = जनवरी
+
+ios.sourceintakeformatting.july = जुलाई
+
+ios.sourceintakeformatting.june = जून
+
+ios.sourceintakeformatting.lasttakenin = पिछली बार लिया गया
+
+ios.sourceintakeformatting.lessthanakilometer = 1 किलोमीटर से कम
+
+ios.sourceintakeformatting.lessthanamile = 1 मील से कम
+
+ios.sourceintakeformatting.lessthanaminute = 1 मिनट से कम
+
+ios.sourceintakeformatting.march = मार्च
+
+ios.sourceintakeformatting.may = मई
+
+ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }मिनट पहले
+
+ios.sourceintakeformatting.november = नवंबर
+
+ios.sourceintakeformatting.october = अक्टूबर
+
+ios.sourceintakeformatting.september = सितंबर
+
+ios.sourceintakeformatting.since = { $value0 },{ $slot0 }{ $value1 } से
+
+ios.sourceintakeformatting.sofar = अब तक
+
+ios.sourcevocabulary.checking = जाँच जारी है।
+
+ios.sourcevocabulary.on = चालू।
+
+ios.sourcevocabulary.repair = फिर जोड़ी बनाएँ
+
+ios.sourcevocabularyconnectionprobe.checked = जाँच हुई{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
+
+ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone ऐप खुला होने पर आपके जर्नल में सिंक करता है और iOS की अनुमति रहने तक बैकग्राउंड में भी जारी रखता है। डिवाइस का स्थान चालू होने पर यह ज़्यादा देर तक चलता है।
+
+ios.sourcevocabularyswift.addspdfsaudioandtext = आप यहाँ जो भी फ़ाइल चुनें या साझा करने के मेनू से भेजें, उसे जोड़ता है। आपका जर्नल पता लगाता है कि वह क्या है।
+
+ios.sourcevocabularyswift.beforeiosasks = iOS के पूछने से पहले
+
+ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = अभी इस डिवाइस का कनेक्शन नहीं हट सका। इस डिवाइस ने जो कुछ रखा था, उसमें से कुछ भी इस लिंक से उस जर्नल में नहीं गया। फिर कोशिश करें।
+
+ios.sourcevocabularyswift.couldntsaveyouranswertry = आपका जवाब सहेजा नहीं जा सका। फिर कोशिश करें।
+
+ios.sourcevocabularyswift.ialreadyhaveone = मेरे पास पहले से एक है
+
+ios.sourcevocabularyswift.memoriesareonthisdevice.native = { $value0 }{ $slot0 }यादें इस डिवाइस पर हैं। जब भी ठीक लगे, किसी जर्नल से कनेक्ट करें।
+
+ios.sourcevocabularyswift.nothingthisdevicehaskept = इस डिवाइस ने जो कुछ रखा था, उसमें से कुछ भी इस लिंक से उस जर्नल में नहीं गया। शायद गलत कोड स्कैन हुआ हो या कोई गड़बड़ी हो। फिर कोशिश करें या हमसे संपर्क करें, हम मदद करेंगे।
+
+ios.sourcevocabularyswift.openthesetuppage = सेटअप पेज खोलें
+
+ios.sourcevocabularyswift.scanitspairingcode = उसका जोड़ी बनाने का कोड स्कैन करें
+
+ios.sourcevocabularyswift.sendyourselfthelink = लिंक अपने पास भेजें
+
+ios.sourcevocabularyswift.setupajournal = जर्नल सेट अप करें
+
+ios.sourcevocabularyswift.thisdevicescertificate = इस डिवाइस का सर्टिफ़िकेट
+
+ios.sourcevocabularyswift.todayitlivesona = आज यह आपके अपने कंप्यूटर पर रहता है।
+
+ios.sourcevocabularyswift.whatyousharestayson = आप जो साझा करें, वह इस डिवाइस पर रहता है। जर्नल से कनेक्ट करने तक उसकी प्रोसेसिंग नहीं होती।
+
+ios.status.tunnel.running.spoken = निजी नेटवर्क: चल रहा है
+
+ios.status.tunnel.unavailable.spoken = निजी नेटवर्क: उपलब्ध नहीं
+
+ios.statuspane.na = लागू नहीं
+
+ios.transfer.appendaudio = ऑडियो जोड़ना विफल
+
+ios.transfer.appendaudio2 = शुरू करते समय अज्ञात त्रुटि
+
+ios.transfer.applypolicypause = नीति फिर लागू हुई
+
+ios.transfer.attentionreason = सहेजने का अनुरोध समर्थित नहीं
+
+ios.transfer.attentionreason2 = मूल फ़ाइल
+
+ios.transfer.bodylengthmismatch = बॉडी की लंबाई मेल नहीं खाती
+
+ios.transfer.classify = HTTP जवाब नहीं मिला
+
+ios.transfer.classify2 = अनपेक्षित HTTP { $statusCode }
+
+ios.transfer.classifyobserveringestsuccess = डेटा लेने का जवाब मान्य नहीं
+
+ios.transfer.classifyobserveringestsuccess2 = डेटा लेने की स्थिति मालूम नहीं: { $status }
+
+ios.transfer.classifysavesuccess = सहेजने का जवाब मान्य नहीं
+
+ios.transfer.classifysavesuccess2 = पाथ या टाइमस्टैम्प मौजूद नहीं
+
+ios.transfer.classifysavesuccess3 = सुझाई गई कार्रवाई मालूम नहीं
+
+ios.transfer.classifystartsuccess = शुरू करने का जवाब मान्य नहीं
+
+ios.transfer.declaredtransferparts = अंतिम रूप दी गई फ़ाइल नहीं मिली source={ $rawValue }
+
+ios.transfer.description = कॉपी की पुष्टि नहीं हो सकी { $lastPathComponent }
+
+ios.transfer.description2 = ट्रांसफ़र इंजन उपलब्ध नहीं
+
+ios.transfer.detail = reason_code के बिना डेटा लेने की स्थिति { $status }
+
+ios.transfer.detail2 = तापमान की स्थिति { $hole1 }
+
+ios.transfer.detail3 = v3 नॉर्मलाइज़ेशन विफल: { $String_describing_error }
+
+ios.transfer.diagnostic = घोषित न की गई स्क्रीन वीडियो फ़ाइल छोड़ दी गई segment={ $uuidString } source=screencast
+
+ios.transfer.diagnostic10 = मोबाइल खंड फिर शुरू नहीं हो सका stage=resume
+
+ios.transfer.diagnostic11 = मोबाइल खंड की रूट डायरेक्टरी के माइग्रेशन में टकराव { $label }
+
+ios.transfer.diagnostic12 = मोबाइल खंड की रूट डायरेक्टरी का माइग्रेशन विफल stage=ensure-root
+
+ios.transfer.diagnostic13 = मोबाइल खंड की रूट डायरेक्टरी का माइग्रेशन विफल { $label }
+
+ios.transfer.diagnostic14 = मोबाइल खंड की रूट डायरेक्टरी के माइग्रेशन की पुष्टि विफल { $label }
+
+ios.transfer.diagnostic15 = मोबाइल खंड के स्क्रीन वीडियो में जानकारी ढकने में समस्या आई segment={ $uuidString } source=screencast
+
+ios.transfer.diagnostic2 = मोबाइल खंड कतार में नहीं लग सका segment={ $uuidString } stage=transfer-enqueue
+
+ios.transfer.diagnostic3 = मोबाइल खंड को अंतिम रूप नहीं दिया जा सका segment={ $uuidString } stage=segment-finalize
+
+ios.transfer.diagnostic4 = मोबाइल खंड को अंतिम रूप देने में आई समस्या आगे के लिए टाली गई segment={ $uuidString } stage=finalize-failure
+
+ios.transfer.diagnostic5 = मोबाइल खंड को अंतिम रूप देने में आई समस्या आगे के लिए टाली गई segment={ $uuidString } stage=schedule
+
+ios.transfer.diagnostic6 = मोबाइल खंड को अंतिम रूप देने में आई समस्याओं की जाँच विफल stage=finalize-failure
+
+ios.transfer.diagnostic7 = मालिक की ओर से मोबाइल खंड हटाना विफल segment={ $uuidString }
+
+ios.transfer.diagnostic8 = मोबाइल खंड के मालिक को लेकर टकराव segment={ $uuidString } stage=transfer-recovery
+
+ios.transfer.diagnostic9 = मोबाइल खंड के मालिक की पुष्टि नहीं हो सकी segment={ $uuidString } stage=transfer-recovery
+
+ios.transfer.enqueuependingsegmentintotransfer = अंतिम नतीजे का संकेत नहीं मिला
+
+ios.transfer.finalizeactivesegment = { $rawValue } के नतीजे का संकेत नहीं मिला
+
+ios.transfer.finalizeactivesegment2 = डेटा स्रोत की फ़ाइल को अंतिम रूप नहीं दिया जा सका
+
+ios.transfer.hookfailed = हुक विफल
+
+ios.transfer.importlegacyjournalevents = इंपोर्ट विफल
+
+ios.transfer.importlegacyjournalevents2 = जर्नल के पुराने डेटा का इंपोर्ट विफल
+
+ios.transfer.init = असीमित या अमान्य double
+
+ios.transfer.manifestunreadable = मैनिफ़ेस्ट पढ़ा नहीं जा सका
+
+ios.transfer.markendpointavailable = फिर शुरू हुआ: एंडपॉइंट उपलब्ध
+
+ios.transfer.markendpointheld = प्रतीक्षा में: एंडपॉइंट उपलब्ध नहीं
+
+ios.transfer.missingsaveresult = सहेजने का नतीजा नहीं मिला
+
+ios.transfer.missingsourcedetails = डेटा स्रोत का विवरण नहीं मिला
+
+ios.transfer.mobilesegmentactivedirectorymissing = मोबाइल खंड की सक्रिय डायरेक्टरी नहीं मिली
+
+ios.transfer.needsattention = ध्यान देने की ज़रूरत
+
+ios.transfer.networkdetail = फिर कोशिश जारी: नेटवर्क
+
+ios.transfer.networkdetail2 = फिर कोशिश जारी: नेटवर्क ({ $bounded })
+
+ios.transfer.performreconcileactivesegments = असामान्य रीस्टार्ट के बाद डेटा स्रोत तय नहीं हुआ
+
+ios.transfer.quarantineobserverresidue = आकार उपलब्ध नहीं
+
+ios.transfer.quarantineobserverresidue3.native = अलग पड़ा डेटा हिस्सा
+
+ios.transfer.rate = ~{ $bytes }/s
+
+ios.transfer.receiptshortdetail = इस रिकॉर्डिंग की एक फ़ाइल पढ़ी नहीं जा सकी। वह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail2 = इस रिकॉर्डिंग की एक फ़ाइल आपके जर्नल में मौजूद फ़ाइल से मेल नहीं खाती। वह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail3 = इस रिकॉर्डिंग की एक फ़ाइल का आकार आपके जर्नल में मौजूद फ़ाइल से अलग है। वह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail4 = इस रिकॉर्डिंग पर ध्यान देने की ज़रूरत है। यह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail5 = आपके जर्नल ने इस रिकॉर्डिंग की फ़ाइलों की पुष्टि नहीं की। यह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail6 = यह रिकॉर्डिंग आपके जर्नल में है, लेकिन जर्नल ने फ़ाइल नहीं रखी। वह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail7 = आपके जर्नल की पुष्टि में इस रिकॉर्डिंग की एक फ़ाइल का ज़िक्र नहीं है। वह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail8 = आपके जर्नल की पुष्टि में एक ऐसी फ़ाइल का नाम है जिसे इस रिकॉर्डिंग ने नहीं भेजा। वह अब भी आपके फ़ोन पर है।
+
+ios.transfer.receiptshortdetail9 = आपके जर्नल की पुष्टि में एक ही फ़ाइल का नाम एक से ज़्यादा बार है। वह अब भी आपके फ़ोन पर है।
+
+ios.transfer.recordaudiofinalized = ऑडियो डेटा स्रोत को अंतिम रूप नहीं मिला
+
+ios.transfer.removedinjournaldetail = जर्नल में हटाया गया
+
+ios.transfer.retrydetail = दोबारा कोशिश की स्थिति सहेजी नहीं जा सकी
+
+ios.transfer.retrydetail2 = फिर कोशिश जारी: रद्द हुआ
+
+ios.transfer.retrydetail3 = फिर कोशिश जारी: HTTP { $statusCode }
+
+ios.transfer.retrydetail4 = फिर कोशिश जारी: समय सीमा पूरी हुई
+
+ios.transfer.saverequiresonepayload = सहेजने के लिए एक पेलोड चाहिए
+
+ios.transfer.screencastfilesystemfailedtext = स्क्रीन का वीडियो स्टोरेज में नहीं रखा जा सका
+
+ios.transfer.screencastfinalizefailedtext = स्क्रीन का वीडियो सहेजा नहीं जा सका
+
+ios.transfer.screencastfinalizetimeouttext = स्क्रीन का वीडियो सहेजते समय समय सीमा पूरी हुई
+
+ios.transfer.screencastnovideotext = स्क्रीन का कोई वीडियो सहेजा नहीं गया
+
+ios.transfer.screencaststoragelowtext = स्क्रीन रुक गई। इस डिवाइस पर स्टोरेज कम है।
+
+ios.transfer.screencastunavailabletext = स्क्रीन उपलब्ध नहीं
+
+ios.transfer.unsupportedsavepayload = सहेजने का पेलोड समर्थित नहीं
+
+ios.tunnel.adoptjournaladdresses = जर्नल के पते अपडेट हुए
+
+ios.tunnel.candidate.count = { $count ->
+    [one] { $count } संभावित विकल्प
+    *[other] { $count } संभावित विकल्प
+}
+
+ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }संभावित विकल्प{ $value1 }
+
+ios.tunnel.candidateline2 = संभावित विकल्प { $ordinal }: उपलब्ध नहीं
+
+ios.tunnel.candidateline3 = संभावित विकल्प { $ordinal }: { $route } { $phase } { $milliseconds }ms{ $address }
+
+ios.tunnel.candidatetelemetry = संभावित विकल्प का टेलीमेट्री डेटा: { $rawValue }
+
+ios.tunnel.completestage = चरण: { $rawValue } पूरा हुआ{ $durationSegment }{ $detail_map_0 }
+
+ios.tunnel.connect2.native = स्थानीय नेटवर्क से कनेक्शन है, पोर्ट{ $slot0 }{ $value0 }
+
+ios.tunnel.connectedthroughrelay = रिले
+
+ios.tunnel.connectedthroughtherelayon = रिले से कनेक्शन है, पोर्ट { $localPort }
+
+ios.tunnel.connecting = कनेक्शन बन रहा है
+
+ios.tunnel.connectionfailed = कनेक्शन नहीं बन सका
+
+ios.tunnel.description = कनेक्शन है (port:{ $port }, { $ep })
+
+ios.tunnel.detail = एंडपॉइंट उपलब्ध नहीं
+
+ios.tunnel.detail2 = एंडपॉइंट: /app/network/api/status · त्रुटि: { $String_describing_error }
+
+ios.tunnel.detail3 = एंडपॉइंट: /app/network/api/status · जवाब HTTP का नहीं है
+
+ios.tunnel.detail4 = एंडपॉइंट: /app/network/api/status · स्थिति: { $statusCode }
+
+ios.tunnel.diagnosticlabel = वापस ली गई
+
+ios.tunnel.diagnosticlabel2 = मालूम नहीं
+
+ios.tunnel.diagnosticsnapshotlines = मध्यस्थ की प्रतीक्षा: निष्क्रिय
+
+ios.tunnel.diagnosticsnapshotlines2 = छोड़े गए संभावित विकल्पों के नतीजे: { $omitted }
+
+ios.tunnel.diagnosticsnapshotlines3 = कनेक्शन का पता: { $connectedAddress }
+
+ios.tunnel.diagnosticsnapshotlines4 = जर्नल के पते:
+
+ios.tunnel.diagnosticsnapshotlines5 = जर्नल का आखिरी ज्ञात लिसनर: उपलब्ध नहीं
+
+ios.tunnel.diagnosticsnapshotlines6 = जर्नल का आखिरी ज्ञात लिसनर: { $generation }, { $age } सेकंड पहले दिखा
+
+ios.tunnel.diagnosticsnapshotlines7.native = रिले:{ $slot0 }{ $value0 }
+
+ios.tunnel.diagnosticsnapshotlines8 = सीन की स्थिति: { $rawValue }
+
+ios.tunnel.disconnected = कनेक्शन टूट गया
+
+ios.tunnel.exportlabel = कनेक्शन नहीं बन सका
+
+ios.tunnel.exportlabel2 = अन्य
+
+ios.tunnel.exportlabel3 = नेटवर्क का रास्ता बहाल हुआ
+
+ios.tunnel.exportlabel4 = वॉचडॉग की समय सीमा पूरी हुई
+
+ios.tunnel.failactivestage = चरण: { $hole1 } विफल
+
+ios.tunnel.forcereconnect = दोबारा कनेक्शन शुरू किया जा रहा है
+
+ios.tunnel.handlestagechange2 = पोर्ट { $port }
+
+ios.tunnel.keepalivemissed = कनेक्शन बनाए रखने का संकेत नहीं मिला
+
+ios.tunnel.label = तय अंतराल
+
+ios.tunnel.label2 = फ़ोरग्राउंड
+
+ios.tunnel.label3 = मैन्युअल
+
+ios.tunnel.label4 = नेटवर्क बदल गया
+
+ios.tunnel.lines.native = जर्नल का फ़िंगरप्रिंट:{ $slot0 }{ $value0 }
+
+ios.tunnel.next = मध्यस्थ की प्रतीक्षा: { $age } सेकंड से सक्रिय, { $reraceCount } बार फिर कोशिश, अगली { $next } में
+
+ios.tunnel.ownerlines = और { $omittedCount }
+
+ios.tunnel.ownertext = जवाब मिला, लेकिन यह आपका जर्नल है इसकी पुष्टि नहीं हो सकी
+
+ios.tunnel.ownertext2 = कनेक्शन नहीं बन सका
+
+ios.tunnel.ownertext3 = कोई जवाब नहीं
+
+ios.tunnel.pathchanged = नेटवर्क का रास्ता बदला
+
+ios.tunnel.pathstatusdetail = { $interface } · { $satisfied } · expensive={ $isExpensive } · constrained={ $isConstrained }
+
+ios.tunnel.pathstatusdetail2.native = शर्तें पूरी हैं
+
+ios.tunnel.phase = रद्द हुआ
+
+ios.tunnel.phase2 = { $hole1 } विफल
+
+ios.tunnel.phase3 = चुना गया
+
+ios.tunnel.phase4 = शुरू हुआ
+
+ios.tunnel.phase5 = डेटा भेजने का रास्ता तैयार
+
+ios.tunnel.phase6 = अधूरा ({ $rawValue })
+
+ios.tunnel.phase7 = मध्यस्थ की प्रतीक्षा है
+
+ios.tunnel.probeconnection = जवाब में लगा समय: { $elapsed }, { $detail }, { $hole3 }
+
+ios.tunnel.probeconnection2.native = कनेक्शन की जाँच उपलब्ध है
+
+ios.tunnel.probefailed = कनेक्शन की जाँच विफल
+
+ios.tunnel.probenotreachable = जाँच में कनेक्शन नहीं बन सका
+
+ios.tunnel.route = सीधा, पिन किया हुआ
+
+ios.tunnel.route2 = सीधा, पिन नहीं किया गया
+
+ios.tunnel.schedulereconnect2 = दोबारा कनेक्शन का समय तय हो रहा है
+
+ios.tunnel.shouldschedulereconnect2 = रिले की पात्रता बार-बार नहीं मिली
+
+ios.tunnel.startlivenessprobe2 = अपलोड जारी रहते हुए जाँच में कनेक्शन नहीं बन सका
+
+ios.tunnel.transportclosed = डेटा भेजने का रास्ता बंद हुआ
+
+ios.tunnel.usermessage = अभी इस जर्नल से कनेक्शन नहीं बन सकता।
+
+ios.tunnel.usermessage2 = कनेक्शन नहीं बन सका — { $detail }
+
+ios.tunnel.usermessage3 = कनेक्शन टूट गया।
+
+ios.tunnel.usermessage4 = इस जर्नल की पुष्टि नहीं हो सकी।
+
+ios.watch.backgroundwaketext = { $hole1 }; कारण { $reason }; रोके गए { $heldTaskCount }; पूरे हुए { $completedTaskCount }; समय सीमाएँ { $deadlineCount }
+
+ios.watch.classificationtext = Apple से संबंध { $hole1 }
+
+ios.watch.classificationtext2 = संग्रह { $hole1 }
+
+ios.watch.classificationtext3 = लेजर { $hole1 }
+
+ios.watch.classificationtext4 = मूल ऑडियो { $hole1 }
+
+ios.watch.classificationtext5 = स्थान का मूल डेटा { $hole1 }
+
+ios.watch.classificationtext6 = रिले बंडल के बाइट { $hole1 }
+
+ios.watch.classificationtext7 = रिले बंडल मौजूद { $hole1 }
+
+ios.watch.classificationtext8 = डेटा स्रोत { $rawValue }
+
+ios.watch.controlhint.native = solstone ऐप बंद करता है
+
+ios.watch.count.watchabandonedcount = { $count ->
+    [one] { $count } आपके iPhone तक नहीं पहुँचे
+    *[other] { $count } आपके iPhone तक नहीं पहुँचे
+}
+
+ios.watch.count.watchconfirmingcount = { $count ->
+    [one] { $count } की आपके iPhone से पुष्टि जारी
+    *[other] { $count } की आपके iPhone से पुष्टि जारी
+}
+
+ios.watch.count.watchhandedtophonecount = { $count ->
+    [one] { $count } आपके iPhone तक भेजे गए
+    *[other] { $count } आपके iPhone तक भेजे गए
+}
+
+ios.watch.count.watchsavedonwatchcount = { $count ->
+    [one] { $count } आपकी घड़ी पर सहेजे गए
+    *[other] { $count } आपकी घड़ी पर सहेजे गए
+}
+
+ios.watch.count.watchsendingcount = { $count ->
+    [one] { $count } भेजे जा रहे हैं
+    *[other] { $count } भेजे जा रहे हैं
+}
+
+ios.watch.diagnosticevidencetext = उपलब्ध · { $hole1 }
+
+ios.watch.diagnosticevidencetext2 = पुराना · { $hole1 }
+
+ios.watch.diagnosticsexporttext = घड़ी के सत्रों का इतिहास
+
+ios.watch.duration.join = { $hours }, { $minutes }
+
+ios.watch.failurereason = रीस्टार्ट के बाद ऑडियो उपलब्ध नहीं
+
+ios.watch.initialerror = घड़ी का लेजर उपलब्ध नहीं: { $String_describing_error }
+
+ios.watch.iphonereceiptrows = सबसे पहले स्टेज किए हुए को कितना समय हुआ
+
+ios.watch.journalhandoffrows = जर्नल तक भेजना विफल
+
+ios.watch.journalhandoffrows2 = जर्नल तक भेजना जारी है
+
+ios.watch.journalhandoffrows3 = जर्नल तक भेजने की प्रतीक्षा है
+
+ios.watch.labels = डेटा रखने की अवधि
+
+ios.watch.labels2 = डेटा रखने की अवधि से पुराने सत्र हटाए गए
+
+ios.watch.labels3 = इस डिवाइस पर रखे सत्र
+
+ios.watch.lastfactrows = घड़ी पर आखिरी बार कतार में जोड़ा गया
+
+ios.watch.lastfactrows2 = घड़ी से आखिरी ट्रांसफ़र पूरा हुआ
+
+ios.watch.lastfactrows3 = घड़ी का आखिरी ट्रांसफ़र विफल
+
+ios.watch.lastfactrows4 = बैकग्राउंड में जागने का आखिरी काम पूरा हुआ
+
+ios.watch.lastfactrows5 = बैकग्राउंड में जागने की आखिरी समय सीमा
+
+ios.watch.lastfactrows6 = आखिरी टिकाऊ ACK
+
+ios.watch.lastfactrows7 = कतार का आखिरी मिलान
+
+ios.watch.lastfactrows8 = अभी कुछ नहीं
+
+ios.watch.lastfacts = आखिरी दर्ज जानकारी
+
+ios.watch.ledgertimestampparts = हटाए हुए { $hole1 } बीते
+
+ios.watch.ledgertimestampparts2 = हटाने का समय { $hole1 }
+
+ios.watch.ledgertimestampparts3 = भेजे हुए { $hole1 } बीते
+
+ios.watch.ledgertimestampparts4 = भेजने का समय { $hole1 }
+
+ios.watch.ledgertimestampparts5 = मिले हुए { $hole1 } बीते
+
+ios.watch.ledgertimestampparts6 = मिलने का समय { $hole1 }
+
+ios.watch.legacynotprovided = पुराना / नहीं दिया गया
+
+ios.watch.line = जर्नल मालूम नहीं
+
+ios.watch.makedecoder = बदलाव की तारीख का बिट पैटर्न मान्य नहीं
+
+ios.watch.manifestcountstext.native = शुरुआती{ $slot0 }{ $value0 }, सहेजे गए{ $slot1 }{ $value1 }, अंतिम रूप दिए गए{ $slot2 }{ $value2 }, कतार में{ $slot3 }{ $value3 }, भेजे जा रहे{ $slot4 }{ $value4 }, पहुँचे{ $slot5 }{ $value5 }, पुष्टि हुई{ $slot6 }{ $value6 }, सुरक्षित रूप से मिटाए जा सकते हैं{ $slot7 }{ $value7 }
+
+ios.watch.membershipunavailableentryfactsincomplete = प्रविष्टि की जानकारी अधूरी
+
+ios.watch.membershipunavailablemembershipundetermined = सदस्यता तय नहीं हुई
+
+ios.watch.membershipunavailablescancancelled = स्कैन रद्द हुआ
+
+ios.watch.membershipunavailablestorechangedmidscan = स्कैन के बीच स्टोर बदल गया
+
+ios.watch.minutes.native = { $value0 } घंटे{ $slot0 }{ $value1 } मिनट
+
+ios.watch.noappactivemanifest = ऐप में सक्रिय मैनिफ़ेस्ट नहीं
+
+ios.watch.notavailableoffwatch = घड़ी के बाहर उपलब्ध नहीं
+
+ios.watch.notpresentinretainedphoneledger = फ़ोन के सहेजे गए लेजर में नहीं है
+
+ios.watch.notprovided = नहीं दिया गया
+
+ios.watch.observation = Apple की कतार के स्नैपशॉट में नहीं
+
+ios.watch.observationtext = { $hole1 } की स्थिति
+
+ios.watch.observationtext10 = मूल डेटा के बाइट { $hole1 }
+
+ios.watch.observationtext11 = मूल डेटा मौजूद { $hole1 }
+
+ios.watch.observationtext12 = भेजे जा रहे { $transferring }
+
+ios.watch.observationtext2 = कोशिश की ID { $hole1 }
+
+ios.watch.observationtext3 = कोशिश शुरू हुई { $hole1 }
+
+ios.watch.observationtext4 = मौजूदा कोशिश को बीता समय { $hole1 }
+
+ios.watch.observationtext5 = ID { $rawValue }
+
+ios.watch.observationtext6 = मैनिफ़ेस्ट { $hole1 }
+
+ios.watch.observationtext7 = पहली बार कतार में जुड़ने से बीता समय { $hole1 }
+
+ios.watch.observationtext8 = संबंध { $hole1 }
+
+ios.watch.omittedactivecount = सक्रिय लंबित आइटम दिख रही सक्रिय पहचानों से कम हैं
+
+ios.watch.originalfiletext = { $rawValue } बाइट { $byteText }
+
+ios.watch.parts.native = संख्या{ $slot0 }{ $value0 }
+
+ios.watch.parts2 = फ़ोन { $hole1 }
+
+ios.watch.parts3 = खंड { $uuidString }
+
+ios.watch.phoneoutcometext = जर्नल तक पहले ही भेजा गया / घड़ी पर रखे डेटा की सफ़ाई में देरी; ACK कतार में { $hole1 }
+
+ios.watch.phoneoutcometext2 = फ़ोन लेजर उपलब्ध नहीं
+
+ios.watch.phoneoutcometext3 = मिला और स्टेज किया गया, जर्नल तक भेजने की पुष्टि नहीं
+
+ios.watch.phoneoutcometext4 = अंतिम रूप से हटाया गया / घड़ी पर रखे डेटा की सफ़ाई में देरी
+
+ios.watch.progresstext = प्रगति का अनुपात { $fraction }, इकाइयाँ { $completedUnitCount }/{ $totalUnitCount }, पूरा { $hole4 }, रद्द { $hole5 }, डेटा की रफ़्तार { $throughput }, अनुमानित समय { $eta }, प्रकार { $kind }
+
+ios.watch.progresstext2 = प्रगति { $hole1 }
+
+ios.watch.pruneandpersist = घड़ी का लेजर सहेजा नहीं जा सका: { $String_describing_error }
+
+ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; Apple की कतार में { $observedFileTransferCount }; सक्रिय { $activeManifestCount }
+
+ios.watch.reconciliationtext = मेल मिले { $matched }, app-active-not-in-apple-queue { $appActiveNotObserved }, डुप्लिकेट { $duplicate }, संबंधित आइटम नहीं मिले { $orphaned }, पढ़ने योग्य नहीं { $unparseable }
+
+ios.watch.recordrelaybackgroundwake = बैकग्राउंड में जागना
+
+ios.watch.recordrelaydurableack = टिकाऊ ACK
+
+ios.watch.recordrelayqueuereconciliation = कतार का मिलान
+
+ios.watch.recordrelaytransfercompletion = ट्रांसफ़र पूरा हुआ
+
+ios.watch.relayassessmenttext = मेल खाने वाले लंबित ट्रांसफ़र Apple के पास हैं और उनकी प्रगति मालूम है
+
+ios.watch.relayassessmenttext10 = Apple की कतार में डुप्लिकेट प्रविष्टियाँ
+
+ios.watch.relayassessmenttext11 = अभी ऐप की कतार में जुड़े हैं, Apple की कतार में अभी नहीं
+
+ios.watch.relayassessmenttext12 = कोई सक्रिय लंबित आइटम नहीं
+
+ios.watch.relayassessmenttext13 = Apple की कतार की ऐसी प्रविष्टियाँ जिनका संबंधित आइटम नहीं मिला
+
+ios.watch.relayassessmenttext14 = उस समय ऐप और Apple की कतारों में मेल नहीं था
+
+ios.watch.relayassessmenttext15 = हाल का स्ट्रक्चर्ड ट्रांसफ़र विफल रहा: { $domain } { $code } { $hole3 }
+
+ios.watch.relayassessmenttext16 = Apple की कतार की प्रविष्टियों का फ़ॉर्मैट पढ़ने योग्य नहीं
+
+ios.watch.relayassessmenttext2 = मेल खाने वाले लंबित ट्रांसफ़र Apple के पास हैं और उनकी प्रगति तय नहीं है
+
+ios.watch.relayassessmenttext3 = मेल खाने वाले लंबित ट्रांसफ़र Apple के पास हैं और उनकी प्रगति का मान नहीं मिला
+
+ios.watch.relayassessmenttext4 = लंबित आइटम का सार मेल नहीं खाता: { $reason }
+
+ios.watch.relayassessmenttext5 = डायग्नोस्टिक साक्ष्य का फ़ॉर्मैट गलत है
+
+ios.watch.relayassessmenttext6 = डायग्नोस्टिक साक्ष्य पुराना है
+
+ios.watch.relayassessmenttext7 = डायग्नोस्टिक साक्ष्य उपलब्ध नहीं: { $reason }
+
+ios.watch.relayassessmenttext8 = डायग्नोस्टिक साक्ष्य का वर्शन समर्थित नहीं
+
+ios.watch.relayassessmenttext9 = डायग्नोस्टिक्स प्रकाशित नहीं हो सके
+
+ios.watch.reportenvironmentrows = डेटा भेजने की मौजूदा सूचना
+
+ios.watch.reportenvironmentrows2 = iOS वर्शन
+
+ios.watch.reportenvironmentrows3 = iPhone ऐप का बिल्ड
+
+ios.watch.reportenvironmentrows4 = iPhone ऐप का वर्शन
+
+ios.watch.reportenvironmentrows5 = रिपोर्ट के समय iPhone की बैटरी का स्तर
+
+ios.watch.reportenvironmentrows6 = रिपोर्ट के समय iPhone की बैटरी की स्थिति
+
+ios.watch.reportenvironmentrows7 = रिपोर्ट के समय iPhone का कम पावर मोड
+
+ios.watch.reportenvironmentrows8 = रिपोर्ट के समय iPhone के तापमान की स्थिति
+
+ios.watch.result = { $whitespace1 }· आखिरी बार दिखा { $hole1 }
+
+ios.watch.rows = रिपोर्ट बन गई
+
+ios.watch.sessionhistoryrows = आखिरी जाँच में ऑडियो की घड़ी
+
+ios.watch.sessionhistoryrows10 = बने हुए खंड
+
+ios.watch.sessionhistoryrows11 = वे सत्र जो इस डिवाइस को नहीं मिले
+
+ios.watch.sessionhistoryrows12 = शुरू करने का अनुरोध अस्वीकार
+
+ios.watch.sessionhistoryrows13 = आखिरी जाँच में तापमान की स्थिति
+
+ios.watch.sessionhistoryrows14 = आखिरी जाँच में शून्य क्लॉक वाले नमूने
+
+ios.watch.sessionhistoryrows16.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }
+
+ios.watch.sessionhistoryrows2 = आखिरी जाँच में बैटरी
+
+ios.watch.sessionhistoryrows3 = पता लगने से पहले का अंतराल
+
+ios.watch.sessionhistoryrows4 = आखिरी जाँच
+
+ios.watch.sessionhistoryrows5 = आखिरी पुष्ट ऑडियो
+
+ios.watch.sessionhistoryrows6 = डिवाइस के स्थान के बारे में सूचना
+
+ios.watch.sessionhistoryrows7 = आखिरी जाँच में कम पावर मोड
+
+ios.watch.sessionhistoryrows8 = नतीजा
+
+ios.watch.sessionhistoryrows9 = डेटा सहेजने के बारे में सूचना
+
+ios.watch.setupstepaccessibilitylabel.native = { $value1 }{ $slot0 }में से{ $slot1 }चरण{ $slot2 }{ $value0 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
+
+ios.watch.staleprogresstext = प्रगति नहीं दिखाई गई। स्नैपशॉट पुराना है ({ $hole1 } की स्थिति)।
+
+ios.watch.start = ऑडियो उपलब्ध नहीं
+
+ios.watch.store = घड़ी का लेजर लोड नहीं हो सका: { $String_describing_error }
+
+ios.watch.structuredfailuretext = { $hole1 }; डोमेन { $domain }; कोड { $code }; { $hole4 }
+
+ios.watch.transfer = कोशिश सहेजने में अज्ञात समस्या
+
+ios.watch.transfercompletiontext = { $hole1 }; खंड { $uuidString }; कामयाब { $hole3 }; कामयाबियों की संख्या { $successCount }; विफलताओं की संख्या { $failureCount }
+
+ios.watch.values = { $retentionDays } दिन
+
+ios.watch.watchcomplicationinlinetext2 = solstone · { $watchComplicationUnknownInline }
+
+ios.watch.watchdiagnosticsexportrow = सत्र
+
+ios.watch.watchretentionrows = Apple के लंबित फ़ाइल ट्रांसफ़र
+
+ios.watch.watchretentionrows10 = मूल ऑडियो फ़ाइलें
+
+ios.watch.watchretentionrows11 = कतार की प्रविष्टि { $index_1 }
+
+ios.watch.watchretentionrows12 = मिलान
+
+ios.watch.watchretentionrows13 = रखे गए मूल डेटा के बाइट
+
+ios.watch.watchretentionrows2 = Apple की कतार
+
+ios.watch.watchretentionrows3 = जवाब की पुष्टि में बीता समय
+
+ios.watch.watchretentionrows4 = डायग्नोस्टिक विवरण
+
+ios.watch.watchretentionrows5 = समेटने से पहले की हूबहू पंक्तियाँ
+
+ios.watch.watchretentionrows6 = मैनिफ़ेस्ट की गिनतियाँ
+
+ios.watch.watchretentionrows7 = मैनिफ़ेस्ट के डायग्नोस्टिक्स
+
+ios.watch.watchretentionrows8 = कतार की सबसे पुरानी सक्रिय प्रविष्टि
+
+ios.watch.watchretentionrows9 = कतार की सबसे पुरानी सक्रिय प्रविष्टि को बीता समय
+
+ios.watch.watchsnapshotrows = साथ वाला ऐप इंस्टॉल है
+
+ios.watch.watchsnapshotrows10 = स्नैपशॉट के समय घड़ी का कम पावर मोड
+
+ios.watch.watchsnapshotrows11 = स्नैपशॉट के समय घड़ी के तापमान की स्थिति
+
+ios.watch.watchsnapshotrows12 = watchOS वर्शन
+
+ios.watch.watchsnapshotrows2 = डायग्नोस्टिक साक्ष्य
+
+ios.watch.watchsnapshotrows3 = कनेक्शन के लिए रीस्टार्ट के बाद iPhone अनलॉक करना ज़रूरी है
+
+ios.watch.watchsnapshotrows4 = डेटा पाने वाले डिवाइस पर सामग्री प्रतीक्षा में है
+
+ios.watch.watchsnapshotrows5 = घड़ी के ऐप का बिल्ड
+
+ios.watch.watchsnapshotrows6 = घड़ी के ऐप का वर्शन
+
+ios.watch.watchsnapshotrows7 = स्नैपशॉट के समय घड़ी की बैटरी का स्तर
+
+ios.watch.watchsnapshotrows8 = स्नैपशॉट के समय घड़ी की बैटरी की स्थिति
+
+ios.watch.watchsnapshotrows9 = घड़ी के बिल्ड का मेल
+
+ios.watchconnectivity.notavailableoniphone = iPhone पर उपलब्ध नहीं
+
+ios.watchconnectivity.watchconnectivityunavailable = घड़ी से कनेक्शन की सुविधा उपलब्ध नहीं
+
+ios.watchelapsedduration.m = { $value0 } मिनट
+
+ios.watchelapsedduration.s = { $value0 } सेकंड
+
+ios.watchhomeview.turnsthesolstoneappon = solstone ऐप चालू करता है
