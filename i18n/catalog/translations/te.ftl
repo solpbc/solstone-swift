@@ -1,23 +1,3 @@
-ios.about.relative.day = { $count ->
-    [one] { $count } రోజు క్రితం
-   *[other] { $count } రోజుల క్రితం
-}
-
-ios.about.relative.hour = { $count ->
-    [one] { $count } గంట క్రితం
-   *[other] { $count } గంటల క్రితం
-}
-
-ios.about.relative.minute = { $count ->
-    [one] { $count } నిమిషం క్రితం
-   *[other] { $count } నిమిషాల క్రితం
-}
-
-ios.about.relative.second = { $count ->
-    [one] { $count } సెకను క్రితం
-   *[other] { $count } సెకన్లు క్రితం
-}
-
 ios.app.addmorealreadyonhome = ఇప్పటికే హోమ్‌లో ఉంది
 
 ios.app.addmorefooter = అది ఏమి చేస్తుందో మార్చడానికి, దాని టైల్‌ను చేర్చడానికి లేదా తీసివేయడానికి ఏ మూలాన్నైనా తెరవండి.
@@ -164,119 +144,13 @@ ios.app.greetingmorning = శుభోదయం
 
 ios.app.hidingthisneverturnsitoff = హోమ్ నుంచి టైల్‌ను తీసివేసినా మూలం ఆఫ్ కాదు. మీరు చూసేవి మాత్రమే హోమ్‌లో ఉంటాయి.
 
-ios.app.importallhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
-
-ios.app.importexpired = గడువు అయింది
-
 ios.app.importfileshint = ఇంపోర్ట్ చేయడానికి ఫైళ్లను ఎంచుకుంటుంది.
 
 ios.app.importfilesrow = ఫైల్‌లు
 
-ios.app.importholdmark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
-
-ios.app.importholdoffline = మీ జర్నల్ మళ్ళీ కనెక్ట్ అవ్వడానికి వేచి ఉంది.
-
-ios.app.importholdrefused = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు ఇంపోర్ట్‌లు ఇక్కడ వేచి ఉంటాయి.
-
-ios.app.importholdunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఈ పరికరంలో వేచి ఉంటాయి.
-
-ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
-
-ios.app.importmoreimportsdetail = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
-
-ios.app.importneedsattentionfallback = మీ జర్నల్‌కు పంపలేకపోయింది.
-
-ios.app.importrecentdetail = మీ జర్నల్‌లో · { $relative }
-
-ios.app.importrecentempty = ఇంకా ఏమీ లేదు.
-
-ios.app.importrecentrowlabel = { $name }, మీ జర్నల్‌లో, { $relative }.
-
-ios.app.importrecentrowlabelopen = { $name }, మీ జర్నల్‌లో, { $relative }. మీ జర్నల్‌లో తెరవండి.
-
-ios.app.importremoveaction = తీసివేయండి
-
-ios.app.importremoveactionlabel = { $name } తీసివేయండి
-
-ios.app.importremovebodylocal = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది, కాబట్టి అది మీ జర్నల్‌కు చేరదు.
-
-ios.app.importremovebodymissing = కాపీ ఇప్పటికే పోయింది, కాబట్టి ఇది దాన్ని ఇక్కడి నుండి మాత్రమే తీసివేస్తుంది.
-
-ios.app.importremovebodyreview = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీని మీరు వదిలే వరకు లేదా దాని గడువు అయ్యే వరకు అది అక్కడే ఉంటుంది.
-
-ios.app.importremovecancel = రద్దు చేయండి
-
-ios.app.importremovetitle = { $name } తీసివేయాలా?
-
-ios.app.importreviewaction = మీ జర్నల్‌లో సమీక్షించండి
-
-ios.app.importreviewactionlabel = మీ జర్నల్‌లో { $name } సమీక్షించండి
-
-ios.app.importreviewdetail = మీ జర్నల్‌లో సేవ్ అయింది. ప్రారంభించడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
-
-ios.app.importreviewdetailexpiry = మీ జర్నల్‌లో సేవ్ అయింది. వేచి ఉన్న కాపీని మీ జర్నల్ తీసివేసే ముందు ఒక గంటలోపు సమీక్షించండి.
-
-ios.app.importreviewexpired = మీ జర్నల్‌లో వేచి ఉన్న కాపీ గడువు అయింది. ఈ పరికరం ఫైల్‌ను ఇంకా ఉంచుకుంటోంది.
-
-ios.app.importsendagainaction = సమీక్షకు మళ్ళీ పంపండి
-
-ios.app.importsendagainactionlabel = సమీక్షకు { $name } మళ్ళీ పంపండి
-
-ios.app.importsendingdetail = మీ జర్నల్‌కు పంపిస్తోంది…
-
-ios.app.importstatusleadattention = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
-
-ios.app.importstatusleadattentionsubline = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
-
-ios.app.importstatusleadready = { $count ->
-    [one] { $count } ఇంపోర్ట్ సమీక్షించడానికి సిద్ధంగా ఉంది
-   *[other] { $count } ఇంపోర్ట్‌లు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
-}
-
-ios.app.importstatusleadreadysubline = సమీక్షించి ప్రారంభించడానికి ఇంపోర్ట్ తెరవండి.
-
-ios.app.importstatuspillready = { $count ->
-    [one] { $count } సమీక్షించడానికి సిద్ధంగా ఉంది
-   *[other] { $count } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
-}
-
 ios.app.importsubline = ఫోటోలు, ఫైల్‌లు
 
-ios.app.importtilefilescount = { $count ->
-    [one] { $count } ఫైల్
-   *[other] { $count } ఫైళ్లు
-}
-
-ios.app.importtileitemscount = { $count ->
-    [one] { $count } అంశం
-   *[other] { $count } అంశాలు
-}
-
-ios.app.importtilereadycount = { $count ->
-    [one] { $count } మీ జర్నల్‌లో సిద్ధంగా ఉంది
-   *[other] { $count } మీ జర్నల్‌లో సిద్ధంగా ఉన్నాయి
-}
-
-ios.app.importtilereadytoreview = సమీక్షించడానికి సిద్ధంగా ఉంది
-
-ios.app.importtilespoken = ఇంపోర్ట్, { $status }. { $detail }.
-
-ios.app.importtilewaiting = వేచి ఉంది
-
-ios.app.importtilewaitingcount = { $count ->
-    [one] { $count } వేచి ఉంది
-   *[other] { $count } వేచి ఉన్నాయి
-}
-
-ios.app.importtilewaitingforjournal = మీ జర్నల్ కోసం వేచి ఉంది
-
 ios.app.importtitle = ఇంపోర్ట్
-
-ios.app.importtrynowactionlabel = { $name } మళ్ళీ ప్రయత్నించండి
-
-ios.app.importwaitingdetail = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
-
-ios.app.importwaitingforreviewheading = మీ సమీక్ష కోసం వేచి ఉంది
 
 ios.app.init = పంచుకున్న వాటి చరిత్ర కుదించబడింది
 
@@ -986,16 +860,6 @@ ios.calendar.pausehint = మీ జర్నల్‌కు క్యాలె�
 
 ios.calendar.readytosetupsubline = మీకు కావలసిన క్యాలెండర్‌లను ఆన్ చేసి, ఆపై తీసుకురండి.
 
-ios.calendar.recent.added = చేర్చబడింది
-
-ios.calendar.recent.changed = మారింది
-
-ios.calendar.recent.moved = తరలింది
-
-ios.calendar.recent.removed = తీసివేయబడింది
-
-ios.calendar.recent.title = { $kind } · { $title }
-
 ios.calendar.restricted = ఈ పరికరంలోని పరిమితి వల్ల solstone యాప్‌కు క్యాలెండర్ ఆఫ్ చేయబడింది.
 
 ios.calendar.resumehint = మీ జర్నల్‌కు క్యాలెండర్ అప్‌డేట్‌లను కొనసాగిస్తుంది.
@@ -1048,32 +912,6 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = మీ చాట్ 
 
 ios.contentview.thisjournallinkisntvalid = ఈ జర్నల్ లింక్ చెల్లదు.
 
-ios.delivery.audio.attention = { $count ->
-    [one] { $count } రికార్డింగ్‌కు శ్రద్ధ కావాలి.
-   *[other] { $count } రికార్డింగ్‌లకు శ్రద్ధ కావాలి.
-}
-
-ios.delivery.audio.sending = { $count ->
-    [one] { $count } రికార్డింగ్ మీ జర్నల్‌కు దారిలో ఉంది.
-   *[other] { $count } రికార్డింగ్‌లు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
-}
-
-ios.delivery.screen.attention = { $count ->
-    [one] { $count } స్క్రీన్ వీడియో భాగాన్ని చూడాలి.
-   *[other] { $count } స్క్రీన్ వీడియో భాగాలను చూడాలి.
-}
-
-ios.delivery.screen.sending = { $count ->
-    [one] { $count } స్క్రీన్ వీడియో భాగం మీ జర్నల్‌కు దారిలో ఉంది.
-   *[other] { $count } స్క్రీన్ వీడియో భాగాలు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
-}
-
-ios.diagnostics.age.hours = { $hours } గం { $minutes } ని
-
-ios.diagnostics.age.minutes = { $value } ని
-
-ios.diagnostics.age.seconds = { $value } సె
-
 ios.diagnostics.appversionnote = తిరస్కరించిన అంశాలు: సంక్షిప్త యాప్ వెర్షన్ మాత్రమే ఉంది. అదే వెర్షన్ బిల్డ్‌లను వేరు చేయలేం.
 
 ios.diagnostics.body = స్నాప్‌షాట్ కాపీ చేయండి
@@ -1099,8 +937,6 @@ ios.diagnostics.detail3 = కనెక్షన్ ఇంకా తెరిచ�
 ios.diagnostics.emptyeventsview = ఇంకా ఈవెంట్‌లు లేవు
 
 ios.diagnostics.emptyeventsview2 = అవి జరిగేకొద్దీ కనిపిస్తాయి.
-
-ios.diagnostics.event.detail = { $record } — { $detail }
 
 ios.diagnostics.exporteddetail = సేవ్ చేసిన సమాధానం కనిపించదు
 
@@ -1140,30 +976,7 @@ ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } తిరస్కర�
 
 ios.diagnostics.network = నెట్‌వర్క్: { $network }
 
-ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
-
 ios.diagnostics.reasonlabel = { $code } (నిల్వ చేసిన వివరం నుండి)
-
-ios.diagnostics.reconnect.bucket = { $reason } { $count }
-
-ios.diagnostics.refused.field.app = యాప్ { $value }
-
-ios.diagnostics.refused.field.day = రోజు { $value }
-
-ios.diagnostics.refused.field.reason = కారణం { $value }
-
-ios.diagnostics.refused.field.segment = సెగ్మెంట్ { $value }
-
-ios.diagnostics.refused.heading = { $count ->
-    [one] { $space1 }{ $source } నిరాకరించిన అంశాలు ({ $count } నిరాకరణలో ఇటీవల నిరాకరించినవి { $listed }):
-   *[other] { $space2 }{ $source } నిరాకరించిన అంశాలు ({ $count } నిరాకరణల్లో ఇటీవల నిరాకరించినవి { $listed }):
-}
-
-ios.diagnostics.refused.repaired = { $value } నుండి రిపేర్ అయింది
-
-ios.diagnostics.repaired.period = { $period } { $count }
-
-ios.diagnostics.repaired.summary = { $space0 }{ $count } × రిపేర్ అయింది ({ $detail })
 
 ios.diagnostics.reporthead = (ఈవెంట్‌లు లేవు)
 
@@ -1181,41 +994,11 @@ ios.diagnostics.reporthead7 = టన్నెల్ మళ్ళీ కనెక
 
 ios.diagnostics.reporthead8 = టన్నెల్ మళ్ళీ కనెక్ట్‌లు: { $reconnectCount } ({ $reconnectBreakdown })
 
-ios.diagnostics.stuck.items = { $count ->
-    [one] { $space1 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశం)
-   *[other] { $space2 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశాలు)
-}
-
-ios.diagnostics.stuck.retried.items = { $count ->
-    [one] { $space1 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశం), { $retries }x మళ్ళీ ప్రయత్నించబడింది, చివరి మళ్ళీ ప్రయత్నం { $retryAge } క్రితం
-   *[other] { $space2 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశాలు), { $retries }x మళ్ళీ ప్రయత్నించబడింది, చివరి మళ్ళీ ప్రయత్నం { $retryAge } క్రితం
-}
-
 ios.diagnostics.summary = మీ జర్నల్‌తో కనెక్షన్ ముగిసింది
 
 ios.diagnostics.summary2 = మీ జర్నల్ ఒక అభ్యర్థనను ముందే ముగించింది
 
 ios.diagnostics.summary3 = మీ జర్నల్ ఇతర అభ్యర్థనలతో బిజీగా ఉంది
-
-ios.diagnostics.sync.heading = --- మూలం వారీగా సింక్ స్థితి ---
-
-ios.diagnostics.sync.recent = { $space0 }{ $name }: ఇటీవలి పునఃప్రయత్నంలో లోపం: { $detail }, { $age } క్రితం (ఇటీవలి లోపాలు: { $count })
-
-ios.diagnostics.sync.source.audio = ఆడియో
-
-ios.diagnostics.sync.source.calendar = క్యాలెండర్
-
-ios.diagnostics.sync.source.share = షేర్
-
-ios.diagnostics.sync.source.watch = వాచ్
-
-ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered={ $last }క్రితం
-
-ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=ఎప్పుడూ లేదు
-
-ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered={ $last }క్రితం
-
-ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=ఎప్పుడూ లేదు
 
 ios.diagnostics.syncstatesummarylines = (ఏ మూలంలోనూ వేచి ఉన్న అంశాలు లేవు)
 
@@ -1226,76 +1009,6 @@ ios.diagnosticsview.info = సమాచారం
 ios.diagnosticsview.taptoexpanddetails = వివరాలు విస్తరించడానికి ట్యాప్ చేయండి
 
 ios.diagnosticsview.warning = హెచ్చరిక
-
-ios.display.diagnosticcategory.diagnostics = డయాగ్నస్టిక్స్
-
-ios.display.diagnosticcategory.journal = జర్నల్
-
-ios.display.diagnosticcategory.network = నెట్‌వర్క్
-
-ios.display.diagnosticcategory.tunnel = టన్నెల్
-
-ios.display.diagnosticcategory.upload = అప్‌లోడ్
-
-ios.display.transfersegmentrepairaudioissue.durationmismatch = ఆడియో వ్యవధి, సేవ్ చేసిన వ్యవధి సరిపోలలేదు
-
-ios.display.transfersegmentrepairaudioissue.invalidduration = వ్యవధి చెల్లదు
-
-ios.display.transfersegmentrepairaudioissue.missingaudio = ఆడియో లేదు లేదా అస్పష్టం
-
-ios.display.transfersegmentrepairaudioissue.needsverification = ఆడియోకు ధృవీకరణ కావాలి
-
-ios.display.transfersegmentrepairaudioissue.unreadableaudio = ఆడియో చదవడం సాధ్యం కాలేదు
-
-ios.display.transfersegmentrepairaudioissue.writefailure = రిపేర్‌ను సేవ్ చేయడం సాధ్యం కాలేదు
-
-ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
-
-ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
-
-ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
-
-ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
-
-ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
-
-ios.frame.journallinkevent.n44 = { $value0 } { $value1 }: { $value2 }. { $value3 }
-
-ios.frame.journalmarkgeneric.n44 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
-
-ios.frame.journalmarkgeneric.n46 = { $value0 }, { $value1 }
-
-ios.frame.locationsourcedetailview.n173 = { $value0 }. { $value1 }
-
-ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
-
-ios.frame.sourcemodels.n90 = { $value0 }. { $value1 }
-
-ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
-
-ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
-
-ios.frame.statuspane.n565 = { $value0 }, { $value1 }
-
-ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
-
-ios.frame.unknownjournalnotice.n103 = { $value0 }, { $value1 }
-
-ios.frame.watchpipelinereducer.n1213 = { $value0 }
-
-ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
-
-ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
-
-ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
 ios.home.alwaysprimercontinue = కొనసాగించండి
 
@@ -1429,35 +1142,6 @@ ios.home.unpairthisdevice = ఈ పరికరం పెయిరింగ్ �
 
 ios.home.watchdiagnosticsblocktitle = డయాగ్నస్టిక్స్
 
-ios.intake.count.events = { $count ->
-    [one] 1 ఈవెంట్
-   *[other] { $display } ఈవెంట్‌లు
-}
-
-ios.intake.count.items = { $count ->
-    [one] 1 అంశం
-   *[other] { $display } అంశాలు
-}
-
-ios.intake.count.notes = { $count ->
-    [one] 1 నోట్
-   *[other] { $display } నోట్‌లు
-}
-
-ios.intake.count.pages = { $count ->
-    [one] 1 పేజీ
-   *[other] { $display } పేజీలు
-}
-
-ios.intake.count.screenshots = { $count ->
-    [one] 1 స్క్రీన్‌షాట్
-   *[other] { $display } స్క్రీన్‌షాట్‌లు
-}
-
-ios.intake.date.day = { $day } { $month }
-
-ios.intake.date.year = { $day } { $month }, { $year }
-
 ios.integrationgate.unreachable = కనెక్ట్ కావడం లేదు
 
 ios.intents.connectajournal = ఒక జర్నల్‌ను కనెక్ట్ చేయండి
@@ -1472,8 +1156,6 @@ ios.intents.text3 = solstone యాప్‌ను తెరవండి
 
 ios.intents.turnonaudio = ఆడియో ఆన్ చేయండి
 
-ios.item.spoken = { $source }. { $payload }. { $state }
-
 ios.journalevents.importline = ఇంపోర్ట్: పూర్తయింది, { $imported } ఇంపోర్ట్ అయ్యాయి, { $skipped } దాటవేయబడ్డాయి
 
 ios.journalevents.importline2 = ఇంపోర్ట్: విఫలమైంది, { $reason }
@@ -1483,30 +1165,6 @@ ios.journalevents.importline3 = ఇంపోర్ట్ జరగలేదు
 ios.journalevents.unreadableline = జర్నల్ ఈవెంట్‌లను చదవడం సాధ్యం కాలేదు
 
 ios.journalwebpanels.ok = సరే
-
-ios.list.comma.n2 = { $value0 }, { $value1 }
-
-ios.list.comma.n3 = { $value0 }, { $value1 }, { $value2 }
-
-ios.list.comma.n4 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
-
-ios.list.comma.n5 = { $value0 }, { $value1 }, { $value2 }, { $value3 }, { $value4 }
-
-ios.list.middledot.n2 = { $value0 } · { $value1 }
-
-ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
-
-ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
-
-ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
-
-ios.list.semicolon.n2 = { $value0 }; { $value1 }
-
-ios.list.semicolon.n3 = { $value0 }; { $value1 }; { $value2 }
-
-ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
-
-ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
 
 ios.liveactivity.body = ఆడియో, లొకేషన్, స్క్రీన్, వాచ్, సింక్ కోసం ఎంత వేచి ఉందో చూపిస్తుంది.
 
@@ -1550,23 +1208,11 @@ ios.location.body2 = మీ జర్నల్‌కు లొకేషన్ �
 
 ios.location.choosesthecompletepicturefor = లొకేషన్ కోసం పూర్తి వివరాలను ఎంచుకుంటుంది.
 
-ios.location.delivery.attention = { $count ->
-    [one] { $count } లొకేషన్ అప్‌డేట్‌కు శ్రద్ధ కావాలి.
-   *[other] { $count } లొకేషన్ అప్‌డేట్‌లకు శ్రద్ధ కావాలి.
-}
-
-ios.location.delivery.sending = { $count ->
-    [one] { $count } లొకేషన్ అప్‌డేట్ మీ జర్నల్‌కు దారిలో ఉంది.
-   *[other] { $count } లొకేషన్ అప్‌డేట్‌లు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
-}
-
 ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } లొకేషన్ { $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 } శ్రద్ధ కావాలి.
 
 ios.location.deliveryquietline = ప్రస్తుతం వేచి ఉన్నవి ఏవీ లేవు.
 
 ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } లొకేషన్ { $slot2 }update{ $slot3 } మీ జర్నల్‌కు దారిలో ఉంది.
-
-ios.location.downgrade.complete = మీరు { $tier } ఎంచుకున్నారు, కానీ ios దాన్ని అనుమతించలేదు. మీ జర్నల్ ఖాళీలను చూపుతుంది.
 
 ios.location.downgradebodytemplate.native = మీరు { $slot0 }tier{ $slot1 } ఎంచుకున్నారు, కానీ ios దాన్ని అనుమతించలేదు. మీ జర్నల్ ఖాళీలను చూపుతుంది.
 
@@ -1654,8 +1300,6 @@ ios.location.usesthecompletepicturefrom = ఇప్పటి నుంచి ప
 
 ios.lookup.about.licenses = లైసెన్స్‌లు
 
-ios.lookup.migration.choice.body.arguments = అదే పరికరం "{ $previous_device_label }" ను దాని పేరు, చరిత్రతో కొనసాగిస్తుంది, పాత పరికరం యాక్సెస్‌ను మీ జర్నల్ నుండి తీసివేస్తుంది. కొత్త పరికరం రెండూ ఉంచుకుంటుంది.
-
 ios.lookup.migration.choice.body.fallback = అదే పరికరం పాత పరికరాన్ని దాని పేరు, చరిత్రతో కొనసాగిస్తుంది, దాని యాక్సెస్‌ను మీ జర్నల్ నుండి తీసివేస్తుంది. కొత్త పరికరం రెండూ ఉంచుకుంటుంది.
 
 ios.lookup.migration.choice.defer = ఇప్పుడు కాదు
@@ -1718,8 +1362,6 @@ ios.lookup.migration.replace.confirm.cancel = రద్దు చేయండి
 
 ios.lookup.migration.replace.confirm.replace = పరికరాన్ని భర్తీ చేయండి
 
-ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label }" భర్తీ చేయాలా?
-
 ios.lookup.migration.replace.confirm.title.fallback = ఎంచుకున్న పరికరాన్ని భర్తీ చేయాలా?
 
 ios.lookup.migration.replace.offer.body = రెండింటినీ ఉంచవచ్చు. లేదా, ఈ పరికరం దేని స్థానంలో రావాలో ఎంచుకోండి.
@@ -1754,8 +1396,6 @@ ios.lookup.pair.flow.not.changed.body = మీ పెయిరింగ్ మ�
 
 ios.lookup.pair.flow.not.changed.title = మారలేదు
 
-ios.lookup.unknown.journal.body.direct.arguments = ఈ పరికరానికి { $address } వద్ద ఏదో సమాధానం ఇచ్చింది, అది ఈ పరికరం పెయిర్ అయి ఉన్న జర్నల్ కాదు. ఇది ఇప్పుడు ఆ చిరునామా వాడుతున్న మరొక పరికరం కావచ్చు, లేదా దాని గుర్తింపు రీసెట్ అయి ఉంటే మీ జర్నల్ కావచ్చు. "ఏది సమాధానం ఇచ్చింది" కింద మార్క్ మీ జర్నల్ ఇప్పుడు చూపించే మార్క్‌తో సరిపోతే, ఈ పరికరాన్ని మళ్ళీ పెయిరింగ్ చేయండి.
-
 ios.lookup.unknown.journal.body.relay = రిలే ద్వారా ఈ పరికరానికి ఏదో సమాధానం ఇచ్చింది, అది ఈ పరికరం పెయిర్ అయి ఉన్న జర్నల్ కాదు. ఇది నేరుగా కనెక్షన్ కంటే తక్కువ ఖచ్చితం.
 
 ios.lookup.unknown.journal.caption.claimed = క్లెయిమ్ చేయబడింది, ధృవీకరించబడలేదు
@@ -1769,8 +1409,6 @@ ios.lookup.unknown.journal.heading = మీ జర్నల్ బదులు �
 ios.lookup.unknown.journal.label.what.answered = ఏది సమాధానం ఇచ్చింది
 
 ios.lookup.unknown.journal.label.your.journal = మీ జర్నల్
-
-ios.lookup.unknown.journal.row.direct.arguments = { $address } వద్ద తెలియని జర్నల్ కనబడింది
 
 ios.lookup.unknown.journal.row.relay = రిలే ద్వారా తెలియని జర్నల్ కనిపించింది
 
@@ -1952,15 +1590,11 @@ ios.pairing.cameraunavailablemessage2 = ఈ పరికరంలో కెమ�
 
 ios.pairing.cameraunavailablemessage3 = ఈ పరికరంలో కెమెరా అందుబాటులో లేదు. బదులుగా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
-ios.pairing.confirmed.generic = ఇది మీ జర్నల్
-
 ios.pairing.errormessage = చెల్లుబాటు అయ్యే పెయిరింగ్ లింక్‌ను ఇవ్వండి.
 
-ios.pairing.generic.spoken = మీ జర్నల్, ఇంకా సెటప్ కాలేదు
-
-ios.pairing.generic.your = మీ
-
 ios.pairing.mark = మార్క్
+
+ios.pairing.localnetworkoff = solstone యాప్‌కు లోకల్ నెట్‌వర్క్ యాక్సెస్ ఆఫ్‌లో ఉంది. అందువల్ల అది మీ జర్నల్‌తో కనెక్ట్ కాలేదు. సెట్టింగ్స్ › గోప్యత, భద్రత › లోకల్ నెట్‌వర్క్‌లో solstone ఆన్ చేసి, మళ్ళీ ప్రయత్నించండి.
 
 ios.pairing.message.native.bytes = ఈ పరికరం, మీ జర్నల్ వేరు నెట్‌వర్క్‌లలో ఉన్నాయి.{ $slot0 }ఈ పరికరం:{ $slot1 }{ $value0 }{ $slot2 }మీ జర్నల్:{ $slot3 }{ $value1 }{ $slot4 }రెండింటినీ అదే wi-fi‌కు కనెక్ట్ చేయండి, ఆపై మళ్ళీ ప్రయత్నించండి.{ $slot5 }మీ జర్నల్‌లో ప్రైవేట్ నెట్‌వర్క్ ఆన్ చేయడం వల్ల మీ పరికరాలు ఎక్కడి నుండైనా దానితో కనెక్ట్ కాగలవు.
 
@@ -2030,126 +1664,6 @@ ios.photolibrary.pause = పాజ్ చేయండి
 
 ios.photolibrary.resume = కొనసాగించండి
 
-ios.plural.calendarvocabulary.n62 = { $count ->
-    [one] 1 ఈవెంట్‌ను తీసుకురండి
-   *[other] { $value0 } ఈవెంట్‌లను తీసుకురండి
-}
-
-ios.plural.calendarvocabulary.n83 = { $count ->
-    [one] 1 క్యాలెండర్ మార్పు మీ జర్నల్‌కు వెళ్తోంది.
-   *[other] { $value0 } క్యాలెండర్ మార్పులు మీ జర్నల్‌కు వెళ్తున్నాయి.
-}
-
-ios.plural.calendarvocabulary.n87 = { $count ->
-    [one] 1 క్యాలెండర్ మార్పుకు శ్రద్ధ కావాలి.
-   *[other] { $value0 } క్యాలెండర్ మార్పులకు శ్రద్ధ కావాలి.
-}
-
-ios.plural.calendarvocabulary.n91 = { $count ->
-    [one] { $value0 } / 1 క్యాలెండర్ ఆన్
-   *[other] { $value0 } / { $value1 } క్యాలెండర్‌లు ఆన్
-}
-
-ios.plural.locationvocabulary.n90 = { $count ->
-    [one] అప్‌డేట్
-   *[other] అప్‌డేట్‌లు
-}
-
-ios.plural.screenshotsvocabulary.n96 = { $count ->
-    [one] 1 స్క్రీన్‌షాట్‌ను తీసుకురండి
-   *[other] { $value0 } స్క్రీన్‌షాట్‌లను తీసుకురండి
-}
-
-ios.plural.sourceintakeformatting.n124 = { $count ->
-    [one] 1 నిమిషం
-   *[other] { $value0 } నిమిషాలు
-}
-
-ios.plural.sourceintakeformatting.n127 = { $count ->
-    [one] 1 గంట
-   *[other] { $value0 } గంటలు
-}
-
-ios.plural.sourceintakeformatting.n138 = { $count ->
-    [one] 1 కిలోమీటర్
-   *[other] { $value0 } కిలోమీటర్‌లు
-}
-
-ios.plural.sourceintakeformatting.n140 = { $count ->
-    [one] 1 మైలు
-   *[other] { $value0 } మైళ్లు
-}
-
-ios.plural.sourceintakeformatting.n90 = { $count ->
-    [one] 1 గంట క్రితం
-   *[other] { $value0 } గంటల క్రితం
-}
-
-ios.plural.sourcevocabulary.n710 = { $count ->
-    [one] 1 జ్ఞాపకం
-   *[other] { $value0 } జ్ఞాపకాలు
-}
-
-ios.plural.sourcevocabulary.n737 = { $count ->
-    [one] 1 జ్ఞాపకం
-   *[other] { $value0 } జ్ఞాపకాలు
-}
-
-ios.plural.sourcevocabulary.n769 = { $count ->
-    [one] 1 ప్రయత్నం తర్వాత అప్‌లోడ్ విఫలమైంది
-   *[other] { $value0 } ప్రయత్నాల తర్వాత అప్‌లోడ్ విఫలమైంది
-}
-
-ios.plural.sourcevocabulary.n774 = { $count ->
-    [one] మీ జర్నల్‌కు ఇంకా చేరలేదు — 1 సారి ప్రయత్నించింది. మీరు మళ్ళీ కనెక్ట్ అయినప్పుడు అది స్వయంచాలకంగా మళ్ళీ ప్రయత్నిస్తుంది.
-   *[other] మీ జర్నల్‌కు ఇంకా చేరలేదు — { $value0 } సార్లు ప్రయత్నించింది. మీరు మళ్ళీ కనెక్ట్ అయినప్పుడు అది స్వయంచాలకంగా మళ్ళీ ప్రయత్నిస్తుంది.
-}
-
-ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] 1 పరిష్కారం
-   *[other] { $value0 } పరిష్కారాలు
-}
-
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] 1 సెగ్మెంట్‌ను మీ జర్నల్‌కు సింక్ చేస్తోంది
-   *[other] { $value0 } సెగ్మెంట్‌లను మీ జర్నల్‌కు సింక్ చేస్తోంది
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 సెగ్మెంట్ ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి.
-   *[other] { $value0 } సెగ్మెంట్‌లు ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి.
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] ఆగింది. 1 ఇంకా వేచి ఉంది. అది ఈ పరికరంలో ఉంది, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటుంది.
-   *[other] ఆగింది. { $value0 } ఇంకా వేచి ఉన్నాయి. అవి ఈ పరికరంలో ఉన్నాయి, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటాయి.
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] 1 అంశం ఇంకా మీ జర్నల్ కోసం వేచి ఉంది
-   *[other] { $value0 } అంశాలు ఇంకా మీ జర్నల్ కోసం వేచి ఉన్నాయి
-}
-
-ios.plural.watchelapsedduration.n23 = { $count ->
-    [one] 1 సెకను
-   *[other] { $value0 } సెకన్లు
-}
-
-ios.plural.watchelapsedduration.n27 = { $count ->
-    [one] 1 నిమిషం
-   *[other] { $value0 } నిమిషాలు
-}
-
-ios.plural.watchelapsedduration.n31 = { $count ->
-    [one] 1 గంట
-   *[other] { $value0 } గంటలు
-}
-
-ios.plural.watchelapsedduration.n35 = { $count ->
-    [one] 1 నిమిషం
-   *[other] { $value0 } నిమిషాలు
-}
-
 ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
 
 ios.portal.attemptstoreconnecttoyourjournal = మీ జర్నల్‌తో మళ్ళీ కనెక్ట్ కావడానికి ప్రయత్నిస్తుంది
@@ -2166,94 +1680,6 @@ ios.portal.issueprogrammaticload = schemeClass={ $schemeClass } port={ $port } g
 
 ios.portal.schemeclasshostportmatchgeneration = schemeClass={ $schemeClass } hostPortMatch={ $hostPortMatch } generation={ $generation }
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
-
-ios.presentation.diagnosticlog.n14 = (ఏదీ లేదు)
-
-ios.presentation.diagnosticlog.n18 = వై-ఫై
-
-ios.presentation.diagnosticlog.n19 = సెల్యులర్
-
-ios.presentation.diagnosticlog.n20 = తెలియదు
-
-ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
-
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = ప్రోబ్ విఫలమైంది
-
-ios.presentation.mobilesegmenttransferspoolmigrator.n29 = శ్రద్ధ కావాలి
-
-ios.presentation.shareimporttransferadoption.n48 = శ్రద్ధ కావాలి
-
-ios.presentation.shareimporttransferspoolmigrator.n6 = శ్రద్ధ కావాలి
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
-
-ios.presentation.solstoneswiftapp.n20 = శ్రద్ధ కావాలి
-
-ios.presentation.tunnelmanager.n10 = దశ { $value0 } మొదలైంది{ $value1 }
-
-ios.presentation.tunnelmanager.n16 = దశ { $value0 } రద్దయింది
-
-ios.presentation.tunnelmanager.n36 = కనెక్ట్ అవుతోంది
-
-ios.presentation.tunnelmanager.n40 = జర్నల్ కనెక్ట్ అయి ఉంది
-
-ios.presentation.tunnelmanager.n43 = కనెక్షన్ సమయం అయిపోయింది
-
-ios.presentation.tunnelmanager.n49 = మళ్ళీ కనెక్ట్ కావడానికి ప్రయత్నిస్తోంది
-
-ios.presentation.tunnelmanager.n66 = { $value0 }
-
-ios.presentation.tunnelmanager.n67 = { $value0 }
-
-ios.presentation.tunnelmanager.n68 = { $value0 }
-
-ios.presentation.tunnelmanager.n70 = { $value0 } సె
-
-ios.presentation.tunnelmanager.n71 = అందుబాటులో లేదు
-
-ios.presentation.tunnelmanager.n82 = { $value0 }
-
-ios.presentation.tunnelmanager.n94 = రిలే మార్గం జర్నల్ కోసం వేచి ఉంది
-
-ios.presentation.tunnelmanager.n96 = మీ జర్నల్‌తో కనెక్ట్ కాలేకపోయింది
-
-ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
-
-ios.presentation.watchpipelinereducer.n11 = కనుగొనబడింది
-
-ios.presentation.watchpipelinereducer.n12 = ముగిసింది
-
-ios.presentation.watchpipelinereducer.n153 = { $value0 } సె
-
-ios.presentation.watchpipelinereducer.n157 = సరిపోయింది
-
-ios.presentation.watchpipelinereducer.n158 = యాప్‌లో యాక్టివ్‌గా ఉంది, Apple వరుసలో లేదు
-
-ios.presentation.watchpipelinereducer.n159 = నకలు
-
-ios.presentation.watchpipelinereducer.n16 = ఏదీ లేదు
-
-ios.presentation.watchpipelinereducer.n160 = సరిపోలే రికార్డు లేదు
-
-ios.presentation.watchpipelinereducer.n161 = పార్స్ కాలేదు
-
-ios.presentation.watchpipelinereducer.n19 = ఏదీ లేదు
-
-ios.presentation.watchpipelinereducer.n20 = ఏదీ లేదు
-
-ios.presentation.watchpipelinereducer.n93 = పార్స్ కాలేదు
-
-ios.presentation.watchpipelinereducer.n94 = పార్స్ కాలేదు
-
-ios.presentation.watchpipelinereducer.n95 = పార్స్ కాలేదు
-
-ios.presentation.watchtransferspoolmigrator.n27 = శ్రద్ధ కావాలి
-
 ios.problemreports.appendfailure.native = kind={ $value0 }{ $slot0 }count={ $value1 }{ $slot1 }stage={ $value2 }
 
 ios.problemreports.ingest = సమస్య నివేదికను సేవ్ చేయడం సాధ్యం కాలేదు
@@ -2268,13 +1694,7 @@ ios.problemreports.supportstate.native = ఇటీవలి సమస్య న�
 
 ios.problemreportsview.ondevicereportsoff = పరికరంపై నివేదికలు ఆఫ్
 
-ios.push.fallbackbody.native = మీకు కొత్త నోటిఫికేషన్ ఉంది.
-
 ios.push.test.title = solstone
-
-ios.safari.steps.four = { $first }, తర్వాత { $second }, తర్వాత { $third }, తర్వాత { $fourth }
-
-ios.safari.steps.two = { $first }, తర్వాత { $second }
 
 ios.safaribrowser.paused = పాజ్ అయి ఉంది
 
@@ -2486,32 +1906,11 @@ ios.share.plainreason4 = రక్షించబడిన ఫైల్
 
 ios.share.plainreason5 = మద్దతు లేని ఫైల్ రకం
 
-ios.sharedsources.also = ఇతర పరికరాల్లో కూడా
-
-ios.sharedsources.heading = { $count ->
-    [one] మరో పరికరం నుండి
-   *[other] { $count } ఇతర పరికరాల నుండి
-}
-
-ios.sharedsources.pair = { $first } · { $second }
-
-ios.sharedsources.spokenpair = { $first }, { $second }
-
-ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
-
-ios.sharedsources.triple = { $first } · { $second } · { $third }
+ios.share.plainreasontoolarge = ఈ పరికరం నుండి ఇంపోర్ట్ చేయడానికి ఇది మరీ పెద్దది
 
 ios.shareimportcoordinator.saved = సేవ్ అయింది
 
 ios.shelfpane.unpaired = పెయిరింగ్ లేదు
-
-ios.shortcuts.audio.after = { $applicationName } ఆడియో ఆన్
-
-ios.shortcuts.audio.on = { $applicationName }లో ఆడియో ఆన్ చేయండి
-
-ios.shortcuts.audio.start = { $applicationName }లో ఆడియో మొదలుపెట్టండి
-
-ios.source.attention.spoken = శ్రద్ధ కావాలి.
 
 ios.sourceintakeformatting.april = ఏప్రిల్
 
@@ -2588,10 +1987,6 @@ ios.sourcevocabularyswift.thisdevicescertificate = ఈ పరికరం సర
 ios.sourcevocabularyswift.todayitlivesona = ప్రస్తుతం అది మీ సొంత కంప్యూటర్‌లో ఉంటుంది.
 
 ios.sourcevocabularyswift.whatyousharestayson = మీరు పంచుకున్నది ఈ పరికరంలోనే ఉంటుంది. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు అది ప్రాసెస్ కాదు.
-
-ios.status.tunnel.running.spoken = ప్రైవేట్ నెట్‌వర్క్: నడుస్తోంది
-
-ios.status.tunnel.unavailable.spoken = ప్రైవేట్ నెట్‌వర్క్: అందుబాటులో లేదు
 
 ios.statuspane.na = అందుబాటులో లేదు
 
@@ -2717,8 +2112,6 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=zero-byte వ�
 
 ios.transfer.quarantineobserverresidue3.native = వేరుగా ఉన్న చంక్
 
-ios.transfer.rate = ~{ $bytes }/సె
-
 ios.transfer.receiptshortdetail = ఈ రికార్డింగ్‌లోని ఒక ఫైల్‌ను చదవడం సాధ్యం కాలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది.
 
 ios.transfer.receiptshortdetail2 = ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్‌లో ఉన్నదానితో సరిపోలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది.
@@ -2776,11 +2169,6 @@ ios.transfer.sourcereasonquarantinefailed = source={ $path } reason=క్వా
 ios.transfer.unsupportedsavepayload = సపోర్ట్ లేని సేవ్ పేలోడ్
 
 ios.tunnel.adoptjournaladdresses = జర్నల్ చిరునామాలు అప్‌డేట్ అయ్యాయి
-
-ios.tunnel.candidate.count = { $count ->
-    [one] { $count } అభ్యర్థి
-   *[other] { $count } అభ్యర్థులు
-}
 
 ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }అభ్యర్థి{ $value1 }
 
@@ -2946,38 +2334,11 @@ ios.watch.classificationtext8 = మూలం { $rawValue }
 
 ios.watch.controlhint.native = solstone యాప్‌ను ఆఫ్ చేస్తుంది
 
-ios.watch.count.watchabandonedcount = { $count ->
-    [one] { $count } మీ iphone‌కు ఎప్పుడూ చేరలేదు
-   *[other] { $count } మీ iphone‌కు ఎప్పుడూ చేరలేదు
-}
-
-ios.watch.count.watchconfirmingcount = { $count ->
-    [one] { $count } మీ iphone‌తో నిర్ధారిస్తోంది
-   *[other] { $count } మీ iphone‌తో నిర్ధారిస్తున్నాయి
-}
-
-ios.watch.count.watchhandedtophonecount = { $count ->
-    [one] { $count } మీ iphone‌కు చేరింది
-   *[other] { $count } మీ iphone‌కు చేరాయి
-}
-
-ios.watch.count.watchsavedonwatchcount = { $count ->
-    [one] { $count } మీ వాచ్‌లో సేవ్ అయింది
-   *[other] { $count } మీ వాచ్‌లో సేవ్ అయ్యాయి
-}
-
-ios.watch.count.watchsendingcount = { $count ->
-    [one] { $count } పంపుతోంది
-   *[other] { $count } పంపుతున్నాయి
-}
-
 ios.watch.diagnosticevidencetext = అందుబాటులో ఉంది · { $hole1 }
 
 ios.watch.diagnosticevidencetext2 = పాతబడింది · { $hole1 }
 
 ios.watch.diagnosticsexporttext = వాచ్ సెషన్ చరిత్ర
-
-ios.watch.duration.join = { $hours }, { $minutes }
 
 ios.watch.failurereason = రీస్టార్ట్ తర్వాత ఆడియో అందుబాటులో లేదు
 
@@ -3274,3 +2635,1112 @@ ios.watchelapsedduration.m = { $value0 } ని
 ios.watchelapsedduration.s = { $value0 } సె
 
 ios.watchhomeview.turnsthesolstoneappon = solstone యాప్‌ను ఆన్ చేస్తుంది
+
+ios.plural.calendarvocabulary.n62 = { $count ->
+    [one] 1 ఈవెంట్‌ను తీసుకురండి
+   *[other] { $value0 } ఈవెంట్‌లను తీసుకురండి
+}
+
+ios.plural.calendarvocabulary.n83 = { $count ->
+    [one] 1 క్యాలెండర్ మార్పు మీ జర్నల్‌కు వెళ్తోంది.
+   *[other] { $value0 } క్యాలెండర్ మార్పులు మీ జర్నల్‌కు వెళ్తున్నాయి.
+}
+
+ios.plural.calendarvocabulary.n87 = { $count ->
+    [one] 1 క్యాలెండర్ మార్పుకు శ్రద్ధ కావాలి.
+   *[other] { $value0 } క్యాలెండర్ మార్పులకు శ్రద్ధ కావాలి.
+}
+
+ios.plural.calendarvocabulary.n91 = { $count ->
+    [one] { $value0 } / 1 క్యాలెండర్ ఆన్
+   *[other] { $value0 } / { $value1 } క్యాలెండర్‌లు ఆన్
+}
+
+ios.plural.locationvocabulary.n90 = { $count ->
+    [one] అప్‌డేట్
+   *[other] అప్‌డేట్‌లు
+}
+
+ios.plural.screenshotsvocabulary.n96 = { $count ->
+    [one] 1 స్క్రీన్‌షాట్‌ను తీసుకురండి
+   *[other] { $value0 } స్క్రీన్‌షాట్‌లను తీసుకురండి
+}
+
+ios.plural.sourceintakeformatting.n90 = { $count ->
+    [one] 1 గంట క్రితం
+   *[other] { $value0 } గంటల క్రితం
+}
+
+ios.plural.sourceintakeformatting.n124 = { $count ->
+    [one] 1 నిమిషం
+   *[other] { $value0 } నిమిషాలు
+}
+
+ios.plural.sourceintakeformatting.n127 = { $count ->
+    [one] 1 గంట
+   *[other] { $value0 } గంటలు
+}
+
+ios.plural.sourceintakeformatting.n138 = { $count ->
+    [one] 1 కిలోమీటర్
+   *[other] { $value0 } కిలోమీటర్‌లు
+}
+
+ios.plural.sourceintakeformatting.n140 = { $count ->
+    [one] 1 మైలు
+   *[other] { $value0 } మైళ్లు
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
+    [one] 1 సెగ్మెంట్ ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి.
+   *[other] { $value0 } సెగ్మెంట్‌లు ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి.
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
+    [one] ఆగింది. 1 ఇంకా వేచి ఉంది. అది ఈ పరికరంలో ఉంది, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటుంది.
+   *[other] ఆగింది. { $value0 } ఇంకా వేచి ఉన్నాయి. అవి ఈ పరికరంలో ఉన్నాయి, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటాయి.
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
+    [one] 1 అంశం ఇంకా మీ జర్నల్ కోసం వేచి ఉంది
+   *[other] { $value0 } అంశాలు ఇంకా మీ జర్నల్ కోసం వేచి ఉన్నాయి
+}
+
+ios.plural.sourcevocabulary.n710 = { $count ->
+    [one] 1 జ్ఞాపకం
+   *[other] { $value0 } జ్ఞాపకాలు
+}
+
+ios.plural.sourcevocabulary.n737 = { $count ->
+    [one] 1 జ్ఞాపకం
+   *[other] { $value0 } జ్ఞాపకాలు
+}
+
+ios.plural.sourcevocabulary.n769 = { $count ->
+    [one] 1 ప్రయత్నం తర్వాత అప్‌లోడ్ విఫలమైంది
+   *[other] { $value0 } ప్రయత్నాల తర్వాత అప్‌లోడ్ విఫలమైంది
+}
+
+ios.plural.sourcevocabulary.n774 = { $count ->
+    [one] మీ జర్నల్‌కు ఇంకా చేరలేదు — 1 సారి ప్రయత్నించింది. మీరు మళ్ళీ కనెక్ట్ అయినప్పుడు అది స్వయంచాలకంగా మళ్ళీ ప్రయత్నిస్తుంది.
+   *[other] మీ జర్నల్‌కు ఇంకా చేరలేదు — { $value0 } సార్లు ప్రయత్నించింది. మీరు మళ్ళీ కనెక్ట్ అయినప్పుడు అది స్వయంచాలకంగా మళ్ళీ ప్రయత్నిస్తుంది.
+}
+
+ios.plural.sourcevocabulary.n796 = { $count ->
+    [one] 1 పరిష్కారం
+   *[other] { $value0 } పరిష్కారాలు
+}
+
+ios.plural.sourcevocabulary.n801 = { $count ->
+    [one] 1 సెగ్మెంట్‌ను మీ జర్నల్‌కు సింక్ చేస్తోంది
+   *[other] { $value0 } సెగ్మెంట్‌లను మీ జర్నల్‌కు సింక్ చేస్తోంది
+}
+
+ios.plural.watchelapsedduration.n23 = { $count ->
+    [one] 1 సెకను
+   *[other] { $value0 } సెకన్లు
+}
+
+ios.plural.watchelapsedduration.n27 = { $count ->
+    [one] 1 నిమిషం
+   *[other] { $value0 } నిమిషాలు
+}
+
+ios.plural.watchelapsedduration.n31 = { $count ->
+    [one] 1 గంట
+   *[other] { $value0 } గంటలు
+}
+
+ios.plural.watchelapsedduration.n35 = { $count ->
+    [one] 1 నిమిషం
+   *[other] { $value0 } నిమిషాలు
+}
+
+ios.delivery.audio.attention = { $count ->
+    [one] { $count } రికార్డింగ్‌కు శ్రద్ధ కావాలి.
+   *[other] { $count } రికార్డింగ్‌లకు శ్రద్ధ కావాలి.
+}
+
+ios.delivery.audio.sending = { $count ->
+    [one] { $count } రికార్డింగ్ మీ జర్నల్‌కు దారిలో ఉంది.
+   *[other] { $count } రికార్డింగ్‌లు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
+}
+
+ios.delivery.screen.attention = { $count ->
+    [one] { $count } స్క్రీన్ వీడియో భాగాన్ని చూడాలి.
+   *[other] { $count } స్క్రీన్ వీడియో భాగాలను చూడాలి.
+}
+
+ios.delivery.screen.sending = { $count ->
+    [one] { $count } స్క్రీన్ వీడియో భాగం మీ జర్నల్‌కు దారిలో ఉంది.
+   *[other] { $count } స్క్రీన్ వీడియో భాగాలు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
+}
+
+ios.location.delivery.attention = { $count ->
+    [one] { $count } లొకేషన్ అప్‌డేట్‌కు శ్రద్ధ కావాలి.
+   *[other] { $count } లొకేషన్ అప్‌డేట్‌లకు శ్రద్ధ కావాలి.
+}
+
+ios.location.delivery.sending = { $count ->
+    [one] { $count } లొకేషన్ అప్‌డేట్ మీ జర్నల్‌కు దారిలో ఉంది.
+   *[other] { $count } లొకేషన్ అప్‌డేట్‌లు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
+}
+
+ios.location.downgrade.complete = మీరు { $tier } ఎంచుకున్నారు, కానీ ios దాన్ని అనుమతించలేదు. మీ జర్నల్ ఖాళీలను చూపుతుంది.
+
+ios.about.relative.second = { $count ->
+    [one] { $count } సెకను క్రితం
+   *[other] { $count } సెకన్లు క్రితం
+}
+
+ios.about.relative.minute = { $count ->
+    [one] { $count } నిమిషం క్రితం
+   *[other] { $count } నిమిషాల క్రితం
+}
+
+ios.about.relative.hour = { $count ->
+    [one] { $count } గంట క్రితం
+   *[other] { $count } గంటల క్రితం
+}
+
+ios.about.relative.day = { $count ->
+    [one] { $count } రోజు క్రితం
+   *[other] { $count } రోజుల క్రితం
+}
+
+ios.diagnostics.stuck.items = { $count ->
+    [one] { $space1 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశం)
+   *[other] { $space2 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశాలు)
+}
+
+ios.diagnostics.stuck.retried.items = { $count ->
+    [one] { $space1 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశం), { $retries }x మళ్ళీ ప్రయత్నించబడింది, చివరి మళ్ళీ ప్రయత్నం { $retryAge } క్రితం
+   *[other] { $space2 }{ $name } ఇరుక్కుంది: { $reason }, { $detail } ({ $age } క్రితం, { $count } అంశాలు), { $retries }x మళ్ళీ ప్రయత్నించబడింది, చివరి మళ్ళీ ప్రయత్నం { $retryAge } క్రితం
+}
+
+ios.calendar.recent.added = చేర్చబడింది
+
+ios.calendar.recent.moved = తరలింది
+
+ios.calendar.recent.changed = మారింది
+
+ios.calendar.recent.removed = తీసివేయబడింది
+
+ios.calendar.recent.title = { $kind } · { $title }
+
+ios.transfer.rate = ~{ $bytes }/సె
+
+ios.display.diagnosticcategory.tunnel = టన్నెల్
+
+ios.display.diagnosticcategory.network = నెట్‌వర్క్
+
+ios.display.diagnosticcategory.upload = అప్‌లోడ్
+
+ios.display.diagnosticcategory.journal = జర్నల్
+
+ios.display.diagnosticcategory.diagnostics = డయాగ్నస్టిక్స్
+
+ios.display.transfersegmentrepairaudioissue.needsverification = ఆడియోకు ధృవీకరణ కావాలి
+
+ios.display.transfersegmentrepairaudioissue.missingaudio = ఆడియో లేదు లేదా అస్పష్టం
+
+ios.display.transfersegmentrepairaudioissue.unreadableaudio = ఆడియో చదవడం సాధ్యం కాలేదు
+
+ios.display.transfersegmentrepairaudioissue.invalidduration = వ్యవధి చెల్లదు
+
+ios.display.transfersegmentrepairaudioissue.durationmismatch = ఆడియో వ్యవధి, సేవ్ చేసిన వ్యవధి సరిపోలలేదు
+
+ios.display.transfersegmentrepairaudioissue.writefailure = రిపేర్‌ను సేవ్ చేయడం సాధ్యం కాలేదు
+
+ios.intake.count.events = { $count ->
+    [one] 1 ఈవెంట్
+   *[other] { $display } ఈవెంట్‌లు
+}
+
+ios.intake.count.pages = { $count ->
+    [one] 1 పేజీ
+   *[other] { $display } పేజీలు
+}
+
+ios.intake.count.items = { $count ->
+    [one] 1 అంశం
+   *[other] { $display } అంశాలు
+}
+
+ios.intake.count.notes = { $count ->
+    [one] 1 నోట్
+   *[other] { $display } నోట్‌లు
+}
+
+ios.intake.count.screenshots = { $count ->
+    [one] 1 స్క్రీన్‌షాట్
+   *[other] { $display } స్క్రీన్‌షాట్‌లు
+}
+
+ios.intake.date.day = { $day } { $month }
+
+ios.intake.date.year = { $day } { $month }, { $year }
+
+ios.watch.duration.join = { $hours }, { $minutes }
+
+ios.safari.steps.two = { $first }, తర్వాత { $second }
+
+ios.safari.steps.four = { $first }, తర్వాత { $second }, తర్వాత { $third }, తర్వాత { $fourth }
+
+ios.shortcuts.audio.on = { $applicationName }లో ఆడియో ఆన్ చేయండి
+
+ios.shortcuts.audio.start = { $applicationName }లో ఆడియో మొదలుపెట్టండి
+
+ios.shortcuts.audio.after = { $applicationName } ఆడియో ఆన్
+
+ios.presentation.solstoneswiftapp.n20 = శ్రద్ధ కావాలి
+
+ios.presentation.tunnelmanager.n10 = దశ { $value0 } మొదలైంది{ $value1 }
+
+ios.presentation.tunnelmanager.n16 = దశ { $value0 } రద్దయింది
+
+ios.presentation.tunnelmanager.n36 = కనెక్ట్ అవుతోంది
+
+ios.presentation.tunnelmanager.n40 = జర్నల్ కనెక్ట్ అయి ఉంది
+
+ios.presentation.tunnelmanager.n43 = కనెక్షన్ సమయం అయిపోయింది
+
+ios.presentation.tunnelmanager.n49 = మళ్ళీ కనెక్ట్ కావడానికి ప్రయత్నిస్తోంది
+
+ios.presentation.tunnelmanager.n66 = { $value0 }
+
+ios.presentation.tunnelmanager.n67 = { $value0 }
+
+ios.presentation.tunnelmanager.n68 = { $value0 }
+
+ios.presentation.tunnelmanager.n70 = { $value0 } సె
+
+ios.presentation.tunnelmanager.n71 = అందుబాటులో లేదు
+
+ios.presentation.tunnelmanager.n82 = { $value0 }
+
+ios.presentation.tunnelmanager.n94 = రిలే మార్గం జర్నల్ కోసం వేచి ఉంది
+
+ios.presentation.tunnelmanager.n96 = మీ జర్నల్‌తో కనెక్ట్ కాలేకపోయింది
+
+ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
+
+ios.presentation.diagnosticlog.n14 = (ఏదీ లేదు)
+
+ios.presentation.diagnosticlog.n18 = వై-ఫై
+
+ios.presentation.diagnosticlog.n19 = సెల్యులర్
+
+ios.presentation.diagnosticlog.n20 = తెలియదు
+
+ios.presentation.shareimporttransferadoption.n48 = శ్రద్ధ కావాలి
+
+ios.presentation.shareimporttransferspoolmigrator.n6 = శ్రద్ధ కావాలి
+
+ios.presentation.watchtransferspoolmigrator.n27 = శ్రద్ధ కావాలి
+
+ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
+
+ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
+
+ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
+
+ios.presentation.watchpipelinereducer.n11 = కనుగొనబడింది
+
+ios.presentation.watchpipelinereducer.n12 = ముగిసింది
+
+ios.presentation.watchpipelinereducer.n16 = ఏదీ లేదు
+
+ios.presentation.watchpipelinereducer.n19 = ఏదీ లేదు
+
+ios.presentation.watchpipelinereducer.n20 = ఏదీ లేదు
+
+ios.presentation.watchpipelinereducer.n93 = పార్స్ కాలేదు
+
+ios.presentation.watchpipelinereducer.n94 = పార్స్ కాలేదు
+
+ios.presentation.watchpipelinereducer.n95 = పార్స్ కాలేదు
+
+ios.presentation.watchpipelinereducer.n153 = { $value0 } సె
+
+ios.presentation.watchpipelinereducer.n157 = సరిపోయింది
+
+ios.presentation.watchpipelinereducer.n158 = యాప్‌లో యాక్టివ్‌గా ఉంది, Apple వరుసలో లేదు
+
+ios.presentation.watchpipelinereducer.n159 = నకలు
+
+ios.presentation.watchpipelinereducer.n160 = సరిపోలే రికార్డు లేదు
+
+ios.presentation.watchpipelinereducer.n161 = పార్స్ కాలేదు
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = ప్రోబ్ విఫలమైంది
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n29 = శ్రద్ధ కావాలి
+
+ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
+
+ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
+
+ios.diagnostics.refused.heading = { $count ->
+    [one] { $space1 }{ $source } నిరాకరించిన అంశాలు ({ $count } నిరాకరణలో ఇటీవల నిరాకరించినవి { $listed }):
+   *[other] { $space2 }{ $source } నిరాకరించిన అంశాలు ({ $count } నిరాకరణల్లో ఇటీవల నిరాకరించినవి { $listed }):
+}
+
+ios.diagnostics.refused.field.app = యాప్ { $value }
+
+ios.diagnostics.refused.field.day = రోజు { $value }
+
+ios.diagnostics.refused.field.segment = సెగ్మెంట్ { $value }
+
+ios.diagnostics.refused.field.reason = కారణం { $value }
+
+ios.diagnostics.refused.repaired = { $value } నుండి రిపేర్ అయింది
+
+ios.diagnostics.sync.heading = --- మూలం వారీగా సింక్ స్థితి ---
+
+ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=ఎప్పుడూ లేదు
+
+ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered={ $last }క్రితం
+
+ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=ఎప్పుడూ లేదు
+
+ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered={ $last }క్రితం
+
+ios.diagnostics.sync.recent = { $space0 }{ $name }: ఇటీవలి పునఃప్రయత్నంలో లోపం: { $detail }, { $age } క్రితం (ఇటీవలి లోపాలు: { $count })
+
+ios.diagnostics.sync.source.audio = ఆడియో
+
+ios.diagnostics.sync.source.watch = వాచ్
+
+ios.diagnostics.sync.source.share = షేర్
+
+ios.diagnostics.sync.source.calendar = క్యాలెండర్
+
+ios.diagnostics.age.seconds = { $value } సె
+
+ios.diagnostics.age.minutes = { $value } ని
+
+ios.diagnostics.age.hours = { $hours } గం { $minutes } ని
+
+ios.lookup.migration.choice.body.arguments = అదే పరికరం "{ $previous_device_label }" ను దాని పేరు, చరిత్రతో కొనసాగిస్తుంది, పాత పరికరం యాక్సెస్‌ను మీ జర్నల్ నుండి తీసివేస్తుంది. కొత్త పరికరం రెండూ ఉంచుకుంటుంది.
+
+ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label }" భర్తీ చేయాలా?
+
+ios.lookup.unknown.journal.row.direct.arguments = { $address } వద్ద తెలియని జర్నల్ కనబడింది
+
+ios.lookup.unknown.journal.body.direct.arguments = ఈ పరికరానికి { $address } వద్ద ఏదో సమాధానం ఇచ్చింది, అది ఈ పరికరం పెయిర్ అయి ఉన్న జర్నల్ కాదు. ఇది ఇప్పుడు ఆ చిరునామా వాడుతున్న మరొక పరికరం కావచ్చు, లేదా దాని గుర్తింపు రీసెట్ అయి ఉంటే మీ జర్నల్ కావచ్చు. "ఏది సమాధానం ఇచ్చింది" కింద మార్క్ మీ జర్నల్ ఇప్పుడు చూపించే మార్క్‌తో సరిపోతే, ఈ పరికరాన్ని మళ్ళీ పెయిరింగ్ చేయండి.
+
+ios.status.tunnel.running.spoken = ప్రైవేట్ నెట్‌వర్క్: నడుస్తోంది
+
+ios.status.tunnel.unavailable.spoken = ప్రైవేట్ నెట్‌వర్క్: అందుబాటులో లేదు
+
+ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
+
+ios.frame.sourcemodels.n90 = { $value0 }. { $value1 }
+
+ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
+
+ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
+
+ios.frame.statuspane.n565 = { $value0 }, { $value1 }
+
+ios.frame.locationsourcedetailview.n173 = { $value0 }. { $value1 }
+
+ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
+
+ios.source.attention.spoken = శ్రద్ధ కావాలి.
+
+ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
+
+ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
+
+ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
+
+ios.frame.unknownjournalnotice.n103 = { $value0 }, { $value1 }
+
+ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
+
+ios.frame.journalmarkgeneric.n44 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.frame.journalmarkgeneric.n46 = { $value0 }, { $value1 }
+
+ios.frame.journallinkevent.n44 = { $value0 } { $value1 }: { $value2 }. { $value3 }
+
+ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
+
+ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
+
+ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
+
+ios.frame.watchpipelinereducer.n1213 = { $value0 }
+
+ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
+
+ios.watch.count.watchsavedonwatchcount = { $count ->
+    [one] { $count } మీ వాచ్‌లో సేవ్ అయింది
+   *[other] { $count } మీ వాచ్‌లో సేవ్ అయ్యాయి
+}
+
+ios.watch.count.watchsendingcount = { $count ->
+    [one] { $count } పంపుతోంది
+   *[other] { $count } పంపుతున్నాయి
+}
+
+ios.watch.count.watchconfirmingcount = { $count ->
+    [one] { $count } మీ iphone‌తో నిర్ధారిస్తోంది
+   *[other] { $count } మీ iphone‌తో నిర్ధారిస్తున్నాయి
+}
+
+ios.watch.count.watchabandonedcount = { $count ->
+    [one] { $count } మీ iphone‌కు ఎప్పుడూ చేరలేదు
+   *[other] { $count } మీ iphone‌కు ఎప్పుడూ చేరలేదు
+}
+
+ios.watch.count.watchhandedtophonecount = { $count ->
+    [one] { $count } మీ iphone‌కు చేరింది
+   *[other] { $count } మీ iphone‌కు చేరాయి
+}
+
+ios.list.comma.n2 = { $value0 }, { $value1 }
+
+ios.list.comma.n3 = { $value0 }, { $value1 }, { $value2 }
+
+ios.list.comma.n4 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.list.comma.n5 = { $value0 }, { $value1 }, { $value2 }, { $value3 }, { $value4 }
+
+ios.list.middledot.n2 = { $value0 } · { $value1 }
+
+ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
+
+ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
+
+ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
+
+ios.item.spoken = { $source }. { $payload }. { $state }
+
+ios.diagnostics.event.detail = { $record } — { $detail }
+
+ios.list.semicolon.n2 = { $value0 }; { $value1 }
+
+ios.list.semicolon.n3 = { $value0 }; { $value1 }; { $value2 }
+
+ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
+
+ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
+
+ios.diagnostics.reconnect.bucket = { $reason } { $count }
+
+ios.diagnostics.repaired.summary = { $space0 }{ $count } × రిపేర్ అయింది ({ $detail })
+
+ios.diagnostics.repaired.period = { $period } { $count }
+
+ios.tunnel.candidate.count = { $count ->
+    [one] { $count } అభ్యర్థి
+   *[other] { $count } అభ్యర్థులు
+}
+
+ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
+
+ios.push.fallbackbody.native = మీకు కొత్త నోటిఫికేషన్ ఉంది.
+
+ios.pairing.generic.your = మీ
+
+ios.pairing.generic.spoken = మీ జర్నల్, ఇంకా సెటప్ కాలేదు
+
+ios.pairing.confirmed.generic = ఇది మీ జర్నల్
+
+ios.sharedsources.heading = { $count ->
+    [one] మరో పరికరం నుండి
+   *[other] { $count } ఇతర పరికరాల నుండి
+}
+
+ios.sharedsources.also = ఇతర పరికరాల్లో కూడా
+
+ios.sharedsources.pair = { $first } · { $second }
+
+ios.sharedsources.triple = { $first } · { $second } · { $third }
+
+ios.sharedsources.spokenpair = { $first }, { $second }
+
+ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
+
+ios.app.importmoreimportsdetail = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
+
+ios.app.importtilewaiting = వేచి ఉంది
+
+ios.app.importtilereadytoreview = సమీక్షించడానికి సిద్ధంగా ఉంది
+
+ios.app.importtilewaitingcount = { $count ->
+    [one] { $count } వేచి ఉంది
+   *[other] { $count } వేచి ఉన్నాయి
+}
+
+ios.app.importtilewaitingforjournal = మీ జర్నల్ కోసం వేచి ఉంది
+
+ios.app.importtilefilescount = { $count ->
+    [one] { $count } ఫైల్
+   *[other] { $count } ఫైళ్లు
+}
+
+ios.app.importtilereadycount = { $count ->
+    [one] { $count } మీ జర్నల్‌లో సిద్ధంగా ఉంది
+   *[other] { $count } మీ జర్నల్‌లో సిద్ధంగా ఉన్నాయి
+}
+
+ios.app.importtileitemscount = { $count ->
+    [one] { $count } అంశం
+   *[other] { $count } అంశాలు
+}
+
+ios.app.importtilespoken = ఇంపోర్ట్, { $status }. { $detail }.
+
+ios.app.importwaitingforreviewheading = మీ సమీక్ష కోసం వేచి ఉంది
+
+ios.app.importexpired = గడువు అయింది
+
+ios.app.importreviewdetail = మీ జర్నల్‌లో సేవ్ అయింది. ప్రారంభించడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
+
+ios.app.importreviewdetailexpiry = మీ జర్నల్‌లో సేవ్ అయింది. వేచి ఉన్న కాపీని మీ జర్నల్ తీసివేసే ముందు ఒక గంటలోపు సమీక్షించండి.
+
+ios.app.importreviewexpired = మీ జర్నల్‌లో వేచి ఉన్న కాపీ గడువు అయింది. ఈ పరికరం ఫైల్‌ను ఇంకా ఉంచుకుంటోంది.
+
+ios.app.importreviewaction = మీ జర్నల్‌లో సమీక్షించండి
+
+ios.app.importreviewactionlabel = మీ జర్నల్‌లో { $name } సమీక్షించండి
+
+ios.app.importsendagainaction = సమీక్షకు మళ్ళీ పంపండి
+
+ios.app.importsendagainactionlabel = సమీక్షకు { $name } మళ్ళీ పంపండి
+
+ios.app.importremoveaction = తీసివేయండి
+
+ios.app.importremoveactionlabel = { $name } తీసివేయండి
+
+ios.app.importtrynowactionlabel = { $name } మళ్ళీ ప్రయత్నించండి
+
+ios.app.importholdunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఈ పరికరంలో వేచి ఉంటాయి.
+
+ios.app.importholdmark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+
+ios.app.importholdrefused = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు ఇంపోర్ట్‌లు ఇక్కడ వేచి ఉంటాయి.
+
+ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+
+ios.app.importholdoffline = మీ జర్నల్ మళ్ళీ కనెక్ట్ అవ్వడానికి వేచి ఉంది.
+
+ios.app.importsendingdetail = మీ జర్నల్‌కు పంపిస్తోంది…
+
+ios.app.importwaitingdetail = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
+
+ios.app.importneedsattentionfallback = మీ జర్నల్‌కు పంపలేకపోయింది.
+
+ios.app.importrecentempty = ఇంకా ఏమీ లేదు.
+
+ios.app.importrecentdetail = మీ జర్నల్‌లో · { $relative }
+
+ios.app.importrecentrowlabelopen = { $name }, మీ జర్నల్‌లో, { $relative }. మీ జర్నల్‌లో తెరవండి.
+
+ios.app.importrecentrowlabel = { $name }, మీ జర్నల్‌లో, { $relative }.
+
+ios.app.importallhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
+
+ios.app.importremovetitle = { $name } తీసివేయాలా?
+
+ios.app.importremovebodylocal = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది, కాబట్టి అది మీ జర్నల్‌కు చేరదు.
+
+ios.app.importremovebodyreview = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీని మీరు వదిలే వరకు లేదా దాని గడువు అయ్యే వరకు అది అక్కడే ఉంటుంది.
+
+ios.app.importremovebodymissing = కాపీ ఇప్పటికే పోయింది, కాబట్టి ఇది దాన్ని ఇక్కడి నుండి మాత్రమే తీసివేస్తుంది.
+
+ios.app.importremovecancel = రద్దు చేయండి
+
+ios.app.importstatuspillready = { $count ->
+    [one] { $count } సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { $count } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
+}
+
+ios.app.importstatusleadready = { $count ->
+    [one] { $count } ఇంపోర్ట్ సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { $count } ఇంపోర్ట్‌లు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
+}
+
+ios.app.importstatusleadreadysubline = సమీక్షించి ప్రారంభించడానికి ఇంపోర్ట్ తెరవండి.
+
+ios.app.importstatusleadattention = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
+
+ios.app.importstatusleadattentionsubline = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
+
+ios.app.importtilechecking = ఫైల్‌ను సరిచూస్తోంది
+
+ios.app.importtilepaused = పాజ్ అయి ఉంది
+
+ios.app.importtileprogress = మొత్తం { $total }లో { $sent }
+
+ios.app.importtileprogressmore =
+    { $count ->
+        [one] మొత్తం { $total }లో { $sent } · ఇంకా { $count } అంశం వేచి ఉంది
+       *[other] మొత్తం { $total }లో { $sent } · ఇంకా { $count } అంశాలు వేచి ఉన్నాయి
+    }
+
+ios.app.importrowprogress = మొత్తం { $total }లో { $sent } ({ $percent }%)
+
+ios.app.importrowchecking = పూర్తి ఫైల్‌ను సరిచూస్తోంది
+
+ios.app.importrowpaused = మొత్తం { $total }లో { $sent } వద్ద పాజ్ అయింది. మీ జర్నల్ మళ్ళీ కనెక్ట్ అయినప్పుడు ఇక్కడి నుండే కొనసాగుతుంది.
+
+ios.app.importrowresuming = మొత్తం { $total }లో { $sent } నుండి కొనసాగుతోంది
+
+ios.app.importfaultspace = మీ జర్నల్ ఉన్న చోట ఈ { $total } ఫైల్‌కు సరిపడా చోటు లేదు. అక్కడ చోటు ఖాళీ చేయండి లేదా ఇతర ఇంపోర్ట్‌లు పూర్తయ్యే వరకు వేచి ఉండండి. ఆపై మళ్ళీ ప్రయత్నించండి.
+
+ios.app.importfaultintegrity = ఫైల్ చెక్కుచెదరకుండా చేరలేదు. మళ్ళీ పంపడానికి ప్రయత్నించండి.
+
+ios.app.importfaultexpired = ఈ ఇంపోర్ట్ పూర్తికాకుండా చాలా సేపు వేచి ఉండటంతో గడువు అయింది. మొదటి నుండి ప్రారంభించడానికి మళ్ళీ ప్రయత్నించండి.
+
+ios.app.importfaultunreadable = ఈ పరికరంలో ఈ ఫైల్‌ను ఇక చదవలేకపోయింది. దీన్ని తీసివేసి ఫైల్‌ను మళ్ళీ ఎంచుకోండి.
+
+ios.app.importcancelaction = రద్దు చేయండి
+
+ios.app.importcancelactionlabel = రద్దు చేయండి: { $name }
+
+ios.app.importcanceltitle = రద్దు చేయాలా: { $name }?
+
+ios.app.importcancelbody = దీంతో పంపడం ఆగుతుంది, ఈ పరికరంలోని కాపీ తీసివేయబడుతుంది. మీ జర్నల్‌తో కనెక్ట్ అవగలిగితే అందులోని పూర్తి కాని ఇంపోర్ట్ కూడా తీసివేయబడుతుంది.
+
+ios.app.importcancelconfirm = ఇంపోర్ట్ రద్దు చేయండి
+
+ios.app.importcancelkeep = పంపడం కొనసాగించండి
+
+ios.app.importbgsystemtitle = మీ జర్నల్‌కు పంపుతోంది
+
+ios.app.importbgsystemsubtitle = { $filename } · మొత్తం { $total }లో { $sent }
+
+ios.app.importbgsystemchecking = { $filename } · ఫైల్‌ను సరిచూస్తోంది
+
+ios.app.importbgsystemdonetitle = పంపడం పూర్తయింది
+
+ios.app.importbgsystempausedtitle = ఇంపోర్ట్ పాజ్ అయింది
+
+ios.app.importbgsystempausedsubtitle = { $filename } · మొత్తం { $total }లో { $sent } వద్ద పాజ్ అయింది
+
+ios.app.importbgcardheadline = పెద్ద ఫైల్‌ను పంపుతోంది
+
+ios.app.importbgcardbody = మీరు ఈ యాప్ నుండి మారిన తర్వాత కూడా సిస్టమ్ అనుమతించినంత సేపు ఈ బదిలీని కొనసాగించండి.
+
+ios.app.importbgbutton = బ్యాక్‌గ్రౌండ్‌లో పంపడం కొనసాగించండి
+
+ios.app.importbginprogress = బ్యాక్‌గ్రౌండ్‌లో పంపుతోంది. సిస్టమ్ ఈ బదిలీని కొనసాగిస్తుండగా మీరు ఈ యాప్ నుండి మారవచ్చు.
+
+ios.app.importbgcompleted = పంపడం పూర్తయింది.
+
+ios.app.importbgpaused = బదిలీ పూర్తవకముందే పాజ్ అయింది. ఫైల్ ఈ పరికరంలోనే ఉంటుంది. solstone యాప్ తెరిచినప్పుడు ఆగిన చోటు నుండే పంపడం కొనసాగుతుంది.
+
+ios.screenshots.whatittakesin.withphotos = స్క్రీన్‌షాట్‌లు ఆన్‌లో ఉన్నప్పుడు మీరు తీసిన స్క్రీన్‌షాట్‌లను solstone యాప్ స్వీకరిస్తుంది. ప్రతి దాన్ని మీరు తీసిన నిమిషంలోనే మీ జర్నల్ ఉంచుతుంది. మీరు ఫోటోలను ఆన్ చేయకపోతే ఇతర ఫోటోలు ఉన్న చోటే ఉంటాయి.
+
+ios.intake.count.photos =
+    { $count ->
+        [one] { $display } ఫోటో
+       *[other] { $display } ఫోటోలు
+    }
+
+ios.photos.label = ఫోటోలు
+
+ios.photos.tile.steady = ఇది ఆన్‌లో ఉన్నప్పుడు మీ లైబ్రరీలో ఎంచుకున్న ఫోటోలను మీ జర్నల్‌కు చేర్చుతుంది.
+
+ios.photos.tile.scanning = మీ లైబ్రరీని స్కాన్ చేస్తోంది…
+
+ios.photos.tile.choose = స్కాన్ అయింది. స్వీకరించేవి ఎంచుకోవడానికి మీ జర్నల్‌ను తెరవండి.
+
+ios.photos.tile.progress = మొత్తం { $total }లో { $done } సరిచూసింది
+
+ios.photos.tile.paused = పాజ్ అయింది. ఫోటోలు ఏవీ స్వీకరించబడటం లేదు.
+
+ios.photos.tile.albumcheck = ఫోటోల సింక్ ఆగింది. solstone అప్‌డేట్ ఉందో సరిచూడండి.
+
+ios.photos.page.whatittakesin = ఇది ఆన్‌లో ఉన్నప్పుడు solstone యాప్ మీ లైబ్రరీలో కనిపించే అంశాల వివరాలను చదువుతుంది. దీంతో మీ రోజులకు ఏ ఫోటోలు చెందుతాయో మీ జర్నల్ ఎంచుకోగలదు. ఆ ఫోటోల చిన్న కాపీలను మాత్రమే solstone యాప్ స్వీకరించి మీ జర్నల్‌కు చేర్చుతుంది. అసలు ప్రతులు మీ లైబ్రరీలోనే ఉంటాయి, దాచిన ఫోటోలను ఎప్పుడూ చదవదు, మీ లైబ్రరీలో ఏదీ మారదు.
+
+ios.photos.action.turnon = ఫోటోలను ఆన్ చేయండి
+
+ios.photos.hint.turnon = మీ ఫోటోలను యాక్సెస్ చేయడానికి iosను అనుమతి అడుగుతుంది.
+
+ios.photos.page.alreadygranted = solstone యాప్‌కు ఫోటోల యాక్సెస్ ఇప్పటికే ఆన్‌లో ఉంది.
+
+ios.photos.action.scan = మీ లైబ్రరీని స్కాన్ చేయండి
+
+ios.photos.hint.scan = మీ ఫోటో లైబ్రరీ వివరాలను స్కాన్ చేస్తుంది. తర్వాత మీ జర్నల్‌ను తెరిచి ఏమి స్వీకరించాలో మీరు ఎంచుకోవచ్చు.
+
+ios.photos.page.scanning.progress = మొత్తం { $total }లో { $checked } అంశాలను స్కాన్ చేస్తోంది… వివరాలు మాత్రమే, ఇంకా ఫోటోలేవీ స్వీకరించలేదు. స్కాన్ పూర్తయ్యే వరకు solstone యాప్‌ను తెరిచి ఉంచండి.
+
+ios.photos.page.scanning.starting = మీ లైబ్రరీని స్కాన్ చేస్తోంది… వివరాలు మాత్రమే, ఇంకా ఫోటోలేవీ స్వీకరించలేదు. స్కాన్ పూర్తయ్యే వరకు solstone యాప్‌ను తెరిచి ఉంచండి.
+
+ios.photos.page.scandone = స్కాన్ పూర్తయింది. ఎంత వెనక్కి వెళ్ళాలో మీ జర్నల్‌లో ఎంచుకునే వరకు ఫోటోలు రావు.
+
+ios.photos.action.choose = స్వీకరించేవి ఎంచుకోండి
+
+ios.photos.page.progress = మొత్తం { $total }లో { $done } ఫోటోలను సరిచూసింది
+
+ios.photos.page.steady.widen = తాజాగా ఉంది. మీ జర్నల్‌లో పరిధిని పెంచండి, మినహాయించిన వాటి సంఖ్యను చూడండి, పాజ్ చేయండి లేదా ఆఫ్ చేయండి.
+
+ios.photos.page.steady.all = తాజాగా ఉంది. మీ జర్నల్‌లో మినహాయించిన వాటి సంఖ్యను చూడండి, పాజ్ చేయండి లేదా ఆఫ్ చేయండి.
+
+ios.photos.action.openjournal = మీ జర్నల్‌లో ఫోటోలను తెరవండి
+
+ios.photos.page.honesty = solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే కొత్త ఫోటోల కోసం సరిచూడటానికి ios అనుమతిస్తుంది. అందువల్ల ఎంచుకున్న కాపీలు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
+
+ios.photos.fact.staysifdeleted = ఇప్పటికే మీ జర్నల్‌లో ఉన్న ఫోటోను Photos నుండి తొలగించినా అది జర్నల్‌లోనే ఉంటుంది.
+
+ios.photos.fact.keepswhatsin = మీరు పాజ్ చేసినా లేదా దీన్ని ఆఫ్ చేసినా, ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+ios.photos.reason.unpaired = మీ లైబ్రరీని స్కాన్ చేసి, ఏ ఫోటోలు స్వీకరించాలో ఎంచుకోవడానికి ముందు జర్నల్‌ను కనెక్ట్ చేయండి.
+
+ios.photos.reason.limitedprompt = మీరు ఎంచుకున్న ఫోటోలను మాత్రమే ios పంచుకుంటోంది. అందువల్ల solstone యాప్ మీ లైబ్రరీని స్కాన్ చేయలేదు. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ ఇవ్వండి.
+
+ios.photos.reason.declined = solstone యాప్ మీ ఫోటోలను చదవలేదు. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ ఇవ్వండి.
+
+ios.photos.reason.limitedlater = మీరు ఎంచుకున్న ఫోటోలను మాత్రమే ios పంచుకుంటోంది. అందువల్ల కొత్త ఫోటోలు రావు. ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ ఇవ్వండి.
+
+ios.photos.reason.offlater = ios సెట్టింగ్‌లలో ఫోటో యాక్సెస్ ఆఫ్‌లో ఉంది. అందువల్ల కొత్తవి రావు. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+ios.photos.reason.albumcheck = మీరు ఏ ఫోటోలు తీశారో మీ జర్నల్ నిర్ధారించలేకపోయింది. మీ ఫోటోలు తప్పిపోకుండా ఫోటో సింక్ ఆగింది. solstone అప్‌డేట్ ఉందో సరిచూడండి.
+
+ios.photos.reason.journaltooold = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది.
+
+ios.app.exportbgsystemtitle = జర్నల్ కాపీని సేవ్ చేస్తోంది
+
+ios.app.exportbgsystemchecking = సేవ్ చేసిన కాపీని సరిచూస్తోంది
+
+ios.app.exportbgsystemdonetitle = జర్నల్ కాపీ సేవ్ అయింది
+
+ios.app.exportbgsystempausedtitle = సేవ్ చేయడం పాజ్ అయింది
+
+ios.app.exportbgsystemstoppedtitle = సేవ్ చేయడం ఆగింది
+
+ios.folders.label = ఫోల్డర్‌లు
+
+ios.folders.addfolder = ఫోల్డర్‌ను చేర్చండి
+
+ios.folders.addfolderplus = + ఫోల్డర్‌ను చేర్చండి
+
+ios.folders.choosefolder = ఫోల్డర్‌ను ఎంచుకోండి
+
+ios.folders.intro = ఇది ఆన్‌లో ఉన్నప్పుడు, మీరు ఎంచుకున్న ఫోల్డర్‌లలోని మార్పులను solstone యాప్ స్వీకరించి ఐదు నిమిషాల సెగ్మెంట్‌లుగా మీ జర్నల్‌కు చేర్చుతుంది.
+
+ios.folders.oneintro = ఇది ఆన్‌లో ఉన్నప్పుడు, solstone యాప్ { $folder } నుండి మార్పులను స్వీకరించి ఐదు నిమిషాల సెగ్మెంట్‌లుగా మీ జర్నల్‌కు చేర్చుతుంది.
+
+ios.folders.two = { $first }, { $second }
+
+ios.folders.many = { $count } ఫోల్డర్‌లు
+
+ios.folders.split = { $on } ఆన్‌లో · { $paused } పాజ్‌లో
+
+ios.folders.tileprogress = { $folder } · మొత్తం { $total }లో { $done } మీ జర్నల్‌లో ఉన్నాయి
+
+ios.folders.pageprogress = మొత్తం { $total }లో { $done } అంశాలు మీ జర్నల్‌లో ఉన్నాయి
+
+ios.folders.waiting = { $count } సింక్ కోసం వేచి ఉన్నాయి
+
+ios.folders.waitingfolder = { $folder } · { $count } సింక్ కోసం వేచి ఉన్నాయి
+
+ios.folders.unpaired = మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు మార్పులు ఈ పరికరంలోనే వేచి ఉంటాయి.
+
+ios.folders.journalupdate = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది. మార్పులు ఈ పరికరంలోనే వేచి ఉంటాయి.
+
+ios.folders.finishsetup = సెటప్ పూర్తి చేయండి: { $folder }.
+
+ios.folders.pausedfolder = ఈ ఫోల్డర్‌కు సింక్‌ను మీరు పాజ్ చేశారు. మీరు కొనసాగించే వరకు మార్పులు ఈ పరికరంలోనే వేచి ఉంటాయి.
+
+ios.folders.off = ఈ ఫోల్డర్ ఆఫ్‌లో ఉంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+ios.folders.stays = మీరు ఫోల్డర్ నుండి ఫైల్‌ను తొలగించినా, పాజ్ చేసినా లేదా దీన్ని ఆఫ్ చేసినా, ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+ios.folders.otheron = మీరు ఎంచుకోని రకాల ఫైళ్లలో, గుర్తించలేని రకాలతో సహా, పేర్లు, వివరాలు మాత్రమే మీ జర్నల్‌కు చేరతాయి. మీరు ఎంచుకున్న రకాల ఫైళ్లు మరీ పెద్దవైనా లేదా చదవలేకపోయినా వాటి పేర్లు, వివరాలు మాత్రమే చేరతాయి.
+
+ios.folders.otheroff = మీరు ఎంచుకున్న రకాలే మీ జర్నల్‌కు చేరతాయి. ఆ ఫైళ్లలో ఏదైనా మరీ పెద్దదైనా లేదా చదవలేకపోయినా దాని పేరు, వివరాలు మాత్రమే చేరతాయి.
+
+ios.folders.needattentionmany = { $count } ఫోల్డర్‌లను సరిచూడాలి
+
+ios.folders.alreadyadded = { $folder } ఇప్పటికే చేర్చబడింది.
+
+ios.folders.openfolder = తెరవండి: { $folder }
+
+ios.folders.remove = ఫోల్డర్‌ను తీసివేయండి
+
+ios.folders.removeheading = solstone యాప్ నుండి ఈ ఫోల్డర్‌ను తీసివేయాలా: { $folder }?
+
+ios.folders.removebody = ఈ ఫోల్డర్ నుండి ఇక ఏదీ మీ జర్నల్‌కు చేరదు. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది. { $folder }లో ఏదీ మారదు.
+
+ios.folders.overlapheading = ఈ ఫోల్డర్‌కు { $other }తో ఉమ్మడి భాగం ఉంది.
+
+ios.folders.overlapbody = రెండు చోట్లా ఉన్న ఫైళ్లు మీ జర్నల్‌కు రెండుసార్లు చేరవచ్చు. మీరు మరో ఫోల్డర్‌ను ఎంచుకోవచ్చు లేదా దీన్నే వాడవచ్చు.
+
+ios.folders.overlapchoose = మరో ఫోల్డర్‌ను ఎంచుకోండి
+
+ios.folders.overlapoverride = ఈ ఫోల్డర్‌నే వాడండి
+
+ios.folders.overlapfact = { $other }తో ఉమ్మడి భాగం ఉంది.
+
+ios.folders.overlapobsidian = మీ Obsidian వాల్ట్ ({ $name })
+
+ios.folders.overlapfolder = మీ ఫోల్డర్: { $name }
+
+ios.folders.whatcomesin = స్వీకరించేవి
+
+ios.folders.kind.notes = నోట్‌లు
+
+ios.folders.kind.notes.desc = మార్క్‌డౌన్, వచన నోట్‌లు. మీరు ఎడిట్ చేస్తుండగానే మార్పులు చేరతాయి.
+
+ios.folders.kind.documents = డాక్యుమెంట్‌లు
+
+ios.folders.kind.documents.desc = PDFలు, పొడవైన డాక్యుమెంట్‌లు. గంట పాటు సేవ్ చేయకపోతే సవరణలు చేరతాయి.
+
+ios.folders.kind.transcripts = ట్రాన్స్క్రిప్ట్‌లు
+
+ios.folders.kind.transcripts.desc = సబ్‌టైటిల్స్, సేవ్ చేసిన ట్రాన్స్క్రిప్ట్‌లు.
+
+ios.folders.kind.screenshots = స్క్రీన్‌షాట్‌లు
+
+ios.folders.kind.screenshots.desc = ఈ ఫోల్డర్‌లో సేవ్ చేసిన స్క్రీన్‌షాట్‌లు.
+
+ios.folders.kind.photos = ఫోటోలు
+
+ios.folders.kind.photos.desc = ఫోటోలు, ఇతర చిత్రాలు.
+
+ios.folders.kind.other = ఇతర ఫైళ్లు (పేర్లు, వివరాలు మాత్రమే)
+
+ios.folders.kind.other.desc = ఇన్‌స్టాలర్‌లు, ఆడియో, వీడియో, ఇతర ఫైళ్లు. పేర్లు, పరిమాణాలు, ఫైల్ వివరాలు మాత్రమే వస్తాయి. ఫైల్‌లోని కంటెంట్ రాదు.
+
+ios.folders.chooseatleastone = తీసుకురావడానికి కనీసం ఒక రకాన్ని ఎంచుకోండి.
+
+ios.folders.kindsgoingforward = ఈ రకాల మార్పులు ఇకపై వర్తిస్తాయి. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+ios.folders.facetheading = ఫాసెట్ (ఐచ్ఛికం)
+
+ios.folders.facetnone = ఏదీ లేదు
+
+ios.folders.facethelpnone = ఈ ఫోల్డర్ నుండి వచ్చే ప్రతి సెగ్మెంట్‌కు జోడించడానికి ఒక ఫాసెట్‌ను ఎంచుకోండి.
+
+ios.folders.facethelpsetup = ఈ ఫోల్డర్ నుండి వచ్చే ప్రతి సెగ్మెంట్ ఈ ఫాసెట్‌లోకి వెళ్తుంది: { $facet }.
+
+ios.folders.facethelpactive = ఈ ఫోల్డర్ నుండి వచ్చే కొత్త సెగ్మెంట్‌లు ఈ ఫాసెట్‌లోకి వెళ్తాయి: { $facet }.
+
+ios.folders.facetunpaired = ఫాసెట్‌ను ఎంచుకోవడానికి జర్నల్‌ను కనెక్ట్ చేయండి.
+
+ios.folders.facetjournalupdate = ఫాసెట్‌ను ఎంచుకోవడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
+
+ios.folders.facetoffline = మీ జర్నల్ ఆఫ్‌లైన్‌లో ఉన్నప్పుడు ఫాసెట్‌లు అందుబాటులో ఉండవు.
+
+ios.folders.preview = ప్రివ్యూ
+
+ios.folders.checkingfolder = ఈ ఫోల్డర్‌ను సరిచూస్తోంది…
+
+ios.folders.previewspan = { $items } · { $start } నుండి { $end } వరకు
+
+ios.folders.previewcontentpart =
+    { $count ->
+        [one] కంటెంట్ ఉన్న 1 ఫైల్ ({ $size })
+       *[other] కంటెంట్ ఉన్న { $display } ఫైళ్లు ({ $size })
+    }
+
+ios.folders.previewmetapart =
+    { $count ->
+        [one] మరో 1 ఫైల్ (వివరాలు మాత్రమే)
+       *[other] మరో { $display } ఫైళ్లు (వివరాలు మాత్రమే)
+    }
+
+ios.folders.previewboth = { $content } · { $meta }
+
+ios.folders.estheading = మీ జర్నల్‌లో అంచనా పని
+
+ios.folders.estsegments =
+    { $count ->
+        [one] ~1 సెగ్మెంట్
+       *[other] ~{ $display } సెగ్మెంట్‌లు
+    }
+
+ios.folders.estdays =
+    { $count ->
+        [one] 1 రోజు
+       *[other] { $display } రోజులు
+    }
+
+ios.folders.estthoughts =
+    { $count ->
+        [one] ~1 ఆలోచన
+       *[other] ~{ $display } ఆలోచనలు
+    }
+
+ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+ios.folders.estgloss = 5 నిమిషాల్లో మారిన ఫైళ్లు ఒకే సెగ్మెంట్‌లోకి వస్తాయి. వివరాలు మాత్రమే ఉన్న ఫైళ్లకు ఆలోచనలు అవసరం లేదు.
+
+ios.folders.estunpaired = అంచనా చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఇప్పుడే నిర్ధారించవచ్చు. ఫైళ్లు ఈ పరికరంలో వేచి ఉంటాయి.
+
+ios.folders.estoffline = మీ జర్నల్ ఆఫ్‌లైన్‌లో ఉండగా అంచనా అందుబాటులో ఉండదు. ఇప్పుడే నిర్ధారించవచ్చు. ఫైళ్లు ఈ పరికరంలో వేచి ఉంటాయి.
+
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.toggle = iCloud నుండి డౌన్‌లోడ్ చేయండి
+
+ios.folders.cloud.previewoff =
+    { $count ->
+        [one] మరో 1 ఫైల్ iCloudలో మాత్రమే ఉంది ({ $size })
+       *[other] మరో { $display } ఫైళ్లు iCloudలో మాత్రమే ఉన్నాయి ({ $size })
+    }
+
+ios.folders.cloud.previewon =
+    { $count ->
+        [one] వీటిలో 1 ఫైల్ ముందు iCloud నుండి డౌన్‌లోడ్ అవుతుంది ({ $size })
+       *[other] వీటిలో { $display } ఫైళ్లు ముందు iCloud నుండి డౌన్‌లోడ్ అవుతాయి ({ $size })
+    }
+
+ios.folders.cloud.waitingoff =
+    { $count ->
+        [one] 1 ఫైల్ iCloudలో మాత్రమే ఉంది. అందువల్ల అది ఇంకా రాలేదు.
+       *[other] { $display } ఫైళ్లు iCloudలో మాత్రమే ఉన్నాయి. అందువల్ల అవి ఇంకా రాలేదు.
+    }
+
+ios.folders.cloud.downloading =
+    { $count ->
+        [one] iCloud నుండి 1 ఫైల్ డౌన్‌లోడ్ కావాలి. ఈ యాప్ తెరిచి ఉన్నప్పుడు డౌన్‌లోడ్ అవుతుంది.
+       *[other] iCloud నుండి { $display } ఫైళ్లు డౌన్‌లోడ్ కావాలి. ఈ యాప్ తెరిచి ఉన్నప్పుడు డౌన్‌లోడ్ అవుతాయి.
+    }
+
+ios.folders.cloud.offnote = మీరు దీన్ని ఆన్ చేసే వరకు iCloudలో మాత్రమే ఉన్న ఫైళ్లు రావు.
+
+ios.folders.cloud.onnote.iphone = కంటెంట్ స్వీకరించగల ఫైళ్లు మాత్రమే డౌన్‌లోడ్ అవుతాయి. ఒక్కో ఫైల్ మీ జర్నల్‌కు చేరిన తర్వాత డౌన్‌లోడ్ అయిన కాపీ ఈ iphone నుండి తీసివేయబడుతుంది.
+
+ios.folders.cloud.onnote.ipad = కంటెంట్ స్వీకరించగల ఫైళ్లు మాత్రమే డౌన్‌లోడ్ అవుతాయి. ఒక్కో ఫైల్ మీ జర్నల్‌కు చేరిన తర్వాత డౌన్‌లోడ్ అయిన కాపీ ఈ ipad నుండి తీసివేయబడుతుంది.
+
+ios.folders.cloud.confirmtitle = iCloud నుండి డౌన్‌లోడ్ చేయాలా?
+
+ios.folders.cloud.confirmbody.iphone = దీన్ని ఆన్ చేస్తే కంటెంట్ స్వీకరించగల ఫైళ్లు మాత్రమే డౌన్‌లోడ్ అవుతాయి. ఒక్కో ఫైల్ మీ జర్నల్‌కు చేరిన తర్వాత డౌన్‌లోడ్ అయిన కాపీ ఈ iphone నుండి తీసివేయబడుతుంది. మీ ఫైళ్లు మార్పు లేకుండా iCloudలోనే ఉంటాయి. పెద్ద ఫోల్డర్‌కు చాలా డేటా ఖర్చు కావచ్చు. వై-ఫై వాడటం మంచిది.
+
+ios.folders.cloud.confirmbody.ipad = దీన్ని ఆన్ చేస్తే కంటెంట్ స్వీకరించగల ఫైళ్లు మాత్రమే డౌన్‌లోడ్ అవుతాయి. ఒక్కో ఫైల్ మీ జర్నల్‌కు చేరిన తర్వాత డౌన్‌లోడ్ అయిన కాపీ ఈ ipad నుండి తీసివేయబడుతుంది. మీ ఫైళ్లు మార్పు లేకుండా iCloudలోనే ఉంటాయి. పెద్ద ఫోల్డర్‌కు చాలా డేటా ఖర్చు కావచ్చు. వై-ఫై వాడటం మంచిది.
+
+ios.folders.cloud.confirmsize = సుమారు { $size } డౌన్‌లోడ్ అవుతుంది.
+
+ios.folders.scopenote = ఉపఫోల్డర్‌లు కూడా చేరతాయి. పూర్తి కాని డౌన్‌లోడ్‌లు పూర్తయ్యే వరకు వేచి ఉంటాయి. దాచిన ఫైళ్లు దాటవేయబడతాయి.
+
+ios.folders.nothinguntilconfirm = మీరు నిర్ధారించే వరకు ఈ ఫోల్డర్ నుండి ఏదీ స్వీకరించబడదు.
+
+ios.folders.norepeat = ఇప్పటికే మీ జర్నల్‌లో ఉన్న అంశాలు మళ్ళీ స్వీకరించబడవు.
+
+ios.folders.bringinone = 1 అంశాన్ని తీసుకురండి
+
+ios.folders.bringinmany = { $count } అంశాలను తీసుకురండి
+
+ios.folders.startfromtoday = ఈ రోజు నుండి ప్రారంభించండి
+
+ios.folders.previewfailed = లోపల ఏముందో లెక్కించడానికి ఈ ఫోల్డర్‌ను చదవలేకపోయింది.
+
+ios.folders.bringinolder = పాత ఫైళ్లను తీసుకురండి
+
+ios.folders.backfillstatus = ఇటీవలి రోజుల తర్వాత పాత రోజులు ప్రాసెస్ అవుతాయి. మీ జర్నల్‌లోని స్థితి పేజీలో ప్రోగ్రెస్ చూడండి.
+
+ios.folders.cantreadone = 1 ఫైల్‌ను చదవలేకపోయింది.
+
+ios.folders.cantreadmany = { $count } ఫైళ్లను చదవలేకపోయింది.
+
+ios.folders.fallbackone = 1 ఫైల్‌లోని కంటెంట్‌ను చేర్చలేకపోయింది. దాని వివరాలు మాత్రమే వచ్చాయి.
+
+ios.folders.fallbackmany = { $count } ఫైళ్లలోని కంటెంట్‌ను చేర్చలేకపోయింది. వాటి వివరాలు మాత్రమే వచ్చాయి.
+
+ios.folders.refusedlocal = solstone యాప్ ఈ ఫోల్డర్‌ను తెరవలేకపోయింది. మరో ఫోల్డర్‌ను ఎంచుకోండి.
+
+ios.folders.refusedprovider = ఆ నిల్వ యాప్ ఈ ఫోల్డర్‌ను తెరవడానికి solstone యాప్‌ను అనుమతించడం లేదు. ఈ పరికరంలో ఒక ఫోల్డర్‌ను ఎంచుకోండి.
+
+ios.folders.pickerhelper.iphone = Filesలో ఒక ఫోల్డర్‌ను ఎంచుకోండి. ఈ iphoneలోని లోకల్ ఫోల్డర్‌లు బాగా పనిచేస్తాయి. మరో యాప్ యాక్సెస్ నిరాకరిస్తే solstone యాప్ మీకు చెబుతుంది.
+
+ios.folders.pickerhelper.ipad = Filesలో ఒక ఫోల్డర్‌ను ఎంచుకోండి. ఈ ipadలోని లోకల్ ఫోల్డర్‌లు బాగా పనిచేస్తాయి. మరో యాప్ యాక్సెస్ నిరాకరిస్తే solstone యాప్ మీకు చెబుతుంది.
+
+ios.folders.honesty.iphone = ఈ యాప్ తెరిచి ఉన్నప్పుడు సరిచూస్తుంది. ios బ్యాక్‌గ్రౌండ్‌లో కూడా సరిచూడటానికి అనుమతించవచ్చు. అందువల్ల మార్పులు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
+
+ios.folders.honesty.ipad = ఈ యాప్ తెరిచి ఉన్నప్పుడు సరిచూస్తుంది. ipados బ్యాక్‌గ్రౌండ్‌లో కూడా సరిచూడటానికి అనుమతించవచ్చు. అందువల్ల మార్పులు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
+
+ios.folders.attention.tile = తెరవలేకపోయింది: { $folder }.
+
+ios.folders.attention.reason = solstone యాప్ ఇక దీన్ని తెరవలేకపోతోంది: { $folder }. మార్పులు వస్తూ ఉండాలంటే Filesలో మళ్ళీ ఎంచుకోండి.
+
+ios.folders.attention.action = ఆ ఫోల్డర్‌ను ఎంచుకోండి
+
+ios.folders.rowsubline = { $items } · { $when }
+
+ios.source.garmin.hop = మీ వాచ్ నుండి ఆడియో Bluetooth ద్వారా ఈ iphoneలోని solstone యాప్‌కు, అక్కడి నుండి మీ జర్నల్‌కు చేరుతుంది.
+
+ios.source.garmin.connectmissing = Garmin Connect యాప్ ద్వారా solstone యాప్ మీ Garmin వాచ్‌ను కనుగొంటుంది. Garmin Connect ఇన్‌స్టాల్ చేసి, సైన్ ఇన్ చేసి, మళ్ళీ ప్రయత్నించండి.
+
+ios.source.garmin.getconnect = Garmin Connect పొందండి
+
+ios.source.garmin.bluetoothdenied = solstoneకు Bluetooth యాక్సెస్ ఆఫ్‌లో ఉంది. మీ వాచ్ నుండి ఈ iphoneకు ఆడియో చేరడానికి సెట్టింగ్స్‌లో దాన్ని ఆన్ చేయండి.
+
+ios.source.garmin.opensettings = సెట్టింగ్స్ తెరవండి
+
+ios.source.garmin.bluetoothoff = ఈ iphoneలో Bluetooth ఆఫ్‌లో ఉంది. మీ వాచ్ నుండి ఆడియో చేరడానికి Bluetooth ఆన్ చేయండి.
+
+ios.source.garmin.notpaired = ఈ iphoneకు ఆడియో చేరడానికి Garmin Connectలో మీ Garmin వాచ్‌ను ఎంచుకోండి.
+
+ios.source.garmin.choosewatch = Garmin Connectలో వాచ్‌ను ఎంచుకోండి
+
+ios.source.garmin.appmissing = మీ వాచ్‌లో solstone ఇన్‌స్టాల్ కాలేదు. Connect IQ Store నుండి ఇన్‌స్టాల్ చేయండి.
+
+ios.source.garmin.openstore = Connect IQ Store తెరవండి
+
+ios.source.garmin.watchtooold = సేవ్ అయినది తరలడానికి మీ వాచ్‌లో solstone యాప్‌ను అప్‌డేట్ చేయండి.
+
+ios.source.garmin.phonetooold = సేవ్ అయినది తరలడానికి ఈ iphoneలో solstone యాప్‌ను అప్‌డేట్ చేయండి.
+
+ios.source.garmin.watchfull = మీ వాచ్ నిల్వ నిండింది. సేవ్ చేసిన ఆడియో తరలడానికి solstone యాప్ తెరిచి ఉంచి, మీ వాచ్‌ను ఈ iphone దగ్గర ఉంచండి.
+
+ios.source.garmin.linkstalled = మీ వాచ్‌కు Bluetooth లింక్ ఇరుక్కుంది. ఆడియో తరలుతూనే ఉండాలంటే యాప్ స్విచర్ నుండి solstone యాప్‌ను మూసి మళ్ళీ తెరవండి. అప్పటివరకు సేవ్ చేసిన ఆడియో మీ వాచ్‌లోనే ఉంటుంది.
+
+ios.source.garmin.awaitingfirstcheckin = మీ వాచ్ నుండి ఇంకా ఏదీ రాలేదు. చెక్-ఇన్ కోసం వాచ్‌ను ఈ iphone దగ్గర ఉంచి, వాచ్‌లో solstone యాప్‌ను తెరవండి.
+
+ios.source.garmin.norecent = ఇటీవలి చెక్-ఇన్ లేదు. మీ వాచ్‌ను ఈ iphone దగ్గర ఉంచి, వాచ్‌లో solstone యాప్‌ను తెరవండి. ఈ iphoneలో యాప్ స్విచర్ నుండి solstone యాప్‌ను మూసి ఉంటే, ఇక్కడ దాన్ని తెరిచి ఉంచితే మీ వాచ్ చెక్-ఇన్ చేయగలదు. సేవ్ చేసిన ఆడియో మీ వాచ్‌లో, iphoneలోనే ఉంటుంది.
+
+ios.source.garmin.unpairedjournal = సేవ్ చేసిన వాచ్ ఆడియోకు వెళ్లే చోటు ఉండటానికి ఈ iphoneను ఒక జర్నల్‌కు కనెక్ట్ చేయండి.
+
+ios.source.garmin.twowatches.title = apple watch ఇప్పటికే పెయిర్ అయింది
+
+ios.source.garmin.twowatches.body = solstone యాప్ ఒక్కో iphoneకు ఒక వాచ్‌తో పనిచేస్తుంది. ఈ iphoneకు ఇప్పటికే apple watch పెయిర్ అయింది. అందువల్ల Garmin వాచ్ సెటప్ ఇక్కడ అందుబాటులో లేదు.
+
+ios.source.garmin.deviceheader = Garmin వాచ్
+
+ios.source.garmin.lastcontact = చివరి చెక్-ఇన్
+
+ios.source.garmin.heldonwatch = వాచ్‌లో నిలిచి ఉంది
+
+ios.source.garmin.waitingonphone = ఈ iphoneలో వేచి ఉంది
+
+ios.source.garmin.notyet = ఇంకా కాదు
+
+ios.source.garmin.justnow = ఇప్పుడే
+
+ios.source.garmin.startonwatch = మీ వాచ్‌లోని solstone యాప్ నుండి ఆడియోను ప్రారంభించండి, ఆపండి.
+
+ios.source.garmin.tile.ready = మీ వాచ్‌లో సిద్ధంగా ఉంది
+
+ios.source.garmin.tile.setup = Garmin Connectలో వాచ్‌ను ఎంచుకోండి
+
+ios.source.garmin.tile.attention = సరిచూడాలి
+
+ios.source.garmin.status.linked = కనెక్ట్ అయి ఉంది
+
+ios.source.garmin.status.quiet = కనెక్ట్ అయి లేదు
+
+ios.source.garmin.status.waiting = మొదటి చెక్-ఇన్ కోసం వేచి ఉంది
+
+ios.source.garmin.changewatch = Garmin వాచ్‌ను మార్చండి
+
+ios.source.garmin.heldminutes =
+    { $count ->
+        [one] చివరి చెక్-ఇన్‌లో సుమారు 1 ని
+       *[other] చివరి చెక్-ఇన్‌లో సుమారు { $value0 } ని
+    }
