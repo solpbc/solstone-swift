@@ -6,10 +6,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.20 (176)] - 2026-12-01
+
 ### Fixed
 
-- when local network access is off for the solstone app, pairing now says so and where to switch it on. before, it said it couldn't reach your journal.
-- when a pairing link lists several addresses and your journal doesn't answer on any of them, pairing now gives up much sooner, instead of waiting on each address in turn.
+- on iphone and ipad, when local network access is off for the solstone app, pairing now says so and where to switch it on. before, it said it couldn't reach your journal.
+- on iphone and ipad, when a pairing link lists several addresses and your journal doesn't answer on any of them, pairing now gives up much sooner, instead of waiting on each address in turn.
 
 ## [2.0.19 (175)] - 2026-11-30
 
