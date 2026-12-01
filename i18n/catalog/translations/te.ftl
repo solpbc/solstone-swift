@@ -50,11 +50,11 @@ ios.app.audioattentionnotrunning = ఆడియో నడవడం లేదు.
 
 ios.app.audioattentionstoragefull = నిల్వ నిండింది.
 
-ios.app.audiocouldnotbesaved = ఆడియోను సేవ్ చేయలేకపోయింది
+ios.app.audiocouldnotbesaved = ఆడియో సేవ్ కాలేదు
 
 ios.app.audioenrollmentvalue = మీరు చెప్పేది, మీ చుట్టూ ఉన్న శబ్దం, జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలో. ఆడియో పంచుకోవాలనుకున్నప్పుడు మాత్రమే దీన్ని ఆన్ చేయండి.
 
-ios.app.audioenrollmentvaluepaired = మీరు చెప్పేది, మీ చుట్టూ ఉన్న శబ్దం, మీ జర్నల్‌లో ఉంచబడింది. ఆడియో పంచుకోవాలనుకున్నప్పుడు మాత్రమే దీన్ని ఆన్ చేయండి.
+ios.app.audioenrollmentvaluepaired = మీరు చెప్పేది, మీ చుట్టూ వినిపించేది మీ జర్నల్‌లో ఉంటాయి. ఆడియో పంచుకోవాలనుకున్నప్పుడు మాత్రమే దీన్ని ఆన్ చేయండి.
 
 ios.app.audioplaybackhint = ఈ పరికరం నుండి ఈ ఆడియోను ప్లే చేస్తుంది.
 
@@ -66,9 +66,9 @@ ios.app.audioplaybackplaylabel = ఆడియో ప్లే చేయండి
 
 ios.app.audiostoppeditself = ఆడియో దానంతట అదే ఆగింది
 
-ios.app.awaitingmarkconfirmationline = మీ జర్నల్ మార్క్‌ను మీరు నిర్ధారించేందుకు వేచి ఉంది
+ios.app.awaitingmarkconfirmationline = మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు వేచి ఉంది
 
-ios.app.awaitingmarkconfirmationsubline = మీరు చేసే వరకు వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు.
+ios.app.awaitingmarkconfirmationsubline = మీరు నిర్ధారించే వరకు వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు.
 
 ios.app.body = ఈ సందేశాన్ని మూసివేస్తుంది.
 
@@ -82,7 +82,7 @@ ios.app.bootstraptransfer = app-group అందుబాటులో లేద�
 
 ios.app.bootstraptransfer2 = మైగ్రేషన్ విఫలమైంది
 
-ios.app.bootstraptransfer3 = రీకన్సిలియేషన్ విఫలమైంది
+ios.app.bootstraptransfer3 = సమన్వయం విఫలమైంది
 
 ios.app.bootstraptransfer4 = source=transfer reason={ $reason }
 
@@ -102,7 +102,7 @@ ios.app.connectionlostmessage = మీ జర్నల్‌తో కనెక�
 
 ios.app.daytoday = ఈ రోజు
 
-ios.app.decktoggletitle = డెక్ టోగుల్ చేయండి
+ios.app.decktoggletitle = మూలాలను చూపండి లేదా దాచండి
 
 ios.app.details = వివరాలు
 
@@ -112,7 +112,7 @@ ios.app.diagnostic2 = ట్రాన్స్‌ఫర్ స్పూల్ �
 
 ios.app.dismiss = వదిలివేయండి
 
-ios.app.drop = వదలండి
+ios.app.drop = తీసివేయండి
 
 ios.app.dropbutton = దీన్ని ఈ పరికరం నుండి తీసివేస్తుంది.
 
@@ -120,7 +120,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } { $formatted } �
 
 ios.app.enrolledcontent = మైక్రోఫోన్ యాక్సెస్ కోసం ios సెట్టింగ్‌లను తెరుస్తుంది.
 
-ios.app.enrollingsubtextpaired = సిద్ధమవుతోంది. మీ జర్నల్‌కు కనెక్ట్ అవుతోంది.
+ios.app.enrollingsubtextpaired = సిద్ధమవుతోంది. మీ జర్నల్‌తో కనెక్ట్ అవుతోంది.
 
 ios.app.finishsyncingbutton = ఈ సింక్ కోసం బ్యాక్‌గ్రౌండ్‌ను ఎనేబుల్ చేయండి
 
@@ -128,9 +128,9 @@ ios.app.finishsyncingcardheadline = ఇంకా మీ జర్నల్‌క
 
 ios.app.finishsyncingcompleted = పూర్తి. అంతా మీ జర్నల్‌లో ఉంది.
 
-ios.app.finishsyncinginprogress = బ్యాక్‌గ్రౌండ్‌లో ముగుస్తోంది. మీరు యాప్ నుండి బయటకు వెళ్లవచ్చు. ios అనుమతించేంత సేపు solstone యాప్ సింక్ చేస్తూనే ఉంటుంది.
+ios.app.finishsyncinginprogress = సింక్ బ్యాక్‌గ్రౌండ్‌లో ముగుస్తోంది. మీరు మరో యాప్‌కు మారవచ్చు. ios అనుమతించినంత సేపు solstone యాప్ సింక్ చేస్తూనే ఉంటుంది.
 
-ios.app.finishsyncinginterruptedfallback = అంతా సింక్ అయ్యే ముందు ఆగింది. మిగిలింది ఈ పరికరంలో ఉంది, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా ప్రయత్నిస్తూనే ఉంటుంది.
+ios.app.finishsyncinginterruptedfallback = అంతా సింక్ అవకముందే సింక్ ఆగింది. మిగిలినది ఈ పరికరంలోనే ఉంది. solstone యాప్ తెరిచి ఉన్నప్పుడల్లా మళ్ళీ ప్రయత్నిస్తుంది.
 
 ios.app.finishsyncingsystemdonetitle = సింక్ పూర్తయింది
 
@@ -138,9 +138,9 @@ ios.app.finishsyncingsystempausedtitle = సింక్ పాజ్ అయి 
 
 ios.app.finishsyncingsystemtitle = సింక్ ముగుస్తోంది
 
-ios.app.finishsyncingunavailablefallback = సింక్ పూర్తి చేయడం స్టార్ట్ కాలేదు.
+ios.app.finishsyncingunavailablefallback = సింక్ చివరి దశ మొదలవలేదు.
 
-ios.app.finishsyncingunavailableimmediateineligible = ios ఇప్పుడు సింక్ పూర్తి చేయడం స్టార్ట్ చేయలేదు.
+ios.app.finishsyncingunavailableimmediateineligible = ios ఇప్పుడు సింక్ చివరి దశను మొదలుపెట్టలేకపోతోంది.
 
 ios.app.finishsyncingunavailablenotpermitted = ios ఇప్పుడు సింక్ పూర్తి చేయడాన్ని అనుమతించడం లేదు.
 
@@ -154,7 +154,7 @@ ios.app.gethelp = సహాయం పొందండి
 
 ios.app.gettingready = సిద్ధమవుతోంది…
 
-ios.app.givethisatileonhome = దీనికి హోమ్‌లో టైల్ ఇవ్వండి
+ios.app.givethisatileonhome = హోమ్‌లో టైల్ చేర్చండి
 
 ios.app.greetingafternoon = శుభ మధ్యాహ్నం
 
@@ -162,7 +162,7 @@ ios.app.greetingevening = శుభ సాయంత్రం
 
 ios.app.greetingmorning = శుభోదయం
 
-ios.app.hidingthisneverturnsitoff = హోమ్ నుండి టైల్‌ను తీసివేయడం మూలాన్ని ఆఫ్ చేయదు. అది హోమ్‌ను మీరు నిజంగా చూసేదానికే ఉంచుతుంది.
+ios.app.hidingthisneverturnsitoff = హోమ్ నుంచి టైల్‌ను తీసివేసినా మూలం ఆఫ్ కాదు. మీరు చూసేవి మాత్రమే హోమ్‌లో ఉంటాయి.
 
 ios.app.importallhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
 
@@ -180,7 +180,7 @@ ios.app.importholdrefused = మీ జర్నల్ ఈ పరికరాన�
 
 ios.app.importholdunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఈ పరికరంలో వేచి ఉంటాయి.
 
-ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయ్యే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
 
 ios.app.importmoreimportsdetail = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
 
@@ -212,7 +212,7 @@ ios.app.importreviewaction = మీ జర్నల్‌లో సమీక్�
 
 ios.app.importreviewactionlabel = మీ జర్నల్‌లో { $name } సమీక్షించండి
 
-ios.app.importreviewdetail = మీ జర్నల్‌లో సేవ్ అయింది. ప్రారంభించడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
+ios.app.importreviewdetail = మీ జర్నల్‌లో సేవ్ అయింది. మొదలుపెట్టడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
 
 ios.app.importreviewdetailexpiry = మీ జర్నల్‌లో సేవ్ అయింది. వేచి ఉన్న కాపీని మీ జర్నల్ తీసివేసే ముందు ఒక గంటలోపు సమీక్షించండి.
 
@@ -224,7 +224,7 @@ ios.app.importsendagainactionlabel = సమీక్షకు { $name } మళ�
 
 ios.app.importsendingdetail = మీ జర్నల్‌కు పంపిస్తోంది…
 
-ios.app.importstatusleadattention = ఇంపోర్ట్‌లకు మీరు కావాలి
+ios.app.importstatusleadattention = ఇంపోర్ట్‌లను చూడాలి
 
 ios.app.importstatusleadattentionsubline = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
 
@@ -274,11 +274,11 @@ ios.app.importtitle = ఇంపోర్ట్
 
 ios.app.importtrynowactionlabel = { $name } మళ్ళీ ప్రయత్నించండి
 
-ios.app.importwaitingdetail = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
+ios.app.importwaitingdetail = మీ జర్నల్‌కు పంపడానికి వేచి ఉంది
 
 ios.app.importwaitingforreviewheading = మీ సమీక్ష కోసం వేచి ఉంది
 
-ios.app.init = పంచుకోలు చరిత్ర రొటేట్ అయింది
+ios.app.init = పంచుకున్న వాటి చరిత్ర కుదించబడింది
 
 ios.app.inyourjournal = మీ జర్నల్‌లో
 
@@ -286,19 +286,19 @@ ios.app.journalconnected = మీ జర్నల్ · కనెక్ట్ �
 
 ios.app.journalgapheadline = మీ జర్నల్‌లో ఖాళీ ఉంది
 
-ios.app.journalgapon = మీరు { $weekday } రోజున పంచుకున్నదానిలో కొంత దానికి చేరలేదు.
+ios.app.journalgapon = మీరు { $weekday } రోజున పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
 
-ios.app.journalgapsince = మీరు { $earliest } నుండి పంచుకున్నదానిలో కొంత దానికి చేరలేదు.
+ios.app.journalgapsince = మీరు { $earliest } నుంచి పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
 
-ios.app.journalgaptoday = మీరు ఈ రోజు పంచుకున్నదానిలో కొంత దానికి చేరలేదు.
+ios.app.journalgaptoday = మీరు ఈ రోజు పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
 
-ios.app.journalgapundated = మీరు పంచుకున్నదానిలో కొంత దానికి చేరలేదు.
+ios.app.journalgapundated = మీరు పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
 
-ios.app.journalgapyesterday = మీరు నిన్న పంచుకున్నదానిలో కొంత దానికి చేరలేదు.
+ios.app.journalgapyesterday = మీరు నిన్న పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
 
 ios.app.journallivesconnectaction = కనెక్ట్ చేయండి
 
-ios.app.journallivesownbody = మీ కంప్యూటర్‌లోని మీ జర్నల్‌కు పెయిరింగ్ చేయండి. ఇప్పటి వరకు మీరు పంచుకున్నదంతా లోపలికి వస్తుంది.
+ios.app.journallivesownbody = ఈ పరికరాన్ని మీ కంప్యూటర్‌లోని జర్నల్‌తో పెయిరింగ్ చేయండి. ఇప్పటివరకు మీరు పంచుకున్నదంతా మీ జర్నల్‌కు చేరుతుంది.
 
 ios.app.journallivestitle = మీ జర్నల్ ఎక్కడ ఉంటుంది
 
@@ -308,7 +308,7 @@ ios.app.journalmarkconfirmquestion = ఇది మీ జర్నల్‌త�
 
 ios.app.journalmarkconfirmsubtext = మీ జర్నల్ తన నెట్‌వర్క్ యాప్‌లో ఇదే మార్క్ చూపిస్తుంది. అది కచ్చితంగా సరిపోవాలి.
 
-ios.app.journalmarkcouldnotverifybody = మీ జర్నల్ మార్క్ సరిచూపు పూర్తి కాలేదు. మార్కు‌లు విభేదిస్తున్నాయని కాదు.
+ios.app.journalmarkcouldnotverifybody = మీ జర్నల్ మార్క్‌ను సరిచూడడం పూర్తికాలేదు. అంటే మార్క్‌లు సరిపోలలేదని కాదు.
 
 ios.app.journalmarkcouldnotverifycancel = పెయిరింగ్ రద్దు చేయండి
 
@@ -320,7 +320,7 @@ ios.app.journalmarkcouldnotverifycontinueaccessibility = జర్నల్ మ�
 
 ios.app.journalmarkcouldnotverifytitle = ధృవీకరించలేకపోయింది
 
-ios.app.journalmarkmismatchbutton = అది సరిపోదు
+ios.app.journalmarkmismatchbutton = ఇది సరిపోలలేదు
 
 ios.app.journalmarkmismatchemailsupport = ఈమెయిల్ { $url1 }
 
@@ -366,7 +366,7 @@ ios.app.notconnectedrowaffordanceunpaired = ముందు జర్నల్�
 
 ios.app.notpaired = పెయిర్ కాలేదు
 
-ios.app.notreachable = కనెక్ట్ అవ్వదు
+ios.app.notreachable = కనెక్ట్ కాలేకపోతోంది
 
 ios.app.ofaudio = { $duration } ఆడియో
 
@@ -380,29 +380,29 @@ ios.app.onthisdevice = ఈ పరికరంలో
 
 ios.app.onthisphoneagedbacklog.native = 1 జ్ఞాపకం ఈ పరికరంలో ఉంది. మీరు సిద్ధంగా ఉన్నప్పుడు ఎప్పుడైనా జర్నల్‌ను కనెక్ట్ చేయండి.
 
-ios.app.onthisphoneallquietbody = మీరు పంచుకున్నదంతా మీ జర్నల్‌లో ఉంది. కొత్త క్షణాలు వెళ్తూ ఇక్కడ ఉంటాయి.
+ios.app.onthisphoneallquietbody = మీరు పంచుకున్నదంతా మీ జర్నల్‌లో ఉంది. కొత్త క్షణాలు అటు వెళ్తూ కాసేపు ఇక్కడ ఉంటాయి.
 
-ios.app.onthisphoneallquietheadline = అంతా నిశ్శబ్దం
+ios.app.onthisphoneallquietheadline = అంతా ప్రశాంతం
 
 ios.app.onthisphoneconnectjournalbutton = జర్నల్ కనెక్ట్ చేయండి
 
-ios.app.onthisphonedropconfirmmessage = ఇది మీ జర్నల్‌లో ఉంది. వదలడం దీన్ని ఈ పరికరం నుండి మాత్రమే తీసివేస్తుంది.
+ios.app.onthisphonedropconfirmmessage = ఇది మీ జర్నల్‌లో ఉంది. తీసివేస్తే ఈ పరికరం నుంచి మాత్రమే పోతుంది.
 
-ios.app.onthisphonedropconfirmmessage2 = ఇది ఈ పరికరంలో మాత్రమే ఉంది. దీన్ని వదలడం అంటే అది మీ జర్నల్‌కు చేరదు.
+ios.app.onthisphonedropconfirmmessage2 = ఇది ఈ పరికరంలో మాత్రమే ఉంది. తీసివేస్తే మీ జర్నల్‌కు చేరదు.
 
-ios.app.onthisphonedropconfirmtitle = దీన్ని ఈ పరికరం నుండి వదలాలా?
+ios.app.onthisphonedropconfirmtitle = దీన్ని ఈ పరికరం నుంచి తీసివేయాలా?
 
-ios.app.onthisphonedropfromphone = ఈ పరికరం నుండి వదలండి
+ios.app.onthisphonedropfromphone = ఈ పరికరం నుంచి తీసివేయండి
 
 ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }జ్ఞాపకాలు
 
 ios.app.onthisphonedropscreencastdescriptor = స్క్రీన్ వీడియో
 
-ios.app.onthisphonedropsnackbar = "{ $descriptor }" వదలబడింది.
+ios.app.onthisphonedropsnackbar = "{ $descriptor }" తీసివేయబడింది.
 
 ios.app.onthisphoneempty = ఇక్కడ ఇంకా ఏమీ లేదు. ఒక మూలాన్ని ఆన్ చేయండి, solstone యాప్ మీరు దానితో పంచుకున్నదాన్ని స్వీకరిస్తుంది, అది మీ జర్నల్‌లోకి వెళుతుంది.
 
-ios.app.onthisphonefailurelasttried = చివరిసారి { $datePhrase } ప్రయత్నించింది
+ios.app.onthisphonefailurelasttried = చివరి ప్రయత్నం { $datePhrase }
 
 ios.app.onthisphonefailurepermanentmessage = ఇది మీ జర్నల్‌కు వెళ్లదు. { $reason }. మీరు దీన్ని ఈ పరికరం నుండి తీసివేయవచ్చు.
 
@@ -416,7 +416,7 @@ ios.app.onthisphonefailurereasontimeout = కనెక్షన్ ఎక్క�
 
 ios.app.onthisphonefailurereasonunknown = ఏదో అడ్డు వచ్చింది
 
-ios.app.onthisphonefailurerowhint = మళ్ళీ ప్రయత్నం కావాలి
+ios.app.onthisphonefailurerowhint = మళ్ళీ ప్రయత్నించాలి
 
 ios.app.onthisphonefilelabel = ఫైల్
 
@@ -424,7 +424,7 @@ ios.app.onthisphonejournalhintlocationsaved = ఈ ప్రదేశాలు �
 
 ios.app.onthisphonejournalhintlocationunreachable = ఈ ప్రదేశాలు మీ జర్నల్‌కు చేర్చబడ్డాయి. అది మళ్ళీ కనెక్ట్ అయినప్పుడు ఇక్కడి నుండి మీ జర్నల్‌ను తెరవవచ్చు.
 
-ios.app.onthisphonejournalhintpending = ఇంకా మీ జర్నల్‌లో లేదు. లోపలికి వెళ్లడానికి వేచి ఉంది.
+ios.app.onthisphonejournalhintpending = ఇంకా మీ జర్నల్‌లో లేదు. పంపడానికి వేచి ఉంది.
 
 ios.app.onthisphonejournalhintsaved = ఇది మీ జర్నల్‌కు స్వయంచాలకంగా చేర్చబడింది.
 
@@ -438,13 +438,13 @@ ios.app.onthisphoneobservedsummary = ఈ పరికరంలో · { $datePhra
 
 ios.app.onthisphoneopenaction = ఇక్కడ ఉన్నది చూడండి
 
-ios.app.onthisphonerefusalpacedmessage = మీ జర్నల్ దీన్ని తిరస్కరించింది. అది ఈ పరికరంలో ఉంటుంది, రోజుకు దాదాపు ఒకసారి, యాప్ లేదా మీ జర్నల్ అప్‌డేట్ అయిన తర్వాత, లేదా మీరు { $tryNow } నొక్కినప్పుడు మళ్ళీ ప్రయత్నిస్తుంది.
+ios.app.onthisphonerefusalpacedmessage = మీ జర్నల్ దీన్ని తిరస్కరించింది. ఇది ఈ పరికరంలోనే ఉంటుంది. దాదాపు రోజుకోసారి, యాప్ లేదా మీ జర్నల్ అప్‌డేట్ అయిన తర్వాత, లేదా మీరు { $tryNow } నొక్కినప్పుడు యాప్ మళ్ళీ ప్రయత్నిస్తుంది.
 
 ios.app.onthisphonescope = మీరు పంచుకున్నదంతా, జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలో.
 
 ios.app.onthisphonescopeconnected = మీరు పంచుకున్నదంతా, మీ జర్నల్‌లోకి తరలుతోంది.
 
-ios.app.onthisphonescopeofflinepaired = మీరు పంచుకున్నదంతా, మీ జర్నల్ మళ్ళీ కనెక్ట్ అయినప్పుడు దాని కోసం సిద్ధంగా ఉంది.
+ios.app.onthisphonescopeofflinepaired = మీరు పంచుకున్నదంతా సిద్ధంగా ఉంది. జర్నల్ మళ్ళీ కనెక్ట్ అయితే దానికి చేరుతుంది.
 
 ios.app.onthisphonesharesummary = { $origin } నుండి
 
@@ -470,7 +470,7 @@ ios.app.openthesolstoneapponyourwatch = మీ వాచ్‌లో solstone �
 
 ios.app.openthesolstoneapponyourwatchto = మళ్ళీ స్టార్ట్ చేయడానికి మీ వాచ్‌లో solstone యాప్‌ను తెరవండి.
 
-ios.app.originappnotprovided = ఆరిజిన్ యాప్ ఇవ్వబడలేదు
+ios.app.originappnotprovided = ఏ యాప్ నుంచి వచ్చిందో తెలియదు
 
 ios.app.pairingalreadyconnected = ఈ జర్నల్ ఇప్పటికే కనెక్ట్ అయి ఉంది
 
@@ -480,7 +480,7 @@ ios.app.pairingreconnected = జర్నల్ కనెక్షన్ అప�
 
 ios.app.pairingstilltrying = ఇంకా మీ జర్నల్‌తో కనెక్ట్ అవ్వడానికి ప్రయత్నిస్తోంది.
 
-ios.app.pausedsubtext = మీరు దీన్ని పాజ్ చేశారు. తీసుకోలు మళ్ళీ స్టార్ట్ చేయడానికి కొనసాగించండి.
+ios.app.pausedsubtext = మీరు దీన్ని పాజ్ చేశారు. తీసుకోలు మళ్ళీ మొదలవడానికి కొనసాగించండి.
 
 ios.app.pausedsubtextcompact = మీరు దీన్ని పాజ్ చేశారు.
 
@@ -490,7 +490,7 @@ ios.app.positionrow = ప్రస్తుతం
 
 ios.app.probechecked.native = సరిచూసింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
 
-ios.app.problemreportkindappexit = యాప్ మూసుకుపోయిన సారాంశం
+ios.app.problemreportkindappexit = యాప్ మూసివేత సారాంశం
 
 ios.app.problemreportkindapplaunch = యాప్ తెరవడానికి ఎక్కువ సేపు పట్టింది
 
@@ -504,7 +504,7 @@ ios.app.problemreportkindhang = యాప్ ఇరుక్కుంది
 
 ios.app.problemreportkindmetrics = రోజువారీ యాప్ సారాంశం
 
-ios.app.problemreportkindunknown = యాప్ ఇష్యూ నివేదిక
+ios.app.problemreportkindunknown = యాప్ సమస్య నివేదిక
 
 ios.app.problemreports = సమస్య నివేదికలు
 
@@ -520,7 +520,7 @@ ios.app.problemreportsdeleteallhint = సమస్య నివేదికల�
 
 ios.app.problemreportsdeletehint = ఈ సమస్య నివేదికను తొలగిస్తుంది.
 
-ios.app.problemreportsemptybody = solstone యాప్ ఎలా నడిచిందో రోజువారీ సారాంశం ఇక్కడ కనిపిస్తుంది, అది అనుకోకుండా మూసుకుపోతే లేదా ఇరుక్కుంటే ఒక నివేదిక కూడా.
+ios.app.problemreportsemptybody = solstone యాప్ ఎలా నడిచిందో రోజువారీ సారాంశం ఇక్కడ కనిపిస్తుంది. యాప్ అనుకోకుండా మూసుకుపోయినా, ఇరుక్కున్నా ఇక్కడ నివేదిక కనిపిస్తుంది.
 
 ios.app.problemreportsemptytitle = ఇంకా సమస్య నివేదికలు లేవు
 
@@ -558,7 +558,7 @@ ios.app.recentfailed = ఇటీవలివి లోడ్ చేయలేక�
 
 ios.app.recentunavailablepaired = మీ జర్నల్ మళ్ళీ కనెక్ట్ అయినప్పుడు ఇక్కడ కనిపిస్తుంది.
 
-ios.app.recentunavailableunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసాక ఇక్కడ కనిపిస్తుంది.
+ios.app.recentunavailableunpaired = మీరు జర్నల్‌ను కనెక్ట్ చేసిన తర్వాత ఇక్కడ కనిపిస్తుంది.
 
 ios.app.reinstallnoticebody = solstone యాప్‌ను తొలగించడం ఈ పరికరాన్ని డిస్‌కనెక్ట్ చేయదు. డిస్‌కనెక్ట్ చేయడానికి, ఈ జర్నల్‌ను మర్చిపోండి.
 
@@ -574,11 +574,11 @@ ios.app.reportaproblem = సమస్యను నివేదించండి
 
 ios.app.savedonyourwatch = మీ వాచ్‌లో సేవ్ అయింది
 
-ios.app.screencastactivesubtext = మీ స్క్రీన్‌ను పంచుకుంటోంది
+ios.app.screencastactivesubtext = మీ స్క్రీన్‌ను పంచుకుంటున్నారు
 
 ios.app.screencastactivetext = స్క్రీన్ యాక్టివ్‌గా ఉంది
 
-ios.app.screencastattentionnotrunning = స్క్రీన్ నడవడం లేదు.
+ios.app.screencastattentionnotrunning = స్క్రీన్ పంచుకోవడం జరగడం లేదు.
 
 ios.app.screencastattentionnotsaved = స్క్రీన్ వీడియోను సేవ్ చేయలేకపోయింది.
 
@@ -590,15 +590,15 @@ ios.app.screencastdeliverytitle = చేరవేత
 
 ios.app.screencastopensystemsheet = సిస్టమ్ షీట్ తెరవండి
 
-ios.app.screencastprimerbodyactive = మీ స్క్రీన్ పంచుకోవడం ఆపడానికి, వచ్చే షీట్‌లో "Stop Broadcast" నొక్కండి.
+ios.app.screencastprimerbodyactive = మీ స్క్రీన్ పంచుకోవడం ఆపడానికి, షీట్‌లో "బ్రాడ్‌కాస్ట్‌ను ఆపివేయండి" నొక్కండి.
 
-ios.app.screencastprimerbodyoff = మీ స్క్రీన్‌పై ఉన్నది మీ జర్నల్‌లోకి వెళ్తుంది. వచ్చే షీట్‌లో "Start Broadcast" నొక్కండి. ఈ పరికరం లాక్ అయినప్పుడు సిస్టమ్ స్క్రీన్ పంచుకోవడం ముగిస్తుంది.
+ios.app.screencastprimerbodyoff = మీ స్క్రీన్‌పై ఉన్నది మీ జర్నల్‌లోకి వెళ్తుంది. షీట్‌లో "బ్రాడ్‌కాస్ట్‌ను ప్రారంభించండి" నొక్కండి. ఈ పరికరం లాక్ అయితే సిస్టమ్ స్క్రీన్ పంచుకోవడాన్ని ఆపుతుంది.
 
 ios.app.screencastreadytext = స్క్రీన్ సిద్ధంగా ఉంది
 
-ios.app.screencaststartbutton = స్క్రీన్ స్టార్ట్ చేయండి
+ios.app.screencaststartbutton = స్క్రీన్ పంచుకోండి
 
-ios.app.screencaststopbutton = స్క్రీన్ ఆపండి
+ios.app.screencaststopbutton = స్క్రీన్ పంచుకోవడం ఆపండి
 
 ios.app.screencastsystemendedsubtext = స్క్రీన్ పంచుకోవడం ముగిసింది
 
@@ -608,7 +608,7 @@ ios.app.sendstatecompactontheway = దారిలో
 
 ios.app.settingstitle = సెట్టింగ్‌లు
 
-ios.app.sharedeliveredprogress = మీ జర్నల్‌కు సేవ్ అయింది
+ios.app.sharedeliveredprogress = మీ జర్నల్‌లో సేవ్ అయింది
 
 ios.app.sharesendingprogress = మీ జర్నల్‌కు పంపిస్తోంది…
 
@@ -630,7 +630,7 @@ ios.app.standingsyncfootnote.native = solstone యాప్ తెరిచి �
 
 ios.app.start = స్టార్ట్ చేయండి
 
-ios.app.state = స్టేట్
+ios.app.state = స్థితి
 
 ios.app.status = స్థితి
 
@@ -640,7 +640,7 @@ ios.app.stop = ఆపండి
 
 ios.app.syncedbody = అంతా మీ జర్నల్‌లో ఉంది
 
-ios.app.syncedheadline = తాజాగా ఉంది
+ios.app.syncedheadline = అన్నీ తాజాగా ఉన్నాయి
 
 ios.app.syncinglabel = సింక్ అవుతోంది
 
@@ -672,7 +672,7 @@ ios.app.voiceovertext4.native = ఆన్.{ $slot0 }{ $value0 }
 
 ios.app.waitingforthesystemsheet = సిస్టమ్ షీట్ కోసం వేచి ఉంది
 
-ios.app.waitinggoestonextjournal = ఈ పరికరం నుండి ఇక ఏదీ మీ జర్నల్‌లోకి వెళ్లదు, ఇది మిమ్మల్ని సెటప్‌కు తీసుకెళ్తుంది. ఇప్పటికే చేరినది అక్కడే ఉంటుంది, ఇంకా వేచి ఉన్నది మీరు తర్వాత పెయిరింగ్ చేసే జర్నల్‌కు వెళ్తుంది.
+ios.app.waitinggoestonextjournal = ఈ పరికరం నుంచి ఇక మీ జర్నల్‌కు ఏదీ వెళ్లదు. మీరు మళ్ళీ సెటప్‌కు వెళ్తారు. ఇప్పటికే చేరినది అక్కడే ఉంటుంది. వేచి ఉన్నది మీరు తర్వాత పెయిరింగ్ చేసే జర్నల్‌కు వెళ్తుంది.
 
 ios.app.watchactivationactivated = యాక్టివేట్ అయింది
 
@@ -684,7 +684,7 @@ ios.app.watchactivationlabel = యాక్టివేషన్
 
 ios.app.watchactivationnotactivated = యాక్టివేట్ కాలేదు
 
-ios.app.watchappupdatehowtobody = మీ వాచ్‌లో ఆపండి నొక్కండి. తర్వాత solstone లోనే ఉండి, స్లైడర్‌లు కనిపించే వరకు పక్క బటన్‌ను నొక్కి పట్టుకోండి, వాచ్ ఫేస్ కనిపించే వరకు Digital Crown ను నొక్కి పట్టుకోండి. మీ వాచ్ అప్‌డేట్‌ను పూర్తి చేస్తుంది. solstone తెరవండి, మళ్ళీ స్టార్ట్ నొక్కండి.
+ios.app.watchappupdatehowtobody = మీ వాచ్‌లో "ఆపండి" నొక్కండి. solstoneలోనే ఉండి, స్లైడర్‌లు కనిపించే వరకు పక్క బటన్‌ను నొక్కి పట్టుకోండి. తర్వాత వాచ్ ఫేస్ కనిపించే వరకు Digital Crown నొక్కి పట్టుకోండి. మీ వాచ్ అప్‌డేట్‌ను పూర్తి చేస్తుంది. solstone తెరిచి మళ్ళీ "స్టార్ట్ చేయండి" నొక్కండి.
 
 ios.app.watchappupdatehowtosummary = దాన్ని ఎలా అప్‌డేట్ చేయాలి
 
@@ -720,7 +720,7 @@ ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → Watch నక�
 
 ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Watch ఆకృతి తప్పు/లేదు ACK
 
-ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch ACK కాని యూజర్ సమాచారం
+ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch ACK కాని సందేశాలు
 
 ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → Watch పార్స్ అయ్యే ACK
 
@@ -730,27 +730,27 @@ ios.app.watchdiagnosticsomittedactivelabel = మినహాయించిన �
 
 ios.app.watchdiagnosticsomittedobservationslabel = మినహాయించిన వరుసలు
 
-ios.app.watchdiagnosticsphoneledgerdroppedlabel = ఫోన్ లెడ్జర్ వదిలేసింది
+ios.app.watchdiagnosticsphoneledgerdroppedlabel = ఫోన్ లెడ్జర్‌లో వదిలేసినవి
 
-ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = ఫోన్ లెడ్జర్ హ్యాండాఫ్ + వదిలేసింది
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = ఫోన్ లెడ్జర్‌లో హ్యాండాఫ్ చేసి వదిలేసినవి
 
-ios.app.watchdiagnosticsphoneledgerhandedlabel = ఫోన్ లెడ్జర్ హ్యాండాఫ్ అయింది
+ios.app.watchdiagnosticsphoneledgerhandedlabel = ఫోన్ లెడ్జర్‌లో హ్యాండాఫ్ అయినవి
 
 ios.app.watchdiagnosticsphoneledgerlabel = ఫోన్ లెడ్జర్
 
-ios.app.watchdiagnosticsphoneledgerreceivedlabel = ఫోన్ లెడ్జర్ అందింది
+ios.app.watchdiagnosticsphoneledgerreceivedlabel = ఫోన్ లెడ్జర్‌లో అందినవి
 
 ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = ఫోన్ లెడ్జర్ ఉంచిన ఎంట్రీలు
 
 ios.app.watchdiagnosticsrelayassessmentlabel = రిలే అంచనా
 
-ios.app.watchdiagnosticsstageiphonestaging = iphone అందింపు + స్టేజింగ్
+ios.app.watchdiagnosticsstageiphonestaging = iphone: స్వీకరణ, స్టేజింగ్
 
 ios.app.watchdiagnosticsstagejournalhandoff = జర్నల్ హ్యాండాఫ్
 
 ios.app.watchdiagnosticsstagereportenvironment = నివేదిక + iphone ఎన్విరాన్‌మెంట్
 
-ios.app.watchdiagnosticsstageretentionapplequeue = వాచ్ రిటెన్షన్ + Apple క్యూ
+ios.app.watchdiagnosticsstageretentionapplequeue = వాచ్‌లో నిలుపుదల, Apple వరుస
 
 ios.app.watchdiagnosticsstagewatchsnapshot = తాజా వాచ్ స్నాప్‌షాట్
 
@@ -768,7 +768,7 @@ ios.app.watchheadlineenrolling = సెటప్ చేస్తోంది
 
 ios.app.watchheadlinestopping = ఆగుతోంది
 
-ios.app.watchidlenowsubtext = మీతో ఉండాలనుకున్నప్పుడు మీ వాచ్‌లో solstone యాప్‌ను స్టార్ట్ చేయండి.
+ios.app.watchidlenowsubtext = solstone యాప్ మీతో ఉండాలనుకున్నప్పుడు, మీ వాచ్‌లో దాన్ని స్టార్ట్ చేయండి.
 
 ios.app.watchinstalledlabel = ఇన్‌స్టాల్ అయింది
 
@@ -798,7 +798,7 @@ ios.app.watchlisteningsubtext = మీ వాచ్‌లో, ఆడియో �
 
 ios.app.watchlocationunavailable = లొకేషన్ అందుబాటులో లేదు
 
-ios.app.watchmanifestcatalogpartial = కొన్ని సేవ్ అయిన అంశాలకు శ్రద్ధ కావాలి
+ios.app.watchmanifestcatalogpartial = సేవ్ చేసిన కొన్ని అంశాలను చూడాలి
 
 ios.app.watchmanifestscanfailed = సేవ్ అయిన అంశాలను సరిచూడలేకపోయింది
 
@@ -828,7 +828,7 @@ ios.app.watchpairedwithphonelabel = ఈ పరికరంతో పెయిర
 
 ios.app.watchpanelrunning = నడుస్తోంది
 
-ios.app.watchpipelineabandoned = మీ iphone కు ఎప్పుడూ చేరలేదు
+ios.app.watchpipelineabandoned = మీ iphone‌కు అసలు చేరలేదు
 
 ios.app.watchpipelineabandonedsubtext = ఆడియో మీ వాచ్ నుండి తొలగించబడింది
 
@@ -842,11 +842,11 @@ ios.app.watchpipelinehandoffstuckreason = సెగ్మెంట్‌లు �
 
 ios.app.watchpipelineknowngrouplabel = ఈ పరికరంలో తెలిసినవి
 
-ios.app.watchpipelineorphanstucknextstep = మీ వాచ్‌లో solstone యాప్‌ను తెరవండి, అవి మళ్ళీ ఇటువైపు రావడానికి దాన్ని ఈ పరికరానికి దగ్గరగా ఉంచండి.
+ios.app.watchpipelineorphanstucknextstep = మీ వాచ్‌లో solstone యాప్‌ను తెరిచి, వాచ్‌ను ఈ పరికరం దగ్గర ఉంచండి, అప్పుడే సెగ్మెంట్‌లు మళ్ళీ చేరగలవు.
 
 ios.app.watchpipelineorphanstuckreason = కొన్ని సెగ్మెంట్‌లు మీ జర్నల్‌కు చేరకముందే ఇరుక్కున్నాయి.
 
-ios.app.watchpipelinerelaystucknextstep = మీ వాచ్‌ను ఈ పరికరానికి దగ్గరగా ఉంచండి. ఇది తరలకపోతే మీ వాచ్‌లో solstone యాప్‌ను తెరవండి.
+ios.app.watchpipelinerelaystucknextstep = మీ వాచ్‌ను ఈ పరికరం దగ్గర ఉంచండి. పంపడం ముందుకు సాగకపోతే మీ వాచ్‌లో solstone యాప్‌ను తెరవండి.
 
 ios.app.watchpipelinerelaystuckreason = మీ వాచ్‌లో సెగ్మెంట్‌లు సేవ్ అయి ఉన్నాయి, కానీ కొంతసేపు నుండి ఈ పరికరానికి ఏదీ అందలేదు.
 
@@ -858,9 +858,9 @@ ios.app.watchpreparediagnosticshint = వాచ్ డయాగ్నస్ట�
 
 ios.app.watchpresenceconnectednow = మీ వాచ్ ఇప్పుడు కనెక్ట్ అయి ఉంది
 
-ios.app.watchpresencelastheard = మీ వాచ్ నుండి చివరిసారి వచ్చింది · { $relative }
+ios.app.watchpresencelastheard = మీ వాచ్ నుంచి చివరి సంకేతం · { $relative }
 
-ios.app.watchpresenceneverheard = మీ వాచ్ నుండి ఇంకా రాలేదు
+ios.app.watchpresenceneverheard = మీ వాచ్ నుంచి ఇంకా సంకేతం రాలేదు
 
 ios.app.watchreadytosetupsubtext = solstone యాప్ మీ వాచ్‌లో ఉండవచ్చు. సెటప్ చేయడానికి నొక్కండి.
 
@@ -880,11 +880,11 @@ ios.app.watchsetupinstallbutton = Watch యాప్ తెరవండి
 
 ios.app.watchsetupinstallbuttonhint = Watch యాప్‌ను తెరుస్తుంది.
 
-ios.app.watchsetupinstalldisclosurebody = మీ వాచ్‌కు watchOS 26 లేదా తర్వాతిది కావాలి. Watch యాప్‌లో Software Update సరిచూడండి. వాచ్ లేకుండా solstone లో మిగతాదంతా పని చేస్తుంది.
+ios.app.watchsetupinstalldisclosurebody = మీ వాచ్‌కు watchOS 26 లేదా కొత్తది అవసరం కావచ్చు. Watch యాప్‌లో "సాఫ్ట్‌వేర్ అప్‌డేట్" చూడండి. వాచ్ లేకున్నా solstoneలో మిగతాదంతా పనిచేస్తుంది.
 
 ios.app.watchsetupinstalldisclosuresummary = జాబితాలో solstone యాప్ కనిపించడం లేదా?
 
-ios.app.watchsetupinstallsubline = My Watch లో Available Apps వరకు స్క్రోల్ చేసి, solstone యాప్ పక్కన ఇన్‌స్టాల్ నొక్కండి.
+ios.app.watchsetupinstallsubline = "నా వాచ్"లో "అందుబాటులో ఉన్న యాప్‌లు" వరకు స్క్రోల్ చేసి, solstone యాప్ పక్కన "ఇన్‌స్టాల్" నొక్కండి.
 
 ios.app.watchsetupinstalltitle = Watch యాప్ నుండి solstone యాప్‌ను ఇన్‌స్టాల్ చేయండి
 
@@ -898,7 +898,7 @@ ios.app.watchsetupstepcomplete = పూర్తయింది
 
 ios.app.watchsetupsteppending = వేచి ఉంది
 
-ios.app.watchsetupvalueline = మీ వాచ్‌లోని solstone యాప్ మీ మణికట్టు నుండి మీరు పంచుకున్నదాన్ని స్వీకరిస్తుంది, దాన్ని ఈ పరికరానికి హ్యాండాఫ్ చేస్తుంది, అంతా మీ జర్నల్‌కు సింక్ అవుతుంది.
+ios.app.watchsetupvalueline = మీ వాచ్‌లోని solstone యాప్ మీరు పంచుకున్నదాన్ని స్వీకరించి ఈ పరికరానికి అందిస్తుంది. అంతా మీ జర్నల్‌కు సింక్ అవుతుంది.
 
 ios.app.watchsharediagnosticshint = వాచ్ డయాగ్నస్టిక్స్ పంచుకుంటుంది.
 
@@ -930,11 +930,11 @@ ios.app.watchsteadyobservingheadline = ఇప్పుడు ఆన్
 
 ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }మీ జర్నల్‌కు సింక్ అవుతోంది…
 
-ios.app.watchsteadyquietheadline = ఇప్పుడు నిశ్శబ్దం
+ios.app.watchsteadyquietheadline = ఇప్పుడు ప్రశాంతంగా ఉంది
 
 ios.app.watchsteadyreceivingheadline = ఇప్పుడు అందుతోంది
 
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }మీ వాచ్‌లో, ఇటువైపు రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గరగా ఉంచండి.
+ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }మీ వాచ్‌లో ఉంది, పంపడానికి వేచి ఉంది. వాచ్‌ను దగ్గరగా ఉంచండి.
 
 ios.app.watchstucknoticetitle = సింక్‌కు శ్రద్ధ కావాలి
 
@@ -954,7 +954,7 @@ ios.app.whatitaddstitle = ఇది ఏమి చేర్చుతుంది
 
 ios.app.yourownjournal = మీ సొంత జర్నల్
 
-ios.brand.broadcastname = స్క్రీన్
+ios.brand.broadcastname = screen
 
 ios.calendar.accessrevoked = ios సెట్టింగ్‌లలో క్యాలెండర్ యాక్సెస్ ఆఫ్‌లో ఉంది, కాబట్టి కొత్తది ఏదీ రాదు. మీ జర్నల్‌లో ఇప్పటికే ఉన్నది ఉండిపోతుంది.
 
@@ -968,23 +968,23 @@ ios.calendar.calendarsblocktitle = క్యాలెండర్‌లు
 
 ios.calendar.calendarsheader = ఏ క్యాలెండర్‌లు
 
-ios.calendar.calendarswitchhint = ఈ క్యాలెండర్ ఈవెంట్‌లను మీ జర్నల్‌లో చేరతాయి.
+ios.calendar.calendarswitchhint = ఈ క్యాలెండర్ ఈవెంట్‌లు మీ జర్నల్‌లో చేరతాయి.
 
-ios.calendar.cannotread = solstone యాప్ మీ క్యాలెండర్‌ను చదవలేదు. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ అనుమతించండి.
+ios.calendar.cannotread = solstone యాప్ మీ క్యాలెండర్‌ను చదవలేకపోతోంది. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ అనుమతించండి.
 
 ios.calendar.confirmhint = క్యాలెండర్ ఈవెంట్‌లను మీ జర్నల్‌కు చేర్చడం మొదలు పెడుతుంది.
 
-ios.calendar.countfailed = మీ క్యాలెండర్ ఈవెంట్‌ల సంఖ్యను తెలుసుకోలేకపోయింది.
+ios.calendar.countfailed = మీ క్యాలెండర్ ఈవెంట్‌లను లెక్కించలేకపోయింది.
 
-ios.calendar.honestyline = ios, solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే మీ క్యాలెండర్‌ను సరిచూడనిస్తుంది, కాబట్టి ఒక మార్పు మీ జర్నల్‌కు చేరడానికి కొంత సేపు పట్టవచ్చు.
+ios.calendar.honestyline = solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే మీ క్యాలెండర్‌ను సరిచూడడానికి ios అనుమతిస్తుంది. అందుకే మార్పు మీ జర్నల్‌కు చేరడానికి కొంత సేపు పట్టవచ్చు.
 
-ios.calendar.keepswhatsin = మీరు పాజ్ చేసినా, లేదా క్యాలెండర్‌ను ఆఫ్‌లో చేసినా, మీ జర్నల్‌లో ఇప్పటికే ఉన్నది ఉండిపోతుంది.
+ios.calendar.keepswhatsin = మీరు పాజ్ చేసినా, క్యాలెండర్ ఆఫ్ చేసినా, మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
 ios.calendar.lastchecked = చివరి సరిచూపు { $time }
 
 ios.calendar.pausehint = మీ జర్నల్‌కు క్యాలెండర్ అప్‌డేట్‌లను పాజ్ చేస్తుంది.
 
-ios.calendar.readytosetupsubline = మీకు కావలసిన క్యాలెండర్‌లు ఆన్ చేసి, తర్వాత వాటిని తీసుకురండి.
+ios.calendar.readytosetupsubline = మీకు కావలసిన క్యాలెండర్‌లను ఆన్ చేసి, ఆపై తీసుకురండి.
 
 ios.calendar.recent.added = చేర్చబడింది
 
@@ -1014,11 +1014,11 @@ ios.calendar.turnonhint = మీ క్యాలెండర్‌ల యాక�
 
 ios.calendar.valuelinepaired = మీ క్యాలెండర్‌లోని ఈవెంట్‌లు, మీ జర్నల్‌లో ఉంచబడతాయి, మీవే.
 
-ios.calendar.valuelineunpaired = మీ క్యాలెండర్‌లోని ఈవెంట్‌లు. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు అవి ఈ పరికరంలో ఉంటాయి.
+ios.calendar.valuelineunpaired = మీ క్యాలెండర్‌లోని ఈవెంట్‌లు మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటాయి.
 
-ios.calendar.waitingforjournalupdate = క్యాలెండర్ ఈవెంట్‌లు దానికి వెళ్లే ముందు మీ జర్నల్‌కు అప్‌డేట్ కావాలి. అప్పటి వరకు అవి ఈ పరికరంలో వేచి ఉంటాయి.
+ios.calendar.waitingforjournalupdate = క్యాలెండర్ ఈవెంట్‌లు మీ జర్నల్‌కు చేరాలంటే జర్నల్‌ను అప్‌డేట్ చేయాలి. అప్పటివరకు అవి ఈ పరికరంలోనే ఉంటాయి.
 
-ios.calendar.writeonly = క్యాలెండర్ యాక్సెస్ ఈవెంట్‌లను చేర్చడానికి మాత్రమే ఉంది, కాబట్టి solstone యాప్ దాన్ని చదవలేదు. మీ జర్నల్‌ను తాజాగా ఉంచడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ అనుమతించండి.
+ios.calendar.writeonly = క్యాలెండర్‌లో ఈవెంట్‌లను చేర్చడానికి మాత్రమే అనుమతి ఉంది. అందుకే solstone యాప్ క్యాలెండర్‌ను చదవలేకపోతోంది. మీ జర్నల్‌ను తాజాగా ఉంచడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ అనుమతించండి.
 
 ios.calendarvocabulary.allofit = అంతా
 
@@ -1059,13 +1059,13 @@ ios.delivery.audio.sending = { $count ->
 }
 
 ios.delivery.screen.attention = { $count ->
-    [one] { $count } స్క్రీన్ వ్యవధికి శ్రద్ధ కావాలి.
-   *[other] { $count } స్క్రీన్ వ్యవధులకు శ్రద్ధ కావాలి.
+    [one] { $count } స్క్రీన్ వీడియో భాగాన్ని చూడాలి.
+   *[other] { $count } స్క్రీన్ వీడియో భాగాలను చూడాలి.
 }
 
 ios.delivery.screen.sending = { $count ->
-    [one] { $count } స్క్రీన్ వ్యవధి మీ జర్నల్‌కు దారిలో ఉంది.
-   *[other] { $count } స్క్రీన్ వ్యవధులు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
+    [one] { $count } స్క్రీన్ వీడియో భాగం మీ జర్నల్‌కు దారిలో ఉంది.
+   *[other] { $count } స్క్రీన్ వీడియో భాగాలు మీ జర్నల్‌కు దారిలో ఉన్నాయి.
 }
 
 ios.diagnostics.age.hours = { $hours } గం { $minutes } ని
@@ -1074,11 +1074,11 @@ ios.diagnostics.age.minutes = { $value } ని
 
 ios.diagnostics.age.seconds = { $value } సె
 
-ios.diagnostics.appversionnote = నిరాకరించిన అంశాలు: యాప్ వెర్షన్ చిన్న వెర్షన్ మాత్రమే, ఒకే వెర్షన్ బిల్డ్‌లను వేరు చేయలేదు
+ios.diagnostics.appversionnote = తిరస్కరించిన అంశాలు: సంక్షిప్త యాప్ వెర్షన్ మాత్రమే ఉంది. అదే వెర్షన్ బిల్డ్‌లను వేరు చేయలేం.
 
 ios.diagnostics.body = స్నాప్‌షాట్ కాపీ చేయండి
 
-ios.diagnostics.body2 = ఎక్స్‌పోర్ట్
+ios.diagnostics.body2 = ఎక్స్‌పోర్ట్ చేయండి
 
 ios.diagnostics.body3 = ఫిల్టర్ మరియు చర్యలు
 
@@ -1804,7 +1804,7 @@ ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone యా
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone యాప్ మీరు మొదలుపెట్టే సమావేశాల, గొంతు మెమోల ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరేందుకు మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు, ఈ పరికరంలోనే ఉంటుంది.
 
-ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone యాప్ మీ స్క్రీన్‌షాట్‌లను మాత్రమే స్వీకరిస్తుంది, వాటిని మీ జర్నల్‌కు చేర్చుతుంది. ఇతర ఫోటోలు అవి ఉన్న చోటే ఉంటాయి.
+ios.metadata.solstoneswift.nsphotolibraryusagedescription = మీరు ఆన్ చేసిన ఫోటో మూలాల వివరాలను solstone యాప్ చదువుతుంది. స్క్రీన్‌షాట్‌లు లేదా మీ జర్నల్ ఎంచుకున్న ఫోటోల చిన్న కాపీలను మాత్రమే స్వీకరించి మీ జర్నల్‌లో చేర్చుతుంది. మీ ఫోటో లైబ్రరీలో ఏదీ మారదు. దాచిన ఫోటోలను ఎప్పుడూ చదవదు.
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
@@ -2418,7 +2418,7 @@ ios.screenshots.thescreenshotsyoutakewait = మీరు జర్నల్‌�
 
 ios.screenshots.thesolstoneappcantread = solstone యాప్ మీ ఫోటోలను చదవలేదు. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్‌ను అనుమతించండి.
 
-ios.screenshots.thesolstoneapptakesin = solstone యాప్ మీ స్క్రీన్‌షాట్‌లను మాత్రమే స్వీకరిస్తుంది, వాటిని మీ జర్నల్‌కు చేర్చుతుంది. ఇతర ఫోటోలు అవి ఉన్న చోటే ఉంటాయి.
+ios.screenshots.thesolstoneapptakesin = మీరు ఆన్ చేసిన ఫోటో మూలాల వివరాలను solstone యాప్ చదువుతుంది. స్క్రీన్‌షాట్‌లు లేదా మీ జర్నల్ ఎంచుకున్న ఫోటోల చిన్న కాపీలను మాత్రమే స్వీకరించి మీ జర్నల్‌లో చేర్చుతుంది. మీ ఫోటో లైబ్రరీలో ఏదీ మారదు. దాచిన ఫోటోలను ఎప్పుడూ చదవదు.
 
 ios.screenshots.thisscreenshotcouldntbecopied = ఈ స్క్రీన్‌షాట్‌ను కాపీ చేయడం సాధ్యం కాలేదు.
 
