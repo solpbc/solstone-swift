@@ -1360,7 +1360,7 @@ ios.home.body59 = sol pbc · agpl-3.0
 
 ios.home.body6 = connesso tramite
 
-ios.home.body60 = prima viene dimenticato il diario attuale. ciò che è ancora in attesa va al prossimo diario che accoppi.
+ios.home.body60 = prima viene dimenticato il diario attuale. ciò che è ancora in attesa va al prossimo diario che abbini.
 
 ios.home.body61 = dissocia
 
