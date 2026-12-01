@@ -26,7 +26,7 @@ ios.app.addmorealreadyonhome = già in inizio
 
 ios.app.addmorefooter = apri una fonte per cambiare cosa fa e aggiungere o rimuovere il suo riquadro.
 
-ios.app.addmorenotonhome = fuori da inizio
+ios.app.addmorenotonhome = non nella schermata di inizio
 
 ios.app.addmoresubline = fonti
 
@@ -72,7 +72,7 @@ ios.app.audiostoppeditself = l'audio si è fermato da solo
 
 ios.app.awaitingmarkconfirmationline = in attesa che tu confermi la marca del tuo diario
 
-ios.app.awaitingmarkconfirmationsubline = fino alla conferma, nulla di ciò che è in attesa va nel tuo diario.
+ios.app.awaitingmarkconfirmationsubline = finché non confermi, niente di ciò che è in attesa va nel tuo diario.
 
 ios.app.body = Chiude questo messaggio.
 
@@ -98,7 +98,7 @@ ios.app.checkconnection = controlla la connessione
 
 ios.app.confirmthemarkaction = conferma la marca
 
-ios.app.connectdoorownsubtitle = accoppia questo dispositivo al tuo diario in esecuzione sul tuo computer.
+ios.app.connectdoorownsubtitle = abbina questo dispositivo al tuo diario in esecuzione sul tuo computer.
 
 ios.app.connecting = connessione in corso…
 
@@ -158,7 +158,7 @@ ios.app.gethelp = ottieni aiuto
 
 ios.app.gettingready = preparazione in corso…
 
-ios.app.givethisatileonhome = aggiungi un riquadro a inizio
+ios.app.givethisatileonhome = aggiungi un riquadro alla schermata di inizio
 
 ios.app.greetingafternoon = buon pomeriggio
 
@@ -180,7 +180,7 @@ ios.app.importholdmark = le importazioni restano in attesa finché non confermi 
 
 ios.app.importholdoffline = in attesa che il tuo diario si riconnetta.
 
-ios.app.importholdrefused = il tuo diario ha smesso di accettare questo dispositivo. le importazioni restano in attesa qui finché non accoppi di nuovo.
+ios.app.importholdrefused = il tuo diario ha smesso di accettare questo dispositivo. le importazioni restano in attesa qui finché non lo abbini di nuovo.
 
 ios.app.importholdunpaired = le importazioni restano in attesa su questo dispositivo finché non connetti un diario.
 
@@ -204,7 +204,7 @@ ios.app.importremoveactionlabel = rimuovi { $name }
 
 ios.app.importremovebodylocal = questo rimuove la copia su questo dispositivo, quindi non arriverà nel tuo diario.
 
-ios.app.importremovebodymissing = la copia è già sparita, quindi questo la cancella solo da qui.
+ios.app.importremovebodymissing = la copia non c'è più. questa azione la rimuove solo da qui.
 
 ios.app.importremovebodyreview = questo rimuove la copia su questo dispositivo. la copia in attesa nel tuo diario resta lì finché non la scarti o non scade.
 
@@ -222,7 +222,7 @@ ios.app.importreviewdetailexpiry = salvata nel tuo diario. rivedi entro un'ora p
 
 ios.app.importreviewexpired = la copia in attesa nel tuo diario è scaduta. questo dispositivo tiene ancora il file.
 
-ios.app.importsendagainaction = invia di nuovo per rivederla
+ios.app.importsendagainaction = invia di nuovo per rivedere
 
 ios.app.importsendagainactionlabel = invia di nuovo { $name } per rivederlo
 
@@ -230,20 +230,20 @@ ios.app.importsendingdetail = invio al tuo diario in corso…
 
 ios.app.importstatusleadattention = le importazioni hanno bisogno di te
 
-ios.app.importstatusleadattentionsubline = apri l'importazione per vedere perché.
+ios.app.importstatusleadattentionsubline = apri l'importazione per vedere il motivo.
 
 ios.app.importstatusleadready = { $count ->
-    [one] { $count } importazione pronta per rivedere
-    [many] { $count } di importazioni pronte per rivedere
-   *[other] { $count } importazioni pronte per rivedere
+    [one] { $count } importazione pronta da rivedere
+    [many] { $count } di importazioni pronte da rivedere
+   *[other] { $count } importazioni pronte da rivedere
 }
 
 ios.app.importstatusleadreadysubline = apri l'importazione per rivedere e iniziare.
 
 ios.app.importstatuspillready = { $count ->
-    [one] { $count } pronta per rivedere
-    [many] { $count } pronte per rivedere
-   *[other] { $count } pronte per rivedere
+    [one] { $count } da rivedere
+    [many] { $count } da rivedere
+   *[other] { $count } da rivedere
 }
 
 ios.app.importsubline = foto e file
@@ -266,7 +266,7 @@ ios.app.importtilereadycount = { $count ->
    *[other] { $count } pronte nel tuo diario
 }
 
-ios.app.importtilereadytoreview = pronta per rivedere
+ios.app.importtilereadytoreview = pronta da rivedere
 
 ios.app.importtilespoken = importazione, { $status }. { $detail }.
 
@@ -308,7 +308,7 @@ ios.app.journalgapyesterday = parte di ciò che hai condiviso ieri non è arriva
 
 ios.app.journallivesconnectaction = connetti
 
-ios.app.journallivesownbody = accoppia il diario sul tuo computer. lì arriva tutto ciò che hai condiviso finora.
+ios.app.journallivesownbody = abbina il diario sul tuo computer. lì arriva tutto ciò che hai condiviso finora.
 
 ios.app.journallivestitle = dove si trova il tuo diario
 
@@ -320,13 +320,13 @@ ios.app.journalmarkconfirmsubtext = il tuo diario mostra la stessa marca nella s
 
 ios.app.journalmarkcouldnotverifybody = il controllo della marca del tuo diario non è terminato. questo non significa che le marche non coincidano.
 
-ios.app.journalmarkcouldnotverifycancel = annulla l'accoppiamento
+ios.app.journalmarkcouldnotverifycancel = annulla l'abbinamento
 
-ios.app.journalmarkcouldnotverifycancelaccessibility = annulla l'accoppiamento e scarta questo tentativo
+ios.app.journalmarkcouldnotverifycancelaccessibility = annulla l'abbinamento e scarta questo tentativo
 
 ios.app.journalmarkcouldnotverifycontinue = continua comunque
 
-ios.app.journalmarkcouldnotverifycontinueaccessibility = continua l'accoppiamento senza verificare la marca del diario
+ios.app.journalmarkcouldnotverifycontinueaccessibility = continua l'abbinamento senza verificare la marca del diario
 
 ios.app.journalmarkcouldnotverifytitle = non è stato possibile verificare
 
@@ -374,7 +374,7 @@ ios.app.notconnectedrowaffordancepaired = si apre quando il tuo diario si riconn
 
 ios.app.notconnectedrowaffordanceunpaired = connetti prima un diario.
 
-ios.app.notpaired = non accoppiato
+ios.app.notpaired = non abbinato
 
 ios.app.notreachable = non raggiungibile
 
@@ -382,7 +382,7 @@ ios.app.ofaudio = { $duration } di audio
 
 ios.app.off = disattivo
 
-ios.app.offsubtextpaired = l'ingresso è disattivo. attivalo quando vuoi.
+ios.app.offsubtextpaired = la ricezione è disattiva. attivala quando vuoi.
 
 ios.app.on = attivo
 
@@ -490,7 +490,7 @@ ios.app.pairingreconnected = connessione del diario aggiornata
 
 ios.app.pairingstilltrying = sta ancora provando a connettersi al tuo diario.
 
-ios.app.pausedsubtext = l'hai messo in pausa. riprendi per riavviare l'ingresso.
+ios.app.pausedsubtext = hai messo in pausa la ricezione. riprendi per riavviarla.
 
 ios.app.pausedsubtextcompact = hai messo questo in pausa.
 
@@ -630,7 +630,7 @@ ios.app.sourcestatereadytosetuplabel = pronto per configurare
 
 ios.app.stalllastreached = ultima connessione { $relative }.
 
-ios.app.stallpairagaindetail = se il computer del tuo diario è acceso e questo continua a succedere, il tuo diario potrebbe avere nuovi indirizzi. un nuovo accoppiamento dà a questo telefono quelli attuali.
+ios.app.stallpairagaindetail = se il computer del tuo diario è acceso e questo continua a succedere, il tuo diario potrebbe avere nuovi indirizzi. un nuovo abbinamento dà a questo telefono quelli attuali.
 
 ios.app.stalltrieseveryaddress = prova ogni indirizzo che il tuo diario ha dato a questo telefono.
 
@@ -654,7 +654,7 @@ ios.app.syncedheadline = tutto in pari
 
 ios.app.syncinglabel = sincronizzazione in corso
 
-ios.app.syncingtoyourjournal = sincronizzazione in corso con il tuo diario…
+ios.app.syncingtoyourjournal = sincronizzazione con il tuo diario in corso…
 
 ios.app.transferrateidle = inattivo
 
@@ -682,7 +682,7 @@ ios.app.voiceovertext4.native = attivo.{ $slot0 }{ $value0 }
 
 ios.app.waitingforthesystemsheet = in attesa del foglio di sistema
 
-ios.app.waitinggoestonextjournal = da questo dispositivo non andrà più nulla nel tuo diario e tornerai alla configurazione iniziale. ciò che è già arrivato resta lì. ciò che è ancora in attesa va nel prossimo diario che accoppierai.
+ios.app.waitinggoestonextjournal = da questo dispositivo non andrà più nulla nel tuo diario e tornerai alla configurazione iniziale. ciò che è già arrivato resta lì. ciò che è ancora in attesa va nel prossimo diario che abbinerai.
 
 ios.app.watchactivationactivated = attivato
 
@@ -828,13 +828,13 @@ ios.app.watchnoticemicrophoneaccesstitle = serve l'accesso al microfono
 
 ios.app.watchnotyetinjournallabel = non ancora nel tuo diario
 
-ios.app.watchnowatchpairedsubtext = nessun orologio accoppiato con questo dispositivo.
+ios.app.watchnowatchpairedsubtext = nessun orologio abbinato con questo dispositivo.
 
 ios.app.watchobservingsentence = { $watchObservingSentenceBase } · { $elapsedMinutes } min
 
 ios.app.watchobservingsentencebase = prende l'audio sul tuo orologio
 
-ios.app.watchpairedwithphonelabel = accoppiato con questo dispositivo
+ios.app.watchpairedwithphonelabel = abbinato con questo dispositivo
 
 ios.app.watchpanelrunning = in esecuzione
 
@@ -898,7 +898,7 @@ ios.app.watchsetupinstallsubline = in "Apple Watch", scorri fino a "App disponi
 
 ios.app.watchsetupinstalltitle = installa l'app di solstone dall'app Watch
 
-ios.app.watchsetupnowatchbody = accoppia un apple watch a questo dispositivo e l'app di solstone può venire con te al polso. tutto il resto in solstone funziona senza uno.
+ios.app.watchsetupnowatchbody = abbina un apple watch a questo dispositivo e l'app di solstone può venire con te al polso. tutto il resto in solstone funziona senza uno.
 
 ios.app.watchsetupopensubline = l'app di solstone si mette in contatto con questo dispositivo la prima volta che si apre.
 
@@ -1344,11 +1344,11 @@ ios.home.body50 = disattivo finché non lo attivi. il tuo diario cifra ogni noti
 
 ios.home.body51 = attivo · { $hole1 }
 
-ios.home.body52 = accoppia un nuovo diario
+ios.home.body52 = abbina un nuovo diario
 
-ios.home.body53 = accoppiare un nuovo diario?
+ios.home.body53 = abbinare un nuovo diario?
 
-ios.home.body54 = accoppiato
+ios.home.body54 = abbinato
 
 ios.home.body56 = preferenze
 
@@ -1362,9 +1362,9 @@ ios.home.body6 = connesso tramite
 
 ios.home.body60 = prima viene dimenticato il diario attuale. ciò che è ancora in attesa va al prossimo diario che accoppi.
 
-ios.home.body61 = disaccoppia
+ios.home.body61 = dissocia
 
-ios.home.body62 = disaccoppiare questo dispositivo?
+ios.home.body62 = dissociare questo dispositivo?
 
 ios.home.body63 = versione
 
@@ -1418,7 +1418,7 @@ ios.home.panecontent9 = indirizzo del tuo diario
 
 ios.home.reinstallnoticeforget = dimentica questo diario
 
-ios.home.rendertriedaddresses = indirizzi tentati
+ios.home.rendertriedaddresses = indirizzi provati
 
 ios.home.route = relay
 
@@ -1430,7 +1430,7 @@ ios.home.shelftitle3 = notifiche
 
 ios.home.shelftitle4 = questo dispositivo
 
-ios.home.showingunpairconfirm = Disaccoppia il dispositivo e torna alla configurazione iniziale
+ios.home.showingunpairconfirm = Dissocia il dispositivo e torna alla configurazione iniziale
 
 ios.home.statustext = non è stato possibile attivare. riprova tra un momento.
 
@@ -1442,7 +1442,7 @@ ios.home.taptotestconnectionhealth = tocca per controllare lo stato della connes
 
 ios.home.throughtherelay = tramite il relay
 
-ios.home.unpairthisdevice = disaccoppia questo dispositivo
+ios.home.unpairthisdevice = dissocia questo dispositivo
 
 ios.home.watchdiagnosticsblocktitle = diagnostica
 
@@ -1704,11 +1704,11 @@ ios.lookup.migration.decision.unknown.body = il tuo diario non ha ancora conferm
 
 ios.lookup.migration.decision.unknown.title = controllo della tua scelta
 
-ios.lookup.migration.key.refused.action = accoppia di nuovo
+ios.lookup.migration.key.refused.action = abbina di nuovo
 
-ios.lookup.migration.key.refused.body = non è stato possibile aprire la connessione salvata di questo dispositivo al tuo diario. ciò che è in attesa di invio è ancora qui. accoppia di nuovo per riconnetterti.
+ios.lookup.migration.key.refused.body = non è stato possibile aprire la connessione salvata di questo dispositivo al tuo diario. ciò che è in attesa di invio è ancora qui. abbina di nuovo per riconnetterti.
 
-ios.lookup.migration.key.refused.title = accoppia di nuovo
+ios.lookup.migration.key.refused.title = abbina di nuovo
 
 ios.lookup.migration.list.unavailable.action = riprova
 
@@ -1728,7 +1728,7 @@ ios.lookup.migration.pending.value = senza risposta
 
 ios.lookup.migration.picker.cancel = annulla
 
-ios.lookup.migration.picker.empty = nessun altro dispositivo accoppiato
+ios.lookup.migration.picker.empty = nessun altro dispositivo abbinato
 
 ios.lookup.migration.picker.title = scegli un dispositivo
 
@@ -1736,7 +1736,7 @@ ios.lookup.migration.preparing.body = ciò che è in attesa di invio resta su qu
 
 ios.lookup.migration.preparing.title = preparazione di questo dispositivo in corso
 
-ios.lookup.migration.replace.confirm.body = questo dispositivo continua con il suo nome e la sua cronologia. il dispositivo selezionato perderà l'accesso al tuo diario.
+ios.lookup.migration.replace.confirm.body = questo dispositivo eredita il nome e la cronologia di quello che sostituisce. il dispositivo selezionato perderà l'accesso al tuo diario.
 
 ios.lookup.migration.replace.confirm.cancel = annulla
 
@@ -1746,7 +1746,7 @@ ios.lookup.migration.replace.confirm.title.arguments = sostituisci "{ $selected_
 
 ios.lookup.migration.replace.confirm.title.fallback = sostituisci il dispositivo selezionato?
 
-ios.lookup.migration.replace.offer.body = puoi tenere entrambi, oppure scegliere un dispositivo che questo sostituisce.
+ios.lookup.migration.replace.offer.body = puoi tenere entrambi o scegliere quale dispositivo sostituire con questo.
 
 ios.lookup.migration.replace.offer.defer = non ora
 
@@ -1774,13 +1774,13 @@ ios.lookup.migration.unsupported.body = il tuo diario non supporta ancora questo
 
 ios.lookup.migration.unsupported.title = aggiornamento del diario necessario
 
-ios.lookup.pair.flow.not.changed.body = il tuo accoppiamento resta com'era. niente di ciò che era in attesa su questo dispositivo è andato in quel diario tramite questo link.
+ios.lookup.pair.flow.not.changed.body = il tuo abbinamento resta com'era. niente di ciò che era in attesa su questo dispositivo è andato in quel diario tramite questo link.
 
 ios.lookup.pair.flow.not.changed.title = non modificato
 
-ios.lookup.unknown.journal.body.direct.arguments = qualcosa ha risposto a questo dispositivo a { $address }, e non è il diario con cui questo dispositivo è accoppiato. potrebbe essere un altro dispositivo che ora usa quell'indirizzo, oppure il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "che cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, accoppia di nuovo questo dispositivo.
+ios.lookup.unknown.journal.body.direct.arguments = qualcosa ha risposto a questo dispositivo a { $address }, e non è il diario con cui questo dispositivo è abbinato. potrebbe essere un altro dispositivo che ora usa quell'indirizzo, oppure il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "che cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo dispositivo.
 
-ios.lookup.unknown.journal.body.relay = qualcosa ha risposto a questo dispositivo tramite il relay, e non è il diario con cui questo dispositivo è accoppiato. questo è meno certo di una connessione diretta.
+ios.lookup.unknown.journal.body.relay = qualcosa ha risposto a questo dispositivo tramite il relay. non è il diario abbinato a questo dispositivo. questa verifica è meno certa di una connessione diretta.
 
 ios.lookup.unknown.journal.caption.claimed = dichiarato, non verificato
 
@@ -1794,9 +1794,9 @@ ios.lookup.unknown.journal.label.what.answered = che cosa ha risposto
 
 ios.lookup.unknown.journal.label.your.journal = il tuo diario
 
-ios.lookup.unknown.journal.row.direct.arguments = diario sconosciuto visto a { $address }
+ios.lookup.unknown.journal.row.direct.arguments = rilevato un diario sconosciuto all'indirizzo { $address }
 
-ios.lookup.unknown.journal.row.relay = diario sconosciuto visto attraverso il relay
+ios.lookup.unknown.journal.row.relay = diario sconosciuto rilevato tramite il relay
 
 ios.lookup.unknown.journal.slot.spoken = nessuna identità presentata
 
@@ -1818,7 +1818,7 @@ ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l'app di solstone aggiunge gli eventi dei tuoi calendari al tuo diario. niente va da nessun'altra parte.
 
-ios.metadata.solstoneswift.nscamerausagedescription = si usa per scansionare il codice di accoppiamento del tuo diario
+ios.metadata.solstoneswift.nscamerausagedescription = si usa per scansionare il codice di abbinamento del tuo diario
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = connetti questo iphone o ipad direttamente al tuo diario quando sono sulla stessa rete.
 
@@ -1840,7 +1840,7 @@ ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
 ios.migration.choice.defer = non ora
 
-ios.migration.keyrefused.title = accoppia di nuovo
+ios.migration.keyrefused.title = abbina di nuovo
 
 ios.migration.offline.action = riprova
 
@@ -1952,7 +1952,7 @@ ios.obsidian.waitingforajournalupdate = in attesa di un aggiornamento del diario
 
 ios.obsidian.waitingtocheckyourjournal = in attesa di controllare il tuo diario
 
-ios.obsidian.waitingtogotoyour = in attesa di andare nel tuo diario
+ios.obsidian.waitingtogotoyour = in attesa di invio al tuo diario
 
 ios.obsidian.waslastsharedfromon = ultima condivisione di { $vault } da { $device } il { $date }. continuare con questo vault?
 
@@ -1970,15 +1970,15 @@ ios.pairing.back = indietro
 
 ios.pairing.body3 = punta il tuo telefono verso il codice
 
-ios.pairing.cameraunavailablemessage = l'accesso alla fotocamera è disattivo per solstone. attivalo nelle Impostazioni oppure incolla un link di accoppiamento.
+ios.pairing.cameraunavailablemessage = l'accesso alla fotocamera è disattivo per solstone. attivalo nelle Impostazioni oppure incolla un link di abbinamento.
 
-ios.pairing.cameraunavailablemessage2 = l'accesso alla fotocamera non è consentito su questo dispositivo. incolla invece un link di accoppiamento.
+ios.pairing.cameraunavailablemessage2 = l'accesso alla fotocamera non è consentito su questo dispositivo. incolla invece un link di abbinamento.
 
-ios.pairing.cameraunavailablemessage3 = la fotocamera non è disponibile su questo dispositivo. incolla invece un link di accoppiamento.
+ios.pairing.cameraunavailablemessage3 = la fotocamera non è disponibile su questo dispositivo. incolla invece un link di abbinamento.
 
 ios.pairing.confirmed.generic = questo è il tuo diario
 
-ios.pairing.errormessage = inserisci un link di accoppiamento valido.
+ios.pairing.errormessage = inserisci un link di abbinamento valido.
 
 ios.pairing.generic.spoken = il tuo diario, non ancora configurato
 
@@ -1988,21 +1988,21 @@ ios.pairing.mark = marca
 
 ios.pairing.message.native.bytes = questo dispositivo e il tuo diario sono su reti diverse.{ $slot0 }questo dispositivo:{ $slot1 }{ $value0 }{ $slot2 }il tuo diario:{ $slot3 }{ $value1 }{ $slot4 }connetti entrambi alla stessa wi-fi, poi riprova.{ $slot5 }attivare la rete privata sul tuo diario permette ai tuoi dispositivi di connettersi a esso da qualsiasi luogo.
 
-ios.pairing.message10 = la finestra di accoppiamento si è chiusa. mostra un nuovo codice di accoppiamento sul tuo diario, poi riprova.
+ios.pairing.message10 = la finestra di abbinamento si è chiusa. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova.
 
 ios.pairing.message11 = il relay si è connesso al diario sbagliato.
 
-ios.pairing.message12 = l'identità di questo diario non corrisponde al codice di accoppiamento. ricontrolla quale diario stai accoppiando, poi riprova con un nuovo codice.
+ios.pairing.message12 = l'identità di questo diario non corrisponde al codice di abbinamento. ricontrolla quale diario stai abbinando, poi riprova con un nuovo codice.
 
-ios.pairing.message13 = questo link di accoppiamento è danneggiato.
+ios.pairing.message13 = questo link di abbinamento è danneggiato.
 
-ios.pairing.message14 = questo link di accoppiamento viene da una versione più recente del tuo diario.
+ios.pairing.message14 = questo link di abbinamento viene da una versione più recente del tuo diario.
 
-ios.pairing.message15 = questo link di accoppiamento usa un formato di indirizzo non supportato.
+ios.pairing.message15 = questo link di abbinamento usa un formato di indirizzo non supportato.
 
-ios.pairing.message16 = questo link di accoppiamento usa un formato di verifica non supportato.
+ios.pairing.message16 = questo link di abbinamento usa un formato di verifica non supportato.
 
-ios.pairing.message17 = non ci si può connettere al tuo diario da qui. sei in rete cellulare, e l'accoppiamento deve connettersi direttamente al tuo diario. connettiti alla stessa wi-fi del tuo diario, oppure riprova quando sei a casa. tutto ciò che l'app di solstone ha preso è su questo dispositivo e si sincronizza una volta che ti riconnetti.
+ios.pairing.message17 = non ci si può connettere al tuo diario da qui. sei in rete cellulare, e l'abbinamento deve connettersi direttamente al tuo diario. connettiti alla stessa wi-fi del tuo diario, oppure riprova quando sei a casa. tutto ciò che l'app di solstone ha preso è su questo dispositivo e si sincronizza una volta che ti riconnetti.
 
 ios.pairing.message2 = non è stato possibile connettersi al tuo diario a { $targetAddress }. assicurati che sia in esecuzione e sulla stessa wi-fi, poi riprova. alcune reti impediscono ai dispositivi di connettersi direttamente. attivare la rete privata sul tuo diario permette ai tuoi dispositivi di connettersi a esso da qualsiasi luogo.
 
@@ -2014,17 +2014,17 @@ ios.pairing.message5 = non è stato possibile connettersi al tuo diario. assicur
 
 ios.pairing.message6 = si è persa la connessione al tuo diario prima che rispondesse. riprova.
 
-ios.pairing.message7 = l'accoppiamento non è andato a buon fine. mostra un nuovo codice di accoppiamento sul tuo diario e riprova.
+ios.pairing.message7 = l'abbinamento non è andato a buon fine. mostra un nuovo codice di abbinamento sul tuo diario e riprova.
 
-ios.pairing.message8 = quell'indirizzo rimanda a questo dispositivo. incolla invece il link di accoppiamento mostrato sul tuo diario.
+ios.pairing.message8 = quell'indirizzo rimanda a questo dispositivo. incolla invece il link di abbinamento mostrato sul tuo diario.
 
-ios.pairing.message9 = quel link di accoppiamento punta a un indirizzo che non si può aprire. copia di nuovo il link dal tuo diario e riprova.
+ios.pairing.message9 = quel link di abbinamento punta a un indirizzo che non si può aprire. copia di nuovo il link dal tuo diario e riprova.
 
-ios.pairing.pairingcontent = Errore di accoppiamento: { $errorMessage }
+ios.pairing.pairingcontent = Errore di abbinamento: { $errorMessage }
 
-ios.pairing.pairingcontent3 = accoppia questo dispositivo
+ios.pairing.pairingcontent3 = abbina questo dispositivo
 
-ios.pairing.pairingcontent4 = metodo di accoppiamento
+ios.pairing.pairingcontent4 = metodo di abbinamento
 
 ios.pairing.pairingcontent5 = incolla
 
@@ -2034,15 +2034,15 @@ ios.pairing.pairingcontent7 = scansiona
 
 ios.pairing.pairingcontent8 = scansiona invece un codice
 
-ios.pairing.pairingtitle = incolla il tuo link di accoppiamento
+ios.pairing.pairingtitle = incolla il tuo link di abbinamento
 
-ios.pairing.pairingtitle2 = scansiona il tuo codice di accoppiamento
+ios.pairing.pairingtitle2 = scansiona il tuo codice di abbinamento
 
-ios.pairing.scannedlinknotrecognizedmessage = questo non sembra un link di accoppiamento.
+ios.pairing.scannedlinknotrecognizedmessage = questo non sembra un link di abbinamento.
 
-ios.pairing.subtitleformode = sul tuo computer, apri il pannello del tuo diario, vai all'app di rete e scegli "accoppia un dispositivo".
+ios.pairing.subtitleformode = sul tuo computer, apri il pannello del tuo diario, vai all'app di rete e scegli "abbina un dispositivo".
 
-ios.pairing.subtitleformode2 = sul tuo computer, apri il pannello del tuo diario, vai all'app di rete, scegli "accoppia un dispositivo", poi copia il link.
+ios.pairing.subtitleformode2 = sul tuo computer, apri il pannello del tuo diario, vai all'app di rete, scegli "abbina un dispositivo", poi copia il link.
 
 ios.pairing.unavailablespokenvalue = la marca del tuo diario, non disponibile in questo momento
 
@@ -2370,7 +2370,7 @@ ios.safarisource.nothingwaiting = niente da Safari è in attesa su questo dispos
 
 ios.safarisource.notonyetifsettings = non è ancora attiva. se si è aperta un'altra schermata di Impostazioni, vai su App, Safari, Estensioni, solstone. l'interruttore è Consenti estensione.
 
-ios.safarisource.notpaired = fino all'accoppiamento non viene preso nulla.
+ios.safarisource.notpaired = fino all'abbinamento non viene preso nulla.
 
 ios.safarisource.onceitssetopenany = una volta impostato, apri un sito qualsiasi in Safari, poi apri solstone dal menu della pagina per controllare che sia attivo.
 
@@ -2392,7 +2392,7 @@ ios.safarisource.shareeverysite = condividi ogni sito
 
 ios.safarisource.solstoneisfurtherdownthe = solstone è più in basso nel menu della pagina. scegli Consenti sempre così continua a funzionare quando torni.
 
-ios.safarisource.theextensionisoffturn = l'estensione è disattiva. attivala in Impostazioni per avviare l'ingresso.
+ios.safarisource.theextensionisoffturn = l'estensione è disattiva. attivala in Impostazioni per avviare la ricezione.
 
 ios.safarisource.toturnitonor = per attivarla o disattivarla, in Safari, apri il menu della pagina, poi Gestisci estensioni.
 
@@ -2456,7 +2456,7 @@ ios.screenshots.photoaccessisoffin = l'accesso alle foto è disattivo nelle impo
 
 ios.screenshots.photosareturnedofffor = una restrizione su questo dispositivo blocca l'accesso alle foto per l'app di solstone.
 
-ios.screenshots.screenshotsalreadyinyourjournal = gli screenshot già nel tuo diario non vengono presi di nuovo.
+ios.screenshots.screenshotsalreadyinyourjournal = gli screenshot già nel tuo diario non vengono importati di nuovo.
 
 ios.screenshots.screenshotscomeinontheir = gli screenshot arrivano da soli.
 
@@ -2488,7 +2488,7 @@ ios.screenshots.youllseehowmanyscreenshots = vedrai quanti screenshot ci sono pr
 
 ios.screenshots.youpausedthisscreenshotsyou = hai messo questo in pausa. gli screenshot che fai mentre è in pausa non arrivano.
 
-ios.services.connect = accoppiamento mancante
+ios.services.connect = abbinamento mancante
 
 ios.services.iosappline = app ios
 
@@ -2496,7 +2496,7 @@ ios.services.journalline = diario
 
 ios.services.journalpagestartedfresh = pagina del diario avviata da zero
 
-ios.services.lastknown = { $version } (ultima conosciuta)
+ios.services.lastknown = { $version } (ultima versione nota)
 
 ios.services.networkstatustext = cellulare · non in linea
 
@@ -2552,7 +2552,7 @@ ios.sharedsources.triple = { $first } · { $second } · { $third }
 
 ios.shareimportcoordinator.saved = salvato
 
-ios.shelfpane.unpaired = senza accoppiamento
+ios.shelfpane.unpaired = senza abbinamento
 
 ios.shortcuts.audio.after = { $applicationName } audio attivo
 
@@ -2604,7 +2604,7 @@ ios.sourcevocabulary.checking = verifica in corso.
 
 ios.sourcevocabulary.on = attivo.
 
-ios.sourcevocabulary.repair = accoppia di nuovo
+ios.sourcevocabulary.repair = abbina di nuovo
 
 ios.sourcevocabularyconnectionprobe.checked = controllato{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
@@ -2626,7 +2626,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = niente di ciò che questo d
 
 ios.sourcevocabularyswift.openthesetuppage = apri la pagina di configurazione iniziale
 
-ios.sourcevocabularyswift.scanitspairingcode = scansiona il suo codice di accoppiamento
+ios.sourcevocabularyswift.scanitspairingcode = scansiona il suo codice di abbinamento
 
 ios.sourcevocabularyswift.sendyourselfthelink = inviati il link
 
@@ -2634,7 +2634,7 @@ ios.sourcevocabularyswift.setupajournal = configura un diario
 
 ios.sourcevocabularyswift.thisdevicescertificate = certificato di questo dispositivo
 
-ios.sourcevocabularyswift.todayitlivesona = oggi è su un computer tuo.
+ios.sourcevocabularyswift.todayitlivesona = oggi è su un computer che possiedi.
 
 ios.sourcevocabularyswift.whatyousharestayson = ciò che condividi resta su questo dispositivo e non viene elaborato finché non connetti un diario.
 
