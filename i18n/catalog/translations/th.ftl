@@ -46,7 +46,7 @@ ios.app.audioattentionnotrunning = การรับเสียงไม่ท
 
 ios.app.audioattentionstoragefull = พื้นที่จัดเก็บเต็ม
 
-ios.app.audiocouldnotbesaved = บันทึกเสียงไม่ได้
+ios.app.audiocouldnotbesaved = บันทึกข้อมูลเสียงไม่ได้
 
 ios.app.audioenrollmentvalue = คำพูดของคุณและเสียงรอบตัวจะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เปิดเฉพาะเมื่อต้องการแชร์เสียง
 
@@ -2472,7 +2472,7 @@ ios.presentation.diagnosticlog.n20 = ไม่ทราบ
 
 ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
 
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = ทดสอบการเชื่อมต่อไม่สำเร็จ
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = ตรวจสอบไฟล์เสียงไม่สำเร็จ
 
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = ต้องตรวจสอบ
 
