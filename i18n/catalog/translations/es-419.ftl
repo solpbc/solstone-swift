@@ -24,7 +24,7 @@ ios.about.relative.second = { $count ->
 
 ios.app.addmorealreadyonhome = ya en inicio
 
-ios.app.addmorefooter = abre una fuente para cambiar qué hace y agregar o quitar su ficha.
+ios.app.addmorefooter = abre una fuente para cambiar qué hace y agregar o quitar su mosaico.
 
 ios.app.addmorenotonhome = fuera de inicio
 
@@ -72,7 +72,7 @@ ios.app.audiostoppeditself = el audio se detuvo solo
 
 ios.app.awaitingmarkconfirmationline = en espera de que confirmes la marca de tu diario
 
-ios.app.awaitingmarkconfirmationsubline = nada en espera entra a tu diario hasta que lo hagas.
+ios.app.awaitingmarkconfirmationsubline = nada en espera va a tu diario hasta que confirmes la marca.
 
 ios.app.body = Cierra este mensaje.
 
@@ -158,7 +158,7 @@ ios.app.gethelp = obtener ayuda
 
 ios.app.gettingready = preparando…
 
-ios.app.givethisatileonhome = agregar una ficha a inicio
+ios.app.givethisatileonhome = agregar mosaico a inicio
 
 ios.app.greetingafternoon = buenas tardes
 
@@ -176,11 +176,11 @@ ios.app.importfileshint = elige archivos para importar.
 
 ios.app.importfilesrow = archivos
 
-ios.app.importholdmark = las importaciones quedan en espera hasta que confirmes la marca de tu diario.
+ios.app.importholdmark = las importaciones esperan hasta que confirmes la marca de tu diario.
 
 ios.app.importholdoffline = en espera de que tu diario vuelva a conectarse.
 
-ios.app.importholdrefused = tu diario dejó de aceptar este dispositivo. las importaciones quedan aquí hasta que vuelvas a vincularlo.
+ios.app.importholdrefused = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
 
 ios.app.importholdunpaired = las importaciones esperan en este dispositivo hasta que conectes un diario.
 
@@ -228,7 +228,7 @@ ios.app.importsendagainactionlabel = enviar { $name } de nuevo para revisar
 
 ios.app.importsendingdetail = enviando a tu diario…
 
-ios.app.importstatusleadattention = hay importaciones que necesitan atención
+ios.app.importstatusleadattention = hay importaciones que requieren tu atención
 
 ios.app.importstatusleadattentionsubline = abre la importación para ver por qué.
 
@@ -284,7 +284,7 @@ ios.app.importtitle = importar
 
 ios.app.importtrynowactionlabel = reintentar { $name }
 
-ios.app.importwaitingdetail = pendiente de envío a tu diario
+ios.app.importwaitingdetail = en espera de envío a tu diario
 
 ios.app.importwaitingforreviewheading = en espera de tu revisión
 
@@ -298,13 +298,13 @@ ios.app.journalgapheadline = hay un hueco en tu diario
 
 ios.app.journalgapon = no llegó a tu diario parte de lo que compartiste el { $weekday }.
 
-ios.app.journalgapsince = no llegó a tu diario parte de lo que compartiste desde el { $earliest }.
+ios.app.journalgapsince = parte de lo que compartiste desde el { $earliest } no llegó a tu diario.
 
-ios.app.journalgaptoday = no llegó a tu diario parte de lo que compartiste hoy.
+ios.app.journalgaptoday = parte de lo que compartiste hoy no llegó a tu diario.
 
-ios.app.journalgapundated = no llegó a tu diario parte de lo que compartiste.
+ios.app.journalgapundated = parte de lo que compartiste no llegó a tu diario.
 
-ios.app.journalgapyesterday = no llegó a tu diario parte de lo que compartiste ayer.
+ios.app.journalgapyesterday = parte de lo que compartiste ayer no llegó a tu diario.
 
 ios.app.journallivesconnectaction = conectar
 
@@ -316,7 +316,7 @@ ios.app.journalmarkconfirmbutton = sí, este es mi diario
 
 ios.app.journalmarkconfirmquestion = ¿esto coincide con tu diario?
 
-ios.app.journalmarkconfirmsubtext = tu diario muestra la misma marca en su app de red. debe coincidir exactamente.
+ios.app.journalmarkconfirmsubtext = tu diario muestra esta misma marca en su app de red. debe coincidir exactamente.
 
 ios.app.journalmarkcouldnotverifybody = la revisión de la marca de tu diario no terminó. eso no significa que las marcas discrepen.
 
@@ -560,7 +560,7 @@ ios.app.raworiginalunavailable = el original ya no está en este dispositivo.
 
 ios.app.reachable = accesible
 
-ios.app.recent = reciente
+ios.app.recent = recientes
 
 ios.app.recentempty = todavía nada reciente
 
@@ -598,11 +598,11 @@ ios.app.screencastattentionstoragelow = queda poco espacio.
 
 ios.app.screencastdeliverytitle = entrega
 
-ios.app.screencastopensystemsheet = abrir la hoja del sistema
+ios.app.screencastopensystemsheet = abrir el panel del sistema
 
-ios.app.screencastprimerbodyactive = para dejar de compartir tu pantalla, toca "Detener transmisión" en el panel que se abre.
+ios.app.screencastprimerbodyactive = para dejar de compartir tu pantalla, toca "Detener transmisión" en el panel del sistema que se abre.
 
-ios.app.screencastprimerbodyoff = lo que ves en tu pantalla va a tu diario. toca "Comenzar transmisión" en el panel que se abre. al bloquearse este dispositivo, el sistema deja de compartir la pantalla.
+ios.app.screencastprimerbodyoff = lo que ves en tu pantalla va a tu diario. toca "Comenzar transmisión" en el panel del sistema que se abre. al bloquearse este dispositivo, el sistema deja de compartir la pantalla.
 
 ios.app.screencastreadytext = la pantalla está lista
 
@@ -664,7 +664,7 @@ ios.app.trustlineconfigured = sincroniza solo con tu diario
 
 ios.app.trynow = intentar ahora
 
-ios.app.turnitonanytime = actívalo en cualquier momento.
+ios.app.turnitonanytime = actívalo cuando quieras.
 
 ios.app.turnon = activar
 
@@ -680,7 +680,7 @@ ios.app.voiceovertext3 = configurando. { $hole1 }
 
 ios.app.voiceovertext4.native = activado.{ $slot0 }{ $value0 }
 
-ios.app.waitingforthesystemsheet = en espera de la hoja del sistema
+ios.app.waitingforthesystemsheet = en espera del panel del sistema
 
 ios.app.waitinggoestonextjournal = este dispositivo ya no envía nada a tu diario y vuelves a la configuración inicial. lo que ya llegó se queda ahí. lo que sigue en espera va al próximo diario que vincules.
 
@@ -1700,7 +1700,7 @@ ios.lookup.migration.decision.refused.title = la elección necesita atención
 
 ios.lookup.migration.decision.unknown.action = revisar de nuevo
 
-ios.lookup.migration.decision.unknown.body = tu diario todavía no ha confirmado el resultado.
+ios.lookup.migration.decision.unknown.body = tu diario todavía no confirmó el resultado.
 
 ios.lookup.migration.decision.unknown.title = revisando tu elección
 
@@ -1718,7 +1718,7 @@ ios.lookup.migration.list.unavailable.title = dispositivos no disponibles
 
 ios.lookup.migration.offline.action = reintentar
 
-ios.lookup.migration.offline.body = todo lo que está pendiente de envío se queda en este dispositivo. vuelve a intentarlo cuando se pueda conectar con tu diario.
+ios.lookup.migration.offline.body = todo lo que espera enviarse se queda en este dispositivo. vuelve a intentarlo cuando se pueda conectar con tu diario.
 
 ios.lookup.migration.offline.title = no se puede conectar con tu diario
 
@@ -1736,7 +1736,7 @@ ios.lookup.migration.preparing.body = lo que está en espera de enviarse se qued
 
 ios.lookup.migration.preparing.title = preparando este dispositivo
 
-ios.lookup.migration.replace.confirm.body = este dispositivo continúa con su nombre y su historial. el dispositivo seleccionado perderá el acceso a tu diario.
+ios.lookup.migration.replace.confirm.body = este dispositivo hereda el nombre y el historial del que elegiste, que perderá acceso a tu diario.
 
 ios.lookup.migration.replace.confirm.cancel = cancelar
 
@@ -1746,7 +1746,7 @@ ios.lookup.migration.replace.confirm.title.arguments = ¿reemplazar "{ $selected
 
 ios.lookup.migration.replace.confirm.title.fallback = ¿reemplazar el dispositivo seleccionado?
 
-ios.lookup.migration.replace.offer.body = puedes conservar ambos, o elegir un dispositivo para que este lo reemplace.
+ios.lookup.migration.replace.offer.body = puedes conservar ambos o elegir qué dispositivo reemplazar con este.
 
 ios.lookup.migration.replace.offer.defer = ahora no
 
@@ -1758,7 +1758,7 @@ ios.lookup.migration.replace.offer.title = ¿esto reemplaza uno de tus dispositi
 
 ios.lookup.migration.storage.unavailable.action = detalles técnicos
 
-ios.lookup.migration.storage.unavailable.body = este dispositivo no pudo leer su conexión guardada. lo que está en espera de enviarse no se ha quitado.
+ios.lookup.migration.storage.unavailable.body = este dispositivo no pudo leer su conexión guardada. no se quitó nada pendiente de envío.
 
 ios.lookup.migration.storage.unavailable.title = conexión guardada no disponible
 
@@ -1782,7 +1782,7 @@ ios.lookup.unknown.journal.body.direct.arguments = algo respondió a este dispos
 
 ios.lookup.unknown.journal.body.relay = algo respondió a este dispositivo por el servidor de retransmisión y no es el diario al que está vinculado. hay menos certeza que con una conexión directa.
 
-ios.lookup.unknown.journal.caption.claimed = declarado, sin verificar
+ios.lookup.unknown.journal.caption.claimed = declarado, no verificado
 
 ios.lookup.unknown.journal.caption.no.identity = ninguna identidad presentada
 
@@ -1794,9 +1794,9 @@ ios.lookup.unknown.journal.label.what.answered = qué respondió
 
 ios.lookup.unknown.journal.label.your.journal = tu diario
 
-ios.lookup.unknown.journal.row.direct.arguments = diario desconocido visto en { $address }
+ios.lookup.unknown.journal.row.direct.arguments = se detectó un diario desconocido en { $address }
 
-ios.lookup.unknown.journal.row.relay = diario desconocido visto a través del servidor de retransmisión
+ios.lookup.unknown.journal.row.relay = diario desconocido detectado a través del servidor de retransmisión
 
 ios.lookup.unknown.journal.slot.spoken = ninguna identidad presentada
 
@@ -1952,7 +1952,7 @@ ios.obsidian.waitingforajournalupdate = en espera de una actualización del diar
 
 ios.obsidian.waitingtocheckyourjournal = en espera de revisar tu diario
 
-ios.obsidian.waitingtogotoyour = en espera de ir a tu diario
+ios.obsidian.waitingtogotoyour = en espera de envío a tu diario
 
 ios.obsidian.waslastsharedfromon = { $vault } se compartió por última vez desde { $device } el { $date }. ¿continuar con esta bóveda?
 
@@ -1988,7 +1988,7 @@ ios.pairing.mark = marca
 
 ios.pairing.message.native.bytes = este dispositivo y tu diario están en redes distintas.{ $slot0 }este dispositivo:{ $slot1 }{ $value0 }{ $slot2 }tu diario:{ $slot3 }{ $value1 }{ $slot4 }conecta ambos a la misma wi-fi y luego vuelve a intentarlo.{ $slot5 }activar la red privada en tu diario permite que tus dispositivos lleguen a él desde cualquier lugar.
 
-ios.pairing.message10 = se cerró la ventana de vinculación. muestra un nuevo código en tu diario y vuelve a intentarlo.
+ios.pairing.message10 = la ventana de vinculación se cerró. muestra un código de vinculación nuevo en tu diario y luego vuelve a intentarlo.
 
 ios.pairing.message11 = el servidor de retransmisión se conectó al diario equivocado.
 
@@ -2432,7 +2432,7 @@ ios.screenshots.ascreenshotalreadyinyour = una captura de pantalla que ya está 
 
 ios.screenshots.asksiosforaccessto = pide a ios acceso a tus fotos.
 
-ios.screenshots.choosehowfarbackto = elige desde cuándo y luego agrega las capturas.
+ios.screenshots.choosehowfarbackto = elige desde cuándo incluir las capturas de pantalla y luego agrégalas.
 
 ios.screenshots.couldntcountyourscreenshots = no se pudieron contar tus capturas de pantalla.
 
@@ -2456,13 +2456,13 @@ ios.screenshots.photoaccessisoffin = el acceso a las fotos está desactivado en 
 
 ios.screenshots.photosareturnedofffor = una restricción de este dispositivo impide que la app de solstone acceda a Fotos.
 
-ios.screenshots.screenshotsalreadyinyourjournal = las capturas de pantalla que ya están en tu diario no se vuelven a traer.
+ios.screenshots.screenshotsalreadyinyourjournal = las capturas de pantalla que ya están en tu diario no se vuelven a importar.
 
-ios.screenshots.screenshotscomeinontheir = las capturas de pantalla entran solas.
+ios.screenshots.screenshotscomeinontheir = las capturas de pantalla llegan automáticamente.
 
 ios.screenshots.setupscreenshots = configurar capturas de pantalla
 
-ios.screenshots.thescreenshotsyoutakewait = las capturas que tomas quedan en espera en este dispositivo hasta que conectes un diario.
+ios.screenshots.thescreenshotsyoutakewait = las capturas de pantalla que tomas esperan en este dispositivo hasta que conectes un diario.
 
 ios.screenshots.thesolstoneappcantread = la app de solstone no puede leer tus fotos. permite el acceso completo en la configuración de ios para activar esto.
 
@@ -2478,7 +2478,7 @@ ios.screenshots.thisscreenshotistoobig = esta captura es demasiado grande para a
 
 ios.screenshots.turnonscreenshots = activar capturas de pantalla
 
-ios.screenshots.waitingforajournalupdate = en espera de una actualización del diario. tus capturas quedan en este dispositivo.
+ios.screenshots.waitingforajournalupdate = en espera de una actualización del diario. tus capturas de pantalla esperan en este dispositivo.
 
 ios.screenshots.whatsalreadyinyourjournal = lo que ya está en tu diario se queda cuando pausas o desactivas esto.
 
