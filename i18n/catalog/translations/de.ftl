@@ -122,6 +122,16 @@ ios.app.enrolledcontent = öffnet die iOS-Einstellungen für den Mikrofonzugriff
 
 ios.app.enrollingsubtextpaired = wird vorbereitet. wird mit deinem Journal verbunden.
 
+ios.app.exportbgsystemchecking = gespeicherte Kopie wird geprüft
+
+ios.app.exportbgsystemdonetitle = Kopie des Journals gespeichert
+
+ios.app.exportbgsystempausedtitle = Speichern pausiert
+
+ios.app.exportbgsystemstoppedtitle = Speichern gestoppt
+
+ios.app.exportbgsystemtitle = Kopie des Journals wird gespeichert
+
 ios.app.finishsyncingbutton = Hintergrund für diesen Abgleich aktivieren
 
 ios.app.finishsyncingcardheadline = wird noch mit deinem Journal abgeglichen
@@ -166,7 +176,51 @@ ios.app.hidingthisneverturnsitoff = wenn du eine Kachel von Start entfernst, ble
 
 ios.app.importallhistory = der gesamte Importverlauf in deinem Journal
 
+ios.app.importbgbutton = im Hintergrund weitersenden
+
+ios.app.importbgcardbody = lass diese Übertragung weiterlaufen, wenn du die App verlässt, solange das System es zulässt.
+
+ios.app.importbgcardheadline = große Datei wird gesendet
+
+ios.app.importbgcompleted = fertig gesendet.
+
+ios.app.importbginprogress = wird im Hintergrund gesendet. Du kannst die App verlassen, während das System diese Übertragung fortsetzt.
+
+ios.app.importbgpaused = die Übertragung wurde vor dem Abschluss pausiert. Die Datei bleibt auf diesem Gerät. Sobald die solstone-App geöffnet ist, wird das Senden an dieser Stelle fortgesetzt.
+
+ios.app.importbgsystemchecking = { $filename } · Datei wird geprüft
+
+ios.app.importbgsystemdonetitle = fertig gesendet
+
+ios.app.importbgsystempausedsubtitle = { $filename } · bei { $sent } von { $total } pausiert
+
+ios.app.importbgsystempausedtitle = Import pausiert
+
+ios.app.importbgsystemsubtitle = { $filename } · { $sent } von { $total }
+
+ios.app.importbgsystemtitle = wird an dein Journal gesendet
+
+ios.app.importcancelaction = abbrechen
+
+ios.app.importcancelactionlabel = { $name } abbrechen
+
+ios.app.importcancelbody = das Senden endet, die Kopie auf diesem Gerät wird entfernt und der unvollständige Import wird aus deinem Journal entfernt, wenn es erreichbar ist.
+
+ios.app.importcancelconfirm = Import abbrechen
+
+ios.app.importcancelkeep = weitersenden
+
+ios.app.importcanceltitle = { $name } abbrechen?
+
 ios.app.importexpired = abgelaufen
+
+ios.app.importfaultexpired = dieser unvollständige Import ist nach zu langer Wartezeit abgelaufen. Versuchs erneut, um von vorn zu beginnen.
+
+ios.app.importfaultintegrity = die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden.
+
+ios.app.importfaultspace = am Speicherort deines Journals reicht der Platz für diese Datei mit { $total } nicht aus. Gib dort Speicherplatz frei oder warte, bis andere Importe abgeschlossen sind. Versuchs dann erneut.
+
+ios.app.importfaultunreadable = diese Datei konnte auf diesem Gerät nicht mehr gelesen werden. Entferne sie und wähle die Datei erneut aus.
 
 ios.app.importfileshint = wählt Dateien zum Importieren.
 
@@ -218,6 +272,14 @@ ios.app.importreviewdetailexpiry = in deinem Journal gespeichert. prüfe innerha
 
 ios.app.importreviewexpired = die wartende Kopie in deinem Journal ist abgelaufen. dieses Gerät hält die Datei noch.
 
+ios.app.importrowchecking = die vollständige Datei wird geprüft
+
+ios.app.importrowpaused = bei { $sent } von { $total } pausiert. Sobald dein Journal wieder verbunden ist, geht es hier weiter.
+
+ios.app.importrowprogress = { $sent } von { $total } ({ $percent } %)
+
+ios.app.importrowresuming = weiter ab { $sent } von { $total }
+
 ios.app.importsendagainaction = erneut zum Prüfen senden
 
 ios.app.importsendagainactionlabel = { $name } erneut zum Prüfen senden
@@ -242,6 +304,8 @@ ios.app.importstatuspillready = { $count ->
 
 ios.app.importsubline = Fotos und Dateien
 
+ios.app.importtilechecking = Datei wird geprüft
+
 ios.app.importtilefilescount = { $count ->
     [one] { $count } Datei
    *[other] { $count } Dateien
@@ -251,6 +315,16 @@ ios.app.importtileitemscount = { $count ->
     [one] { $count } Element
    *[other] { $count } Elemente
 }
+
+ios.app.importtilepaused = pausiert
+
+ios.app.importtileprogress = { $sent } von { $total }
+
+ios.app.importtileprogressmore =
+    { $count ->
+        [one] { $sent } von { $total } · { $count } weiterer Import wartet
+       *[other] { $sent } von { $total } · { $count } weitere Importe warten
+    }
 
 ios.app.importtilereadycount = { $count ->
     [one] { $count } bereit in deinem Journal
@@ -1249,6 +1323,256 @@ ios.display.transfersegmentrepairaudioissue.unreadableaudio = Audio konnte nicht
 
 ios.display.transfersegmentrepairaudioissue.writefailure = Reparatur konnte nicht gespeichert werden
 
+ios.folders.addfolder = Ordner hinzufügen
+
+ios.folders.addfolderplus = + Ordner hinzufügen
+
+ios.folders.alreadyadded = { $folder } wurde bereits hinzugefügt.
+
+ios.folders.attention.action = Ordner wählen
+
+ios.folders.attention.reason = die solstone-App kann { $folder } nicht mehr öffnen. Wähle den Ordner in der App Dateien erneut aus, damit Änderungen weiter übernommen werden.
+
+ios.folders.attention.tile = { $folder } kann nicht geöffnet werden.
+
+ios.folders.backfillstatus = ältere Tage werden nach den neueren verarbeitet. Den Fortschritt siehst du unter Status in deinem Journal.
+
+ios.folders.bringinmany = { $count } Elemente übernehmen
+
+ios.folders.bringinolder = ältere Dateien übernehmen
+
+ios.folders.bringinone = 1 Element übernehmen
+
+ios.folders.cantreadmany = { $count } Dateien konnten nicht gelesen werden.
+
+ios.folders.cantreadone = 1 Datei konnte nicht gelesen werden.
+
+ios.folders.checkingfolder = dieser Ordner wird geprüft …
+
+ios.folders.chooseatleastone = wähle mindestens einen Typ zur Übernahme aus.
+
+ios.folders.choosefolder = Ordner wählen
+
+ios.folders.cloud.confirmbody.ipad = wenn du das einschaltest, werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPad entfernt. Deine Dateien bleiben unverändert in iCloud. Ein großer Ordner kann viel Datenvolumen verbrauchen. Nutze dafür am besten WLAN.
+
+ios.folders.cloud.confirmbody.iphone = wenn du das einschaltest, werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPhone entfernt. Deine Dateien bleiben unverändert in iCloud. Ein großer Ordner kann viel Datenvolumen verbrauchen. Nutze dafür am besten WLAN.
+
+ios.folders.cloud.confirmsize = Download von etwa { $size }.
+
+ios.folders.cloud.confirmtitle = aus iCloud herunterladen?
+
+ios.folders.cloud.downloading =
+    { $count ->
+        [one] 1 Datei steht zum Download aus iCloud bereit. Downloads laufen, solange diese App geöffnet ist.
+       *[other] { $display } Dateien stehen zum Download aus iCloud bereit. Downloads laufen, solange diese App geöffnet ist.
+    }
+
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.offnote = Dateien, die nur in iCloud sind, werden erst übernommen, wenn du diese Option einschaltest.
+
+ios.folders.cloud.onnote.ipad = es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPad entfernt.
+
+ios.folders.cloud.onnote.iphone = es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPhone entfernt.
+
+ios.folders.cloud.previewoff =
+    { $count ->
+        [one] 1 weitere Datei ist nur in iCloud ({ $size })
+       *[other] { $display } weitere Dateien sind nur in iCloud ({ $size })
+    }
+
+ios.folders.cloud.previewon =
+    { $count ->
+        [one] 1 davon wird zuerst aus iCloud geladen ({ $size })
+       *[other] { $display } davon werden zuerst aus iCloud geladen ({ $size })
+    }
+
+ios.folders.cloud.toggle = aus iCloud herunterladen
+
+ios.folders.cloud.waitingoff =
+    { $count ->
+        [one] 1 Datei ist nur in iCloud und kann deshalb noch nicht übernommen werden.
+       *[other] { $display } Dateien sind nur in iCloud und können deshalb noch nicht übernommen werden.
+    }
+
+ios.folders.estdays =
+    { $count ->
+        [one] 1 Tag
+       *[other] { $display } Tage
+    }
+
+ios.folders.estgloss = Dateien, die innerhalb von 5 Minuten bearbeitet wurden, teilen sich ein Segment. Dateien, von denen nur Details übernommen werden, brauchen keine Gedanken.
+
+ios.folders.estheading = geschätzter Aufwand in deinem Journal
+
+ios.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Gerät.
+
+ios.folders.estsegments =
+    { $count ->
+        [one] ~1 Segment
+       *[other] ~{ $display } Segmente
+    }
+
+ios.folders.estthoughts =
+    { $count ->
+        [one] ~1 Gedanke
+       *[other] ~{ $display } Gedanken
+    }
+
+ios.folders.estunpaired = verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Gerät.
+
+ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+ios.folders.facetheading = Facette (optional)
+
+ios.folders.facethelpactive = neue Segmente aus diesem Ordner werden { $facet } zugeordnet.
+
+ios.folders.facethelpnone = wähle eine Facette für alle Segmente aus diesem Ordner.
+
+ios.folders.facethelpsetup = jedes Segment aus diesem Ordner wird { $facet } zugeordnet.
+
+ios.folders.facetjournalupdate = aktualisiere dein Journal, um eine Facette zu wählen.
+
+ios.folders.facetnone = keine
+
+ios.folders.facetoffline = Facetten sind nicht verfügbar, solange dein Journal offline ist.
+
+ios.folders.facetunpaired = verbinde ein Journal, um eine Facette zu wählen.
+
+ios.folders.fallbackmany = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+
+ios.folders.fallbackone = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+
+ios.folders.finishsetup = schließe die Einrichtung von { $folder } ab.
+
+ios.folders.honesty.ipad = wird geprüft, solange die App geöffnet ist. iPadOS kann auch Prüfungen im Hintergrund zulassen. Deshalb kann es dauern, bis Änderungen in deinem Journal ankommen.
+
+ios.folders.honesty.iphone = wird geprüft, solange die App geöffnet ist. iOS kann auch Prüfungen im Hintergrund zulassen. Deshalb kann es dauern, bis Änderungen in deinem Journal ankommen.
+
+ios.folders.intro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus den gewählten Ordnern entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
+
+ios.folders.journalupdate = wartet auf eine Aktualisierung des Journals. Änderungen warten auf diesem Gerät.
+
+ios.folders.kind.documents = Dokumente
+
+ios.folders.kind.documents.desc = PDFs und längere Dokumente. Änderungen werden übernommen, wenn eine Stunde lang nicht gespeichert wurde.
+
+ios.folders.kind.notes = Notizen
+
+ios.folders.kind.notes.desc = Markdown- und Textnotizen. Änderungen werden übernommen, während du sie bearbeitest.
+
+ios.folders.kind.other = andere Dateien (nur Namen und Details)
+
+ios.folders.kind.other.desc = Installationsprogramme, Audio- und Videodateien und andere Dateien. Übernommen werden nur Namen, Größen und Dateidetails. Die Dateiinhalte bleiben außen vor.
+
+ios.folders.kind.photos = Fotos
+
+ios.folders.kind.photos.desc = Fotos und andere Bilder.
+
+ios.folders.kind.screenshots = Bildschirmfotos
+
+ios.folders.kind.screenshots.desc = Bildschirmfotos in diesem Ordner.
+
+ios.folders.kind.transcripts = Transkripte
+
+ios.folders.kind.transcripts.desc = Untertitel und gespeicherte Transkripte.
+
+ios.folders.kindsgoingforward = Änderungen an dieser Auswahl gelten ab jetzt. Was schon in deinem Journal ist, bleibt dort.
+
+ios.folders.label = Ordner
+
+ios.folders.many = { $count } Ordner
+
+ios.folders.needattentionmany = { $count } Ordner brauchen Aufmerksamkeit
+
+ios.folders.norepeat = Elemente, die schon in deinem Journal sind, werden nicht erneut übernommen.
+
+ios.folders.nothinguntilconfirm = aus diesem Ordner wird erst etwas übernommen, wenn du bestätigst.
+
+ios.folders.off = dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort.
+
+ios.folders.oneintro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus { $folder } entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
+
+ios.folders.openfolder = { $folder } öffnen
+
+ios.folders.otheroff = nur Dateien der gewählten Typen gelangen in dein Journal. Ist eine davon zu groß oder kann sie nicht gelesen werden, gelangen nur ihr Name und ihre Details hinein.
+
+ios.folders.otheron = bei Dateien anderer oder unbekannter Typen gelangen nur Namen und Details in dein Journal. Das gilt auch für Dateien der gewählten Typen, die zu groß sind oder nicht gelesen werden können.
+
+ios.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
+
+ios.folders.overlapchoose = anderen Ordner wählen
+
+ios.folders.overlapfact = überschneidet sich mit { $other }.
+
+ios.folders.overlapfolder = deinem Ordner { $name }
+
+ios.folders.overlapheading = dieser Ordner überschneidet sich mit { $other }.
+
+ios.folders.overlapobsidian = deinem Obsidian-Vault ({ $name })
+
+ios.folders.overlapoverride = diesen Ordner trotzdem verwenden
+
+ios.folders.pageprogress = { $done } von { $total } Elementen in deinem Journal
+
+ios.folders.pausedfolder = du hast den Abgleich für diesen Ordner pausiert. Änderungen warten auf diesem Gerät, bis du den Abgleich fortsetzt.
+
+ios.folders.pickerhelper.ipad = wähle einen Ordner in der App Dateien. Lokale Ordner auf diesem iPad funktionieren am besten. Wenn eine andere App den Zugriff verweigert, sagt dir die solstone-App Bescheid.
+
+ios.folders.pickerhelper.iphone = wähle einen Ordner in der App Dateien. Lokale Ordner auf diesem iPhone funktionieren am besten. Wenn eine andere App den Zugriff verweigert, sagt dir die solstone-App Bescheid.
+
+ios.folders.preview = Vorschau
+
+ios.folders.previewboth = { $content } · { $meta }
+
+ios.folders.previewcontentpart =
+    { $count ->
+        [one] 1 Datei mit Inhalt ({ $size })
+       *[other] { $display } Dateien mit Inhalt ({ $size })
+    }
+
+ios.folders.previewfailed = dieser Ordner konnte nicht gelesen werden, um seinen Inhalt zu zählen.
+
+ios.folders.previewmetapart =
+    { $count ->
+        [one] 1 andere Datei (nur Details)
+       *[other] { $display } andere Dateien (nur Details)
+    }
+
+ios.folders.previewspan = { $items } · { $start } bis { $end }
+
+ios.folders.refusedlocal = die solstone-App kann diesen Ordner nicht öffnen. Wähle einen anderen Ordner.
+
+ios.folders.refusedprovider = diese Speicher-App erlaubt der solstone-App nicht, den Ordner zu öffnen. Wähle einen Ordner auf diesem Gerät.
+
+ios.folders.remove = Ordner entfernen
+
+ios.folders.removebody = aus diesem Ordner gelangt nichts mehr in dein Journal. Was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
+
+ios.folders.removeheading = { $folder } aus der solstone-App entfernen?
+
+ios.folders.rowsubline = { $items } · { $when }
+
+ios.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
+
+ios.folders.split = { $on } an · { $paused } pausiert
+
+ios.folders.startfromtoday = ab heute beginnen
+
+ios.folders.stays = was schon in deinem Journal ist, bleibt dort, wenn du eine Datei aus dem Ordner löschst, pausierst oder die Quelle ausschaltest.
+
+ios.folders.tileprogress = { $folder } · { $done } von { $total } in deinem Journal
+
+ios.folders.two = { $first }, { $second }
+
+ios.folders.unpaired = Änderungen warten auf diesem Gerät, bis du ein Journal verbindest.
+
+ios.folders.waiting = { $count } auf den Abgleich wartend
+
+ios.folders.waitingfolder = { $folder } · { $count } auf den Abgleich wartend
+
+ios.folders.whatcomesin = was übernommen wird
+
 ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
 
 ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
@@ -1448,6 +1772,12 @@ ios.intake.count.pages = { $count ->
     [one] 1 Seite
    *[other] { $display } Seiten
 }
+
+ios.intake.count.photos =
+    { $count ->
+        [one] { $display } Foto
+       *[other] { $display } Fotos
+    }
 
 ios.intake.count.screenshots = { $count ->
     [one] 1 Bildschirmfoto
@@ -1960,6 +2290,8 @@ ios.pairing.generic.spoken = dein Journal, noch nicht eingerichtet
 
 ios.pairing.generic.your = dein
 
+ios.pairing.localnetworkoff = der Zugriff auf das lokale Netzwerk ist für die solstone-App ausgeschaltet. Deshalb konnte sie dein Journal nicht erreichen. Schalte solstone unter Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein und versuch es erneut.
+
 ios.pairing.mark = mark
 
 ios.pairing.message.native.bytes = dieses Gerät und dein Journal sind in verschiedenen Netzwerken.{ $slot0 }dieses Gerät:{ $slot1 }{ $value0 }{ $slot2 }dein Journal:{ $slot3 }{ $value1 }{ $slot4 }verbinde beide mit demselben WLAN, dann versuch es noch einmal.{ $slot5 }privates Netzwerk auf deinem Journal einzuschalten lässt deine Geräte es von überall erreichen.
@@ -2029,6 +2361,68 @@ ios.photolibrary.albumscreenshots = Bildschirmfotos
 ios.photolibrary.pause = pausieren
 
 ios.photolibrary.resume = fortsetzen
+
+ios.photos.action.choose = Fotos zur Übernahme auswählen
+
+ios.photos.action.openjournal = Fotos im Journal öffnen
+
+ios.photos.action.scan = Mediathek prüfen
+
+ios.photos.action.turnon = Fotos einschalten
+
+ios.photos.fact.keepswhatsin = was schon in deinem Journal ist, bleibt dort, wenn du pausierst oder die Quelle ausschaltest.
+
+ios.photos.fact.staysifdeleted = ein Foto, das schon in deinem Journal ist, bleibt dort, wenn du es aus Fotos löschst.
+
+ios.photos.hint.scan = prüft die Angaben in deiner Fotomediathek. Dann kannst du dein Journal öffnen und auswählen, welche Fotos übernommen werden.
+
+ios.photos.hint.turnon = fragt iOS nach Zugriff auf deine Fotos.
+
+ios.photos.label = Fotos
+
+ios.photos.page.alreadygranted = der Fotozugriff ist für die solstone-App bereits eingeschaltet.
+
+ios.photos.page.honesty = iOS lässt die solstone-App nur dann nach neuen Fotos suchen, wenn sie läuft. Deshalb kann es dauern, bis ausgewählte Kopien in deinem Journal ankommen.
+
+ios.photos.page.progress = { $done } von { $total } Fotos geprüft
+
+ios.photos.page.scandone = Prüfung abgeschlossen. Es werden erst Fotos übernommen, wenn du im Journal auswählst, wie weit du zurückgehen möchtest.
+
+ios.photos.page.scanning.progress = { $checked } von { $total } Elementen werden geprüft … bisher nur Angaben, keine Fotos. Lass die solstone-App geöffnet, bis die Prüfung abgeschlossen ist.
+
+ios.photos.page.scanning.starting = deine Mediathek wird geprüft … bisher nur Angaben, keine Fotos. Lass die solstone-App geöffnet, bis die Prüfung abgeschlossen ist.
+
+ios.photos.page.steady.all = auf dem neuesten Stand. Im Journal kannst du die Anzahl ausgelassener Fotos sehen, pausieren oder die Quelle ausschalten.
+
+ios.photos.page.steady.widen = auf dem neuesten Stand. Im Journal kannst du den Zeitraum erweitern, die Anzahl ausgelassener Fotos sehen, pausieren oder die Quelle ausschalten.
+
+ios.photos.page.whatittakesin = wenn die Quelle eingeschaltet ist, liest die solstone-App die Angaben zu den sichtbaren Elementen deiner Mediathek. So kann dein Journal auswählen, welche Fotos zu deinen Tagen gehören. Die solstone-App nimmt nur kleine Kopien dieser Fotos entgegen und fügt sie deinem Journal hinzu. Die Originale bleiben in deiner Mediathek. Ausgeblendete Fotos werden nie gelesen, und in deiner Mediathek ändert sich nichts.
+
+ios.photos.reason.albumcheck = dein Journal konnte nicht bestätigen, welche Fotos du gemacht hast. Damit deine Fotos nicht fehlen, wurde der Fotoabgleich gestoppt. Suche nach einer Aktualisierung für solstone.
+
+ios.photos.reason.declined = die solstone-App kann deine Fotos nicht lesen. Erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten.
+
+ios.photos.reason.journaltooold = wartet auf eine Aktualisierung des Journals.
+
+ios.photos.reason.limitedlater = iOS gibt nur die Fotos frei, die du ausgewählt hast. Deshalb können keine neuen Fotos übernommen werden. Erlaube in den iOS-Einstellungen den Vollzugriff.
+
+ios.photos.reason.limitedprompt = iOS gibt nur die Fotos frei, die du ausgewählt hast. Deshalb kann die solstone-App deine Mediathek nicht prüfen. Erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten.
+
+ios.photos.reason.offlater = der Fotozugriff ist in den iOS-Einstellungen ausgeschaltet. Deshalb kommt nichts Neues hinzu. Was schon in deinem Journal ist, bleibt dort.
+
+ios.photos.reason.unpaired = verbinde zuerst ein Journal, um deine Mediathek zu prüfen und auszuwählen, welche Fotos übernommen werden.
+
+ios.photos.tile.albumcheck = der Fotoabgleich wurde gestoppt. Suche nach einer Aktualisierung für solstone.
+
+ios.photos.tile.choose = Prüfung abgeschlossen. Öffne dein Journal, um auszuwählen, welche Fotos übernommen werden.
+
+ios.photos.tile.paused = pausiert. Es werden keine Fotos übernommen.
+
+ios.photos.tile.progress = { $done } von { $total } geprüft
+
+ios.photos.tile.scanning = deine Mediathek wird geprüft …
+
+ios.photos.tile.steady = fügt deinem Journal ausgewählte Fotos aus deiner Mediathek hinzu, solange die Quelle eingeschaltet ist.
 
 ios.plural.calendarvocabulary.n62 = { $count ->
     [one] 1 Termin hereinholen
@@ -2432,6 +2826,8 @@ ios.screenshots.turnonscreenshots = Bildschirmfotos einschalten
 
 ios.screenshots.waitingforajournalupdate = wartet auf eine Journal-Aktualisierung. deine Bildschirmfotos warten auf diesem Gerät.
 
+ios.screenshots.whatittakesin.withphotos = wenn die Quelle Bildschirmfotos eingeschaltet ist, nimmt die solstone-App deine Bildschirmfotos entgegen, und dein Journal behält jedes davon bei der Minute, in der du es gemacht hast. Andere Fotos bleiben, wo sie sind, sofern du Fotos nicht einschaltest.
+
 ios.screenshots.whatsalreadyinyourjournal = was schon in deinem Journal ist, bleibt, wenn du pausierst oder das ausschaltest.
 
 ios.screenshots.whilethisisonthe = solange das an ist, nimmt die solstone-App nur die Bildschirmfotos, die du machst, entgegen, und dein Journal behält jedes in der Minute, in der du es gemacht hast.
@@ -2486,6 +2882,8 @@ ios.share.plainreason4 = geschützte Datei
 
 ios.share.plainreason5 = nicht unterstützter Dateityp
 
+ios.share.plainreasontoolarge = das ist zu groß für den Import von diesem Gerät
+
 ios.sharedsources.also = auch auf
 
 ios.sharedsources.heading = { $count ->
@@ -2512,6 +2910,78 @@ ios.shortcuts.audio.on = Audio in { $applicationName } einschalten
 ios.shortcuts.audio.start = Audio in { $applicationName } starten
 
 ios.source.attention.spoken = braucht Aufmerksamkeit.
+
+ios.source.garmin.appmissing = solstone ist auf deiner Uhr nicht installiert. Installiere es aus dem Connect IQ Store.
+
+ios.source.garmin.awaitingfirstcheckin = deine Uhr hat sich noch nicht gemeldet. Halte sie in der Nähe dieses iPhones und öffne die solstone-App auf der Uhr, damit sie sich melden kann.
+
+ios.source.garmin.bluetoothdenied = der Bluetooth-Zugriff für solstone ist ausgeschaltet. Schalte ihn in den Einstellungen ein, damit Audio von deiner Uhr auf dieses iPhone gelangen kann.
+
+ios.source.garmin.bluetoothoff = Bluetooth ist auf diesem iPhone ausgeschaltet. Schalte Bluetooth ein, damit Audio von deiner Uhr übertragen werden kann.
+
+ios.source.garmin.changewatch = Garmin-Uhr wechseln
+
+ios.source.garmin.choosewatch = Uhr in Garmin Connect wählen
+
+ios.source.garmin.connectmissing = die solstone-App findet deine Garmin-Uhr über die Garmin Connect App. Installiere Garmin Connect, melde dich an und versuch es erneut.
+
+ios.source.garmin.deviceheader = Garmin-Uhr
+
+ios.source.garmin.getconnect = Garmin Connect laden
+
+ios.source.garmin.heldminutes =
+    { $count ->
+        [one] etwa 1 min bei der letzten Meldung
+       *[other] etwa { $value0 } min bei der letzten Meldung
+    }
+
+ios.source.garmin.heldonwatch = auf der Uhr gespeichert
+
+ios.source.garmin.hop = Audio gelangt per Bluetooth von deiner Uhr zur solstone-App auf diesem iPhone und dann in dein Journal.
+
+ios.source.garmin.justnow = gerade eben
+
+ios.source.garmin.lastcontact = letzte Meldung
+
+ios.source.garmin.linkstalled = die Bluetooth-Verbindung zu deiner Uhr hängt. Schließe die solstone-App im App-Umschalter und öffne sie erneut, damit Audio weiter übertragen werden kann. Bis dahin bleibt gespeichertes Audio auf deiner Uhr.
+
+ios.source.garmin.norecent = deine Uhr hat sich länger nicht gemeldet. Halte sie in der Nähe dieses iPhones und öffne die solstone-App auf der Uhr. Falls du die solstone-App auf diesem iPhone im App-Umschalter geschlossen hast, lass sie hier geöffnet, damit die Uhr sich melden kann. Gespeichertes Audio bleibt auf deiner Uhr und deinem iPhone.
+
+ios.source.garmin.notpaired = wähle deine Garmin-Uhr in Garmin Connect, damit Audio auf dieses iPhone gelangen kann.
+
+ios.source.garmin.notyet = noch nicht
+
+ios.source.garmin.opensettings = Einstellungen öffnen
+
+ios.source.garmin.openstore = Connect IQ Store öffnen
+
+ios.source.garmin.phonetooold = aktualisiere die solstone-App auf diesem iPhone, damit gespeicherte Daten übertragen werden können.
+
+ios.source.garmin.startonwatch = starte und stoppe die Audioaufnahme über die solstone-App auf deiner Uhr.
+
+ios.source.garmin.status.linked = verbunden
+
+ios.source.garmin.status.quiet = nicht verbunden
+
+ios.source.garmin.status.waiting = wartet auf die erste Meldung
+
+ios.source.garmin.tile.attention = braucht Aufmerksamkeit
+
+ios.source.garmin.tile.ready = auf deiner Uhr bereit
+
+ios.source.garmin.tile.setup = Uhr in Garmin Connect wählen
+
+ios.source.garmin.twowatches.body = die solstone-App funktioniert mit einer Uhr pro iPhone. Mit diesem iPhone ist bereits eine Apple Watch gekoppelt. Deshalb kannst du hier keine Garmin-Uhr einrichten.
+
+ios.source.garmin.twowatches.title = Apple Watch bereits gekoppelt
+
+ios.source.garmin.unpairedjournal = verbinde dieses iPhone mit einem Journal, damit gespeichertes Audio von deiner Uhr dorthin gelangen kann.
+
+ios.source.garmin.waitingonphone = wartet auf diesem iPhone
+
+ios.source.garmin.watchfull = der Speicher deiner Uhr ist voll. Halte die Uhr in der Nähe dieses iPhones und lass die solstone-App geöffnet, damit gespeichertes Audio übertragen werden kann.
+
+ios.source.garmin.watchtooold = aktualisiere die solstone-App auf deiner Uhr, damit gespeicherte Daten übertragen werden können.
 
 ios.sourceintakeformatting.april = April
 
