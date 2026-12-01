@@ -99,14 +99,17 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         self.assertSinglePairFlowMarker(in: app)
     }
 
-    /// A pasted code's wait is the connecting screen a link's is, caption and all, not a disabled
-    /// button under a how-to line that no longer applies. The simulator has no camera, so its scan
-    /// tab hands over to paste on its own and paste is the entry it can drive; a scanned code takes
-    /// the same path once its request is out. The link names four unreachable private addresses:
-    /// each candidate's dial is bounded at 5 s, so the attempt stays out for about 20 s, past the
-    /// eight seconds the caption waits for. A single-candidate link now fails at about 5 s.
+    /// A pasted code's wait is the connecting screen a link's is, not a disabled button under a
+    /// how-to line that no longer applies, and a silent link's wait ends on paste promptly. The
+    /// simulator has no camera, so its scan tab hands over to paste on its own and paste is the
+    /// entry it can drive; a scanned code takes the same path once its request is out. The link
+    /// names four unreachable private addresses. Since spl-swift 0.10.6 their dials start 0.5 s
+    /// apart, each bounded at 5 s, so the attempt fails in about 6.5 s, before the eight seconds
+    /// the "still trying" caption waits for: no silent link holds the wait that long any more
+    /// (before 0.10.6 the dials ran one after another, about 20 s). The caption's timer and text
+    /// are covered in PairFlowViewTests.
     @MainActor
-    func testPastedLinkAttemptShowsTheWaitingScreenAndItsStillTryingCaption() {
+    func testPastedLinkAttemptShowsTheWaitingScreenAndASilentLinkEndsOnPaste() {
         let app = self.launchNoJournalApp(extraArguments: ["--ui-test-reset-on-this-phone"])
         self.openStandaloneOnThisPhoneBrowse(in: app)
         app.buttons["onThisPhone.connectJournalButton"].tap()
@@ -132,9 +135,10 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["pairing..."].exists)
         XCTAssertFalse(app.buttons["pairing..."].exists)
 
-        let stillTrying = app.staticTexts["still trying to reach your journal."]
-        XCTAssertTrue(stillTrying.waitForExistence(timeout: 20), "the caption never appeared past eight seconds")
-        self.attachShot(of: app, named: "2-paste-still-trying")
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "a silent link's wait never ended on paste")
+        XCTAssertNotEqual(title.label, "connecting…", "the screen still read connecting after the attempt failed")
+        XCTAssertTrue(app.buttons["pair this device"].exists, "the paste controls did not come back after the attempt failed")
+        self.attachShot(of: app, named: "2-paste-silent-link-failed")
 
         app.buttons["back"].tap()
     }
