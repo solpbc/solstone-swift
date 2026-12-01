@@ -320,7 +320,7 @@ ios.app.journalmarkcouldnotverifycontinueaccessibility = జర్నల్ మ�
 
 ios.app.journalmarkcouldnotverifytitle = ధృవీకరించలేకపోయింది
 
-ios.app.journalmarkmismatchbutton = అది సరిపోలడం లేదు
+ios.app.journalmarkmismatchbutton = ఇది సరిపోలలేదు
 
 ios.app.journalmarkmismatchemailsupport = ఈమెయిల్ { $url1 }
 
@@ -640,7 +640,7 @@ ios.app.stop = ఆపండి
 
 ios.app.syncedbody = అంతా మీ జర్నల్‌లో ఉంది
 
-ios.app.syncedheadline = తాజాగా ఉంది
+ios.app.syncedheadline = అన్నీ తాజాగా ఉన్నాయి
 
 ios.app.syncinglabel = సింక్ అవుతోంది
 
@@ -1004,7 +1004,7 @@ ios.calendar.span.native = గత 30 రోజులు
 
 ios.calendar.spanfootnote = ఏవీ లోపలికి రాకముందే, ఈవెంట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
-ios.calendar.spanheader = నేటికి ముందు
+ios.calendar.spanheader = ఈ రోజుకు ముందు
 
 ios.calendar.startfromtoday = ఈ రోజు నుండి ప్రారంభించండి
 
@@ -1313,7 +1313,7 @@ ios.home.body15 = జర్నల్ రూట్
 
 ios.home.body16 = జర్నల్ వెర్షన్
 
-ios.home.body2 = చిన్న నోటిఫికేషన్ మాత్రమే, కంటెంట్ ఎప్పుడూ ఉండదు
+ios.home.body2 = చిన్న సూచన మాత్రమే, కంటెంట్ ఎప్పుడూ ఉండదు
 
 ios.home.body3 = గురించి
 
