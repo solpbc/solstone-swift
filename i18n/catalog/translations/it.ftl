@@ -22,11 +22,11 @@ ios.about.relative.second = { $count ->
    *[other] { $count } secondi fa
 }
 
-ios.app.addmorealreadyonhome = già su inizio
+ios.app.addmorealreadyonhome = già in inizio
 
-ios.app.addmorefooter = apri una fonte qualsiasi per cambiare ciò che fa, e per aggiungere o rimuovere il suo riquadro.
+ios.app.addmorefooter = apri una fonte per cambiare cosa fa e aggiungere o rimuovere il suo riquadro.
 
-ios.app.addmorenotonhome = non in inizio
+ios.app.addmorenotonhome = fuori da inizio
 
 ios.app.addmoresubline = fonti
 
@@ -50,9 +50,9 @@ ios.app.audio = audio
 
 ios.app.audioattentionmicrophoneoff = l'accesso al microfono è disattivo.
 
-ios.app.audioattentionnotrunning = l'audio non è in esecuzione.
+ios.app.audioattentionnotrunning = l'audio non è attivo.
 
-ios.app.audioattentionstoragefull = lo spazio di archiviazione è pieno.
+ios.app.audioattentionstoragefull = spazio esaurito.
 
 ios.app.audiocouldnotbesaved = non è stato possibile salvare l'audio
 
@@ -60,7 +60,7 @@ ios.app.audioenrollmentvalue = ciò che dici e il suono intorno a te, su questo 
 
 ios.app.audioenrollmentvaluepaired = ciò che dici e il suono intorno a te, conservati nel tuo diario. attivalo solo quando vuoi condividere l'audio.
 
-ios.app.audioplaybackhint = riproduce questo audio da questo dispositivo.
+ios.app.audioplaybackhint = riproduce l'audio da questo dispositivo.
 
 ios.app.audioplaybackobserveractivehint = metti in pausa per riprodurre questo
 
@@ -72,7 +72,7 @@ ios.app.audiostoppeditself = l'audio si è fermato da solo
 
 ios.app.awaitingmarkconfirmationline = in attesa che tu confermi la marca del tuo diario
 
-ios.app.awaitingmarkconfirmationsubline = niente in attesa va nel tuo diario finché non lo fai.
+ios.app.awaitingmarkconfirmationsubline = fino alla conferma, nulla di ciò che è in attesa va nel tuo diario.
 
 ios.app.body = Chiude questo messaggio.
 
@@ -106,7 +106,7 @@ ios.app.connectionlostmessage = connessione al tuo diario persa. tieni aperta l'
 
 ios.app.daytoday = oggi
 
-ios.app.decktoggletitle = commuta il deck
+ios.app.decktoggletitle = mostra o nascondi le fonti
 
 ios.app.details = dettagli
 
@@ -116,7 +116,7 @@ ios.app.diagnostic2 = spool di trasferimento non disponibile source=app-group
 
 ios.app.dismiss = ignora
 
-ios.app.drop = togli
+ios.app.drop = rimuovi
 
 ios.app.dropbutton = rimuove questo da questo dispositivo.
 
@@ -124,17 +124,17 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } per { $formatted 
 
 ios.app.enrolledcontent = apre le Impostazioni di ios per l'accesso al microfono.
 
-ios.app.enrollingsubtextpaired = preparazione in corso. connessione al tuo diario.
+ios.app.enrollingsubtextpaired = preparazione in corso. connessione in corso al tuo diario.
 
 ios.app.finishsyncingbutton = attiva l'esecuzione in secondo piano per questa sincronizzazione
 
-ios.app.finishsyncingcardheadline = sincronizzazione ancora in corso verso il tuo diario
+ios.app.finishsyncingcardheadline = sincronizzazione con il tuo diario ancora in corso
 
 ios.app.finishsyncingcompleted = fatto. tutto è nel tuo diario.
 
-ios.app.finishsyncinginprogress = si sta completando in secondo piano. puoi passare ad altro. l'app di solstone continua a sincronizzare per tutto il tempo che ios consente.
+ios.app.finishsyncinginprogress = la sincronizzazione si conclude in secondo piano. puoi passare a un'altra app. l'app di solstone continua a sincronizzare finché ios lo consente.
 
-ios.app.finishsyncinginterruptedfallback = si è fermato prima che tutto fosse sincronizzato. ciò che resta è su questo dispositivo e continua a riprovare ogni volta che l'app di solstone è aperta.
+ios.app.finishsyncinginterruptedfallback = la sincronizzazione si è interrotta prima di finire. il resto rimane su questo dispositivo. l'app di solstone riprova ogni volta che è aperta.
 
 ios.app.finishsyncingsystemdonetitle = sincronizzazione terminata
 
@@ -142,13 +142,13 @@ ios.app.finishsyncingsystempausedtitle = sincronizzazione in pausa
 
 ios.app.finishsyncingsystemtitle = sincronizzazione in completamento
 
-ios.app.finishsyncingunavailablefallback = non è stato possibile avviare il completamento della sincronizzazione.
+ios.app.finishsyncingunavailablefallback = l'ultima fase della sincronizzazione non è partita.
 
-ios.app.finishsyncingunavailableimmediateineligible = ios non può avviare il completamento della sincronizzazione in questo momento.
+ios.app.finishsyncingunavailableimmediateineligible = ios non può avviare l'ultima fase della sincronizzazione ora.
 
 ios.app.finishsyncingunavailablenotpermitted = ios non consente il completamento della sincronizzazione in questo momento.
 
-ios.app.finishsyncingunavailabletoomanypending = ios ha già troppi compiti in secondo piano in attesa.
+ios.app.finishsyncingunavailabletoomanypending = ios ha già troppe attività in secondo piano in attesa.
 
 ios.app.finishsyncingunavailableunavailable = la sincronizzazione in secondo piano non è disponibile in questo momento.
 
@@ -158,7 +158,7 @@ ios.app.gethelp = ottieni aiuto
 
 ios.app.gettingready = preparazione in corso…
 
-ios.app.givethisatileonhome = dai a questo un riquadro in inizio
+ios.app.givethisatileonhome = aggiungi un riquadro a inizio
 
 ios.app.greetingafternoon = buon pomeriggio
 
@@ -166,7 +166,7 @@ ios.app.greetingevening = buonasera
 
 ios.app.greetingmorning = buongiorno
 
-ios.app.hidingthisneverturnsitoff = togliere un riquadro da inizio non disattiva la fonte. si limita a lasciare in inizio ciò che guardi davvero.
+ios.app.hidingthisneverturnsitoff = rimuovere un riquadro da inizio lascia attiva la fonte. in inizio resta solo ciò che guardi davvero.
 
 ios.app.importallhistory = tutta la cronologia delle importazioni nel tuo diario
 
@@ -222,9 +222,9 @@ ios.app.importreviewdetailexpiry = salvata nel tuo diario. rivedi entro un'ora p
 
 ios.app.importreviewexpired = la copia in attesa nel tuo diario è scaduta. questo dispositivo tiene ancora il file.
 
-ios.app.importsendagainaction = invia di nuovo per rivedere
+ios.app.importsendagainaction = invia di nuovo per rivederla
 
-ios.app.importsendagainactionlabel = invia di nuovo { $name } per rivedere
+ios.app.importsendagainactionlabel = invia di nuovo { $name } per rivederlo
 
 ios.app.importsendingdetail = invio al tuo diario in corso…
 
@@ -284,11 +284,11 @@ ios.app.importtitle = importazione
 
 ios.app.importtrynowactionlabel = riprova { $name }
 
-ios.app.importwaitingdetail = in attesa di andare nel tuo diario
+ios.app.importwaitingdetail = in attesa di invio al tuo diario
 
 ios.app.importwaitingforreviewheading = in attesa della tua revisione
 
-ios.app.init = cronologia delle condivisioni ruotata
+ios.app.init = cronologia delle condivisioni accorciata
 
 ios.app.inyourjournal = nel tuo diario
 
@@ -296,19 +296,19 @@ ios.app.journalconnected = il tuo diario · connesso
 
 ios.app.journalgapheadline = c'è una lacuna nel tuo diario
 
-ios.app.journalgapon = parte di ciò che hai condiviso { $weekday } non ci è arrivata.
+ios.app.journalgapon = parte di ciò che hai condiviso { $weekday } non è arrivata nel tuo diario.
 
-ios.app.journalgapsince = parte di ciò che hai condiviso da { $earliest } non ci è arrivata.
+ios.app.journalgapsince = parte di ciò che hai condiviso da { $earliest } non è arrivata nel tuo diario.
 
-ios.app.journalgaptoday = parte di ciò che hai condiviso oggi non ci è arrivata.
+ios.app.journalgaptoday = parte di ciò che hai condiviso oggi non è arrivata nel tuo diario.
 
-ios.app.journalgapundated = parte di ciò che hai condiviso non ci è arrivata.
+ios.app.journalgapundated = parte di ciò che hai condiviso non è arrivata nel tuo diario.
 
-ios.app.journalgapyesterday = parte di ciò che hai condiviso ieri non ci è arrivata.
+ios.app.journalgapyesterday = parte di ciò che hai condiviso ieri non è arrivata nel tuo diario.
 
 ios.app.journallivesconnectaction = connetti
 
-ios.app.journallivesownbody = accoppia al tuo diario sul tuo computer. tutto ciò che hai condiviso finora arriva.
+ios.app.journallivesownbody = accoppia il diario sul tuo computer. lì arriva tutto ciò che hai condiviso finora.
 
 ios.app.journallivestitle = dove si trova il tuo diario
 
@@ -316,7 +316,7 @@ ios.app.journalmarkconfirmbutton = sì, questo è il mio diario
 
 ios.app.journalmarkconfirmquestion = corrisponde al tuo diario?
 
-ios.app.journalmarkconfirmsubtext = il tuo diario mostra questa stessa marca nella sua app di rete. deve corrispondere, esattamente.
+ios.app.journalmarkconfirmsubtext = il tuo diario mostra la stessa marca nella sua app di rete. deve corrispondere esattamente.
 
 ios.app.journalmarkcouldnotverifybody = il controllo della marca del tuo diario non è terminato. questo non significa che le marche non coincidano.
 
@@ -346,7 +346,7 @@ ios.app.lastsyncedlabel = ultima sincronizzazione
 
 ios.app.loadfailuremessage = non è stato possibile connettersi al tuo diario. tieni aperta l'app di solstone e riprova.
 
-ios.app.magicmomentpendingbody = quando ti fermi, sarà su questo dispositivo.
+ios.app.magicmomentpendingbody = quando interrompi, resterà su questo dispositivo.
 
 ios.app.magicmomentpendingheadline = il tuo primo ricordo audio è in preparazione
 
@@ -358,9 +358,9 @@ ios.app.magicmomentshownheadline = è su questo dispositivo ora
 
 ios.app.magicmomentshownsecondary = connetti un diario quando vuoi →
 
-ios.app.microphonetakensubtext = una chiamata o un'altra app ha preso il microfono. riprendi quando è libero.
+ios.app.microphonetakensubtext = una chiamata o un'altra app sta usando il microfono. riprendi quando si libera.
 
-ios.app.microphonetakensubtextcompact = un'altra app ha preso il microfono.
+ios.app.microphonetakensubtextcompact = un'altra app sta usando il microfono.
 
 ios.app.migrationheadlineuptodate = il tuo diario è aggiornato
 
@@ -400,21 +400,21 @@ ios.app.onthisphonedropconfirmmessage = questo è nel tuo diario. toglierlo lo c
 
 ios.app.onthisphonedropconfirmmessage2 = questo è solo su questo dispositivo. toglierlo significa che non arriverà nel tuo diario.
 
-ios.app.onthisphonedropconfirmtitle = togli questo da questo dispositivo?
+ios.app.onthisphonedropconfirmtitle = rimuovi da questo dispositivo?
 
-ios.app.onthisphonedropfromphone = togli da questo dispositivo
+ios.app.onthisphonedropfromphone = rimuovi da questo dispositivo
 
 ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }ricordi
 
 ios.app.onthisphonedropscreencastdescriptor = video dello schermo
 
-ios.app.onthisphonedropsnackbar = tolto: “{ $descriptor }”.
+ios.app.onthisphonedropsnackbar = rimosso "{ $descriptor }".
 
 ios.app.onthisphoneempty = qui non c'è ancora niente. attiva una fonte e l'app di solstone prende ciò che condividi con lei, e tutto va nel tuo diario.
 
 ios.app.onthisphonefailurelasttried = ultimo tentativo { $datePhrase }
 
-ios.app.onthisphonefailurepermanentmessage = questo non può andare nel tuo diario. { $reason }. puoi rimuoverlo da questo dispositivo.
+ios.app.onthisphonefailurepermanentmessage = non si può inviare al tuo diario. { $reason }. puoi rimuoverlo da questo dispositivo.
 
 ios.app.onthisphonefailurereasonlabel = perché
 
@@ -424,7 +424,7 @@ ios.app.onthisphonefailurereasonserver = il tuo diario non ha potuto accettarlo
 
 ios.app.onthisphonefailurereasontimeout = la connessione ha impiegato troppo tempo
 
-ios.app.onthisphonefailurereasonunknown = qualcosa si è messo in mezzo
+ios.app.onthisphonefailurereasonunknown = qualcosa ha interrotto l'invio
 
 ios.app.onthisphonefailurerowhint = serve un nuovo tentativo
 
@@ -434,13 +434,13 @@ ios.app.onthisphonejournalhintlocationsaved = questi luoghi sono stati aggiunti 
 
 ios.app.onthisphonejournalhintlocationunreachable = questi luoghi sono stati aggiunti al tuo diario. puoi aprire il tuo diario da qui quando si riconnette.
 
-ios.app.onthisphonejournalhintpending = non è ancora nel tuo diario. è in attesa di entrarci.
+ios.app.onthisphonejournalhintpending = non è ancora nel tuo diario. è in attesa di invio.
 
 ios.app.onthisphonejournalhintsaved = questo è stato aggiunto al tuo diario automaticamente.
 
 ios.app.onthisphonejournalhintunreachable = questo è stato aggiunto al tuo diario. puoi aprire il tuo diario da qui quando si riconnette.
 
-ios.app.onthisphonenotbackedup = qui non è ancora stato fatto il backup di niente. connetti un diario per tenere una copia.
+ios.app.onthisphonenotbackedup = qui non c'è ancora un backup. connetti un diario per conservarne una copia.
 
 ios.app.onthisphoneobservationslabel = ricordi
 
@@ -448,7 +448,7 @@ ios.app.onthisphoneobservedsummary = su questo dispositivo · { $datePhrase }
 
 ios.app.onthisphoneopenaction = vedi cosa c'è qui
 
-ios.app.onthisphonerefusalpacedmessage = il tuo diario ha respinto questo. resta su questo dispositivo e riprova circa una volta al giorno, dopo che l'app o il tuo diario si aggiorna, oppure quando tocchi { $tryNow }.
+ios.app.onthisphonerefusalpacedmessage = il tuo diario ha rifiutato questo elemento. resta su questo dispositivo. l'app riprova circa una volta al giorno, dopo un aggiornamento dell'app o del tuo diario, o quando tocchi { $tryNow }.
 
 ios.app.onthisphonescope = tutto ciò che hai condiviso, su questo dispositivo finché non connetti un diario.
 
@@ -462,7 +462,7 @@ ios.app.onthisphonesharesummary2 = da { $origin } · { $datePhrase }
 
 ios.app.onthisphonetruthline = i tuoi ricordi sono su questo dispositivo e non vengono elaborati finché non connetti un diario.
 
-ios.app.onthisphonetrynowfailed = non è stato possibile riprovare questo. è ancora su questo dispositivo.
+ios.app.onthisphonetrynowfailed = non è stato possibile riprovare. è ancora su questo dispositivo.
 
 ios.app.onthisphoneturnonsourcebutton = attiva una fonte
 
@@ -490,7 +490,7 @@ ios.app.pairingreconnected = connessione del diario aggiornata
 
 ios.app.pairingstilltrying = sta ancora provando a connettersi al tuo diario.
 
-ios.app.pausedsubtext = hai messo questo in pausa. riprendi per ricominciare l'ingresso.
+ios.app.pausedsubtext = l'hai messo in pausa. riprendi per riavviare l'ingresso.
 
 ios.app.pausedsubtextcompact = hai messo questo in pausa.
 
@@ -506,7 +506,7 @@ ios.app.problemreportkindapplaunch = l'app ha impiegato troppo ad aprirsi
 
 ios.app.problemreportkindcpuexception = l'app ha usato troppo tempo di elaborazione
 
-ios.app.problemreportkindcrash = l'app è uscita inaspettatamente
+ios.app.problemreportkindcrash = l'app si è chiusa all'improvviso
 
 ios.app.problemreportkinddiskwriteexception = l'app ha scritto troppo nello spazio di archiviazione
 
@@ -514,7 +514,7 @@ ios.app.problemreportkindhang = l'app si è bloccata
 
 ios.app.problemreportkindmetrics = riepilogo giornaliero dell'app
 
-ios.app.problemreportkindunknown = segnalazione di problema dell'app
+ios.app.problemreportkindunknown = segnalazione su un problema dell'app
 
 ios.app.problemreports = segnalazioni di problemi
 
@@ -528,9 +528,9 @@ ios.app.problemreportsdeleteallconfirmtitle = elimina tutte le segnalazioni di p
 
 ios.app.problemreportsdeleteallhint = elimina tutte le segnalazioni di problemi.
 
-ios.app.problemreportsdeletehint = elimina questa segnalazione di problema.
+ios.app.problemreportsdeletehint = elimina questa segnalazione.
 
-ios.app.problemreportsemptybody = un riepilogo giornaliero di come ha funzionato l'app di solstone apparirà qui, e una segnalazione se esce inaspettatamente o si blocca.
+ios.app.problemreportsemptybody = qui trovi un riepilogo giornaliero sul funzionamento dell'app di solstone e una segnalazione se si chiude all'improvviso o si blocca.
 
 ios.app.problemreportsemptytitle = ancora nessuna segnalazione di problemi
 
@@ -538,11 +538,11 @@ ios.app.problemreportsmissingbody = potrebbe essere già stata eliminata.
 
 ios.app.problemreportsmissingtitle = segnalazione di problema non disponibile
 
-ios.app.problemreportsoptedoutbody = attivale per conservare un riepilogo giornaliero di come ha funzionato l'app su questo dispositivo, e una segnalazione se esce inaspettatamente o si blocca.
+ios.app.problemreportsoptedoutbody = attivale per conservare su questo dispositivo un riepilogo giornaliero dell'app e una segnalazione se si chiude all'improvviso o si blocca.
 
 ios.app.problemreportsoptedouttitle = le segnalazioni di problemi sono disattive
 
-ios.app.problemreportsreportrowhint = apre il dettaglio della segnalazione.
+ios.app.problemreportsreportrowhint = apre i dettagli della segnalazione.
 
 ios.app.problemreportsrowhint = apre le segnalazioni di problemi conservate su questo dispositivo.
 
@@ -564,7 +564,7 @@ ios.app.recent = recenti
 
 ios.app.recentempty = ancora niente di recente
 
-ios.app.recentfailed = non è stato possibile caricare i recenti
+ios.app.recentfailed = non è stato possibile caricare gli elementi recenti
 
 ios.app.recentunavailablepaired = compare qui quando il tuo diario si riconnette.
 
@@ -588,27 +588,27 @@ ios.app.screencastactivesubtext = condivisione del tuo schermo
 
 ios.app.screencastactivetext = lo schermo è attivo
 
-ios.app.screencastattentionnotrunning = lo schermo non è in esecuzione.
+ios.app.screencastattentionnotrunning = la condivisione dello schermo non è attiva.
 
 ios.app.screencastattentionnotsaved = non è stato possibile salvare il video dello schermo.
 
 ios.app.screencastattentionnovideo = nessun video dello schermo è stato salvato.
 
-ios.app.screencastattentionstoragelow = questo dispositivo ha poco spazio di archiviazione.
+ios.app.screencastattentionstoragelow = poco spazio sul dispositivo.
 
 ios.app.screencastdeliverytitle = consegna
 
 ios.app.screencastopensystemsheet = apri il foglio di sistema
 
-ios.app.screencastprimerbodyactive = per smettere di condividere lo schermo, tocca "Interrompi trasmissione" nel foglio che compare.
+ios.app.screencastprimerbodyactive = per smettere di condividere lo schermo, tocca "Interrompi trasmissione" nel foglio che si apre.
 
-ios.app.screencastprimerbodyoff = ciò che c'è sul tuo schermo va nel tuo diario. tocca "Avvia trasmissione" nel foglio che compare. il sistema termina la condivisione dello schermo quando questo dispositivo si blocca.
+ios.app.screencastprimerbodyoff = ciò che appare sullo schermo va nel tuo diario. tocca "Avvia trasmissione" nel foglio che si apre. il sistema interrompe la condivisione quando questo dispositivo si blocca.
 
 ios.app.screencastreadytext = lo schermo è pronto
 
-ios.app.screencaststartbutton = avvia lo schermo
+ios.app.screencaststartbutton = condividi lo schermo
 
-ios.app.screencaststopbutton = ferma lo schermo
+ios.app.screencaststopbutton = interrompi la condivisione
 
 ios.app.screencastsystemendedsubtext = condivisione dello schermo terminata
 
@@ -620,11 +620,11 @@ ios.app.settingstitle = impostazioni
 
 ios.app.sharedeliveredprogress = salvato nel tuo diario
 
-ios.app.sharesendingprogress = invio al tuo diario…
+ios.app.sharesendingprogress = invio al tuo diario in corso…
 
 ios.app.shelfdismisslabel = chiudi le impostazioni
 
-ios.app.sourcestatecheckinglabel = controllo…
+ios.app.sourcestatecheckinglabel = controllo in corso…
 
 ios.app.sourcestatereadytosetuplabel = pronto per configurare
 
@@ -652,15 +652,15 @@ ios.app.syncedbody = è tutto nel tuo diario
 
 ios.app.syncedheadline = tutto in pari
 
-ios.app.syncinglabel = in sincronizzazione
+ios.app.syncinglabel = sincronizzazione in corso
 
-ios.app.syncingtoyourjournal = sincronizzazione verso il tuo diario…
+ios.app.syncingtoyourjournal = sincronizzazione in corso con il tuo diario…
 
 ios.app.transferrateidle = inattivo
 
 ios.app.transferratelabel = velocità di trasferimento
 
-ios.app.trustlineconfigured = sincronizza solo verso il tuo diario
+ios.app.trustlineconfigured = si sincronizza solo con il tuo diario
 
 ios.app.trynow = prova ora
 
@@ -682,7 +682,7 @@ ios.app.voiceovertext4.native = attivo.{ $slot0 }{ $value0 }
 
 ios.app.waitingforthesystemsheet = in attesa del foglio di sistema
 
-ios.app.waitinggoestonextjournal = nient'altro da questo dispositivo va nel tuo diario, e questo ti riporta alla configurazione iniziale. ciò che ci è già arrivato resta lì, e ciò che è ancora in attesa va nel diario che accoppi dopo.
+ios.app.waitinggoestonextjournal = da questo dispositivo non andrà più nulla nel tuo diario e tornerai alla configurazione iniziale. ciò che è già arrivato resta lì. ciò che è ancora in attesa va nel prossimo diario che accoppierai.
 
 ios.app.watchactivationactivated = attivato
 
@@ -706,11 +706,11 @@ ios.app.watchbooleanno = no
 
 ios.app.watchbooleanyes = sì
 
-ios.app.watchcheckingline = controllo del tuo orologio…
+ios.app.watchcheckingline = controllo in corso sull'orologio…
 
-ios.app.watchcomplicationunknownheadline = l'app di solstone non ha comunicato
+ios.app.watchcomplicationunknownheadline = nessun contatto dall'app di solstone
 
-ios.app.watchcomplicationunknowninline = non ha comunicato
+ios.app.watchcomplicationunknowninline = nessun contatto
 
 ios.app.watchdetailnone = nessuno
 
@@ -730,7 +730,7 @@ ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → orologio extr
 
 ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → orologio ACK malformato/mancante
 
-ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → orologio user info non-ACK
+ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → orologio messaggi senza ACK
 
 ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → orologio ACK analizzabile
 
@@ -740,21 +740,21 @@ ios.app.watchdiagnosticsomittedactivelabel = attivo omesso
 
 ios.app.watchdiagnosticsomittedobservationslabel = righe omesse
 
-ios.app.watchdiagnosticsphoneledgerdroppedlabel = registro del telefono scartato
+ios.app.watchdiagnosticsphoneledgerdroppedlabel = scartati nel registro del telefono
 
-ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = registro del telefono passato + scartato
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = passati e scartati nel registro del telefono
 
-ios.app.watchdiagnosticsphoneledgerhandedlabel = registro del telefono passato
+ios.app.watchdiagnosticsphoneledgerhandedlabel = passati nel registro del telefono
 
 ios.app.watchdiagnosticsphoneledgerlabel = registro del telefono
 
-ios.app.watchdiagnosticsphoneledgerreceivedlabel = registro del telefono ricevuto
+ios.app.watchdiagnosticsphoneledgerreceivedlabel = ricevuti nel registro del telefono
 
 ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = elementi conservati del registro del telefono
 
 ios.app.watchdiagnosticsrelayassessmentlabel = valutazione del relay
 
-ios.app.watchdiagnosticsstageiphonestaging = iphone ricezione + preparazione
+ios.app.watchdiagnosticsstageiphonestaging = iphone: ricezione e preparazione
 
 ios.app.watchdiagnosticsstagejournalhandoff = passaggio del diario
 
@@ -776,7 +776,7 @@ ios.app.watchhandedtojournallabel = passato al tuo diario
 
 ios.app.watchheadlineenrolling = configurazione in corso
 
-ios.app.watchheadlinestopping = in arresto
+ios.app.watchheadlinestopping = interruzione in corso
 
 ios.app.watchidlenowsubtext = avvia l'app di solstone sul tuo orologio quando la vuoi con te.
 
@@ -788,7 +788,7 @@ ios.app.watchlastledgerdetaillabel = ultimo dettaglio del registro
 
 ios.app.watchlastreceivedlabel = ultima ricezione
 
-ios.app.watchlastreceivednever = ancora niente ricevuto
+ios.app.watchlastreceivednever = non è ancora arrivato nulla
 
 ios.app.watchlaststagingdetaillabel = ultimo dettaglio di preparazione
 
@@ -842,7 +842,7 @@ ios.app.watchpipelineabandoned = mai arrivato sul tuo iphone
 
 ios.app.watchpipelineabandonedsubtext = l'audio è stato eliminato dal tuo orologio
 
-ios.app.watchpipelineconfirming = sta confermando con il tuo iphone
+ios.app.watchpipelineconfirming = conferma in corso con il tuo iphone
 
 ios.app.watchpipelinehandedoff = passato al tuo iphone
 
@@ -852,11 +852,11 @@ ios.app.watchpipelinehandoffstuckreason = i segmenti sono su questo dispositivo 
 
 ios.app.watchpipelineknowngrouplabel = noti su questo dispositivo
 
-ios.app.watchpipelineorphanstucknextstep = apri l'app di solstone sul tuo orologio e tienilo vicino a questo dispositivo così possono passare di nuovo.
+ios.app.watchpipelineorphanstucknextstep = apri l'app di solstone sul tuo orologio e tienilo vicino a questo dispositivo per far arrivare di nuovo i segmenti.
 
 ios.app.watchpipelineorphanstuckreason = alcuni segmenti si sono bloccati prima di arrivare nel tuo diario.
 
-ios.app.watchpipelinerelaystucknextstep = tieni il tuo orologio vicino a questo dispositivo. apri l'app di solstone sul tuo orologio se questo non avanza.
+ios.app.watchpipelinerelaystucknextstep = tieni l'orologio vicino a questo dispositivo. se il trasferimento non procede, apri l'app di solstone sul tuo orologio.
 
 ios.app.watchpipelinerelaystuckreason = il tuo orologio ha dei segmenti salvati, ma questo dispositivo non ha ricevuto niente da un po'.
 
@@ -872,7 +872,7 @@ ios.app.watchpresencelastheard = ultimo contatto dal tuo orologio · { $relative
 
 ios.app.watchpresenceneverheard = ancora nessun contatto dal tuo orologio
 
-ios.app.watchreadytosetupsubtext = l'app di solstone può essere sul tuo orologio. tocca per configurarla.
+ios.app.watchreadytosetupsubtext = puoi usare l'app di solstone sul tuo orologio. tocca per configurarla.
 
 ios.app.watchreceivedlabel = ricevuto
 
@@ -894,7 +894,7 @@ ios.app.watchsetupinstalldisclosurebody = il tuo orologio potrebbe aver bisogno 
 
 ios.app.watchsetupinstalldisclosuresummary = non vedi l'app di solstone nell'elenco?
 
-ios.app.watchsetupinstallsubline = in Il mio Watch, scorri fino a App disponibili e tocca Installa accanto all'app di solstone.
+ios.app.watchsetupinstallsubline = in "Apple Watch", scorri fino a "App disponibili" e tocca "Installa" accanto all'app di solstone.
 
 ios.app.watchsetupinstalltitle = installa l'app di solstone dall'app Watch
 
@@ -938,13 +938,13 @@ ios.app.watchsteadydetailssummary = dettagli · orologio { $watchWaiting } · ip
 
 ios.app.watchsteadyobservingheadline = attivo in questo momento
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }in sincronizzazione verso il tuo diario…
+ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }sincronizzazione in corso con il tuo diario…
 
 ios.app.watchsteadyquietheadline = tranquillo in questo momento
 
 ios.app.watchsteadyreceivingheadline = in ricezione ora
 
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }sul tuo orologio, in attesa di passare. tieni il tuo orologio vicino.
+ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }sul tuo orologio, in attesa di invio. tieni vicino l'orologio.
 
 ios.app.watchstucknoticetitle = la sincronizzazione richiede attenzione
 
@@ -994,7 +994,7 @@ ios.calendar.lastchecked = ultimo controllo { $time }
 
 ios.calendar.pausehint = mette in pausa gli aggiornamenti del calendario verso il tuo diario.
 
-ios.calendar.readytosetupsubline = attiva i calendari che vuoi, poi portali dentro.
+ios.calendar.readytosetupsubline = attiva i calendari che vuoi, poi importali.
 
 ios.calendar.recent.added = aggiunto
 
@@ -1012,7 +1012,7 @@ ios.calendar.resumehint = riprende gli aggiornamenti del calendario verso il tuo
 
 ios.calendar.span.native = gli ultimi 30 giorni
 
-ios.calendar.spanfootnote = vedrai quanti eventi ci sono prima che ne entri qualcuno.
+ios.calendar.spanfootnote = vedrai quanti eventi ci sono prima che ne venga importato uno.
 
 ios.calendar.spanheader = da prima di oggi
 
@@ -1022,13 +1022,13 @@ ios.calendar.turnon = attiva il calendario
 
 ios.calendar.turnonhint = chiede a ios l'accesso ai tuoi calendari.
 
-ios.calendar.valuelinepaired = gli eventi del tuo calendario, tenuti nel tuo diario, solo tuoi.
+ios.calendar.valuelinepaired = gli eventi del tuo calendario sono conservati nel tuo diario e sono solo tuoi.
 
 ios.calendar.valuelineunpaired = gli eventi del tuo calendario. restano su questo dispositivo finché non connetti un diario.
 
-ios.calendar.waitingforjournalupdate = il tuo diario ha bisogno di un aggiornamento prima che gli eventi del calendario possano andarci. aspettano su questo dispositivo fino ad allora.
+ios.calendar.waitingforjournalupdate = gli eventi del calendario potranno arrivare nel tuo diario dopo un aggiornamento del diario. fino ad allora restano su questo dispositivo.
 
-ios.calendar.writeonly = l'accesso al calendario è impostato sulla sola aggiunta di eventi, quindi l'app di solstone non può leggerlo. consenti l'accesso completo nelle Impostazioni di ios per tenere il tuo diario aggiornato.
+ios.calendar.writeonly = l'app di solstone ha il permesso di aggiungere eventi, ma non può leggere il calendario. consenti l'accesso completo nelle Impostazioni di ios per tenere aggiornato il tuo diario.
 
 ios.calendarvocabulary.allofit = tutto quanto
 
@@ -1044,7 +1044,7 @@ ios.connection.statusline = connesso · in sincronizzazione
 
 ios.connection.statusline2 = connesso · in attesa di sincronizzazione
 
-ios.connection.statusline3 = riconnessione…
+ios.connection.statusline3 = riconnessione in corso…
 
 ios.connection.statusline4 = in attesa del tuo diario…
 
@@ -1828,7 +1828,7 @@ ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l'app di solsto
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = l'app di solstone prende l'audio delle riunioni e dei memo vocali che avvii. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare.
 
-ios.metadata.solstoneswift.nsphotolibraryusagedescription = l'app di solstone prende solo i tuoi screenshot e li aggiunge al tuo diario. le altre foto restano dove sono.
+ios.metadata.solstoneswift.nsphotolibraryusagedescription = l'app di solstone legge i dettagli delle fonti di foto che attivi. prende solo gli screenshot o piccole copie delle foto che il tuo diario sceglie e li aggiunge al tuo diario. nella tua libreria foto non cambia nulla e le foto nascoste non vengono mai lette.
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
@@ -2466,7 +2466,7 @@ ios.screenshots.thescreenshotsyoutakewait = gli screenshot che fai restano in at
 
 ios.screenshots.thesolstoneappcantread = l'app di solstone non può leggere le tue foto. consenti l'accesso completo nelle impostazioni di ios per attivarlo.
 
-ios.screenshots.thesolstoneapptakesin = l'app di solstone prende solo i tuoi screenshot e li aggiunge al tuo diario. le altre foto restano dove sono.
+ios.screenshots.thesolstoneapptakesin = l'app di solstone legge i dettagli delle fonti di foto che attivi. prende solo gli screenshot o piccole copie delle foto che il tuo diario sceglie e li aggiunge al tuo diario. nella tua libreria foto non cambia nulla e le foto nascoste non vengono mai lette.
 
 ios.screenshots.thisscreenshotcouldntbecopied = non è stato possibile copiare questo screenshot.
 
