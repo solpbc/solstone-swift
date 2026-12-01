@@ -21,10 +21,13 @@ nonisolated struct PhotosJournalDashboardSummary: Codable, Equatable, Sendable {
         var arrived: Int
         var inJournal: Int
         var waitingOnPhone: Int
+        var transferred: Int?
+        var pendingAnalysis: Int?
 
         enum CodingKeys: String, CodingKey {
             case chosenTotal = "chosen_total"
-            case arrived
+            case arrived, transferred
+            case pendingAnalysis = "pending_analysis"
             case inJournal = "in_journal"
             case waitingOnPhone = "waiting_on_phone"
         }
@@ -65,6 +68,16 @@ nonisolated struct PhotosJournalDashboardSummary: Codable, Equatable, Sendable {
         guard self.state == "on", self.substate == "bringing_in", self.choice.range == range,
               self.progress.waitingOnPhone > 0 else { return false }
         switch (reasonKind, receipt) {
+        case (_, .received):
+            guard let transferred = self.progress.transferred,
+                  let pending = self.progress.pendingAnalysis else { return false }
+            self.progress.transferred = transferred + 1
+            self.progress.pendingAnalysis = pending + 1
+        case (_, .leftOut) where self.progress.transferred != nil,
+             (_, .landed) where self.progress.transferred != nil:
+            // A raw-capable journal can return a final disposition on a replay.
+            // Its snapshot determines whether this transfer was already counted.
+            return false
         case ("keep", .landed), ("others_face_check", .landed):
             self.progress.arrived += 1
             self.progress.inJournal += 1
@@ -415,15 +428,28 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
         }
 
         // 8. Bringing in chosen photos -> on with progress counts.
-        if let journal, journal.substate == "bringing_in", journal.progress.chosenTotal > 0 {
-            let done = min(journal.progress.arrived, journal.progress.chosenTotal)
-            let total = journal.progress.chosenTotal
+        if let journal, (journal.substate == "bringing_in" && journal.progress.chosenTotal > 0) || (journal.progress.pendingAnalysis ?? 0) > 0 {
+            let tile: String
+            let page: String
+            if let transferred = journal.progress.transferred {
+                let total = transferred + journal.progress.waitingOnPhone
+                tile = AppStrings.ios_app_importtileprogress(
+                    SourceIntakeFormat.grouped(transferred, locale: locale),
+                    SourceIntakeFormat.grouped(total, locale: locale)
+                )
+                page = tile
+            } else {
+                let total = journal.progress.chosenTotal
+                let done = min(journal.progress.arrived, total)
+                tile = PhotosVocabulary.progress(done: done, total: total, onPage: false, locale: locale)
+                page = PhotosVocabulary.progress(done: done, total: total, onPage: true, locale: locale)
+            }
             return Self(
                 sourceState: .active,
-                tileSubtext: PhotosVocabulary.progress(done: done, total: total, onPage: false, locale: locale),
+                tileSubtext: tile,
                 showsTileSubtext: true,
                 tileControl: .toggle,
-                pageSubline: PhotosVocabulary.progress(done: done, total: total, onPage: true, locale: locale),
+                pageSubline: page,
                 pageReason: nil,
                 primaryAction: .none,
                 showsAlreadyGrantedLine: false,

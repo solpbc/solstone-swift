@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- with your journal and the solstone app updated, your iphone or ipad can send more photos while your journal works through earlier copies.
+
 ## [2.0.20 (176)] - 2026-12-01
 
 ### Fixed

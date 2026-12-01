@@ -20,6 +20,8 @@ final class PhotosLibraryReceiptTests: XCTestCase {
 
     func testDecodesCopyAndNonCopyAcknowledgementsFromJournal() throws {
         let replies: [(String, String, PhotosCopyReceipt)] = [
+            ("ok", #"{"status":"received","receipt_id":"r1","day":"20261129","stream":"photos","segment":"114500_0"}"#, .received),
+            ("ok", #"{"status":"received","receipt_id":"r1","day":"20261129","stream":"photos","segment":"114500_0","duplicate":true}"#, .alreadyReceived),
             ("ok", #"{"status":"landed","day":"20261129","stream":"photos","segment":"123"}"#, .landed),
             ("ok", #"{"status":"already_received","day":"20261129","stream":"photos","segment":"123"}"#, .alreadyReceived),
             ("ok", #"{"status":"left_out","reason":"noise"}"#, .leftOut(reason: "noise")),
@@ -32,9 +34,29 @@ final class PhotosLibraryReceiptTests: XCTestCase {
         for (sent, body, expected) in replies {
             XCTAssertEqual(try PhotosCopyReceipt.decode(Data(body.utf8), submittedStatus: sent), expected)
         }
-        for (sent, body) in [("ok", #"{"ok":true}"#), ("gone", #"{"ok":false}"#), ("ok", #"{"status":"left_out"}"#)] {
+        for (sent, body) in [("ok", #"{"ok":true}"#), ("gone", #"{"ok":false}"#), ("ok", #"{"status":"left_out"}"#),
+                             ("ok", #"{"status":"received","receipt_id":"r1"}"#),
+                             ("ok", #"{"status":"received","day":"20261129","stream":"photos","segment":"114500_0"}"#)] {
             XCTAssertThrowsError(try PhotosCopyReceipt.decode(Data(body.utf8), submittedStatus: sent))
         }
+    }
+
+    func testRawReceiptTransfersACopyBeforeAnalysis() throws {
+        var snapshot = Self.summary()
+        snapshot.progress.transferred = 3
+        snapshot.progress.pendingAnalysis = 1
+        XCTAssertTrue(snapshot.applyReceipt(.received, reasonKind: "others_face_check", range: "all"))
+        XCTAssertEqual(snapshot.progress.transferred, 4)
+        XCTAssertEqual(snapshot.progress.pendingAnalysis, 2)
+        XCTAssertEqual(snapshot.progress.inJournal, 2)
+        XCTAssertEqual(snapshot.progress.arrived, 3)
+        XCTAssertEqual(snapshot.progress.waitingOnPhone, 16)
+        XCTAssertFalse(snapshot.applyReceipt(.alreadyReceived, reasonKind: "others_face_check", range: "all"))
+        XCTAssertFalse(snapshot.applyReceipt(.leftOut(reason: "others_no_face_match"), reasonKind: "others_face_check", range: "all"))
+        XCTAssertEqual(snapshot.progress.transferred, 4)
+        XCTAssertEqual(snapshot.progress.waitingOnPhone, 16)
+        let disk = try JSONEncoder().encode(snapshot)
+        XCTAssertEqual(try JSONDecoder().decode(PhotosJournalDashboardSummary.self, from: disk), snapshot)
     }
 
     func testProgressMatchesDashboardDispositionForKeptAndStagedPhotos() {
@@ -59,7 +81,10 @@ final class PhotosLibraryReceiptTests: XCTestCase {
     func testEnginePublishesEachAcknowledgementBeforeNextPostAndHandlesOverlappingSnapshot() async {
         let media = PhotosLibraryTests.FakeMedia()
         let transport = PhotosLibraryTests.FakeTransport()
-        transport.dashboardSummary = Self.summary()
+        var baseline = Self.summary()
+        baseline.progress.transferred = 3
+        baseline.progress.pendingAnalysis = 0
+        transport.dashboardSummary = baseline
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let store = PhotosLibraryStore(fileURL: root.appendingPathComponent("state.json"))
@@ -75,11 +100,17 @@ final class PhotosLibraryReceiptTests: XCTestCase {
         transport.wantedQueue = [.init(paused: false, range: "all", wanted: wanted, remaining: 0)]
         transport.copyReply = { payload in
             switch payload.assetID {
-            case "first": return .landed
+            case "first":
+                let body = try JSONEncoder().encode(payload)
+                let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                XCTAssertEqual(json["receipt_mode"] as? String, "raw_segment")
+                return .received
             case "second":
                 await MainActor.run {
-                    XCTAssertEqual(engine.journalSummary?.progress.arrived, 4, "first copy visible before second POST")
-                    XCTAssertEqual(PhotosLibraryStore(fileURL: store.fileURL).document.lastDashboard?.progress.arrived, 4)
+                    XCTAssertEqual(engine.journalSummary?.progress.transferred, 4, "first copy visible before second POST")
+                    XCTAssertEqual(engine.journalSummary?.progress.inJournal, 2)
+                    XCTAssertEqual(engine.journalSummary?.progress.pendingAnalysis, 1)
+                    XCTAssertEqual(PhotosLibraryStore(fileURL: store.fileURL).document.lastDashboard?.progress.transferred, 4)
                     XCTAssertEqual(transport.dashboardFetchCount, 1, "one baseline, no dashboard poll per landed photo")
                     transport.dashboardSummary = Self.summary(arrived: 5, inJournal: 4)
                 }

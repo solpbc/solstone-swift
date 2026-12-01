@@ -66,9 +66,9 @@ final class PhotosLibraryEngine {
     var syncDiagnostics: String? {
         guard self.document.enabled else { return nil }
         let checked = self.journalSummary?.progress.arrived.formatted(.number.grouping(.never)) ?? "unknown"
-        let lastLanded = self.store.document.lastUploadAt?.ISO8601Format() ?? "none"
+        let lastUpload = self.store.document.lastUploadAt?.ISO8601Format() ?? "none"
         let poll = self.lastPoll?.ISO8601Format() ?? "none"
-        return "photos: paused=\(self.document.paused) active=\(self.isSyncingCopies) step=\(self.lastDeliveryStep) checked=\(checked) lastPoll=\(poll) lastLanded=\(lastLanded)"
+        return "photos: paused=\(self.document.paused) active=\(self.isSyncingCopies) step=\(self.lastDeliveryStep) checked=\(checked) lastPoll=\(poll) lastUpload=\(lastUpload)"
     }
 
     @ObservationIgnored var isPaired: () -> Bool = { false }
@@ -624,7 +624,7 @@ final class PhotosLibraryEngine {
             self.unavailableInPass.removeAll()
             self.lastDeliveryStep = response.paused ? "paused" : "no_available_copies"
             await self.refreshJournalState()
-            if !response.paused && response.remaining > 0 { self.scheduleRetry() }
+            if !response.paused && (response.remaining > 0 || response.backpressured == true) { self.scheduleRetry() }
             else { self.scheduleCheck(after: .seconds(60)) }
             return 0
         }
@@ -678,11 +678,14 @@ final class PhotosLibraryEngine {
                 let revision = self.journalStateRevision
                 self.lastDeliveryStep = "upload"
                 let receipt = try await self.transport.postCopy(
-                    PhotosCopyUploadPayload(assetID: item.assetID, cloudID: item.cloudID, status: status, jpegBase64: jpeg)
+                    PhotosCopyUploadPayload(
+                        assetID: item.assetID, cloudID: item.cloudID, status: status, jpegBase64: jpeg,
+                        receiptMode: jpeg == nil ? nil : "raw_segment"
+                    )
                 )
                 guard self.canDeliver(generation) else { return handled }
                 switch receipt {
-                case .landed:
+                case .received, .landed:
                     let deliveredAt = Date()
                     self.store.document.sentCount += 1
                     self.store.document.lastUploadAt = deliveredAt

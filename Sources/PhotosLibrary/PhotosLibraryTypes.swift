@@ -87,6 +87,7 @@ nonisolated enum PhotosCopyExportResult: Equatable, Sendable {
 
 /// Journal acknowledgement of a copy or a non-copy status report.
 nonisolated enum PhotosCopyReceipt: Equatable, Sendable {
+    case received
     case landed
     case alreadyReceived
     case leftOut(reason: String)
@@ -99,11 +100,26 @@ nonisolated enum PhotosCopyReceipt: Equatable, Sendable {
         let status: String?
         let reason: String?
         let ok: Bool?
+        let day: String?
+        let stream: String?
+        let segment: String?
+        let receiptID: String?
+        let duplicate: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case status, reason, ok, day, stream, segment, duplicate
+            case receiptID = "receipt_id"
+        }
     }
 
     static func decode(_ data: Data, submittedStatus: String) throws -> Self {
         let reply = try JSONDecoder().decode(Reply.self, from: data)
         switch (submittedStatus, reply.status) {
+        case ("ok", "received"):
+            guard reply.day?.isEmpty == false, reply.stream == "photos",
+                  reply.segment?.isEmpty == false, reply.receiptID?.isEmpty == false
+            else { throw PhotosLibraryTransportError.decodeFailed }
+            return reply.duplicate == true ? .alreadyReceived : .received
         case ("ok", "landed"): return .landed
         case ("ok", "already_received"): return .alreadyReceived
         case ("ok", "left_out"):
@@ -147,6 +163,7 @@ nonisolated struct PhotosWantedResponse: Codable, Equatable, Sendable {
     let range: String?
     let wanted: [PhotosWantedItem]
     let remaining: Int
+    var backpressured: Bool?
 }
 
 /// Request body for `POST /app/devices/photos-library/scan/start`.
@@ -261,12 +278,14 @@ nonisolated struct PhotosCopyUploadPayload: Encodable, Sendable {
     /// `"ok"`, `"gone"`, or `"icloud_waiting"`.
     let status: String
     let jpegBase64: String?
+    let receiptMode: String?
 
     enum CodingKeys: String, CodingKey {
         case assetID = "asset_id"
         case cloudID = "cloud_id"
         case status
         case jpegBase64 = "jpeg_base64"
+        case receiptMode = "receipt_mode"
     }
 }
 
