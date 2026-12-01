@@ -1,27 +1,3 @@
-ios.about.relative.day = { $count ->
-    [one] hace { $count } día
-    [many] hace { $count } de días
-   *[other] hace { $count } días
-}
-
-ios.about.relative.hour = { $count ->
-    [one] hace { $count } hora
-    [many] hace { $count } de horas
-   *[other] hace { $count } horas
-}
-
-ios.about.relative.minute = { $count ->
-    [one] hace { $count } minuto
-    [many] hace { $count } de minutos
-   *[other] hace { $count } minutos
-}
-
-ios.about.relative.second = { $count ->
-    [one] hace { $count } segundo
-    [many] hace { $count } de segundos
-   *[other] hace { $count } segundos
-}
-
 ios.app.addmorealreadyonhome = ya en inicio
 
 ios.app.addmorefooter = abre una fuente para cambiar qué hace y agregar o quitar su mosaico.
@@ -168,125 +144,13 @@ ios.app.greetingmorning = buenos días
 
 ios.app.hidingthisneverturnsitoff = quitar una ficha de inicio no desactiva la fuente. solo deja en inicio lo que de verdad miras.
 
-ios.app.importallhistory = todo el historial de importación en tu diario
-
-ios.app.importexpired = vencida
-
 ios.app.importfileshint = elige archivos para importar.
 
 ios.app.importfilesrow = archivos
 
-ios.app.importholdmark = las importaciones esperan hasta que confirmes la marca de tu diario.
-
-ios.app.importholdoffline = en espera de que tu diario vuelva a conectarse.
-
-ios.app.importholdrefused = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
-
-ios.app.importholdunpaired = las importaciones esperan en este dispositivo hasta que conectes un diario.
-
-ios.app.importholdupdate = las importaciones esperan hasta que tu diario se actualice.
-
-ios.app.importmoreimportsdetail = guías, opciones y el historial de importación en tu diario
-
-ios.app.importneedsattentionfallback = no se pudo enviar a tu diario.
-
-ios.app.importrecentdetail = en tu diario · { $relative }
-
-ios.app.importrecentempty = todavía no hay nada.
-
-ios.app.importrecentrowlabel = { $name }, en tu diario, { $relative }.
-
-ios.app.importrecentrowlabelopen = { $name }, en tu diario, { $relative }. abrir en tu diario.
-
-ios.app.importremoveaction = quitar
-
-ios.app.importremoveactionlabel = quitar { $name }
-
-ios.app.importremovebodylocal = esto quita la copia de este dispositivo, así que no llegará a tu diario.
-
-ios.app.importremovebodymissing = la copia ya no está, así que esto solo la quita de aquí.
-
-ios.app.importremovebodyreview = esto quita la copia de este dispositivo. la copia en espera en tu diario se queda ahí hasta que la descartes o venza.
-
-ios.app.importremovecancel = cancelar
-
-ios.app.importremovetitle = ¿quitar { $name }?
-
-ios.app.importreviewaction = revisar en tu diario
-
-ios.app.importreviewactionlabel = revisar { $name } en tu diario
-
-ios.app.importreviewdetail = se guardó en tu diario. previsualiza y confirma para empezar.
-
-ios.app.importreviewdetailexpiry = se guardó en tu diario. revisa en menos de una hora, antes de que tu diario quite la copia en espera.
-
-ios.app.importreviewexpired = la copia en espera en tu diario venció. este dispositivo todavía guarda el archivo.
-
-ios.app.importsendagainaction = enviar de nuevo para revisar
-
-ios.app.importsendagainactionlabel = enviar { $name } de nuevo para revisar
-
-ios.app.importsendingdetail = enviando a tu diario…
-
-ios.app.importstatusleadattention = hay importaciones que requieren tu atención
-
-ios.app.importstatusleadattentionsubline = abre la importación para ver por qué.
-
-ios.app.importstatusleadready = { $count ->
-    [one] { $count } importación lista para revisar
-    [many] { $count } de importaciones listas para revisar
-   *[other] { $count } importaciones listas para revisar
-}
-
-ios.app.importstatusleadreadysubline = abre la importación para revisar y empezar.
-
-ios.app.importstatuspillready = { $count ->
-    [one] { $count } lista para revisar
-    [many] { $count } listas para revisar
-   *[other] { $count } listas para revisar
-}
-
 ios.app.importsubline = fotos y archivos
 
-ios.app.importtilefilescount = { $count ->
-    [one] { $count } archivo
-    [many] { $count } de archivos
-   *[other] { $count } archivos
-}
-
-ios.app.importtileitemscount = { $count ->
-    [one] { $count } elemento
-    [many] { $count } de elementos
-   *[other] { $count } elementos
-}
-
-ios.app.importtilereadycount = { $count ->
-    [one] { $count } lista en tu diario
-    [many] { $count } listas en tu diario
-   *[other] { $count } listas en tu diario
-}
-
-ios.app.importtilereadytoreview = lista para revisar
-
-ios.app.importtilespoken = importar, { $status }. { $detail }.
-
-ios.app.importtilewaiting = en espera
-
-ios.app.importtilewaitingcount = { $count ->
-    [one] { $count } en espera
-    [many] { $count } en espera
-   *[other] { $count } en espera
-}
-
-ios.app.importtilewaitingforjournal = en espera de tu diario
-
 ios.app.importtitle = importar
-
-ios.app.importtrynowactionlabel = reintentar { $name }
-
-ios.app.importwaitingdetail = en espera de envío a tu diario
-
-ios.app.importwaitingforreviewheading = en espera de tu revisión
 
 ios.app.init = se recortó el historial de envíos
 
@@ -996,16 +860,6 @@ ios.calendar.pausehint = pausa las actualizaciones del calendario a tu diario.
 
 ios.calendar.readytosetupsubline = activa los calendarios que quieras y luego impórtalos.
 
-ios.calendar.recent.added = agregado
-
-ios.calendar.recent.changed = cambiado
-
-ios.calendar.recent.moved = movido
-
-ios.calendar.recent.removed = quitado
-
-ios.calendar.recent.title = { $kind } · { $title }
-
 ios.calendar.restricted = el calendario está desactivado para la app de solstone por una restricción de este dispositivo.
 
 ios.calendar.resumehint = reanuda las actualizaciones del calendario a tu diario.
@@ -1058,36 +912,6 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = copia el enlace comp
 
 ios.contentview.thisjournallinkisntvalid = este enlace del diario no es válido.
 
-ios.delivery.audio.attention = { $count ->
-    [one] { $count } grabación necesita atención.
-    [many] { $count } de grabaciones necesitan atención.
-   *[other] { $count } grabaciones necesitan atención.
-}
-
-ios.delivery.audio.sending = { $count ->
-    [one] { $count } grabación en camino a tu diario.
-    [many] { $count } de grabaciones en camino a tu diario.
-   *[other] { $count } grabaciones en camino a tu diario.
-}
-
-ios.delivery.screen.attention = { $count ->
-    [one] { $count } tramo de pantalla necesita atención.
-    [many] { $count } de tramos de pantalla necesitan atención.
-   *[other] { $count } tramos de pantalla necesitan atención.
-}
-
-ios.delivery.screen.sending = { $count ->
-    [one] { $count } tramo de pantalla en camino a tu diario.
-    [many] { $count } de tramos de pantalla en camino a tu diario.
-   *[other] { $count } tramos de pantalla en camino a tu diario.
-}
-
-ios.diagnostics.age.hours = { $hours } h { $minutes } min
-
-ios.diagnostics.age.minutes = { $value } min
-
-ios.diagnostics.age.seconds = { $value } s
-
 ios.diagnostics.appversionnote = elementos rechazados: la versión de la app es solo la versión corta y no puede distinguir las compilaciones de una misma versión
 
 ios.diagnostics.body = copiar instantánea
@@ -1113,8 +937,6 @@ ios.diagnostics.detail3 = la conexión seguía abierta. el envío se reintenta a
 ios.diagnostics.emptyeventsview = todavía no hay eventos
 
 ios.diagnostics.emptyeventsview2 = aparecerán cuando ocurran.
-
-ios.diagnostics.event.detail = { $record } — { $detail }
 
 ios.diagnostics.exporteddetail = no se muestra la respuesta guardada
 
@@ -1154,31 +976,7 @@ ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } rechazos por motivo:
 
 ios.diagnostics.network = red: { $network }
 
-ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
-
 ios.diagnostics.reasonlabel = { $code } (de un detalle guardado)
-
-ios.diagnostics.reconnect.bucket = { $reason } { $count }
-
-ios.diagnostics.refused.field.app = app { $value }
-
-ios.diagnostics.refused.field.day = día { $value }
-
-ios.diagnostics.refused.field.reason = motivo { $value }
-
-ios.diagnostics.refused.field.segment = segmento { $value }
-
-ios.diagnostics.refused.heading = { $count ->
-    [one] { $space1 }{ $source } elementos rechazados ({ $listed } rechazado más reciente de { $count } rechazo):
-    [many] { $space2 }{ $source } elementos rechazados ({ $listed } rechazados más recientes de { $count } de rechazos):
-   *[other] { $space2 }{ $source } elementos rechazados ({ $listed } rechazados más recientes de { $count } rechazos):
-}
-
-ios.diagnostics.refused.repaired = se reparó desde { $value }
-
-ios.diagnostics.repaired.period = { $period } { $count }
-
-ios.diagnostics.repaired.summary = { $space0 }{ $count } × reparado ({ $detail })
 
 ios.diagnostics.reporthead = (sin eventos)
 
@@ -1196,43 +994,11 @@ ios.diagnostics.reporthead7 = reconexiones del túnel (últimos 5 min): { $hole1
 
 ios.diagnostics.reporthead8 = reconexiones del túnel: { $reconnectCount } ({ $reconnectBreakdown })
 
-ios.diagnostics.stuck.items = { $count ->
-    [one] { $space1 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elemento)
-    [many] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } de elementos)
-   *[other] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elementos)
-}
-
-ios.diagnostics.stuck.retried.items = { $count ->
-    [one] { $space1 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elemento), reintentado { $retries }x, último reintento hace { $retryAge }
-    [many] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } de elementos), reintentado { $retries }x, último reintento hace { $retryAge }
-   *[other] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elementos), reintentado { $retries }x, último reintento hace { $retryAge }
-}
-
 ios.diagnostics.summary = se cerró la conexión con tu diario
 
 ios.diagnostics.summary2 = tu diario terminó una solicitud antes de tiempo
 
 ios.diagnostics.summary3 = tu diario estaba ocupado con otras solicitudes
-
-ios.diagnostics.sync.heading = --- estado de sincronización por fuente ---
-
-ios.diagnostics.sync.recent = { $space0 }{ $name }: error de reintento: { $detail }, hace { $age } ({ $count } recientes)
-
-ios.diagnostics.sync.source.audio = audio
-
-ios.diagnostics.sync.source.calendar = calendario
-
-ios.diagnostics.sync.source.share = compartir
-
-ios.diagnostics.sync.source.watch = reloj
-
-ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=hace { $last }
-
-ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=nunca
-
-ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=hace { $last }
-
-ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=nunca
 
 ios.diagnostics.syncstatesummarylines = (nada en espera en ninguna fuente)
 
@@ -1243,76 +1009,6 @@ ios.diagnosticsview.info = información
 ios.diagnosticsview.taptoexpanddetails = toca para desplegar los detalles
 
 ios.diagnosticsview.warning = advertencia
-
-ios.display.diagnosticcategory.diagnostics = diagnósticos
-
-ios.display.diagnosticcategory.journal = diario
-
-ios.display.diagnosticcategory.network = red
-
-ios.display.diagnosticcategory.tunnel = túnel
-
-ios.display.diagnosticcategory.upload = subida
-
-ios.display.transfersegmentrepairaudioissue.durationmismatch = la duración del audio y la guardada no coinciden
-
-ios.display.transfersegmentrepairaudioissue.invalidduration = duración no válida
-
-ios.display.transfersegmentrepairaudioissue.missingaudio = audio ausente o ambiguo
-
-ios.display.transfersegmentrepairaudioissue.needsverification = el audio necesita verificación
-
-ios.display.transfersegmentrepairaudioissue.unreadableaudio = no se pudo leer el audio
-
-ios.display.transfersegmentrepairaudioissue.writefailure = no se pudo guardar la reparación
-
-ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
-
-ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
-
-ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
-
-ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
-
-ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
-
-ios.frame.journallinkevent.n44 = { $value0 } { $value1 }: { $value2 }. { $value3 }
-
-ios.frame.journalmarkgeneric.n44 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
-
-ios.frame.journalmarkgeneric.n46 = { $value0 }, { $value1 }
-
-ios.frame.locationsourcedetailview.n173 = { $value0 }. { $value1 }
-
-ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
-
-ios.frame.sourcemodels.n90 = { $value0 }. { $value1 }
-
-ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
-
-ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
-
-ios.frame.statuspane.n565 = { $value0 }, { $value1 }
-
-ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
-
-ios.frame.unknownjournalnotice.n103 = { $value0 }, { $value1 }
-
-ios.frame.watchpipelinereducer.n1213 = { $value0 }
-
-ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
-
-ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
-
-ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
 ios.home.alwaysprimercontinue = continuar
 
@@ -1446,40 +1142,6 @@ ios.home.unpairthisdevice = desvincular este dispositivo
 
 ios.home.watchdiagnosticsblocktitle = diagnósticos
 
-ios.intake.count.events = { $count ->
-    [one] 1 evento
-    [many] { $display } de eventos
-   *[other] { $display } eventos
-}
-
-ios.intake.count.items = { $count ->
-    [one] 1 elemento
-    [many] { $display } de elementos
-   *[other] { $display } elementos
-}
-
-ios.intake.count.notes = { $count ->
-    [one] 1 nota
-    [many] { $display } de notas
-   *[other] { $display } notas
-}
-
-ios.intake.count.pages = { $count ->
-    [one] 1 página
-    [many] { $display } de páginas
-   *[other] { $display } páginas
-}
-
-ios.intake.count.screenshots = { $count ->
-    [one] 1 captura de pantalla
-    [many] { $display } de capturas de pantalla
-   *[other] { $display } capturas de pantalla
-}
-
-ios.intake.date.day = { $day } de { $month }
-
-ios.intake.date.year = { $day } de { $month } de { $year }
-
 ios.integrationgate.unreachable = inaccesible
 
 ios.intents.connectajournal = conectar un diario
@@ -1494,8 +1156,6 @@ ios.intents.text3 = abrir la app de solstone
 
 ios.intents.turnonaudio = activar audio
 
-ios.item.spoken = { $source }. { $payload }. { $state }
-
 ios.journalevents.importline = Importación: completa, { $imported } importados, { $skipped } omitidos
 
 ios.journalevents.importline2 = Importación: fallida, { $reason }
@@ -1505,30 +1165,6 @@ ios.journalevents.importline3 = Importación: no ejecutada
 ios.journalevents.unreadableline = no se pudieron leer los eventos del diario
 
 ios.journalwebpanels.ok = aceptar
-
-ios.list.comma.n2 = { $value0 }, { $value1 }
-
-ios.list.comma.n3 = { $value0 }, { $value1 }, { $value2 }
-
-ios.list.comma.n4 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
-
-ios.list.comma.n5 = { $value0 }, { $value1 }, { $value2 }, { $value3 }, { $value4 }
-
-ios.list.middledot.n2 = { $value0 } · { $value1 }
-
-ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
-
-ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
-
-ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
-
-ios.list.semicolon.n2 = { $value0 }; { $value1 }
-
-ios.list.semicolon.n3 = { $value0 }; { $value1 }; { $value2 }
-
-ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
-
-ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
 
 ios.liveactivity.body = audio, ubicación, pantalla, reloj y cuánto está pendiente de sincronizar.
 
@@ -1572,25 +1208,11 @@ ios.location.body2 = Empieza a agregar actualizaciones de ubicación a tu diario
 
 ios.location.choosesthecompletepicturefor = Elige el panorama completo para la ubicación.
 
-ios.location.delivery.attention = { $count ->
-    [one] { $count } actualización de ubicación necesita atención.
-    [many] { $count } de actualizaciones de ubicación necesitan atención.
-   *[other] { $count } actualizaciones de ubicación necesitan atención.
-}
-
-ios.location.delivery.sending = { $count ->
-    [one] { $count } actualización de ubicación en camino a tu diario.
-    [many] { $count } de actualizaciones de ubicación en camino a tu diario.
-   *[other] { $count } actualizaciones de ubicación en camino a tu diario.
-}
-
 ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } ubicación { $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 } atención.
 
 ios.location.deliveryquietline = nada en espera ahora mismo.
 
 ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } ubicación { $slot2 }update{ $slot3 } en camino a tu diario.
-
-ios.location.downgrade.complete = elegiste { $tier }, pero ios no lo ha autorizado. tu diario mostrará los huecos.
 
 ios.location.downgradebodytemplate.native = elegiste { $slot0 }tier{ $slot1 }, pero ios no ha autorizado eso. tu diario va a mostrar los huecos.
 
@@ -1678,8 +1300,6 @@ ios.location.usesthecompletepicturefrom = Usa el panorama completo de ahora en a
 
 ios.lookup.about.licenses = licencias
 
-ios.lookup.migration.choice.body.arguments = el mismo dispositivo conserva el nombre y el historial de "{ $previous_device_label }" y le quita al dispositivo anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos.
-
 ios.lookup.migration.choice.body.fallback = el mismo dispositivo conserva el nombre y el historial del anterior y le quita al anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos.
 
 ios.lookup.migration.choice.defer = ahora no
@@ -1742,8 +1362,6 @@ ios.lookup.migration.replace.confirm.cancel = cancelar
 
 ios.lookup.migration.replace.confirm.replace = reemplazar dispositivo
 
-ios.lookup.migration.replace.confirm.title.arguments = ¿reemplazar "{ $selected_device_label }"?
-
 ios.lookup.migration.replace.confirm.title.fallback = ¿reemplazar el dispositivo seleccionado?
 
 ios.lookup.migration.replace.offer.body = puedes conservar ambos o elegir qué dispositivo reemplazar con este.
@@ -1778,8 +1396,6 @@ ios.lookup.pair.flow.not.changed.body = tu vinculación sigue como estaba. nada 
 
 ios.lookup.pair.flow.not.changed.title = sin cambios
 
-ios.lookup.unknown.journal.body.direct.arguments = algo respondió a este dispositivo en { $address }, y no es el diario con el que este dispositivo está vinculado. puede ser otro dispositivo que ahora usa esa dirección, o tu diario, si se restableció su identidad. si la marca bajo "qué respondió" coincide con la que tu diario muestra ahora, vincula este dispositivo de nuevo.
-
 ios.lookup.unknown.journal.body.relay = algo respondió a este dispositivo por el servidor de retransmisión y no es el diario al que está vinculado. hay menos certeza que con una conexión directa.
 
 ios.lookup.unknown.journal.caption.claimed = declarado, no verificado
@@ -1793,8 +1409,6 @@ ios.lookup.unknown.journal.heading = algo respondió en lugar de tu diario
 ios.lookup.unknown.journal.label.what.answered = qué respondió
 
 ios.lookup.unknown.journal.label.your.journal = tu diario
-
-ios.lookup.unknown.journal.row.direct.arguments = se detectó un diario desconocido en { $address }
 
 ios.lookup.unknown.journal.row.relay = diario desconocido detectado a través del servidor de retransmisión
 
@@ -1976,15 +1590,11 @@ ios.pairing.cameraunavailablemessage2 = la cámara no está permitida en este di
 
 ios.pairing.cameraunavailablemessage3 = la cámara no está disponible en este dispositivo. pega un enlace de vinculación.
 
-ios.pairing.confirmed.generic = este es tu diario
-
 ios.pairing.errormessage = escribe un enlace de vinculación válido.
 
-ios.pairing.generic.spoken = tu diario, todavía sin configurar
-
-ios.pairing.generic.your = tu
-
 ios.pairing.mark = marca
+
+ios.pairing.localnetworkoff = el acceso a la red local está desactivado para la app de solstone, así que no se pudo conectar con tu diario. activa solstone en Configuración › Privacidad y seguridad › Red local y vuelve a intentarlo.
 
 ios.pairing.message.native.bytes = este dispositivo y tu diario están en redes distintas.{ $slot0 }este dispositivo:{ $slot1 }{ $value0 }{ $slot2 }tu diario:{ $slot3 }{ $value1 }{ $slot4 }conecta ambos a la misma wi-fi y luego vuelve a intentarlo.{ $slot5 }activar la red privada en tu diario permite que tus dispositivos lleguen a él desde cualquier lugar.
 
@@ -2054,150 +1664,6 @@ ios.photolibrary.pause = pausar
 
 ios.photolibrary.resume = reanudar
 
-ios.plural.calendarvocabulary.n62 = { $count ->
-    [one] traer 1 evento
-    [many] traer { $value0 } de eventos
-   *[other] traer { $value0 } eventos
-}
-
-ios.plural.calendarvocabulary.n83 = { $count ->
-    [one] 1 cambio de calendario en camino a tu diario.
-    [many] { $value0 } de cambios de calendario en camino a tu diario.
-   *[other] { $value0 } cambios de calendario en camino a tu diario.
-}
-
-ios.plural.calendarvocabulary.n87 = { $count ->
-    [one] 1 cambio de calendario necesita atención.
-    [many] { $value0 } de cambios de calendario necesitan atención.
-   *[other] { $value0 } cambios de calendario necesitan atención.
-}
-
-ios.plural.calendarvocabulary.n91 = { $count ->
-    [one] { $value0 } de 1 calendario activado
-    [many] { $value0 } de { $value1 } de calendarios activados
-   *[other] { $value0 } de { $value1 } calendarios activados
-}
-
-ios.plural.locationvocabulary.n90 = { $count ->
-    [one] actualización
-    [many] actualizaciones
-   *[other] actualizaciones
-}
-
-ios.plural.screenshotsvocabulary.n96 = { $count ->
-    [one] traer 1 captura de pantalla
-    [many] traer { $value0 } de capturas de pantalla
-   *[other] traer { $value0 } capturas de pantalla
-}
-
-ios.plural.sourceintakeformatting.n124 = { $count ->
-    [one] 1 minuto
-    [many] { $value0 } de minutos
-   *[other] { $value0 } minutos
-}
-
-ios.plural.sourceintakeformatting.n127 = { $count ->
-    [one] 1 hora
-    [many] { $value0 } de horas
-   *[other] { $value0 } horas
-}
-
-ios.plural.sourceintakeformatting.n138 = { $count ->
-    [one] 1 kilómetro
-    [many] { $value0 } de kilómetros
-   *[other] { $value0 } kilómetros
-}
-
-ios.plural.sourceintakeformatting.n140 = { $count ->
-    [one] 1 milla
-    [many] { $value0 } de millas
-   *[other] { $value0 } millas
-}
-
-ios.plural.sourceintakeformatting.n90 = { $count ->
-    [one] hace 1 hora
-    [many] hace { $value0 } de horas
-   *[other] hace { $value0 } horas
-}
-
-ios.plural.sourcevocabulary.n710 = { $count ->
-    [one] 1 recuerdo
-    [many] { $value0 } de recuerdos
-   *[other] { $value0 } recuerdos
-}
-
-ios.plural.sourcevocabulary.n737 = { $count ->
-    [one] 1 recuerdo
-    [many] { $value0 } de recuerdos
-   *[other] { $value0 } recuerdos
-}
-
-ios.plural.sourcevocabulary.n769 = { $count ->
-    [one] no se pudo subir después de 1 intento
-    [many] no se pudo subir después de { $value0 } de intentos
-   *[other] no se pudo subir después de { $value0 } intentos
-}
-
-ios.plural.sourcevocabulary.n774 = { $count ->
-    [one] todavía no llega a tu diario — se intentó 1 vez. se vuelve a intentar automáticamente cuando vuelvas a conectar.
-    [many] todavía no llega a tu diario — se intentó { $value0 } de veces. se vuelve a intentar automáticamente cuando vuelvas a conectar.
-   *[other] todavía no llega a tu diario — se intentó { $value0 } veces. se vuelve a intentar automáticamente cuando vuelvas a conectar.
-}
-
-ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] 1 corrección
-    [many] { $value0 } de correcciones
-   *[other] { $value0 } correcciones
-}
-
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] sincronizando 1 segmento con tu diario
-    [many] sincronizando { $value0 } de segmentos con tu diario
-   *[other] sincronizando { $value0 } segmentos con tu diario
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 segmento todavía no llega. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra.
-    [many] { $value0 } de segmentos todavía no llegan. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra.
-   *[other] { $value0 } segmentos todavía no llegan. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra.
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] se detuvo. 1 todavía en espera. está en este dispositivo y seguirá sincronizándose mientras la app de solstone esté abierta.
-    [many] se detuvo. { $value0 } todavía en espera. están en este dispositivo y seguirán sincronizándose mientras la app de solstone esté abierta.
-   *[other] se detuvo. { $value0 } todavía en espera. están en este dispositivo y seguirán sincronizándose mientras la app de solstone esté abierta.
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] 1 elemento todavía en espera de tu diario
-    [many] { $value0 } de elementos todavía en espera de tu diario
-   *[other] { $value0 } elementos todavía en espera de tu diario
-}
-
-ios.plural.watchelapsedduration.n23 = { $count ->
-    [one] 1 segundo
-    [many] { $value0 } de segundos
-   *[other] { $value0 } segundos
-}
-
-ios.plural.watchelapsedduration.n27 = { $count ->
-    [one] 1 minuto
-    [many] { $value0 } de minutos
-   *[other] { $value0 } minutos
-}
-
-ios.plural.watchelapsedduration.n31 = { $count ->
-    [one] 1 hora
-    [many] { $value0 } de horas
-   *[other] { $value0 } horas
-}
-
-ios.plural.watchelapsedduration.n35 = { $count ->
-    [one] 1 minuto
-    [many] { $value0 } de minutos
-   *[other] { $value0 } minutos
-}
-
 ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
 
 ios.portal.attemptstoreconnecttoyourjournal = intenta reconectarse con tu diario
@@ -2214,94 +1680,6 @@ ios.portal.issueprogrammaticload = schemeClass={ $schemeClass } port={ $port } g
 
 ios.portal.schemeclasshostportmatchgeneration = schemeClass={ $schemeClass } hostPortMatch={ $hostPortMatch } generation={ $generation }
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
-
-ios.presentation.diagnosticlog.n14 = (nada)
-
-ios.presentation.diagnosticlog.n18 = wifi
-
-ios.presentation.diagnosticlog.n19 = celular
-
-ios.presentation.diagnosticlog.n20 = desconocido
-
-ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
-
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = falló el sondeo
-
-ios.presentation.mobilesegmenttransferspoolmigrator.n29 = necesita atención
-
-ios.presentation.shareimporttransferadoption.n48 = necesita atención
-
-ios.presentation.shareimporttransferspoolmigrator.n6 = necesita atención
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
-
-ios.presentation.solstoneswiftapp.n20 = necesita atención
-
-ios.presentation.tunnelmanager.n10 = etapa { $value0 }: iniciada{ $value1 }
-
-ios.presentation.tunnelmanager.n16 = etapa { $value0 }: cancelada
-
-ios.presentation.tunnelmanager.n36 = conectando
-
-ios.presentation.tunnelmanager.n40 = diario conectado
-
-ios.presentation.tunnelmanager.n43 = se agotó el tiempo de conexión
-
-ios.presentation.tunnelmanager.n49 = nuevo intento de conexión
-
-ios.presentation.tunnelmanager.n66 = { $value0 }
-
-ios.presentation.tunnelmanager.n67 = { $value0 }
-
-ios.presentation.tunnelmanager.n68 = { $value0 }
-
-ios.presentation.tunnelmanager.n70 = { $value0 } s
-
-ios.presentation.tunnelmanager.n71 = no disponible
-
-ios.presentation.tunnelmanager.n82 = { $value0 }
-
-ios.presentation.tunnelmanager.n94 = ruta por el servidor de retransmisión en espera del diario
-
-ios.presentation.tunnelmanager.n96 = no se pudo conectar con tu diario
-
-ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
-
-ios.presentation.watchpipelinereducer.n11 = descubierto
-
-ios.presentation.watchpipelinereducer.n12 = terminado
-
-ios.presentation.watchpipelinereducer.n153 = { $value0 }s
-
-ios.presentation.watchpipelinereducer.n157 = con coincidencia
-
-ios.presentation.watchpipelinereducer.n158 = activa en la app, fuera de la cola de Apple
-
-ios.presentation.watchpipelinereducer.n159 = duplicado
-
-ios.presentation.watchpipelinereducer.n16 = nada
-
-ios.presentation.watchpipelinereducer.n160 = huérfano
-
-ios.presentation.watchpipelinereducer.n161 = no se puede analizar
-
-ios.presentation.watchpipelinereducer.n19 = nada
-
-ios.presentation.watchpipelinereducer.n20 = nada
-
-ios.presentation.watchpipelinereducer.n93 = no se puede analizar
-
-ios.presentation.watchpipelinereducer.n94 = no se puede analizar
-
-ios.presentation.watchpipelinereducer.n95 = no se puede analizar
-
-ios.presentation.watchtransferspoolmigrator.n27 = necesita atención
-
 ios.problemreports.appendfailure.native = kind={ $value0 }{ $slot0 }count={ $value1 }{ $slot1 }stage={ $value2 }
 
 ios.problemreports.ingest = no se pudo guardar el informe de problemas
@@ -2316,13 +1694,7 @@ ios.problemreports.supportstate.native = ningún informe de problemas reciente
 
 ios.problemreportsview.ondevicereportsoff = informes en el dispositivo desactivados
 
-ios.push.fallbackbody.native = tienes una notificación nueva.
-
 ios.push.test.title = solstone
-
-ios.safari.steps.four = { $first }, luego { $second }, luego { $third }, luego { $fourth }
-
-ios.safari.steps.two = { $first }, luego { $second }
 
 ios.safaribrowser.paused = en pausa
 
@@ -2534,33 +1906,11 @@ ios.share.plainreason4 = archivo protegido
 
 ios.share.plainreason5 = tipo de archivo no admitido
 
-ios.sharedsources.also = también en
-
-ios.sharedsources.heading = { $count ->
-    [one] de otro dispositivo
-    [many] de otros { $count } dispositivos
-   *[other] de otros { $count } dispositivos
-}
-
-ios.sharedsources.pair = { $first } · { $second }
-
-ios.sharedsources.spokenpair = { $first }, { $second }
-
-ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
-
-ios.sharedsources.triple = { $first } · { $second } · { $third }
+ios.share.plainreasontoolarge = es demasiado grande para importarlo desde este dispositivo
 
 ios.shareimportcoordinator.saved = se guardó
 
 ios.shelfpane.unpaired = sin vinculación
-
-ios.shortcuts.audio.after = { $applicationName } audio activado
-
-ios.shortcuts.audio.on = activar audio en { $applicationName }
-
-ios.shortcuts.audio.start = iniciar audio en { $applicationName }
-
-ios.source.attention.spoken = necesita atención.
 
 ios.sourceintakeformatting.april = abril
 
@@ -2637,10 +1987,6 @@ ios.sourcevocabularyswift.thisdevicescertificate = el certificado de este dispos
 ios.sourcevocabularyswift.todayitlivesona = hoy está en una computadora tuya.
 
 ios.sourcevocabularyswift.whatyousharestayson = lo que compartes se queda en este dispositivo y no se procesa hasta que conectas un diario.
-
-ios.status.tunnel.running.spoken = red privada: en ejecución
-
-ios.status.tunnel.unavailable.spoken = red privada: no disponible
 
 ios.statuspane.na = no disponible
 
@@ -2766,8 +2112,6 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=no se pudo des
 
 ios.transfer.quarantineobserverresidue3.native = fragmento suelto
 
-ios.transfer.rate = ~{ $bytes }/s
-
 ios.transfer.receiptshortdetail = no se pudo leer un archivo de esta grabación. sigue en tu teléfono.
 
 ios.transfer.receiptshortdetail2 = un archivo de esta grabación no coincide con lo que tiene tu diario. sigue en tu teléfono.
@@ -2825,12 +2169,6 @@ ios.transfer.sourcereasonquarantinefailed = source={ $path } reason=no se pudo p
 ios.transfer.unsupportedsavepayload = carga útil de guardado no admitida
 
 ios.tunnel.adoptjournaladdresses = se actualizaron las direcciones del diario
-
-ios.tunnel.candidate.count = { $count ->
-    [one] { $count } candidato
-    [many] { $count } de candidatos
-   *[other] { $count } candidatos
-}
 
 ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }candidato{ $value1 }
 
@@ -2996,43 +2334,11 @@ ios.watch.classificationtext8 = fuente { $rawValue }
 
 ios.watch.controlhint.native = desactiva la app de solstone
 
-ios.watch.count.watchabandonedcount = { $count ->
-    [one] { $count } nunca llegó a tu iphone
-    [many] { $count } nunca llegaron a tu iphone
-   *[other] { $count } nunca llegaron a tu iphone
-}
-
-ios.watch.count.watchconfirmingcount = { $count ->
-    [one] { $count } en proceso de confirmación con tu iphone
-    [many] { $count } en proceso de confirmación con tu iphone
-   *[other] { $count } en proceso de confirmación con tu iphone
-}
-
-ios.watch.count.watchhandedtophonecount = { $count ->
-    [one] { $count } se traspasó a tu iphone
-    [many] { $count } se traspasaron a tu iphone
-   *[other] { $count } se traspasaron a tu iphone
-}
-
-ios.watch.count.watchsavedonwatchcount = { $count ->
-    [one] { $count } se guardó en tu reloj
-    [many] { $count } se guardaron en tu reloj
-   *[other] { $count } se guardaron en tu reloj
-}
-
-ios.watch.count.watchsendingcount = { $count ->
-    [one] { $count } enviando
-    [many] { $count } enviando
-   *[other] { $count } enviando
-}
-
 ios.watch.diagnosticevidencetext = disponible · { $hole1 }
 
 ios.watch.diagnosticevidencetext2 = desactualizada · { $hole1 }
 
 ios.watch.diagnosticsexporttext = historial de sesiones del reloj
-
-ios.watch.duration.join = { $hours }, { $minutes }
 
 ios.watch.failurereason = audio no disponible después de reiniciar
 
@@ -3329,3 +2635,1167 @@ ios.watchelapsedduration.m = { $value0 }m
 ios.watchelapsedduration.s = { $value0 }s
 
 ios.watchhomeview.turnsthesolstoneappon = activa la app de solstone
+
+ios.plural.calendarvocabulary.n62 = { $count ->
+    [one] traer 1 evento
+    [many] traer { $value0 } de eventos
+   *[other] traer { $value0 } eventos
+}
+
+ios.plural.calendarvocabulary.n83 = { $count ->
+    [one] 1 cambio de calendario en camino a tu diario.
+    [many] { $value0 } de cambios de calendario en camino a tu diario.
+   *[other] { $value0 } cambios de calendario en camino a tu diario.
+}
+
+ios.plural.calendarvocabulary.n87 = { $count ->
+    [one] 1 cambio de calendario necesita atención.
+    [many] { $value0 } de cambios de calendario necesitan atención.
+   *[other] { $value0 } cambios de calendario necesitan atención.
+}
+
+ios.plural.calendarvocabulary.n91 = { $count ->
+    [one] { $value0 } de 1 calendario activado
+    [many] { $value0 } de { $value1 } de calendarios activados
+   *[other] { $value0 } de { $value1 } calendarios activados
+}
+
+ios.plural.locationvocabulary.n90 = { $count ->
+    [one] actualización
+    [many] actualizaciones
+   *[other] actualizaciones
+}
+
+ios.plural.screenshotsvocabulary.n96 = { $count ->
+    [one] traer 1 captura de pantalla
+    [many] traer { $value0 } de capturas de pantalla
+   *[other] traer { $value0 } capturas de pantalla
+}
+
+ios.plural.sourceintakeformatting.n90 = { $count ->
+    [one] hace 1 hora
+    [many] hace { $value0 } de horas
+   *[other] hace { $value0 } horas
+}
+
+ios.plural.sourceintakeformatting.n124 = { $count ->
+    [one] 1 minuto
+    [many] { $value0 } de minutos
+   *[other] { $value0 } minutos
+}
+
+ios.plural.sourceintakeformatting.n127 = { $count ->
+    [one] 1 hora
+    [many] { $value0 } de horas
+   *[other] { $value0 } horas
+}
+
+ios.plural.sourceintakeformatting.n138 = { $count ->
+    [one] 1 kilómetro
+    [many] { $value0 } de kilómetros
+   *[other] { $value0 } kilómetros
+}
+
+ios.plural.sourceintakeformatting.n140 = { $count ->
+    [one] 1 milla
+    [many] { $value0 } de millas
+   *[other] { $value0 } millas
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
+    [one] 1 segmento todavía no llega. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra.
+    [many] { $value0 } de segmentos todavía no llegan. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra.
+   *[other] { $value0 } segmentos todavía no llegan. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra.
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
+    [one] se detuvo. 1 todavía en espera. está en este dispositivo y seguirá sincronizándose mientras la app de solstone esté abierta.
+    [many] se detuvo. { $value0 } todavía en espera. están en este dispositivo y seguirán sincronizándose mientras la app de solstone esté abierta.
+   *[other] se detuvo. { $value0 } todavía en espera. están en este dispositivo y seguirán sincronizándose mientras la app de solstone esté abierta.
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
+    [one] 1 elemento todavía en espera de tu diario
+    [many] { $value0 } de elementos todavía en espera de tu diario
+   *[other] { $value0 } elementos todavía en espera de tu diario
+}
+
+ios.plural.sourcevocabulary.n710 = { $count ->
+    [one] 1 recuerdo
+    [many] { $value0 } de recuerdos
+   *[other] { $value0 } recuerdos
+}
+
+ios.plural.sourcevocabulary.n737 = { $count ->
+    [one] 1 recuerdo
+    [many] { $value0 } de recuerdos
+   *[other] { $value0 } recuerdos
+}
+
+ios.plural.sourcevocabulary.n769 = { $count ->
+    [one] no se pudo subir después de 1 intento
+    [many] no se pudo subir después de { $value0 } de intentos
+   *[other] no se pudo subir después de { $value0 } intentos
+}
+
+ios.plural.sourcevocabulary.n774 = { $count ->
+    [one] todavía no llega a tu diario — se intentó 1 vez. se vuelve a intentar automáticamente cuando vuelvas a conectar.
+    [many] todavía no llega a tu diario — se intentó { $value0 } de veces. se vuelve a intentar automáticamente cuando vuelvas a conectar.
+   *[other] todavía no llega a tu diario — se intentó { $value0 } veces. se vuelve a intentar automáticamente cuando vuelvas a conectar.
+}
+
+ios.plural.sourcevocabulary.n796 = { $count ->
+    [one] 1 corrección
+    [many] { $value0 } de correcciones
+   *[other] { $value0 } correcciones
+}
+
+ios.plural.sourcevocabulary.n801 = { $count ->
+    [one] sincronizando 1 segmento con tu diario
+    [many] sincronizando { $value0 } de segmentos con tu diario
+   *[other] sincronizando { $value0 } segmentos con tu diario
+}
+
+ios.plural.watchelapsedduration.n23 = { $count ->
+    [one] 1 segundo
+    [many] { $value0 } de segundos
+   *[other] { $value0 } segundos
+}
+
+ios.plural.watchelapsedduration.n27 = { $count ->
+    [one] 1 minuto
+    [many] { $value0 } de minutos
+   *[other] { $value0 } minutos
+}
+
+ios.plural.watchelapsedduration.n31 = { $count ->
+    [one] 1 hora
+    [many] { $value0 } de horas
+   *[other] { $value0 } horas
+}
+
+ios.plural.watchelapsedduration.n35 = { $count ->
+    [one] 1 minuto
+    [many] { $value0 } de minutos
+   *[other] { $value0 } minutos
+}
+
+ios.delivery.audio.attention = { $count ->
+    [one] { $count } grabación necesita atención.
+    [many] { $count } de grabaciones necesitan atención.
+   *[other] { $count } grabaciones necesitan atención.
+}
+
+ios.delivery.audio.sending = { $count ->
+    [one] { $count } grabación en camino a tu diario.
+    [many] { $count } de grabaciones en camino a tu diario.
+   *[other] { $count } grabaciones en camino a tu diario.
+}
+
+ios.delivery.screen.attention = { $count ->
+    [one] { $count } tramo de pantalla necesita atención.
+    [many] { $count } de tramos de pantalla necesitan atención.
+   *[other] { $count } tramos de pantalla necesitan atención.
+}
+
+ios.delivery.screen.sending = { $count ->
+    [one] { $count } tramo de pantalla en camino a tu diario.
+    [many] { $count } de tramos de pantalla en camino a tu diario.
+   *[other] { $count } tramos de pantalla en camino a tu diario.
+}
+
+ios.location.delivery.attention = { $count ->
+    [one] { $count } actualización de ubicación necesita atención.
+    [many] { $count } de actualizaciones de ubicación necesitan atención.
+   *[other] { $count } actualizaciones de ubicación necesitan atención.
+}
+
+ios.location.delivery.sending = { $count ->
+    [one] { $count } actualización de ubicación en camino a tu diario.
+    [many] { $count } de actualizaciones de ubicación en camino a tu diario.
+   *[other] { $count } actualizaciones de ubicación en camino a tu diario.
+}
+
+ios.location.downgrade.complete = elegiste { $tier }, pero ios no lo ha autorizado. tu diario mostrará los huecos.
+
+ios.about.relative.second = { $count ->
+    [one] hace { $count } segundo
+    [many] hace { $count } de segundos
+   *[other] hace { $count } segundos
+}
+
+ios.about.relative.minute = { $count ->
+    [one] hace { $count } minuto
+    [many] hace { $count } de minutos
+   *[other] hace { $count } minutos
+}
+
+ios.about.relative.hour = { $count ->
+    [one] hace { $count } hora
+    [many] hace { $count } de horas
+   *[other] hace { $count } horas
+}
+
+ios.about.relative.day = { $count ->
+    [one] hace { $count } día
+    [many] hace { $count } de días
+   *[other] hace { $count } días
+}
+
+ios.diagnostics.stuck.items = { $count ->
+    [one] { $space1 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elemento)
+    [many] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } de elementos)
+   *[other] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elementos)
+}
+
+ios.diagnostics.stuck.retried.items = { $count ->
+    [one] { $space1 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elemento), reintentado { $retries }x, último reintento hace { $retryAge }
+    [many] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } de elementos), reintentado { $retries }x, último reintento hace { $retryAge }
+   *[other] { $space2 }{ $name } atascado: { $reason }, { $detail } (hace { $age }, { $count } elementos), reintentado { $retries }x, último reintento hace { $retryAge }
+}
+
+ios.calendar.recent.added = agregado
+
+ios.calendar.recent.moved = movido
+
+ios.calendar.recent.changed = cambiado
+
+ios.calendar.recent.removed = quitado
+
+ios.calendar.recent.title = { $kind } · { $title }
+
+ios.transfer.rate = ~{ $bytes }/s
+
+ios.display.diagnosticcategory.tunnel = túnel
+
+ios.display.diagnosticcategory.network = red
+
+ios.display.diagnosticcategory.upload = subida
+
+ios.display.diagnosticcategory.journal = diario
+
+ios.display.diagnosticcategory.diagnostics = diagnósticos
+
+ios.display.transfersegmentrepairaudioissue.needsverification = el audio necesita verificación
+
+ios.display.transfersegmentrepairaudioissue.missingaudio = audio ausente o ambiguo
+
+ios.display.transfersegmentrepairaudioissue.unreadableaudio = no se pudo leer el audio
+
+ios.display.transfersegmentrepairaudioissue.invalidduration = duración no válida
+
+ios.display.transfersegmentrepairaudioissue.durationmismatch = la duración del audio y la guardada no coinciden
+
+ios.display.transfersegmentrepairaudioissue.writefailure = no se pudo guardar la reparación
+
+ios.intake.count.events = { $count ->
+    [one] 1 evento
+    [many] { $display } de eventos
+   *[other] { $display } eventos
+}
+
+ios.intake.count.pages = { $count ->
+    [one] 1 página
+    [many] { $display } de páginas
+   *[other] { $display } páginas
+}
+
+ios.intake.count.items = { $count ->
+    [one] 1 elemento
+    [many] { $display } de elementos
+   *[other] { $display } elementos
+}
+
+ios.intake.count.notes = { $count ->
+    [one] 1 nota
+    [many] { $display } de notas
+   *[other] { $display } notas
+}
+
+ios.intake.count.screenshots = { $count ->
+    [one] 1 captura de pantalla
+    [many] { $display } de capturas de pantalla
+   *[other] { $display } capturas de pantalla
+}
+
+ios.intake.date.day = { $day } de { $month }
+
+ios.intake.date.year = { $day } de { $month } de { $year }
+
+ios.watch.duration.join = { $hours }, { $minutes }
+
+ios.safari.steps.two = { $first }, luego { $second }
+
+ios.safari.steps.four = { $first }, luego { $second }, luego { $third }, luego { $fourth }
+
+ios.shortcuts.audio.on = activar audio en { $applicationName }
+
+ios.shortcuts.audio.start = iniciar audio en { $applicationName }
+
+ios.shortcuts.audio.after = { $applicationName } audio activado
+
+ios.presentation.solstoneswiftapp.n20 = necesita atención
+
+ios.presentation.tunnelmanager.n10 = etapa { $value0 }: iniciada{ $value1 }
+
+ios.presentation.tunnelmanager.n16 = etapa { $value0 }: cancelada
+
+ios.presentation.tunnelmanager.n36 = conectando
+
+ios.presentation.tunnelmanager.n40 = diario conectado
+
+ios.presentation.tunnelmanager.n43 = se agotó el tiempo de conexión
+
+ios.presentation.tunnelmanager.n49 = nuevo intento de conexión
+
+ios.presentation.tunnelmanager.n66 = { $value0 }
+
+ios.presentation.tunnelmanager.n67 = { $value0 }
+
+ios.presentation.tunnelmanager.n68 = { $value0 }
+
+ios.presentation.tunnelmanager.n70 = { $value0 } s
+
+ios.presentation.tunnelmanager.n71 = no disponible
+
+ios.presentation.tunnelmanager.n82 = { $value0 }
+
+ios.presentation.tunnelmanager.n94 = ruta por el servidor de retransmisión en espera del diario
+
+ios.presentation.tunnelmanager.n96 = no se pudo conectar con tu diario
+
+ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
+
+ios.presentation.diagnosticlog.n14 = (nada)
+
+ios.presentation.diagnosticlog.n18 = wifi
+
+ios.presentation.diagnosticlog.n19 = celular
+
+ios.presentation.diagnosticlog.n20 = desconocido
+
+ios.presentation.shareimporttransferadoption.n48 = necesita atención
+
+ios.presentation.shareimporttransferspoolmigrator.n6 = necesita atención
+
+ios.presentation.watchtransferspoolmigrator.n27 = necesita atención
+
+ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
+
+ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
+
+ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
+
+ios.presentation.watchpipelinereducer.n11 = descubierto
+
+ios.presentation.watchpipelinereducer.n12 = terminado
+
+ios.presentation.watchpipelinereducer.n16 = nada
+
+ios.presentation.watchpipelinereducer.n19 = nada
+
+ios.presentation.watchpipelinereducer.n20 = nada
+
+ios.presentation.watchpipelinereducer.n93 = no se puede analizar
+
+ios.presentation.watchpipelinereducer.n94 = no se puede analizar
+
+ios.presentation.watchpipelinereducer.n95 = no se puede analizar
+
+ios.presentation.watchpipelinereducer.n153 = { $value0 }s
+
+ios.presentation.watchpipelinereducer.n157 = con coincidencia
+
+ios.presentation.watchpipelinereducer.n158 = activa en la app, fuera de la cola de Apple
+
+ios.presentation.watchpipelinereducer.n159 = duplicado
+
+ios.presentation.watchpipelinereducer.n160 = huérfano
+
+ios.presentation.watchpipelinereducer.n161 = no se puede analizar
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = falló el sondeo
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n29 = necesita atención
+
+ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
+
+ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
+
+ios.diagnostics.refused.heading = { $count ->
+    [one] { $space1 }{ $source } elementos rechazados ({ $listed } rechazado más reciente de { $count } rechazo):
+    [many] { $space2 }{ $source } elementos rechazados ({ $listed } rechazados más recientes de { $count } de rechazos):
+   *[other] { $space2 }{ $source } elementos rechazados ({ $listed } rechazados más recientes de { $count } rechazos):
+}
+
+ios.diagnostics.refused.field.app = app { $value }
+
+ios.diagnostics.refused.field.day = día { $value }
+
+ios.diagnostics.refused.field.segment = segmento { $value }
+
+ios.diagnostics.refused.field.reason = motivo { $value }
+
+ios.diagnostics.refused.repaired = se reparó desde { $value }
+
+ios.diagnostics.sync.heading = --- estado de sincronización por fuente ---
+
+ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=nunca
+
+ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=hace { $last }
+
+ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=nunca
+
+ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=hace { $last }
+
+ios.diagnostics.sync.recent = { $space0 }{ $name }: error de reintento: { $detail }, hace { $age } ({ $count } recientes)
+
+ios.diagnostics.sync.source.audio = audio
+
+ios.diagnostics.sync.source.watch = reloj
+
+ios.diagnostics.sync.source.share = compartir
+
+ios.diagnostics.sync.source.calendar = calendario
+
+ios.diagnostics.age.seconds = { $value } s
+
+ios.diagnostics.age.minutes = { $value } min
+
+ios.diagnostics.age.hours = { $hours } h { $minutes } min
+
+ios.lookup.migration.choice.body.arguments = el mismo dispositivo conserva el nombre y el historial de "{ $previous_device_label }" y le quita al dispositivo anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos.
+
+ios.lookup.migration.replace.confirm.title.arguments = ¿reemplazar "{ $selected_device_label }"?
+
+ios.lookup.unknown.journal.row.direct.arguments = se detectó un diario desconocido en { $address }
+
+ios.lookup.unknown.journal.body.direct.arguments = algo respondió a este dispositivo en { $address }, y no es el diario con el que este dispositivo está vinculado. puede ser otro dispositivo que ahora usa esa dirección, o tu diario, si se restableció su identidad. si la marca bajo "qué respondió" coincide con la que tu diario muestra ahora, vincula este dispositivo de nuevo.
+
+ios.status.tunnel.running.spoken = red privada: en ejecución
+
+ios.status.tunnel.unavailable.spoken = red privada: no disponible
+
+ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
+
+ios.frame.sourcemodels.n90 = { $value0 }. { $value1 }
+
+ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
+
+ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
+
+ios.frame.statuspane.n565 = { $value0 }, { $value1 }
+
+ios.frame.locationsourcedetailview.n173 = { $value0 }. { $value1 }
+
+ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
+
+ios.source.attention.spoken = necesita atención.
+
+ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
+
+ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
+
+ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
+
+ios.frame.unknownjournalnotice.n103 = { $value0 }, { $value1 }
+
+ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
+
+ios.frame.journalmarkgeneric.n44 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.frame.journalmarkgeneric.n46 = { $value0 }, { $value1 }
+
+ios.frame.journallinkevent.n44 = { $value0 } { $value1 }: { $value2 }. { $value3 }
+
+ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
+
+ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
+
+ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
+
+ios.frame.watchpipelinereducer.n1213 = { $value0 }
+
+ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
+
+ios.watch.count.watchsavedonwatchcount = { $count ->
+    [one] { $count } se guardó en tu reloj
+    [many] { $count } se guardaron en tu reloj
+   *[other] { $count } se guardaron en tu reloj
+}
+
+ios.watch.count.watchsendingcount = { $count ->
+    [one] { $count } enviando
+    [many] { $count } enviando
+   *[other] { $count } enviando
+}
+
+ios.watch.count.watchconfirmingcount = { $count ->
+    [one] { $count } en proceso de confirmación con tu iphone
+    [many] { $count } en proceso de confirmación con tu iphone
+   *[other] { $count } en proceso de confirmación con tu iphone
+}
+
+ios.watch.count.watchabandonedcount = { $count ->
+    [one] { $count } nunca llegó a tu iphone
+    [many] { $count } nunca llegaron a tu iphone
+   *[other] { $count } nunca llegaron a tu iphone
+}
+
+ios.watch.count.watchhandedtophonecount = { $count ->
+    [one] { $count } se traspasó a tu iphone
+    [many] { $count } se traspasaron a tu iphone
+   *[other] { $count } se traspasaron a tu iphone
+}
+
+ios.list.comma.n2 = { $value0 }, { $value1 }
+
+ios.list.comma.n3 = { $value0 }, { $value1 }, { $value2 }
+
+ios.list.comma.n4 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.list.comma.n5 = { $value0 }, { $value1 }, { $value2 }, { $value3 }, { $value4 }
+
+ios.list.middledot.n2 = { $value0 } · { $value1 }
+
+ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
+
+ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
+
+ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
+
+ios.item.spoken = { $source }. { $payload }. { $state }
+
+ios.diagnostics.event.detail = { $record } — { $detail }
+
+ios.list.semicolon.n2 = { $value0 }; { $value1 }
+
+ios.list.semicolon.n3 = { $value0 }; { $value1 }; { $value2 }
+
+ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
+
+ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
+
+ios.diagnostics.reconnect.bucket = { $reason } { $count }
+
+ios.diagnostics.repaired.summary = { $space0 }{ $count } × reparado ({ $detail })
+
+ios.diagnostics.repaired.period = { $period } { $count }
+
+ios.tunnel.candidate.count = { $count ->
+    [one] { $count } candidato
+    [many] { $count } de candidatos
+   *[other] { $count } candidatos
+}
+
+ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
+
+ios.push.fallbackbody.native = tienes una notificación nueva.
+
+ios.pairing.generic.your = tu
+
+ios.pairing.generic.spoken = tu diario, todavía sin configurar
+
+ios.pairing.confirmed.generic = este es tu diario
+
+ios.sharedsources.heading = { $count ->
+    [one] de otro dispositivo
+    [many] de otros { $count } dispositivos
+   *[other] de otros { $count } dispositivos
+}
+
+ios.sharedsources.also = también en
+
+ios.sharedsources.pair = { $first } · { $second }
+
+ios.sharedsources.triple = { $first } · { $second } · { $third }
+
+ios.sharedsources.spokenpair = { $first }, { $second }
+
+ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
+
+ios.app.importmoreimportsdetail = guías, opciones y el historial de importación en tu diario
+
+ios.app.importtilewaiting = en espera
+
+ios.app.importtilereadytoreview = lista para revisar
+
+ios.app.importtilewaitingcount = { $count ->
+    [one] { $count } en espera
+    [many] { $count } en espera
+   *[other] { $count } en espera
+}
+
+ios.app.importtilewaitingforjournal = en espera de tu diario
+
+ios.app.importtilefilescount = { $count ->
+    [one] { $count } archivo
+    [many] { $count } de archivos
+   *[other] { $count } archivos
+}
+
+ios.app.importtilereadycount = { $count ->
+    [one] { $count } lista en tu diario
+    [many] { $count } listas en tu diario
+   *[other] { $count } listas en tu diario
+}
+
+ios.app.importtileitemscount = { $count ->
+    [one] { $count } elemento
+    [many] { $count } de elementos
+   *[other] { $count } elementos
+}
+
+ios.app.importtilespoken = importar, { $status }. { $detail }.
+
+ios.app.importwaitingforreviewheading = en espera de tu revisión
+
+ios.app.importexpired = vencida
+
+ios.app.importreviewdetail = se guardó en tu diario. previsualiza y confirma para empezar.
+
+ios.app.importreviewdetailexpiry = se guardó en tu diario. revisa en menos de una hora, antes de que tu diario quite la copia en espera.
+
+ios.app.importreviewexpired = la copia en espera en tu diario venció. este dispositivo todavía guarda el archivo.
+
+ios.app.importreviewaction = revisar en tu diario
+
+ios.app.importreviewactionlabel = revisar { $name } en tu diario
+
+ios.app.importsendagainaction = enviar de nuevo para revisar
+
+ios.app.importsendagainactionlabel = enviar { $name } de nuevo para revisar
+
+ios.app.importremoveaction = quitar
+
+ios.app.importremoveactionlabel = quitar { $name }
+
+ios.app.importtrynowactionlabel = reintentar { $name }
+
+ios.app.importholdunpaired = las importaciones esperan en este dispositivo hasta que conectes un diario.
+
+ios.app.importholdmark = las importaciones esperan hasta que confirmes la marca de tu diario.
+
+ios.app.importholdrefused = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
+
+ios.app.importholdupdate = las importaciones esperan hasta que tu diario se actualice.
+
+ios.app.importholdoffline = en espera de que tu diario vuelva a conectarse.
+
+ios.app.importsendingdetail = enviando a tu diario…
+
+ios.app.importwaitingdetail = en espera de envío a tu diario
+
+ios.app.importneedsattentionfallback = no se pudo enviar a tu diario.
+
+ios.app.importrecentempty = todavía no hay nada.
+
+ios.app.importrecentdetail = en tu diario · { $relative }
+
+ios.app.importrecentrowlabelopen = { $name }, en tu diario, { $relative }. abrir en tu diario.
+
+ios.app.importrecentrowlabel = { $name }, en tu diario, { $relative }.
+
+ios.app.importallhistory = todo el historial de importación en tu diario
+
+ios.app.importremovetitle = ¿quitar { $name }?
+
+ios.app.importremovebodylocal = esto quita la copia de este dispositivo, así que no llegará a tu diario.
+
+ios.app.importremovebodyreview = esto quita la copia de este dispositivo. la copia en espera en tu diario se queda ahí hasta que la descartes o venza.
+
+ios.app.importremovebodymissing = la copia ya no está, así que esto solo la quita de aquí.
+
+ios.app.importremovecancel = cancelar
+
+ios.app.importstatuspillready = { $count ->
+    [one] { $count } lista para revisar
+    [many] { $count } listas para revisar
+   *[other] { $count } listas para revisar
+}
+
+ios.app.importstatusleadready = { $count ->
+    [one] { $count } importación lista para revisar
+    [many] { $count } de importaciones listas para revisar
+   *[other] { $count } importaciones listas para revisar
+}
+
+ios.app.importstatusleadreadysubline = abre la importación para revisar y empezar.
+
+ios.app.importstatusleadattention = hay importaciones que requieren tu atención
+
+ios.app.importstatusleadattentionsubline = abre la importación para ver por qué.
+
+ios.app.importtilechecking = revisando el archivo
+
+ios.app.importtilepaused = en pausa
+
+ios.app.importtileprogress = { $sent } de { $total }
+
+ios.app.importtileprogressmore = { $count ->
+    [one] { $sent } de { $total } · { $count } más en espera
+    [many] { $sent } de { $total } · { $count } más en espera
+   *[other] { $sent } de { $total } · { $count } más en espera
+}
+
+ios.app.importrowprogress = { $sent } de { $total } ({ $percent } %)
+
+ios.app.importrowchecking = revisando el archivo completo
+
+ios.app.importrowpaused = en pausa en { $sent } de { $total }. el envío se reanudará desde aquí cuando tu diario se vuelva a conectar.
+
+ios.app.importrowresuming = reanudando desde { $sent } de { $total }
+
+ios.app.importfaultspace = no hay suficiente espacio para este archivo de { $total } donde está tu diario. libera espacio ahí o espera a que terminen otras importaciones y vuelve a intentarlo.
+
+ios.app.importfaultintegrity = el archivo no llegó intacto. intenta enviarlo de nuevo.
+
+ios.app.importfaultexpired = esta importación quedó sin terminar y venció por el tiempo de espera. vuelve a intentarlo para empezar de nuevo.
+
+ios.app.importfaultunreadable = ya no se puede leer este archivo en este dispositivo. quítalo y vuelve a elegirlo.
+
+ios.app.importcancelaction = cancelar
+
+ios.app.importcancelactionlabel = cancelar { $name }
+
+ios.app.importcanceltitle = ¿cancelar { $name }?
+
+ios.app.importcancelbody = esto detiene el envío, quita la copia de este dispositivo y borra la importación sin terminar de tu diario si se puede conectar con él.
+
+ios.app.importcancelconfirm = cancelar importación
+
+ios.app.importcancelkeep = seguir enviando
+
+ios.app.importbgsystemtitle = enviando a tu diario
+
+ios.app.importbgsystemsubtitle = { $filename } · { $sent } de { $total }
+
+ios.app.importbgsystemchecking = { $filename } · revisando el archivo
+
+ios.app.importbgsystemdonetitle = envío finalizado
+
+ios.app.importbgsystempausedtitle = importación en pausa
+
+ios.app.importbgsystempausedsubtitle = { $filename } · en pausa en { $sent } de { $total }
+
+ios.app.importbgcardheadline = enviando un archivo grande
+
+ios.app.importbgcardbody = mantén la transferencia en curso cuando salgas de la app, por el tiempo que permita el sistema.
+
+ios.app.importbgbutton = seguir enviando en segundo plano
+
+ios.app.importbginprogress = enviando en segundo plano. puedes salir de la app mientras el sistema mantiene la transferencia en curso.
+
+ios.app.importbgcompleted = envío finalizado.
+
+ios.app.importbgpaused = el envío se pausó antes de terminar. el archivo se queda en este dispositivo y el envío se reanuda desde donde quedó cada vez que la app de solstone está abierta.
+
+ios.screenshots.whatittakesin.withphotos = mientras las capturas de pantalla estén activadas, la app de solstone recibe las que tomas y tu diario guarda cada una en el minuto en que la tomaste. las demás fotos se quedan donde están a menos que actives las fotos.
+
+ios.intake.count.photos = { $count ->
+    [one] { $display } foto
+    [many] { $display } fotos
+   *[other] { $display } fotos
+}
+
+ios.photos.label = fotos
+
+ios.photos.tile.steady = agrega las fotos elegidas de tu fototeca a tu diario mientras esta fuente está activada.
+
+ios.photos.tile.scanning = examinando tu fototeca…
+
+ios.photos.tile.choose = revisión completa. abre tu diario para elegir qué fotos agregar.
+
+ios.photos.tile.progress = { $done } de { $total } revisadas
+
+ios.photos.tile.paused = en pausa. no se están recibiendo fotos.
+
+ios.photos.tile.albumcheck = se detuvo la sincronización de fotos. busca una actualización de solstone.
+
+ios.photos.page.whatittakesin = mientras esta fuente está activada, la app de solstone lee los detalles de los elementos visibles de tu fototeca para que tu diario pueda elegir qué fotos corresponden a tus días. después, la app de solstone recibe copias pequeñas solo de esas fotos y las agrega a tu diario. los originales se quedan en tu fototeca, las fotos ocultas nunca se leen y no se cambia nada de tu fototeca.
+
+ios.photos.action.turnon = activar fotos
+
+ios.photos.hint.turnon = pide a ios acceso a tus fotos.
+
+ios.photos.page.alreadygranted = el acceso a las fotos ya está activado para la app de solstone.
+
+ios.photos.action.scan = examinar tu fototeca
+
+ios.photos.hint.scan = examina los detalles de tu fototeca para que puedas abrir tu diario y elegir qué fotos agregar.
+
+ios.photos.page.scanning.progress = examinando { $checked } de { $total } elementos… solo se revisan los detalles, todavía no se reciben fotos. mantén abierta la app de solstone hasta que termine la revisión.
+
+ios.photos.page.scanning.starting = examinando tu fototeca… solo se revisan los detalles, todavía no se reciben fotos. mantén abierta la app de solstone hasta que termine la revisión.
+
+ios.photos.page.scandone = revisión completa. no se reciben fotos hasta que elijas en tu diario hasta qué fecha retroceder.
+
+ios.photos.action.choose = elegir qué fotos agregar
+
+ios.photos.page.progress = { $done } de { $total } fotos revisadas
+
+ios.photos.page.steady.widen = al día. en tu diario puedes ampliar el período, ver cuántas fotos quedaron fuera, pausar o desactivar la fuente.
+
+ios.photos.page.steady.all = al día. en tu diario puedes ver cuántas fotos quedaron fuera, pausar o desactivar la fuente.
+
+ios.photos.action.openjournal = abrir fotos en tu diario
+
+ios.photos.page.honesty = ios solo permite que la app de solstone busque fotos nuevas mientras está en ejecución, así que las copias elegidas pueden tardar en llegar a tu diario.
+
+ios.photos.fact.staysifdeleted = si eliminas de Fotos una foto que ya está en tu diario, la foto se queda en el diario.
+
+ios.photos.fact.keepswhatsin = lo que ya está en tu diario se queda cuando pausas o desactivas esta fuente.
+
+ios.photos.reason.unpaired = conecta primero un diario para examinar tu fototeca y elegir qué fotos agregar.
+
+ios.photos.reason.limitedprompt = ios solo comparte las fotos que elegiste, así que la app de solstone no puede examinar tu fototeca. permite el acceso completo en la configuración de ios para activar esta fuente.
+
+ios.photos.reason.declined = la app de solstone no puede leer tus fotos. permite el acceso completo en la configuración de ios para activar esta fuente.
+
+ios.photos.reason.limitedlater = ios solo comparte las fotos que elegiste, así que no pueden llegar fotos nuevas. permite el acceso completo en la configuración de ios.
+
+ios.photos.reason.offlater = el acceso a las fotos está desactivado en la configuración de ios, así que no entra nada nuevo. lo que ya está en tu diario se queda.
+
+ios.photos.reason.albumcheck = tu diario no pudo confirmar qué fotos tomaste, así que se detuvo la sincronización para evitar que falten fotos. busca una actualización de solstone.
+
+ios.photos.reason.journaltooold = en espera de una actualización del diario.
+
+ios.app.exportbgsystemtitle = guardando una copia del diario
+
+ios.app.exportbgsystemchecking = revisando la copia guardada
+
+ios.app.exportbgsystemdonetitle = copia del diario guardada
+
+ios.app.exportbgsystempausedtitle = guardado en pausa
+
+ios.app.exportbgsystemstoppedtitle = guardado detenido
+
+ios.folders.label = carpetas
+
+ios.folders.addfolder = agregar una carpeta
+
+ios.folders.addfolderplus = + agregar una carpeta
+
+ios.folders.choosefolder = elegir una carpeta
+
+ios.folders.intro = mientras esta fuente está activada, la app de solstone recibe los cambios de las carpetas que elijas y los agrega a tu diario en segmentos de cinco minutos.
+
+ios.folders.oneintro = mientras esta fuente está activada, la app de solstone recibe los cambios de { $folder } y los agrega a tu diario en segmentos de cinco minutos.
+
+ios.folders.two = { $first }, { $second }
+
+ios.folders.many = { $count } carpetas
+
+ios.folders.split = { $on } activadas · { $paused } en pausa
+
+ios.folders.tileprogress = { $folder } · { $done } de { $total } en tu diario
+
+ios.folders.pageprogress = { $done } de { $total } elementos en tu diario
+
+ios.folders.waiting = { $count } en espera de sincronizarse
+
+ios.folders.waitingfolder = { $folder } · { $count } en espera de sincronizarse
+
+ios.folders.unpaired = los cambios se quedan en este dispositivo hasta que conectes un diario.
+
+ios.folders.journalupdate = en espera de una actualización del diario. los cambios se quedan en este dispositivo.
+
+ios.folders.finishsetup = termina de configurar { $folder }.
+
+ios.folders.pausedfolder = pausaste la sincronización de esta carpeta. los cambios se quedan en este dispositivo hasta que la reanudes.
+
+ios.folders.off = esta carpeta está desactivada. lo que ya está en tu diario se queda.
+
+ios.folders.stays = lo que ya está en tu diario se queda si eliminas un archivo de la carpeta, pausas o desactivas esta fuente.
+
+ios.folders.otheron = de los archivos de tipos que no elegiste, incluso los de tipos no reconocidos, solo se agregan los nombres y detalles a tu diario. de los tipos que sí elegiste, también se agregan solo los nombres y detalles si los archivos son demasiado grandes o no se pueden leer.
+
+ios.folders.otheroff = solo los tipos que elijas se agregan a tu diario. si uno de esos archivos es demasiado grande o no se puede leer, solo se agregan su nombre y detalles.
+
+ios.folders.needattentionmany = { $count } carpetas requieren atención
+
+ios.folders.alreadyadded = { $folder } ya está agregada.
+
+ios.folders.openfolder = abrir { $folder }
+
+ios.folders.remove = quitar carpeta
+
+ios.folders.removeheading = ¿quitar { $folder } de la app de solstone?
+
+ios.folders.removebody = no se agregará nada más de esta carpeta a tu diario. lo que ya está en tu diario se queda y nada cambia en { $folder }.
+
+ios.folders.overlapheading = esta carpeta se superpone con { $other }.
+
+ios.folders.overlapbody = los archivos que estén en ambos lugares podrían llegar dos veces a tu diario. puedes elegir otra carpeta o usar esta de todos modos.
+
+ios.folders.overlapchoose = elegir otra carpeta
+
+ios.folders.overlapoverride = usar esta carpeta de todos modos
+
+ios.folders.overlapfact = se superpone con { $other }.
+
+ios.folders.overlapobsidian = tu bóveda de Obsidian ({ $name })
+
+ios.folders.overlapfolder = tu carpeta { $name }
+
+ios.folders.whatcomesin = qué se recibe
+
+ios.folders.kind.notes = notas
+
+ios.folders.kind.notes.desc = notas en markdown y texto. los cambios se reciben a medida que editas.
+
+ios.folders.kind.documents = documentos
+
+ios.folders.kind.documents.desc = archivos PDF y documentos más largos. las revisiones se reciben después de una hora sin guardar cambios.
+
+ios.folders.kind.transcripts = transcripciones
+
+ios.folders.kind.transcripts.desc = subtítulos y transcripciones guardadas.
+
+ios.folders.kind.screenshots = capturas de pantalla
+
+ios.folders.kind.screenshots.desc = capturas de pantalla guardadas en esta carpeta.
+
+ios.folders.kind.photos = fotos
+
+ios.folders.kind.photos.desc = fotos y otras imágenes.
+
+ios.folders.kind.other = otros archivos (solo nombres y detalles)
+
+ios.folders.kind.other.desc = instaladores, audio, video y otros archivos. solo se reciben los nombres, tamaños y detalles de los archivos, nunca su contenido.
+
+ios.folders.chooseatleastone = elige al menos un tipo para agregar.
+
+ios.folders.kindsgoingforward = los cambios en estos tipos se aplican de ahora en adelante. lo que ya está en tu diario se queda.
+
+ios.folders.facetheading = faceta (opcional)
+
+ios.folders.facetnone = ninguna
+
+ios.folders.facethelpnone = elige una faceta para agregarla a cada segmento de esta carpeta.
+
+ios.folders.facethelpsetup = cada segmento de esta carpeta se agrega a { $facet }.
+
+ios.folders.facethelpactive = los segmentos nuevos de esta carpeta se agregan a { $facet }.
+
+ios.folders.facetunpaired = conecta un diario para elegir una faceta.
+
+ios.folders.facetjournalupdate = actualiza tu diario para elegir una faceta.
+
+ios.folders.facetoffline = las facetas no están disponibles mientras tu diario esté sin conexión.
+
+ios.folders.preview = vista previa
+
+ios.folders.checkingfolder = revisando esta carpeta…
+
+ios.folders.previewspan = { $items } · del { $start } al { $end }
+
+ios.folders.previewcontentpart = { $count ->
+    [one] 1 archivo con contenido ({ $size })
+    [many] { $display } archivos con contenido ({ $size })
+   *[other] { $display } archivos con contenido ({ $size })
+}
+
+ios.folders.previewmetapart = { $count ->
+    [one] 1 archivo más (solo detalles)
+    [many] { $display } archivos más (solo detalles)
+   *[other] { $display } archivos más (solo detalles)
+}
+
+ios.folders.previewboth = { $content } · { $meta }
+
+ios.folders.estheading = trabajo estimado en tu diario
+
+ios.folders.estsegments = { $count ->
+    [one] ~1 segmento
+    [many] ~{ $display } segmentos
+   *[other] ~{ $display } segmentos
+}
+
+ios.folders.estdays = { $count ->
+    [one] 1 día
+    [many] { $display } días
+   *[other] { $display } días
+}
+
+ios.folders.estthoughts = { $count ->
+    [one] ~1 pensamiento
+    [many] ~{ $display } pensamientos
+   *[other] ~{ $display } pensamientos
+}
+
+ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+ios.folders.estgloss = los archivos que se modifican en un intervalo de 5 minutos comparten un segmento. los archivos de los que solo se guardan detalles no requieren pensamientos.
+
+ios.folders.estunpaired = conecta un diario para ver un estimado. puedes confirmar de todos modos y los archivos se quedarán en este dispositivo.
+
+ios.folders.estoffline = el estimado no está disponible mientras tu diario esté sin conexión. puedes confirmar de todos modos y los archivos se quedarán en este dispositivo.
+
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.toggle = descargar de iCloud
+
+ios.folders.cloud.previewoff = { $count ->
+    [one] 1 archivo más está solo en iCloud ({ $size })
+    [many] { $display } archivos más están solo en iCloud ({ $size })
+   *[other] { $display } archivos más están solo en iCloud ({ $size })
+}
+
+ios.folders.cloud.previewon = { $count ->
+    [one] 1 de estos archivos se descarga primero de iCloud ({ $size })
+    [many] { $display } de estos archivos se descargan primero de iCloud ({ $size })
+   *[other] { $display } de estos archivos se descargan primero de iCloud ({ $size })
+}
+
+ios.folders.cloud.waitingoff = { $count ->
+    [one] 1 archivo está solo en iCloud, así que todavía no se puede agregar.
+    [many] { $display } archivos están solo en iCloud, así que todavía no se pueden agregar.
+   *[other] { $display } archivos están solo en iCloud, así que todavía no se pueden agregar.
+}
+
+ios.folders.cloud.downloading = { $count ->
+    [one] 1 archivo por descargar de iCloud. las descargas se hacen mientras esta app está abierta.
+    [many] { $display } archivos por descargar de iCloud. las descargas se hacen mientras esta app está abierta.
+   *[other] { $display } archivos por descargar de iCloud. las descargas se hacen mientras esta app está abierta.
+}
+
+ios.folders.cloud.offnote = los archivos que están solo en iCloud no se pueden agregar hasta que actives esta opción.
+
+ios.folders.cloud.onnote.iphone = solo se descargan los archivos cuyo contenido se puede agregar. cada uno se agrega a tu diario y luego se quita la descarga de este iphone.
+
+ios.folders.cloud.onnote.ipad = solo se descargan los archivos cuyo contenido se puede agregar. cada uno se agrega a tu diario y luego se quita la descarga de este ipad.
+
+ios.folders.cloud.confirmtitle = ¿descargar de iCloud?
+
+ios.folders.cloud.confirmbody.iphone = al activar esta opción, solo se descargan los archivos cuyo contenido se puede agregar. cada uno se agrega a tu diario y luego se quita la descarga de este iphone. tus archivos se quedan en iCloud sin cambios. una carpeta grande puede consumir muchos datos, así que conviene usar wi-fi.
+
+ios.folders.cloud.confirmbody.ipad = al activar esta opción, solo se descargan los archivos cuyo contenido se puede agregar. cada uno se agrega a tu diario y luego se quita la descarga de este ipad. tus archivos se quedan en iCloud sin cambios. una carpeta grande puede consumir muchos datos, así que conviene usar wi-fi.
+
+ios.folders.cloud.confirmsize = se descargarán aproximadamente { $size }.
+
+ios.folders.scopenote = incluye las subcarpetas. los archivos esperan a que se complete la descarga y se omiten los archivos ocultos.
+
+ios.folders.nothinguntilconfirm = no se agrega nada de esta carpeta hasta que confirmes.
+
+ios.folders.norepeat = los elementos que ya están en tu diario no se vuelven a agregar.
+
+ios.folders.bringinone = agregar 1 elemento
+
+ios.folders.bringinmany = agregar { $count } elementos
+
+ios.folders.startfromtoday = empezar desde hoy
+
+ios.folders.previewfailed = no se pudo leer esta carpeta para contar lo que contiene.
+
+ios.folders.bringinolder = agregar archivos anteriores
+
+ios.folders.backfillstatus = los días más antiguos se procesan después de los recientes. sigue el progreso en la página de estado de tu diario.
+
+ios.folders.cantreadone = no se pudo leer 1 archivo.
+
+ios.folders.cantreadmany = no se pudieron leer { $count } archivos.
+
+ios.folders.fallbackone = no se pudo agregar el contenido de 1 archivo, así que solo se agregaron sus detalles.
+
+ios.folders.fallbackmany = no se pudo agregar el contenido de { $count } archivos, así que solo se agregaron sus detalles.
+
+ios.folders.refusedlocal = la app de solstone no puede abrir esta carpeta. elige otra.
+
+ios.folders.refusedprovider = esa app de almacenamiento no permite que la app de solstone abra esta carpeta. elige una carpeta de este dispositivo.
+
+ios.folders.pickerhelper.iphone = elige una carpeta en Archivos. las carpetas locales de este iphone funcionan mejor. si otra app rechaza el acceso, la app de solstone te avisa.
+
+ios.folders.pickerhelper.ipad = elige una carpeta en Archivos. las carpetas locales de este ipad funcionan mejor. si otra app rechaza el acceso, la app de solstone te avisa.
+
+ios.folders.honesty.iphone = la app revisa si hay cambios mientras está abierta. ios también puede permitir una revisión en segundo plano, así que los cambios pueden tardar en llegar a tu diario.
+
+ios.folders.honesty.ipad = la app revisa si hay cambios mientras está abierta. ipados también puede permitir una revisión en segundo plano, así que los cambios pueden tardar en llegar a tu diario.
+
+ios.folders.attention.tile = no se puede abrir { $folder }.
+
+ios.folders.attention.reason = la app de solstone ya no puede abrir { $folder }. vuelve a elegirla en Archivos para seguir recibiendo cambios.
+
+ios.folders.attention.action = elegir la carpeta
+
+ios.folders.rowsubline = { $items } · { $when }
+
+ios.source.garmin.hop = el audio pasa de tu reloj por Bluetooth a la app de solstone en este iphone y, de ahí, a tu diario.
+
+ios.source.garmin.connectmissing = la app de solstone encuentra tu reloj Garmin a través de la app Garmin Connect. instala Garmin Connect, inicia sesión y vuelve a intentarlo.
+
+ios.source.garmin.getconnect = obtener Garmin Connect
+
+ios.source.garmin.bluetoothdenied = el acceso a Bluetooth está desactivado para solstone. actívalo en Configuración para que el audio pueda pasar del reloj a este iphone.
+
+ios.source.garmin.opensettings = abrir Configuración
+
+ios.source.garmin.bluetoothoff = Bluetooth está desactivado en este iphone. activa Bluetooth para que se pueda transferir el audio de tu reloj.
+
+ios.source.garmin.notpaired = elige tu reloj Garmin en Garmin Connect para que el audio pueda pasar a este iphone.
+
+ios.source.garmin.choosewatch = elegir reloj en Garmin Connect
+
+ios.source.garmin.appmissing = solstone no está instalado en tu reloj. instálalo desde Connect IQ Store.
+
+ios.source.garmin.openstore = abrir Connect IQ Store
+
+ios.source.garmin.watchtooold = actualiza la app de solstone en tu reloj para que se pueda transferir lo que está guardado.
+
+ios.source.garmin.phonetooold = actualiza la app de solstone en este iphone para que se pueda transferir lo que está guardado.
+
+ios.source.garmin.watchfull = el almacenamiento de tu reloj está lleno. deja tu reloj cerca de este iphone con la app de solstone abierta para que se pueda transferir el audio guardado.
+
+ios.source.garmin.linkstalled = se interrumpió la conexión por Bluetooth con tu reloj. cierra la app de solstone desde el selector de apps y vuelve a abrirla para que siga la transferencia de audio. el audio guardado se queda en tu reloj hasta entonces.
+
+ios.source.garmin.awaitingfirstcheckin = todavía no hay contacto con tu reloj. déjalo cerca de este iphone y abre la app de solstone en el reloj para que se comunique.
+
+ios.source.garmin.norecent = no hay contacto reciente. deja tu reloj cerca de este iphone y abre la app de solstone en el reloj. si cerraste la app de solstone en este iphone desde el selector de apps, déjala abierta aquí para que el reloj pueda comunicarse. el audio guardado se queda en tu reloj y en tu iphone.
+
+ios.source.garmin.unpairedjournal = conecta este iphone a un diario para que pueda recibir el audio guardado de tu reloj.
+
+ios.source.garmin.twowatches.title = ya hay un apple watch vinculado
+
+ios.source.garmin.twowatches.body = la app de solstone funciona con un reloj por iphone. este iphone ya tiene un apple watch vinculado, así que no puedes configurar aquí un reloj Garmin.
+
+ios.source.garmin.deviceheader = reloj Garmin
+
+ios.source.garmin.lastcontact = último contacto
+
+ios.source.garmin.heldonwatch = guardado en el reloj
+
+ios.source.garmin.waitingonphone = en espera en este iphone
+
+ios.source.garmin.notyet = todavía no
+
+ios.source.garmin.justnow = justo ahora
+
+ios.source.garmin.startonwatch = inicia y detén el audio desde la app de solstone en tu reloj.
+
+ios.source.garmin.tile.ready = listo en tu reloj
+
+ios.source.garmin.tile.setup = elegir reloj en Garmin Connect
+
+ios.source.garmin.tile.attention = necesita atención
+
+ios.source.garmin.status.linked = conectado
+
+ios.source.garmin.status.quiet = no conectado
+
+ios.source.garmin.status.waiting = en espera del primer contacto
+
+ios.source.garmin.changewatch = cambiar de reloj Garmin
+
+ios.source.garmin.heldminutes = { $count ->
+    [one] aprox. 1 min en el último contacto
+    [many] aprox. { $value0 } min en el último contacto
+   *[other] aprox. { $value0 } min en el último contacto
+}
