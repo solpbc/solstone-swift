@@ -46,9 +46,25 @@ nonisolated enum JournalLink {
 nonisolated enum SocialJoinLink {
     static let journalPath = "/app/experiences/"
 
+    enum Parsed: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
+        case join(spaceRef: String)
+        case invalid
+
+        var description: String {
+            switch self {
+            case .join:
+                "SocialJoinLink.Parsed.join(<redacted>)"
+            case .invalid:
+                "SocialJoinLink.Parsed.invalid"
+            }
+        }
+
+        var debugDescription: String { self.description }
+    }
+
     /// Nil when the link is not under `solstone://social`; anything there other than one
     /// well-formed join is `.invalid`.
-    static func route(_ raw: String) -> JournalLink.Route? {
+    static func parse(_ raw: String) -> Parsed? {
         let bytes = Array(raw.utf8)
         let scheme = Array("solstone://".utf8)
         guard bytes.count >= scheme.count,
@@ -72,7 +88,25 @@ nonisolated enum SocialJoinLink {
               let ref = String(bytes: value, encoding: .utf8)?.removingPercentEncoding,
               self.isValidSpaceRef(ref)
         else { return .invalid }
-        return .open(path: self.journalPath + "?join=" + self.encodeURIComponent(ref))
+        return .join(spaceRef: ref)
+    }
+
+    static func joinPath(for spaceRef: String) -> String? {
+        guard self.isValidSpaceRef(spaceRef) else { return nil }
+        return self.journalPath + "?join=" + self.encodeURIComponent(spaceRef)
+    }
+
+    /// Nil when the link is not under `solstone://social`; anything there other than one
+    /// well-formed join is `.invalid`.
+    static func route(_ raw: String) -> JournalLink.Route? {
+        switch self.parse(raw) {
+        case .join(let ref):
+            return .open(path: self.journalPath + "?join=" + self.encodeURIComponent(ref))
+        case .invalid:
+            return .invalid
+        case nil:
+            return nil
+        }
     }
 
     /// `at:space/<did>/app.solstone.memory.shared/<record key>`, at most 2048 bytes.

@@ -1,0 +1,16 @@
+{
+  "description": "Status line shown after re-checking when the app could not reach the owner's journal.",
+  "context": "In-app journal pane on iPhone and iPad. Quiet status line and assistive announcement after tapping try again on the held invite card when the journal could not be reached.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "23b7fb38da4ba974b5f7b8d8cadad8aba09de571d85cc27d9e969e43815164a1",
+  "risk": "routine",
+  "auto_merge": true
+}

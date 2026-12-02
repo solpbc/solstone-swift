@@ -2471,6 +2471,24 @@ nonisolated enum AppStrings {
     static func ios_shortcuts_audio_after(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6166746572", [applicationName]) }
     static func ios_shortcuts_audio_on(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6f6e", [applicationName]) }
     static func ios_shortcuts_audio_start(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e7374617274", [applicationName]) }
+    static func ios_social_join_discard() -> String { render("m696f732e736f6369616c2e6a6f696e2e64697363617264", []) }
+    static func ios_social_join_discard_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e64697363617264") }
+    static func ios_social_join_needsupdate_body() -> String { render("m696f732e736f6369616c2e6a6f696e2e6e656564737570646174652e626f6479", []) }
+    static func ios_social_join_needsupdate_body_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e6e656564737570646174652e626f6479") }
+    static func ios_social_join_needsupdate_title() -> String { render("m696f732e736f6369616c2e6a6f696e2e6e656564737570646174652e7469746c65", []) }
+    static func ios_social_join_needsupdate_title_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e6e656564737570646174652e7469746c65") }
+    static func ios_social_join_notready_body() -> String { render("m696f732e736f6369616c2e6a6f696e2e6e6f7472656164792e626f6479", []) }
+    static func ios_social_join_notready_body_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e6e6f7472656164792e626f6479") }
+    static func ios_social_join_notready_title() -> String { render("m696f732e736f6369616c2e6a6f696e2e6e6f7472656164792e7469746c65", []) }
+    static func ios_social_join_notready_title_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e6e6f7472656164792e7469746c65") }
+    static func ios_social_join_openjournal() -> String { render("m696f732e736f6369616c2e6a6f696e2e6f70656e6a6f75726e616c", []) }
+    static func ios_social_join_openjournal_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e6f70656e6a6f75726e616c") }
+    static func ios_social_join_status_stillneedsupdate() -> String { render("m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e65656473757064617465", []) }
+    static func ios_social_join_status_stillneedsupdate_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e65656473757064617465") }
+    static func ios_social_join_status_stillnotready() -> String { render("m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e6f747265616479", []) }
+    static func ios_social_join_status_stillnotready_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e6f747265616479") }
+    static func ios_social_join_status_unreachable() -> String { render("m696f732e736f6369616c2e6a6f696e2e7374617475732e756e726561636861626c65", []) }
+    static func ios_social_join_status_unreachable_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e7374617475732e756e726561636861626c65") }
     static func ios_source_attention_spoken() -> String { render("m696f732e736f757263652e617474656e74696f6e2e73706f6b656e", []) }
     static func ios_source_attention_spoken_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e617474656e74696f6e2e73706f6b656e") }
     static func ios_source_garmin_appmissing() -> String { render("m696f732e736f757263652e6761726d696e2e6170706d697373696e67", []) }

@@ -60,6 +60,7 @@ struct SolstoneSwiftApp: App {
     @State private var garminWatchManager: GarminWatchManager
     @State private var pendingObserverCommand = PendingObserverCommandState()
     @State private var pendingJournalOpen = PendingJournalOpenState()
+    @State private var pendingSocialJoin: PendingSocialJoinState
     @State private var pairingHandoff = PairingHandoffState()
     @State private var shellNav = ShellNavModel()
     @State private var finishSyncingCoordinator: FinishSyncingCoordinator
@@ -1370,6 +1371,13 @@ struct SolstoneSwiftApp: App {
         self._observerManager = State(initialValue: observerManager)
         self._watchLink = State(initialValue: watchLink)
         self._garminWatchManager = State(initialValue: garminWatchManager)
+        let pendingSocialJoin = PendingSocialJoinState(
+            store: Self.isUnitTest ? MemoryHeldSocialJoinStore() : HeldSocialJoinStore(),
+            probeStatus: { [homeClient] port in
+                await homeClient.fetchSocialStatus(localPort: port)
+            }
+        )
+        self._pendingSocialJoin = State(initialValue: pendingSocialJoin)
         self._finishSyncingCoordinator = State(initialValue: finishSyncing)
         self._importBackgroundUploadCoordinator = State(initialValue: importBackgroundUpload)
         self._journalExportTransferManager = State(initialValue: journalExportTransferManager)
@@ -1454,6 +1462,7 @@ struct SolstoneSwiftApp: App {
                 .environment(self.observerManager)
                 .environment(self.pendingObserverCommand)
                 .environment(self.pendingJournalOpen)
+                .environment(self.pendingSocialJoin)
                 .environment(self.pairingHandoff)
                 .environment(self.diagnosticLog)
                 .environment(self.problemReportsManager)
@@ -1469,6 +1478,7 @@ struct SolstoneSwiftApp: App {
                         appConfig: self.appConfig,
                         pendingObserverCommand: self.pendingObserverCommand,
                         pendingJournalOpen: self.pendingJournalOpen,
+                        pendingSocialJoin: self.pendingSocialJoin,
                         onGarminLink: { route in
                             switch route {
                             case .activation:
@@ -2037,6 +2047,7 @@ private extension SolstoneSwiftApp {
         defaults.removeObject(forKey: "push.pendingRegistrationToken")
         defaults.removeObject(forKey: "push.lastRegisteredToken")
         defaults.removeObject(forKey: "push.lastRegisteredEnvironment")
+        HeldSocialJoinStore().clear()
         AppConfig().clearPairing()
     }
 

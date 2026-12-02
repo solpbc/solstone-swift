@@ -1,0 +1,16 @@
+{
+  "description": "Body explaining that a sharing invite is saved on this device while the owner finishes setting up or restoring their journal.",
+  "context": "In-app journal pane on iPhone and iPad. Shown below ios.social.join.notready.title.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "d7700ca6681e48b1ab60a0b2e56ff9da5a2e5f7e9789a68e80272baeff321e8d",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -204,12 +204,19 @@ nonisolated final class SocialJoinLinkTests: XCTestCase {
             )
         )
         let pending = PendingJournalOpenState()
+        let socialJoin = PendingSocialJoinState(store: MemoryHeldSocialJoinStore())
         let handoff = PairingHandoffState()
         ExternalPairLinkIntake.handle(
             url: try XCTUnwrap(URL(string: Self.link(Self.plcRef))),
-            pairingHandoff: handoff, appConfig: appConfig, pendingJournalOpen: pending
+            pairingHandoff: handoff,
+            appConfig: appConfig,
+            pendingJournalOpen: pending,
+            pendingSocialJoin: socialJoin
         )
-        XCTAssertEqual(pending.consume(pairingPresented: false)?.path, Self.joinPath(Self.plcEncoded))
+        XCTAssertNil(pending.request)
+        XCTAssertEqual(socialJoin.loadHeldSpaceRef(), Self.plcRef)
+        let consumed = socialJoin.consume(pairingPresented: false, isPaired: true, journalSendConfirmed: true)
+        XCTAssertEqual(consumed?.spaceRef, Self.plcRef)
         XCTAssertFalse(pending.showsInvalidLinkNotice)
 
         for raw in ["solstone://social/join?space=" + Self.plcEncoded + "&space=" + Self.plcEncoded,
@@ -218,10 +225,15 @@ nonisolated final class SocialJoinLinkTests: XCTestCase {
             pending.showsInvalidLinkNotice = false
             ExternalPairLinkIntake.handle(
                 url: try XCTUnwrap(URL(string: raw)),
-                pairingHandoff: handoff, appConfig: appConfig, pendingJournalOpen: pending
+                pairingHandoff: handoff,
+                appConfig: appConfig,
+                pendingJournalOpen: pending,
+                pendingSocialJoin: socialJoin
             )
             XCTAssertTrue(pending.showsInvalidLinkNotice, raw)
             XCTAssertNil(pending.request, raw)
+            XCTAssertNil(socialJoin.pendingOpen, raw)
+            XCTAssertEqual(socialJoin.loadHeldSpaceRef(), Self.plcRef, raw)
             XCTAssertNil(handoff.stagedDraft, raw)
             XCTAssertNil(handoff.pairURLError, raw)
         }

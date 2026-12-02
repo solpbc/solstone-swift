@@ -3744,3 +3744,21 @@ ios.source.garmin.heldminutes = { $count ->
     [one] about 1 min at last check-in
    *[other] about { $value0 } min at last check-in
 }
+
+ios.social.join.needsupdate.title = your journal can't open this invite yet
+
+ios.social.join.needsupdate.body = this invite needs a newer version of your journal that supports sharing. the invite stays saved on this device, so you won't need it re-sent. once your journal is updated, try again.
+
+ios.social.join.notready.title = your journal isn't ready yet
+
+ios.social.join.notready.body = your journal is still being set up or restored. the invite stays saved on this device, so you won't need it re-sent. finish in your journal, then try again.
+
+ios.social.join.openjournal = open your journal
+
+ios.social.join.discard = discard invite
+
+ios.social.join.status.stillneedsupdate = checked just now. your journal still can't open this invite.
+
+ios.social.join.status.stillnotready = checked just now. your journal is still being set up or restored.
+
+ios.social.join.status.unreachable = couldn't check your journal right now. the invite is still saved on this device. try again in a moment.

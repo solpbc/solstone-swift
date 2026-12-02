@@ -616,7 +616,56 @@ nonisolated enum ImportReconciliationClassifier {
     }
 }
 
+nonisolated enum SocialJoinCapabilityStatus: Equatable, Sendable {
+    case supported
+    case needsUpdate
+    case notReady
+    case unreachable
+}
+
 extension AuthenticatedHomeClient {
+    static func classifySocialStatus(statusCode: Int, body: Data) -> SocialJoinCapabilityStatus {
+        switch statusCode {
+        case 200:
+            guard (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] != nil else {
+                return .unreachable
+            }
+            return .supported
+        case 404, 501:
+            return .needsUpdate
+        case 302:
+            return .notReady
+        default:
+            return .unreachable
+        }
+    }
+
+    func fetchSocialStatus(
+        localPort: Int,
+        timeout: Duration = .seconds(5)
+    ) async -> SocialJoinCapabilityStatus {
+        guard (1...65535).contains(localPort),
+              let url = URL(string: "http://127.0.0.1:\(localPort)/app/experiences/api/social/status")
+        else {
+            return .unreachable
+        }
+        let session = self.sessionFactory(timeout)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: Self.timeInterval(for: timeout)
+        )
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        do {
+            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            return Self.classifySocialStatus(statusCode: httpResponse.statusCode, body: data)
+        } catch {
+            return .unreachable
+        }
+    }
+
     func fetchImportStatus(
         localPort: Int,
         importID: String,

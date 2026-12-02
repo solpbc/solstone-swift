@@ -541,9 +541,17 @@ nonisolated enum InAppJournalPresentation {
 }
 
 struct InAppJournalView: View {
+    private struct SocialJoinProbeReadiness: Equatable {
+        let isPaired: Bool
+        let journalSendConfirmed: Bool
+        let localPort: Int?
+    }
+
     var mark: JournalMark? = nil
     var presentation: ShellPanePresentation = .phoneModal
     var path: String = "/"
+    var socialJoinRequest: PendingSocialJoinState.OpenRequest? = nil
+    var openID: UUID? = nil
     /// Optional shell-owned location tracker so switching between the sheet and
     /// detail pane (such as folding or rotating) resumes on the same journal page.
     var sharedReconnectLocation: JournalWebReconnectLocation? = nil
@@ -555,6 +563,7 @@ struct InAppJournalView: View {
     @Environment(PairFlowRouter.self) private var pairFlowRouter
     @Environment(JournalSendRelease.self) private var journalSendRelease: JournalSendRelease?
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
+    @Environment(PendingSocialJoinState.self) private var pendingSocialJoin: PendingSocialJoinState?
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(ForegroundDrainGate.self) private var foregroundDrainGate: ForegroundDrainGate?
     @Environment(JournalExportTransferManager.self) private var journalExportTransferManager: JournalExportTransferManager?
@@ -565,32 +574,81 @@ struct InAppJournalView: View {
     @State private var reloadToken = 0
     @State private var reconnectLocation = JournalWebReconnectLocation()
     @State private var previousWebMount: InAppJournalPresentation.WebMount?
+    @State private var socialJoinGate = SocialJoinGateModel()
 
     private var effectiveReconnectLocation: JournalWebReconnectLocation {
         self.sharedReconnectLocation ?? self.reconnectLocation
     }
 
+    private var socialJoinOpenKey: SocialJoinGateModel.OpenKey {
+        SocialJoinGateModel.OpenKey(
+            openID: self.openID,
+            path: self.path,
+            socialJoinRequestID: self.socialJoinRequest?.id
+        )
+    }
+
+    private var socialJoinProbeReadiness: SocialJoinProbeReadiness {
+        SocialJoinProbeReadiness(
+            isPaired: self.appConfig.isPaired,
+            journalSendConfirmed: self.appConfig.journalSendConfirmed,
+            localPort: self.tunnelManager.activeConnection?.port
+        )
+    }
+
+    private var displayedSocialJoinPhase: SocialJoinGatePhase {
+        if self.socialJoinGate.activeOpenKey != self.socialJoinOpenKey {
+            if SocialJoinGateModel.needsInitialProbe(
+                path: self.path,
+                socialJoinRequest: self.socialJoinRequest,
+                hasHeldInvite: self.pendingSocialJoin?.hasHeldInvite == true
+            ) {
+                let mode: SocialJoinProbeMode = self.socialJoinRequest != nil ? .explicitJoin : .normalOpen
+                let ref = self.socialJoinRequest?.spaceRef ?? ""
+                return self.tunnelManager.activeConnection?.port != nil
+                    ? .probingInitial(mode: mode, spaceRef: ref)
+                    : .waitingForConnection(mode: mode, spaceRef: ref)
+            }
+            return .loadWeb(path: self.path)
+        }
+        return self.socialJoinGate.phase
+    }
+
+    private var effectiveWebPath: String? {
+        self.displayedSocialJoinPhase.webPath
+    }
+
+    private var activeExplicitJoinSpaceRef: String? {
+        self.socialJoinGate.phase.activeExplicitJoinSpaceRef ?? self.socialJoinRequest?.spaceRef
+    }
+
     private var resolvedURL: URL? {
-        JournalWebPresentation.resolvedURL(
+        guard let effectiveWebPath = self.effectiveWebPath else { return nil }
+        return JournalWebPresentation.resolvedURL(
             activeLocalPort: self.tunnelManager.activeConnection?.port,
-            path: self.path
+            path: effectiveWebPath
         )
     }
 
     private var pairingOwnerID: UUID? { self.appConfig.store.snapshot().deviceOwnerID }
 
     private var activeWebMount: InAppJournalPresentation.WebMount? {
-        guard self.appConfig.isPaired, self.appConfig.journalSendConfirmed, let url = self.resolvedURL else { return nil }
-        return .init(url: url, ownerID: self.pairingOwnerID, path: self.path)
+        guard self.appConfig.isPaired,
+              self.appConfig.journalSendConfirmed,
+              let effectiveWebPath = self.effectiveWebPath,
+              let url = self.resolvedURL
+        else { return nil }
+        return .init(url: url, ownerID: self.pairingOwnerID, path: effectiveWebPath)
     }
 
     private var webMount: InAppJournalPresentation.WebMount? {
         if let activeWebMount = self.activeWebMount { return activeWebMount }
-        guard let previousWebMount = self.previousWebMount,
+        guard let effectiveWebPath = self.effectiveWebPath,
+              let previousWebMount = self.previousWebMount,
               previousWebMount.canWaitForReconnect(
                 confirmed: self.appConfig.journalSendConfirmed,
                 ownerID: self.pairingOwnerID,
-                path: self.path
+                path: effectiveWebPath
               ) else { return nil }
         return previousWebMount
     }
@@ -680,6 +738,38 @@ struct InAppJournalView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shell.pane.journal")
         .onAppear { self.headingFocused = true }
+        .onDisappear { self.socialJoinGate.teardown() }
+        .onChange(of: self.socialJoinOpenKey, initial: true) { _, key in
+            self.socialJoinGate.beginOpen(
+                key: key,
+                path: self.path,
+                socialJoinRequest: self.socialJoinRequest,
+                state: self.pendingSocialJoin,
+                isPaired: self.appConfig.isPaired,
+                journalSendConfirmed: self.appConfig.journalSendConfirmed,
+                localPort: self.tunnelManager.activeConnection?.port,
+                onResolvedWebNavigation: {
+                    self.pendingJournalOpen?.noteNavigation()
+                }
+            )
+        }
+        .onChange(of: self.socialJoinProbeReadiness) { previous, current in
+            self.socialJoinGate.connectionOrConfirmationChanged(
+                previousPort: previous.localPort,
+                isPaired: current.isPaired,
+                journalSendConfirmed: current.journalSendConfirmed,
+                localPort: current.localPort,
+                state: self.pendingSocialJoin,
+                onResolvedWebNavigation: {
+                    self.pendingJournalOpen?.noteNavigation()
+                }
+            )
+        }
+        .onChange(of: self.effectiveWebPath == nil) { _, gatingWeb in
+            if gatingWeb {
+                self.previousWebMount = nil
+            }
+        }
         .onChange(of: self.activeWebMount, initial: true) { previousActive, mount in
             // The journal can briefly lose its tunnel while Safari is in front.
             // Keep the same document and session storage if that origin returns,
@@ -722,9 +812,16 @@ struct InAppJournalView: View {
                 JournalSetupRoute(showsMark: false) {
                     Button {
                         if self.presentation.isPhoneModal {
+                            let spaceRef = self.activeExplicitJoinSpaceRef
+                            let socialJoin = self.pendingSocialJoin
                             let router = self.pairFlowRouter
                             self.dismiss()
-                            Task { @MainActor in router.present(.ceremony) }
+                            Task { @MainActor in
+                                router.present(.ceremony)
+                                if let spaceRef {
+                                    socialJoin?.requeueAfterAuth(spaceRef: spaceRef)
+                                }
+                            }
                         } else {
                             self.pairFlowRouter.present(.ceremony)
                         }
@@ -737,7 +834,7 @@ struct InAppJournalView: View {
                 .frame(maxWidth: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
+        } else if !self.appConfig.journalSendConfirmed {
             switch InAppJournalPresentation.content(
                 journalSendConfirmed: self.appConfig.journalSendConfirmed,
                 resolvedURL: self.resolvedURL,
@@ -745,7 +842,41 @@ struct InAppJournalView: View {
                 status: self.connectionSyncModel.status,
                 isStalled: self.connectionStallMonitor.isStalled
             ) {
+            case .awaitingMarkConfirmation:
+                VStack(spacing: 12) {
+                    Text(SourceVocabulary.awaitingMarkConfirmationLine)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.center)
+                    Text(SourceVocabulary.awaitingMarkConfirmationSubline)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button(SourceVocabulary.confirmTheMarkAction) {
+                        self.confirmMarkTapped()
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .accessibilityIdentifier("journal.awaitingMarkConfirmation.action")
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .web, .connectionLost:
+                self.waitingView
+            }
+        } else {
+            switch self.displayedSocialJoinPhase {
+            case .waitingForConnection:
+                self.waitingView
+            case .probingInitial:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.deckGround)
+                    .accessibilityIdentifier("journal.socialJoin.probing")
+            case .initialProbeUnreachable:
+                self.errorView(message: JournalWebPresentation.loadFailureMessage)
+            case .heldCard(let kind, _, let isChecking, let notice):
+                self.heldSocialJoinCard(kind: kind, isChecking: isChecking, notice: notice)
+            case .loadWeb:
                 if let mount = self.webMount {
                     let connected = self.activeWebMount != nil
                     ZStack {
@@ -792,24 +923,6 @@ struct InAppJournalView: View {
                 } else {
                     self.waitingView
                 }
-            case .awaitingMarkConfirmation:
-                VStack(spacing: 12) {
-                    Text(SourceVocabulary.awaitingMarkConfirmationLine)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.center)
-                    Text(SourceVocabulary.awaitingMarkConfirmationSubline)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button(SourceVocabulary.confirmTheMarkAction) {
-                        self.confirmMarkTapped()
-                    }
-                    .buttonStyle(BrandProminentButtonStyle())
-                    .accessibilityIdentifier("journal.awaitingMarkConfirmation.action")
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
@@ -824,13 +937,178 @@ struct InAppJournalView: View {
         }
         guard decision.present else { return }
         if self.presentation.isPhoneModal {
+            let spaceRef = self.activeExplicitJoinSpaceRef
+            let socialJoin = self.pendingSocialJoin
             let router = self.pairFlowRouter
             self.dismiss()
             Task { @MainActor in
                 router.present(.confirmHeldJournal)
+                if let spaceRef {
+                    socialJoin?.requeueAfterAuth(spaceRef: spaceRef)
+                }
             }
         } else {
             self.pairFlowRouter.present(.confirmHeldJournal)
+        }
+    }
+
+    private func heldSocialJoinCard(
+        kind: SocialJoinCardKind,
+        isChecking: Bool,
+        notice: SocialJoinCardStatusNotice?
+    ) -> some View {
+        let title: String = switch kind {
+        case .needsUpdate:
+            AppStrings.ios_social_join_needsupdate_title()
+        case .notReady:
+            AppStrings.ios_social_join_notready_title()
+        }
+        let bodyText: String = switch kind {
+        case .needsUpdate:
+            AppStrings.ios_social_join_needsupdate_body()
+        case .notReady:
+            AppStrings.ios_social_join_notready_body()
+        }
+        let tryAgainLabel = isChecking
+            ? AppStrings.ios_app_sourcestatecheckinglabel()
+            : AppStrings.ios_lookup_migration_unsupported_action()
+        let openJournalLabel = AppStrings.ios_social_join_openjournal()
+        let discardLabel = AppStrings.ios_social_join_discard()
+        let statusLine = notice.map(SocialJoinGateModel.statusText(for:))
+
+        return GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 12) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("journal.socialJoin.title")
+
+                    Text(bodyText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("journal.socialJoin.body")
+
+                    if let statusLine {
+                        Text(statusLine)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("journal.socialJoin.status")
+                    }
+
+                    VStack(spacing: 12) {
+                        switch kind {
+                        case .needsUpdate:
+                            Button {
+                                self.tryAgainHeldSocialJoin()
+                            } label: {
+                                Text(tryAgainLabel)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(BrandProminentButtonStyle())
+                            .controlSize(.large)
+                            .frame(minHeight: 44)
+                            .disabled(isChecking)
+                            .accessibilityIdentifier("journal.socialJoin.tryAgain")
+
+                            Button {
+                                self.openJournalKeepingHeldSocialJoin()
+                            } label: {
+                                Text(openJournalLabel)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(BrandQuietButtonStyle())
+                            .controlSize(.large)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("journal.socialJoin.openJournal")
+
+                        case .notReady:
+                            Button {
+                                self.openJournalKeepingHeldSocialJoin()
+                            } label: {
+                                Text(openJournalLabel)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(BrandProminentButtonStyle())
+                            .controlSize(.large)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("journal.socialJoin.openJournal")
+
+                            Button {
+                                self.tryAgainHeldSocialJoin()
+                            } label: {
+                                Text(tryAgainLabel)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(BrandQuietButtonStyle())
+                            .controlSize(.large)
+                            .frame(minHeight: 44)
+                            .disabled(isChecking)
+                            .accessibilityIdentifier("journal.socialJoin.tryAgain")
+                        }
+
+                        Button {
+                            self.discardHeldSocialJoin()
+                        } label: {
+                            Text(discardLabel)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("journal.socialJoin.discard")
+                    }
+                    .padding(.top, 4)
+                }
+                .frame(maxWidth: 420)
+                .padding(24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.deckGround)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(
+            kind == .needsUpdate ? "journal.socialJoin.needsUpdate" : "journal.socialJoin.notReady"
+        )
+    }
+
+    private func tryAgainHeldSocialJoin() {
+        self.socialJoinGate.tryAgainFromCard(
+            localPort: self.tunnelManager.activeConnection?.port,
+            state: self.pendingSocialJoin,
+            onRetryTunnel: { Task { await self.tunnelManager.retryNow() } },
+            onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+        )
+    }
+
+    private func openJournalKeepingHeldSocialJoin() {
+        self.socialJoinGate.openJournalFromCard {
+            self.pendingJournalOpen?.noteNavigation()
+        }
+    }
+
+    private func discardHeldSocialJoin() {
+        self.socialJoinGate.discardInviteFromCard(state: self.pendingSocialJoin) {
+            self.pendingJournalOpen?.noteNavigation()
         }
     }
 
@@ -902,6 +1180,32 @@ struct InAppJournalView: View {
     }
 
     private func retry() {
+        switch self.socialJoinGate.phase {
+        case .initialProbeUnreachable:
+            self.socialJoinGate.retryInitialUnreachable(
+                localPort: self.tunnelManager.activeConnection?.port,
+                state: self.pendingSocialJoin,
+                onRetryTunnel: { Task { await self.tunnelManager.retryNow() } },
+                onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+            )
+            return
+        case .waitingForConnection:
+            if let port = self.tunnelManager.activeConnection?.port {
+                self.socialJoinGate.connectionOrConfirmationChanged(
+                    previousPort: nil,
+                    isPaired: self.appConfig.isPaired,
+                    journalSendConfirmed: self.appConfig.journalSendConfirmed,
+                    localPort: port,
+                    state: self.pendingSocialJoin,
+                    onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+                )
+            } else {
+                Task { await self.tunnelManager.retryNow() }
+            }
+            return
+        case .loadWeb, .probingInitial, .heldCard:
+            break
+        }
         guard self.resolvedURL != nil else {
             if self.webMount == nil { self.loadState = JournalWebPresentation.connectionLostState }
             Task { await self.tunnelManager.retryNow() }

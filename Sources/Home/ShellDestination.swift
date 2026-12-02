@@ -126,6 +126,7 @@ struct ShellDestinationView: View {
     let destination: ShellDestination
     var journalMark: JournalMark? = nil
     var journalPath: String = "/"
+    var journalSocialJoinRequest: PendingSocialJoinState.OpenRequest? = nil
     var journalOpenID: UUID? = nil
     var journalReconnectLocation: JournalWebReconnectLocation? = nil
     var onOpenJournal: (() -> Void)? = nil
@@ -174,6 +175,8 @@ struct ShellDestinationView: View {
                 mark: self.journalMark,
                 presentation: .detail,
                 path: self.journalPath,
+                socialJoinRequest: self.journalSocialJoinRequest,
+                openID: self.journalOpenID,
                 sharedReconnectLocation: self.journalReconnectLocation
             )
         case .journalSetup:

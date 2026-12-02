@@ -1,0 +1,16 @@
+{
+  "description": "Status line shown after re-checking when the owner's journal is still being set up or restored.",
+  "context": "In-app journal pane on iPhone and iPad. Quiet status line and assistive announcement after tapping try again on the held invite card.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "7ffe0f4a42aad328d476b50d473233a1a05e609bbb72d3a206d0fc454d8472aa",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Status line shown after re-checking when the owner's journal still cannot open the held sharing invite.",
+  "context": "In-app journal pane on iPhone and iPad. Quiet status line and assistive announcement after tapping try again on the held invite card.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "4a5a68cc65e8af946baa148b96c4ffd85796943f5422b99a50828ef2684f1675",
+  "risk": "routine",
+  "auto_merge": true
+}

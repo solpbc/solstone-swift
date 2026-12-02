@@ -1,0 +1,16 @@
+{
+  "description": "Heading shown when an opened sharing invite arrives while the owner's journal is still being set up or restored.",
+  "context": "In-app journal pane on iPhone and iPad. Shown over the journal pane when a sharing invite is saved on the device until journal setup or restore finishes.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "19dea560907e3cf5dd4f30c383f5cf352911a95723dda39eb4aca8882c58d19b",
+  "risk": "routine",
+  "auto_merge": true
+}

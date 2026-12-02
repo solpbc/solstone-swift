@@ -99,6 +99,7 @@ struct ContentView: View {
     @Environment(PairingHandoffState.self) private var pairingHandoff
     @Environment(PendingObserverCommandState.self) private var pendingObserverCommand
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen
+    @Environment(PendingSocialJoinState.self) private var pendingSocialJoin
     @Environment(WatchLink.self) private var watchLink
     @Environment(GarminWatchManager.self) private var garminWatchManager
     @Environment(JournalSendRelease.self) private var journalSendRelease
@@ -444,6 +445,7 @@ private extension ContentView {
                 appConfig: self.appConfig,
                 pendingObserverCommand: self.pendingObserverCommand,
                 pendingJournalOpen: self.pendingJournalOpen,
+                pendingSocialJoin: self.pendingSocialJoin,
                 onGarminLink: { route in
                     switch route {
                     case .activation:

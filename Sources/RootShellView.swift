@@ -53,6 +53,7 @@ struct RootShellView: View {
     @Environment(ScreencastManager.self) private var screencastManager
     @Environment(PendingNotificationRouteState.self) private var pendingRoute
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen
+    @Environment(PendingSocialJoinState.self) private var pendingSocialJoin
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(PairFlowPresence.self) private var pairFlowPresence
     @Environment(PairFlowRouter.self) private var pairFlowRouter
@@ -70,7 +71,9 @@ struct RootShellView: View {
     @State private var showingJournalLives = false
     @State private var presentedPane: PresentedShellPane?
     @State private var pendingJournalPathAfterStatusDismiss: String?
+    @State private var pendingSocialJoinAfterStatusDismiss: PendingSocialJoinState.OpenRequest?
     @State private var journalInitialPath: String = "/"
+    @State private var journalSocialJoinRequest: PendingSocialJoinState.OpenRequest?
     @State private var journalOpenID = UUID()
     /// Owned by the shell so moving the journal between the phone sheet and the split
     /// detail pane (on fold, unfold, or rotation) resumes on the same journal page.
@@ -150,7 +153,7 @@ struct RootShellView: View {
                 ShelfPane(
                     presentation: .phoneModal,
                     journalMark: self.journalMark,
-                    onOpenJournal: { self.presentedPane = .journal },
+                    onOpenJournal: { self.openJournal() },
                     onDismiss: { self.presentedPane = nil }
                 )
                 .frame(width: fillsWindow ? nil : panelWidth)
@@ -183,6 +186,8 @@ struct RootShellView: View {
                 mark: self.journalMark,
                 presentation: .phoneModal,
                 path: self.journalInitialPath,
+                socialJoinRequest: self.journalSocialJoinRequest,
+                openID: self.journalOpenID,
                 sharedReconnectLocation: self.journalReconnectLocation
             )
                 // Full height — the largest system detent, so the pane's top reaches
@@ -199,7 +204,10 @@ struct RootShellView: View {
             JournalLivesSheet(isPresented: self.$showingJournalLives)
         }
         .sheet(isPresented: self.isStatusPresented, onDismiss: {
-            if let path = self.pendingJournalPathAfterStatusDismiss {
+            if let socialJoin = self.pendingSocialJoinAfterStatusDismiss {
+                self.pendingSocialJoinAfterStatusDismiss = nil
+                self.openSocialJoin(socialJoin)
+            } else if let path = self.pendingJournalPathAfterStatusDismiss {
                 self.pendingJournalPathAfterStatusDismiss = nil
                 self.openJournal(path: path)
             }
@@ -232,7 +240,9 @@ struct RootShellView: View {
     var body: some View {
         self.sunArcShell
         .modifier(DeviceMigrationInitialPrompt(
-            presentationBlocked: self.pendingJournalOpen.request != nil || self.presentedPane == .journal
+            presentationBlocked: self.pendingJournalOpen.request != nil
+                || self.pendingSocialJoin.pendingOpen != nil
+                || self.presentedPane == .journal
         ))
         // Injected here, above every sheet and presentation the shell declares, so a
         // source screen opened from inside one of them finds it too. Injected lower,
@@ -304,6 +314,9 @@ struct RootShellView: View {
         .onChange(of: self.pendingJournalOpen.request) { _, _ in
             self.applyPendingJournalOpenIfNeeded()
         }
+        .onChange(of: self.pendingSocialJoin.pendingOpen) { _, _ in
+            self.applyPendingJournalOpenIfNeeded()
+        }
         .onChange(of: self.garminWatchManager?.pendingOpenWatchPage ?? false, initial: true) { _, pending in
             guard pending, self.garminWatchManager?.consumePendingWatchPageOpen() == true else { return }
             self.showingSources = false
@@ -320,6 +333,7 @@ struct RootShellView: View {
         .onChange(of: self.presentedPane) { previous, pane in
             if previous == .journal && pane != .journal && !self.isJournalOpenInNav {
                 self.journalInitialPath = "/"
+                self.journalSocialJoinRequest = nil
                 self.journalReconnectLocation.reset()
                 self.pendingJournalOpen.noteDismissal()
                 self.reconcileImportsAfterJournalClose()
@@ -335,6 +349,7 @@ struct RootShellView: View {
         .onChange(of: self.nav.paneRoot) { previous, next in
             if previous == .journal && next != .journal && self.presentedPane != .journal && !self.nav.paneStack.contains(.journal) {
                 self.journalInitialPath = "/"
+                self.journalSocialJoinRequest = nil
                 self.journalReconnectLocation.reset()
                 self.pendingJournalOpen.noteDismissal()
                 self.reconcileImportsAfterJournalClose()
@@ -534,6 +549,7 @@ struct RootShellView: View {
                         destination: destination,
                         journalMark: self.journalMark,
                         journalPath: self.journalInitialPath,
+                        journalSocialJoinRequest: self.journalSocialJoinRequest,
                         journalOpenID: self.journalOpenID,
                         journalReconnectLocation: self.journalReconnectLocation
                     )
@@ -653,6 +669,7 @@ struct RootShellView: View {
                 destination: self.paneRootDestination,
                 journalMark: self.journalMark,
                 journalPath: self.journalInitialPath,
+                journalSocialJoinRequest: self.journalSocialJoinRequest,
                 journalOpenID: self.journalOpenID,
                 journalReconnectLocation: self.journalReconnectLocation
             )
@@ -662,6 +679,7 @@ struct RootShellView: View {
                         destination: destination,
                         journalMark: self.journalMark,
                         journalPath: self.journalInitialPath,
+                        journalSocialJoinRequest: self.journalSocialJoinRequest,
                         journalOpenID: self.journalOpenID,
                         journalReconnectLocation: self.journalReconnectLocation
                     )
@@ -694,10 +712,31 @@ struct RootShellView: View {
     /// seed and the real opener cannot drift.
     private func openJournal(path: String = "/") {
         self.journalInitialPath = path
+        self.journalSocialJoinRequest = nil
+        self.journalOpenID = UUID()
         self.pendingJournalOpen.noteNavigation()
         if self.isPhoneShell {
             if self.presentedPane == .status {
+                self.pendingSocialJoinAfterStatusDismiss = nil
                 self.pendingJournalPathAfterStatusDismiss = path
+                self.presentedPane = nil
+            } else {
+                self.presentedPane = .journal
+            }
+        } else {
+            self.nav.selectFromDeck(.journal)
+        }
+    }
+
+    private func openSocialJoin(_ request: PendingSocialJoinState.OpenRequest) {
+        self.journalInitialPath = "/"
+        self.journalSocialJoinRequest = request
+        self.journalOpenID = request.id
+        self.pendingJournalOpen.noteNavigation()
+        if self.isPhoneShell {
+            if self.presentedPane == .status {
+                self.pendingJournalPathAfterStatusDismiss = nil
+                self.pendingSocialJoinAfterStatusDismiss = request
                 self.presentedPane = nil
             } else {
                 self.presentedPane = .journal
@@ -724,6 +763,14 @@ struct RootShellView: View {
     }
 
     private func applyPendingJournalOpenIfNeeded() {
+        if let socialRequest = self.pendingSocialJoin.consume(
+            pairingPresented: self.journalOpenBlockedByPairing,
+            isPaired: self.appConfig.isPaired,
+            journalSendConfirmed: self.appConfig.journalSendConfirmed
+        ) {
+            self.openSocialJoin(socialRequest)
+            return
+        }
         guard let request = self.pendingJournalOpen.consume(pairingPresented: self.journalOpenBlockedByPairing) else { return }
         self.openJournal(path: request.path)
     }
@@ -1043,6 +1090,7 @@ struct RootShellView: View {
                     destination: destination,
                     journalMark: self.journalMark,
                     journalPath: self.journalInitialPath,
+                    journalSocialJoinRequest: self.journalSocialJoinRequest,
                     journalOpenID: self.journalOpenID,
                     journalReconnectLocation: self.journalReconnectLocation
                 )

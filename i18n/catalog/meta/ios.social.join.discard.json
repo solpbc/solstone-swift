@@ -1,0 +1,16 @@
+{
+  "description": "Quiet action button label to remove a held sharing invite from this device.",
+  "context": "In-app journal pane on iPhone and iPad. Quiet action at the bottom of the held sharing invite card.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "8c85a60eaa4decb9a47c3b5ea2fea3043a683a2d3aec9639dec7114090d144d7",
+  "risk": "routine",
+  "auto_merge": true
+}

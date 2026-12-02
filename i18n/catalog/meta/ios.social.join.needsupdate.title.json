@@ -1,0 +1,16 @@
+{
+  "description": "Heading shown when an opened sharing invite requires a newer version of the owner's journal.",
+  "context": "In-app journal pane on iPhone and iPad. Shown over the journal pane when a sharing invite is saved on the device while waiting for the journal to update.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "4f8a658d76129621ef71dc50c45532b6631a422f97fc73387f653d4a30de434d",
+  "risk": "routine",
+  "auto_merge": true
+}

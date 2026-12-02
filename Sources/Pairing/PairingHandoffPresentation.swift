@@ -47,6 +47,7 @@ extension ExternalPairLinkIntake {
         appConfig: AppConfig,
         pendingObserverCommand: PendingObserverCommandState = PendingObserverCommandState(),
         pendingJournalOpen: PendingJournalOpenState = PendingJournalOpenState(),
+        pendingSocialJoin: PendingSocialJoinState = PendingSocialJoinState(store: MemoryHeldSocialJoinStore()),
         onGarminLink: ((GarminLinkRoute) -> Void)? = nil
     ) {
         // OAuth callbacks are intercepted by ASWebAuthenticationSession; ignore any stray
@@ -56,6 +57,17 @@ extension ExternalPairLinkIntake {
         }
         if let garminRoute = GarminLinkRoute.route(url) {
             onGarminLink?(garminRoute)
+            return
+        }
+        // Shared space invites persist independently of `/app/open/...` targets so an
+        // ordinary journal link never overwrites or clears a held invite.
+        if let socialJoin = SocialJoinLink.parse(url.absoluteString) {
+            switch socialJoin {
+            case .join(let spaceRef):
+                _ = pendingSocialJoin.enqueueJoin(spaceRef: spaceRef)
+            case .invalid:
+                pendingJournalOpen.showsInvalidLinkNotice = true
+            }
             return
         }
         // Journal links remain available while pairing is presented; the shell
