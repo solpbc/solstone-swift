@@ -40,11 +40,7 @@ final class ShareViewController: UIViewController {
         self.render(.working)
         self.intakeTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            var outcomes: [ShareExtensionItem.Outcome] = []
-            for item in items {
-                guard !Task.isCancelled else { return }
-                outcomes += await self.coordinator.accept(item: item)
-            }
+            let outcomes = await self.coordinator.accept(items: items)
             guard !Task.isCancelled else { return }
             let counts = ShareImportCopy.batchCounts(for: outcomes.map(\.result))
             if counts.saved > 0 { self.coordinator.saveCommitted() }

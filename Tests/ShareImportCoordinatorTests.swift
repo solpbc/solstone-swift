@@ -109,13 +109,39 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         XCTAssertTrue(offered([["com.adobe.pdf"], ["public.jpeg"]]))
         XCTAssertTrue(offered([["public.plain-text"]]))
         XCTAssertTrue(offered([["com.garmin.fit", "public.data"]]))
-        // The sheet sees advertised identifiers only. The receiver examines the provider as
-        // one unit and rejects a web link or collaboration invitation carrying a text/image preview.
+        // The sheet sees advertised identifiers only. The receiver examines each provider and
+        // rejects standalone web links or invitations carrying only link/thumbnail previews.
         XCTAssertTrue(offered([["public.url", "public.plain-text"]]))
         XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.url", "public.html"]), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.url", "public.rtf"]), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.url", "public.plain-text"]), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.url", "public.jpeg"]), [])
         XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.SharedWithYou.SWCollaborationMetadata", "public.png"]), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.adobe.pdf", "public.url"]), ["com.adobe.pdf"])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["net.daringfireball.markdown", "public.url"]), ["net.daringfireball.markdown"])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.json", "public.url"]), ["public.json"])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.mapkit.map-item"], suggestedName: "Map Item"), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.mapkit.map-item", "public.data"], suggestedName: "Map Item"), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.mapkit.map-item", "com.apple.property-list"], suggestedName: "Map Item"), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.property-list"], suggestedName: nil), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.binary-property-list"], suggestedName: nil), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.property-list"], suggestedName: "Config.plist"), ["com.apple.property-list"])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.property-list", "public.file-url"], suggestedName: nil), ["com.apple.property-list", "public.file-url"])
         XCTAssertFalse(offered([["public.url"]]))
-        XCTAssertFalse(offered([["public.zip-archive"], ["public.url"]]))
+        XCTAssertFalse(offered([["com.apple.SharedWithYou.SWCollaborationMetadata"]]))
+        XCTAssertFalse(predicate.evaluate(with: ["extensionItems": [["attachments": [["registeredTypeIdentifiers": ["public.url"]]], "attributedContentText": "Web page"]]]))
+        // Mixed shares with at least one supported item are offered (e.g. Safari PDF + URL).
+        XCTAssertTrue(offered([["public.zip-archive"], ["public.url"]]))
+        XCTAssertTrue(offered([["com.adobe.pdf"], ["com.apple.rtfd"]]))
+        XCTAssertTrue(offered([["com.adobe.pdf"], ["com.apple.SharedWithYou.SWCollaborationMetadata"]]))
+        XCTAssertTrue(predicate.evaluate(with: ["extensionItems": [
+            ["attachments": [["registeredTypeIdentifiers": ["com.adobe.pdf"]]], "attributedContentText": ""],
+            ["attachments": [["registeredTypeIdentifiers": ["public.url"]]]],
+        ]]))
+        XCTAssertTrue(predicate.evaluate(with: ["extensionItems": [
+            ["attachments": [], "attributedContentText": "Accompanying note"],
+            ["attachments": [["registeredTypeIdentifiers": ["public.url"]]]],
+        ]]))
     }
 
     @MainActor

@@ -38,11 +38,12 @@ final class ShareExtensionItem {
 
     /// The direct note shape supplies a named drawing, a body, and a second copy of the body.
     /// Verify both relationships inside this one item before treating a separate provider as an asset.
-    func directDrawing() async throws -> (provider: ShareExtensionItemProvider, name: String, noteTitle: String, markdown: String)? {
+    func directDrawing(from activeProviders: [ShareExtensionItemProvider]? = nil) async throws -> (provider: ShareExtensionItemProvider, name: String, noteTitle: String, markdown: String)? {
+        let candidates = activeProviders ?? providers
         guard let body = body?.string, !body.isEmpty,
               let firstLine = body.components(separatedBy: .newlines).first,
               !firstLine.isEmpty else { return nil }
-        let previews = providers.filter { provider in
+        let previews = candidates.filter { provider in
             guard let type = provider.registeredContentType() else { return false }
             return provider.suggestedFilename() == nil && ShareImportCoordinator.isSnippetType(type)
         }
@@ -59,8 +60,8 @@ final class ShareExtensionItem {
         }
         let parts = preview.components(separatedBy: "\u{FFFC}")
         guard parts.count > 1, parts.joined() == body else { return nil }
-        guard parts.count == 2, providers.count == 2,
-              let image = providers.first(where: { $0 !== textProvider }),
+        guard parts.count == 2, candidates.count == 2,
+              let image = candidates.first(where: { $0 !== textProvider }),
               let type = image.registeredContentType(), ShareImportCoordinator.isSupportedImageContentType(type),
               let name = image.suggestedFilename(), ShareNotePackage.validName(name),
               (name as NSString).deletingPathExtension == firstLine else { throw ShareNoteIntakeError.incomplete }

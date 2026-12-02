@@ -196,11 +196,15 @@ final class ShareImportCoordinator {
     }
 
     func accept(provider: any ShareItemProvider, item: ShareExtensionItem? = nil) async -> ShareImportResult {
+        await acceptWithFilename(provider: provider, item: item).result
+    }
+
+    private func acceptWithFilename(provider: any ShareItemProvider, item: ShareExtensionItem? = nil) async -> (result: ShareImportResult, filename: String?) {
         let alternatives = provider.representations()
-        guard !alternatives.isEmpty else { return fail(.unsupported) }
+        guard !alternatives.isEmpty else { return (fail(.unsupported), nil) }
         var firstFailure: ShareImportFailure?
         for representation in alternatives {
-            if Task.isCancelled { return fail(.unreadable) }
+            if Task.isCancelled { return (fail(.unreadable), nil) }
             guard let contentType = representation.registeredContentType(), Self.importerSource(for: contentType) != nil else { continue }
             if firstFailure == nil { emit(.resolved) }
             let name = representation.suggestedFilename()
@@ -214,20 +218,20 @@ final class ShareImportCoordinator {
                     } else {
                         text = try await representation.loadText()
                     }
-                    if item?.matchesText(text) == true { return .dropped }
-                    return try stageText(text)
+                    if item?.matchesText(text) == true { return (.dropped, nil) }
+                    return (try stageText(text), nil)
                 }
                 return try await stageFile(representation, type: contentType, name: name, item: item)
             } catch {
                 let reason = failure(from: error)
-                if reason == .noRoom || Task.isCancelled { return fail(reason) }
+                if reason == .noRoom || Task.isCancelled { return (fail(reason), nil) }
                 if firstFailure == nil || reason == .incompleteNote || reason == .folder { firstFailure = reason }
             }
         }
-        return fail(firstFailure ?? .unsupported)
+        return (fail(firstFailure ?? .unsupported), nil)
     }
 
-    private func stageFile(_ provider: any ShareItemProvider, type contentType: String, name: String?, item: ShareExtensionItem?) async throws -> ShareImportResult {
+    private func stageFile(_ provider: any ShareItemProvider, type contentType: String, name: String?, item: ShareExtensionItem?) async throws -> (result: ShareImportResult, filename: String?) {
         let handle = try self.queue.beginEnqueue()
         var committed = false
         defer { if !committed { self.queue.abortEnqueue(handle) } }
@@ -239,7 +243,7 @@ final class ShareImportCoordinator {
         )
         let delivery = try await provider.deliverFile(to: sink)
         try Task.checkCancellation()
-        if try item?.takeMatchingAttachment(at: handle.stagingRawURL, bytes: delivery.byteCount) == true { return .dropped }
+        if try item?.takeMatchingAttachment(at: handle.stagingRawURL, bytes: delivery.byteCount) == true { return (.dropped, delivery.filename) }
         let importerSource = Self.importerSource(for: delivery.contentType) ?? "file"
         self.emit(.precheckPassed)
         self.emit(.enqueueStarted)
@@ -254,48 +258,107 @@ final class ShareImportCoordinator {
         )
         committed = true
         self.emit(.enqueueSucceeded(itemID))
-        return .success(itemID)
+        return (.success(itemID), delivery.filename)
     }
 
     func accept(item: ShareExtensionItem) async -> [ShareExtensionItem.Outcome] {
-        if item.providers.contains(where: { $0.isWebOrInvitation }) { return [(item.title, fail(.unsupported))] }
-        var results: [ShareExtensionItem.Outcome] = []
-        if (item.body?.length ?? 0) > ShareNotePackage.maxBodyBytes || (item.title?.utf8.count ?? 0) > ShareNotePackage.maxBodyBytes {
-            return [(nil, fail(.tooLarge))]
+        await accept(items: [item])
+    }
+
+    func accept(items: [ShareExtensionItem]) async -> [ShareExtensionItem.Outcome] {
+        var outcomes: [ShareExtensionItem.Outcome] = []
+        var hadAuxiliaryMetadata = false
+        var auxiliaryFallbackName: String?
+
+        func recordFilenameVariants(_ raw: String?, into set: inout Set<String>) {
+            guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return }
+            set.insert(trimmed)
+            let stem = (trimmed as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !stem.isEmpty { set.insert(stem) }
         }
-        let hasFiles = !item.providers.isEmpty
-        let names = item.providers.compactMap { $0.suggestedFilename() }
-        if !item.hasEmbeddedAttachment {
-            do {
-                if let drawing = try await item.directDrawing() {
-                    let id = try await stageNote { folder in
-                        let attachments = folder.appendingPathComponent("Attachments", isDirectory: true)
-                        try FileManager.default.createDirectory(at: attachments, withIntermediateDirectories: true)
-                        let sink = ShareNoteAssetSink(destination: attachments.appendingPathComponent(drawing.name))
-                        _ = try await drawing.provider.deliverFile(to: sink)
-                        try Data(drawing.markdown.utf8).write(to: folder.appendingPathComponent(drawing.noteTitle + ".md"))
+
+        func isSnippetOnly(_ provider: ShareExtensionItemProvider) -> Bool {
+            let types = provider.representations().compactMap { $0.registeredContentType() }
+            guard let first = types.first else { return false }
+            let ext = ((provider.suggestedFilename() ?? "") as NSString).pathExtension
+            return Self.isSnippetType(first) && handoff == nil && ext.isEmpty
+        }
+
+        for item in items {
+            if Task.isCancelled { return outcomes }
+            if (item.body?.length ?? 0) > ShareNotePackage.maxBodyBytes || (item.title?.utf8.count ?? 0) > ShareNotePackage.maxBodyBytes {
+                outcomes.append((nil, fail(.tooLarge)))
+                continue
+            }
+            let auxiliaryProviders = item.providers.filter(\.isAuxiliaryMetadata)
+            let activeProviders = item.providers.filter { !$0.isAuxiliaryMetadata }
+            if !auxiliaryProviders.isEmpty {
+                hadAuxiliaryMetadata = true
+                if auxiliaryFallbackName == nil { auxiliaryFallbackName = item.title }
+            }
+            if activeProviders.isEmpty, !auxiliaryProviders.isEmpty, !item.hasEmbeddedAttachment {
+                continue
+            }
+            if !item.hasEmbeddedAttachment {
+                do {
+                    if let drawing = try await item.directDrawing(from: activeProviders) {
+                        let id = try await stageNote { folder in
+                            let attachments = folder.appendingPathComponent("Attachments", isDirectory: true)
+                            try FileManager.default.createDirectory(at: attachments, withIntermediateDirectories: true)
+                            let sink = ShareNoteAssetSink(destination: attachments.appendingPathComponent(drawing.name))
+                            _ = try await drawing.provider.deliverFile(to: sink)
+                            try Data(drawing.markdown.utf8).write(to: folder.appendingPathComponent(drawing.noteTitle + ".md"))
+                        }
+                        outcomes.append((drawing.noteTitle, .success(id)))
+                        continue
                     }
-                    return [(drawing.noteTitle, .success(id))]
+                } catch {
+                    let names = activeProviders.compactMap { $0.suggestedFilename() }
+                    outcomes.append((item.title ?? names.first, fail(.incompleteNote)))
+                    continue
                 }
-            } catch {
-                return [(item.title ?? names.first, fail(.incompleteNote))]
+            }
+            if item.hasEmbeddedAttachment {
+                do {
+                    let id = try await stageNote { folder in try item.writeEmbeddedNote(in: folder) }
+                    outcomes.append((item.title, .success(id)))
+                } catch {
+                    outcomes.append((item.title, fail(failure(from: error))))
+                    continue
+                }
+                for provider in activeProviders {
+                    if Task.isCancelled { return outcomes }
+                    outcomes.append((provider.suggestedFilename() ?? item.title, await accept(provider: provider, item: item)))
+                }
+                continue
+            }
+
+            let fileProviders = activeProviders.filter { !isSnippetOnly($0) }
+            let snippetProviders = activeProviders.filter { isSnippetOnly($0) }
+            var fileNames = Set<String>()
+            for provider in fileProviders {
+                if Task.isCancelled { return outcomes }
+                recordFilenameVariants(provider.suggestedFilename(), into: &fileNames)
+                let (result, landedFilename) = await acceptWithFilename(provider: provider, item: item)
+                recordFilenameVariants(landedFilename, into: &fileNames)
+                outcomes.append((provider.suggestedFilename() ?? item.title, result))
+            }
+            let trimmedText = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedText.isEmpty, !(!fileProviders.isEmpty && fileNames.contains(trimmedText)) {
+                do { outcomes.append((item.title, try stageText(item.text))) }
+                catch { outcomes.append((item.title, fail(failure(from: error)))) }
+            }
+            for provider in snippetProviders {
+                if Task.isCancelled { return outcomes }
+                outcomes.append((provider.suggestedFilename() ?? item.title, await accept(provider: provider, item: item)))
             }
         }
-        if item.hasEmbeddedAttachment {
-            do {
-                let id = try await stageNote { folder in try item.writeEmbeddedNote(in: folder) }
-                results.append((item.title, .success(id)))
-            } catch {
-                return [(item.title, fail(failure(from: error)))]
-            }
-        } else if !item.text.isEmpty, !(hasFiles && names.contains(item.text)) {
-            do { results.append((item.title, try stageText(item.text))) }
-            catch { results.append((item.title, fail(failure(from: error)))) }
+
+        let counts = ShareImportCopy.batchCounts(for: outcomes.map(\.result))
+        if counts.saved == 0, counts.failed == 0, hadAuxiliaryMetadata {
+            return [(auxiliaryFallbackName, fail(.unsupported))]
         }
-        for provider in item.providers {
-            results.append((provider.suggestedFilename() ?? item.title, await accept(provider: provider, item: item)))
-        }
-        return results
+        return outcomes
     }
 
     private func stageNote(_ write: (URL) async throws -> Void) async throws -> UUID {
@@ -332,17 +395,22 @@ extension ShareImportCoordinator {
     }
 
     /// The type an item is read as: a kind the app knows first, otherwise any file type it carries.
-    nonisolated static func supportedContentType(from identifiers: [String]) -> String? {
-        orderedTypes(identifiers).first
+    nonisolated static func supportedContentType(from identifiers: [String], suggestedName: String? = nil) -> String? {
+        orderedTypes(identifiers, suggestedName: suggestedName).first
     }
 
-    nonisolated static func orderedTypes(_ identifiers: [String]) -> [String] {
+    nonisolated static func orderedTypes(_ identifiers: [String], suggestedName: String? = nil) -> [String] {
         if identifiers.contains(where: isInvitation) { return [] }
-        if !identifiers.contains(UTType.fileURL.identifier), identifiers.contains(where: { id in
+        let hasFileURL = identifiers.contains(UTType.fileURL.identifier)
+        let hasRemoteURLWithoutFileURL = !hasFileURL && identifiers.contains(where: { id in
             UTType(id)?.conforms(to: .url) == true
-        }) { return [] }
+        })
+        let hasInternalObjectWithoutFileURL = !hasFileURL && identifiers.contains(where: isInternalObject)
+        let hasUnnamedPropertyListWithoutFileURL = !hasFileURL && suggestedName == nil && identifiers.contains(where: isPropertyList)
         // A local file created by NSItemProvider(contentsOf:) also advertises public.url.
         // Keep its concrete PDF, image, or other file rendition available alongside the locator.
+        // When a remote URL has no local file locator, keep concrete non-preview documents/media/data
+        // while excluding link previews (plain text, HTML, RTF, thumbnail images, generic data).
         // Rank a document above its rendered preview, and a named original above a snippet.
         // Preserve the sender's order among equally usable representations.
         func priority(_ id: String) -> Int {
@@ -358,8 +426,19 @@ extension ShareImportCoordinator {
         let offersOpaquePackage = identifiers.contains {
             $0 == "com.apple.flat-rtfd" || UTType($0)?.conforms(to: .package) == true
         }
-        return identifiers.enumerated().filter {
-            isSupportedContentType($0.element) && !(offersOpaquePackage && $0.element == UTType.data.identifier)
+        return identifiers.enumerated().filter { _, id in
+            guard isSupportedContentType(id) else { return false }
+            if offersOpaquePackage && id == UTType.data.identifier { return false }
+            if hasInternalObjectWithoutFileURL && (isPropertyList(id) || id == UTType.data.identifier || id == UTType.content.identifier || id.hasPrefix("dyn.")) {
+                return false
+            }
+            if hasUnnamedPropertyListWithoutFileURL && (isPropertyList(id) || id == UTType.data.identifier || id == UTType.content.identifier || id.hasPrefix("dyn.")) {
+                return false
+            }
+            if hasRemoteURLWithoutFileURL && isLinkPreviewRepresentation(id) {
+                return false
+            }
+            return true
         }
             .sorted { (priority($0.element), $0.offset) < (priority($1.element), $1.offset) }.map(\.element)
     }
@@ -367,6 +446,31 @@ extension ShareImportCoordinator {
     nonisolated static func isInvitation(_ identifier: String) -> Bool {
         identifier.caseInsensitiveCompare("com.apple.SharedWithYou.SWCollaborationMetadata") == .orderedSame
             || identifier.caseInsensitiveCompare("com.apple.cloudkit.share") == .orderedSame
+    }
+
+    nonisolated static func isInternalObject(_ identifier: String) -> Bool {
+        identifier.caseInsensitiveCompare("com.apple.mapkit.map-item") == .orderedSame
+    }
+
+    nonisolated static func isPropertyList(_ identifier: String) -> Bool {
+        identifier == UTType.propertyList.identifier
+            || UTType(identifier)?.conforms(to: .propertyList) == true
+    }
+
+    nonisolated static func isLinkPreviewRepresentation(_ identifier: String) -> Bool {
+        if isSnippetType(identifier) || isInternalObject(identifier) || isPropertyList(identifier) { return true }
+        if identifier == UTType.text.identifier
+            || identifier == UTType.html.identifier
+            || identifier == UTType.rtf.identifier
+            || identifier == UTType.data.identifier
+            || identifier == UTType.content.identifier
+            || identifier == UTType.item.identifier
+            || identifier.hasPrefix("dyn.") {
+            return true
+        }
+        if isSupportedImageContentType(identifier) { return true }
+        guard let type = UTType(identifier) else { return false }
+        return type.conforms(to: .url) || type.conforms(to: .image)
     }
 
     nonisolated static func isSupportedContentType(_ identifier: String) -> Bool {
@@ -377,7 +481,7 @@ extension ShareImportCoordinator {
     /// other kind goes as a file. Only a link, which is not a file, has none.
     nonisolated static func importerSource(for identifier: String) -> String? {
         if identifier == UTType.fileURL.identifier || identifier == UTType.folder.identifier { return "file" }
-        if ["com.apple.rtfd", "com.apple.flat-rtfd"].contains(identifier) { return nil }
+        if ["com.apple.rtfd", "com.apple.flat-rtfd"].contains(identifier) || isInternalObject(identifier) { return nil }
         if self.isPlainTextContentType(identifier) {
             return "quick"
         }
