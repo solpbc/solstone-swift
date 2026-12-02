@@ -259,26 +259,44 @@ nonisolated enum FoldersWire {
                 }
                 rawBytes = liveBytes
             }
+            var ext = (staged.extensionLower ?? "bin").lowercased()
+            let needsImageConversion = (staged.kind == .screenshot || staged.kind == .photo)
+                && (staged.needsImageConvert || supported.convertibleImageExtensions.contains(ext))
+            let maxRawBytes = needsImageConversion
+                ? max(supported.maxContentBytes * 2, 100 * 1024 * 1024)
+                : supported.maxContentBytes
             guard var payloadBytes = rawBytes,
-                  UInt64(payloadBytes.count) <= supported.maxContentBytes
+                  UInt64(payloadBytes.count) <= maxRawBytes
             else {
                 localRefusals.append(event.relPath)
                 continue
             }
 
-            var ext = (staged.extensionLower ?? "bin").lowercased()
             if staged.kind == .screenshot || staged.kind == .photo {
-                if staged.needsImageConvert || supported.convertibleImageExtensions.contains(ext) {
-                    guard let png = FoldersImageSupport.convertToPNG(
-                        payloadBytes,
-                        maxPixels: supported.maxImagePixels,
-                        maxBytes: supported.maxContentBytes
-                    ) else {
-                        localRefusals.append(event.relPath)
-                        continue
+                if needsImageConversion {
+                    if staged.kind == .photo {
+                        guard let jpeg = FoldersImageSupport.convertToJPEG(
+                            payloadBytes,
+                            maxPixels: supported.maxImagePixels,
+                            maxBytes: supported.maxContentBytes
+                        ) else {
+                            localRefusals.append(event.relPath)
+                            continue
+                        }
+                        payloadBytes = jpeg
+                        ext = "jpg"
+                    } else {
+                        guard let png = FoldersImageSupport.convertToPNG(
+                            payloadBytes,
+                            maxPixels: supported.maxImagePixels,
+                            maxBytes: supported.maxContentBytes
+                        ) else {
+                            localRefusals.append(event.relPath)
+                            continue
+                        }
+                        payloadBytes = png
+                        ext = "png"
                     }
-                    payloadBytes = png
-                    ext = "png"
                 } else {
                     if let px = FoldersImageSupport.pixelCount(in: payloadBytes),
                        px > supported.maxImagePixels

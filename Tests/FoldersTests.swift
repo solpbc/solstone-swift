@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CoreGraphics
 import Foundation
 import ImageIO
+import UniformTypeIdentifiers
 import XCTest
 @testable import solstone_swift
 
@@ -600,7 +602,7 @@ final class FoldersTests: XCTestCase {
 
         XCTAssertTrue(built.activityFileName.hasPrefix("folder_"))
         XCTAssertTrue(built.activityFileName.hasSuffix(".jsonl"))
-        XCTAssertEqual(built.partNames, [built.activityFileName, "c_01.md", "c_02.png"])
+        XCTAssertEqual(built.partNames, [built.activityFileName, "c_01.md", "c_02.jpg"])
 
         let bodyStr = String(decoding: built.body, as: UTF8.self)
         XCTAssertTrue(bodyStr.contains("\"source\":\"folder\""))
@@ -609,7 +611,7 @@ final class FoldersTests: XCTestCase {
         XCTAssertTrue(bodyStr.contains("\"previous_path\":\"docs/draft.pdf\""))
         XCTAssertTrue(bodyStr.contains("\"origin_url\":\"https:\\/\\/example.org\\/plan.md\"") || bodyStr.contains("\"origin_url\":\"https://example.org/plan.md\""))
         XCTAssertTrue(bodyStr.contains("\"part\":\"c_01.md\""))
-        XCTAssertTrue(bodyStr.contains("\"part\":\"c_02.png\""))
+        XCTAssertTrue(bodyStr.contains("\"part\":\"c_02.jpg\""))
     }
 
     func testUploadReplyClassificationCoversContractAnswersTable() {
@@ -1265,5 +1267,137 @@ final class FoldersTests: XCTestCase {
         await engine.scanFolder(folderID: id)
         XCTAssertEqual(fs.snapshot().fetched, ["newer.pdf", "older.pdf"], "the failing file is set aside, the next one comes")
         XCTAssertEqual(engine.folder(id: id)?.cloudWaiting, 1)
+    }
+
+    func testFolderSyncConvertsHEICPhotosToJPEGAndHEICScreenshotsToPNG() throws {
+        func makeHEIC(exif: [CFString: Any], orientation: Int?) throws -> Data {
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let ctx = try XCTUnwrap(CGContext(
+                data: nil,
+                width: 32,
+                height: 24,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: cs,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            ctx.setFillColor(CGColor(red: 0.2, green: 0.6, blue: 0.85, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: 32, height: 24))
+            let cgImage = try XCTUnwrap(ctx.makeImage())
+            let out = NSMutableData()
+            let dst = try XCTUnwrap(CGImageDestinationCreateWithData(out as CFMutableData, UTType.heic.identifier as CFString, 1, nil))
+            var props: [CFString: Any] = [kCGImagePropertyExifDictionary: exif]
+            if let orientation { props[kCGImagePropertyOrientation] = orientation }
+            CGImageDestinationAddImage(dst, cgImage, props as CFDictionary)
+            XCTAssertTrue(CGImageDestinationFinalize(dst))
+            return out as Data
+        }
+
+        let photoHEIC = try makeHEIC(
+            exif: [kCGImagePropertyExifDateTimeOriginal: "2026:12:01 09:45:00"],
+            orientation: 6
+        )
+        let shotHEIC = try makeHEIC(
+            exif: [kCGImagePropertyExifUserComment: "Screenshot"],
+            orientation: nil
+        )
+
+        XCTAssertFalse(FoldersImageSupport.isScreenshotImage(data: photoHEIC))
+        XCTAssertTrue(FoldersImageSupport.isScreenshotImage(data: shotHEIC))
+
+        let jpegBytes = try XCTUnwrap(FoldersImageSupport.convertToJPEG(photoHEIC))
+        XCTAssertEqual(Array(jpegBytes.prefix(3)), [0xFF, 0xD8, 0xFF])
+        let jpegSrc = try XCTUnwrap(CGImageSourceCreateWithData(jpegBytes as CFData, nil))
+        let jpegProps = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(jpegSrc, 0, nil) as? [CFString: Any])
+        let jpegExif = try XCTUnwrap(jpegProps[kCGImagePropertyExifDictionary] as? [CFString: Any])
+        XCTAssertEqual(jpegExif[kCGImagePropertyExifDateTimeOriginal] as? String, "2026:12:01 09:45:00")
+        XCTAssertEqual((jpegProps[kCGImagePropertyOrientation] as? NSNumber)?.intValue, 6)
+
+        // Over-pixel limit and PDF-as-photo must both be rejected cleanly.
+        XCTAssertNil(FoldersImageSupport.convertToJPEG(photoHEIC, maxPixels: 100))
+        XCTAssertNil(FoldersImageSupport.convertToJPEG(Data("%PDF-1.7\n%fake\n".utf8)))
+
+        let pngBytes = try XCTUnwrap(FoldersImageSupport.convertToPNG(shotHEIC))
+        XCTAssertEqual(Array(pngBytes.prefix(4)), [0x89, 0x50, 0x4E, 0x47])
+
+        // Verify multipart upload builds c_01.jpg (image/jpeg) for the photo and c_02.png (image/png) for the screenshot.
+        let t0: Int64 = 1_795_689_600_000
+        let stamp = FolderStamp(ms: t0, offsetSeconds: 0)
+        let win = stamp.window()
+        let evPhoto = FolderPendingEvent(
+            id: "ev-photo",
+            relPath: "vacation.heic",
+            previousPath: nil,
+            verb: .added,
+            kind: .photo,
+            delivery: .content,
+            eventMs: t0 + 1_000,
+            observedMs: t0 + 1_000,
+            offsetSeconds: 0,
+            window: win,
+            windowEndMs: stamp.windowEndMs(),
+            metadata: FolderPlatformMetadata(sizeBytes: UInt64(photoHEIC.count), modifiedMs: t0 + 1_000, extensionLower: "heic"),
+            contentHash: folderSHA256Hex(photoHEIC)
+        )
+        let evShot = FolderPendingEvent(
+            id: "ev-shot",
+            relPath: "capture.heic",
+            previousPath: nil,
+            verb: .added,
+            kind: .screenshot,
+            delivery: .content,
+            eventMs: t0 + 2_000,
+            observedMs: t0 + 2_000,
+            offsetSeconds: 0,
+            window: win,
+            windowEndMs: stamp.windowEndMs(),
+            metadata: FolderPlatformMetadata(sizeBytes: UInt64(shotHEIC.count), modifiedMs: t0 + 2_000, extensionLower: "heic"),
+            contentHash: folderSHA256Hex(shotHEIC)
+        )
+        let delivery = FolderSegmentDelivery(
+            folderID: "mixed-12345678",
+            folderName: "Mixed",
+            facet: nil,
+            kinds: .allOn,
+            window: win,
+            events: [evPhoto, evShot],
+            contentFiles: [
+                FolderStagedContentFile(
+                    eventID: "ev-photo",
+                    relPath: "vacation.heic",
+                    kind: .photo,
+                    extensionLower: "heic",
+                    contentHash: evPhoto.contentHash,
+                    notePayload: nil,
+                    isRevision: false,
+                    needsImageConvert: true
+                ),
+                FolderStagedContentFile(
+                    eventID: "ev-shot",
+                    relPath: "capture.heic",
+                    kind: .screenshot,
+                    extensionLower: "heic",
+                    contentHash: evShot.contentHash,
+                    notePayload: nil,
+                    isRevision: false,
+                    needsImageConvert: true
+                ),
+            ]
+        )
+
+        let built = try FoldersWire.buildMultipartBody(
+            delivery: delivery,
+            supported: .default,
+            boundary: "BOUNDARY",
+            readContent: { staged in
+                staged.eventID == "ev-photo" ? photoHEIC : shotHEIC
+            }
+        )
+        XCTAssertEqual(built.partNames, [built.activityFileName, "c_01.jpg", "c_02.png"])
+        let bodyStr = String(decoding: built.body, as: UTF8.self)
+        XCTAssertTrue(bodyStr.contains("\"part\":\"c_01.jpg\""))
+        XCTAssertTrue(bodyStr.contains("\"part\":\"c_02.png\""))
+        XCTAssertTrue(bodyStr.contains("Content-Type: image/jpeg"))
+        XCTAssertTrue(bodyStr.contains("Content-Type: image/png"))
     }
 }

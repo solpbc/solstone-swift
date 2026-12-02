@@ -9,8 +9,10 @@ import UniformTypeIdentifiers
 /// so a picked or dropped item lands exactly as a shared one does.
 @MainActor
 enum InAppImport {
-    /// What the file picker and the drop target offer: any file. The journal decides what it is.
-    static let acceptedContentTypes: [UTType] = [.data]
+    /// What the file picker and the drop target offer: any file or export folder (e.g. Apple Journal
+    /// or Apple Notes Markdown exports). The intake layer validates folder shapes and the journal
+    /// decides what files are.
+    static let acceptedContentTypes: [UTType] = [.data, .folder]
 
     static func accept(
         itemProviders: [NSItemProvider],

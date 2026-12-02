@@ -350,29 +350,104 @@ nonisolated final class ShareImportLandingTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("pending").path).count, 1)
     }
 
-    private func writeSyntheticImage(to url: URL, type: UTType, exif: [CFString: Any]?, frames: Int = 1) throws {
+    @MainActor
+    func testLarge24MPHEICTranscodesAtFullResolutionAndExtensionCappedEdge() async throws {
+        let heicURL = self.tempDirectory.appendingPathComponent("iphone_24mp.heic")
+        try self.writeSyntheticImage(
+            to: heicURL,
+            type: .heic,
+            exif: [
+                kCGImagePropertyExifDateTimeOriginal: "2026:12:01 14:22:00",
+                kCGImagePropertyExifOffsetTimeOriginal: "-07:00",
+            ],
+            width: 6000,
+            height: 4000,
+            orientation: 6
+        )
+
+        // Main app intake preserves full 24 MP resolution (no longer rejected at 16 MP).
+        let queueRoot = self.tempDirectory.appendingPathComponent("queue-24mp-\(UUID().uuidString)", isDirectory: true)
+        let store = ShareImportStore(cacheRootURL: queueRoot)
+        let coordinator = ShareImportCoordinator(queue: store)
+        let result = await coordinator.accept(
+            provider: StubLandingProvider(
+                contentType: UTType.heic.identifier,
+                filename: "IMG_9001.HEIC",
+                fileURL: heicURL,
+                isInPlace: false
+            )
+        )
+        guard case .success(let itemID) = result else {
+            return XCTFail("expected 24 MP HEIC to succeed, got \(result)")
+        }
+        let itemDir = queueRoot.appendingPathComponent("pending/\(itemID.uuidString.lowercased())", isDirectory: true)
+        let rawURL = itemDir.appendingPathComponent("raw.bin")
+        let fullSrc = try XCTUnwrap(CGImageSourceCreateWithURL(rawURL as CFURL, nil))
+        XCTAssertEqual(CGImageSourceGetType(fullSrc) as String?, UTType.jpeg.identifier)
+        let fullProps = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(fullSrc, 0, nil) as? [CFString: Any])
+        XCTAssertEqual((fullProps[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue, 6000)
+        XCTAssertEqual((fullProps[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue, 4000)
+        XCTAssertEqual((fullProps[kCGImagePropertyOrientation] as? NSNumber)?.intValue, 6)
+        XCTAssertEqual(ShareImportFileSink.extractPhotoCapture(from: rawURL)?.capturedAt, "2026-12-01T14:22:00-07:00")
+
+        // App-extension constrained mode caps >16 MP photos to 4096 px max edge while keeping EXIF.
+        let extDest = self.tempDirectory.appendingPathComponent("ext_capped.jpg")
+        try ShareImportImageTranscode.transcodeToJPEG(
+            from: heicURL,
+            to: extDest,
+            quality: 0.92,
+            rejectMultiFrameTIFF: true,
+            maxEncodedEdge: ShareImportImageTranscode.extensionMaxEncodedEdge
+        )
+        let extSrc = try XCTUnwrap(CGImageSourceCreateWithURL(extDest as CFURL, nil))
+        XCTAssertEqual(CGImageSourceGetType(extSrc) as String?, UTType.jpeg.identifier)
+        let extProps = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(extSrc, 0, nil) as? [CFString: Any])
+        let extW = try XCTUnwrap((extProps[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue)
+        let extH = try XCTUnwrap((extProps[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue)
+        XCTAssertLessThanOrEqual(max(extW, extH), 4096)
+        XCTAssertGreaterThan(min(extW, extH), 2000)
+        XCTAssertEqual(ShareImportFileSink.extractPhotoCapture(from: extDest)?.capturedAt, "2026-12-01T14:22:00-07:00")
+
+        // PDF masquerading as an image must be refused as undecodable.
+        let pdfURL = self.tempDirectory.appendingPathComponent("fake.heic")
+        try Data("%PDF-1.7\n%fake\n".utf8).write(to: pdfURL)
+        let pdfDest = self.tempDirectory.appendingPathComponent("fake.jpg")
+        XCTAssertThrowsError(try ShareImportImageTranscode.transcodeToJPEG(from: pdfURL, to: pdfDest)) { error in
+            XCTAssertEqual(error as? ShareImportStoreError, .undecodable)
+        }
+    }
+
+    private func writeSyntheticImage(
+        to url: URL,
+        type: UTType,
+        exif: [CFString: Any]?,
+        frames: Int = 1,
+        width: Int = 1,
+        height: Int = 1,
+        orientation: Int? = nil
+    ) throws {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
-        var pixel: [UInt8] = [40, 80, 120, 255]
-        let image = try XCTUnwrap(pixel.withUnsafeMutableBytes { raw -> CGImage? in
-            guard let ctx = CGContext(
-                data: raw.baseAddress,
-                width: 1,
-                height: 1,
-                bitsPerComponent: 8,
-                bytesPerRow: 4,
-                space: colorSpace,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { return nil }
-            return ctx.makeImage()
-        })
+        let image = try XCTUnwrap(CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )).makeImage()
+        let cgImage = try XCTUnwrap(image)
         let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(
             url as CFURL,
             type.identifier as CFString,
             frames,
             nil
         ))
-        let properties: CFDictionary? = exif.map { [kCGImagePropertyExifDictionary: $0] as CFDictionary }
-        for _ in 0..<frames { CGImageDestinationAddImage(destination, image, properties) }
+        var props: [CFString: Any] = [:]
+        if let exif { props[kCGImagePropertyExifDictionary] = exif }
+        if let orientation { props[kCGImagePropertyOrientation] = orientation }
+        let properties: CFDictionary? = props.isEmpty ? nil : (props as CFDictionary)
+        for _ in 0..<frames { CGImageDestinationAddImage(destination, cgImage, properties) }
         XCTAssertTrue(CGImageDestinationFinalize(destination))
     }
 

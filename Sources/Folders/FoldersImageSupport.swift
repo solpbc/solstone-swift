@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CoreGraphics
 import Foundation
 import ImageIO
+import UniformTypeIdentifiers
 
-/// Image pixel inspection, on-device PNG conversion for convertible formats,
+/// Image pixel inspection, on-device PNG/JPEG conversion for convertible formats,
 /// and deterministic screenshot proof checks for folder images.
 nonisolated enum FoldersImageSupport {
     /// Read image dimensions without decoding full pixel buffers.
@@ -26,7 +28,7 @@ nonisolated enum FoldersImageSupport {
         return UInt64(width) * UInt64(height)
     }
 
-    /// Convert a convertible image (`heic`, `heif`, `tif`, `tiff`, `gif`, `bmp`) to PNG,
+    /// Convert a convertible screenshot image (`heic`, `heif`, `tif`, `tiff`, `gif`, `bmp`) to PNG,
     /// preserving metadata and enforcing `maxPixels` and `maxBytes`.
     static func convertToPNG(
         _ data: Data,
@@ -42,6 +44,81 @@ nonisolated enum FoldersImageSupport {
             return nil
         }
         return png
+    }
+
+    /// Convert a convertible photo image (`heic`, `heif`, `tif`, `tiff`, `gif`, `bmp`) to JPEG,
+    /// preserving EXIF capture date, orientation, XMP and color profile while enforcing `maxPixels`
+    /// and `maxBytes` before decoding.
+    static func convertToJPEG(
+        _ data: Data,
+        maxPixels: UInt64 = FolderConstants.maxImagePixels,
+        maxBytes: UInt64 = FolderConstants.maxContentBytes,
+        quality: CGFloat = 0.90
+    ) -> Data? {
+        // Reject PDFs masquerading under a photo extension before ImageIO rasterizes them.
+        if data.count >= 5,
+           data[data.startIndex] == 0x25,
+           data[data.index(after: data.startIndex)] == 0x50,
+           data[data.index(data.startIndex, offsetBy: 2)] == 0x44,
+           data[data.index(data.startIndex, offsetBy: 3)] == 0x46,
+           data[data.index(data.startIndex, offsetBy: 4)] == 0x2D
+        {
+            return nil
+        }
+        let sourceOptions: [CFString: Any] = [
+            kCGImageSourceShouldCache: false,
+            kCGImageSourceShouldCacheImmediately: false,
+        ]
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary) else {
+            return nil
+        }
+        switch CGImageSourceGetStatus(source) {
+        case .statusInvalidData, .statusUnknownType, .statusUnexpectedEOF:
+            return nil
+        case .statusComplete, .statusIncomplete, .statusReadingHeader:
+            break
+        @unknown default:
+            break
+        }
+        guard CGImageSourceGetCount(source) > 0 else { return nil }
+        let primary = CGImageSourceGetPrimaryImageIndex(source)
+        guard let props = CGImageSourceCopyPropertiesAtIndex(source, primary, nil) as? [CFString: Any],
+              let width = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.int64Value,
+              let height = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.int64Value,
+              width > 0, height > 0
+        else {
+            return nil
+        }
+        let (pixels, overflow) = UInt64(width).multipliedReportingOverflow(by: UInt64(height))
+        if overflow || pixels > maxPixels { return nil }
+
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            out,
+            UTType.jpeg.identifier as CFString,
+            1,
+            nil
+        ) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageDestinationLossyCompressionQuality: quality,
+        ]
+        CGImageDestinationAddImageFromSource(destination, source, primary, options as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        let jpeg = out as Data
+        guard jpeg.count >= 3,
+              jpeg[jpeg.startIndex] == 0xFF,
+              jpeg[jpeg.index(after: jpeg.startIndex)] == 0xD8,
+              jpeg[jpeg.index(jpeg.startIndex, offsetBy: 2)] == 0xFF,
+              UInt64(jpeg.count) <= maxBytes
+        else {
+            return nil
+        }
+        if let outPixels = Self.pixelCount(in: jpeg), outPixels > maxPixels {
+            return nil
+        }
+        return jpeg
     }
 
     /// Deterministic screenshot proof for an image file stored inside a folder.

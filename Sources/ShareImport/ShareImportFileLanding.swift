@@ -76,6 +76,9 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
                 throw ShareImportStoreError.protected
             }
             guard values.isPackage != true else { throw ShareNoteIntakeError.folder }
+            if AppleJournalImportPackager.looksLikeAppleJournalDirectory(sourceURL) {
+                return try self.packageAppleJournalDirectory(sourceURL, isInPlace: isInPlace)
+            }
             let (filename, size) = try ShareNotePackage.land(folder: sourceURL, at: stagingRawURL) {
                 try reserve(sourceSize: $0, isInPlace: isInPlace)
             }
@@ -101,6 +104,9 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
         do {
             switch self.operation {
             case .copy:
+                if self.isZipCandidate(sourceURL), AppleJournalImportPackager.looksLikeAppleJournalArchive(sourceURL) {
+                    return try self.packageAppleJournalArchive(sourceURL, sourceSize: sourceSize)
+                }
                 try self.payloadIO.copyItem(at: sourceURL, to: self.stagingRawURL)
                 let stagedSize = try self.payloadIO.byteCount(at: self.stagingRawURL)
                 guard stagedSize == sourceSize else {
@@ -197,38 +203,95 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
         )
     }
 
+    private func isZipCandidate(_ sourceURL: URL) -> Bool {
+        if sourceURL.pathExtension.lowercased() == "zip" { return true }
+        if let name = self.suggestedFilename, (name as NSString).pathExtension.lowercased() == "zip" {
+            return true
+        }
+        return UTType(self.inboundContentType)?.conforms(to: .zip) == true
+    }
+
+    private func appleJournalAvailableSpace() -> Int64 {
+        (try? self.payloadIO.importantUsageCapacity(at: self.volumeURL)) ?? 0
+    }
+
+    private func packageAppleJournalDirectory(_ directoryURL: URL, isInPlace: Bool) throws -> ShareFileDelivery {
+        // Reserve a baseline floor up front; the streaming ZIP writer re-checks free space per entry.
+        try self.reserve(sourceSize: 4 * 1024 * 1024, isInPlace: isInPlace)
+        do {
+            _ = try AppleJournalImportPackager.packageDirectory(
+                directoryURL,
+                to: self.stagingRawURL,
+                maxBytes: Self.maxFileBytes,
+                minFreeBytes: 4 * 1024 * 1024,
+                freeSpace: { self.appleJournalAvailableSpace() }
+            )
+        } catch let error as AppleJournalImportPackager.PackageError {
+            try? FileManager.default.removeItem(at: self.stagingRawURL)
+            throw Self.mapAppleJournalError(error)
+        } catch {
+            try? FileManager.default.removeItem(at: self.stagingRawURL)
+            if ShareImportNoRoom.matches(error) { throw ShareImportStoreError.noRoom }
+            throw ShareImportStoreError.unreadable
+        }
+        let stagedSize = try self.payloadIO.byteCount(at: self.stagingRawURL)
+        guard stagedSize > 0 else { throw ShareImportStoreError.unreadable }
+        guard stagedSize <= Self.maxFileBytes else { throw ShareImportStoreError.tooLarge }
+        let baseName = directoryURL.lastPathComponent.trimmingCharacters(in: .whitespacesAndNewlines)
+        let archiveName = (baseName.isEmpty ? "AppleJournalEntries" : baseName) + ".zip"
+        return try self.delivery(
+            byteCount: stagedSize,
+            contentType: UTType.zip.identifier,
+            filename: archiveName,
+            sourceURL: directoryURL
+        )
+    }
+
+    private func packageAppleJournalArchive(_ archiveURL: URL, sourceSize: Int64) throws -> ShareFileDelivery {
+        do {
+            _ = try AppleJournalImportPackager.packageArchive(
+                archiveURL,
+                to: self.stagingRawURL,
+                maxBytes: Self.maxFileBytes,
+                minFreeBytes: min(max(sourceSize, 0), AppleJournalImportPackager.defaultMinFreeBytes),
+                freeSpace: { self.appleJournalAvailableSpace() }
+            )
+        } catch let error as AppleJournalImportPackager.PackageError {
+            try? FileManager.default.removeItem(at: self.stagingRawURL)
+            if error == .notAppleJournal { throw ShareImportStoreError.unreadable }
+            throw Self.mapAppleJournalError(error)
+        } catch {
+            try? FileManager.default.removeItem(at: self.stagingRawURL)
+            if ShareImportNoRoom.matches(error) { throw ShareImportStoreError.noRoom }
+            throw ShareImportStoreError.unreadable
+        }
+        let stagedSize = try self.payloadIO.byteCount(at: self.stagingRawURL)
+        guard stagedSize > 0 else { throw ShareImportStoreError.unreadable }
+        guard stagedSize <= Self.maxFileBytes else { throw ShareImportStoreError.tooLarge }
+        return try self.delivery(
+            byteCount: stagedSize,
+            contentType: UTType.zip.identifier,
+            filename: self.filename(for: archiveURL),
+            sourceURL: archiveURL
+        )
+    }
+
+    private static func mapAppleJournalError(_ error: AppleJournalImportPackager.PackageError) -> Error {
+        switch error {
+        case .notAppleJournal: return ShareNoteIntakeError.folder
+        case .unreadable: return ShareImportStoreError.unreadable
+        case .tooLarge: return ShareImportStoreError.tooLarge
+        case .noSpace: return ShareImportStoreError.noRoom
+        }
+    }
+
     private func transcodeToJPEG(from sourceURL: URL) throws {
-        guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil),
-              CGImageSourceGetCount(source) > 0
-        else {
-            throw ShareImportStoreError.undecodable
-        }
-        if CGImageSourceGetType(source) == UTType.tiff.identifier as CFString, CGImageSourceGetCount(source) != 1 {
-            throw ShareExtensionItemProviderError.unsupported
-        }
-        let index = CGImageSourceGetPrimaryImageIndex(source)
-        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
-              let width = properties[kCGImagePropertyPixelWidth] as? Int,
-              let height = properties[kCGImagePropertyPixelHeight] as? Int,
-              width > 0, height > 0, width <= 16_000_000 / height else {
-            throw ShareImportStoreError.tooLarge
-        }
-        guard let destination = CGImageDestinationCreateWithURL(
-            self.stagingRawURL as CFURL,
-            UTType.jpeg.identifier as CFString,
-            1,
-            nil
-        ) else {
-            throw ShareImportStoreError.undecodable
-        }
-        let primaryIndex = CGImageSourceGetPrimaryImageIndex(source)
-        let options: [CFString: Any] = [
-            kCGImageDestinationLossyCompressionQuality: 0.92,
-        ]
-        CGImageDestinationAddImageFromSource(destination, source, primaryIndex, options as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else {
-            throw ShareImportStoreError.undecodable
-        }
+        try ShareImportImageTranscode.transcodeToJPEG(
+            from: sourceURL,
+            to: self.stagingRawURL,
+            quality: 0.92,
+            rejectMultiFrameTIFF: true
+        )
     }
 
     /// Reads EXIF capture date (`DateTimeOriginal` + `OffsetTimeOriginal`, falling back to
@@ -327,5 +390,113 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
     nonisolated static func jpegFilename(for filename: String) -> String {
         let base = (filename as NSString).deletingPathExtension
         return (base.isEmpty ? "image" : base) + ".jpg"
+    }
+}
+
+/// Shared ImageIO JPEG transcoding for HEIC/HEIF/TIFF imports, shared notes, and Apple Journal
+/// exports. Supports full-resolution 24 MP / 48 MP iPhone photos in the main app (up to 100 MP)
+/// while bounding >16 MP images to a 4096 px long edge inside app extensions so iOS's 120 MiB
+/// Share Extension memory limit is respected without rejecting modern camera photos.
+nonisolated enum ShareImportImageTranscode {
+    static let maxInputPixels: Int64 = 100_000_000
+    static let extensionFullResolutionPixels: Int64 = 16_000_000
+    static let extensionMaxEncodedEdge: Int = 4096
+
+    static var isAppExtensionProcess: Bool {
+        Bundle.main.bundlePath.hasSuffix(".appex")
+    }
+
+    static var defaultMaxEncodedEdge: Int? {
+        self.isAppExtensionProcess ? self.extensionMaxEncodedEdge : nil
+    }
+
+    static func transcodeToJPEG(
+        from sourceURL: URL,
+        to destinationURL: URL,
+        quality: CGFloat = 0.92,
+        rejectMultiFrameTIFF: Bool = true,
+        maxEncodedEdge: Int? = defaultMaxEncodedEdge
+    ) throws {
+        let sourceOptions: [CFString: Any] = [
+            kCGImageSourceShouldCache: false,
+            kCGImageSourceShouldCacheImmediately: false,
+        ]
+        guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, sourceOptions as CFDictionary),
+              CGImageSourceGetCount(source) > 0
+        else {
+            throw ShareImportStoreError.undecodable
+        }
+        let sourceType = CGImageSourceGetType(source)
+        if sourceType == UTType.pdf.identifier as CFString {
+            throw ShareImportStoreError.undecodable
+        }
+        if rejectMultiFrameTIFF,
+           sourceType == UTType.tiff.identifier as CFString,
+           CGImageSourceGetCount(source) != 1
+        {
+            throw ShareExtensionItemProviderError.unsupported
+        }
+        let primaryIndex = CGImageSourceGetPrimaryImageIndex(source)
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, primaryIndex, nil) as? [CFString: Any],
+              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.int64Value,
+              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.int64Value,
+              width > 0, height > 0
+        else {
+            throw ShareImportStoreError.undecodable
+        }
+        let (pixels, overflow) = width.multipliedReportingOverflow(by: height)
+        if overflow || pixels > self.maxInputPixels {
+            throw ShareImportStoreError.tooLarge
+        }
+        guard let destination = CGImageDestinationCreateWithURL(
+            destinationURL as CFURL,
+            UTType.jpeg.identifier as CFString,
+            1,
+            nil
+        ) else {
+            throw ShareImportStoreError.undecodable
+        }
+        if let maxEncodedEdge,
+           maxEncodedEdge > 0,
+           pixels > self.extensionFullResolutionPixels,
+           max(width, height) > Int64(maxEncodedEdge)
+        {
+            // Downscale via CGImageSourceCreateThumbnailAtIndex + explicit metadata carry:
+            // CGImageDestinationAddImageFromSource with ImageMaxPixelSize drops EXIF on iOS.
+            let thumbOptions: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxEncodedEdge,
+                kCGImageSourceCreateThumbnailWithTransform: false,
+                kCGImageSourceShouldCacheImmediately: false,
+            ]
+            guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, primaryIndex, thumbOptions as CFDictionary) else {
+                throw ShareImportStoreError.undecodable
+            }
+            let merged = Self.mergedMetadata(from: properties, quality: quality)
+            CGImageDestinationAddImage(destination, thumbnail, merged as CFDictionary)
+        } else {
+            let options: [CFString: Any] = [
+                kCGImageDestinationLossyCompressionQuality: quality,
+            ]
+            CGImageDestinationAddImageFromSource(destination, source, primaryIndex, options as CFDictionary)
+        }
+        guard CGImageDestinationFinalize(destination) else {
+            throw ShareImportStoreError.undecodable
+        }
+    }
+
+    /// Carries EXIF/GPS/TIFF/orientation metadata onto a downscaled image while stripping
+    /// stale original pixel dimensions so ImageIO writes the new dimensions cleanly.
+    static func mergedMetadata(from sourceProperties: [CFString: Any], quality: CGFloat) -> [CFString: Any] {
+        var merged = sourceProperties
+        merged.removeValue(forKey: kCGImagePropertyPixelWidth)
+        merged.removeValue(forKey: kCGImagePropertyPixelHeight)
+        if var exif = merged[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            exif.removeValue(forKey: kCGImagePropertyExifPixelXDimension)
+            exif.removeValue(forKey: kCGImagePropertyExifPixelYDimension)
+            merged[kCGImagePropertyExifDictionary] = exif
+        }
+        merged[kCGImageDestinationLossyCompressionQuality] = quality
+        return merged
     }
 }

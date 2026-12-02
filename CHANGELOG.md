@@ -6,6 +6,19 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- on iphone and ipad, once your journal is updated too, you can import an Apple Journal export folder or .zip through the solstone app or share sheet. the app converts embedded HEIC photos (including ones Apple exports as .jpeg) to JPEG while keeping their date and orientation, so your entries, photos and voice recordings go into your journal together.
+
+### Changed
+
+- on iphone and ipad, in folders you've added, HEIC, HEIF, TIFF, GIF and BMP photos now convert to JPEG (keeping their date and orientation) before going into your journal, while screenshots in those formats still convert to PNG.
+- on iphone and ipad, when you share a note or Markdown export from Apple Notes, the app now converts HEIC, HEIF and single-page TIFF attachments to JPEG so photos show inline in your journal.
+
+### Fixed
+
+- on iphone and ipad, importing or sharing high-resolution 24 MP and 48 MP HEIC photos no longer fails as too large.
+
 ## [2.0.21 (177)] - 2026-12-02
 
 ### Changed

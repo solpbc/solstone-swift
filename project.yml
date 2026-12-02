@@ -269,6 +269,7 @@ targets:
       - Sources/ShareImport/ShareImportOrigin.swift
       - Sources/ShareImport/ShareImportPayloadIO.swift
       - Sources/ShareImport/ShareNotePackage.swift
+      - Sources/ShareImport/AppleJournalImportPackager.swift
       - Sources/ShareImport/ShareImportFileLanding.swift
       - Sources/ShareImport/ShareExtensionItem.swift
       - Sources/ShareImport/ShareExtensionItemProvider.swift

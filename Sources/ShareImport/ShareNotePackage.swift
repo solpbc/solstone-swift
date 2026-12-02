@@ -14,6 +14,8 @@ nonisolated enum ShareNotePackage {
     static let maxPackageBytes = 128 * 1024 * 1024
     static let maxFiles = 256
     private static let maxManifestBytes = 1024 * 1024
+    private static let convertibleImageExtensions: Set<String> = ["heic", "heif", "tif", "tiff"]
+    private static let assetLinkAllowedCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "._-"))
 
     private struct Entry: Encodable {
         let path: String
@@ -123,7 +125,97 @@ nonisolated enum ShareNotePackage {
             return (body, Int64(bytes.count))
         }
 
-        let files = [Entry(path: body, size: bytes.count)] + assets
+        var finalBody = bytes
+        var finalAssets = assets
+        var convertedSources: [String: URL] = [:]
+        var convertTempDir: URL?
+        defer {
+            if let convertTempDir {
+                try? FileManager.default.removeItem(at: convertTempDir)
+            }
+        }
+
+        let hasConvertibleImage = assets.contains { entry in
+            let ext = (entry.path as NSString).pathExtension.lowercased()
+            return convertibleImageExtensions.contains(ext)
+        }
+        if hasConvertibleImage {
+            let tempDir = destination.deletingLastPathComponent()
+                .appendingPathComponent("note-convert-\(UUID().uuidString)", isDirectory: true)
+            if (try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)) != nil {
+                convertTempDir = tempDir
+                var usedLowerNames = Set(assets.map { String($0.path.dropFirst("Attachments/".count)).lowercased() })
+                var renames: [String: String] = [:]
+                var candidateAssets: [Entry] = []
+                var candidateConverted: [String: URL] = [:]
+
+                for (idx, entry) in assets.enumerated() {
+                    let oldName = String(entry.path.dropFirst("Attachments/".count))
+                    let ext = (oldName as NSString).pathExtension.lowercased()
+                    guard convertibleImageExtensions.contains(ext) else {
+                        candidateAssets.append(entry)
+                        continue
+                    }
+                    let converted: (newPath: String, jpegURL: URL, jpegSize: Int)? = autoreleasepool {
+                        let rawURL = tempDir.appendingPathComponent("raw-\(idx)")
+                        let jpegURL = tempDir.appendingPathComponent("out-\(idx).jpg")
+                        defer { try? FileManager.default.removeItem(at: rawURL) }
+                        do {
+                            let file = try openEntry(oldName, at: attachments.fileDescriptor)
+                            guard try size(file) == entry.size else { return nil }
+                            try Data().write(to: rawURL)
+                            let rawOut = try FileHandle(forWritingTo: rawURL)
+                            defer { try? rawOut.close() }
+                            try copy(file, size: entry.size, to: rawOut)
+                            try ShareImportImageTranscode.transcodeToJPEG(
+                                from: rawURL,
+                                to: jpegURL,
+                                quality: 0.90,
+                                rejectMultiFrameTIFF: true
+                            )
+                            let jpegHandle = try openEntry(jpegURL.path, at: AT_FDCWD)
+                            let jpegSize = try size(jpegHandle)
+                            guard jpegSize > 0, jpegSize <= maxPackageBytes else {
+                                try? FileManager.default.removeItem(at: jpegURL)
+                                return nil
+                            }
+                            guard let newName = allocateConvertedFilename(from: oldName, usedLowerNames: &usedLowerNames) else {
+                                try? FileManager.default.removeItem(at: jpegURL)
+                                return nil
+                            }
+                            return ("Attachments/" + newName, jpegURL, jpegSize)
+                        } catch {
+                            try? FileManager.default.removeItem(at: jpegURL)
+                            return nil
+                        }
+                    }
+                    if let converted {
+                        renames[entry.path] = converted.newPath
+                        candidateConverted[converted.newPath] = converted.jpegURL
+                        candidateAssets.append(Entry(path: converted.newPath, size: converted.jpegSize))
+                    } else {
+                        candidateAssets.append(entry)
+                    }
+                }
+
+                if !renames.isEmpty,
+                   let originalMarkdown = String(data: bytes, encoding: .utf8)
+                {
+                    let rewrittenMarkdown = rewriteAssetLinks(in: originalMarkdown, renames: renames)
+                    let rewrittenData = Data(rewrittenMarkdown.utf8)
+                    let sortedCandidates = candidateAssets.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
+                    if rewrittenData.count <= maxBodyBytes,
+                       (try? validateReferences(in: rewrittenData, assets: Set(sortedCandidates.map(\.path)))) != nil
+                    {
+                        finalBody = rewrittenData
+                        finalAssets = sortedCandidates
+                        convertedSources = candidateConverted
+                    }
+                }
+            }
+        }
+
+        let files = [Entry(path: body, size: finalBody.count)] + finalAssets
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let manifest = try encoder.encode(Manifest(body: body, files: files))
@@ -137,14 +229,158 @@ nonisolated enum ShareNotePackage {
         let out = try FileHandle(forWritingTo: destination)
         defer { try? out.close() }
         try out.seekToEnd()
-        try out.write(contentsOf: bytes)
-        for entry in assets {
-            let name = String(entry.path.dropFirst("Attachments/".count))
-            let file = try openEntry(name, at: attachments.fileDescriptor)
-            guard try size(file) == entry.size else { throw ShareNoteIntakeError.incomplete }
-            try copy(file, size: entry.size, to: out)
+        try out.write(contentsOf: finalBody)
+        for entry in finalAssets {
+            if let convertedURL = convertedSources[entry.path] {
+                let file = try openEntry(convertedURL.path, at: AT_FDCWD)
+                guard try size(file) == entry.size else { throw ShareNoteIntakeError.incomplete }
+                try copy(file, size: entry.size, to: out)
+            } else {
+                let name = String(entry.path.dropFirst("Attachments/".count))
+                let file = try openEntry(name, at: attachments.fileDescriptor)
+                guard try size(file) == entry.size else { throw ShareNoteIntakeError.incomplete }
+                try copy(file, size: entry.size, to: out)
+            }
         }
         return ((body as NSString).deletingPathExtension + ".solnote", Int64(length))
+    }
+
+    private static func allocateConvertedFilename(from originalName: String, usedLowerNames: inout Set<String>) -> String? {
+        let rawStem = (originalName as NSString).deletingPathExtension
+        let stem = rawStem.isEmpty ? "image" : rawStem
+        var attempt = 1
+        while attempt <= maxFiles + 16 {
+            let candidate = attempt == 1 ? "\(stem).jpg" : "\(stem)-\(attempt).jpg"
+            let lower = candidate.lowercased()
+            if !usedLowerNames.contains(lower),
+               validName(candidate),
+               ("Attachments/" + candidate).utf8.count <= 1024
+            {
+                usedLowerNames.insert(lower)
+                return candidate
+            }
+            attempt += 1
+        }
+        return nil
+    }
+
+    private static func percentEncodeAssetPath(_ path: String) -> String {
+        guard path.hasPrefix("Attachments/") else { return path }
+        let name = String(path.dropFirst("Attachments/".count))
+        let encoded = name.addingPercentEncoding(withAllowedCharacters: assetLinkAllowedCharacters) ?? name
+        return "Attachments/" + encoded
+    }
+
+    /// Rewrites Markdown link destinations (`](dest)` and `](<dest>)`) whose percent-decoded path
+    /// matches a renamed attachment, leaving code spans, fenced blocks, alt text, and prose untouched.
+    static func rewriteAssetLinks(in markdown: String, renames: [String: String]) -> String {
+        guard !renames.isEmpty else { return markdown }
+        let chars = Array(markdown)
+        let n = chars.count
+        var out = String()
+        out.reserveCapacity(markdown.count)
+        var i = 0
+        var activeFenceBackticks = 0
+        var activeInlineBackticks = 0
+
+        while i < n {
+            let ch = chars[i]
+
+            // Track fenced code blocks (``` at start of line) and inline code spans (`...`).
+            if ch == "`" {
+                let start = i
+                while i < n && chars[i] == "`" { i += 1 }
+                let runLen = i - start
+                let isLineStart = start == 0 || chars[start - 1] == "\n"
+                if activeInlineBackticks == 0 && runLen >= 3 && isLineStart {
+                    if activeFenceBackticks == 0 {
+                        activeFenceBackticks = runLen
+                    } else if runLen >= activeFenceBackticks {
+                        activeFenceBackticks = 0
+                    }
+                } else if activeFenceBackticks == 0 {
+                    if activeInlineBackticks == 0 {
+                        activeInlineBackticks = runLen
+                    } else if runLen == activeInlineBackticks {
+                        activeInlineBackticks = 0
+                    }
+                }
+                out.append(contentsOf: chars[start..<i])
+                continue
+            }
+
+            if activeFenceBackticks == 0 && activeInlineBackticks == 0,
+               ch == "]", i + 1 < n, chars[i + 1] == "("
+            {
+                out.append("](")
+                i += 2
+                // Copy optional leading horizontal whitespace.
+                while i < n && (chars[i] == " " || chars[i] == "\t") {
+                    out.append(chars[i])
+                    i += 1
+                }
+                if i < n && chars[i] == "<" {
+                    // Angle-bracketed destination: `](<...>)`
+                    let openIdx = i
+                    var j = i + 1
+                    while j < n && chars[j] != ">" && chars[j] != "\n" {
+                        if chars[j] == "\\" && j + 1 < n { j += 2 } else { j += 1 }
+                    }
+                    if j < n && chars[j] == ">" {
+                        let rawDest = String(chars[(openIdx + 1)..<j])
+                        if let decoded = rawDest.removingPercentEncoding,
+                           let replacement = renames[decoded]
+                        {
+                            out.append("<")
+                            out.append(percentEncodeAssetPath(replacement))
+                            out.append(">")
+                            i = j + 1
+                            continue
+                        }
+                    }
+                    out.append(chars[openIdx])
+                    i = openIdx + 1
+                    continue
+                } else {
+                    // Unbracketed destination up to whitespace, newline, or balanced `)`.
+                    let destStart = i
+                    var j = i
+                    var parenDepth = 0
+                    while j < n {
+                        let c = chars[j]
+                        if c == " " || c == "\t" || c == "\n" || c == "\r" { break }
+                        if c == "(" {
+                            parenDepth += 1
+                        } else if c == ")" {
+                            if parenDepth == 0 { break }
+                            parenDepth -= 1
+                        } else if c == "\\" && j + 1 < n {
+                            j += 2
+                            continue
+                        }
+                        j += 1
+                    }
+                    if j > destStart {
+                        let rawDest = String(chars[destStart..<j])
+                        if let decoded = rawDest.removingPercentEncoding,
+                           let replacement = renames[decoded]
+                        {
+                            out.append(percentEncodeAssetPath(replacement))
+                            i = j
+                            continue
+                        }
+                        out.append(contentsOf: chars[destStart..<j])
+                        i = j
+                        continue
+                    }
+                }
+                continue
+            }
+
+            out.append(ch)
+            i += 1
+        }
+        return out
     }
 
     static func stageAsset(from source: URL, to destination: URL) throws -> Int {

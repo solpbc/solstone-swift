@@ -289,6 +289,9 @@ final class PickedFileItemProvider: ShareItemProvider {
     }
 
     func registeredContentType() -> String? {
+        if (try? self.url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            return UTType.folder.identifier
+        }
         let ext = self.url.pathExtension
         if !ext.isEmpty, let type = UTType(filenameExtension: ext) {
             return type.identifier
