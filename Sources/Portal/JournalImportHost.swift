@@ -339,8 +339,8 @@ nonisolated final class JournalDropStaging: @unchecked Sendable {
 
     // A journal-initiated drop requests materialized files synchronously during performDrop.
     // Directory inspection and file-URL locator resolution belong to native Share intake.
-    static func contentType(for identifiers: [String]) -> String? {
-        ShareImportCoordinator.orderedTypes(identifiers).first { $0 != UTType.folder.identifier && $0 != UTType.fileURL.identifier }
+    static func contentType(for identifiers: [String], suggestedName: String? = nil) -> String? {
+        ShareImportCoordinator.orderedTypes(identifiers, suggestedName: suggestedName).first { $0 != UTType.folder.identifier && $0 != UTType.fileURL.identifier }
     }
 
     static func start(
@@ -357,7 +357,7 @@ nonisolated final class JournalDropStaging: @unchecked Sendable {
         for (index, provider) in capped.enumerated() {
             let suggestedName = provider.suggestedName
             let fallbackName = Self.sanitizedFilename(suggestedName) ?? "item \(index + 1)"
-            guard let typeIdentifier = Self.contentType(for: provider.registeredTypeIdentifiers) else {
+            guard let typeIdentifier = Self.contentType(for: provider.registeredTypeIdentifiers, suggestedName: suggestedName) else {
                 staging.finishSlot(index, entry: .refused(name: fallbackName, reason: ShareImportFailure.unsupported.message))
                 continue
             }

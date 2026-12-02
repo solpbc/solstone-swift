@@ -12,7 +12,10 @@ final class ShareExtensionItemProvider: ShareItemProvider {
 
     init(provider: NSItemProvider, timeout: TimeInterval = 12) {
         self.provider = provider
-        self.identifier = ShareImportCoordinator.supportedContentType(from: provider.registeredTypeIdentifiers)
+        self.identifier = ShareImportCoordinator.supportedContentType(
+            from: provider.registeredTypeIdentifiers,
+            suggestedName: provider.suggestedName
+        )
         self.timeout = timeout
     }
 
@@ -22,17 +25,30 @@ final class ShareExtensionItemProvider: ShareItemProvider {
         self.timeout = timeout
     }
 
-    var isWebOrInvitation: Bool {
+    var isAuxiliaryMetadata: Bool {
         let ids = provider.registeredTypeIdentifiers
+        guard ShareImportCoordinator.orderedTypes(ids, suggestedName: provider.suggestedName).isEmpty else {
+            return false
+        }
         if ids.contains(where: ShareImportCoordinator.isInvitation) { return true }
-        if ids.contains(UTType.fileURL.identifier) { return false }
-        return ids.contains { UTType($0)?.conforms(to: .url) == true }
-            || (provider.suggestedName == nil && ids.contains(UTType.propertyList.identifier))
+        let offersOpaquePackage = ids.contains {
+            $0 == "com.apple.flat-rtfd" || UTType($0)?.conforms(to: .package) == true
+        }
+        if offersOpaquePackage { return false }
+        let hasFileURL = ids.contains(UTType.fileURL.identifier)
+        if !hasFileURL, ids.contains(where: { UTType($0)?.conforms(to: .url) == true }) { return true }
+        if !hasFileURL, ids.contains(where: ShareImportCoordinator.isInternalObject) { return true }
+        if !hasFileURL, provider.suggestedName == nil, ids.contains(where: ShareImportCoordinator.isPropertyList) {
+            return true
+        }
+        return false
     }
 
     func representations() -> [any ShareItemProvider] {
-        guard !isWebOrInvitation else { return [] }
-        return ShareImportCoordinator.orderedTypes(self.provider.registeredTypeIdentifiers).map {
+        ShareImportCoordinator.orderedTypes(
+            self.provider.registeredTypeIdentifiers,
+            suggestedName: self.provider.suggestedName
+        ).map {
             ShareExtensionItemProvider(provider: self.provider, identifier: $0, timeout: self.timeout)
         }
     }
