@@ -54,7 +54,7 @@ ios.app.audioenrollmentvaluepaired = คำพูดของคุณและ�
 
 ios.app.audioplaybackhint = เล่นเสียงนี้จากอุปกรณ์นี้
 
-ios.app.audioplaybackobserveractivehint = หยุดชั่วคราวเพื่อเล่นเสียงนี้
+ios.app.audioplaybackobserveractivehint = พักเพื่อเล่นเสียงนี้
 
 ios.app.audioplaybackpauselabel = พักการเล่นเสียง
 
@@ -650,9 +650,9 @@ ios.app.screencastdeliverytitle = การส่ง
 
 ios.app.screencastopensystemsheet = เปิดแผงของระบบ
 
-ios.app.screencastprimerbodyactive = หากต้องการหยุดแชร์หน้าจอ ให้แตะ "หยุดการถ่ายทอดสด" ในแผงที่เปิดขึ้น
+ios.app.screencastprimerbodyactive = หากต้องการหยุดแชร์หน้าจอ ให้แตะ "หยุดการถ่ายทอด" ในแผงที่เปิดขึ้น
 
-ios.app.screencastprimerbodyoff = สิ่งที่อยู่บนหน้าจอจะเข้า journal ของคุณ แตะ "เริ่มการถ่ายทอดสด" ในแผงที่เปิดขึ้น ระบบจะหยุดแชร์หน้าจอเมื่ออุปกรณ์นี้ล็อก
+ios.app.screencastprimerbodyoff = สิ่งที่อยู่บนหน้าจอจะเข้า journal ของคุณ แตะ "เริ่มการถ่ายทอด" ในแผงที่เปิดขึ้น ระบบจะหยุดแชร์หน้าจอเมื่ออุปกรณ์นี้ล็อก
 
 ios.app.screencastreadytext = พร้อมแชร์หน้าจอ
 
@@ -758,9 +758,9 @@ ios.app.watchbooleanyes = ใช่
 
 ios.app.watchcheckingline = กำลังตรวจสอบนาฬิกาของคุณ…
 
-ios.app.watchcomplicationunknownheadline = แอป solstone ยังไม่ส่งสถานะมา
+ios.app.watchcomplicationunknownheadline = แอป solstone ยังไม่ได้ติดต่อมา
 
-ios.app.watchcomplicationunknowninline = ยังไม่ส่งสถานะมา
+ios.app.watchcomplicationunknowninline = ยังไม่ได้ติดต่อมา
 
 ios.app.watchdetailnone = ไม่มี
 
@@ -944,13 +944,13 @@ ios.app.watchsetupinstalldisclosurebody = นาฬิกาของคุณ�
 
 ios.app.watchsetupinstalldisclosuresummary = ไม่เห็นแอป solstone ในรายการใช่ไหม?
 
-ios.app.watchsetupinstallsubline = ใน "นาฬิกาของฉัน" ให้เลื่อนไปที่ "แอปที่มีให้ติดตั้ง" แล้วแตะ "ติดตั้ง" ข้างแอป solstone
+ios.app.watchsetupinstallsubline = ใน "Apple Watch ของฉัน" ให้เลื่อนไปที่ "แอปที่มี" แล้วแตะ "ติดตั้ง" ข้างแอป solstone
 
 ios.app.watchsetupinstalltitle = ติดตั้งแอป solstone จากแอป Watch
 
 ios.app.watchsetupnowatchbody = จับคู่ apple watch กับอุปกรณ์นี้เพื่อใช้แอป solstone บนข้อมือ ส่วนอื่น ๆ ของ solstone ใช้ได้โดยไม่ต้องมีนาฬิกา
 
-ios.app.watchsetupopensubline = แอป solstone จะส่งสถานะให้อุปกรณ์นี้เมื่อเปิดครั้งแรก
+ios.app.watchsetupopensubline = แอป solstone จะติดต่อกับอุปกรณ์นี้เมื่อเปิดครั้งแรก
 
 ios.app.watchsetupstepactive = ใช้งานอยู่
 
@@ -978,7 +978,7 @@ ios.app.watchstatussavefailed = บันทึกสถานะไม่ได
 
 ios.app.watchstatusunknownreason = ยังไม่มีสถานะจากนาฬิกาของคุณ
 
-ios.app.watchstatusunknownsubtext = กำลังรอสถานะจากนาฬิกาของคุณ
+ios.app.watchstatusunknownsubtext = กำลังรอนาฬิกาของคุณติดต่อมา
 
 ios.app.watchstatusunreadable = อ่านสถานะไม่ได้
 
@@ -1318,9 +1318,9 @@ ios.folders.chooseatleastone = เลือกอย่างน้อย 1 ป�
 
 ios.folders.choosefolder = เลือกโฟลเดอร์
 
-ios.folders.cloud.confirmbody.ipad = การเปิดใช้งานจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นสำเนาที่ดาวน์โหลดจะถูกนำออกจาก ipad เครื่องนี้ ไฟล์ของคุณจะอยู่ใน iCloud โดยไม่เปลี่ยนแปลง โฟลเดอร์ขนาดใหญ่อาจใช้ข้อมูลมาก จึงควรใช้ wi-fi
+ios.folders.cloud.confirmbody.ipad = การเปิดใช้งานจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นระบบจะนำสำเนาที่ดาวน์โหลดออกจาก ipad เครื่องนี้ ไฟล์ของคุณจะอยู่ใน iCloud โดยไม่เปลี่ยนแปลง โฟลเดอร์ขนาดใหญ่อาจใช้ข้อมูลมาก จึงควรใช้ wi-fi
 
-ios.folders.cloud.confirmbody.iphone = การเปิดใช้งานจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นสำเนาที่ดาวน์โหลดจะถูกนำออกจาก iphone เครื่องนี้ ไฟล์ของคุณจะอยู่ใน iCloud โดยไม่เปลี่ยนแปลง โฟลเดอร์ขนาดใหญ่อาจใช้ข้อมูลมาก จึงควรใช้ wi-fi
+ios.folders.cloud.confirmbody.iphone = การเปิดใช้งานจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นระบบจะนำสำเนาที่ดาวน์โหลดออกจาก iphone เครื่องนี้ ไฟล์ของคุณจะอยู่ใน iCloud โดยไม่เปลี่ยนแปลง โฟลเดอร์ขนาดใหญ่อาจใช้ข้อมูลมาก จึงควรใช้ wi-fi
 
 ios.folders.cloud.confirmsize = ขนาดดาวน์โหลดประมาณ { $size }
 
@@ -1334,9 +1334,9 @@ ios.folders.cloud.heading = iCloud
 
 ios.folders.cloud.offnote = ไฟล์ที่อยู่ใน iCloud เท่านั้นจะยังไม่เข้ามาจนกว่าคุณจะเปิดใช้งาน
 
-ios.folders.cloud.onnote.ipad = ระบบจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นสำเนาที่ดาวน์โหลดจะถูกนำออกจาก ipad เครื่องนี้
+ios.folders.cloud.onnote.ipad = ระบบจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นระบบจะนำสำเนาที่ดาวน์โหลดออกจาก ipad เครื่องนี้
 
-ios.folders.cloud.onnote.iphone = ระบบจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นสำเนาที่ดาวน์โหลดจะถูกนำออกจาก iphone เครื่องนี้
+ios.folders.cloud.onnote.iphone = ระบบจะดาวน์โหลดเฉพาะไฟล์ที่รับเนื้อหาได้ แต่ละไฟล์จะเข้า journal ของคุณ จากนั้นระบบจะนำสำเนาที่ดาวน์โหลดออกจาก iphone เครื่องนี้
 
 ios.folders.cloud.previewoff = { $count ->
     *[other] อีก { $display } ไฟล์อยู่ใน iCloud เท่านั้น ({ $size })
@@ -1367,7 +1367,7 @@ ios.folders.estsegments = { $count ->
 }
 
 ios.folders.estthoughts = { $count ->
-    *[other] ~{ $display } ครั้งที่คิด
+    *[other] ~{ $display } งานคิด
 }
 
 ios.folders.estunpaired = เชื่อมต่อกับ journal เพื่อดูค่าประมาณ คุณยังยืนยันได้ แล้วไฟล์จะรอบนอุปกรณ์นี้
@@ -1594,7 +1594,7 @@ ios.home.body49 = การแจ้งเตือนจาก journal ขอ�
 
 ios.home.body5 = บิลด์
 
-ios.home.body50 = ปิดอยู่จนกว่าคุณจะเปิดใช้ การแจ้งเตือนแต่ละรายการเข้ารหัสโดย journal ของคุณด้วยคีย์เฉพาะของอุปกรณ์นี้
+ios.home.body50 = ปิดอยู่จนกว่าคุณจะเปิดใช้ journal ของคุณเข้ารหัสแต่ละการแจ้งเตือนด้วยคีย์เฉพาะของอุปกรณ์นี้
 
 ios.home.body51 = เปิด · { $hole1 }
 
@@ -1604,7 +1604,7 @@ ios.home.body53 = จับคู่กับ journal ใหม่ไหม?
 
 ios.home.body54 = จับคู่แล้ว
 
-ios.home.body56 = การตั้งค่าที่ต้องการ
+ios.home.body56 = การปรับแต่ง
 
 ios.home.body57 = ส่งการแจ้งเตือนทดสอบ
 
@@ -2152,13 +2152,13 @@ ios.obsidian.checkswhilethisappis = ตรวจสอบขณะเปิด�
 
 ios.obsidian.chooseavault = เลือก vault
 
-ios.obsidian.chooseavaultinon = เลือก vault ใน "บน iPhone ของฉัน" ยังไม่รองรับ iCloud และผู้ให้บริการไฟล์รายอื่น
+ios.obsidian.chooseavaultinon = เลือก vault ใน "ใน iPhone ของฉัน" ยังไม่รองรับ iCloud และผู้ให้บริการไฟล์รายอื่น
 
-ios.obsidian.chooseavaultinon2 = เลือก vault ใน "บน iPad ของฉัน" ยังไม่รองรับ iCloud และผู้ให้บริการไฟล์รายอื่น
+ios.obsidian.chooseavaultinon2 = เลือก vault ใน "ใน iPad ของฉัน" ยังไม่รองรับ iCloud และผู้ให้บริการไฟล์รายอื่น
 
-ios.obsidian.chooseyourvaultinsidethe = เลือก vault ของคุณในโฟลเดอร์ Obsidian ใน "บน iPhone ของฉัน"
+ios.obsidian.chooseyourvaultinsidethe = เลือก vault ของคุณในโฟลเดอร์ Obsidian ใน "ใน iPhone ของฉัน"
 
-ios.obsidian.chooseyourvaultinsidethe2 = เลือก vault ของคุณในโฟลเดอร์ Obsidian ใน "บน iPad ของฉัน"
+ios.obsidian.chooseyourvaultinsidethe2 = เลือก vault ของคุณในโฟลเดอร์ Obsidian ใน "ใน iPad ของฉัน"
 
 ios.obsidian.couldntfinishcheckingthevault = ตรวจสอบ vault ไม่เสร็จ ระบบจะลองอีกครั้งในการตรวจครั้งถัดไป
 
@@ -2224,7 +2224,7 @@ ios.pairing.generic.spoken = journal ของคุณยังไม่ได�
 
 ios.pairing.generic.your = ของคุณ
 
-ios.pairing.localnetworkoff = ปิดสิทธิ์เครือข่ายภายในของแอป solstone จึงเชื่อมต่อกับ journal ของคุณไม่ได้ เปิด solstone ใน "การตั้งค่า › ความเป็นส่วนตัวและความปลอดภัย › เครือข่ายภายใน" แล้วลองอีกครั้ง
+ios.pairing.localnetworkoff = ปิดสิทธิ์เครือข่ายในพื้นที่ของแอป solstone จึงเชื่อมต่อกับ journal ของคุณไม่ได้ เปิด solstone ใน "การตั้งค่า › ความเป็นส่วนตัวและความปลอดภัย › เครือข่ายในพื้นที่" แล้วลองอีกครั้ง
 
 ios.pairing.mark = เครื่องหมาย
 
@@ -2622,7 +2622,7 @@ ios.safarisource.opensettings = เปิดการตั้งค่า
 
 ios.safarisource.pagemenu = เมนูหน้า
 
-ios.safarisource.privatebrowsing = ส่วนขยาย solstone ไม่รับข้อมูลใด ๆ จากการเลือกดูเว็บแบบส่วนตัว
+ios.safarisource.privatebrowsing = ส่วนขยาย solstone ไม่รับข้อมูลใด ๆ จากการเลือกชมเว็บแบบส่วนตัว
 
 ios.safarisource.safari = Safari
 
@@ -2664,7 +2664,7 @@ ios.safarisource.yourfirstpagejustcame = หน้าที่คุณแชร
 
 ios.screencast.body = วิดีโอหน้าจอ
 
-ios.screenshots.addsthescreenshotsyoutake = เมื่อเปิดใช้ ภาพหน้าจอที่คุณถ่ายจะถูกเพิ่มใน journal ของคุณ
+ios.screenshots.addsthescreenshotsyoutake = เมื่อเปิดใช้ ภาพหน้าจอที่คุณถ่ายจะเข้า journal ของคุณ
 
 ios.screenshots.ascreenshotalreadyinyour = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะยังอยู่ แม้ลบออกจากแอปรูปภาพ
 
@@ -2798,7 +2798,7 @@ ios.source.attention.spoken = ต้องตรวจสอบ
 
 ios.source.garmin.appmissing = ยังไม่ได้ติดตั้ง solstone บนนาฬิกาของคุณ ติดตั้งจาก Connect IQ Store
 
-ios.source.garmin.awaitingfirstcheckin = ยังไม่ได้รับข้อมูลจากนาฬิกาของคุณ วางนาฬิกาไว้ใกล้ iphone เครื่องนี้และเปิดแอป solstone บนนาฬิกาเพื่อส่งสถานะ
+ios.source.garmin.awaitingfirstcheckin = ยังไม่ได้รับข้อมูลจากนาฬิกาของคุณ วางนาฬิกาไว้ใกล้ iphone เครื่องนี้และเปิดแอป solstone บนนาฬิกาเพื่อติดต่อมา
 
 ios.source.garmin.bluetoothdenied = ปิดสิทธิ์ Bluetooth สำหรับ solstone อยู่ เปิดสิทธิ์ในการตั้งค่าเพื่อส่งเสียงจากนาฬิกามายัง iphone เครื่องนี้
 
@@ -2815,7 +2815,7 @@ ios.source.garmin.deviceheader = นาฬิกา Garmin
 ios.source.garmin.getconnect = ดาวน์โหลด Garmin Connect
 
 ios.source.garmin.heldminutes = { $count ->
-    *[other] ประมาณ { $value0 } นาทีเมื่อส่งสถานะล่าสุด
+    *[other] ประมาณ { $value0 } นาที เมื่อติดต่อล่าสุด
 }
 
 ios.source.garmin.heldonwatch = เก็บไว้บนนาฬิกา
@@ -2824,11 +2824,11 @@ ios.source.garmin.hop = เสียงจากนาฬิกาของค�
 
 ios.source.garmin.justnow = เมื่อสักครู่
 
-ios.source.garmin.lastcontact = รายงานสถานะล่าสุด
+ios.source.garmin.lastcontact = ติดต่อล่าสุด
 
 ios.source.garmin.linkstalled = การเชื่อมต่อ Bluetooth กับนาฬิกาค้าง ปิดแอป solstone จากตัวสลับแอปแล้วเปิดอีกครั้งเพื่อให้ส่งเสียงต่อได้ ระหว่างนั้นเสียงที่เก็บไว้จะอยู่บนนาฬิกาของคุณ
 
-ios.source.garmin.norecent = ไม่มีสถานะล่าสุด วางนาฬิกาไว้ใกล้ iphone เครื่องนี้และเปิดแอป solstone บนนาฬิกา หากปิดแอป solstone บน iphone เครื่องนี้จากตัวสลับแอป ให้เปิดแอปค้างไว้ที่นี่เพื่อให้นาฬิกาส่งสถานะ เสียงที่เก็บไว้จะอยู่บนนาฬิกาและ iphone ของคุณ
+ios.source.garmin.norecent = ไม่มีการติดต่อช่วงนี้ วางนาฬิกาไว้ใกล้ iphone เครื่องนี้และเปิดแอป solstone บนนาฬิกา หากปิดแอป solstone บน iphone เครื่องนี้จากตัวสลับแอป ให้เปิดแอปค้างไว้ที่นี่เพื่อให้นาฬิกาติดต่อมาได้ เสียงที่เก็บไว้จะอยู่บนนาฬิกาและ iphone ของคุณ
 
 ios.source.garmin.notpaired = เลือกนาฬิกา Garmin ของคุณใน Garmin Connect เพื่อส่งเสียงมายัง iphone เครื่องนี้
 
@@ -2846,7 +2846,7 @@ ios.source.garmin.status.linked = เชื่อมต่อแล้ว
 
 ios.source.garmin.status.quiet = ไม่ได้เชื่อมต่อ
 
-ios.source.garmin.status.waiting = กำลังรอสถานะครั้งแรก
+ios.source.garmin.status.waiting = กำลังรอการติดต่อครั้งแรก
 
 ios.source.garmin.tile.attention = ต้องตรวจสอบ
 
@@ -3348,7 +3348,7 @@ ios.watch.line = ไม่ทราบว่าเป็น journal ใด
 
 ios.watch.makedecoder = รูปแบบบิตของวันที่แก้ไขไม่ถูกต้อง
 
-ios.watch.manifestcountstext.native = เริ่มต้น{ $slot0 }{ $value0 }, เก็บแล้ว{ $slot1 }{ $value1 }, ปิดงานแล้ว{ $slot2 }{ $value2 }, เข้าคิวแล้ว{ $slot3 }{ $value3 }, กำลังส่ง{ $slot4 }{ $value4 }, ส่งถึงแล้ว{ $slot5 }{ $value5 }, ได้รับ ACK{ $slot6 }{ $value6 }, safeToDelete{ $slot7 }{ $value7 }
+ios.watch.manifestcountstext.native = เริ่มต้น{ $slot0 }{ $value0 }, เก็บแล้ว{ $slot1 }{ $value1 }, ปิดงานแล้ว{ $slot2 }{ $value2 }, เข้าคิวแล้ว{ $slot3 }{ $value3 }, กำลังส่ง{ $slot4 }{ $value4 }, ส่งถึงแล้ว{ $slot5 }{ $value5 }, ได้รับ ACK{ $slot6 }{ $value6 }, ลบได้อย่างปลอดภัย{ $slot7 }{ $value7 }
 
 ios.watch.membershipunavailableentryfactsincomplete = ข้อมูลรายการไม่ครบ
 
@@ -3418,7 +3418,7 @@ ios.watch.pruneandpersist = เก็บบัญชีบันทึกขอ�
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; ในคิวของ Apple { $observedFileTransferCount }; ยังทำงาน { $activeManifestCount }
 
-ios.watch.reconciliationtext = ตรงกัน { $matched }, app-active-not-in-apple-queue { $appActiveNotObserved }, ซ้ำ { $duplicate }, ไม่มีรายการคู่กัน { $orphaned }, อ่านรูปแบบไม่ได้ { $unparseable }
+ios.watch.reconciliationtext = ตรงกัน { $matched }, ใช้งานในแอปแต่ไม่อยู่ในคิว Apple { $appActiveNotObserved }, ซ้ำ { $duplicate }, ไม่มีรายการคู่กัน { $orphaned }, อ่านรูปแบบไม่ได้ { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = การปลุกเบื้องหลัง
 
@@ -3472,7 +3472,7 @@ ios.watch.reportenvironmentrows5 = ระดับแบตเตอรี่ ip
 
 ios.watch.reportenvironmentrows6 = สถานะแบตเตอรี่ iphone ตอนสร้างรายงาน
 
-ios.watch.reportenvironmentrows7 = โหมดพลังงานต่ำของ iphone ตอนสร้างรายงาน
+ios.watch.reportenvironmentrows7 = โหมดประหยัดพลังงานของ iphone ตอนสร้างรายงาน
 
 ios.watch.reportenvironmentrows8 = สถานะความร้อนของ iphone ตอนสร้างรายงาน
 
@@ -3504,7 +3504,7 @@ ios.watch.sessionhistoryrows5 = เสียงที่ยืนยันล่
 
 ios.watch.sessionhistoryrows6 = ข้อสังเกตเกี่ยวกับตำแหน่ง
 
-ios.watch.sessionhistoryrows7 = โหมดพลังงานต่ำเมื่อตรวจสอบล่าสุด
+ios.watch.sessionhistoryrows7 = โหมดประหยัดพลังงานเมื่อตรวจสอบล่าสุด
 
 ios.watch.sessionhistoryrows8 = ผลลัพธ์
 
@@ -3558,7 +3558,7 @@ ios.watch.watchretentionrows9 = เวลาที่ผ่านไปตั้
 
 ios.watch.watchsnapshotrows = ติดตั้งแอปคู่กันแล้ว
 
-ios.watch.watchsnapshotrows10 = โหมดพลังงานต่ำของนาฬิกาตอนสร้างสแนปช็อต
+ios.watch.watchsnapshotrows10 = โหมดประหยัดพลังงานของนาฬิกาตอนสร้างสแนปช็อต
 
 ios.watch.watchsnapshotrows11 = สถานะความร้อนของนาฬิกาตอนสร้างสแนปช็อต
 
