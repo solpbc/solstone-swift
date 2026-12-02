@@ -264,7 +264,7 @@ ios.app.importreviewaction = अपने जर्नल में समीक
 
 ios.app.importreviewactionlabel = अपने जर्नल में { $name } की समीक्षा करें
 
-ios.app.importreviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए पूर्वावलोकन देखें और पुष्टि करें।
+ios.app.importreviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए प्रीव्यू देखें और पुष्टि करें।
 
 ios.app.importreviewdetailexpiry = आपके जर्नल में सहेजा गया। एक घंटे के भीतर समीक्षा करें, उसके बाद आपका जर्नल प्रतीक्षा में रखी कॉपी हटा देगा।
 
@@ -401,7 +401,7 @@ ios.app.journaloffline = आपका जर्नल · ऑफ़लाइन
 
 ios.app.journaltunnel = निजी नेटवर्क
 
-ios.app.lastactiveline = आखिरी बार सक्रिय · { $relative }
+ios.app.lastactiveline = आख़िरी बार सक्रिय · { $relative }
 
 ios.app.lastsyncedlabel = आखिरी सिंक
 
@@ -769,9 +769,9 @@ ios.app.watchbooleanyes = हाँ
 
 ios.app.watchcheckingline = आपकी घड़ी की जाँच जारी है…
 
-ios.app.watchcomplicationunknownheadline = solstone ऐप से स्थिति संकेत नहीं मिला
+ios.app.watchcomplicationunknownheadline = solstone ऐप से संपर्क नहीं हुआ
 
-ios.app.watchcomplicationunknowninline = स्थिति संकेत नहीं मिला
+ios.app.watchcomplicationunknowninline = संपर्क नहीं हुआ
 
 ios.app.watchdetailnone = कोई नहीं
 
@@ -951,17 +951,17 @@ ios.app.watchsetupinstallbutton = Watch ऐप खोलें
 
 ios.app.watchsetupinstallbuttonhint = Watch ऐप खोलता है।
 
-ios.app.watchsetupinstalldisclosurebody = आपकी घड़ी को watchOS 26 या उसके बाद के वर्शन की ज़रूरत हो सकती है। Watch ऐप में "Software Update" देखें। solstone की बाकी सभी सुविधाएँ घड़ी के बिना भी काम करती हैं।
+ios.app.watchsetupinstalldisclosurebody = आपकी घड़ी को watchOS 26 या उसके बाद के वर्शन की ज़रूरत हो सकती है। Watch ऐप में "सॉफ़्टवेयर अपडेट" देखें। solstone की बाकी सभी सुविधाएँ घड़ी के बिना भी काम करती हैं।
 
 ios.app.watchsetupinstalldisclosuresummary = सूची में solstone ऐप नहीं दिख रहा?
 
-ios.app.watchsetupinstallsubline = "My Watch" में "Available Apps" तक स्क्रॉल करें और solstone ऐप के पास "install" पर टैप करें।
+ios.app.watchsetupinstallsubline = "मेरी घड़ी" में "उपलब्ध ऐप्स" तक स्क्रॉल करें और solstone ऐप के पास "इंस्टॉल करें" पर टैप करें।
 
 ios.app.watchsetupinstalltitle = Watch ऐप से solstone ऐप इंस्टॉल करें
 
 ios.app.watchsetupnowatchbody = इस डिवाइस से Apple Watch की जोड़ी बनाएँ और solstone ऐप आपकी कलाई पर भी चलेगा। solstone की बाकी सभी सुविधाएँ उसके बिना भी काम करती हैं।
 
-ios.app.watchsetupopensubline = solstone ऐप पहली बार खुलने पर इस डिवाइस को स्थिति संकेत भेजता है।
+ios.app.watchsetupopensubline = solstone ऐप पहली बार खुलने पर इस डिवाइस से संपर्क करता है।
 
 ios.app.watchsetupstepactive = सक्रिय
 
@@ -989,7 +989,7 @@ ios.app.watchstatussavefailed = स्थिति सहेजी नहीं 
 
 ios.app.watchstatusunknownreason = आपकी घड़ी की स्थिति अभी तक नहीं मिली
 
-ios.app.watchstatusunknownsubtext = आपकी घड़ी के स्थिति संकेत की प्रतीक्षा है
+ios.app.watchstatusunknownsubtext = आपकी घड़ी से संपर्क की प्रतीक्षा है
 
 ios.app.watchstatusunreadable = स्थिति पढ़ी नहीं जा सकी
 
@@ -1051,7 +1051,7 @@ ios.calendar.honestyline = iOS, solstone ऐप को कैलेंडर क
 
 ios.calendar.keepswhatsin = कैलेंडर रोकने या बंद करने पर आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
 
-ios.calendar.lastchecked = आखिरी जाँच { $time }
+ios.calendar.lastchecked = आख़िरी जाँच { $time }
 
 ios.calendar.pausehint = आपके जर्नल में कैलेंडर के अपडेट रोकता है।
 
@@ -1130,12 +1130,12 @@ ios.delivery.audio.sending = { $count ->
 }
 
 ios.delivery.screen.attention = { $count ->
-    [one] स्क्रीन के { $count } हिस्सों पर ध्यान देने की ज़रूरत है।
+    [one] स्क्रीन के { $count } हिस्से पर ध्यान देने की ज़रूरत है।
     *[other] स्क्रीन के { $count } हिस्सों पर ध्यान देने की ज़रूरत है।
 }
 
 ios.delivery.screen.sending = { $count ->
-    [one] स्क्रीन के { $count } हिस्से आपके जर्नल के रास्ते में।
+    [one] स्क्रीन का { $count } हिस्सा आपके जर्नल के रास्ते में।
     *[other] स्क्रीन के { $count } हिस्से आपके जर्नल के रास्ते में।
 }
 
@@ -1187,7 +1187,7 @@ ios.diagnostics.lines12 = तारीख से शुरू होने व�
 
 ios.diagnostics.lines13 = पहली बार { $age_from_first_to_now } पहले
 
-ios.diagnostics.lines14 = आखिरी बार { $age_from_last_to_now } पहले
+ios.diagnostics.lines14 = आख़िरी बार { $age_from_last_to_now } पहले
 
 ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × अलग-अलग बार ऐप खुलने पर सुधार विफल
 
@@ -1373,7 +1373,7 @@ ios.folders.cloud.waitingoff = { $count ->
 }
 
 ios.folders.estdays = { $count ->
-    [one] 1 दिन
+    [one] { $display } दिन
     *[other] { $display } दिन
 }
 
@@ -1384,12 +1384,12 @@ ios.folders.estheading = आपके जर्नल में काम का
 ios.folders.estoffline = आपका जर्नल ऑफ़लाइन है, इसलिए जर्नल का अनुमान उपलब्ध नहीं है। आप फिर भी पुष्टि कर सकते हैं। फ़ाइलें इसी डिवाइस पर इंतज़ार में रहेंगी।
 
 ios.folders.estsegments = { $count ->
-    [one] ~1 खंड
+    [one] ~{ $display } खंड
     *[other] ~{ $display } खंड
 }
 
 ios.folders.estthoughts = { $count ->
-    [one] ~1 विश्लेषण
+    [one] ~{ $display } विश्लेषण
     *[other] ~{ $display } विश्लेषण
 }
 
@@ -1629,7 +1629,7 @@ ios.home.body53 = नए जर्नल से जोड़ी बनाएँ?
 
 ios.home.body54 = जोड़ी बनी है
 
-ios.home.body56 = पसंद
+ios.home.body56 = सेटिंग्स
 
 ios.home.body57 = जाँच के लिए सूचना भेजें
 
@@ -1731,7 +1731,7 @@ ios.intake.count.events = { $count ->
 }
 
 ios.intake.count.items = { $count ->
-    [one] 1 आइटम
+    [one] { $display } आइटम
     *[other] { $display } आइटम
 }
 
@@ -1857,7 +1857,7 @@ ios.location.delivery.attention = { $count ->
 }
 
 ios.location.delivery.sending = { $count ->
-    [one] स्थान के { $count } अपडेट आपके जर्नल के रास्ते में।
+    [one] स्थान का { $count } अपडेट आपके जर्नल के रास्ते में।
     *[other] स्थान के { $count } अपडेट आपके जर्नल के रास्ते में।
 }
 
@@ -2041,7 +2041,7 @@ ios.lookup.migration.target.missing.title = डिवाइस अब उपल�
 
 ios.lookup.migration.unsupported.action = फिर कोशिश करें
 
-ios.lookup.migration.unsupported.body = आपका जर्नल अभी इस बदलाव का समर्थन नहीं करता। भेजने की प्रतीक्षा में जो कुछ है, वह इसी डिवाइस पर रहता है। अपना जर्नल अपडेट करें, फिर कोशिश करें।
+ios.lookup.migration.unsupported.body = आपके जर्नल में अभी इस बदलाव की सुविधा उपलब्ध नहीं है। भेजने की प्रतीक्षा में जो कुछ है, वह इसी डिवाइस पर रहता है। अपना जर्नल अपडेट करें, फिर कोशिश करें।
 
 ios.lookup.migration.unsupported.title = जर्नल अपडेट करना ज़रूरी है
 
@@ -2049,7 +2049,7 @@ ios.lookup.pair.flow.not.changed.body = आपकी जोड़ी जैस�
 
 ios.lookup.pair.flow.not.changed.title = कोई बदलाव नहीं हुआ
 
-ios.lookup.unknown.journal.body.direct.arguments = { $address } पर किसी ने इस डिवाइस को जवाब दिया। इस डिवाइस की जोड़ी जिस जर्नल से बनी है, जवाब उससे नहीं आया। यह कोई दूसरा डिवाइस हो सकता है जो अब उस पते का इस्तेमाल कर रहा है। अगर आपके जर्नल की पहचान रीसेट हुई है, तो यह आपका जर्नल भी हो सकता है। अगर "जवाब किसने दिया" के नीचे का निशान आपके जर्नल में अभी दिख रहे निशान से मेल खाता है, तो इस डिवाइस की जोड़ी फिर बनाएँ।
+ios.lookup.unknown.journal.body.direct.arguments = { $address } पर किसी ने इस डिवाइस को जवाब दिया। इस डिवाइस की जोड़ी जिस जर्नल से बनी है, जवाब उससे नहीं आया। यह कोई दूसरा डिवाइस हो सकता है जो अब उस पते का इस्तेमाल कर रहा है। अगर आपके जर्नल की पहचान रीसेट हुई है, तो यह आपका जर्नल भी हो सकता है। अगर "किससे जवाब मिला" के नीचे का निशान आपके जर्नल में अभी दिख रहे निशान से मेल खाता है, तो इस डिवाइस की जोड़ी फिर बनाएँ।
 
 ios.lookup.unknown.journal.body.relay = रिले से इस डिवाइस को जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। सीधे कनेक्शन की तुलना में इस जवाब पर कम यक़ीन है।
 
@@ -2179,13 +2179,13 @@ ios.obsidian.checkswhilethisappis = यह ऐप खुला होने प�
 
 ios.obsidian.chooseavault = वॉल्ट चुनें
 
-ios.obsidian.chooseavaultinon = "On My iPhone" में वॉल्ट चुनें। iCloud और दूसरे फ़ाइल प्रदाता अभी समर्थित नहीं हैं।
+ios.obsidian.chooseavaultinon = "मेरे iPhone पर" में वॉल्ट चुनें। iCloud और दूसरे फ़ाइल प्रदाता अभी समर्थित नहीं हैं।
 
-ios.obsidian.chooseavaultinon2 = "On My iPad" में वॉल्ट चुनें। iCloud और दूसरे फ़ाइल प्रदाता अभी समर्थित नहीं हैं।
+ios.obsidian.chooseavaultinon2 = "मेरे iPad पर" में वॉल्ट चुनें। iCloud और दूसरे फ़ाइल प्रदाता अभी समर्थित नहीं हैं।
 
-ios.obsidian.chooseyourvaultinsidethe = "On My iPhone" में Obsidian फ़ोल्डर के अंदर अपना वॉल्ट चुनें
+ios.obsidian.chooseyourvaultinsidethe = "मेरे iPhone पर" में Obsidian फ़ोल्डर के अंदर अपना वॉल्ट चुनें
 
-ios.obsidian.chooseyourvaultinsidethe2 = "On My iPad" में Obsidian फ़ोल्डर के अंदर अपना वॉल्ट चुनें
+ios.obsidian.chooseyourvaultinsidethe2 = "मेरे iPad पर" में Obsidian फ़ोल्डर के अंदर अपना वॉल्ट चुनें
 
 ios.obsidian.couldntfinishcheckingthevault = वॉल्ट की जाँच पूरी नहीं हो सकी। अगली जाँच में फिर कोशिश होगी।
 
@@ -2221,9 +2221,9 @@ ios.obsidian.waitingtocheckyourjournal = आपके जर्नल की ज
 
 ios.obsidian.waitingtogotoyour = आपके जर्नल में भेजने की प्रतीक्षा
 
-ios.obsidian.waslastsharedfromon = { $vault } आखिरी बार { $date } को { $device } से साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
+ios.obsidian.waslastsharedfromon = { $vault } आख़िरी बार { $date } को { $device } से साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
 
-ios.obsidian.waslastsharedoncontinue = { $vault } आखिरी बार { $date } को साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
+ios.obsidian.waslastsharedoncontinue = { $vault } आख़िरी बार { $date } को साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
 
 ios.onboarding.body2 = जर्नल से कनेक्ट किए बिना आपका दिन खोलता है
 
@@ -2251,7 +2251,7 @@ ios.pairing.generic.spoken = आपका जर्नल, सेटअप अ�
 
 ios.pairing.generic.your = आपका
 
-ios.pairing.localnetworkoff = solstone ऐप के लिए स्थानीय नेटवर्क की अनुमति बंद है, इसलिए आपके जर्नल से कनेक्शन नहीं बन सका। "सेटिंग्स › निजता और सुरक्षा › स्थानीय नेटवर्क" में solstone चालू करें, फिर कोशिश करें।
+ios.pairing.localnetworkoff = solstone ऐप के लिए स्थानीय नेटवर्क की अनुमति बंद है, इसलिए आपके जर्नल से कनेक्शन नहीं बन सका। "सेटिंग्स › गोपनीयता और सुरक्षा › स्थानीय नेटवर्क" में solstone चालू करें, फिर कोशिश करें।
 
 ios.pairing.mark = निशान
 
@@ -2401,7 +2401,7 @@ ios.plural.calendarvocabulary.n87 = { $count ->
 }
 
 ios.plural.calendarvocabulary.n91 = { $count ->
-    [one] 1 कैलेंडर में से { $value0 } चालू
+    [one] { $value1 } कैलेंडर में से { $value0 } चालू
     *[other] { $value1 } कैलेंडर में से { $value0 } चालू
 }
 
@@ -2441,32 +2441,32 @@ ios.plural.sourceintakeformatting.n90 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n710 = { $count ->
-    [one] 1 याद
+    [one] { $value0 } याद
     *[other] { $value0 } यादें
 }
 
 ios.plural.sourcevocabulary.n737 = { $count ->
-    [one] 1 याद
+    [one] { $value0 } याद
     *[other] { $value0 } यादें
 }
 
 ios.plural.sourcevocabulary.n769 = { $count ->
-    [one] 1 कोशिश के बाद अपलोड विफल
+    [one] { $value0 } कोशिश के बाद अपलोड विफल
     *[other] { $value0 } कोशिशों के बाद अपलोड विफल
 }
 
 ios.plural.sourcevocabulary.n774 = { $count ->
-    [one] अभी आपके जर्नल तक नहीं पहुँचा। 1 बार कोशिश हुई। कनेक्शन फिर बनने पर अपने आप फिर कोशिश होगी।
+    [one] अभी आपके जर्नल तक नहीं पहुँचा। { $value0 } बार कोशिश हुई। कनेक्शन फिर बनने पर अपने आप फिर कोशिश होगी।
     *[other] अभी आपके जर्नल तक नहीं पहुँचा। { $value0 } बार कोशिश हुई। कनेक्शन फिर बनने पर अपने आप फिर कोशिश होगी।
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] स्थान की 1 रीडिंग
+    [one] स्थान की { $value0 } रीडिंग
     *[other] स्थान की { $value0 } रीडिंग
 }
 
 ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] आपके जर्नल में 1 खंड का सिंक जारी है
+    [one] आपके जर्नल में { $value0 } खंड का सिंक जारी है
     *[other] आपके जर्नल में { $value0 } खंडों का सिंक जारी है
 }
 
@@ -2481,12 +2481,12 @@ ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
 }
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] 1 आइटम अब भी आपके जर्नल की प्रतीक्षा में
+    [one] { $value0 } आइटम अब भी आपके जर्नल की प्रतीक्षा में
     *[other] { $value0 } आइटम अब भी आपके जर्नल की प्रतीक्षा में
 }
 
 ios.plural.watchelapsedduration.n23 = { $count ->
-    [one] 1 सेकंड
+    [one] { $value0 } सेकंड
     *[other] { $value0 } सेकंड
 }
 
@@ -2850,7 +2850,7 @@ ios.source.attention.spoken = ध्यान देने की ज़रू�
 
 ios.source.garmin.appmissing = आपकी घड़ी पर solstone इंस्टॉल नहीं है। इसे Connect IQ Store से इंस्टॉल करें।
 
-ios.source.garmin.awaitingfirstcheckin = आपकी घड़ी से अभी कोई जानकारी नहीं मिली। घड़ी को इस iPhone के पास रखें और स्थिति संकेत भेजने के लिए अपनी घड़ी पर solstone ऐप खोलें।
+ios.source.garmin.awaitingfirstcheckin = आपकी घड़ी से अभी कोई जानकारी नहीं मिली। घड़ी को इस iPhone के पास रखें और संपर्क करने के लिए अपनी घड़ी पर solstone ऐप खोलें।
 
 ios.source.garmin.bluetoothdenied = solstone के लिए Bluetooth की अनुमति बंद है। सेटिंग्स में उसे चालू करें, ताकि ऑडियो आपकी घड़ी से इस iPhone पर आ सके।
 
@@ -2867,8 +2867,8 @@ ios.source.garmin.deviceheader = Garmin घड़ी
 ios.source.garmin.getconnect = Garmin Connect लें
 
 ios.source.garmin.heldminutes = { $count ->
-    [one] आखिरी स्थिति संकेत पर करीब 1 मिनट
-    *[other] आखिरी स्थिति संकेत पर करीब { $value0 } मिनट
+    [one] आख़िरी संपर्क पर करीब 1 मिनट
+    *[other] आख़िरी संपर्क पर करीब { $value0 } मिनट
 }
 
 ios.source.garmin.heldonwatch = घड़ी पर रखा है
@@ -2881,7 +2881,7 @@ ios.source.garmin.lastcontact = आख़िरी बार संपर्क
 
 ios.source.garmin.linkstalled = आपकी घड़ी का Bluetooth कनेक्शन अटक गया। ऐप स्विचर से solstone ऐप बंद करके फिर खोलें, ताकि ऑडियो आता रहे। तब तक सहेजा गया ऑडियो आपकी घड़ी पर रहता है।
 
-ios.source.garmin.norecent = हाल में कोई स्थिति संकेत नहीं मिला। घड़ी को इस iPhone के पास रखें और अपनी घड़ी पर solstone ऐप खोलें। अगर आपने इस iPhone पर ऐप स्विचर से solstone ऐप बंद किया था, तो यहाँ ऐप खुला रखने पर आपकी घड़ी स्थिति संकेत भेज सकती है। सहेजा गया ऑडियो आपकी घड़ी और iPhone पर रहता है।
+ios.source.garmin.norecent = हाल में संपर्क नहीं हुआ। घड़ी को इस iPhone के पास रखें और अपनी घड़ी पर solstone ऐप खोलें। अगर आपने इस iPhone पर ऐप स्विचर से solstone ऐप बंद किया था, तो यहाँ ऐप खुला रखने पर आपकी घड़ी संपर्क कर सकती है। सहेजा गया ऑडियो आपकी घड़ी और iPhone पर रहता है।
 
 ios.source.garmin.notpaired = Garmin Connect में अपनी Garmin घड़ी चुनें, ताकि ऑडियो इस iPhone पर आ सके।
 
@@ -2899,7 +2899,7 @@ ios.source.garmin.status.linked = कनेक्शन है
 
 ios.source.garmin.status.quiet = कनेक्शन नहीं है
 
-ios.source.garmin.status.waiting = पहले स्थिति संकेत की प्रतीक्षा है
+ios.source.garmin.status.waiting = पहले संपर्क की प्रतीक्षा है
 
 ios.source.garmin.tile.attention = ध्यान देने की ज़रूरत
 
@@ -3206,9 +3206,9 @@ ios.tunnel.diagnosticsnapshotlines3 = कनेक्शन का पता: { 
 
 ios.tunnel.diagnosticsnapshotlines4 = जर्नल के पते:
 
-ios.tunnel.diagnosticsnapshotlines5 = जर्नल का आखिरी ज्ञात लिसनर: उपलब्ध नहीं
+ios.tunnel.diagnosticsnapshotlines5 = जर्नल का आख़िरी ज्ञात लिसनर: उपलब्ध नहीं
 
-ios.tunnel.diagnosticsnapshotlines6 = जर्नल का आखिरी ज्ञात लिसनर: { $generation }, { $age } सेकंड पहले दिखा
+ios.tunnel.diagnosticsnapshotlines6 = जर्नल का आख़िरी ज्ञात लिसनर: { $generation }, { $age } सेकंड पहले दिखा
 
 ios.tunnel.diagnosticsnapshotlines7.native = रिले:{ $slot0 }{ $value0 }
 
@@ -3321,7 +3321,7 @@ ios.watch.classificationtext8 = डेटा स्रोत { $rawValue }
 ios.watch.controlhint.native = solstone ऐप बंद करता है
 
 ios.watch.count.watchabandonedcount = { $count ->
-    [one] { $count } आपके iPhone तक नहीं पहुँचे
+    [one] { $count } आपके iPhone तक नहीं पहुँचा
     *[other] { $count } आपके iPhone तक नहीं पहुँचे
 }
 
@@ -3331,17 +3331,17 @@ ios.watch.count.watchconfirmingcount = { $count ->
 }
 
 ios.watch.count.watchhandedtophonecount = { $count ->
-    [one] { $count } आपके iPhone तक भेजे गए
+    [one] { $count } आपके iPhone तक भेजा गया
     *[other] { $count } आपके iPhone तक भेजे गए
 }
 
 ios.watch.count.watchsavedonwatchcount = { $count ->
-    [one] { $count } आपकी घड़ी पर सहेजे गए
+    [one] { $count } आपकी घड़ी पर सहेजा गया
     *[other] { $count } आपकी घड़ी पर सहेजे गए
 }
 
 ios.watch.count.watchsendingcount = { $count ->
-    [one] { $count } भेजे जा रहे हैं
+    [one] { $count } भेजा जा रहा है
     *[other] { $count } भेजे जा रहे हैं
 }
 
@@ -3371,7 +3371,7 @@ ios.watch.labels2 = डेटा रखने की अवधि से पु�
 
 ios.watch.labels3 = इस डिवाइस पर रखे सत्र
 
-ios.watch.lastfactrows = घड़ी पर आखिरी बार कतार में जोड़ा गया
+ios.watch.lastfactrows = घड़ी पर आख़िरी बार कतार में जोड़ा गया
 
 ios.watch.lastfactrows2 = घड़ी से आखिरी ट्रांसफ़र पूरा हुआ
 
@@ -3535,11 +3535,11 @@ ios.watch.reportenvironmentrows7 = रिपोर्ट के समय iPhone
 
 ios.watch.reportenvironmentrows8 = रिपोर्ट के समय iPhone के तापमान की स्थिति
 
-ios.watch.result = { $whitespace1 }· आखिरी बार दिखा { $hole1 }
+ios.watch.result = { $whitespace1 }· आख़िरी बार दिखा { $hole1 }
 
 ios.watch.rows = रिपोर्ट बन गई
 
-ios.watch.sessionhistoryrows = आखिरी जाँच में ऑडियो की घड़ी
+ios.watch.sessionhistoryrows = आख़िरी जाँच में ऑडियो क्लॉक
 
 ios.watch.sessionhistoryrows10 = बने हुए खंड
 
@@ -3547,23 +3547,23 @@ ios.watch.sessionhistoryrows11 = वे सत्र जो इस डिवा�
 
 ios.watch.sessionhistoryrows12 = शुरू करने का अनुरोध अस्वीकार
 
-ios.watch.sessionhistoryrows13 = आखिरी जाँच में तापमान की स्थिति
+ios.watch.sessionhistoryrows13 = आख़िरी जाँच में तापमान की स्थिति
 
-ios.watch.sessionhistoryrows14 = आखिरी जाँच में शून्य क्लॉक वाले नमूने
+ios.watch.sessionhistoryrows14 = आख़िरी जाँच में शून्य क्लॉक वाले नमूने
 
 ios.watch.sessionhistoryrows16.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }
 
-ios.watch.sessionhistoryrows2 = आखिरी जाँच में बैटरी
+ios.watch.sessionhistoryrows2 = आख़िरी जाँच में बैटरी
 
 ios.watch.sessionhistoryrows3 = पता लगने से पहले का अंतराल
 
-ios.watch.sessionhistoryrows4 = आखिरी जाँच
+ios.watch.sessionhistoryrows4 = आख़िरी जाँच
 
 ios.watch.sessionhistoryrows5 = आखिरी पुष्ट ऑडियो
 
 ios.watch.sessionhistoryrows6 = डिवाइस के स्थान के बारे में सूचना
 
-ios.watch.sessionhistoryrows7 = आखिरी जाँच में कम पावर मोड
+ios.watch.sessionhistoryrows7 = आख़िरी जाँच में कम पावर मोड
 
 ios.watch.sessionhistoryrows8 = नतीजा
 
