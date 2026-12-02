@@ -268,7 +268,9 @@ targets:
       - Sources/ShareImport/ShareImportStore.swift
       - Sources/ShareImport/ShareImportOrigin.swift
       - Sources/ShareImport/ShareImportPayloadIO.swift
+      - Sources/ShareImport/ShareNotePackage.swift
       - Sources/ShareImport/ShareImportFileLanding.swift
+      - Sources/ShareImport/ShareExtensionItem.swift
       - Sources/ShareImport/ShareExtensionItemProvider.swift
       - Sources/Instrumentation/DrainSignpost.swift
       - Sources/OnThisPhoneModel.swift
@@ -301,7 +303,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
-            NSExtensionActivationRule: SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $att, SUBQUERY($att.registeredTypeIdentifiers, $uti, $uti UTI-CONFORMS-TO "public.data" AND NOT ($uti UTI-CONFORMS-TO "public.url")).@count > 0).@count == $item.attachments.@count).@count == extensionItems.@count
+            NSExtensionActivationRule: extensionItems.@count > 0 AND SUBQUERY(extensionItems, $item, (($item.attachments.@count > 0 AND SUBQUERY($item.attachments, $att, SUBQUERY($att.registeredTypeIdentifiers, $uti, ($uti UTI-CONFORMS-TO "public.data" AND NOT ($uti UTI-CONFORMS-TO "public.url")) OR $uti UTI-CONFORMS-TO "public.file-url" OR $uti == "public.folder").@count > 0).@count == $item.attachments.@count) OR ($item.attachments.@count == 0 AND $item.attributedContentText != nil))).@count == extensionItems.@count
   SolstoneBroadcastExtension:
     type: app-extension
     platform: iOS

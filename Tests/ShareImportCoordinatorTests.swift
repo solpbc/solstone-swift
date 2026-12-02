@@ -98,10 +98,22 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         func offered(_ types: [[String]]) -> Bool {
             predicate.evaluate(with: ["extensionItems": [["attachments": types.map { ["registeredTypeIdentifiers": $0] }]]])
         }
+        XCTAssertFalse(offered([]))
+        XCTAssertFalse(predicate.evaluate(with: ["extensionItems": []]))
+        XCTAssertTrue(predicate.evaluate(with: ["extensionItems": [["attachments": [], "attributedContentText": "A note"]]]))
+        XCTAssertTrue(offered([["public.folder"]]))
+        XCTAssertTrue(offered([["public.file-url"]]))
+        XCTAssertTrue(offered([["com.adobe.pdf", "public.file-url"], ["public.folder"]]))
+        XCTAssertFalse(offered([["com.apple.rtfd"]]))
         XCTAssertTrue(offered([["public.zip-archive"]]))
         XCTAssertTrue(offered([["com.adobe.pdf"], ["public.jpeg"]]))
         XCTAssertTrue(offered([["public.plain-text"]]))
         XCTAssertTrue(offered([["com.garmin.fit", "public.data"]]))
+        // The sheet sees advertised identifiers only. The receiver examines the provider as
+        // one unit and rejects a web link or collaboration invitation carrying a text/image preview.
+        XCTAssertTrue(offered([["public.url", "public.plain-text"]]))
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.url", "public.html"]), [])
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.SharedWithYou.SWCollaborationMetadata", "public.png"]), [])
         XCTAssertFalse(offered([["public.url"]]))
         XCTAssertFalse(offered([["public.zip-archive"], ["public.url"]]))
     }
@@ -132,7 +144,7 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         let coordinator = ShareImportCoordinator(queue: queue) { event in
             recorder.append(event)
         }
-        let provider = StubShareItemProvider(contentType: "public.plain-text", filename: "note.txt", fileURL: nil, text: " \n\t ")
+        let provider = StubShareItemProvider(contentType: "public.plain-text", filename: nil, fileURL: nil, text: " \n\t ")
 
         let result = await coordinator.accept(provider: provider)
 
@@ -149,7 +161,7 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         let coordinator = ShareImportCoordinator(queue: queue) { event in
             recorder.append(event)
         }
-        let provider = StubShareItemProvider(contentType: "public.plain-text", filename: "note.txt", fileURL: nil, text: "  hello  ")
+        let provider = StubShareItemProvider(contentType: "public.plain-text", filename: nil, fileURL: nil, text: "  hello  ")
 
         let result = await coordinator.accept(provider: provider)
 
@@ -159,7 +171,7 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         }
         XCTAssertEqual(queue.lastSource, "quick")
         XCTAssertEqual(queue.lastContentType, "public.plain-text")
-        XCTAssertEqual(queue.lastOriginalFilename, "note.txt")
+        XCTAssertEqual(queue.lastOriginalFilename, "shared-text.txt")
         XCTAssertEqual(queue.lastFileText, "  hello  ")
         XCTAssertEqual(Array(recorder.events().prefix(3)), [.resolved, .precheckPassed, .enqueueStarted])
     }
@@ -172,7 +184,7 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         let providers: [any ShareItemProvider] = [
             StubShareItemProvider(contentType: "public.jpeg", filename: "image.jpg", fileURL: image),
             StubShareItemProvider(contentType: "public.url", filename: "link.url", fileURL: nil),
-            StubShareItemProvider(contentType: "public.plain-text", filename: "note.txt", fileURL: nil, text: " \n\t "),
+            StubShareItemProvider(contentType: "public.plain-text", filename: nil, fileURL: nil, text: " \n\t "),
         ]
 
         let results = await coordinator.accept(providers: providers)
@@ -209,6 +221,22 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         XCTAssertEqual(counts.failed, 1)
     }
 
+    func testRichDocumentPrecedesItsImageAndTextPreviews() {
+        for original in ["public.rtf", "public.html", "com.adobe.pdf"] {
+            XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.jpeg", "public.plain-text", original]).first, original)
+        }
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["public.rtf", "org.openxmlformats.wordprocessingml.document", "public.png"]).first,
+                       "org.openxmlformats.wordprocessingml.document")
+    }
+
+    func testJournalDropRequiresAConcreteMaterializedFileAndNoteFilenameRetainsRoutingSuffix() {
+        XCTAssertNil(JournalDropStaging.contentType(for: ["public.file-url", "public.folder"]))
+        XCTAssertEqual(JournalDropStaging.contentType(for: ["public.file-url", "com.adobe.pdf"]), "com.adobe.pdf")
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.adobe.pdf", "public.file-url", "public.url"]).first, "com.adobe.pdf")
+        let longGrapheme = "a" + String(repeating: "\u{0301}", count: 90)
+        XCTAssertEqual(ShareImportOrigin.requestFilename(originApp: nil, ownName: longGrapheme + ".solnote", standIn: "item.bin"), "note.solnote")
+    }
+
     @MainActor
     func testContentTypesMapToImporterSources() async throws {
         let cases: [(String, String)] = [
@@ -216,7 +244,6 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
             ("public.jpeg", "image"),
             ("public.png", "image"),
             ("org.webmproject.webp", "image"),
-            ("public.tiff", "image"),
             ("com.compuserve.gif", "image"),
             ("public.m4a-audio", "audio"),
             ("public.mp3", "audio"),

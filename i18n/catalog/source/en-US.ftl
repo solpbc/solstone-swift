@@ -1898,6 +1898,12 @@ ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=ledger unreadable error={ $String_describing_error }
 
+ios.share.folder = choose individual files to share once. for ongoing updates, open folders in the solstone app and choose the original folder.
+
+ios.share.incompletenote = this note couldn’t be saved with all its attachments. export it as Markdown and share the whole folder.
+
+ios.share.updatejournal = your note is saved on this device. update your journal, then try again.
+
 ios.share.failuremessage = couldn't save this — { $plainReason }. nothing was added.
 
 ios.share.plainreason = couldn't read it

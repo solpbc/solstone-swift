@@ -1,0 +1,16 @@
+{
+  "description": "Held note when the paired journal needs an update before it can import attached notes.",
+  "context": "The solstone app, speaking to the owner.",
+  "surfaces": [
+    "shareimport"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 71,
+  "source_revision": "5faacd86307eeaa5f17c2b43450deb69e89f9295b64cc4fade56045102bc25e7",
+  "risk": "routine",
+  "auto_merge": true
+}

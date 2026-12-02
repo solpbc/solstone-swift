@@ -1,0 +1,16 @@
+{
+  "description": "Recovery when a shared note is missing a required attachment.",
+  "context": "The solstone app, speaking to the owner.",
+  "surfaces": [
+    "shareimport"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 103,
+  "source_revision": "084c4aa05f6ab78f0eca8a5b8cc936a3e2a5c104c1086f43c7a723ce6ac09142",
+  "risk": "routine",
+  "auto_merge": true
+}

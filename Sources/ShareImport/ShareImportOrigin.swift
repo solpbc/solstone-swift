@@ -24,7 +24,8 @@ nonisolated enum ShareImportOrigin {
         let ownExtension = (ownName as NSString).pathExtension
         if originApp != Self.photos {
             guard !ownExtension.isEmpty else { return standIn }
-            return self.fitted(base: (ownName as NSString).deletingPathExtension, suffix: "." + ownExtension, standIn: standIn)
+            return self.fitted(base: (ownName as NSString).deletingPathExtension, suffix: "." + ownExtension,
+                               standIn: ownExtension.lowercased() == "solnote" ? "note.solnote" : standIn)
         }
         let name = ownName as NSString
         // A picked photo's name can have no extension, and `12.34.56` doesn't end in one.

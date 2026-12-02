@@ -82572,6 +82572,20 @@
       ]
     },
     {
+      "id": "ios.share.folder",
+      "source": "c1dc8dd5e1c0db49ddac46aa90d1970bc72d20deadafe63540aaa71e2128d797",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.share.incompletenote",
+      "source": "084c4aa05f6ab78f0eca8a5b8cc936a3e2a5c104c1086f43c7a723ce6ac09142",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.share.plainreason",
       "source": "86b31054bfe8afff66c093b50658f13c756615b1228534e68e504affa9646467",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -82942,6 +82956,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.share.updatejournal",
+      "source": "5faacd86307eeaa5f17c2b43450deb69e89f9295b64cc4fade56045102bc25e7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.sharedsources.also",

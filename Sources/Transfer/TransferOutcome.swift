@@ -13,6 +13,7 @@ nonisolated enum TransferReasonCodes {
     static let offsetMismatch = "offset_mismatch"
     static let incompleteUpload = "incomplete_upload"
     static let journalBusy = "journal_busy"
+    static let attachedNoteUpdateRequired = "attached_note_update_required"
     static let localFileUnreadable = "local_file_unreadable"
 }
 

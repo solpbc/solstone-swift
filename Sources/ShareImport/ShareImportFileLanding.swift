@@ -29,7 +29,7 @@ nonisolated struct ShareImportEnqueueHandle: Sendable {
 
 nonisolated enum ShareImportLandingOperation: Sendable {
     case copy
-    case transcodeHEICToJPEG
+    case transcodeToJPEG
 }
 
 nonisolated enum ShareImportNoRoom {
@@ -64,6 +64,33 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
     let now: @Sendable () -> Date
 
     func consume(sourceURL: URL, isInPlace: Bool) throws -> ShareFileDelivery {
+        guard sourceURL.isLocalShareFile else { throw ShareImportStoreError.unreadable }
+        let values = try sourceURL.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isPackageKey, .contentTypeKey])
+        guard values.isSymbolicLink != true else { throw ShareImportStoreError.unreadable }
+        // A materialized fallback gets a fresh attempt even if the first copy left some bytes.
+        if FileManager.default.fileExists(atPath: stagingRawURL.path) {
+            try FileManager.default.removeItem(at: stagingRawURL)
+        }
+        if values.isDirectory == true {
+            guard inboundContentType == UTType.folder.identifier || inboundContentType == UTType.fileURL.identifier else {
+                throw ShareImportStoreError.protected
+            }
+            guard values.isPackage != true else { throw ShareNoteIntakeError.folder }
+            let (filename, size) = try ShareNotePackage.land(folder: sourceURL, at: stagingRawURL) {
+                try reserve(sourceSize: $0, isInPlace: isInPlace)
+            }
+            return try delivery(byteCount: size, contentType: UTType.data.identifier, filename: filename, sourceURL: sourceURL)
+        }
+        guard values.isRegularFile == true else { throw ShareImportStoreError.unreadable }
+        if inboundContentType == UTType.fileURL.identifier {
+            let actual = values.contentType ?? UTType(filenameExtension: sourceURL.pathExtension) ?? .data
+            guard ShareImportCoordinator.isSupportedContentType(actual.identifier) else { throw ShareExtensionItemProviderError.unsupported }
+            let resolved = ShareImportFileSink(stagingRawURL: stagingRawURL, volumeURL: volumeURL,
+                payloadIO: payloadIO, operation: ShareImportCoordinator.needsJPEG(actual.identifier) ? .transcodeToJPEG : .copy,
+                inboundContentType: actual == .fileURL ? UTType.data.identifier : actual.identifier,
+                suggestedFilename: sourceURL.lastPathComponent, now: now)
+            return try resolved.consume(sourceURL: sourceURL, isInPlace: isInPlace)
+        }
         try self.checkReadable(sourceURL)
         let sourceSize = try self.payloadIO.byteCount(at: sourceURL)
         guard sourceSize <= Self.maxFileBytes else {
@@ -82,11 +109,14 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
                 return try self.delivery(
                     byteCount: stagedSize,
                     contentType: self.inboundContentType,
-                    filename: self.suggestedFilename ?? sourceURL.lastPathComponent,
+                    filename: self.filename(for: sourceURL),
                     sourceURL: sourceURL
                 )
-            case .transcodeHEICToJPEG:
-                try self.transcodeHEICToJPEG(from: sourceURL)
+            case .transcodeToJPEG:
+                let original = stagingRawURL.deletingLastPathComponent().appendingPathComponent("source-image")
+                defer { try? FileManager.default.removeItem(at: original) }
+                try payloadIO.copyItem(at: sourceURL, to: original)
+                try self.transcodeToJPEG(from: original)
                 let stagedSize = try self.payloadIO.byteCount(at: self.stagingRawURL)
                 guard stagedSize > 0 else {
                     throw ShareImportStoreError.undecodable
@@ -107,6 +137,17 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
             }
             throw error
         }
+    }
+
+    private func filename(for source: URL) -> String {
+        let proposed = suggestedFilename ?? source.lastPathComponent
+        guard let type = UTType(inboundContentType), let ext = type.preferredFilenameExtension else { return proposed }
+        let proposedExtension = (proposed as NSString).pathExtension
+        if !proposedExtension.isEmpty, ShareImportCoordinator.isPlainTextContentType(inboundContentType) { return proposed }
+        if let supplied = UTType(filenameExtension: proposedExtension),
+           supplied.conforms(to: type) || type.conforms(to: supplied) { return proposed }
+        if type == .data { return proposed }
+        return (proposed as NSString).deletingPathExtension + "." + ext
     }
 
     private func reserve(sourceSize: Int64, isInPlace: Bool) throws {
@@ -144,8 +185,8 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
     ) throws -> ShareFileDelivery {
         let dates = try self.payloadIO.itemDates(at: sourceURL)
         let isImage = UTType(contentType)?.conforms(to: .image) == true
-            || self.operation == .transcodeHEICToJPEG
-        let capture = isImage ? Self.extractPhotoCapture(from: sourceURL) : nil
+            || self.operation == .transcodeToJPEG
+        let capture = isImage ? Self.extractPhotoCapture(from: stagingRawURL) : nil
         return ShareFileDelivery(
             byteCount: byteCount,
             itemTime: capture?.date ?? dates.created ?? dates.modified ?? self.now(),
@@ -156,11 +197,21 @@ nonisolated struct ShareImportFileSink: ShareFileSink {
         )
     }
 
-    private func transcodeHEICToJPEG(from sourceURL: URL) throws {
+    private func transcodeToJPEG(from sourceURL: URL) throws {
         guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil),
               CGImageSourceGetCount(source) > 0
         else {
             throw ShareImportStoreError.undecodable
+        }
+        if CGImageSourceGetType(source) == UTType.tiff.identifier as CFString, CGImageSourceGetCount(source) != 1 {
+            throw ShareExtensionItemProviderError.unsupported
+        }
+        let index = CGImageSourceGetPrimaryImageIndex(source)
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0, width <= 16_000_000 / height else {
+            throw ShareImportStoreError.tooLarge
         }
         guard let destination = CGImageDestinationCreateWithURL(
             self.stagingRawURL as CFURL,

@@ -21,6 +21,7 @@ final class ShareViewController: UIViewController {
         return store
     }()
     private lazy var coordinator = ShareImportCoordinator(queue: self.queue)
+    private var intakeTask: Task<Void, Never>?
     private var hostingController: UIHostingController<ShareExtensionView>?
 
     override func viewDidLoad() {
@@ -30,30 +31,35 @@ final class ShareViewController: UIViewController {
     }
 
     private func prepare() {
-        let providers = self.allProviders()
-        guard !providers.isEmpty else {
+        let items = (self.extensionContext?.inputItems ?? []).compactMap { ($0 as? NSExtensionItem).map(ShareExtensionItem.init) }
+        guard !items.isEmpty else {
             self.complete()
             return
         }
 
         self.render(.working)
-        Task { @MainActor [weak self] in
+        self.intakeTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            let results = await self.coordinator.accept(providers: providers)
-            let counts = ShareImportCopy.batchCounts(for: results)
-            if counts.saved > 0 {
-                self.coordinator.saveCommitted()
-                self.render(.success(ShareImportCopy.batchStatus(saved: counts.saved, failed: counts.failed)))
-            } else if counts.failed == 0 {
-                self.complete()
-            } else if counts.failed == 1,
-                      case .failure(let failure)? = results.first(where: { result in
-                          if case .failure = result { return true }
-                          return false
-                      }) {
-                self.render(.failure(failure.message))
+            var outcomes: [ShareExtensionItem.Outcome] = []
+            for item in items {
+                guard !Task.isCancelled else { return }
+                outcomes += await self.coordinator.accept(item: item)
+            }
+            guard !Task.isCancelled else { return }
+            let counts = ShareImportCopy.batchCounts(for: outcomes.map(\.result))
+            if counts.saved > 0 { self.coordinator.saveCommitted() }
+            let summary = ShareImportCopy.batchStatus(saved: counts.saved, failed: counts.failed)
+            if counts.failed > 0 {
+                let details = outcomes.compactMap { name, result -> String? in
+                    guard case .failure(let failure) = result else { return nil }
+                    let reason = counts.failed == 1 && counts.saved == 0 ? failure.message : failure.plainReason
+                    return [name, reason].compactMap { $0 }.joined(separator: "\n")
+                }
+                self.render(.failure(([summary] + details).filter { !$0.isEmpty }.joined(separator: "\n\n")))
+            } else if counts.saved > 0 {
+                self.render(.success(summary))
             } else {
-                self.render(.failure(ShareImportCopy.batchStatus(saved: 0, failed: counts.failed)))
+                self.complete()
             }
         }
     }
@@ -88,18 +94,17 @@ final class ShareViewController: UIViewController {
         hostingController.didMove(toParent: self)
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        self.intakeTask?.cancel()
+    }
+
     private func complete() {
+        self.intakeTask?.cancel()
         self.extensionContext?.completeRequest(returningItems: nil)
     }
 
-    private func allProviders() -> [any ShareItemProvider] {
-        let items = self.extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
-        var providers: [any ShareItemProvider] = []
-        for item in items {
-            providers.append(contentsOf: (item.attachments ?? []).map { ShareExtensionItemProvider(provider: $0) })
-        }
-        return providers
-    }
+
 }
 
 private struct ShareExtensionView: View {
@@ -127,13 +132,20 @@ private struct ShareExtensionView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(status)
                 .task {
-                    try? await Task.sleep(for: .seconds(0.9))
+                    if UIAccessibility.isVoiceOverRunning {
+                        try? await Task.sleep(for: .seconds(3))
+                    } else {
+                        try? await Task.sleep(for: .seconds(0.9))
+                    }
+                    guard !Task.isCancelled else { return }
                     self.onAutoDismiss()
                 }
             case .failure(let message):
-                Text(message)
-                    .font(.body)
-                    .multilineTextAlignment(.center)
+                ScrollView {
+                    Text(message)
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                }
                 Button(ShareImportCopy.dismiss, action: self.onCancel)
                     .buttonStyle(.bordered)
                     .accessibilityHint(AppStrings.ios_app_body())

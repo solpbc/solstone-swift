@@ -329,7 +329,28 @@ nonisolated final class ShareImportLandingTests: XCTestCase {
         XCTAssertNil(noteObject["captured_at"])
     }
 
-    private func writeSyntheticImage(to url: URL, type: UTType, exif: [CFString: Any]?) throws {
+    @MainActor
+    func testSinglePageTIFFDeliversJPEGAndMultiPageTIFFRemainsUnqueued() async throws {
+        XCTAssertEqual(ShareImportCoordinator.orderedTypes([UTType.tiff.identifier, UTType.jpeg.identifier]).first, UTType.jpeg.identifier)
+        let root = tempDirectory.appendingPathComponent("tiff-import")
+        let coordinator = ShareImportCoordinator(queue: ShareImportStore(cacheRootURL: root))
+        let url = tempDirectory.appendingPathComponent("scan.tiff")
+        let provider = StubLandingProvider(contentType: UTType.tiff.identifier, filename: "scan.tiff", fileURL: url)
+        try writeSyntheticImage(to: url, type: .tiff, exif: nil)
+        let first = await coordinator.accept(provider: provider)
+        guard case .success(let id) = first else { return XCTFail("Expected a JPEG rendition") }
+        let dir = root.appendingPathComponent("pending/\(id.uuidString.lowercased())")
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(dir.appendingPathComponent("raw.bin") as CFURL, nil))
+        XCTAssertEqual(CGImageSourceGetType(source) as String?, UTType.jpeg.identifier)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("item.json"))) as? [String: Any])
+        XCTAssertEqual(json["filename"] as? String, "scan.jpg")
+        try writeSyntheticImage(to: url, type: .tiff, exif: nil, frames: 2)
+        let second = await coordinator.accept(provider: provider)
+        XCTAssertEqual(second, .failure(.unsupported))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("pending").path).count, 1)
+    }
+
+    private func writeSyntheticImage(to url: URL, type: UTType, exif: [CFString: Any]?, frames: Int = 1) throws {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         var pixel: [UInt8] = [40, 80, 120, 255]
         let image = try XCTUnwrap(pixel.withUnsafeMutableBytes { raw -> CGImage? in
@@ -347,11 +368,11 @@ nonisolated final class ShareImportLandingTests: XCTestCase {
         let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(
             url as CFURL,
             type.identifier as CFString,
-            1,
+            frames,
             nil
         ))
         let properties: CFDictionary? = exif.map { [kCGImagePropertyExifDictionary: $0] as CFDictionary }
-        CGImageDestinationAddImage(destination, image, properties)
+        for _ in 0..<frames { CGImageDestinationAddImage(destination, image, properties) }
         XCTAssertTrue(CGImageDestinationFinalize(destination))
     }
 

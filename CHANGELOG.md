@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
+- on iphone and ipad, you can share a Markdown export from Notes with its drawings. when your journal is updated, the note and its drawings arrive together.
 - with your journal and the solstone app updated, your iphone or ipad can send more photos while your journal works through earlier copies.
 
 ## [2.0.20 (176)] - 2026-12-01

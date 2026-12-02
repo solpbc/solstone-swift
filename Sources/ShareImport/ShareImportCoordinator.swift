@@ -6,10 +6,15 @@ import UniformTypeIdentifiers
 
 @MainActor
 protocol ShareItemProvider: AnyObject {
+    func representations() -> [any ShareItemProvider]
     func registeredContentType() -> String?
     func suggestedFilename() -> String?
     func deliverFile(to sink: any ShareFileSink) async throws -> ShareFileDelivery
     func loadText() async throws -> String
+}
+
+extension ShareItemProvider {
+    func representations() -> [any ShareItemProvider] { [self] }
 }
 
 @MainActor
@@ -113,9 +118,15 @@ nonisolated enum ShareImportFailure: Equatable, Sendable {
     case unsupported
     case protected
     case undecodable
+    case folder
+    case incompleteNote
 
     var plainReason: String {
         switch self {
+        case .folder:
+            AppStrings.ios_share_folder()
+        case .incompleteNote:
+            AppStrings.ios_share_incompletenote()
         case .noRoom:
             AppStrings.ios_share_plainreason3()
         case .tooLarge:
@@ -132,7 +143,10 @@ nonisolated enum ShareImportFailure: Equatable, Sendable {
     }
 
     var message: String {
-        ShareImportCopy.failureMessage(plainReason: self.plainReason)
+        switch self {
+        case .folder, .incompleteNote: self.plainReason
+        default: ShareImportCopy.failureMessage(plainReason: self.plainReason)
+        }
     }
 }
 
@@ -181,58 +195,125 @@ final class ShareImportCoordinator {
         self.recordEvent = recordEvent
     }
 
-    func accept(provider: any ShareItemProvider) async -> ShareImportResult {
-        // The journal decides what a file is, so any file is taken; only a bare link is not a file.
-        guard let contentType = provider.registeredContentType(),
-              let importerSource = Self.importerSource(for: contentType)
-        else {
-            return self.fail(.unsupported)
-        }
-        let originalFilename = provider.suggestedFilename()
-        self.emit(.resolved)
-
-        if Self.isPlainTextContentType(contentType), self.handoff == nil {
-            return await self.acceptText(
-                provider: provider,
-                originalFilename: originalFilename
-            )
-        }
-
-        do {
-            let handle = try self.queue.beginEnqueue()
-            var committed = false
-            defer {
-                if !committed {
-                    self.queue.abortEnqueue(handle)
+    func accept(provider: any ShareItemProvider, item: ShareExtensionItem? = nil) async -> ShareImportResult {
+        let alternatives = provider.representations()
+        guard !alternatives.isEmpty else { return fail(.unsupported) }
+        var firstFailure: ShareImportFailure?
+        for representation in alternatives {
+            if Task.isCancelled { return fail(.unreadable) }
+            guard let contentType = representation.registeredContentType(), Self.importerSource(for: contentType) != nil else { continue }
+            if firstFailure == nil { emit(.resolved) }
+            let name = representation.suggestedFilename()
+            do {
+                if Self.isSnippetType(contentType), handoff == nil, ((name ?? "") as NSString).pathExtension.isEmpty {
+                    // A text preview cannot stand in for an incomplete compound document.
+                    if firstFailure == .folder || firstFailure == .incompleteNote { break }
+                    let text: String
+                    if let item {
+                        text = try await item.loadText(for: provider, representation: representation)
+                    } else {
+                        text = try await representation.loadText()
+                    }
+                    if item?.matchesText(text) == true { return .dropped }
+                    return try stageText(text)
                 }
+                return try await stageFile(representation, type: contentType, name: name, item: item)
+            } catch {
+                let reason = failure(from: error)
+                if reason == .noRoom || Task.isCancelled { return fail(reason) }
+                if firstFailure == nil || reason == .incompleteNote || reason == .folder { firstFailure = reason }
             }
-            let operation: ShareImportLandingOperation = Self.isHEICContentType(contentType)
-                ? .transcodeHEICToJPEG
-                : .copy
-            let sink = self.queue.makeFileSink(
-                handle: handle,
-                operation: operation,
-                inboundContentType: contentType,
-                suggestedFilename: originalFilename
-            )
-            let delivery = try await provider.deliverFile(to: sink)
-            self.emit(.precheckPassed)
-            self.emit(.enqueueStarted)
-            let itemID = try self.queue.commitEnqueue(
-                handle: handle,
-                delivery: delivery,
-                // A handed-off text file goes as a file, so the journal keeps its name.
-                source: importerSource == "quick" ? "file" : importerSource,
-                targetJournal: "",
-                originApp: self.originApp,
-                handoff: self.handoff
-            )
-            committed = true
-            self.emit(.enqueueSucceeded(itemID))
-            return .success(itemID)
-        } catch {
-            return self.fail(self.failure(from: error))
         }
+        return fail(firstFailure ?? .unsupported)
+    }
+
+    private func stageFile(_ provider: any ShareItemProvider, type contentType: String, name: String?, item: ShareExtensionItem?) async throws -> ShareImportResult {
+        let handle = try self.queue.beginEnqueue()
+        var committed = false
+        defer { if !committed { self.queue.abortEnqueue(handle) } }
+        let sink = self.queue.makeFileSink(
+            handle: handle,
+            operation: Self.needsJPEG(contentType) ? .transcodeToJPEG : .copy,
+            inboundContentType: contentType,
+            suggestedFilename: name
+        )
+        let delivery = try await provider.deliverFile(to: sink)
+        try Task.checkCancellation()
+        if try item?.takeMatchingAttachment(at: handle.stagingRawURL, bytes: delivery.byteCount) == true { return .dropped }
+        let importerSource = Self.importerSource(for: delivery.contentType) ?? "file"
+        self.emit(.precheckPassed)
+        self.emit(.enqueueStarted)
+        let itemID = try self.queue.commitEnqueue(
+            handle: handle,
+            delivery: delivery,
+            // A handed-off text file goes as a file, so the journal keeps its name.
+            source: importerSource == "quick" ? "file" : importerSource,
+            targetJournal: "",
+            originApp: self.originApp,
+            handoff: self.handoff
+        )
+        committed = true
+        self.emit(.enqueueSucceeded(itemID))
+        return .success(itemID)
+    }
+
+    func accept(item: ShareExtensionItem) async -> [ShareExtensionItem.Outcome] {
+        if item.providers.contains(where: { $0.isWebOrInvitation }) { return [(item.title, fail(.unsupported))] }
+        var results: [ShareExtensionItem.Outcome] = []
+        if (item.body?.length ?? 0) > ShareNotePackage.maxBodyBytes || (item.title?.utf8.count ?? 0) > ShareNotePackage.maxBodyBytes {
+            return [(nil, fail(.tooLarge))]
+        }
+        let hasFiles = !item.providers.isEmpty
+        let names = item.providers.compactMap { $0.suggestedFilename() }
+        if !item.hasEmbeddedAttachment {
+            do {
+                if let drawing = try await item.directDrawing() {
+                    let id = try await stageNote { folder in
+                        let attachments = folder.appendingPathComponent("Attachments", isDirectory: true)
+                        try FileManager.default.createDirectory(at: attachments, withIntermediateDirectories: true)
+                        let sink = ShareNoteAssetSink(destination: attachments.appendingPathComponent(drawing.name))
+                        _ = try await drawing.provider.deliverFile(to: sink)
+                        try Data(drawing.markdown.utf8).write(to: folder.appendingPathComponent(drawing.noteTitle + ".md"))
+                    }
+                    return [(drawing.noteTitle, .success(id))]
+                }
+            } catch {
+                return [(item.title ?? names.first, fail(.incompleteNote))]
+            }
+        }
+        if item.hasEmbeddedAttachment {
+            do {
+                let id = try await stageNote { folder in try item.writeEmbeddedNote(in: folder) }
+                results.append((item.title, .success(id)))
+            } catch {
+                return [(item.title, fail(failure(from: error)))]
+            }
+        } else if !item.text.isEmpty, !(hasFiles && names.contains(item.text)) {
+            do { results.append((item.title, try stageText(item.text))) }
+            catch { results.append((item.title, fail(failure(from: error)))) }
+        }
+        for provider in item.providers {
+            results.append((provider.suggestedFilename() ?? item.title, await accept(provider: provider, item: item)))
+        }
+        return results
+    }
+
+    private func stageNote(_ write: (URL) async throws -> Void) async throws -> UUID {
+        let handle = try queue.beginEnqueue()
+        var committed = false
+        defer { if !committed { queue.abortEnqueue(handle) } }
+        let folder = handle.stagingDirectoryURL.appendingPathComponent("document", isDirectory: true)
+        try await write(folder)
+        try Task.checkCancellation()
+        let sink = queue.makeFileSink(handle: handle, operation: .copy, inboundContentType: UTType.folder.identifier,
+                                      suggestedFilename: nil)
+        let delivery = try await Task.detached { try sink.consume(sourceURL: folder, isInPlace: true) }.value
+        try Task.checkCancellation()
+        try FileManager.default.removeItem(at: folder)
+        let id = try queue.commitEnqueue(handle: handle, delivery: delivery, source: "file",
+                                        targetJournal: "", originApp: originApp, handoff: handoff)
+        committed = true
+        return id
     }
 
     func saveCommitted() {
@@ -252,21 +333,51 @@ extension ShareImportCoordinator {
 
     /// The type an item is read as: a kind the app knows first, otherwise any file type it carries.
     nonisolated static func supportedContentType(from identifiers: [String]) -> String? {
-        identifiers.first { self.isKnownContentType($0) } ?? identifiers.first { self.isSupportedContentType($0) }
+        orderedTypes(identifiers).first
+    }
+
+    nonisolated static func orderedTypes(_ identifiers: [String]) -> [String] {
+        if identifiers.contains(where: isInvitation) { return [] }
+        if !identifiers.contains(UTType.fileURL.identifier), identifiers.contains(where: { id in
+            UTType(id)?.conforms(to: .url) == true
+        }) { return [] }
+        // A local file created by NSItemProvider(contentsOf:) also advertises public.url.
+        // Keep its concrete PDF, image, or other file rendition available alongside the locator.
+        // Rank a document above its rendered preview, and a named original above a snippet.
+        // Preserve the sender's order among equally usable representations.
+        func priority(_ id: String) -> Int {
+            if id == UTType.folder.identifier { return 0 }
+            if id == UTType.fileURL.identifier { return 5 }
+            if id == UTType.data.identifier || id == UTType.content.identifier || id.hasPrefix("dyn.") { return 6 }
+            if isSnippetType(id) { return 7 }
+            if id == UTType.rtf.identifier || id == UTType.html.identifier || id == UTType.pdf.identifier { return 2 }
+            if needsJPEG(id) { return 4 }
+            if isSupportedImageContentType(id) || UTType(id)?.conforms(to: .image) == true { return 3 }
+            return 1
+        }
+        let offersOpaquePackage = identifiers.contains {
+            $0 == "com.apple.flat-rtfd" || UTType($0)?.conforms(to: .package) == true
+        }
+        return identifiers.enumerated().filter {
+            isSupportedContentType($0.element) && !(offersOpaquePackage && $0.element == UTType.data.identifier)
+        }
+            .sorted { (priority($0.element), $0.offset) < (priority($1.element), $1.offset) }.map(\.element)
+    }
+
+    nonisolated static func isInvitation(_ identifier: String) -> Bool {
+        identifier.caseInsensitiveCompare("com.apple.SharedWithYou.SWCollaborationMetadata") == .orderedSame
+            || identifier.caseInsensitiveCompare("com.apple.cloudkit.share") == .orderedSame
     }
 
     nonisolated static func isSupportedContentType(_ identifier: String) -> Bool {
         self.importerSource(for: identifier) != nil
     }
 
-    private nonisolated static func isKnownContentType(_ identifier: String) -> Bool {
-        guard let source = self.importerSource(for: identifier) else { return false }
-        return source != "file"
-    }
-
     /// The local label an item is filed under. `quick` items go to the journal as text; every
     /// other kind goes as a file. Only a link, which is not a file, has none.
     nonisolated static func importerSource(for identifier: String) -> String? {
+        if identifier == UTType.fileURL.identifier || identifier == UTType.folder.identifier { return "file" }
+        if ["com.apple.rtfd", "com.apple.flat-rtfd"].contains(identifier) { return nil }
         if self.isPlainTextContentType(identifier) {
             return "quick"
         }
@@ -287,6 +398,10 @@ extension ShareImportCoordinator {
             return nil
         }
         return "file"
+    }
+
+    nonisolated static func isSnippetType(_ identifier: String) -> Bool {
+        ["public.plain-text", "public.utf8-plain-text", "public.utf16-plain-text", "public.utf16-external-plain-text", "text/plain"].contains(identifier)
     }
 
     nonisolated static func isPlainTextContentType(_ identifier: String) -> Bool {
@@ -319,7 +434,8 @@ extension ShareImportCoordinator {
             || type.conforms(to: .heif)
     }
 
-    nonisolated static func isHEICContentType(_ identifier: String) -> Bool {
+    nonisolated static func needsJPEG(_ identifier: String) -> Bool {
+        if identifier == "image/tiff" || UTType(identifier)?.conforms(to: .tiff) == true { return true }
         if identifier == "public.heic" || identifier == "public.heif" || identifier == "image/heic" || identifier == "image/heif" {
             return true
         }
@@ -338,60 +454,45 @@ private extension ShareImportCoordinator {
         return .failure(failure)
     }
 
-    func acceptText(
-        provider: any ShareItemProvider,
-        originalFilename: String?
-    ) async -> ShareImportResult {
-        let text: String
-        do {
-            text = try await provider.loadText()
-        } catch {
-            return self.fail(.unreadable)
-        }
-
+    func stageText(_ text: String) throws -> ShareImportResult {
+        guard text.utf8.count <= ShareNotePackage.maxBodyBytes else { throw ShareImportStoreError.tooLarge }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return .dropped
         }
 
-        do {
-            let handle = try self.queue.beginEnqueue()
-            var committed = false
-            defer {
-                if !committed {
-                    self.queue.abortEnqueue(handle)
-                }
+        let handle = try self.queue.beginEnqueue()
+        var committed = false
+        defer {
+            if !committed {
+                self.queue.abortEnqueue(handle)
             }
-            let textData = Data(text.utf8)
-            guard Int64(textData.count) <= ShareImportFileSink.maxFileBytes else {
-                throw ShareImportStoreError.tooLarge
-            }
-            try textData.write(to: handle.stagingRawURL, options: .atomic)
-            let delivery = ShareFileDelivery(
-                byteCount: Int64(textData.count),
-                itemTime: Date(),
-                basis: "file",
-                contentType: "public.plain-text",
-                filename: originalFilename ?? "shared-text.txt"
-            )
-            self.emit(.precheckPassed)
-            self.emit(.enqueueStarted)
-            let itemID = try self.queue.commitEnqueue(
-                handle: handle,
-                delivery: delivery,
-                source: "quick",
-                targetJournal: "",
-                originApp: self.originApp,
-                handoff: nil
-            )
-            committed = true
-            self.emit(.enqueueSucceeded(itemID))
-            return .success(itemID)
-        } catch {
-            return self.fail(self.failure(from: error))
         }
+        let textData = Data(text.utf8)
+        try textData.write(to: handle.stagingRawURL, options: .atomic)
+        let delivery = ShareFileDelivery(
+            byteCount: Int64(textData.count),
+            itemTime: Date(),
+            basis: "file",
+            contentType: "public.plain-text",
+            filename: "shared-text.txt"
+        )
+        self.emit(.precheckPassed)
+        self.emit(.enqueueStarted)
+        let itemID = try self.queue.commitEnqueue(
+            handle: handle,
+            delivery: delivery,
+            source: "quick",
+            targetJournal: "",
+            originApp: self.originApp,
+            handoff: nil
+        )
+        committed = true
+        self.emit(.enqueueSucceeded(itemID))
+        return .success(itemID)
     }
 
     func failure(from error: Error) -> ShareImportFailure {
+        if let note = error as? ShareNoteIntakeError { return note == .folder ? .folder : .incompleteNote }
         if let storeError = error as? ShareImportStoreError {
             switch storeError {
             case .noRoom:

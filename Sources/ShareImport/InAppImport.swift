@@ -32,12 +32,8 @@ enum InAppImport {
                 url.stopAccessingSecurityScopedResource()
             }
         }
-        let providers = fileURLs.map { url in
-            let provider = NSItemProvider(contentsOf: url) ?? NSItemProvider()
-            provider.suggestedName = url.lastPathComponent
-            return provider
-        }
-        return await self.accept(itemProviders: providers, queue: queue)
+        let coordinator = ShareImportCoordinator(queue: queue)
+        return await coordinator.accept(providers: fileURLs.map { PickedFileItemProvider(url: $0) })
     }
 
     /// The share extension's own wording for a finished batch; `nil` when nothing was taken in.

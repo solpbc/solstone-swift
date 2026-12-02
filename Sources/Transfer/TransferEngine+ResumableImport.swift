@@ -93,6 +93,81 @@ extension TransferEngine {
         return lhs != rhs
     }
 
+    /// A staged note needs an importer that preserves its attachments. Check the actual
+    /// destination before either upload path sends bytes, including after an owner retries.
+    func holdAttachedNoteIfNeeded(
+        item: TransferStoredItem,
+        phase: TransferEndpointPhase,
+        endpoint: TransferResolvedEndpoint
+    ) async -> Bool {
+        guard item.manifest.endpoint.destinationKind == .saveThenStart,
+              let part = item.manifest.payloadParts.first,
+              part.kind == .file, part.filename.lowercased().hasSuffix(".solnote")
+        else { return false }
+
+        let itemID = item.manifest.itemID
+        let sourceKey = item.manifest.sourceKey
+        if case .start(let saved) = phase {
+            guard Self.instanceIDChanged(persisted: saved?.savedInstanceID, current: endpoint.dispatchOwner?.journalInstanceID)
+            else { return false }
+            self.spool.removeBodyCache(for: item)
+            self.clearResumableStateAndFallbackToSave(itemID: itemID, sourceKey: sourceKey)
+            return true
+        }
+
+        let result = await self.transport.sendRawRequest(
+            method: "GET",
+            path: ResumableImportDefaults.statusPath,
+            headers: ["Cache-Control": "no-cache"],
+            endpoint: endpoint
+        )
+        let current = await self.endpointResolver.isCurrent(endpoint)
+        guard current, !self.paused, self.inFlight.contains(itemID),
+              self.queuedItems[itemID] != nil, !self.droppedItemIDs.contains(itemID)
+        else {
+            self.clearInFlight(itemID: itemID, sourceKey: sourceKey)
+            self.scheduleWork()
+            return true
+        }
+
+        let interruption = JournalResumableImportCapabilityProbe.classifyProbeInterruption(result)
+        if case .authRefused(let code) = interruption {
+            await self.handleResumableAuthHold(itemID: itemID, statusCode: code)
+            return true
+        }
+        if case .unavailable(let reason) = interruption {
+            self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: reason)
+            return true
+        }
+
+        switch result.statusCode {
+        case 200:
+            guard let status = try? JSONDecoder().decode(AttachedNoteJournalStatus.self, from: result.data) else {
+                self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: .transport("invalid status response"))
+                return true
+            }
+            if status.capabilities?.contains("attached_note_import") == true { return false }
+        case 404, 405:
+            break
+        default:
+            self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: .httpServerError(statusCode: result.statusCode ?? 0))
+            return true
+        }
+
+        self.failResumableItemToAttention(
+            itemID: itemID,
+            reason: .resumableFault(journalReasonCode: TransferReasonCodes.attachedNoteUpdateRequired, detail: nil, retryable: true),
+            clearUploadSession: true,
+            clearWholeFileHash: false,
+            endpoint: endpoint
+        )
+        return true
+    }
+
+    nonisolated private struct AttachedNoteJournalStatus: Decodable, Sendable {
+        let capabilities: [String]?
+    }
+
     /// Evaluates whether a `.save` `.file` item should use the resumable upload protocol.
     /// Returns `true` if handled (dispatched, paused, auth-held, or moved to attention), or
     /// `false` if the item should fall through to single-POST `POST /app/import/api/save`.
@@ -229,6 +304,7 @@ extension TransferEngine {
             guard hasOpenSession || (totalBytes >= config.thresholdBytes && totalBytes > 0) else {
                 return false
             }
+            if await self.holdAttachedNoteIfNeeded(item: currentItem, phase: .save, endpoint: endpoint) { return true }
             let runToken = UUID()
             let task = Task { [weak self] in
                 guard let self else { return }

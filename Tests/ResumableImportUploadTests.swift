@@ -111,6 +111,78 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
     }
 
     @MainActor
+    func testAttachedNotesWaitForJournalUpgradeOnBothUploadPathsWhilePlainFilesDrain() async throws {
+        let smallID = Self.uuid(70)
+        let largeID = Self.uuid(71)
+        let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 65536, chunkBytes: 65536
+        ))
+        TransferURLProtocol.handler = { request, body in
+            Self.handleMockJournal(request: request, body: body, state: state)
+        }
+        let engine = self.makeEngine()
+        try await engine.start()
+        for (id, filename, bytes) in [(smallID, "Small.solnote", 30), (largeID, "Large.solnote", 80000), (Self.uuid(72), "Plain.md", 50)] {
+            _ = try await engine.enqueue(
+                manifest: self.shareFileManifest(itemID: id, filename: filename, byteCount: bytes),
+                payloads: ["file": Self.deterministicData(count: bytes, seed: 7)]
+            )
+        }
+        try await transferTestWaitFor("only the plain file delivered") {
+            let counters = await engine.snapshot().counters
+            return counters.attentionCount == 2 && counters.deliveredCount == 1
+        }
+        XCTAssertEqual(state.withLock { $0.saveCount }, 1)
+        XCTAssertEqual(state.withLock { $0.createCount }, 0)
+        for id in [smallID, largeID] {
+            let held = await engine.itemSnapshot(itemID: id)
+            XCTAssertEqual(held?.manifest.attention?.ownerFailureReason, AppStrings.ios_share_updatejournal())
+            let original = await engine.payloadFileURL(itemID: id, partID: "file")
+            XCTAssertNotNil(original)
+        }
+        state.withLock { $0.advertiseAttachedNotes = true }
+        for id in [smallID, largeID] {
+            let retried = try await engine.retryAttention(itemID: id)
+            XCTAssertTrue(retried)
+        }
+        try await transferTestWaitFor("both notes delivered after upgrade") {
+            await engine.snapshot().counters.deliveredCount == 3
+        }
+        XCTAssertEqual(state.withLock { $0.saveCount }, 2)
+        XCTAssertEqual(state.withLock { $0.createCount }, 1)
+        await engine.pause()
+    }
+
+    @MainActor
+    func testAttachedNoteSavedOnPriorJournalRequiresFreshSaveAfterPairingSwitch() async throws {
+        let id = Self.uuid(73)
+        let bytes = Data("note with one drawing".utf8)
+        var manifest = self.shareFileManifest(itemID: id, filename: "Switched.solnote", byteCount: bytes.count)
+        manifest.saveThenStart = TransferSaveThenStartState(
+            phase: .startPending, savedPath: "/imports/first-home", savedTimestamp: "20261125_120100",
+            savedInstanceID: "prior-journal", recommendedAction: "start", serverSource: "document"
+        )
+        let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: false, thresholdBytes: 65536, chunkBytes: 65536
+        ))
+        TransferURLProtocol.handler = { request, body in
+            Self.handleMockJournal(request: request, body: body, state: state)
+        }
+        let engine = self.makeEngine()
+        try await engine.start()
+        _ = try await engine.enqueue(manifest: manifest, payloads: ["file": bytes])
+        try await transferTestWaitFor("note held for the newly paired journal") {
+            await engine.snapshot().counters.attentionCount == 1
+        }
+        XCTAssertEqual(state.withLock { $0.startCount }, 0)
+        XCTAssertEqual(state.withLock { $0.saveCount }, 0)
+        let held = await engine.itemSnapshot(itemID: id)
+        XCTAssertEqual(held?.manifest.saveThenStart?.phase, .savePending)
+        XCTAssertNil(held?.manifest.saveThenStart?.savedPath)
+        await engine.pause()
+    }
+
+    @MainActor
     func testUnprobed405OnCreateFallsBackSilentlyToSinglePostSave() async throws {
         let itemID = Self.uuid(4)
         let payload = Self.deterministicData(count: 150 * 1024, seed: 4)
@@ -1056,6 +1128,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         var advertiseCapability: Bool
         var thresholdBytes: Int64
         var chunkBytes: Int
+        var advertiseAttachedNotes = false
         var injectChunkChecksum422AtOffsets: Set<Int64> = []
         var injectBodyless409AtCallIndex: Int? = nil
         var inject503AtPutOffsets: Set<Int64> = []
@@ -1089,9 +1162,12 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         let path = request.url?.path ?? ""
 
         if method == "GET", path == ResumableImportDefaults.statusPath {
-            let advertised = state.withLock { $0.advertiseCapability }
-            let caps = advertised ? #"["resumable_import_uploads"]"# : #"[]"#
-            return (Self.response(for: request, statusCode: 200), Data(#"{"capabilities":\#(caps)}"#.utf8))
+            let capabilities = state.withLock { state in
+                (state.advertiseCapability ? ["resumable_import_uploads"] : []) +
+                    (state.advertiseAttachedNotes ? ["attached_note_import"] : [])
+            }
+            let status = try! JSONEncoder().encode(["capabilities": capabilities])
+            return (Self.response(for: request, statusCode: 200), status)
         }
 
         if method == "GET", path == ResumableImportDefaults.sourcesPath {

@@ -231,7 +231,7 @@ actor JournalResumableImportCapabilityProbe: ResumableImportCapabilityProbing {
         )
     }
 
-    private static func classifyProbeInterruption(
+    static func classifyProbeInterruption(
         _ result: TransferHTTPResult
     ) -> ResumableImportCapabilityResult? {
         if let issue = result.issue {

@@ -2,122 +2,229 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import UniformTypeIdentifiers
 
 @MainActor
 final class ShareExtensionItemProvider: ShareItemProvider {
     private let provider: NSItemProvider
+    private let identifier: String?
+    private let timeout: TimeInterval
 
-    init(provider: NSItemProvider) {
+    init(provider: NSItemProvider, timeout: TimeInterval = 12) {
         self.provider = provider
+        self.identifier = ShareImportCoordinator.supportedContentType(from: provider.registeredTypeIdentifiers)
+        self.timeout = timeout
     }
 
-    func registeredContentType() -> String? {
-        ShareImportCoordinator.supportedContentType(from: self.provider.registeredTypeIdentifiers)
+    private init(provider: NSItemProvider, identifier: String, timeout: TimeInterval) {
+        self.provider = provider
+        self.identifier = identifier
+        self.timeout = timeout
     }
 
-    func suggestedFilename() -> String? {
-        self.provider.suggestedName
+    var isWebOrInvitation: Bool {
+        let ids = provider.registeredTypeIdentifiers
+        if ids.contains(where: ShareImportCoordinator.isInvitation) { return true }
+        if ids.contains(UTType.fileURL.identifier) { return false }
+        return ids.contains { UTType($0)?.conforms(to: .url) == true }
+            || (provider.suggestedName == nil && ids.contains(UTType.propertyList.identifier))
     }
+
+    func representations() -> [any ShareItemProvider] {
+        guard !isWebOrInvitation else { return [] }
+        return ShareImportCoordinator.orderedTypes(self.provider.registeredTypeIdentifiers).map {
+            ShareExtensionItemProvider(provider: self.provider, identifier: $0, timeout: self.timeout)
+        }
+    }
+
+    func registeredContentType() -> String? { self.identifier }
+    func suggestedFilename() -> String? { self.provider.suggestedName }
 
     func deliverFile(to sink: any ShareFileSink) async throws -> ShareFileDelivery {
-        guard let typeIdentifier = self.registeredContentType() else {
-            throw ShareExtensionItemProviderError.unsupported
+        guard let identifier else { throw ShareExtensionItemProviderError.unsupported }
+        if identifier == UTType.fileURL.identifier {
+            return try await self.load { request in
+                self.provider.loadItem(forTypeIdentifier: identifier, options: nil) { item, error in
+                    request.receive {
+                        if let error { throw error }
+                        // A file representation of public.file-url can be a file *containing* the locator.
+                        let url: URL?
+                        if let locator = item as? Data, locator.count <= 16 * 1024 {
+                            url = URL(dataRepresentation: locator, relativeTo: nil)
+                        } else if let string = item as? NSString, string.length <= 16 * 1024 {
+                            url = URL(string: string as String)
+                        } else {
+                            url = item as? URL
+                        }
+                        guard let url else { throw ShareExtensionItemProviderError.missingFile }
+                        return try Self.read(url: url, inPlace: true, sink: sink)
+                    }
+                }
+                return nil
+            }
         }
-
-        return try await withCheckedThrowingContinuation { continuation in
-            self.provider.loadInPlaceFileRepresentation(forTypeIdentifier: typeIdentifier) { sourceURL, isInPlace, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                guard let sourceURL else {
-                    continuation.resume(throwing: ShareExtensionItemProviderError.missingFile)
-                    return
-                }
-
-                var didStartAccess = false
-                if isInPlace {
-                    didStartAccess = sourceURL.startAccessingSecurityScopedResource()
-                }
-
-                do {
-                    let delivery = try sink.consume(sourceURL: sourceURL, isInPlace: isInPlace)
-                    if didStartAccess {
-                        sourceURL.stopAccessingSecurityScopedResource()
+        do {
+            return try await self.load { request in
+                self.provider.loadInPlaceFileRepresentation(forTypeIdentifier: identifier) { url, inPlace, error in
+                    request.receive {
+                        if let error { throw error }
+                        return try Self.read(url: url, inPlace: inPlace, sink: sink)
                     }
-                    continuation.resume(returning: delivery)
-                } catch {
-                    if didStartAccess {
-                        sourceURL.stopAccessingSecurityScopedResource()
+                }
+            }
+        } catch let error as ShareImportStoreError where error == .noRoom || error == .tooLarge {
+            throw error
+        } catch let error as ShareNoteIntakeError {
+            throw error
+        } catch {
+            return try await self.load { request in
+                self.provider.loadFileRepresentation(forTypeIdentifier: identifier) { url, error in
+                    request.receive {
+                        if let error { throw error }
+                        return try Self.read(url: url, inPlace: false, sink: sink)
                     }
-                    continuation.resume(throwing: error)
                 }
             }
         }
+    }
+
+    nonisolated private static func read(url: URL?, inPlace: Bool, sink: any ShareFileSink) throws -> ShareFileDelivery {
+        guard let url, url.isLocalShareFile else { throw ShareExtensionItemProviderError.missingFile }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard inPlace else { return try sink.consume(sourceURL: url, isInPlace: false) }
+        var error: NSError?
+        var result: Result<ShareFileDelivery, Error>?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { readable in
+            result = Result { try sink.consume(sourceURL: readable, isInPlace: true) }
+        }
+        if let error { throw error }
+        guard let result else { throw ShareExtensionItemProviderError.missingFile }
+        return try result.get()
     }
 
     func loadText() async throws -> String {
-        guard let typeIdentifier = self.registeredContentType(),
-              ShareImportCoordinator.isPlainTextContentType(typeIdentifier)
-        else {
+        guard let identifier, ShareImportCoordinator.isPlainTextContentType(identifier) else {
             throw ShareExtensionItemProviderError.unsupported
         }
-
-        if let text = try? await self.loadTextData(typeIdentifier: typeIdentifier) {
-            return text
-        }
-        return try await self.loadTextItem(typeIdentifier: typeIdentifier)
-    }
-
-    private func loadTextData(typeIdentifier: String) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            self.provider.loadDataRepresentation(forTypeIdentifier: typeIdentifier) { data, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
+        // A file-backed text provider can be inspected without loading its whole payload into memory.
+        do {
+            return try await self.load { request in
+                self.provider.loadFileRepresentation(forTypeIdentifier: identifier) { url, error in
+                    request.receive {
+                        if let error { throw error }
+                        guard let url else { throw ShareExtensionItemProviderError.missingFile }
+                        return try Self.readText(url, identifier: identifier)
+                    }
                 }
-                guard let data, let text = String(data: data, encoding: .utf8) else {
-                    continuation.resume(throwing: ShareExtensionItemProviderError.textDecodeFailed)
-                    return
+            }
+        } catch ShareImportStoreError.tooLarge {
+            throw ShareImportStoreError.tooLarge
+        } catch {
+            return try await self.load { request in
+                self.provider.loadItem(forTypeIdentifier: identifier, options: nil) { item, error in
+                    request.receive {
+                        if let error { throw error }
+                        if let text = item as? NSString {
+                            guard text.length <= ShareNotePackage.maxBodyBytes else { throw ShareImportStoreError.tooLarge }
+                            return text as String
+                        }
+                        if let url = item as? URL { return try Self.readText(url, identifier: identifier) }
+                        if let bytes = item as? Data {
+                            guard bytes.count <= ShareNotePackage.maxBodyBytes else { throw ShareImportStoreError.tooLarge }
+                            return try Self.decodeText(bytes, identifier: identifier)
+                        }
+                        throw ShareExtensionItemProviderError.textDecodeFailed
+                    }
                 }
-                continuation.resume(returning: text)
+                return nil
             }
         }
     }
 
-    private func loadTextItem(typeIdentifier: String) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            self.provider.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { item, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                do {
-                    continuation.resume(returning: try Self.text(from: item))
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+    nonisolated private static func readText(_ url: URL, identifier: String) throws -> String {
+        guard url.isLocalShareFile else { throw ShareExtensionItemProviderError.missingFile }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let bytes = try ShareNotePackage.readBody(at: url)
+        return try decodeText(bytes, identifier: identifier)
     }
 
-    nonisolated private static func text(from item: NSSecureCoding?) throws -> String {
-        if let string = item as? String {
-            return string
+    nonisolated private static func decodeText(_ bytes: Data, identifier: String) throws -> String {
+        if bytes.starts(with: "bplist00".utf8) {
+            guard let value = try NSKeyedUnarchiver.unarchivedObject(ofClass: NSString.self, from: bytes),
+                  value.length <= ShareNotePackage.maxBodyBytes else { throw ShareExtensionItemProviderError.textDecodeFailed }
+            return value as String
         }
-        if let string = item as? NSString {
-            return string as String
+        let encoding: String.Encoding = identifier.hasPrefix("public.utf16") ? .utf16 : .utf8
+        guard let text = String(data: bytes, encoding: encoding) else { throw ShareExtensionItemProviderError.textDecodeFailed }
+        return text
+    }
+
+    private func load<Value: Sendable>(
+        _ start: (ShareProviderRequest<Value>) -> Progress?
+    ) async throws -> Value {
+        let request = ShareProviderRequest<Value>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                guard request.begin(continuation) else { return }
+                DispatchQueue.global().asyncAfter(deadline: .now() + self.timeout) { request.cancel() }
+                request.track(start(request))
+            }
+        } onCancel: { request.cancel() }
+    }
+}
+
+extension URL {
+    nonisolated var isLocalShareFile: Bool {
+        isFileURL && path.hasPrefix("/") && (host == nil || host == "" || host == "localhost")
+    }
+}
+
+// A provider owns its temporary URL only inside the callback. Claim the continuation before any
+// I/O, so a late callback cannot write into an aborted staging directory. Once copying, completion
+// belongs to the callback: a progressing large file is allowed to finish.
+nonisolated private final class ShareProviderRequest<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Value, Error>?
+    private var progress: Progress?
+    private var cancelled = false
+
+    func begin(_ continuation: CheckedContinuation<Value, Error>) -> Bool {
+        let ready = lock.withLock {
+            guard !cancelled else { return false }
+            self.continuation = continuation
+            return true
         }
-        if let data = item as? Data, let text = String(data: data, encoding: .utf8) {
-            return text
+        if !ready { continuation.resume(throwing: CancellationError()) }
+        return ready
+    }
+
+    func track(_ progress: Progress?) {
+        let cancel = lock.withLock {
+            self.progress = continuation == nil ? nil : progress
+            return cancelled
         }
-        if let url = item as? URL {
-            return try String(contentsOf: url, encoding: .utf8)
+        if cancel { progress?.cancel() }
+    }
+
+    func cancel() {
+        let (continuation, progress) = lock.withLock {
+            self.cancelled = true
+            defer { self.continuation = nil; self.progress = nil }
+            return (self.continuation, self.progress)
         }
-        if let url = item as? NSURL, let swiftURL = url as URL? {
-            return try String(contentsOf: swiftURL, encoding: .utf8)
+        continuation?.resume(throwing: CancellationError())
+        progress?.cancel()
+    }
+
+    func receive(_ body: () throws -> Value) {
+        let continuation = lock.withLock {
+            defer { self.continuation = nil; self.progress = nil }
+            return self.continuation
         }
-        throw ShareExtensionItemProviderError.textDecodeFailed
+        guard let continuation else { return }
+        continuation.resume(with: Result { try body() })
     }
 }
 

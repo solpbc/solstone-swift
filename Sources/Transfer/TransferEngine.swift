@@ -1684,6 +1684,7 @@ actor TransferEngine {
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
             return
         }
+        if await self.holdAttachedNoteIfNeeded(item: item, phase: phase, endpoint: endpoint) { return }
         Task {
             let result = await self.transport.send(item: item, body: uploadBody, endpoint: endpoint, phase: phase)
             await self.handleCompletion(

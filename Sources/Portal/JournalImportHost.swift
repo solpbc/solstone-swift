@@ -337,6 +337,12 @@ nonisolated final class JournalDropStaging: @unchecked Sendable {
         }
     }
 
+    // A journal-initiated drop requests materialized files synchronously during performDrop.
+    // Directory inspection and file-URL locator resolution belong to native Share intake.
+    static func contentType(for identifiers: [String]) -> String? {
+        ShareImportCoordinator.orderedTypes(identifiers).first { $0 != UTType.folder.identifier && $0 != UTType.fileURL.identifier }
+    }
+
     static func start(
         providers: [NSItemProvider],
         token: String,
@@ -351,7 +357,7 @@ nonisolated final class JournalDropStaging: @unchecked Sendable {
         for (index, provider) in capped.enumerated() {
             let suggestedName = provider.suggestedName
             let fallbackName = Self.sanitizedFilename(suggestedName) ?? "item \(index + 1)"
-            guard let typeIdentifier = ShareImportCoordinator.supportedContentType(from: provider.registeredTypeIdentifiers) else {
+            guard let typeIdentifier = Self.contentType(for: provider.registeredTypeIdentifiers) else {
                 staging.finishSlot(index, entry: .refused(name: fallbackName, reason: ShareImportFailure.unsupported.message))
                 continue
             }
@@ -460,7 +466,7 @@ nonisolated final class JournalDropStaging: @unchecked Sendable {
             let failure: ShareImportFailure = ShareImportNoRoom.matches(error) ? .noRoom : .unreadable
             return .refused(name: fallbackName, reason: failure.message)
         }
-        guard let sourceURL else {
+        guard let sourceURL, sourceURL.isLocalShareFile else {
             return .refused(name: fallbackName, reason: ShareImportFailure.unreadable.message)
         }
         let filename = Self.stagedFilename(suggestedName: suggestedName, sourceURL: sourceURL, fallbackIndex: index)
@@ -477,7 +483,7 @@ nonisolated final class JournalDropStaging: @unchecked Sendable {
         let destinationURL = slotDirectory.appendingPathComponent(filename)
         do {
             try FileManager.default.createDirectory(at: slotDirectory, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
+            try FoundationShareImportPayloadIO().copyItem(at: sourceURL, to: destinationURL)
             return .staged(url: destinationURL, name: filename, contentType: contentType)
         } catch {
             let failure: ShareImportFailure = ShareImportNoRoom.matches(error) ? .noRoom : .unreadable
@@ -890,7 +896,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     func dropInteraction(_ interaction: UIDropInteraction, canHandle session: any UIDropSession) -> Bool {
         self.pageReady && !self.isTornDown && session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier])
             && session.items.contains { item in
-                ShareImportCoordinator.supportedContentType(from: item.itemProvider.registeredTypeIdentifiers) != nil
+                JournalDropStaging.contentType(for: item.itemProvider.registeredTypeIdentifiers) != nil
             }
     }
 

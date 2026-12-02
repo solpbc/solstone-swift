@@ -2439,6 +2439,10 @@ nonisolated enum AppStrings {
     static func ios_share_detail(_ path: String, _ unresolved: String) -> String { render("m696f732e73686172652e64657461696c", [path, unresolved]) }
     static func ios_share_detail2(_ self_ledgerURL_path: String, _ String_describing_error: String) -> String { render("m696f732e73686172652e64657461696c32", [self_ledgerURL_path, String_describing_error]) }
     static func ios_share_failuremessage(_ plainReason: String) -> String { render("m696f732e73686172652e6661696c7572656d657373616765", [plainReason]) }
+    static func ios_share_folder() -> String { render("m696f732e73686172652e666f6c646572", []) }
+    static func ios_share_folder_resource() -> LocalizedStringResource { resource("m696f732e73686172652e666f6c646572") }
+    static func ios_share_incompletenote() -> String { render("m696f732e73686172652e696e636f6d706c6574656e6f7465", []) }
+    static func ios_share_incompletenote_resource() -> LocalizedStringResource { resource("m696f732e73686172652e696e636f6d706c6574656e6f7465") }
     static func ios_share_plainreason() -> String { render("m696f732e73686172652e706c61696e726561736f6e", []) }
     static func ios_share_plainreason_resource() -> LocalizedStringResource { resource("m696f732e73686172652e706c61696e726561736f6e") }
     static func ios_share_plainreason2() -> String { render("m696f732e73686172652e706c61696e726561736f6e32", []) }
@@ -2451,6 +2455,8 @@ nonisolated enum AppStrings {
     static func ios_share_plainreason5_resource() -> LocalizedStringResource { resource("m696f732e73686172652e706c61696e726561736f6e35") }
     static func ios_share_plainreasontoolarge() -> String { render("m696f732e73686172652e706c61696e726561736f6e746f6f6c61726765", []) }
     static func ios_share_plainreasontoolarge_resource() -> LocalizedStringResource { resource("m696f732e73686172652e706c61696e726561736f6e746f6f6c61726765") }
+    static func ios_share_updatejournal() -> String { render("m696f732e73686172652e7570646174656a6f75726e616c", []) }
+    static func ios_share_updatejournal_resource() -> LocalizedStringResource { resource("m696f732e73686172652e7570646174656a6f75726e616c") }
     static func ios_sharedsources_also() -> String { render("m696f732e736861726564736f75726365732e616c736f", []) }
     static func ios_sharedsources_also_resource() -> LocalizedStringResource { resource("m696f732e736861726564736f75726365732e616c736f") }
     static func ios_sharedsources_heading(_ count: Int) -> String { render("m696f732e736861726564736f75726365732e68656164696e67", [Int64(count), String(count)]) }

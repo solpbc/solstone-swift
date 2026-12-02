@@ -1,0 +1,16 @@
+{
+  "description": "Recovery when a shared directory is not an exported note.",
+  "context": "The solstone app, speaking to the owner.",
+  "surfaces": [
+    "shareimport"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 124,
+  "source_revision": "c1dc8dd5e1c0db49ddac46aa90d1970bc72d20deadafe63540aaa71e2128d797",
+  "risk": "routine",
+  "auto_merge": true
+}

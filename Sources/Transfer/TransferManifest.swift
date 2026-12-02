@@ -569,6 +569,8 @@ nonisolated extension TransferAttentionInfo {
         }
         if self.reason == TransferAttentionReason.resumableFaultCode {
             switch self.journalReasonCode {
+            case TransferReasonCodes.attachedNoteUpdateRequired:
+                return AppStrings.ios_share_updatejournal()
             case TransferReasonCodes.wholeFileChecksumMismatch,
                  TransferReasonCodes.chunkChecksumMismatch:
                 return AppStrings.ios_app_importfaultintegrity()

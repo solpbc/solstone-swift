@@ -27356,6 +27356,30 @@
       "selector": null
     },
     {
+      "id": "ios.share.folder",
+      "resource": "m696f732e73686172652e666f6c646572",
+      "namespace": "ios.share",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.share.incompletenote",
+      "resource": "m696f732e73686172652e696e636f6d706c6574656e6f7465",
+      "namespace": "ios.share",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.share.photos",
       "resource": "m696f732e73686172652e70686f746f73",
       "namespace": "ios.share",
@@ -27430,6 +27454,18 @@
     {
       "id": "ios.share.plainreasontoolarge",
       "resource": "m696f732e73686172652e706c61696e726561736f6e746f6f6c61726765",
+      "namespace": "ios.share",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.share.updatejournal",
+      "resource": "m696f732e73686172652e7570646174656a6f75726e616c",
       "namespace": "ios.share",
       "owner": "ios",
       "tombstone": false,
