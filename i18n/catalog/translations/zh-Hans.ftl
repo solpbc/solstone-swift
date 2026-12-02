@@ -22,7 +22,7 @@ ios.app.addmorenotonhome = 不在主页
 
 ios.app.addmoresubline = 来源
 
-ios.app.addmoresuggestionsbody = 建议你希望放在这里的其他来源
+ios.app.addmoresuggestionsbody = 还想在这里看到哪些来源？欢迎提出建议。
 
 ios.app.addmoresuggestionstitle = 建议
 
@@ -42,7 +42,7 @@ ios.app.audio = 音频
 
 ios.app.audioattentionmicrophoneoff = 麦克风权限已关闭。
 
-ios.app.audioattentionnotrunning = 音频没有在运行。
+ios.app.audioattentionnotrunning = 音频功能未运行。
 
 ios.app.audioattentionstoragefull = 存储空间已满。
 
@@ -54,7 +54,7 @@ ios.app.audioenrollmentvaluepaired = 你说的话和周围的声音会留在你�
 
 ios.app.audioplaybackhint = 从这台设备播放这段音频。
 
-ios.app.audioplaybackobserveractivehint = 暂停以播放这段
+ios.app.audioplaybackobserveractivehint = 暂停后可播放这段音频
 
 ios.app.audioplaybackpauselabel = 暂停音频
 
@@ -64,13 +64,13 @@ ios.app.audiostoppeditself = 音频已自行停止
 
 ios.app.awaitingmarkconfirmationline = 正在等你确认你的 journal 的标记
 
-ios.app.awaitingmarkconfirmationsubline = 在你这样做之前，等待中的内容不会进入你的 journal。
+ios.app.awaitingmarkconfirmationsubline = 确认前，待发送的内容都不会进入你的 journal。
 
 ios.app.body = 关闭这条消息。
 
 ios.app.body2 = 连接错误，{ $userMessage }
 
-ios.app.body3 = 开始在这台设备上收下音频，并进入你的 journal。
+ios.app.body3 = 开始收下这台设备上的音频，收下的音频会进入你的 journal。
 
 ios.app.body5.native = 已通过本地网络连接
 
@@ -108,11 +108,11 @@ ios.app.dismiss = 关闭
 
 ios.app.drop = 去掉
 
-ios.app.dropbutton = 从这台设备去掉这项内容。
+ios.app.dropbutton = 从这台设备移除这项内容。
 
 ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext }，持续 { $formatted }
 
-ios.app.enrolledcontent = 打开 ios 的设置以管理麦克风权限。
+ios.app.enrolledcontent = 打开 iOS 的“设置”以管理麦克风权限。
 
 ios.app.enrollingsubtextpaired = 正在准备。正在连接你的 journal。
 
@@ -126,15 +126,15 @@ ios.app.exportbgsystemstoppedtitle = 保存已停止
 
 ios.app.exportbgsystemtitle = 正在保存 journal 副本
 
-ios.app.finishsyncingbutton = 为此次同步启用后台
+ios.app.finishsyncingbutton = 为这次同步启用后台运行
 
 ios.app.finishsyncingcardheadline = 仍在同步到你的 journal
 
 ios.app.finishsyncingcompleted = 完成。所有内容都在你的 journal 里。
 
-ios.app.finishsyncinginprogress = 正在后台收尾。你可以切换离开。solstone 应用会在 ios 允许的时间内继续同步。
+ios.app.finishsyncinginprogress = 正在后台完成同步。你可以切换到其他应用。只要 ios 允许，solstone 应用就会继续同步。
 
-ios.app.finishsyncinginterruptedfallback = 在全部同步完成前停止了。剩下的留在这台设备上，并在 solstone 应用打开时继续尝试。
+ios.app.finishsyncinginterruptedfallback = 同步完成前已停止。剩余内容留在这台设备上。只要 solstone 应用打开，就会继续尝试同步。
 
 ios.app.finishsyncingsystemdonetitle = 同步已完成
 
@@ -142,11 +142,11 @@ ios.app.finishsyncingsystempausedtitle = 同步已暂停
 
 ios.app.finishsyncingsystemtitle = 正在完成同步
 
-ios.app.finishsyncingunavailablefallback = 无法开始完成同步。
+ios.app.finishsyncingunavailablefallback = 无法启动后台同步。
 
-ios.app.finishsyncingunavailableimmediateineligible = ios 现在无法开始完成同步。
+ios.app.finishsyncingunavailableimmediateineligible = ios 现在无法启动后台同步。
 
-ios.app.finishsyncingunavailablenotpermitted = ios 现在不允许完成同步。
+ios.app.finishsyncingunavailablenotpermitted = ios 目前不允许在后台完成同步。
 
 ios.app.finishsyncingunavailabletoomanypending = ios 已有太多后台任务在等待。
 
@@ -172,13 +172,13 @@ ios.app.importallhistory = 你的 journal 里的全部导入历史
 
 ios.app.importbgbutton = 在后台继续发送
 
-ios.app.importbgcardbody = 切换离开后，在系统允许的时间内继续这次传输。
+ios.app.importbgcardbody = 切换到其他应用后，系统会在允许的时间内继续这次传输。
 
 ios.app.importbgcardheadline = 正在发送一个大文件
 
 ios.app.importbgcompleted = 发送已完成。
 
-ios.app.importbginprogress = 正在后台发送。你可以切换离开，系统会继续这次传输。
+ios.app.importbginprogress = 正在后台发送。即使切换到其他应用，系统也会继续这次传输。
 
 ios.app.importbgpaused = 传输完成前已暂停。文件留在这台设备上，solstone 应用打开时会从停下的地方继续发送。
 
@@ -224,11 +224,11 @@ ios.app.importholdmark = 导入会等待，直到你确认你的 journal 的标�
 
 ios.app.importholdoffline = 正在等待你的 journal 重新连接。
 
-ios.app.importholdrefused = 你的 journal 已停止接受这台设备。导入会在这里等待，直到你再次配对。
+ios.app.importholdrefused = 你的 journal 已停止接受这台设备。重新配对前，待导入的内容会留在这里。
 
-ios.app.importholdunpaired = 导入会在这台设备上等待，直到你连接 journal。
+ios.app.importholdunpaired = 连接 journal 前，待导入的内容会留在这台设备上。
 
-ios.app.importholdupdate = 导入会等待，直到你的 journal 已更新。
+ios.app.importholdupdate = journal 更新后，导入才会继续。
 
 ios.app.importmoreimportsdetail = 你的 journal 里的指南、选项和导入历史
 
@@ -280,7 +280,7 @@ ios.app.importsendagainactionlabel = 再次发送 { $name } 以供检查
 
 ios.app.importsendingdetail = 正在发送到你的 journal…
 
-ios.app.importstatusleadattention = 导入需要你
+ios.app.importstatusleadattention = 有导入项需要处理
 
 ios.app.importstatusleadattentionsubline = 打开导入以查看原因。
 
@@ -334,31 +334,31 @@ ios.app.importtitle = 导入
 
 ios.app.importtrynowactionlabel = 重试 { $name }
 
-ios.app.importwaitingdetail = 等待进入你的 journal
+ios.app.importwaitingdetail = 等待发送到你的 journal
 
 ios.app.importwaitingforreviewheading = 等待你检查
 
-ios.app.init = 分享历史已轮换
+ios.app.init = 已轮换分享历史，移除了较早的条目
 
 ios.app.inyourjournal = 在你的 journal 里
 
 ios.app.journalconnected = 你的 journal · 已连接
 
-ios.app.journalgapheadline = 你的 journal 里有缺失的一段
+ios.app.journalgapheadline = 你的 journal 有一段内容缺失
 
-ios.app.journalgapon = 你在 { $weekday } 分享的内容，有一部分没有送到它那里。
+ios.app.journalgapon = 你在 { $weekday } 分享的内容有一部分没送到。
 
-ios.app.journalgapsince = 自 { $earliest } 以来，你分享的内容有一部分没有送到它那里。
+ios.app.journalgapsince = 从 { $earliest } 起，你分享的内容有一部分没送到。
 
-ios.app.journalgaptoday = 你今天分享的内容有一部分没有送到它那里。
+ios.app.journalgaptoday = 你今天分享的内容有一部分没送到。
 
-ios.app.journalgapundated = 你分享的内容有一部分没有送到它那里。
+ios.app.journalgapundated = 你分享的内容有一部分没送到。
 
-ios.app.journalgapyesterday = 你昨天分享的内容有一部分没有送到它那里。
+ios.app.journalgapyesterday = 你昨天分享的内容有一部分没送到。
 
 ios.app.journallivesconnectaction = 连接
 
-ios.app.journallivesownbody = 配对到你电脑上的 journal。你至今分享的一切都会进入它。
+ios.app.journallivesownbody = 与电脑上的 journal 配对。到目前为止你分享的内容都会送到你的 journal。
 
 ios.app.journallivestitle = 你的 journal 所在的位置
 
@@ -366,7 +366,7 @@ ios.app.journalmarkconfirmbutton = 是的，这是我的 journal
 
 ios.app.journalmarkconfirmquestion = 这和你的 journal 一致吗？
 
-ios.app.journalmarkconfirmsubtext = 你的 journal 在它的网络应用里显示同一个标记。应当完全一致。
+ios.app.journalmarkconfirmsubtext = 你的 journal 的网络应用里也显示着一个标记。两个标记应当完全一致。
 
 ios.app.journalmarkcouldnotverifybody = 你的 journal 的标记没核对完。这不表示两边的标记不一致。
 
@@ -382,7 +382,7 @@ ios.app.journalmarkcouldnotverifytitle = 无法验证
 
 ios.app.journalmarkmismatchbutton = 不一致
 
-ios.app.journalmarkmismatchemailsupport = 发邮件 { $url1 }
+ios.app.journalmarkmismatchemailsupport = 发邮件给 { $url1 }
 
 ios.app.journalmarkmismatchscanagain = 再次扫描
 
@@ -398,11 +398,11 @@ ios.app.loadfailuremessage = 连不上你的 journal。保持 solstone 应用打
 
 ios.app.magicmomentpendingbody = 你停止后，它会在这台设备上。
 
-ios.app.magicmomentpendingheadline = 你的第一条音频记忆正在准备
+ios.app.magicmomentpendingheadline = 正在准备你的第一条音频记忆
 
 ios.app.magicmomentshownbody = solstone 应用刚刚收下了你的第一条记忆。在你连接 journal 之前，它留在这台设备上。
 
-ios.app.magicmomentshownbodypaired = solstone 应用刚刚收下了你的第一条记忆。它会从这里进入你的 journal。
+ios.app.magicmomentshownbodypaired = solstone 应用刚刚收下了你的第一条记忆。接下来会把这条记忆送到你的 journal。
 
 ios.app.magicmomentshownheadline = 它现在在这台设备上
 
@@ -440,9 +440,9 @@ ios.app.onthisdevice = 在这台设备上
 
 ios.app.onthisphoneagedbacklog.native = 这台设备上有 1 条记忆。准备好了就可以连接 journal。
 
-ios.app.onthisphoneallquietbody = 你分享的一切都在你的 journal 里。新的时刻在送往那里的路上会先停在这里。
+ios.app.onthisphoneallquietbody = 你分享的一切都在你的 journal 里。新内容会先暂存在这里，再送到你的 journal。
 
-ios.app.onthisphoneallquietheadline = 一切平静
+ios.app.onthisphoneallquietheadline = 暂无待发送内容
 
 ios.app.onthisphoneconnectjournalbutton = 连接 journal
 
@@ -460,7 +460,7 @@ ios.app.onthisphonedropscreencastdescriptor = 屏幕视频
 
 ios.app.onthisphonedropsnackbar = 已去掉“{ $descriptor }”。
 
-ios.app.onthisphoneempty = 这里还没有内容。打开一个来源，solstone 应用会收下你分享的内容，并进入你的 journal。
+ios.app.onthisphoneempty = 这里还没有内容。打开一个来源后，solstone 应用会收下你分享的内容，这些内容会送到你的 journal。
 
 ios.app.onthisphonefailurelasttried = 上次尝试 { $datePhrase }
 
@@ -484,7 +484,7 @@ ios.app.onthisphonejournalhintlocationsaved = 这些地点已自动加入你的 
 
 ios.app.onthisphonejournalhintlocationunreachable = 这些地点已加入你的 journal。它重新连接后，你可以从这里打开它。
 
-ios.app.onthisphonejournalhintpending = 还没进入你的 journal。正在等待进入。
+ios.app.onthisphonejournalhintpending = 还没送到你的 journal，正在等待发送。
 
 ios.app.onthisphonejournalhintsaved = 这已自动加入你的 journal。
 
@@ -514,7 +514,7 @@ ios.app.onthisphonetruthline = 你的记忆在这台设备上，在你连接 jou
 
 ios.app.onthisphonetrynowfailed = 无法再次尝试。它仍在这台设备上。
 
-ios.app.onthisphoneturnonsourcebutton = 打开一个来源
+ios.app.onthisphoneturnonsourcebutton = 打开来源
 
 ios.app.onthisphonewaitingexplain = 仍在这台设备上。同步到你的 journal 会自动继续。你不需要做任何事。
 
@@ -554,7 +554,7 @@ ios.app.problemreportkindappexit = 应用退出摘要
 
 ios.app.problemreportkindapplaunch = 应用打开时间过长
 
-ios.app.problemreportkindcpuexception = 应用处理时间过长
+ios.app.problemreportkindcpuexception = 应用占用处理器时间过多
 
 ios.app.problemreportkindcrash = 应用意外退出
 
@@ -588,11 +588,11 @@ ios.app.problemreportsmissingbody = 它可能已经被删除。
 
 ios.app.problemreportsmissingtitle = 问题报告不可用
 
-ios.app.problemreportsoptedoutbody = 打开后，会在这台设备上保留应用每天如何运行的摘要，以及它意外退出或卡住时的报告。
+ios.app.problemreportsoptedoutbody = 打开后，这台设备会保留应用每日运行情况的摘要，以及应用意外退出或卡住时的报告。
 
 ios.app.problemreportsoptedouttitle = 问题报告已关闭
 
-ios.app.problemreportsreportrowhint = 打开报告详情。
+ios.app.problemreportsreportrowhint = 打开报告的详细信息。
 
 ios.app.problemreportsrowhint = 打开这台设备上保留的问题报告。
 
@@ -612,9 +612,9 @@ ios.app.reachable = 能连上
 
 ios.app.recent = 最近
 
-ios.app.recentempty = 还没有最近项
+ios.app.recentempty = 还没有近期内容
 
-ios.app.recentfailed = 无法加载最近项
+ios.app.recentfailed = 无法加载近期内容
 
 ios.app.recentunavailablepaired = 你的 journal 重新连接后，会显示在这里。
 
@@ -636,9 +636,9 @@ ios.app.savedonyourwatch = 已保存在你的手表上
 
 ios.app.screencastactivesubtext = 正在分享你的屏幕
 
-ios.app.screencastactivetext = 屏幕已开启
+ios.app.screencastactivetext = 屏幕分享已开启
 
-ios.app.screencastattentionnotrunning = 屏幕没有在运行。
+ios.app.screencastattentionnotrunning = 屏幕分享未运行。
 
 ios.app.screencastattentionnotsaved = 无法保存屏幕视频。
 
@@ -650,11 +650,11 @@ ios.app.screencastdeliverytitle = 送达
 
 ios.app.screencastopensystemsheet = 打开系统面板
 
-ios.app.screencastprimerbodyactive = 要停止分享你的屏幕，在弹出的面板里轻点“停止广播”。
+ios.app.screencastprimerbodyactive = 要停止分享屏幕，在弹出的面板中轻点“停止直播”。
 
-ios.app.screencastprimerbodyoff = 你屏幕上的内容会进入你的 journal。在弹出的面板里轻点“开始广播”。这台设备锁定时，系统会结束屏幕分享。
+ios.app.screencastprimerbodyoff = 屏幕上的内容会进入你的 journal。在弹出的面板中轻点“开始直播”。这台设备锁定时，系统会结束屏幕分享。
 
-ios.app.screencastreadytext = 屏幕已就绪
+ios.app.screencastreadytext = 屏幕分享已就绪
 
 ios.app.screencaststartbutton = 开始屏幕分享
 
@@ -700,7 +700,7 @@ ios.app.stop = 停止
 
 ios.app.syncedbody = 所有内容都在你的 journal 里
 
-ios.app.syncedheadline = 已全部跟上
+ios.app.syncedheadline = 已同步
 
 ios.app.syncinglabel = 正在同步
 
@@ -732,19 +732,19 @@ ios.app.voiceovertext4.native = 开。{ $slot0 }{ $value0 }
 
 ios.app.waitingforthesystemsheet = 正在等待系统面板
 
-ios.app.waitinggoestonextjournal = 这台设备不会再有更多内容进入你的 journal，这会带你回到首次设置。已经送到那里的会留下，还在等待的会进入你下次配对的 journal。
+ios.app.waitinggoestonextjournal = 这台设备将停止向你的 journal 发送内容，你会回到设置流程。已送达的内容会留在原来的 journal，待发送的内容会送到你下次配对的 journal。
 
 ios.app.watchactivationactivated = 已激活
 
 ios.app.watchactivationfailedsubtext = 现在无法检查你的手表。
 
-ios.app.watchactivationinactive = 未活动
+ios.app.watchactivationinactive = 未处于活动状态
 
 ios.app.watchactivationlabel = 激活
 
 ios.app.watchactivationnotactivated = 未激活
 
-ios.app.watchappupdatehowtobody = 在手表上轻点停止。然后仍在 solstone 里，按住侧边按钮直到滑块出现，再按住数码表冠直到表盘出现。你的手表会完成更新。打开 solstone，再次轻点开始。
+ios.app.watchappupdatehowtobody = 在手表上轻点“停止”。留在 solstone 中，按住侧边按钮直到滑块出现，再按住数码表冠直到表盘出现。手表会完成更新。打开 solstone，再次轻点“开始”。
 
 ios.app.watchappupdatehowtosummary = 如何更新
 
@@ -764,7 +764,7 @@ ios.app.watchcomplicationunknowninline = 还没有状态上报
 
 ios.app.watchdetailnone = 无
 
-ios.app.watchdiagnosticsactivebackloglabel = 活动积压
+ios.app.watchdiagnosticsactivebackloglabel = 待处理项
 
 ios.app.watchdiagnosticsevidenceunavailablelabel = 证据不可用
 
@@ -774,13 +774,13 @@ ios.app.watchdiagnosticsindeterminate = 不确定
 
 ios.app.watchdiagnosticsiphoneackqueuelabel = iPhone → Watch 持久 ACK/控制
 
-ios.app.watchdiagnosticsiphonedistinctackidentitieslabel = iPhone → Watch 不同的 ACK 身份
+ios.app.watchdiagnosticsiphonedistinctackidentitieslabel = iPhone → Watch 不同 ACK 标识数
 
-ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → Watch 重复的 ACK 额外项
+ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → Watch 额外的重复 ACK
 
 ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Watch 格式错误或缺失的 ACK
 
-ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch 非 ACK 用户信息
+ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch 非 ACK userInfo
 
 ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → Watch 可解析 ACK
 
@@ -790,15 +790,15 @@ ios.app.watchdiagnosticsomittedactivelabel = 已省略的活动项
 
 ios.app.watchdiagnosticsomittedobservationslabel = 已省略的行
 
-ios.app.watchdiagnosticsphoneledgerdroppedlabel = 手机账本已去掉
+ios.app.watchdiagnosticsphoneledgerdroppedlabel = 手机账本中已去掉的条目
 
-ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = 手机账本已交出 + 已去掉
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = 手机账本中已交接且已去掉的条目
 
-ios.app.watchdiagnosticsphoneledgerhandedlabel = 手机账本已交出
+ios.app.watchdiagnosticsphoneledgerhandedlabel = 手机账本中已交接的条目
 
 ios.app.watchdiagnosticsphoneledgerlabel = 手机账本
 
-ios.app.watchdiagnosticsphoneledgerreceivedlabel = 手机账本已收到
+ios.app.watchdiagnosticsphoneledgerreceivedlabel = 手机账本中已收到的条目
 
 ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = 手机账本保留的条目
 
@@ -834,15 +834,15 @@ ios.app.watchinstalledlabel = 已安装
 
 ios.app.watchinstalledneveropenedsubtext = 已安装。现在在手表上打开 solstone 应用。
 
-ios.app.watchlastledgerdetaillabel = 上次账本详情
+ios.app.watchlastledgerdetaillabel = 上次账本详细信息
 
 ios.app.watchlastreceivedlabel = 上次收到
 
 ios.app.watchlastreceivednever = 还没有收到
 
-ios.app.watchlaststagingdetaillabel = 上次暂存详情
+ios.app.watchlaststagingdetaillabel = 上次暂存详细信息
 
-ios.app.watchlastsyncdetaillabel = 上次同步详情
+ios.app.watchlastsyncdetaillabel = 上次同步详细信息
 
 ios.app.watchlastsynclabel = 上次同步
 
@@ -850,17 +850,17 @@ ios.app.watchlastsyncnever = 还没有同步
 
 ios.app.watchlastuploaderrorlabel = 上次上传错误
 
-ios.app.watchlinkconnected = 手机连接: 在范围内
+ios.app.watchlinkconnected = 手机连接：在连接范围内
 
-ios.app.watchlinknotconnected = 手机连接: 不在范围内
+ios.app.watchlinknotconnected = 手机连接：超出连接范围
 
 ios.app.watchlisteningsubtext = 正在手表上收下音频
 
 ios.app.watchlocationunavailable = 位置不可用
 
-ios.app.watchmanifestcatalogpartial = 部分已保存的项需要处理
+ios.app.watchmanifestcatalogpartial = 部分已保存的项目需要处理
 
-ios.app.watchmanifestscanfailed = 无法检查已保存的项
+ios.app.watchmanifestscanfailed = 无法检查已保存的项目
 
 ios.app.watchmicrophoneunavailable = 麦克风不可用
 
@@ -892,23 +892,23 @@ ios.app.watchpipelineabandoned = 从未送到你的 iphone
 
 ios.app.watchpipelineabandonedsubtext = 音频已从你的手表上删除
 
-ios.app.watchpipelineconfirming = 正在与你的 iphone 确认
+ios.app.watchpipelineconfirming = 正在等待你的 iPhone 确认
 
 ios.app.watchpipelinehandedoff = 已送到你的 iphone
 
-ios.app.watchpipelinehandoffstucknextstep = 在你的 journal 跟上之前，让 solstone 应用在这里保持打开。
+ios.app.watchpipelinehandoffstucknextstep = 等待你的 journal 完成同步时，让 solstone 应用在这台设备上保持打开。
 
-ios.app.watchpipelinehandoffstuckreason = 段已在这台设备上，正在等待送到你的 journal。
+ios.app.watchpipelinehandoffstuckreason = 内容段已保存在这台设备上，等待送到你的 journal。
 
 ios.app.watchpipelineknowngrouplabel = 在这台设备上已知
 
-ios.app.watchpipelineorphanstucknextstep = 在手表上打开 solstone 应用，并让它靠近这台设备，这样它们可以再次传过来。
+ios.app.watchpipelineorphanstucknextstep = 在手表上打开 solstone 应用，让手表靠近这台设备，以便重新传输。
 
-ios.app.watchpipelineorphanstuckreason = 有些段在送到你的 journal 之前停滞了。
+ios.app.watchpipelineorphanstuckreason = 有些内容段在送到你的 journal 前卡住了。
 
 ios.app.watchpipelinerelaystucknextstep = 让手表靠近这台设备。如果没有进展，在手表上打开 solstone 应用。
 
-ios.app.watchpipelinerelaystuckreason = 你的手表保存了段，但这台设备有一段时间没有收到任何内容。
+ios.app.watchpipelinerelaystuckreason = 手表上有已保存的内容段，但这台设备有一段时间没收到任何内容了。
 
 ios.app.watchpipelinereportedgrouplabel = 由你的手表报告
 
@@ -932,7 +932,7 @@ ios.app.watchrelativejustnow = 刚刚
 
 ios.app.watchsetupcelebration = 你手表上的第一条记忆刚刚到了这台设备。
 
-ios.app.watchsetupfirstmomenttitle = 为你的第一个时刻轻点开始
+ios.app.watchsetupfirstmomenttitle = 轻点“开始”，开启你的第一个时刻
 
 ios.app.watchsetupheader = 你手表上的 solstone 应用
 
@@ -948,9 +948,9 @@ ios.app.watchsetupinstallsubline = 在“我的手表”里，滚动到“可用
 
 ios.app.watchsetupinstalltitle = 从 Watch 应用安装 solstone 应用
 
-ios.app.watchsetupnowatchbody = 把 apple watch 配对到这台设备，solstone 应用就可以戴在手腕上。没有它，solstone 的其他功能也能用。
+ios.app.watchsetupnowatchbody = 把 Apple Watch 与这台设备配对，就能在手表上使用 solstone 应用。没有手表，solstone 的其他功能也能用。
 
-ios.app.watchsetupopensubline = solstone 应用第一次打开时，会向这台设备做状态上报。
+ios.app.watchsetupopensubline = solstone 应用第一次在手表上打开时，会把状态发给这台设备。
 
 ios.app.watchsetupstepactive = 进行中
 
@@ -958,7 +958,7 @@ ios.app.watchsetupstepcomplete = 完成
 
 ios.app.watchsetupsteppending = 待完成
 
-ios.app.watchsetupvalueline = 你手表上的 solstone 应用会收下你从手腕分享的内容，交到这台设备，再全部同步进你的 journal。
+ios.app.watchsetupvalueline = 手表上的 solstone 应用会收下你在手表上分享的内容，送到这台设备，再全部同步到你的 journal。
 
 ios.app.watchsharediagnosticshint = 分享手表诊断。
 
@@ -984,13 +984,13 @@ ios.app.watchstatusunreadable = 无法读取状态
 
 ios.app.watchsteadycaughtupsentence = 你手表上的所有内容都在你的 journal 里。
 
-ios.app.watchsteadydetailssummary = 详情 · 手表 { $watchWaiting } · iphone { $phoneWaiting } 等待中
+ios.app.watchsteadydetailssummary = 详细信息 · 等待中：手表 { $watchWaiting } · iphone { $phoneWaiting }
 
 ios.app.watchsteadyobservingheadline = 现在开着
 
 ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }正在同步到你的 journal…
 
-ios.app.watchsteadyquietheadline = 现在很安静
+ios.app.watchsteadyquietheadline = 目前没有传输
 
 ios.app.watchsteadyreceivingheadline = 正在接收
 
@@ -998,9 +998,9 @@ ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }在你的�
 
 ios.app.watchstucknoticetitle = 同步需要处理
 
-ios.app.watchtechnicaldetailtitle = 技术详情
+ios.app.watchtechnicaldetailtitle = 技术详细信息
 
-ios.app.watchtodayhandedline.native = 今天 · 已交出{ $slot0 }{ $value0 }{ $slot1 }到你的 journal
+ios.app.watchtodayhandedline.native = 今天 · 已有{ $slot0 }{ $value0 }{ $slot1 }项送到你的 journal
 
 ios.app.watchwaitingforphone = 正在等待你的 iphone
 
@@ -1016,7 +1016,7 @@ ios.app.yourownjournal = 你自己的 journal
 
 ios.brand.broadcastname = screen
 
-ios.calendar.accessrevoked = 日历权限已在 ios 的设置里关闭，所以不会再有新内容进来。已经在你的 journal 里的会留下。
+ios.calendar.accessrevoked = 日历访问权限已在 iOS 的“设置”中关闭，因此不会再加入新内容。已在你的 journal 里的内容会保留。
 
 ios.calendar.activesubtextpaired = 这项打开时，会把你日历上的内容添加到你的 journal。
 
@@ -1030,7 +1030,7 @@ ios.calendar.calendarsheader = 哪些日历
 
 ios.calendar.calendarswitchhint = 把这个日历的日程纳入你的 journal。
 
-ios.calendar.cannotread = solstone 应用无法读取你的日历。在 ios 的设置里允许完全访问，即可打开。
+ios.calendar.cannotread = solstone 应用无法读取你的日历。要打开这项功能，在 iOS 的“设置”中授予日历的完全访问权限。
 
 ios.calendar.confirmhint = 开始把日历日程添加到你的 journal。
 
@@ -1042,7 +1042,7 @@ ios.calendar.keepswhatsin = 当你暂停或关闭某个日历时，已经在你�
 
 ios.calendar.lastchecked = 上次检查 { $time }
 
-ios.calendar.pausehint = 暂停向你的 journal 更新日历。
+ios.calendar.pausehint = 暂停将日历更新送到你的 journal。
 
 ios.calendar.readytosetupsubline = 打开你想要的日历，然后将其导入。
 
@@ -1056,9 +1056,9 @@ ios.calendar.recent.removed = 已移除
 
 ios.calendar.recent.title = { $kind } · { $title }
 
-ios.calendar.restricted = 这台设备上的一项限制已为 solstone 应用关闭日历。
+ios.calendar.restricted = 这台设备上的限制使 solstone 应用无法访问日历。
 
-ios.calendar.resumehint = 恢复向你的 journal 更新日历。
+ios.calendar.resumehint = 恢复将日历更新送到你的 journal。
 
 ios.calendar.span.native = 过去 30 天
 
@@ -1078,7 +1078,7 @@ ios.calendar.valuelineunpaired = 你日历上的日程。它们会留在这台�
 
 ios.calendar.waitingforjournalupdate = 日历日程要进入你的 journal，需要先更新 journal。在此之前，它们留在这台设备上。
 
-ios.calendar.writeonly = 日历权限目前只能添加日程，所以 solstone 应用无法读取。在 ios 的设置里允许完全访问，以便你的 journal 保持更新。
+ios.calendar.writeonly = 当前的日历权限只能添加日程，因此 solstone 应用无法读取日历。要让你的 journal 保持更新，在 iOS 的“设置”中授予日历的完全访问权限。
 
 ios.calendarvocabulary.allofit = 全部
 
@@ -1108,23 +1108,27 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = 从你的聊天里�
 
 ios.contentview.thisjournallinkisntvalid = 这个 journal 链接无效。
 
-ios.delivery.audio.attention = { $count ->
-   *[other] { $count } 个录音文件需要处理。
+ios.delivery.audio.attention =
+    { $count ->
+   *[other] { $count } 段录音需要处理。
 }
 
-ios.delivery.audio.sending = { $count ->
-   *[other] { $count } 个录音文件正在送往你的 journal。
+ios.delivery.audio.sending =
+    { $count ->
+   *[other] { $count } 段录音正在送往你的 journal。
 }
 
-ios.delivery.screen.attention = { $count ->
-   *[other] { $count } 段屏幕需要处理。
+ios.delivery.screen.attention =
+    { $count ->
+   *[other] { $count } 段屏幕视频需要处理。
 }
 
-ios.delivery.screen.sending = { $count ->
-   *[other] { $count } 段屏幕正在送往你的 journal。
+ios.delivery.screen.sending =
+    { $count ->
+   *[other] { $count } 段屏幕视频正在送往你的 journal。
 }
 
-ios.diagnostics.appversionnote = 已拒绝的项: 应用版本只有短版本号，无法区分同一版本的不同构建
+ios.diagnostics.appversionnote = 已拒绝的项目：应用版本只显示简短版本号，无法区分同一版本的不同构建
 
 ios.diagnostics.body = 复制数据快照
 
@@ -1132,9 +1136,9 @@ ios.diagnostics.body2 = 导出
 
 ios.diagnostics.body3 = 筛选和操作
 
-ios.diagnostics.body4 = 仅问题
+ios.diagnostics.body4 = 仅显示问题
 
-ios.diagnostics.body5 = 严重程度: { $severityText }
+ios.diagnostics.body5 = 严重程度：{ $severityText }
 
 ios.diagnostics.body7.native = 轻点以折叠
 
@@ -1164,9 +1168,9 @@ ios.diagnostics.journallinksection = 最近的 journal 链接事件
 
 ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× 未修复日期前缀名称,{ $slot2 }{ $value1 }
 
-ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } 拒绝原因: 无
+ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } 拒绝原因：无
 
-ios.diagnostics.lines11 = { $whitespace1 }{ $sourceName } 已拒绝的项: 无
+ios.diagnostics.lines11 = { $whitespace1 }{ $sourceName } 已拒绝的项目：无
 
 ios.diagnostics.lines12 = 日期前缀 { $legacy }
 
@@ -1184,15 +1188,15 @@ ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × 已修复
 
 ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × 未修复，校验失败
 
-ios.diagnostics.lines8 = { $whitespace1 }段名称修复:
+ios.diagnostics.lines8 = { $whitespace1 }段名称修复：
 
-ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } 拒绝原因:
+ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } 拒绝原因：
 
-ios.diagnostics.network = 网络: { $network }
+ios.diagnostics.network = 网络：{ $network }
 
 ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
 
-ios.diagnostics.reasonlabel = { $code }（来自已存储的详情）
+ios.diagnostics.reasonlabel = { $code }（来自已存储的详细信息）
 
 ios.diagnostics.reconnect.bucket = { $reason } { $count }
 
@@ -1202,10 +1206,11 @@ ios.diagnostics.refused.field.day = 日 { $value }
 
 ios.diagnostics.refused.field.reason = 原因 { $value }
 
-ios.diagnostics.refused.field.segment = 段 { $value }
+ios.diagnostics.refused.field.segment = 段名称 { $value }
 
-ios.diagnostics.refused.heading = { $count ->
-   *[other] { $space2 }{ $source } 已拒绝的项（最近拒绝 { $listed } 项，共 { $count } 项）:
+ios.diagnostics.refused.heading =
+    { $count ->
+   *[other] { $space2 }{ $source } 已拒绝的项（最近拒绝 { $listed } 项，共 { $count } 项）：
 }
 
 ios.diagnostics.refused.repaired = 从 { $value } 修复
@@ -1216,26 +1221,28 @@ ios.diagnostics.repaired.summary = { $space0 }{ $count } × 已修复（{ $detai
 
 ios.diagnostics.reporthead = （无事件）
 
-ios.diagnostics.reporthead2 = 应用: { $version } ({ $build }) / iOS { $iosVersion }
+ios.diagnostics.reporthead2 = 应用：{ $version } ({ $build }) / iOS { $iosVersion }
 
-ios.diagnostics.reporthead3 = 连接: { $state }
+ios.diagnostics.reporthead3 = 连接：{ $state }
 
-ios.diagnostics.reporthead4 = 最近的 journal 链接事件（过去 7 天）:
+ios.diagnostics.reporthead4 = 最近的 journal 链接事件（过去 7 天）：
 
 ios.diagnostics.reporthead5 = solstone-swift 诊断数据快照
 
-ios.diagnostics.reporthead6 = 隧道入站关闭故障: { $inboundFaultBreakdown }
+ios.diagnostics.reporthead6 = 隧道入站关闭故障：{ $inboundFaultBreakdown }
 
-ios.diagnostics.reporthead7 = 隧道重连（最近 5 分钟）: { $hole1 }
+ios.diagnostics.reporthead7 = 隧道重连（最近 5 分钟）：{ $hole1 }
 
-ios.diagnostics.reporthead8 = 隧道重连: { $reconnectCount }（{ $reconnectBreakdown }）
+ios.diagnostics.reporthead8 = 隧道重连：{ $reconnectCount }（{ $reconnectBreakdown }）
 
-ios.diagnostics.stuck.items = { $count ->
-   *[other] { $space2 }{ $name } 卡住: { $reason }，{ $detail }（{ $age } 前，{ $count } 项）
+ios.diagnostics.stuck.items =
+    { $count ->
+   *[other] { $space2 }{ $name } 卡住：{ $reason }，{ $detail }（{ $age } 前，{ $count } 项）
 }
 
-ios.diagnostics.stuck.retried.items = { $count ->
-   *[other] { $space2 }{ $name } 卡住: { $reason }，{ $detail }（{ $age } 前，{ $count } 项），已重试 { $retries } 次，上次重试 { $retryAge } 前
+ios.diagnostics.stuck.retried.items =
+    { $count ->
+   *[other] { $space2 }{ $name } 卡住：{ $reason }，{ $detail }（{ $age } 前，{ $count } 项），已重试 { $retries } 次，上次重试 { $retryAge } 前
 }
 
 ios.diagnostics.summary = 与你的 journal 的连接已结束
@@ -1244,9 +1251,9 @@ ios.diagnostics.summary2 = 你的 journal 提前结束了一个请求
 
 ios.diagnostics.summary3 = 你的 journal 在处理其他请求
 
-ios.diagnostics.sync.heading = --- 按来源的同步状态 ---
+ios.diagnostics.sync.heading = --- 按来源显示同步状态 ---
 
-ios.diagnostics.sync.recent = { $space0 }{ $name } 最近重试错误: { $detail } { $age }前（最近 { $count } 次）
+ios.diagnostics.sync.recent = { $space0 }{ $name } 最近重试错误：{ $detail } { $age }前（最近 { $count } 次）
 
 ios.diagnostics.sync.source.audio = 音频
 
@@ -1256,13 +1263,13 @@ ios.diagnostics.sync.source.share = 分享
 
 ios.diagnostics.sync.source.watch = 手表
 
-ios.diagnostics.syncstatesummarylines = （没有任何来源在等待）
+ios.diagnostics.syncstatesummarylines = （所有来源都没有待同步内容）
 
 ios.diagnosticsview.error = 错误
 
 ios.diagnosticsview.info = 信息
 
-ios.diagnosticsview.taptoexpanddetails = 轻点以展开详情
+ios.diagnosticsview.taptoexpanddetails = 轻点以展开详细信息
 
 ios.diagnosticsview.warning = 警告
 
@@ -1280,13 +1287,13 @@ ios.display.transfersegmentrepairaudioissue.durationmismatch = 音频时长与�
 
 ios.display.transfersegmentrepairaudioissue.invalidduration = 时长无效
 
-ios.display.transfersegmentrepairaudioissue.missingaudio = 音频缺失或不明确
+ios.display.transfersegmentrepairaudioissue.missingaudio = 音频缺失或无法确定是哪一份
 
 ios.display.transfersegmentrepairaudioissue.needsverification = 音频需要验证
 
 ios.display.transfersegmentrepairaudioissue.unreadableaudio = 无法读取音频
 
-ios.display.transfersegmentrepairaudioissue.writefailure = 无法保存修复
+ios.display.transfersegmentrepairaudioissue.writefailure = 无法保存修复结果
 
 ios.folders.addfolder = 添加文件夹
 
@@ -1296,17 +1303,17 @@ ios.folders.alreadyadded = { $folder } 已添加。
 
 ios.folders.attention.action = 选择文件夹
 
-ios.folders.attention.reason = solstone 应用已经无法打开 { $folder }。在“文件”里重新选择它，以便更改继续进来。
+ios.folders.attention.reason = solstone 应用已无法打开 { $folder }。在“文件”中重新选择该文件夹，才能继续同步更改。
 
 ios.folders.attention.tile = 无法打开 { $folder }。
 
 ios.folders.backfillstatus = 较早的日期会排在最近的日期之后处理。在你的 journal 的状态里查看进度。
 
-ios.folders.bringinmany = 迁入 { $count } 项
+ios.folders.bringinmany = 导入 { $count } 项
 
-ios.folders.bringinolder = 迁入较早的文件
+ios.folders.bringinolder = 导入较早的文件
 
-ios.folders.bringinone = 迁入 1 项
+ios.folders.bringinone = 导入 1 项
 
 ios.folders.cantreadmany = 无法读取 { $count } 个文件。
 
@@ -1314,29 +1321,30 @@ ios.folders.cantreadone = 无法读取 1 个文件。
 
 ios.folders.checkingfolder = 正在检查这个文件夹…
 
-ios.folders.chooseatleastone = 至少选择一种要迁入的种类。
+ios.folders.chooseatleastone = 至少选择一种要导入的文件。
 
 ios.folders.choosefolder = 选择文件夹
 
-ios.folders.cloud.confirmbody.ipad = 打开后，只会下载内容可以进来的文件。每个文件进入你的 journal 后，会从这台 ipad 上移除它的下载。你的文件仍留在 iCloud，不做更改。大文件夹可能使用很多数据，所以最好用 wi-fi。
+ios.folders.cloud.confirmbody.ipad = 打开后，只会下载可导入内容的文件。每个文件送到你的 journal 后，都会从这台 iPad 上移除下载的副本。iCloud 中的文件保持原样。大文件夹可能消耗较多流量，最好使用无线局域网。
 
-ios.folders.cloud.confirmbody.iphone = 打开后，只会下载内容可以进来的文件。每个文件进入你的 journal 后，会从这台 iphone 上移除它的下载。你的文件仍留在 iCloud，不做更改。大文件夹可能使用很多数据，所以最好用 wi-fi。
+ios.folders.cloud.confirmbody.iphone = 打开后，只会下载可导入内容的文件。每个文件送到你的 journal 后，都会从这台 iPhone 上移除下载的副本。iCloud 中的文件保持原样。大文件夹可能消耗较多流量，最好使用无线局域网。
 
 ios.folders.cloud.confirmsize = 大约 { $size } 待下载。
 
 ios.folders.cloud.confirmtitle = 从 iCloud 下载？
 
-ios.folders.cloud.downloading = { $count ->
-   *[other] 要从 iCloud 下载 { $display } 个文件。下载在这个应用打开时进行。
+ios.folders.cloud.downloading =
+    { $count ->
+   *[other] 还需从 iCloud 下载 { $display } 个文件。下载只会在应用打开时进行。
 }
 
 ios.folders.cloud.heading = iCloud
 
-ios.folders.cloud.offnote = 只在 iCloud 里的文件要等你打开这项才能进来。
+ios.folders.cloud.offnote = 仅存于 iCloud 的文件，要打开此选项后才能导入。
 
-ios.folders.cloud.onnote.ipad = 只会下载内容可以进来的文件。每个文件进入你的 journal 后，会从这台 ipad 上移除它的下载。
+ios.folders.cloud.onnote.ipad = 只会下载可导入内容的文件。每个文件送到你的 journal 后，都会从这台 iPad 上移除下载的副本。
 
-ios.folders.cloud.onnote.iphone = 只会下载内容可以进来的文件。每个文件进入你的 journal 后，会从这台 iphone 上移除它的下载。
+ios.folders.cloud.onnote.iphone = 只会下载可导入内容的文件。每个文件送到你的 journal 后，都会从这台 iPhone 上移除下载的副本。
 
 ios.folders.cloud.previewoff = { $count ->
    *[other] 还有 { $display } 个只在 iCloud（{ $size }）
@@ -1348,15 +1356,16 @@ ios.folders.cloud.previewon = { $count ->
 
 ios.folders.cloud.toggle = 从 iCloud 下载
 
-ios.folders.cloud.waitingoff = { $count ->
-   *[other] { $display } 个文件只在 iCloud，所以还不能进来。
+ios.folders.cloud.waitingoff =
+    { $count ->
+   *[other] { $display } 个文件仅存于 iCloud，暂时无法导入。
 }
 
 ios.folders.estdays = { $count ->
    *[other] { $display } 天
 }
 
-ios.folders.estgloss = 5 分钟内有改动的文件共用一段。仅详细信息的文件不消耗思考。
+ios.folders.estgloss = 5 分钟内有改动的文件共用一个内容段。仅导入详细信息的文件无需思考。
 
 ios.folders.estheading = 你的 journal 里的预估工作量
 
@@ -1366,8 +1375,9 @@ ios.folders.estsegments = { $count ->
    *[other] 约 { $display } 段
 }
 
-ios.folders.estthoughts = { $count ->
-   *[other] 约 { $display } 个思考
+ios.folders.estthoughts =
+    { $count ->
+   *[other] 约 { $display } 次思考
 }
 
 ios.folders.estunpaired = 连接 journal 以查看估算。你仍可以确认，文件会在这台设备上等待。
@@ -1376,11 +1386,11 @@ ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
 ios.folders.facetheading = 分面（可选）
 
-ios.folders.facethelpactive = 这个文件夹的新段会进入 { $facet }。
+ios.folders.facethelpactive = 此文件夹新增的内容段会归入 { $facet }。
 
-ios.folders.facethelpnone = 选择一个分面，把它添加到这个文件夹的每一段。
+ios.folders.facethelpnone = 选择一个分面，为这个文件夹的每个内容段加上该分面。
 
-ios.folders.facethelpsetup = 这个文件夹的每一段都会进入 { $facet }。
+ios.folders.facethelpsetup = 此文件夹的所有内容段都会归入 { $facet }。
 
 ios.folders.facetjournalupdate = 更新你的 journal 以选择分面。
 
@@ -1390,9 +1400,9 @@ ios.folders.facetoffline = 你的 journal 离线时，分面不可用。
 
 ios.folders.facetunpaired = 连接 journal 以选择分面。
 
-ios.folders.fallbackmany = 无法添加 { $count } 个文件的内容，因此只进来了它们的详细信息。
+ios.folders.fallbackmany = { $count } 个文件的内容无法导入，因此只导入了详细信息。
 
-ios.folders.fallbackone = 无法添加 1 个文件的内容，因此只进来了它的详细信息。
+ios.folders.fallbackone = 1 个文件的内容无法导入，因此只导入了详细信息。
 
 ios.folders.finishsetup = 完成 { $folder } 的设置。
 
@@ -1414,7 +1424,7 @@ ios.folders.kind.notes.desc = Markdown 和文本笔记。你编辑时，更改�
 
 ios.folders.kind.other = 其他文件（仅名称和详细信息）
 
-ios.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只会进来名称、大小和文件详细信息，绝不会进来文件内容。
+ios.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只导入名称、大小和文件详细信息，不导入文件内容。
 
 ios.folders.kind.photos = 照片
 
@@ -1436,7 +1446,7 @@ ios.folders.many = { $count } 个文件夹
 
 ios.folders.needattentionmany = { $count } 个文件夹需要处理
 
-ios.folders.norepeat = 已经在你的 journal 里的项不会再次迁入。
+ios.folders.norepeat = 已在你的 journal 里的项目不会重复导入。
 
 ios.folders.nothinguntilconfirm = 在你确认之前，这个文件夹不会有内容进来。
 
@@ -1482,8 +1492,9 @@ ios.folders.previewcontentpart = { $count ->
 
 ios.folders.previewfailed = 无法读取这个文件夹以统计其中的内容。
 
-ios.folders.previewmetapart = { $count ->
-   *[other] { $display } 个其他文件（仅详情）
+ios.folders.previewmetapart =
+    { $count ->
+   *[other] { $display } 个其他文件（仅详细信息）
 }
 
 ios.folders.previewspan = { $items } · { $start } 至 { $end }
@@ -1500,7 +1511,7 @@ ios.folders.removeheading = 从 solstone 应用移除 { $folder }？
 
 ios.folders.rowsubline = { $items } · { $when }
 
-ios.folders.scopenote = 包括子文件夹。未完成的下载会等到完成；隐藏文件会被跳过。
+ios.folders.scopenote = 包括子文件夹。文件下载完毕后才会导入。隐藏文件会跳过。
 
 ios.folders.split = { $on } 开 · { $paused } 已暂停
 
@@ -1512,13 +1523,13 @@ ios.folders.tileprogress = { $folder } · { $done } / { $total } 在你的 journ
 
 ios.folders.two = { $first }、{ $second }
 
-ios.folders.unpaired = 更改会在这台设备上等待，直到你连接 journal。
+ios.folders.unpaired = 连接 journal 前，更改会暂存在这台设备上。
 
 ios.folders.waiting = { $count } 项等待同步
 
 ios.folders.waitingfolder = { $folder } · { $count } 项等待同步
 
-ios.folders.whatcomesin = 会进来的内容
+ios.folders.whatcomesin = 导入的内容
 
 ios.frame.addmoreview.n148 = { $value0 }。{ $value1 }
 
@@ -1564,7 +1575,7 @@ ios.frame.watchpipelinereducer.n1213 = { $value0 }
 
 ios.frame.watchpipelinereducer.n1320 = { $value0 }（{ $value1 }）
 
-ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
+ios.frame.watchpipelinereducer.n622 = { $value0 }：{ $value1 }
 
 ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
@@ -1584,7 +1595,7 @@ ios.home.body15 = journal 的根目录
 
 ios.home.body16 = journal 版本
 
-ios.home.body2 = 一条简短提示，绝不是内容
+ios.home.body2 = 仅有简短提示，不含内容
 
 ios.home.body3 = 关于
 
@@ -1660,9 +1671,9 @@ ios.home.panecontent3 = 方式
 
 ios.home.panecontent4 = 网络
 
-ios.home.panecontent5 = 网络: { $hole1 }
+ios.home.panecontent5 = 网络：{ $hole1 }
 
-ios.home.panecontent6 = 隧道重新连接次数: { $reconnectCount }
+ios.home.panecontent6 = 隧道重连次数：{ $reconnectCount }
 
 ios.home.panecontent7 = 隧道重新连接
 
@@ -1692,7 +1703,7 @@ ios.home.statustext2 = 正在打开…
 
 ios.home.statustext3 = 等待你的 journal
 
-ios.home.taptotestconnectionhealth = 轻点以测试连接运行状况
+ios.home.taptotestconnectionhealth = 轻点以检查连接状况
 
 ios.home.throughtherelay = 通过中继
 
@@ -1736,7 +1747,7 @@ ios.intents.onthisphonesourcelabel = 来源
 
 ios.intents.text = 允许访问麦克风
 
-ios.intents.text2 = 在 ios 设置中允许访问麦克风
+ios.intents.text2 = 在 iOS 的“设置”中允许访问麦克风
 
 ios.intents.text3 = 打开 solstone 应用
 
@@ -1746,9 +1757,9 @@ ios.item.spoken = { $source }。{ $payload }。{ $state }
 
 ios.journalevents.importline = 导入完成。已导入 { $imported } 项，已跳过 { $skipped } 项。
 
-ios.journalevents.importline2 = 导入: 失败，{ $reason }
+ios.journalevents.importline2 = 导入失败：{ $reason }
 
-ios.journalevents.importline3 = 导入: 未运行
+ios.journalevents.importline3 = 导入：未运行
 
 ios.journalevents.unreadableline = journal 事件无法读取
 
@@ -1808,7 +1819,7 @@ ios.location.activesubtextpaired = 开启后，你一天中去过的地方会添
 
 ios.location.activesubtextunpaired = 开启后，你一天中去过的地方会保存在这台设备上。
 
-ios.location.balancedbody = 你停留的地点，以及往返这些地点的大致路线。
+ios.location.balancedbody = 你停留的地点，以及地点之间的大致移动路线。
 
 ios.location.balanceddefaultbadge = 推荐
 
@@ -1842,7 +1853,7 @@ ios.location.faultactionhint = 向 ios 请求位置访问权限。
 
 ios.location.faultactionhint2 = 将位置详细程度调整到 ios 允许的级别。
 
-ios.location.faultactionhint3 = 打开 ios 设置以调整位置访问权限。
+ios.location.faultactionhint3 = 打开 iOS 的“设置”以调整位置访问权限。
 
 ios.location.fullbody = 完整呈现你一天中去过的地方，细节最多，也更耗电。
 
@@ -1868,9 +1879,9 @@ ios.location.locationattentionservicesoff = 位置服务已关闭。
 
 ios.location.matchtoallowedaction = 调整到允许的级别
 
-ios.location.onitsway = 在路上
+ios.location.onitsway = 正在发送
 
-ios.location.openiossettings = 打开 ios 设置
+ios.location.openiossettings = 打开 iOS 的“设置”
 
 ios.location.pauseslocationupdatestoyour = 暂停向你的 journal 发送位置更新。
 
@@ -1878,23 +1889,23 @@ ios.location.preenrollmentvaluepaired = 你一天中去过的地方，保存在�
 
 ios.location.preenrollmentvalueunpaired = 你一天中去过的地方会留在这台设备上，连接 journal 后才会处理。要保留多少细节，由你决定。
 
-ios.location.restrictedbody = 这台设备上的一项限制已关闭 solstone 应用的位置。在限制解除前，solstone 应用无法接收位置。
+ios.location.restrictedbody = 这台设备上的限制禁止 solstone 应用访问位置。解除限制后，solstone 应用才能接收位置信息。
 
-ios.location.sharingstatus = 共享位置: 始终 · 精确
+ios.location.sharingstatus = 共享位置：始终 · 精确
 
-ios.location.sharingstatus2 = 共享位置: 始终 · 降低精度
+ios.location.sharingstatus2 = 共享位置：始终 · 降低精度
 
-ios.location.sharingstatus3 = 共享位置: 还没有决定
+ios.location.sharingstatus3 = 共享位置：还没有决定
 
-ios.location.sharingstatus4 = 共享位置: 已关闭
+ios.location.sharingstatus4 = 共享位置：已关闭
 
-ios.location.sharingstatus5 = 共享位置: 已关闭 · 位置服务已停用
+ios.location.sharingstatus5 = 共享位置：已关闭 · 位置服务已停用
 
-ios.location.sharingstatus6 = 共享位置: 受限制
+ios.location.sharingstatus6 = 共享位置：受限制
 
-ios.location.sharingstatus7 = 共享位置: solstone 应用打开时 · 精确
+ios.location.sharingstatus7 = 共享位置：solstone 应用打开时 · 精确
 
-ios.location.sharingstatus8 = 共享位置: solstone 应用打开时 · 降低精度
+ios.location.sharingstatus8 = 共享位置：solstone 应用打开时 · 降低精度
 
 ios.location.sourcedisplayname = 位置
 
@@ -1908,7 +1919,7 @@ ios.location.tierbutton2.native = 从现在起使用“地点 + 来去”。这�
 
 ios.location.tierchangeframing = 更改从现在起生效。你的 journal 里已有的内容不会改变。
 
-ios.location.tierdialheader = 你的一天要保存多少
+ios.location.tierdialheader = 要保留多少位置细节
 
 ios.location.tierdialsubhead = 你的一天，你来定。你可以随时更改。
 
@@ -1920,7 +1931,7 @@ ios.location.turnonlocation = 打开位置
 
 ios.location.usesthecompletepicturefrom = 从现在起使用最详细的位置设置。
 
-ios.lookup.about.licenses = 许可
+ios.lookup.about.licenses = 许可证
 
 ios.lookup.migration.choice.body.arguments = 选“同一台设备”，这台设备会沿用“{ $previous_device_label }”的名称和历史，旧设备将无法再访问你的 journal。选“新设备”，则会保留两台设备。
 
@@ -1950,7 +1961,7 @@ ios.lookup.migration.decision.unknown.title = 正在检查你的选项
 
 ios.lookup.migration.key.refused.action = 重新配对
 
-ios.lookup.migration.key.refused.body = 这台设备未能打开它保存的通向你的 journal 的连接。等待发送的内容仍在这里。重新配对以重新连接。
+ios.lookup.migration.key.refused.body = 这台设备未能使用已保存的连接连上你的 journal。待发送内容仍在这里。重新配对以恢复连接。
 
 ios.lookup.migration.key.refused.title = 重新配对
 
@@ -2026,7 +2037,7 @@ ios.lookup.unknown.journal.body.direct.arguments = 有东西在 { $address } 应
 
 ios.lookup.unknown.journal.body.relay = 有东西通过中继应答了这台设备，而且它不是这台设备已配对的 journal。这比直接连接更不确定。
 
-ios.lookup.unknown.journal.caption.claimed = 已认领，未验证
+ios.lookup.unknown.journal.caption.claimed = 身份为自报，未经验证
 
 ios.lookup.unknown.journal.caption.no.identity = 未出示身份
 
@@ -2038,9 +2049,9 @@ ios.lookup.unknown.journal.label.what.answered = 应答方
 
 ios.lookup.unknown.journal.label.your.journal = 你的 journal
 
-ios.lookup.unknown.journal.row.direct.arguments = 在 { $address } 看到未知 journal
+ios.lookup.unknown.journal.row.direct.arguments = 在 { $address } 发现了未知 journal
 
-ios.lookup.unknown.journal.row.relay = 通过中继看到未知 journal
+ios.lookup.unknown.journal.row.relay = 通过中继发现了未知 journal
 
 ios.lookup.unknown.journal.slot.spoken = 未出示身份
 
@@ -2066,19 +2077,19 @@ ios.metadata.solstoneswift.nscamerausagedescription = 用于扫描你的 journal
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = 当这台 iphone 或 ipad 和你的 journal 在同一网络上时，可直接连接。
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = 你分享的内容包括你所在的位置。即使在后台，solstone 应用也会收下你分享的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstone 应用会收下你分享的位置信息，在后台也会收下。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。分享多少由你决定，随时可以更改。
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 应用会收下你分享的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会收下你发起的会议和语音备忘录中的音频。你分享的内容会留在这台设备上，等你连接 journal 后再送入其中。
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会收下你发起的会议和你开始录制的语音备忘录中的音频。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。
 
-ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 应用会读取你开启的照片来源的详细信息，只把截图或你的 journal 选中的照片的小尺寸副本添加到你的 journal。图库里的内容不会被更改，隐藏的照片也绝不会被读取。
+ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 应用会读取你开启的照片来源的详细信息，只收下截图或你的 journal 所选照片的小尺寸副本，并添加到你的 journal。照片图库中的内容不会改变，隐藏的照片也不会被读取。
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = 当你在手表上开始一个时刻时，solstone 应用会收下你在这段时间分享的位置信息。你分享的内容会留在手表上，等到能传给你的 iphone 时再传过去，然后由 iphone 送入你的 journal。
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = 当你在手表上开始一个时刻时，solstone 应用会收下你在这段时间分享的位置信息。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 应用会收下你在手表上开始的时刻中的音频。你分享的内容会留在手表上，等到能传给你的 iphone 时再传过去，然后由 iphone 送入你的 journal。
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 应用会收下你在手表上开始的时刻中的音频。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -2112,9 +2123,9 @@ ios.observer.makesamplebuffer4 = 无声道数据
 
 ios.observer.makesamplebuffer5 = 样本缓冲创建失败
 
-ios.observer.message = 音频会话在收下你分享的音频时已更改
+ios.observer.message = 收下音频时，音频会话发生变化
 
-ios.observer.message2 = 需要麦克风访问才能收下你分享的音频
+ios.observer.message2 = 收下音频需要麦克风权限
 
 ios.observer.message3 = 存储空间已满
 
@@ -2150,7 +2161,7 @@ ios.obsidian.checknow = 立即检查
 
 ios.obsidian.checkswhilethisappis = 在本应用打开时检查。ios 也可能允许在后台检查。
 
-ios.obsidian.chooseavault = 选择一个仓库
+ios.obsidian.chooseavault = 选择仓库
 
 ios.obsidian.chooseavaultinon = 在“我的 iPhone”中选择一个仓库。还不支持 iCloud 和其他文件提供商。
 
@@ -2192,7 +2203,7 @@ ios.obsidian.waitingforajournalupdate = 等待 journal 更新
 
 ios.obsidian.waitingtocheckyourjournal = 正在等待检查你的 journal
 
-ios.obsidian.waitingtogotoyour = 等待进入你的 journal
+ios.obsidian.waitingtogotoyour = 等待发送到你的 journal
 
 ios.obsidian.waslastsharedfromon = { $vault } 上次于 { $date } 从 { $device } 分享。继续使用此仓库？
 
@@ -2210,25 +2221,25 @@ ios.pairing.back = 返回
 
 ios.pairing.body3 = 把手机对准这个码
 
-ios.pairing.cameraunavailablemessage = solstone 的相机访问已关闭。在设置中开启，或改为粘贴配对链接。
+ios.pairing.cameraunavailablemessage = solstone 的相机权限已关闭。可在“设置”中开启权限，也可改为粘贴配对链接。
 
-ios.pairing.cameraunavailablemessage2 = 在这台设备上不允许相机访问。请改为粘贴配对链接。
+ios.pairing.cameraunavailablemessage2 = 这台设备不允许访问相机。改用粘贴配对链接的方式。
 
-ios.pairing.cameraunavailablemessage3 = 在这台设备上无法使用相机。请改为粘贴配对链接。
+ios.pairing.cameraunavailablemessage3 = 这台设备无法使用相机。改用粘贴配对链接的方式。
 
 ios.pairing.confirmed.generic = 这是你的 journal
 
-ios.pairing.errormessage = 请输入有效的配对链接。
+ios.pairing.errormessage = 输入有效的配对链接。
 
 ios.pairing.generic.spoken = 你的 journal，还没设置好
 
 ios.pairing.generic.your = 你的
 
-ios.pairing.localnetworkoff = solstone 应用的本地网络访问已关闭，因此连不上你的 journal。在“设置 › 隐私与安全性 › 本地网络”中开启 solstone，然后重试。
+ios.pairing.localnetworkoff = solstone 应用的本地网络访问权限已关闭，因此连不上你的 journal。前往“设置”›“隐私与安全性”›“本地网络”，开启 solstone 的权限后重试。
 
 ios.pairing.mark = 标记
 
-ios.pairing.message.native.bytes = 这台设备和你的 journal 位于不同网络。{ $slot0 }这台设备:{ $slot1 }{ $value0 }{ $slot2 }你的 journal:{ $slot3 }{ $value1 }{ $slot4 }把两者连接到同一无线局域网，然后重试。{ $slot5 }在你的 journal 上开启专用网络，你的设备就能从任何地方连上它。
+ios.pairing.message.native.bytes = 这台设备和你的 journal 位于不同网络。{ $slot0 }这台设备地址为{ $slot1 }{ $value0 }{ $slot2 }你的 journal 地址为{ $slot3 }{ $value1 }{ $slot4 }将两者连接到同一无线局域网后重试。{ $slot5 }在你的 journal 上开启专用网络，你的设备就能从任何地方连上它。
 
 ios.pairing.message10 = 可配对的时间已结束。在你的 journal 上显示一个新的配对码，然后重试。
 
@@ -2248,7 +2259,7 @@ ios.pairing.message17 = 从这里连不上你的 journal。你正在使用蜂窝
 
 ios.pairing.message2 = 在 { $targetAddress } 连不上你的 journal。确认它正在运行并处于同一无线局域网，然后重试。有些网络会阻止设备直接连接。在你的 journal 上开启专用网络，你的设备就能从任何地方连上它。
 
-ios.pairing.message3 = 连不上你的 journal，地址: { $targetAddress }。确认它正在运行，然后重试。
+ios.pairing.message3 = 在 { $targetAddress } 连不上你的 journal。确认 journal 正在运行后重试。
 
 ios.pairing.message4 = 连不上你的 journal。确认它正在运行，并且在同一个无线局域网上，然后重试。在你的 journal 上打开专用网络，你的设备就能从任何地方连上它。
 
@@ -2258,11 +2269,11 @@ ios.pairing.message6 = 在你的 journal 应答之前，连接就断了。重试
 
 ios.pairing.message7 = 配对没有成功。在你的 journal 上出示新的配对码，然后重试。
 
-ios.pairing.message8 = 这个地址指回这台设备。请改为粘贴你的 journal 上出示的配对链接。
+ios.pairing.message8 = 这个地址指向这台设备本身。改用你的 journal 上显示的配对链接。
 
 ios.pairing.message9 = 这条配对链接指向一个无法打开的地址。再次从你的 journal 复制链接，然后重试。
 
-ios.pairing.pairingcontent = 配对错误: { $errorMessage }
+ios.pairing.pairingcontent = 配对错误：{ $errorMessage }
 
 ios.pairing.pairingcontent3 = 配对这台设备
 
@@ -2274,7 +2285,7 @@ ios.pairing.pairingcontent6 = 改为粘贴链接
 
 ios.pairing.pairingcontent7 = 扫描
 
-ios.pairing.pairingcontent8 = 改为扫描码
+ios.pairing.pairingcontent8 = 改为扫描配对码
 
 ios.pairing.pairingtitle = 粘贴你的配对链接
 
@@ -2296,7 +2307,7 @@ ios.photolibrary.pause = 暂停
 
 ios.photolibrary.resume = 继续
 
-ios.photos.action.choose = 选择要进来的内容
+ios.photos.action.choose = 选择要导入的照片
 
 ios.photos.action.openjournal = 在你的 journal 里打开照片
 
@@ -2306,25 +2317,25 @@ ios.photos.action.turnon = 打开照片
 
 ios.photos.fact.keepswhatsin = 暂停或关闭此项时，已经在你的 journal 里的内容会留着。
 
-ios.photos.fact.staysifdeleted = 已经在你的 journal 里的照片，即使你把它从 Photos 删除，仍会停留在那里。
+ios.photos.fact.staysifdeleted = 即使从“照片”中删除，已在你的 journal 里的照片也会保留。
 
-ios.photos.hint.scan = 扫描你的照片图库详细信息，以便你打开你的 journal 并选择要进来的内容。
+ios.photos.hint.scan = 扫描照片图库的详细信息，让你在 journal 里选择要导入的照片。
 
 ios.photos.hint.turnon = 向 ios 请求访问你的照片。
 
 ios.photos.label = 照片
 
-ios.photos.page.alreadygranted = solstone 应用的照片访问已开启。
+ios.photos.page.alreadygranted = solstone 应用已有照片访问权限。
 
-ios.photos.page.honesty = ios 只在 solstone 应用正在运行时让它检查新照片，因此选定的副本可能要过一段时间才能连上你的 journal。
+ios.photos.page.honesty = ios 只允许 solstone 应用在运行时检查新照片，因此所选照片的副本可能要过一会儿才会送到你的 journal。
 
 ios.photos.page.progress = 已检查 { $done } / { $total } 张照片
 
-ios.photos.page.scandone = 扫描已完成。在你的 journal 里选择往回多远之前，不会有照片进来。
+ios.photos.page.scandone = 扫描已完成。在你的 journal 里选定导入的时间范围前，不会导入任何照片。
 
 ios.photos.page.scanning.progress = 正在扫描，共 { $total } 项，已检查 { $checked } 项…目前只读取详细信息，还未导入照片。扫描完成前，保持 solstone 应用打开。
 
-ios.photos.page.scanning.starting = 正在扫描你的图库…仅详细信息，照片还没有进来。请保持 solstone 应用打开，直到扫描完成。
+ios.photos.page.scanning.starting = 正在扫描你的图库…目前只读取详细信息，还未导入照片。扫描完成前，保持 solstone 应用打开。
 
 ios.photos.page.steady.all = 已是最新。在你的 journal 里查看未纳入的数量、暂停或关闭。
 
@@ -2334,23 +2345,23 @@ ios.photos.page.whatittakesin = 开启后，solstone 应用会读取图库中可
 
 ios.photos.reason.albumcheck = 你的 journal 无法确认哪些照片是你拍的，因此照片同步已停止，以免漏掉你的照片。检查是否有 solstone 更新。
 
-ios.photos.reason.declined = solstone 应用无法读取你的照片。要开启此项，在 ios 设置中允许完全访问。
+ios.photos.reason.declined = solstone 应用无法读取你的照片。要打开这项功能，在 iOS 的“设置”中授予照片的完全访问权限。
 
 ios.photos.reason.journaltooold = 正在等待 journal 更新。
 
-ios.photos.reason.limitedlater = ios 只分享你挑选的照片，因此新照片无法进来。在 ios 设置中允许完全访问。
+ios.photos.reason.limitedlater = iOS 只让 solstone 应用访问你选定的照片，因此无法导入新照片。在 iOS 的“设置”中授予照片的完全访问权限。
 
-ios.photos.reason.limitedprompt = ios 只分享你挑选的照片，因此 solstone 应用无法扫描你的图库。在 ios 设置中允许完全访问，以打开此项。
+ios.photos.reason.limitedprompt = iOS 只让 solstone 应用访问你选定的照片，因此无法扫描图库。要打开这项功能，在 iOS 的“设置”中授予照片的完全访问权限。
 
-ios.photos.reason.offlater = ios 设置中的照片访问已关闭，因此不会再有新内容进来。你的 journal 里已有的内容会保留。
+ios.photos.reason.offlater = iOS 的“设置”中已关闭照片访问权限，因此不会再导入新照片。你的 journal 里已有的内容会保留。
 
 ios.photos.reason.unpaired = 先连接 journal，以扫描你的图库并选择哪些照片进来。
 
 ios.photos.tile.albumcheck = 照片同步已停止。检查是否有 solstone 更新。
 
-ios.photos.tile.choose = 已扫描。打开你的 journal，选择要迁入的内容。
+ios.photos.tile.choose = 已扫描。打开你的 journal，选择要导入的照片。
 
-ios.photos.tile.paused = 已暂停。没有照片正在迁入。
+ios.photos.tile.paused = 已暂停，不会导入新照片。
 
 ios.photos.tile.progress = { $done }/{ $total } 已检查
 
@@ -2358,8 +2369,9 @@ ios.photos.tile.scanning = 正在扫描你的照片图库…
 
 ios.photos.tile.steady = 已开启时，会把你照片图库中选定的照片添加到你的 journal。
 
-ios.plural.calendarvocabulary.n62 = { $count ->
-   *[other] 迁入 { $value0 } 个事件
+ios.plural.calendarvocabulary.n62 =
+    { $count ->
+   *[other] 导入 { $value0 } 项日程
 }
 
 ios.plural.calendarvocabulary.n83 = { $count ->
@@ -2426,12 +2438,14 @@ ios.plural.sourcevocabulary.n801 = { $count ->
    *[other] 正在同步 { $value0 } 段到你的 journal
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-   *[other] { $value0 } 段还没送达。轻点即可在你切换离开 solstone 应用后，让这次同步在后台继续。
+ios.plural.sourcevocabularyfinishsyncing.n11 =
+    { $count ->
+   *[other] { $value0 } 段还没送达。轻点即可在离开 solstone 应用后继续在后台同步。
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-   *[other] 已停止。还有 { $value0 } 个仍在等待。它们在这台设备上，solstone 应用打开时会继续同步。
+ios.plural.sourcevocabularyfinishsyncing.n21 =
+    { $count ->
+   *[other] 同步已停止，还有 { $value0 } 项等待发送。这些内容仍在这台设备上，solstone 应用打开时会继续同步。
 }
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
@@ -2470,7 +2484,7 @@ ios.presentation.diagnosticlog.n19 = 蜂窝网络
 
 ios.presentation.diagnosticlog.n20 = 未知
 
-ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }，{ $value2 }
+ios.presentation.diagnosticsview.n26 = { $value0 }：{ $value1 }，{ $value2 }
 
 ios.presentation.mobilesegmenttransferspoolmigrator.n24 = 探测失败
 
@@ -2484,9 +2498,9 @@ ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.presentation.solstoneswiftapp.n20 = 需要处理
 
-ios.presentation.tunnelmanager.n10 = 阶段: { $value0 } 已启动{ $value1 }
+ios.presentation.tunnelmanager.n10 = 阶段：{ $value0 } 已启动{ $value1 }
 
-ios.presentation.tunnelmanager.n16 = 阶段: { $value0 } 已取消
+ios.presentation.tunnelmanager.n16 = 阶段：{ $value0 } 已取消
 
 ios.presentation.tunnelmanager.n36 = 正在连接
 
@@ -2494,7 +2508,7 @@ ios.presentation.tunnelmanager.n40 = journal 已连接
 
 ios.presentation.tunnelmanager.n43 = 连接超时
 
-ios.presentation.tunnelmanager.n49 = 正在重新拨号
+ios.presentation.tunnelmanager.n49 = 正在重新尝试连接
 
 ios.presentation.tunnelmanager.n66 = { $value0 }
 
@@ -2508,7 +2522,7 @@ ios.presentation.tunnelmanager.n71 = 不可用
 
 ios.presentation.tunnelmanager.n82 = { $value0 }
 
-ios.presentation.tunnelmanager.n94 = 中继候选正在等待家
+ios.presentation.tunnelmanager.n94 = 中继连接正在等待 journal 上线
 
 ios.presentation.tunnelmanager.n96 = 连不上你的 journal
 
@@ -2566,7 +2580,7 @@ ios.safaribrowser.paused = 已暂停
 
 ios.safarisource.activesubtextpaired = 把你允许的网站页面添加到你的 journal。
 
-ios.safarisource.addorleaveouta = 添加或排除一个网站
+ios.safarisource.addorleaveouta = 添加或排除网站
 
 ios.safarisource.addsitesoneata = 逐个添加网站
 
@@ -2576,29 +2590,29 @@ ios.safarisource.allowextension = 允许扩展
 
 ios.safarisource.alwaysallow = 始终允许
 
-ios.safarisource.awaitingmark = 你确认你的 journal 的标志后即开始。
+ios.safarisource.awaitingmark = 确认你的 journal 标记后开始。
 
-ios.safarisource.calendar = 来自 Safari 的最近一页: { $hole1 }
+ios.safarisource.calendar = 最近收到的 Safari 页面：{ $hole1 }
 
 ios.safarisource.choosealwaysallowsoit = 选择“始终允许”，这样你回来后它会继续工作。
 
 ios.safarisource.extensions = 扩展
 
-ios.safarisource.flipallowextensioninsettings = 在设置里拨动“允许扩展”。要把每个网站放进你的 journal，还要在同一页更下方把“所有网站”（或“其他网站”）设为“允许”。然后回到这里。
+ios.safarisource.flipallowextensioninsettings = 在“设置”中打开“允许扩展”。要把所有网站的页面添加到你的 journal，还需在同一页下方将“所有网站”（或“其他网站”）设为“允许”。然后回到这里。
 
 ios.safarisource.full = 这台设备没有剩余存储空间来存放 Safari 页面。腾出一些可用空间后，新页面会再次进入你的 journal。
 
 ios.safarisource.fullcompact = 存储空间不足。
 
-ios.safarisource.ifallwebsitesorother = 如果在设置里把“所有网站”（或“其他网站”）设为“允许”，你未排除的每个网站都会进入你的 journal。把它改回“询问”，即可一次添加一个网站。
+ios.safarisource.ifallwebsitesorother = 如果在“设置”中将“所有网站”（或“其他网站”）设为“允许”，所有未排除网站的页面都会进入你的 journal。改回“询问”可逐个添加网站。
 
-ios.safarisource.insafariopenthepage = 在 Safari 中，打开页面菜单，然后打开“管理扩展”，并打开 solstone。
+ios.safarisource.insafariopenthepage = 在 Safari 中打开“页面菜单”，轻点“管理扩展”，再打开 solstone。
 
-ios.safarisource.insafaritaptheextensions = 在 Safari 中，点按地址栏里的扩展按钮，然后打开 solstone。
+ios.safarisource.insafaritaptheextensions = 在 Safari 中，轻点地址栏里的扩展按钮，再打开 solstone。
 
-ios.safarisource.insettingsgotoapps = 在设置里依次进入“应用”、Safari、“扩展”、solstone。在“允许扩展”已开启时，把“所有网站”（或“其他网站”）设为“允许”。这就是每个网站，包括你之后访问的网站。你可以排除网站。
+ios.safarisource.insettingsgotoapps = 前往“设置”中的“App”›“Safari 浏览器”›“扩展”›solstone。打开“允许扩展”后，将“所有网站”（或“其他网站”）设为“允许”。这会涵盖所有网站，包括以后访问的网站。你可以排除个别网站。
 
-ios.safarisource.itsworking = 它在工作。
+ios.safarisource.itsworking = 扩展正在运行。
 
 ios.safarisource.nopagesfromsafariyet = 还没有来自 Safari 的页面。在你想放进你的 journal 的网站上，从 Safari 地址栏里的扩展按钮打开 solstone，然后添加它。
 
@@ -2606,7 +2620,7 @@ ios.safarisource.nopageyet = 还没有来自 Safari 的页面。在你想放进�
 
 ios.safarisource.nothingwaiting = 没有来自 Safari 的内容在这台设备上等待。
 
-ios.safarisource.notonyetifsettings = 还没有开启。如果设置打开到了别处，前往“应用”、Safari、“扩展”、solstone。这个开关是“允许扩展”。
+ios.safarisource.notonyetifsettings = 扩展尚未打开。如果“设置”打开的是其他页面，前往“App”›“Safari 浏览器”›“扩展”›solstone。对应的开关是“允许扩展”。
 
 ios.safarisource.notpaired = 在你配对之前，不会收下你分享的任何内容。
 
@@ -2622,7 +2636,7 @@ ios.safarisource.opensettings = 打开设置
 
 ios.safarisource.pagemenu = 页面菜单
 
-ios.safarisource.privatebrowsing = solstone 扩展不会收下你分享的任何来自无痕浏览的内容。
+ios.safarisource.privatebrowsing = solstone 扩展不会收下无痕浏览中的任何内容。
 
 ios.safarisource.safari = Safari
 
@@ -2632,13 +2646,13 @@ ios.safarisource.solstoneisfurtherdownthe = solstone 在页面菜单的更下方
 
 ios.safarisource.theextensionisoffturn = 扩展已关闭。在设置中打开它以开始接收。
 
-ios.safarisource.toturnitonor = 要打开或关闭它，在 Safari 中打开页面菜单，然后打开“管理扩展”。
+ios.safarisource.toturnitonor = 要打开或关闭扩展，在 Safari 中打开“页面菜单”，轻点“管理扩展”。
 
-ios.safarisource.toturnitonor2 = 要打开或关闭它，在 Safari 中点按地址栏里的扩展按钮，然后打开“管理扩展”。
+ios.safarisource.toturnitonor2 = 要打开或关闭扩展，在 Safari 中轻点地址栏里的扩展按钮，再轻点“管理扩展”。
 
-ios.safarisource.turnitonoroff = 在设置中打开或关闭它。要把每个网站放进你的 journal，在那里把“所有网站”（或“其他网站”）设为“允许”。要更改一个网站，先打开它，再从 Safari 的页面菜单打开 solstone。
+ios.safarisource.turnitonoroff = 在“设置”中打开或关闭扩展。要添加所有网站的页面，将“所有网站”（或“其他网站”）设为“允许”。要更改单个网站的设置，打开该网站，再从 Safari 的“页面菜单”打开 solstone。
 
-ios.safarisource.turnitonoroff2 = 在设置中打开或关闭它。要把每个网站放进你的 journal，在那里把“所有网站”（或“其他网站”）设为“允许”。要更改一个网站，先打开它，再从 Safari 地址栏里的扩展按钮打开 solstone。
+ios.safarisource.turnitonoroff2 = 在“设置”中打开或关闭扩展。要添加所有网站的页面，将“所有网站”（或“其他网站”）设为“允许”。要更改单个网站的设置，打开该网站，再从 Safari 地址栏的扩展按钮打开 solstone。
 
 ios.safarisource.turnontheextension = 打开扩展
 
@@ -2646,37 +2660,37 @@ ios.safarisource.unreadable = 这个应用现在无法在这台设备上检查 S
 
 ios.safarisource.unreadablecompact = 现在无法检查。
 
-ios.safarisource.valueline = 对于你在 Safari 中允许的网站，solstone 扩展收下你分享的页面文本和大致布局，并全部进入你的 journal。
+ios.safarisource.valueline = 对于你在 Safari 中允许的网站，solstone 扩展会收下页面的文字和大致布局，这些内容都会送到你的 journal。
 
-ios.safarisource.waiting = 有些页面正在这台设备上等待。
+ios.safarisource.waiting = 部分页面暂存在这台设备上。
 
 ios.safarisource.waitingforapagefrom = 正在等待来自 { $site } 的页面。
 
 ios.safarisource.whichsite = 哪个网站？
 
-ios.safarisource.whichsitesdoyouwant = 你想把哪些网站放进你的 journal？
+ios.safarisource.whichsitesdoyouwant = 你想把哪些网站的页面添加到你的 journal？
 
 ios.safarisource.whileclosed = 开启后，即使这个应用已关闭，solstone 扩展也会继续收下来自你允许的网站的页面。这些页面会先留在这台设备上，下次打开这个应用时再送入你的 journal。
 
-ios.safarisource.withallowextensiononset = 在“允许扩展”已开启时，在设置里把“所有网站”（或“其他网站”）设为“允许”。这就是每个网站，包括你之后访问的网站。你可以排除网站。
+ios.safarisource.withallowextensiononset = 在“设置”中打开“允许扩展”后，将“所有网站”（或“其他网站”）设为“允许”。这会涵盖所有网站，包括以后访问的网站。你可以排除个别网站。
 
-ios.safarisource.yourfirstpagejustcame = 你的第一页刚刚进来。它正在前往你的 journal。
+ios.safarisource.yourfirstpagejustcame = 第一条网页内容已收下，正在送往你的 journal。
 
 ios.screencast.body = 屏幕录制
 
-ios.screenshots.addsthescreenshotsyoutake = 已开启时，会把你拍摄的截图添加到你的 journal。
+ios.screenshots.addsthescreenshotsyoutake = 开启后，会把你截取的截图添加到你的 journal。
 
-ios.screenshots.ascreenshotalreadyinyour = 已经在你的 journal 里的截图，即使从“照片”中删除，也会停留在那里。
+ios.screenshots.ascreenshotalreadyinyour = 即使从“照片”中删除，已在你的 journal 里的截图也会保留。
 
 ios.screenshots.asksiosforaccessto = 向 ios 请求访问你的照片。
 
-ios.screenshots.choosehowfarbackto = 选择从多久以前开始，然后把它们迁入。
+ios.screenshots.choosehowfarbackto = 选择要回溯到什么时候，再导入截图。
 
 ios.screenshots.couldntcountyourscreenshots = 无法统计你的截图。
 
-ios.screenshots.iosissharingonlythe = ios 只分享你挑选的照片，因此新截图无法进来。在 ios 设置中允许完全访问，以打开此功能。
+ios.screenshots.iosissharingonlythe = iOS 只让 solstone 应用访问你选定的照片，因此无法导入新截图。要打开这项功能，在 iOS 的“设置”中授予照片的完全访问权限。
 
-ios.screenshots.iosissharingonlythe2 = ios 只分享你挑选的照片，因此新截图无法进来。在 ios 设置中允许完全访问。
+ios.screenshots.iosissharingonlythe2 = iOS 只让 solstone 应用访问你选定的照片，因此无法导入新截图。在 iOS 的“设置”中授予照片的完全访问权限。
 
 ios.screenshots.iosletsthesolstoneapp = ios 只允许 solstone 应用在运行时查找新截图，所以新截图可能要过一会儿才会送入你的 journal。
 
@@ -2686,47 +2700,47 @@ ios.screenshots.ofscreenshotsinyourjournal.native = 共 { $value1 }{ $slot1 }张
 
 ios.screenshots.openscreenshots = 打开截图
 
-ios.screenshots.photoaccessislimitedto = 照片访问仅限于你挑选的照片。
+ios.screenshots.photoaccessislimitedto = 只能访问你选定的照片。
 
-ios.screenshots.photoaccessisoff = 照片访问已关闭。
+ios.screenshots.photoaccessisoff = 照片访问权限已关闭。
 
-ios.screenshots.photoaccessisoffin = ios 设置中的照片访问已关闭，因此不会再有新内容进来。你的 journal 里已有的内容会保留。
+ios.screenshots.photoaccessisoffin = iOS 的“设置”中已关闭照片访问权限，因此不会再导入新截图。你的 journal 里已有的内容会保留。
 
-ios.screenshots.photosareturnedofffor = 由于这台设备上的限制，solstone 应用的照片已关闭。
+ios.screenshots.photosareturnedofffor = 这台设备上的限制使 solstone 应用无法访问照片。
 
-ios.screenshots.screenshotsalreadyinyourjournal = 已在你的 journal 里的截图不会再次迁入。
+ios.screenshots.screenshotsalreadyinyourjournal = 已在你的 journal 里的截图不会重复导入。
 
-ios.screenshots.screenshotscomeinontheir = 截图会自行进来。
+ios.screenshots.screenshotscomeinontheir = 截图会自动导入。
 
 ios.screenshots.setupscreenshots = 设置截图
 
 ios.screenshots.thescreenshotsyoutakewait = 你截取的截图会在这台设备上等待，直到你连接 journal。
 
-ios.screenshots.thesolstoneappcantread = solstone 应用无法读取你的照片。要开启此项，在 ios 设置中允许完全访问。
+ios.screenshots.thesolstoneappcantread = solstone 应用无法读取你的照片。要打开这项功能，在 iOS 的“设置”中授予照片的完全访问权限。
 
-ios.screenshots.thesolstoneapptakesin = solstone 应用会读取你开启的照片来源的详细信息，只把截图或你的 journal 选中的照片的小尺寸副本添加到你的 journal。图库里的内容不会被更改，隐藏的照片也绝不会被读取。
+ios.screenshots.thesolstoneapptakesin = solstone 应用会读取你开启的照片来源的详细信息，只收下截图或你的 journal 所选照片的小尺寸副本，并添加到你的 journal。照片图库中的内容不会改变，隐藏的照片也不会被读取。
 
 ios.screenshots.thisscreenshotcouldntbecopied = 无法复制这张截图。
 
-ios.screenshots.thisscreenshotcouldntcomein = 这张截图无法进来。
+ios.screenshots.thisscreenshotcouldntcomein = 无法导入这张截图。
 
-ios.screenshots.thisscreenshotisina = 这张截图的格式你的 journal 无法保存，所以它会停留在照片里。
+ios.screenshots.thisscreenshotisina = 你的 journal 无法保存这种格式的截图，所以这张截图会留在“照片”中。
 
-ios.screenshots.thisscreenshotistoobig = 这张截图太大，无法进来，所以它会停留在照片里。
+ios.screenshots.thisscreenshotistoobig = 这张截图太大，不能导入，会留在“照片”中。
 
 ios.screenshots.turnonscreenshots = 打开截图
 
 ios.screenshots.waitingforajournalupdate = 正在等待 journal 更新。你的截图在这台设备上等待。
 
-ios.screenshots.whatittakesin.withphotos = 开启“截图”后，solstone 应用会收下你拍的截图，你的 journal 会把每张截图保存在你拍下它的那一分钟。除非你开启“照片”，其他照片都会留在原处。
+ios.screenshots.whatittakesin.withphotos = 打开“截图”后，solstone 应用会收下你截取的截图。你的 journal 会把每张截图归在截取时的那一分钟。其他照片会留在原处，除非你打开“照片”来源。
 
 ios.screenshots.whatsalreadyinyourjournal = 暂停或关闭此项时，已经在你的 journal 里的内容会留着。
 
-ios.screenshots.whilethisisonthe = 此功能已开启时，solstone 应用只收下你分享的截图，并且你的 journal 按你拍摄的那一分钟保存每一张。
+ios.screenshots.whilethisisonthe = 开启后，solstone 应用只收下你截取的截图。你的 journal 会把每张截图归在截取时的那一分钟。
 
 ios.screenshots.youllseehowmanyscreenshots = 在任何截图进来之前，你会看到有多少张截图。
 
-ios.screenshots.youpausedthisscreenshotsyou = 你暂停了这项。暂停期间你截取的截图不会进来。
+ios.screenshots.youpausedthisscreenshotsyou = 你已暂停截图来源。暂停期间截取的截图不会导入。
 
 ios.services.connect = 缺少配对
 
@@ -2748,15 +2762,15 @@ ios.services.watchapp = 手表应用
 
 ios.services.watchline = watchOS
 
-ios.share.adopt = 无效的项 id
+ios.share.adopt = 项目 ID 无效
 
-ios.share.batchstatus.native = 无法保存{ $slot0 }{ $value0 }{ $slot1 }项 — 未添加任何内容。
+ios.share.batchstatus.native = 无法保存{ $slot0 }{ $value0 }{ $slot1 }项，未添加任何内容。
 
-ios.share.batchstatus2.native = 已保存{ $slot0 }{ $value0 }{ $slot1 }／{ $slot2 }{ $value1 }
+ios.share.batchstatus2.native = 共{ $slot0 }{ $value1 }{ $slot1 }项，已保存{ $slot2 }{ $value0 } 项
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }已保存 ·{ $slot1 }{ $value1 }{ $slot2 }未能
+ios.share.batchstatus3.native = 已保存{ $slot0 }{ $value0 }{ $slot1 }项 ·{ $slot2 }{ $value1 } 项保存失败
 
-ios.share.failuremessage = 无法保存这个 — { $plainReason }。未添加任何内容。
+ios.share.failuremessage = 无法保存这项内容：{ $plainReason }。未添加任何内容。
 
 ios.share.plainreason = 无法读取它
 
@@ -2770,7 +2784,7 @@ ios.share.plainreason5 = 不支持的文件类型
 
 ios.share.plainreasontoolarge = 它太大，无法从这台设备导入
 
-ios.sharedsources.also = 也在
+ios.sharedsources.also = 也在以下设备上
 
 ios.sharedsources.heading = { $count ->
    *[other] 来自其他 { $count } 台设备
@@ -2792,23 +2806,23 @@ ios.shortcuts.audio.after = { $applicationName } 音频已开启
 
 ios.shortcuts.audio.on = 在 { $applicationName } 中打开音频
 
-ios.shortcuts.audio.start = 在 { $applicationName } 中开始音频
+ios.shortcuts.audio.start = 在 { $applicationName } 中启动音频功能
 
 ios.source.attention.spoken = 需要处理。
 
-ios.source.garmin.appmissing = 你的手表上未安装 solstone。请从 Connect IQ Store 安装。
+ios.source.garmin.appmissing = 你的手表上未安装 solstone。从 Connect IQ Store 安装。
 
 ios.source.garmin.awaitingfirstcheckin = 尚未收到手表上报的状态。让手表靠近这台 iphone，并在手表上打开 solstone 应用，让它上报状态。
 
-ios.source.garmin.bluetoothdenied = solstone 的蓝牙访问已关闭。在设置中打开，以便音频可以从你的手表移动到这台 iphone。
+ios.source.garmin.bluetoothdenied = solstone 的蓝牙权限已关闭。在“设置”中打开权限，音频才能从手表传到这台 iPhone。
 
-ios.source.garmin.bluetoothoff = 这台 iphone 的蓝牙已关闭。打开蓝牙，以便音频可以从手表移动过来。
+ios.source.garmin.bluetoothoff = 这台 iPhone 的蓝牙已关闭。打开蓝牙，音频才能从手表传过来。
 
 ios.source.garmin.changewatch = 更换 Garmin 手表
 
 ios.source.garmin.choosewatch = 在 Garmin Connect 中选择手表
 
-ios.source.garmin.connectmissing = solstone 应用通过 Garmin Connect 应用找到你的 Garmin 手表。请安装 Garmin Connect 并登录，然后重试。
+ios.source.garmin.connectmissing = solstone 应用通过 Garmin Connect 找到你的 Garmin 手表。安装 Garmin Connect 并登录后重试。
 
 ios.source.garmin.deviceheader = Garmin 手表
 
@@ -2826,11 +2840,11 @@ ios.source.garmin.justnow = 刚刚
 
 ios.source.garmin.lastcontact = 上次状态上报
 
-ios.source.garmin.linkstalled = 与手表之间的蓝牙传输已停滞。从应用切换器中关闭 solstone 应用，再重新打开，音频就能继续传送。在此之前，已保存的音频会留在手表上。
+ios.source.garmin.linkstalled = 连接手表的蓝牙传输卡住了。从 App 切换器中退出 solstone 应用，再重新打开，音频就能继续传输。在此之前，已保存的音频会留在手表上。
 
-ios.source.garmin.norecent = 手表最近没有上报状态。让手表靠近这台 iphone，并在手表上打开 solstone 应用。如果你从这台 iphone 的应用切换器中关闭了 solstone 应用，在这里重新打开并保持运行，手表就能上报状态。已保存的音频会留在手表和 iphone 上。
+ios.source.garmin.norecent = 手表最近没有上报状态。让手表靠近这台 iPhone，并在手表上打开 solstone 应用。如果你从这台 iPhone 的 App 切换器中退出了 solstone 应用，在 iPhone 上打开并保持运行，手表就能上报状态。已保存的音频会留在手表和 iPhone 上。
 
-ios.source.garmin.notpaired = 在 Garmin Connect 中选择你的 Garmin 手表，以便音频可以移动到这台 iphone。
+ios.source.garmin.notpaired = 在 Garmin Connect 中选择你的 Garmin 手表，音频才能传到这台 iPhone。
 
 ios.source.garmin.notyet = 还没有
 
@@ -2838,7 +2852,7 @@ ios.source.garmin.opensettings = 打开设置
 
 ios.source.garmin.openstore = 打开 Connect IQ Store
 
-ios.source.garmin.phonetooold = 请更新这台 iphone 上的 solstone 应用，以便已保存的内容可以移动。
+ios.source.garmin.phonetooold = 更新这台 iPhone 上的 solstone 应用，以便传输已保存的内容。
 
 ios.source.garmin.startonwatch = 通过手表上的 solstone 应用开始和停止音频。
 
@@ -2864,7 +2878,7 @@ ios.source.garmin.waitingonphone = 在这台 iphone 上等待
 
 ios.source.garmin.watchfull = 你的手表存储空间已满。让手表靠近这台 iphone，并保持 solstone 应用打开，以便传送已保存的音频。
 
-ios.source.garmin.watchtooold = 请更新手表上的 solstone 应用，以便已保存的内容可以移动。
+ios.source.garmin.watchtooold = 更新手表上的 solstone 应用，以便传输已保存的内容。
 
 ios.sourceintakeformatting.april = 4月
 
@@ -2912,9 +2926,9 @@ ios.sourcevocabulary.repair = 重新配对
 
 ios.sourcevocabularyconnectionprobe.checked = 已检查{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone 应用在打开时同步到你的 journal，并在 ios 允许的时间内于后台继续。位置已开启时，会持续更久。
+ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone 应用打开时会同步到你的 journal。切到后台后，只要 ios 允许，同步就会继续。打开定位后，后台同步可以持续更久。
 
-ios.sourcevocabularyswift.addspdfsaudioandtext = 添加你在这里选择的或从分享面板发送的任意文件。你的 journal 会辨认它是什么。
+ios.sourcevocabularyswift.addspdfsaudioandtext = 添加你在这里选择的文件，或从系统的“共享”面板发送的文件。你的 journal 会判断文件类型。
 
 ios.sourcevocabularyswift.beforeiosasks = 在 ios 询问前
 
@@ -2942,17 +2956,17 @@ ios.sourcevocabularyswift.todayitlivesona = 今天，它在一台你拥有的电
 
 ios.sourcevocabularyswift.whatyousharestayson = 你分享的内容留在这台设备上，在你连接 journal 之前不会被处理。
 
-ios.status.tunnel.running.spoken = 专用网络: 正在运行
+ios.status.tunnel.running.spoken = 专用网络：正在运行
 
-ios.status.tunnel.unavailable.spoken = 专用网络: 不可用
+ios.status.tunnel.unavailable.spoken = 专用网络：不可用
 
 ios.statuspane.na = 不适用
 
 ios.transfer.appendaudio = 音频追加失败
 
-ios.transfer.appendaudio2 = 未知开始错误
+ios.transfer.appendaudio2 = 启动时出现未知错误
 
-ios.transfer.applypolicypause = 策略已继续
+ios.transfer.applypolicypause = 已根据策略恢复传输
 
 ios.transfer.attentionreason = 不支持保存请求
 
@@ -2962,7 +2976,7 @@ ios.transfer.bodylengthmismatch = 正文长度不匹配
 
 ios.transfer.classify = 缺少 HTTP 响应
 
-ios.transfer.classify2 = 意外 HTTP { $statusCode }
+ios.transfer.classify2 = 意外的 HTTP 状态码 { $statusCode }
 
 ios.transfer.classifyobserveringestsuccess = 无效接收响应
 
@@ -2974,7 +2988,7 @@ ios.transfer.classifysavesuccess2 = 缺少路径或时间戳
 
 ios.transfer.classifysavesuccess3 = 未知建议操作
 
-ios.transfer.classifystartsuccess = 无效开始响应
+ios.transfer.classifystartsuccess = 无效的启动响应
 
 ios.transfer.declaredtransferparts = 找不到已完成写入的文件 source={ $rawValue }
 
@@ -2990,7 +3004,7 @@ ios.transfer.detail3 = v3 规范化失败：{ $String_describing_error }
 
 ios.transfer.diagnostic = 已忽略未声明的屏幕录制产物 segment={ $uuidString } source=screencast
 
-ios.transfer.diagnostic10 = 手机段继续失败 stage=resume
+ios.transfer.diagnostic10 = 移动设备内容段恢复失败 stage=resume
 
 ios.transfer.diagnostic11 = 手机段根目录迁移冲突 { $label }
 
@@ -3012,15 +3026,15 @@ ios.transfer.diagnostic5 = 移动设备段写入失败，已延后处理 segment
 
 ios.transfer.diagnostic6 = 扫描写入失败的移动设备段时出错 stage=finalize-failure
 
-ios.transfer.diagnostic7 = 手机段拥有者移除失败 segment={ $uuidString }
+ios.transfer.diagnostic7 = 应拥有者要求移除移动设备内容段失败 segment={ $uuidString }
 
-ios.transfer.diagnostic8 = 手机段拥有权冲突 segment={ $uuidString } stage=transfer-recovery
+ios.transfer.diagnostic8 = 移动设备内容段的归属冲突 segment={ $uuidString } stage=transfer-recovery
 
-ios.transfer.diagnostic9 = 手机段拥有权校验失败 segment={ $uuidString } stage=transfer-recovery
+ios.transfer.diagnostic9 = 无法验证移动设备内容段的归属 segment={ $uuidString } stage=transfer-recovery
 
-ios.transfer.enqueuependingsegmentintotransfer = 缺少最终结果记号
+ios.transfer.enqueuependingsegmentintotransfer = 缺少最终结果标记
 
-ios.transfer.finalizeactivesegment = 缺少 { $rawValue } 的结果记号
+ios.transfer.finalizeactivesegment = 缺少 { $rawValue } 的结果标记
 
 ios.transfer.finalizeactivesegment2 = 无法完成源文件的写入
 
@@ -3034,9 +3048,9 @@ ios.transfer.init = 非有限双精度数
 
 ios.transfer.manifestunreadable = 清单无法读取
 
-ios.transfer.markendpointavailable = 已继续: 端点可用
+ios.transfer.markendpointavailable = 已恢复：端点可用
 
-ios.transfer.markendpointheld = 暂留: 端点不可用
+ios.transfer.markendpointheld = 已暂缓：端点不可用
 
 ios.transfer.missingsaveresult = 缺少保存结果
 
@@ -3046,11 +3060,11 @@ ios.transfer.mobilesegmentactivedirectorymissing = 手机段活动目录缺失
 
 ios.transfer.needsattention = 需要处理
 
-ios.transfer.networkdetail = 正在重试: 网络
+ios.transfer.networkdetail = 正在重试：网络
 
-ios.transfer.networkdetail2 = 正在重试: 网络 ({ $bounded })
+ios.transfer.networkdetail2 = 正在重试：网络（{ $bounded }）
 
-ios.transfer.performreconcileactivesegments = 异常重启后尚未确定的源
+ios.transfer.performreconcileactivesegments = 异常重启后仍未处理完的来源
 
 ios.transfer.quarantineobserverresidue = 大小不可用
 
@@ -3064,7 +3078,7 @@ ios.transfer.receiptshortdetail2 = 这次录制中的一个文件与你的 journ
 
 ios.transfer.receiptshortdetail3 = 这次录制中的一个文件与你的 journal 里的文件大小不同。录下的内容仍在你的手机上。
 
-ios.transfer.receiptshortdetail4 = 这份录下的文件需要处理。它还在你的手机上。
+ios.transfer.receiptshortdetail4 = 这段录音需要处理，仍保存在你的手机上。
 
 ios.transfer.receiptshortdetail5 = 你的 journal 尚未确认这次录制中的文件。录下的内容仍在你的手机上。
 
@@ -3076,17 +3090,17 @@ ios.transfer.receiptshortdetail8 = 你的 journal 发回的回执列出了这次
 
 ios.transfer.receiptshortdetail9 = 你的 journal 发回的回执重复列出了同一个文件。录下的内容仍在你的手机上。
 
-ios.transfer.recordaudiofinalized = 音频来源未能完成。
+ios.transfer.recordaudiofinalized = 未能完成音频文件写入
 
 ios.transfer.removedinjournaldetail = 已在 journal 中移除
 
 ios.transfer.retrydetail = 重试持久化失败
 
-ios.transfer.retrydetail2 = 正在重试: 已取消
+ios.transfer.retrydetail2 = 正在重试：已取消
 
-ios.transfer.retrydetail3 = 正在重试: http { $statusCode }
+ios.transfer.retrydetail3 = 正在重试：HTTP { $statusCode }
 
-ios.transfer.retrydetail4 = 正在重试: 超时
+ios.transfer.retrydetail4 = 正在重试：超时
 
 ios.transfer.saverequiresonepayload = 保存需要一个载荷
 
@@ -3098,9 +3112,9 @@ ios.transfer.screencastfinalizetimeouttext = 屏幕视频在保存时超时
 
 ios.transfer.screencastnovideotext = 没有保存屏幕视频
 
-ios.transfer.screencaststoragelowtext = 屏幕已停止。这台设备存储空间不足。
+ios.transfer.screencaststoragelowtext = 屏幕分享已停止。这台设备存储空间不足。
 
-ios.transfer.screencastunavailabletext = 屏幕不可用
+ios.transfer.screencastunavailabletext = 屏幕分享不可用
 
 ios.transfer.unsupportedsavepayload = 不支持的保存载荷
 
@@ -3112,15 +3126,15 @@ ios.tunnel.candidate.count = { $count ->
 
 ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }个候选地址{ $value1 }
 
-ios.tunnel.candidateline2 = 候选 { $ordinal }: 不可用
+ios.tunnel.candidateline2 = 候选 { $ordinal }：不可用
 
-ios.tunnel.candidateline3 = 候选 { $ordinal }: { $route } { $phase } { $milliseconds }ms{ $address }
+ios.tunnel.candidateline3 = 候选 { $ordinal }：{ $route } { $phase } { $milliseconds }ms{ $address }
 
-ios.tunnel.candidatetelemetry = 候选遥测: { $rawValue }
+ios.tunnel.candidatetelemetry = 候选遥测：{ $rawValue }
 
-ios.tunnel.completestage = 阶段: { $rawValue } 完成{ $durationSegment }{ $detail_map_0 }
+ios.tunnel.completestage = 阶段：{ $rawValue } 完成{ $durationSegment }{ $detail_map_0 }
 
-ios.tunnel.connect2.native = 已通过本机网络连接，端口{ $slot0 }{ $value0 }
+ios.tunnel.connect2.native = 已通过本地网络连接，端口{ $slot0 }{ $value0 }
 
 ios.tunnel.connectedthroughrelay = 中继
 
@@ -3130,35 +3144,35 @@ ios.tunnel.connecting = 正在连接
 
 ios.tunnel.connectionfailed = 连接失败
 
-ios.tunnel.description = 已连接(端口: { $port }, { $ep })
+ios.tunnel.description = 已连接（端口：{ $port }，{ $ep }）
 
 ios.tunnel.detail = 端点不可用
 
-ios.tunnel.detail2 = 端点: /app/network/api/status；错误: { $String_describing_error }
+ios.tunnel.detail2 = 端点：/app/network/api/status；错误：{ $String_describing_error }
 
-ios.tunnel.detail3 = 端点: /app/network/api/status；返回了非 HTTP 响应
+ios.tunnel.detail3 = 端点：/app/network/api/status；返回了非 HTTP 响应
 
-ios.tunnel.detail4 = 端点: /app/network/api/status；状态: { $statusCode }
+ios.tunnel.detail4 = 端点：/app/network/api/status；状态：{ $statusCode }
 
 ios.tunnel.diagnosticlabel = 已撤销
 
 ios.tunnel.diagnosticlabel2 = 未知
 
-ios.tunnel.diagnosticsnapshotlines = 中介等待: 未活动
+ios.tunnel.diagnosticsnapshotlines = 等待中介：当前未等待
 
-ios.tunnel.diagnosticsnapshotlines2 = 候选结果已省略: { $omitted }
+ios.tunnel.diagnosticsnapshotlines2 = 候选结果已省略：{ $omitted }
 
-ios.tunnel.diagnosticsnapshotlines3 = 已连接经由: { $connectedAddress }
+ios.tunnel.diagnosticsnapshotlines3 = 已通过此地址连接：{ $connectedAddress }
 
-ios.tunnel.diagnosticsnapshotlines4 = journal 地址:
+ios.tunnel.diagnosticsnapshotlines4 = journal 地址：
 
-ios.tunnel.diagnosticsnapshotlines5 = 上次已知 journal 等待连接的套接字: 不可用
+ios.tunnel.diagnosticsnapshotlines5 = 上次已知 journal 等待连接的套接字：不可用
 
-ios.tunnel.diagnosticsnapshotlines6 = 上次已知 journal 等待连接的套接字: { $generation }，{ $age } 秒前见到
+ios.tunnel.diagnosticsnapshotlines6 = 上次已知的 journal 等待连接套接字：{ $generation }，{ $age } 秒前检测到
 
-ios.tunnel.diagnosticsnapshotlines7.native = 中继:{ $slot0 }{ $value0 }
+ios.tunnel.diagnosticsnapshotlines7.native = 中继{ $slot0 }{ $value0 }
 
-ios.tunnel.diagnosticsnapshotlines8 = 场景阶段: { $rawValue }
+ios.tunnel.diagnosticsnapshotlines8 = 场景阶段：{ $rawValue }
 
 ios.tunnel.disconnected = 已断开连接
 
@@ -3170,7 +3184,7 @@ ios.tunnel.exportlabel3 = 路径恢复
 
 ios.tunnel.exportlabel4 = 看门狗超时
 
-ios.tunnel.failactivestage = 阶段: { $hole1 } 失败
+ios.tunnel.failactivestage = 阶段：{ $hole1 } 失败
 
 ios.tunnel.forcereconnect = 正在强制重新连接
 
@@ -3186,9 +3200,9 @@ ios.tunnel.label3 = 手动
 
 ios.tunnel.label4 = 网络已更改
 
-ios.tunnel.lines.native = journal 指纹:{ $slot0 }{ $value0 }
+ios.tunnel.lines.native = journal 指纹{ $slot0 }{ $value0 }
 
-ios.tunnel.next = 正在等待中介: 已等待 { $age } 秒，已重新竞速 { $reraceCount } 次，距下次还有 { $next }
+ios.tunnel.next = 正在等待中介：已等待 { $age } 秒，已重新发起 { $reraceCount } 轮连接尝试，距下次还有 { $next }
 
 ios.tunnel.ownerlines = 另有 { $omittedCount } 项
 
@@ -3200,9 +3214,9 @@ ios.tunnel.ownertext3 = 无应答
 
 ios.tunnel.pathchanged = 路径已更改
 
-ios.tunnel.pathstatusdetail = { $interface } · { $satisfied } · 按流量计费={ $isExpensive } · 受限={ $isConstrained }
+ios.tunnel.pathstatusdetail = { $interface } · { $satisfied } · expensive={ $isExpensive } · constrained={ $isConstrained }
 
-ios.tunnel.pathstatusdetail2.native = 已满足
+ios.tunnel.pathstatusdetail2.native = 网络路径可用
 
 ios.tunnel.phase = 已取消
 
@@ -3214,17 +3228,17 @@ ios.tunnel.phase4 = 已启动
 
 ios.tunnel.phase5 = 传输已就绪
 
-ios.tunnel.phase6 = 未完成 ({ $rawValue })
+ios.tunnel.phase6 = 未完成（{ $rawValue }）
 
 ios.tunnel.phase7 = 正在等待中介
 
-ios.tunnel.probeconnection = 延迟: { $elapsed }；{ $detail }；{ $hole3 }
+ios.tunnel.probeconnection = 延迟：{ $elapsed }；{ $detail }；{ $hole3 }
 
 ios.tunnel.probeconnection2.native = 探测可用
 
 ios.tunnel.probefailed = 探测失败
 
-ios.tunnel.probenotreachable = 探测连不上
+ios.tunnel.probenotreachable = 探测未能连接
 
 ios.tunnel.route = 直连已固定
 
@@ -3234,13 +3248,13 @@ ios.tunnel.schedulereconnect2 = 正在安排重新连接
 
 ios.tunnel.shouldschedulereconnect2 = 多次收到中继未授权的结果
 
-ios.tunnel.startlivenessprobe2 = 活跃上传期间探测连不上
+ios.tunnel.startlivenessprobe2 = 有上传在进行时，探测未能连接
 
 ios.tunnel.transportclosed = 传输已关闭
 
 ios.tunnel.usermessage = 现在连不上这个 journal。
 
-ios.tunnel.usermessage2 = 连接失败 — { $detail }
+ios.tunnel.usermessage2 = 连接失败：{ $detail }
 
 ios.tunnel.usermessage3 = 连接已断开。
 
@@ -3270,8 +3284,9 @@ ios.watch.count.watchabandonedcount = { $count ->
    *[other] { $count } 项未能送到你的 iphone
 }
 
-ios.watch.count.watchconfirmingcount = { $count ->
-   *[other] { $count } 项正在与你的 iphone 确认
+ios.watch.count.watchconfirmingcount =
+    { $count ->
+   *[other] { $count } 项正在等待你的 iPhone 确认
 }
 
 ios.watch.count.watchhandedtophonecount = { $count ->
@@ -3296,15 +3311,15 @@ ios.watch.duration.join = { $hours }，{ $minutes }
 
 ios.watch.failurereason = 重启后音频不可用
 
-ios.watch.initialerror = 手表账本不可用: { $String_describing_error }
+ios.watch.initialerror = 手表账本不可用：{ $String_describing_error }
 
-ios.watch.iphonereceiptrows = 最早已暂存时长
+ios.watch.iphonereceiptrows = 最早暂存项已等待时长
 
-ios.watch.journalhandoffrows = 失败的 journal 交接
+ios.watch.journalhandoffrows = 发送到 journal 失败
 
-ios.watch.journalhandoffrows2 = 进行中的 journal 交接
+ios.watch.journalhandoffrows2 = 正在发送到 journal
 
-ios.watch.journalhandoffrows3 = 待完成的 journal 交接
+ios.watch.journalhandoffrows3 = 等待发送到 journal
 
 ios.watch.labels = 保留窗口
 
@@ -3328,17 +3343,17 @@ ios.watch.lastfactrows7 = 上次队列核对
 
 ios.watch.lastfactrows8 = 还没有
 
-ios.watch.lastfacts = 最近事实
+ios.watch.lastfacts = 最近状态记录
 
-ios.watch.ledgertimestampparts = 去掉时长 { $hole1 }
+ios.watch.ledgertimestampparts = 去掉至今 { $hole1 }
 
 ios.watch.ledgertimestampparts2 = 去掉于 { $hole1 }
 
-ios.watch.ledgertimestampparts3 = 交接时长 { $hole1 }
+ios.watch.ledgertimestampparts3 = 交接至今 { $hole1 }
 
 ios.watch.ledgertimestampparts4 = 交接于 { $hole1 }
 
-ios.watch.ledgertimestampparts5 = 收到时长 { $hole1 }
+ios.watch.ledgertimestampparts5 = 收到至今 { $hole1 }
 
 ios.watch.ledgertimestampparts6 = 收到于 { $hole1 }
 
@@ -3362,7 +3377,7 @@ ios.watch.minutes.native = { $value0 } 小时{ $slot0 }{ $value1 } 分钟
 
 ios.watch.noappactivemanifest = 没有 app-active 清单
 
-ios.watch.notavailableoffwatch = 不在手表上不可用
+ios.watch.notavailableoffwatch = 只能在手表上查看
 
 ios.watch.notpresentinretainedphoneledger = 未出现在保留的手机账本中
 
@@ -3372,9 +3387,9 @@ ios.watch.observation = 不在 Apple 队列快照中
 
 ios.watch.observationtext = 截至 { $hole1 }
 
-ios.watch.observationtext10 = 源字节 { $hole1 }
+ios.watch.observationtext10 = 源文件字节数 { $hole1 }
 
-ios.watch.observationtext11 = 源存在 { $hole1 }
+ios.watch.observationtext11 = 有无源文件 { $hole1 }
 
 ios.watch.observationtext12 = 正在传输 { $transferring }
 
@@ -3392,7 +3407,7 @@ ios.watch.observationtext7 = 原始入队时长 { $hole1 }
 
 ios.watch.observationtext8 = 关系 { $hole1 }
 
-ios.watch.omittedactivecount = 活跃积压少于可见的活跃身份
+ios.watch.omittedactivecount = 待处理项数少于可见的活动标识数
 
 ios.watch.originalfiletext = { $rawValue } 字节 { $byteText }
 
@@ -3402,19 +3417,19 @@ ios.watch.parts2 = 手机 { $hole1 }
 
 ios.watch.parts3 = 段 { $uuidString }
 
-ios.watch.phoneoutcometext = 已送到 journal / 手表仍在等待清理；已排队的确认: { $hole1 }
+ios.watch.phoneoutcometext = 已送到 journal／手表上的副本尚待清理；确认已入队：{ $hole1 }
 
 ios.watch.phoneoutcometext2 = 手机账本不可用
 
 ios.watch.phoneoutcometext3 = 已接收/已暂存，journal 交接未证实
 
-ios.watch.phoneoutcometext4 = 终端已去掉 / 手表保留清理滞后
+ios.watch.phoneoutcometext4 = 最终结果为已去掉／手表上的副本尚待清理
 
 ios.watch.progresstext = 进度比例 { $fraction }，单位 { $completedUnitCount }/{ $totalUnitCount }，已结束 { $hole4 }，已取消 { $hole5 }，吞吐量 { $throughput }，预计剩余 { $eta }，种类 { $kind }
 
 ios.watch.progresstext2 = 进度 { $hole1 }
 
-ios.watch.pruneandpersist = 手表账本持久化失败: { $String_describing_error }
+ios.watch.pruneandpersist = 手表账本持久化失败：{ $String_describing_error }
 
 ios.watch.queuereconciliationtext = { $hole1 }；{ $hole2 }；在 Apple 的队列中 { $observedFileTransferCount }；活跃 { $activeManifestCount }
 
@@ -3434,13 +3449,13 @@ ios.watch.relayassessmenttext10 = 重复的 Apple 队列条目
 
 ios.watch.relayassessmenttext11 = 刚在 app 中排队，但还没有进入 Apple 的队列
 
-ios.watch.relayassessmenttext12 = 没有进行中的积压
+ios.watch.relayassessmenttext12 = 没有待处理的传输
 
 ios.watch.relayassessmenttext13 = 孤立的 Apple 队列条目
 
 ios.watch.relayassessmenttext14 = 某一时刻 app/Apple 队列不一致
 
-ios.watch.relayassessmenttext15 = 最近的结构化传输失败: { $domain } { $code } { $hole3 }
+ios.watch.relayassessmenttext15 = 近期结构化传输故障：{ $domain } { $code } { $hole3 }
 
 ios.watch.relayassessmenttext16 = 无法解析的 Apple 队列条目
 
@@ -3448,13 +3463,13 @@ ios.watch.relayassessmenttext2 = Apple 持有匹配的未完成传输，进度�
 
 ios.watch.relayassessmenttext3 = Apple 持有匹配的未完成传输，未提供进度值
 
-ios.watch.relayassessmenttext4 = 积压摘要不一致: { $reason }
+ios.watch.relayassessmenttext4 = 待处理项摘要不一致：{ $reason }
 
 ios.watch.relayassessmenttext5 = 诊断证据格式错误
 
 ios.watch.relayassessmenttext6 = 诊断证据已过时
 
-ios.watch.relayassessmenttext7 = 诊断证据不可用: { $reason }
+ios.watch.relayassessmenttext7 = 诊断证据不可用：{ $reason }
 
 ios.watch.relayassessmenttext8 = 诊断证据版本不受支持
 
@@ -3472,7 +3487,7 @@ ios.watch.reportenvironmentrows5 = 报告时的 iphone 电池电量
 
 ios.watch.reportenvironmentrows6 = 报告时的 iphone 电池状态
 
-ios.watch.reportenvironmentrows7 = 报告时的 iphone 低电量模式
+ios.watch.reportenvironmentrows7 = 生成报告时 iPhone 的低电量模式状态
 
 ios.watch.reportenvironmentrows8 = 生成报告时 iphone 的温控状态
 
@@ -3492,9 +3507,9 @@ ios.watch.sessionhistoryrows13 = 上次检查时的温控状态
 
 ios.watch.sessionhistoryrows14 = 上次检查时的零时钟样本
 
-ios.watch.sessionhistoryrows16.native = { $value0 }{ $slot0 }共{ $slot1 }{ $value1 }
+ios.watch.sessionhistoryrows16.native = 第{ $slot0 }{ $value0 }{ $slot1 }项，共 { $value1 } 项
 
-ios.watch.sessionhistoryrows2 = 上次检查时的电池
+ios.watch.sessionhistoryrows2 = 上次检查时的电池状态
 
 ios.watch.sessionhistoryrows3 = 发现前缺失的一段
 
@@ -3512,15 +3527,15 @@ ios.watch.sessionhistoryrows9 = 持久化提示
 
 ios.watch.setupstepaccessibilitylabel.native = 第{ $slot0 }{ $value0 }{ $slot1 }步，共{ $slot2 }{ $value1 }，{ $slot3 }{ $value2 }，{ $slot4 }{ $value3 }
 
-ios.watch.staleprogresstext = 未显示进度 - 快照已过时（截至 { $hole1 }）
+ios.watch.staleprogresstext = 快照已过时，未显示进度（截至 { $hole1 }）
 
 ios.watch.start = 音频不可用
 
-ios.watch.store = 手表账本加载失败: { $String_describing_error }
+ios.watch.store = 手表账本加载失败：{ $String_describing_error }
 
 ios.watch.structuredfailuretext = { $hole1 }；域 { $domain }；代码 { $code }；{ $hole4 }
 
-ios.watch.transfer = 未知尝试的持久化失败
+ios.watch.transfer = 保存传输尝试时发生未知错误
 
 ios.watch.transfercompletiontext = { $hole1 }；段 { $uuidString }；已成功 { $hole3 }；成功数量 { $successCount }；失败数量 { $failureCount }
 
@@ -3538,23 +3553,23 @@ ios.watch.watchretentionrows11 = 队列条目 { $index_1 }
 
 ios.watch.watchretentionrows12 = 核对
 
-ios.watch.watchretentionrows13 = 已保留的源字节
+ios.watch.watchretentionrows13 = 保留的源文件字节数
 
 ios.watch.watchretentionrows2 = Apple 队列
 
-ios.watch.watchretentionrows3 = 等待确认回音的时长
+ios.watch.watchretentionrows3 = 已等待确认的时长
 
-ios.watch.watchretentionrows4 = 诊断详情
+ios.watch.watchretentionrows4 = 诊断详细信息
 
-ios.watch.watchretentionrows5 = 压缩前的精确行
+ios.watch.watchretentionrows5 = 压缩整理前的确切条目数
 
 ios.watch.watchretentionrows6 = 清单数量
 
 ios.watch.watchretentionrows7 = 清单诊断
 
-ios.watch.watchretentionrows8 = 最早的活跃入队
+ios.watch.watchretentionrows8 = 最早入队的待处理项
 
-ios.watch.watchretentionrows9 = 最早的活跃入队时长
+ios.watch.watchretentionrows9 = 最早入队的待处理项已等待时长
 
 ios.watch.watchsnapshotrows = 配套应用已安装
 
@@ -3566,7 +3581,7 @@ ios.watch.watchsnapshotrows12 = watchOS 版本
 
 ios.watch.watchsnapshotrows2 = 诊断证据
 
-ios.watch.watchsnapshotrows3 = 重启后需解锁 iphone 才能可达
+ios.watch.watchsnapshotrows3 = iPhone 重启后需解锁才能恢复连接
 
 ios.watch.watchsnapshotrows4 = 接收方有待接收内容
 
