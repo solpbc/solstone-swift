@@ -38,7 +38,7 @@ ios.app.addmoretitle = ajouter d’autres sources
 
 ios.app.agesignalaskagain = redemander
 
-ios.app.agesignalhold = un parent ou un tuteur doit approuver cette version de solstone pour que tu puisses continuer à l’utiliser.
+ios.app.agesignalhold = un parent ou un responsable légal doit approuver cette version de solstone pour que tu puisses continuer à l’utiliser.
 
 ios.app.agesignalunder13 = solstone s’adresse aux 13 ans et plus.
 
@@ -50,7 +50,7 @@ ios.app.audio = audio
 
 ios.app.audioattentionmicrophoneoff = accès au micro désactivé.
 
-ios.app.audioattentionnotrunning = l’audio est arrêté.
+ios.app.audioattentionnotrunning = l’audio n’est pas en cours.
 
 ios.app.audioattentionstoragefull = stockage plein.
 
@@ -142,19 +142,19 @@ ios.app.finishsyncingcompleted = terminé. tout est dans ton journal.
 
 ios.app.finishsyncinginprogress = synchronisation en cours en arrière-plan. tu peux quitter cet écran. l’app solstone poursuit la synchronisation tant qu’ios le permet.
 
-ios.app.finishsyncinginterruptedfallback = la synchronisation s’est arrêtée avant la fin. le reste est sur cet appareil et l’envoi reprend chaque fois que l’app solstone est ouverte.
+ios.app.finishsyncinginterruptedfallback = la synchronisation s’est arrêtée avant la fin. le reste est sur cet appareil et une nouvelle tentative a lieu chaque fois que l’app solstone est ouverte.
 
 ios.app.finishsyncingsystemdonetitle = synchronisation terminée
 
 ios.app.finishsyncingsystempausedtitle = synchronisation en pause
 
-ios.app.finishsyncingsystemtitle = fin de la synchronisation
+ios.app.finishsyncingsystemtitle = finalisation de la synchronisation
 
-ios.app.finishsyncingunavailablefallback = impossible de lancer la fin de la synchronisation.
+ios.app.finishsyncingunavailablefallback = impossible de lancer la finalisation de la synchronisation.
 
-ios.app.finishsyncingunavailableimmediateineligible = ios ne peut pas lancer la fin de la synchronisation pour le moment.
+ios.app.finishsyncingunavailableimmediateineligible = ios ne peut pas lancer la finalisation de la synchronisation pour le moment.
 
-ios.app.finishsyncingunavailablenotpermitted = ios n’autorise pas la fin de la synchronisation pour le moment.
+ios.app.finishsyncingunavailablenotpermitted = ios n’autorise pas la finalisation de la synchronisation pour le moment.
 
 ios.app.finishsyncingunavailabletoomanypending = ios a déjà trop de tâches en arrière-plan en attente.
 
@@ -220,7 +220,7 @@ ios.app.importfaultexpired = cette importation inachevée a expiré après une a
 
 ios.app.importfaultintegrity = le fichier n’est pas arrivé intact. réessaie de l’envoyer.
 
-ios.app.importfaultspace = il manque de place pour ce fichier de { $total } là où se trouve ton journal. libère de l’espace à cet endroit ou attends la fin d’autres importations, puis réessaie.
+ios.app.importfaultspace = il n’y a pas assez de place pour ce fichier de { $total } là où se trouve ton journal. libère de l’espace à cet endroit ou attends la fin d’autres importations, puis réessaie.
 
 ios.app.importfaultunreadable = ce fichier n’est plus lisible sur cet appareil. retire-le et choisis-le à nouveau.
 
@@ -254,11 +254,11 @@ ios.app.importremoveaction = retirer
 
 ios.app.importremoveactionlabel = retirer { $name }
 
-ios.app.importremovebodylocal = cette action supprime la copie sur cet appareil. elle n’arrivera donc pas dans ton journal.
+ios.app.importremovebodylocal = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
 
 ios.app.importremovebodymissing = la copie a déjà disparu. cela retire seulement l’élément de cette liste.
 
-ios.app.importremovebodyreview = cette action supprime la copie sur cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu la supprimes ou qu’elle expire.
+ios.app.importremovebodyreview = cette action retire la copie de cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
 
 ios.app.importremovecancel = annuler
 
@@ -366,7 +366,7 @@ ios.app.inyourjournal = dans ton journal
 
 ios.app.journalconnected = ton journal · connecté
 
-ios.app.journalgapheadline = il manque des données dans ton journal
+ios.app.journalgapheadline = il y a un intervalle manquant dans ton journal
 
 ios.app.journalgapon = une partie de ce que tu as partagé { $weekday } n’y est pas arrivée.
 
@@ -418,7 +418,7 @@ ios.app.lastsyncedlabel = dernière synchro
 
 ios.app.loadfailuremessage = impossible de joindre ton journal. laisse l’app solstone ouverte et réessaie.
 
-ios.app.magicmomentpendingbody = à l’arrêt, le souvenir sera sur cet appareil.
+ios.app.magicmomentpendingbody = quand tu arrêtes, le souvenir sera sur cet appareil.
 
 ios.app.magicmomentpendingheadline = ton premier souvenir audio se prépare
 
@@ -440,7 +440,7 @@ ios.app.moreimportshint = ouvre la page d’importation de ton journal.
 
 ios.app.moreimportsrow = autres importations
 
-ios.app.notconnected = déconnecté
+ios.app.notconnected = non connecté
 
 ios.app.notconnectedrowaffordancepaired = s’ouvre quand ton journal se reconnecte.
 
@@ -496,7 +496,7 @@ ios.app.onthisphonefailurereasonserver = ton journal n’a pas pu l’accepter
 
 ios.app.onthisphonefailurereasontimeout = la connexion a pris trop de temps
 
-ios.app.onthisphonefailurereasonunknown = un problème a bloqué l’envoi
+ios.app.onthisphonefailurereasonunknown = quelque chose s’est mis en travers
 
 ios.app.onthisphonefailurerowhint = à réessayer
 
@@ -520,7 +520,7 @@ ios.app.onthisphoneobservedsummary = sur cet appareil · { $datePhrase }
 
 ios.app.onthisphoneopenaction = voir le contenu
 
-ios.app.onthisphonerefusalpacedmessage = ton journal a refusé cet élément. il reste sur cet appareil. l’envoi reprend environ une fois par jour, après une mise à jour de l’app ou de ton journal, ou si tu appuies sur { $tryNow }.
+ios.app.onthisphonerefusalpacedmessage = ton journal a refusé cet élément. il reste sur cet appareil et réessaie environ une fois par jour, après une mise à jour de l’app ou de ton journal, ou si tu appuies sur { $tryNow }.
 
 ios.app.onthisphonescope = tout ce que tu as partagé est sur cet appareil jusqu’à la connexion à un journal.
 
@@ -552,7 +552,7 @@ ios.app.openthesolstoneapponyourwatch = ouvre l’app solstone sur ta montre
 
 ios.app.openthesolstoneapponyourwatchto = ouvre l’app solstone sur ta montre pour reprendre.
 
-ios.app.originappnotprovided = app d’origine inconnue
+ios.app.originappnotprovided = app d’origine non fournie
 
 ios.app.pairingalreadyconnected = ce journal est déjà connecté
 
@@ -560,7 +560,7 @@ ios.app.pairinglinked = journal connecté
 
 ios.app.pairingreconnected = connexion au journal actualisée
 
-ios.app.pairingstilltrying = la tentative de connexion à ton journal continue.
+ios.app.pairingstilltrying = on essaie toujours de joindre ton journal.
 
 ios.app.pausedsubtext = tu as mis cette source en pause. réactive-la pour relancer la réception.
 
@@ -594,7 +594,7 @@ ios.app.problemreportsdelete = supprimer
 
 ios.app.problemreportsdeleteall = tout supprimer
 
-ios.app.problemreportsdeleteallconfirmbody = supprime les rapports gardés sur cet appareil.
+ios.app.problemreportsdeleteallconfirmbody = cela supprime les rapports gardés sur cet appareil.
 
 ios.app.problemreportsdeleteallconfirmtitle = supprimer tous les rapports de problèmes ?
 
@@ -660,7 +660,7 @@ ios.app.screencastactivesubtext = partage de ton écran
 
 ios.app.screencastactivetext = partage d’écran actif
 
-ios.app.screencastattentionnotrunning = partage d’écran arrêté.
+ios.app.screencastattentionnotrunning = partage pas en cours.
 
 ios.app.screencastattentionnotsaved = impossible d’enregistrer la vidéo de l’écran.
 
@@ -772,7 +772,7 @@ ios.app.watchappupdatehowtosummary = comment la mettre à jour
 
 ios.app.watchappupdatereason = mettre à jour solstone sur ta montre
 
-ios.app.watchappupdatesentence = une mise à jour de l’app solstone est disponible sur ta montre.
+ios.app.watchappupdatesentence = l’app solstone sur ta montre a une mise à jour en attente.
 
 ios.app.watchbooleanno = non
 
@@ -802,7 +802,7 @@ ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → Watch : ACK 
 
 ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Watch : ACK mal formés ou manquants
 
-ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch : infos utilisateur hors ACK
+ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch : userInfo hors ACK
 
 ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → Watch : ACK lisibles
 
@@ -852,7 +852,7 @@ ios.app.watchheadlinestopping = arrêt en cours
 
 ios.app.watchidlenowsubtext = lance l’app solstone sur ta montre quand tu veux l’emporter.
 
-ios.app.watchinstalledlabel = installation terminée
+ios.app.watchinstalledlabel = installée
 
 ios.app.watchinstalledneveropenedsubtext = installation terminée. ouvre maintenant l’app solstone sur ta montre.
 
@@ -974,9 +974,9 @@ ios.app.watchsetupnowatchbody = jumelle une apple watch avec cet appareil pour r
 
 ios.app.watchsetupopensubline = l’app solstone communique avec cet appareil à sa première ouverture.
 
-ios.app.watchsetupstepactive = actif
+ios.app.watchsetupstepactive = active
 
-ios.app.watchsetupstepcomplete = terminé
+ios.app.watchsetupstepcomplete = terminée
 
 ios.app.watchsetupsteppending = en attente
 
@@ -1006,7 +1006,7 @@ ios.app.watchstatusunreadable = impossible de lire l’état
 
 ios.app.watchsteadycaughtupsentence = tout ce qui vient de ta montre est dans ton journal.
 
-ios.app.watchsteadydetailssummary = détails · en attente sur la montre { $watchWaiting } · sur iphone { $phoneWaiting }
+ios.app.watchsteadydetailssummary = détails · { $watchWaiting } en attente sur la montre · { $phoneWaiting } en attente sur iphone
 
 ios.app.watchsteadyobservingheadline = actif en ce moment
 
@@ -1182,13 +1182,13 @@ ios.diagnostics.emptyeventsview2 = ils apparaîtront au fur et à mesure.
 
 ios.diagnostics.event.detail = { $record } — { $detail }
 
-ios.diagnostics.exporteddetail = réponse conservée masquée
+ios.diagnostics.exporteddetail = réponse conservée non affichée
 
 ios.diagnostics.fields = refus il y a { $hole1 }
 
 ios.diagnostics.itemfields = aucune métadonnée de réception
 
-ios.diagnostics.itemfields2 = non enregistré
+ios.diagnostics.itemfields2 = non enregistrée
 
 ios.diagnostics.journallinksection = événements récents de connexion au journal
 
@@ -1263,15 +1263,15 @@ ios.diagnostics.reporthead7 = reconnexions du tunnel (5 dernières min) : { $ho
 ios.diagnostics.reporthead8 = reconnexions du tunnel : { $reconnectCount } ({ $reconnectBreakdown })
 
 ios.diagnostics.stuck.items = { $count ->
-    [one] { $space1 }{ $name } en attente : { $reason }, { $detail } (il y a { $age }, { $count } élément)
-    [many] { $space2 }{ $name } en attente : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments)
-   *[other] { $space2 }{ $name } en attente : { $reason }, { $detail } (il y a { $age }, { $count } éléments)
+    [one] { $space1 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } élément)
+    [many] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments)
+   *[other] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } éléments)
 }
 
 ios.diagnostics.stuck.retried.items = { $count ->
-    [one] { $space1 }{ $name } en attente : { $reason }, { $detail } (il y a { $age }, { $count } élément), { $retries } nouvelles tentatives, dernière il y a { $retryAge }
-    [many] { $space2 }{ $name } en attente : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments), { $retries } nouvelles tentatives, dernière il y a { $retryAge }
-   *[other] { $space2 }{ $name } en attente : { $reason }, { $detail } (il y a { $age }, { $count } éléments), { $retries } nouvelles tentatives, dernière il y a { $retryAge }
+    [one] { $space1 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } élément), relancé { $retries }x, dernière tentative il y a { $retryAge }
+    [many] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments), relancé { $retries }x, dernière tentative il y a { $retryAge }
+   *[other] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } éléments), relancé { $retries }x, dernière tentative il y a { $retryAge }
 }
 
 ios.diagnostics.summary = la connexion à ton journal s’est terminée
@@ -1282,7 +1282,7 @@ ios.diagnostics.summary3 = ton journal traitait d’autres requêtes
 
 ios.diagnostics.sync.heading = --- état de la synchronisation par source ---
 
-ios.diagnostics.sync.recent = { $space0 }{ $name } · erreur récente à la nouvelle tentative : { $detail } il y a { $age } ({ $count } récemment)
+ios.diagnostics.sync.recent = { $space0 }{ $name } · erreur récente à la nouvelle tentative : { $detail } il y a { $age } ({ $count } fois)
 
 ios.diagnostics.sync.source.audio = audio
 
@@ -1336,7 +1336,7 @@ ios.folders.attention.reason = l’app solstone ne peut plus ouvrir { $folder }.
 
 ios.folders.attention.tile = impossible d’ouvrir { $folder }.
 
-ios.folders.backfillstatus = les jours anciens sont traités après les jours récents. suis la progression dans "état" dans ton journal.
+ios.folders.backfillstatus = les jours plus anciens sont traités après les jours récents. suis la progression dans "état" de ton journal.
 
 ios.folders.bringinmany = importer { $count } éléments
 
@@ -1384,7 +1384,7 @@ ios.folders.cloud.previewoff = { $count ->
 
 ios.folders.cloud.previewon = { $count ->
     [one] 1 de ces fichiers est d’abord téléchargé depuis iCloud ({ $size })
-    [many] { $display } parmi ces fichiers sont d’abord téléchargés depuis iCloud ({ $size })
+    [many] { $display } de ces fichiers sont d’abord téléchargés depuis iCloud ({ $size })
    *[other] { $display } de ces fichiers sont d’abord téléchargés depuis iCloud ({ $size })
 }
 
@@ -1397,25 +1397,25 @@ ios.folders.cloud.waitingoff = { $count ->
 }
 
 ios.folders.estdays = { $count ->
-    [one] 1 jour
+    [one] { $display } jour
     [many] { $display } de jours
    *[other] { $display } jours
 }
 
-ios.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune unité de réflexion.
+ios.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune pensée.
 
 ios.folders.estheading = travail estimé dans ton journal
 
 ios.folders.estoffline = estimation indisponible tant que ton journal est hors ligne. tu peux quand même confirmer. les fichiers resteront en attente sur cet appareil.
 
 ios.folders.estsegments = { $count ->
-    [one] ~1 segment
+    [one] ~{ $display } segment
     [many] ~{ $display } de segments
    *[other] ~{ $display } segments
 }
 
 ios.folders.estthoughts = { $count ->
-    [one] ~1 pensée
+    [one] ~{ $display } pensée
     [many] ~{ $display } de pensées
    *[other] ~{ $display } pensées
 }
@@ -1446,9 +1446,9 @@ ios.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seul
 
 ios.folders.finishsetup = termine de configurer { $folder }.
 
-ios.folders.honesty.ipad = vérifie quand cette app est ouverte. ipados peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
+ios.folders.honesty.ipad = la vérification se fait quand cette app est ouverte. ipados peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
 
-ios.folders.honesty.iphone = vérifie quand cette app est ouverte. ios peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
+ios.folders.honesty.iphone = la vérification se fait quand cette app est ouverte. ios peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
 
 ios.folders.intro = tant que cette source est activée, l’app solstone reçoit les modifications des dossiers que tu choisis et les ajoute à ton journal par segments de cinq minutes.
 
@@ -1698,7 +1698,7 @@ ios.home.message2 = envoi en cours…
 
 ios.home.message3 = notification envoyée. elle devrait s’afficher sur cet appareil dans un instant.
 
-ios.home.opensettings = ouvrir les paramètres
+ios.home.opensettings = ouvrir les Réglages
 
 ios.home.opensyourjournalinsidethesolstoneapp = ouvre ton journal dans l’app solstone.
 
@@ -1755,7 +1755,7 @@ ios.home.unpairthisdevice = dissocier cet appareil
 ios.home.watchdiagnosticsblocktitle = diagnostics
 
 ios.intake.count.events = { $count ->
-    [one] 1 événement
+    [one] { $display } événement
     [many] { $display } d’événements
    *[other] { $display } événements
 }
@@ -1880,11 +1880,11 @@ ios.location.balanceddefaultbadge = recommandé
 
 ios.location.balancedlabel = lieux + déplacements
 
-ios.location.batteryhonesty = les réglages plus détaillés restent actifs en arrière-plan et consomment plus de batterie. ios affiche sa flèche de localisation tant que la localisation est active.
+ios.location.batteryhonesty = les paramètres plus détaillés restent actifs en arrière-plan et consomment plus de batterie. ios affiche sa flèche de localisation tant que la localisation est active.
 
 ios.location.body2 = Commence à ajouter les mises à jour de localisation à ton journal.
 
-ios.location.choosesthecompletepicturefor = Choisit le niveau de localisation le plus détaillé.
+ios.location.choosesthecompletepicturefor = Choisit le détail complet pour la localisation.
 
 ios.location.delivery.attention = { $count ->
     [one] { $count } mise à jour de localisation à vérifier.
@@ -1930,7 +1930,7 @@ ios.location.locationattentiondenied = accès à la localisation désactivé.
 
 ios.location.locationattentionnotallowedyet = accès à la localisation pas encore autorisé.
 
-ios.location.locationattentionnotrunning = localisation inactive.
+ios.location.locationattentionnotrunning = localisation pas en cours.
 
 ios.location.locationattentionrestricted = une restriction sur cet appareil bloque la localisation.
 
@@ -1944,11 +1944,11 @@ ios.location.openiossettings = ouvrir les Réglages ios
 
 ios.location.pauseslocationupdatestoyour = Suspend les mises à jour de localisation vers ton journal.
 
-ios.location.preenrollmentvaluepaired = les endroits où se déroule ta journée — gardés dans ton journal, qui n’appartient qu’à toi. avec le niveau de détail de ton choix.
+ios.location.preenrollmentvaluepaired = les endroits où se déroule ta journée — gardés dans ton journal et rien qu’à toi. avec le niveau de détail de ton choix.
 
 ios.location.preenrollmentvalueunpaired = les endroits où se déroule ta journée. sur cet appareil, sans traitement jusqu’à la connexion à un journal. avec le niveau de détail de ton choix.
 
-ios.location.restrictedbody = une restriction sur cet appareil désactive la localisation pour l’app solstone. l’app solstone ne peut pas recevoir ces données tant que la restriction n’est pas levée.
+ios.location.restrictedbody = une restriction sur cet appareil désactive la localisation pour l’app solstone. l’app solstone ne peut pas recevoir la localisation tant que la restriction n’est pas levée.
 
 ios.location.sharingstatus = partage de la localisation : toujours · précise
 
@@ -2050,7 +2050,7 @@ ios.lookup.migration.preparing.body = tout ce qui est en attente d’envoi reste
 
 ios.lookup.migration.preparing.title = préparation de cet appareil en cours
 
-ios.lookup.migration.replace.confirm.body = cet appareil reprend le nom et l’historique de l’appareil sélectionné. celui-ci perdra l’accès à ton journal.
+ios.lookup.migration.replace.confirm.body = cet appareil conserve son nom et son historique. l’appareil sélectionné perdra l’accès à ton journal.
 
 ios.lookup.migration.replace.confirm.cancel = annuler
 
@@ -2078,7 +2078,7 @@ ios.lookup.migration.storage.unavailable.title = connexion enregistrée indispon
 
 ios.lookup.migration.target.missing.action = choisir un appareil
 
-ios.lookup.migration.target.missing.body = cet appareil ne figure plus dans ton journal. choisis-en un autre ou garde les deux.
+ios.lookup.migration.target.missing.body = l’appareil choisi ne figure plus dans ton journal. choisis-en un autre ou garde les deux.
 
 ios.lookup.migration.target.missing.title = appareil désormais indisponible
 
@@ -2214,11 +2214,11 @@ ios.obsidian.avaultwiththisname = un coffre portant ce nom est déjà dans ton j
 
 ios.obsidian.cantreadthisvaultchoose = impossible de lire ce coffre. choisis-le à nouveau pour rétablir l’accès.
 
-ios.obsidian.changesfromanothervaultstay = les changements d’un autre coffre restent sur cet appareil. choisis ce coffre pour les envoyer.
+ios.obsidian.changesfromanothervaultstay = les changements d’un autre coffre restent sur cet appareil. choisis cet autre coffre pour les envoyer.
 
 ios.obsidian.checknow = vérifier maintenant
 
-ios.obsidian.checkswhilethisappis = vérifie quand cette app est ouverte. ios peut aussi autoriser une vérification en arrière-plan.
+ios.obsidian.checkswhilethisappis = des vérifications ont lieu pendant que cette app est ouverte. ios peut aussi autoriser une vérification en arrière-plan.
 
 ios.obsidian.chooseavault = choisir un coffre
 
@@ -2300,7 +2300,7 @@ ios.pairing.mark = marque
 
 ios.pairing.message.native.bytes = cet appareil et ton journal sont sur des réseaux différents.{ $slot0 }cet appareil :{ $slot1 }{ $value0 }{ $slot2 }ton journal :{ $slot3 }{ $value1 }{ $slot4 }connecte-les au même wi-fi, puis réessaie.{ $slot5 }active le réseau privé sur ton journal pour que tes appareils puissent le joindre de partout.
 
-ios.pairing.message10 = la fenêtre d’association s’est fermée. affiche un nouveau code d’association dans ton journal, puis réessaie.
+ios.pairing.message10 = la période d’association est terminée. affiche un nouveau code d’association dans ton journal, puis réessaie.
 
 ios.pairing.message11 = le relais s’est connecté au mauvais journal.
 
@@ -2404,7 +2404,7 @@ ios.photos.page.whatittakesin = tant que c’est activé, l’app solstone lit l
 
 ios.photos.reason.albumcheck = ton journal n’a pas pu confirmer quelles photos tu as prises. la synchronisation des photos s’est arrêtée pour éviter d’en manquer. vérifie si une mise à jour de solstone est disponible.
 
-ios.photos.reason.declined = l’app solstone ne peut pas lire tes photos. autorise l’accès complet dans les Réglages ios pour les activer.
+ios.photos.reason.declined = l’app solstone ne peut pas lire tes photos. autorise l’accès complet dans les Réglages ios pour activer la source.
 
 ios.photos.reason.journaltooold = en attente d’une mise à jour du journal.
 
@@ -2426,7 +2426,7 @@ ios.photos.tile.progress = { $done } sur { $total } vérifiées
 
 ios.photos.tile.scanning = analyse de ta photothèque…
 
-ios.photos.tile.steady = ajoute des photos choisies dans ta photothèque à ton journal tant que c’est activé.
+ios.photos.tile.steady = ajoute à ton journal des photos choisies de ta photothèque tant que c’est activé.
 
 ios.plural.calendarvocabulary.n62 = { $count ->
     [one] importer 1 événement
@@ -2447,7 +2447,7 @@ ios.plural.calendarvocabulary.n87 = { $count ->
 }
 
 ios.plural.calendarvocabulary.n91 = { $count ->
-    [one] { $value0 } calendrier activé sur 1
+    [one] { $value0 } calendrier activé sur { $value1 }
     [many] calendriers activés : { $value0 } sur { $value1 }
    *[other] calendriers activés : { $value0 } sur { $value1 }
 }
@@ -2495,31 +2495,31 @@ ios.plural.sourceintakeformatting.n90 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n710 = { $count ->
-    [one] 1 souvenir
+    [one] { $value0 } souvenir
     [many] { $value0 } de souvenirs
    *[other] { $value0 } souvenirs
 }
 
 ios.plural.sourcevocabulary.n737 = { $count ->
-    [one] 1 souvenir
+    [one] { $value0 } souvenir
     [many] { $value0 } de souvenirs
    *[other] { $value0 } souvenirs
 }
 
 ios.plural.sourcevocabulary.n769 = { $count ->
-    [one] échec de l’envoi après 1 tentative
+    [one] échec de l’envoi après { $value0 } tentative
     [many] échec de l’envoi après { $value0 } de tentatives
    *[other] échec de l’envoi après { $value0 } tentatives
 }
 
 ios.plural.sourcevocabulary.n774 = { $count ->
-    [one] pas encore dans ton journal — 1 tentative. un nouvel essai aura lieu automatiquement à la reconnexion.
+    [one] pas encore dans ton journal — { $value0 } tentative. un nouvel essai aura lieu automatiquement à la reconnexion.
     [many] pas encore dans ton journal — { $value0 } de tentatives. un nouvel essai aura lieu automatiquement à la reconnexion.
    *[other] pas encore dans ton journal — { $value0 } tentatives. un nouvel essai aura lieu automatiquement à la reconnexion.
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] 1 position
+    [one] { $value0 } position
     [many] { $value0 } de positions
    *[other] { $value0 } positions
 }
@@ -2543,13 +2543,13 @@ ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
 }
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] 1 élément attend encore ton journal
+    [one] { $value0 } élément attend encore ton journal
     [many] { $value0 } d’éléments attendent encore ton journal
    *[other] { $value0 } éléments attendent encore ton journal
 }
 
 ios.plural.watchelapsedduration.n23 = { $count ->
-    [one] 1 seconde
+    [one] { $value0 } seconde
     [many] { $value0 } de secondes
    *[other] { $value0 } secondes
 }
@@ -2590,7 +2590,7 @@ ios.presentation.diagnosticlog.n20 = inconnu
 
 ios.presentation.diagnosticsview.n26 = { $value0 } : { $value1 }, { $value2 }
 
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = échec du test de connexion
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = échec de la sonde
 
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = à vérifier
 
@@ -2632,7 +2632,7 @@ ios.presentation.tunnelmanager.n96 = impossible de joindre ton journal
 
 ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
 
-ios.presentation.watchpipelinereducer.n11 = détecté
+ios.presentation.watchpipelinereducer.n11 = découvert
 
 ios.presentation.watchpipelinereducer.n12 = terminé
 
@@ -2696,7 +2696,7 @@ ios.safarisource.alwaysallow = Toujours autoriser
 
 ios.safarisource.awaitingmark = démarre dès que tu confirmes la marque de ton journal.
 
-ios.safarisource.calendar = dernière page reçue de Safari : { $hole1 }
+ios.safarisource.calendar = dernière page depuis Safari : { $hole1 }
 
 ios.safarisource.choosealwaysallowsoit = choisis "Toujours autoriser" pour que ça continue de fonctionner à ton retour.
 
@@ -2870,7 +2870,7 @@ ios.share.adopt = ID d’élément invalide
 
 ios.share.batchstatus.native = impossible d’enregistrer{ $slot0 }{ $value0 }{ $slot1 }éléments — rien n’a été ajouté.
 
-ios.share.batchstatus2.native = enregistrement de{ $slot0 }{ $value0 }{ $slot1 }sur{ $slot2 }{ $value1 }
+ios.share.batchstatus2.native = enregistrés{ $slot0 }{ $value0 }{ $slot1 }sur{ $slot2 }{ $value1 }
 
 ios.share.batchstatus3.native = { $value0 }{ $slot0 }enregistrés ·{ $slot1 }{ $value1 }{ $slot2 }en échec
 
@@ -2940,17 +2940,17 @@ ios.source.garmin.heldminutes = { $count ->
    *[other] environ { $value0 } min au dernier signal
 }
 
-ios.source.garmin.heldonwatch = gardé sur la montre
+ios.source.garmin.heldonwatch = retenu sur la montre
 
 ios.source.garmin.hop = l’audio passe de ta montre à l’app solstone sur cet iphone par Bluetooth, puis à ton journal.
 
 ios.source.garmin.justnow = à l’instant
 
-ios.source.garmin.lastcontact = dernier contact
+ios.source.garmin.lastcontact = dernier signal
 
-ios.source.garmin.linkstalled = la liaison Bluetooth avec ta montre s’est bloquée. ferme l’app solstone depuis le sélecteur d’apps et rouvre-la pour que le transfert audio reprenne. l’audio enregistré reste sur ta montre jusque-là.
+ios.source.garmin.linkstalled = la liaison Bluetooth avec ta montre s’est bloquée. ferme l’app solstone depuis le sélecteur d’app et rouvre-la pour que le transfert audio reprenne. l’audio enregistré reste sur ta montre jusque-là.
 
-ios.source.garmin.norecent = aucun signal récent. garde ta montre près de cet iphone et ouvre l’app solstone sur ta montre. si tu as fermé l’app solstone sur cet iphone depuis le sélecteur d’apps, laisse-la ouverte ici pour que ta montre puisse communiquer. l’audio enregistré reste sur ta montre et ton iphone.
+ios.source.garmin.norecent = aucun signal récent. garde ta montre près de cet iphone et ouvre l’app solstone sur ta montre. si tu as fermé l’app solstone sur cet iphone depuis le sélecteur d’app, laisse-la ouverte ici pour que ta montre puisse communiquer. l’audio enregistré reste sur ta montre et ton iphone.
 
 ios.source.garmin.notpaired = choisis ta montre Garmin dans Garmin Connect pour que l’audio arrive sur cet iphone.
 
@@ -3068,7 +3068,7 @@ ios.status.tunnel.running.spoken = réseau privé : en service
 
 ios.status.tunnel.unavailable.spoken = réseau privé : indisponible
 
-ios.statuspane.na = sans objet
+ios.statuspane.na = indisponible
 
 ios.transfer.appendaudio = échec de l’ajout audio
 
@@ -3080,7 +3080,7 @@ ios.transfer.attentionreason = demande d’enregistrement non prise en charge
 
 ios.transfer.attentionreason2 = fichier source
 
-ios.transfer.bodylengthmismatch = taille du corps incohérente
+ios.transfer.bodylengthmismatch = taille de l’envoi incohérente
 
 ios.transfer.classify = réponse http manquante
 
@@ -3270,15 +3270,15 @@ ios.tunnel.diagnosticlabel2 = inconnu
 
 ios.tunnel.diagnosticsnapshotlines = attente de l’intermédiaire : inactive
 
-ios.tunnel.diagnosticsnapshotlines2 = résultats de connexion omis : { $omitted }
+ios.tunnel.diagnosticsnapshotlines2 = résultats des candidats omis : { $omitted }
 
 ios.tunnel.diagnosticsnapshotlines3 = connecté via : { $connectedAddress }
 
 ios.tunnel.diagnosticsnapshotlines4 = adresses du journal :
 
-ios.tunnel.diagnosticsnapshotlines5 = dernier service d’écoute du journal connu : indisponible
+ios.tunnel.diagnosticsnapshotlines5 = dernier écouteur connu du journal : indisponible
 
-ios.tunnel.diagnosticsnapshotlines6 = dernier service d’écoute du journal connu : { $generation } vu il y a { $age } s
+ios.tunnel.diagnosticsnapshotlines6 = dernier écouteur connu du journal : { $generation } vu il y a { $age } s
 
 ios.tunnel.diagnosticsnapshotlines7.native = relais :{ $slot0 }{ $value0 }
 
@@ -3344,19 +3344,19 @@ ios.tunnel.phase7 = en attente de l’intermédiaire
 
 ios.tunnel.probeconnection = latence : { $elapsed } ; { $detail } ; { $hole3 }
 
-ios.tunnel.probeconnection2.native = test de connexion disponible
+ios.tunnel.probeconnection2.native = sonde disponible
 
 ios.tunnel.probefailed = échec du test de connexion
 
 ios.tunnel.probenotreachable = pas de réponse au test de connexion
 
-ios.tunnel.route = direct avec clé épinglée
+ios.tunnel.route = direct, interface épinglée
 
-ios.tunnel.route2 = direct sans clé épinglée
+ios.tunnel.route2 = direct, interface non épinglée
 
 ios.tunnel.schedulereconnect2 = planification de la reconnexion
 
-ios.tunnel.shouldschedulereconnect2 = refus d’autorisation du relais répété
+ios.tunnel.shouldschedulereconnect2 = relais non habilité, répété
 
 ios.tunnel.startlivenessprobe2 = pas de réponse au test de connexion pendant des envois
 
@@ -3374,7 +3374,7 @@ ios.watch.backgroundwaketext = { $hole1 } ; motif { $reason } ; tâches rete
 
 ios.watch.classificationtext = relation avec la file Apple { $hole1 }
 
-ios.watch.classificationtext2 = collecte { $hole1 }
+ios.watch.classificationtext2 = collection { $hole1 }
 
 ios.watch.classificationtext3 = registre { $hole1 }
 
@@ -3382,9 +3382,9 @@ ios.watch.classificationtext4 = audio d’origine { $hole1 }
 
 ios.watch.classificationtext5 = localisation d’origine { $hole1 }
 
-ios.watch.classificationtext6 = taille du paquet de relais en octets { $hole1 }
+ios.watch.classificationtext6 = taille de l’ensemble de relais en octets { $hole1 }
 
-ios.watch.classificationtext7 = paquet de relais présent { $hole1 }
+ios.watch.classificationtext7 = ensemble de relais présent { $hole1 }
 
 ios.watch.classificationtext8 = source { $rawValue }
 
@@ -3422,7 +3422,7 @@ ios.watch.count.watchsendingcount = { $count ->
 
 ios.watch.diagnosticevidencetext = disponible · { $hole1 }
 
-ios.watch.diagnosticevidencetext2 = obsolète · { $hole1 }
+ios.watch.diagnosticevidencetext2 = périmé · { $hole1 }
 
 ios.watch.diagnosticsexporttext = historique des sessions de la montre
 
@@ -3446,11 +3446,11 @@ ios.watch.labels2 = sessions écartées au-delà de la durée de conservation
 
 ios.watch.labels3 = sessions conservées sur cet appareil
 
-ios.watch.lastfactrows = dernière mise en file sur la Watch
+ios.watch.lastfactrows = dernière mise en file sur la montre
 
-ios.watch.lastfactrows2 = dernier transfert terminé sur la Watch
+ios.watch.lastfactrows2 = dernier transfert terminé sur la montre
 
-ios.watch.lastfactrows3 = dernier transfert en échec sur la Watch
+ios.watch.lastfactrows3 = dernier transfert en échec sur la montre
 
 ios.watch.lastfactrows4 = dernier réveil en arrière-plan terminé
 
@@ -3458,19 +3458,19 @@ ios.watch.lastfactrows5 = dernier délai de réveil en arrière-plan
 
 ios.watch.lastfactrows6 = dernier ACK persistant
 
-ios.watch.lastfactrows7 = dernière réconciliation de la file
+ios.watch.lastfactrows7 = dernier rapprochement de la file
 
 ios.watch.lastfactrows8 = rien pour l’instant
 
-ios.watch.lastfacts = derniers événements
+ios.watch.lastfacts = derniers faits
 
 ios.watch.ledgertimestampparts = délai depuis l’abandon { $hole1 }
 
 ios.watch.ledgertimestampparts2 = abandon à { $hole1 }
 
-ios.watch.ledgertimestampparts3 = délai depuis le transfert { $hole1 }
+ios.watch.ledgertimestampparts3 = délai depuis la remise { $hole1 }
 
-ios.watch.ledgertimestampparts4 = transfert à { $hole1 }
+ios.watch.ledgertimestampparts4 = remise à { $hole1 }
 
 ios.watch.ledgertimestampparts5 = délai depuis la réception { $hole1 }
 
@@ -3480,11 +3480,11 @@ ios.watch.legacynotprovided = ancien / non fourni
 
 ios.watch.line = journal inconnu
 
-ios.watch.makedecoder = représentation binaire de la date de modification invalide
+ios.watch.makedecoder = représentation binaire invalide de la date de modification
 
-ios.watch.manifestcountstext.native = initial{ $slot0 }{ $value0 }, conservé{ $slot1 }{ $value1 }, finalisé{ $slot2 }{ $value2 }, en file{ $slot3 }{ $value3 }, en transfert{ $slot4 }{ $value4 }, livré{ $slot5 }{ $value5 }, confirmé{ $slot6 }{ $value6 }, suppression possible{ $slot7 }{ $value7 }
+ios.watch.manifestcountstext.native = initial{ $slot0 }{ $value0 }, stocké{ $slot1 }{ $value1 }, finalisé{ $slot2 }{ $value2 }, en file{ $slot3 }{ $value3 }, en transfert{ $slot4 }{ $value4 }, livré{ $slot5 }{ $value5 }, confirmé{ $slot6 }{ $value6 }, suppression sans risque{ $slot7 }{ $value7 }
 
-ios.watch.membershipunavailableentryfactsincomplete = données de l’entrée incomplètes
+ios.watch.membershipunavailableentryfactsincomplete = faits de l’entrée incomplets
 
 ios.watch.membershipunavailablemembershipundetermined = appartenance indéterminée
 
@@ -3504,7 +3504,7 @@ ios.watch.notprovided = non fourni
 
 ios.watch.observation = absent de l’instantané de la file Apple
 
-ios.watch.observationtext = relevé { $hole1 }
+ios.watch.observationtext = en date du { $hole1 }
 
 ios.watch.observationtext10 = taille de la source en octets { $hole1 }
 
@@ -3536,13 +3536,13 @@ ios.watch.parts2 = téléphone { $hole1 }
 
 ios.watch.parts3 = segment { $uuidString }
 
-ios.watch.phoneoutcometext = déjà transféré au journal / nettoyage en retard sur la Watch ; ACK en file { $hole1 }
+ios.watch.phoneoutcometext = déjà transféré au journal / nettoyage en retard sur la montre ; ACK en file { $hole1 }
 
 ios.watch.phoneoutcometext2 = registre du téléphone indisponible
 
-ios.watch.phoneoutcometext3 = reçu et préparé, transfert au journal non confirmé
+ios.watch.phoneoutcometext3 = reçu et préparé, transfert au journal non prouvé
 
-ios.watch.phoneoutcometext4 = abandon définitif / nettoyage en retard sur la Watch
+ios.watch.phoneoutcometext4 = abandon définitif / nettoyage en retard sur la montre
 
 ios.watch.progresstext = progression { $fraction }, unités { $completedUnitCount }/{ $totalUnitCount }, terminé { $hole4 }, annulé { $hole5 }, débit { $throughput }, temps restant estimé { $eta }, type { $kind }
 
@@ -3552,17 +3552,17 @@ ios.watch.pruneandpersist = échec de l’enregistrement du registre de la montr
 
 ios.watch.queuereconciliationtext = { $hole1 } ; { $hole2 } ; file Apple { $observedFileTransferCount } ; actifs { $activeManifestCount }
 
-ios.watch.reconciliationtext = correspondances { $matched }, app-active-not-in-apple-queue { $appActiveNotObserved }, doublons { $duplicate }, orphelins { $orphaned }, illisibles { $unparseable }
+ios.watch.reconciliationtext = correspondances { $matched }, actifs dans l’app absents de la file Apple { $appActiveNotObserved }, doublons { $duplicate }, orphelins { $orphaned }, illisibles { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = réveil en arrière-plan
 
 ios.watch.recordrelaydurableack = ACK persistant
 
-ios.watch.recordrelayqueuereconciliation = réconciliation de la file
+ios.watch.recordrelayqueuereconciliation = rapprochement de la file
 
 ios.watch.recordrelaytransfercompletion = fin du transfert
 
-ios.watch.relayassessmenttext = Apple gère des transferts en attente correspondants dont la progression est connue
+ios.watch.relayassessmenttext = Apple gère des transferts en attente correspondants dont la progression est déterminée
 
 ios.watch.relayassessmenttext10 = entrées en double dans la file Apple
 
@@ -3572,7 +3572,7 @@ ios.watch.relayassessmenttext12 = aucun élément actif en attente
 
 ios.watch.relayassessmenttext13 = entrées orphelines dans la file Apple
 
-ios.watch.relayassessmenttext14 = écart constaté entre les files de l’app et d’Apple
+ios.watch.relayassessmenttext14 = écart ponctuel entre la file de l’app et la file Apple
 
 ios.watch.relayassessmenttext15 = échec de transfert structuré récent : { $domain } { $code } { $hole3 }
 
@@ -3594,7 +3594,7 @@ ios.watch.relayassessmenttext8 = version des éléments de diagnostic non prise 
 
 ios.watch.relayassessmenttext9 = échec de la publication du diagnostic
 
-ios.watch.reportenvironmentrows = avis actuel sur la chaîne de transfert
+ios.watch.reportenvironmentrows = avis actuel du pipeline
 
 ios.watch.reportenvironmentrows2 = version d’iOS
 
@@ -3610,7 +3610,7 @@ ios.watch.reportenvironmentrows7 = mode économie d’énergie de l’iphone au 
 
 ios.watch.reportenvironmentrows8 = état thermique de l’iphone au moment du rapport
 
-ios.watch.result = { $whitespace1 }· dernier signal { $hole1 }
+ios.watch.result = { $whitespace1 }· vu pour la dernière fois { $hole1 }
 
 ios.watch.rows = rapport généré
 
@@ -3630,7 +3630,7 @@ ios.watch.sessionhistoryrows16.native = { $value0 }{ $slot0 }sur{ $slot1 }{ $val
 
 ios.watch.sessionhistoryrows2 = batterie à la dernière vérification
 
-ios.watch.sessionhistoryrows3 = interruption avant la détection
+ios.watch.sessionhistoryrows3 = intervalle avant la découverte
 
 ios.watch.sessionhistoryrows4 = dernière vérification
 
@@ -3642,11 +3642,11 @@ ios.watch.sessionhistoryrows7 = mode économie d’énergie à la dernière vér
 
 ios.watch.sessionhistoryrows8 = résultat
 
-ios.watch.sessionhistoryrows9 = avertissement d’enregistrement
+ios.watch.sessionhistoryrows9 = avertissement de persistance
 
 ios.watch.setupstepaccessibilitylabel.native = étape{ $slot0 }{ $value0 }{ $slot1 }sur{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 
-ios.watch.staleprogresstext = progression masquée - instantané périmé (relevé { $hole1 })
+ios.watch.staleprogresstext = progression non affichée - instantané périmé ({ $hole1 })
 
 ios.watch.start = audio indisponible
 
@@ -3654,7 +3654,7 @@ ios.watch.store = échec du chargement du registre de la montre : { $String_des
 
 ios.watch.structuredfailuretext = { $hole1 } ; domaine { $domain } ; code { $code } ; { $hole4 }
 
-ios.watch.transfer = échec inconnu de l’enregistrement de la tentative
+ios.watch.transfer = échec inconnu de la persistance de la tentative
 
 ios.watch.transfercompletiontext = { $hole1 } ; segment { $uuidString } ; réussite { $hole3 } ; réussites { $successCount } ; échecs { $failureCount }
 
@@ -3670,13 +3670,13 @@ ios.watch.watchretentionrows10 = fichiers audio d’origine
 
 ios.watch.watchretentionrows11 = entrée de file { $index_1 }
 
-ios.watch.watchretentionrows12 = réconciliation
+ios.watch.watchretentionrows12 = rapprochement
 
 ios.watch.watchretentionrows13 = octets sources conservés
 
 ios.watch.watchretentionrows2 = file Apple
 
-ios.watch.watchretentionrows3 = temps écoulé depuis la demande de confirmation
+ios.watch.watchretentionrows3 = temps écoulé en attente de la réponse
 
 ios.watch.watchretentionrows4 = détail du diagnostic
 
