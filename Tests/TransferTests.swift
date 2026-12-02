@@ -2120,6 +2120,190 @@ nonisolated final class TransferTests: XCTestCase {
         XCTAssertTrue(self.pathExists(containing: manifest.itemID.uuidString, under: root.appendingPathComponent(TransferSpool.salvageDirectoryName)))
     }
 
+    @MainActor
+    func testFileURLPreConsumptionStageFailuresLeaveNoStagingAndAllowRetry() async throws {
+        // (a) Missing source URL fails at byteCount before staging/<itemID> is created.
+        do {
+            let root = self.tempDirectory.appendingPathComponent("pre-consume-missing-source", isDirectory: true)
+            let spool = TransferSpool(rootURL: root)
+            let itemID = Self.uuid(305)
+            let manifest = self.makeManifest(itemID: itemID)
+            let missingURL = self.tempDirectory.appendingPathComponent("missing-audio.m4a")
+            let stagingItemURL = root
+                .appendingPathComponent(TransferSpool.stagingDirectoryName, isDirectory: true)
+                .appendingPathComponent(itemID.uuidString, isDirectory: true)
+
+            XCTAssertThrowsError(try spool.stage(manifest: manifest, payloadFileURLs: ["audio": missingURL]))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: stagingItemURL.path))
+
+            let retryAudioURL = self.tempDirectory.appendingPathComponent("retry-audio-a.m4a")
+            try Data("audio-a".utf8).write(to: retryAudioURL)
+            let harness = makeTransferCutoverHarness(
+                rootURL: root,
+                sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+                endpointResolver: TransferCutoverEndpointResolver()
+            )
+            let outcome = try await harness.engine.enqueueIfAbsent(
+                manifest: manifest,
+                payloadFileURLs: ["audio": retryAudioURL]
+            )
+            XCTAssertEqual(outcome, .enqueued)
+        }
+
+        // (b) writeManifestAtomically failure removes unpopulated staging/<itemID> and leaves source untouched.
+        do {
+            let root = self.tempDirectory.appendingPathComponent("pre-consume-manifest-write", isDirectory: true)
+            let fileSystem = FailingManifestWriteFileSystem()
+            fileSystem.failManifestWrites = true
+            let itemID = Self.uuid(306)
+            let manifest = self.makeManifest(itemID: itemID)
+            let audioURL = self.tempDirectory.appendingPathComponent("retry-audio-b.m4a")
+            try Data("audio-b".utf8).write(to: audioURL)
+            let stagingItemURL = root
+                .appendingPathComponent(TransferSpool.stagingDirectoryName, isDirectory: true)
+                .appendingPathComponent(itemID.uuidString, isDirectory: true)
+
+            let harness = makeTransferCutoverHarness(
+                rootURL: root,
+                fileSystem: fileSystem,
+                sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+                endpointResolver: TransferCutoverEndpointResolver()
+            )
+            do {
+                _ = try await harness.engine.enqueueIfAbsent(
+                    manifest: manifest,
+                    payloadFileURLs: ["audio": audioURL]
+                )
+                XCTFail("Expected manifest write failure")
+            } catch {
+                // Expected failure on first attempt.
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: stagingItemURL.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: audioURL.path))
+
+            let outcome = try await harness.engine.enqueueIfAbsent(
+                manifest: manifest,
+                payloadFileURLs: ["audio": audioURL]
+            )
+            XCTAssertEqual(outcome, .enqueued)
+        }
+
+        // (c) First-part moveItem failure (consumedPartIDs.isEmpty) removes staging/<itemID> and allows retry.
+        do {
+            let root = self.tempDirectory.appendingPathComponent("pre-consume-first-move", isDirectory: true)
+            let failingFS = FailingMoveTransferFileSystem(failingPartFilename: "audio.m4a")
+            let spool = TransferSpool(rootURL: root, fileSystem: failingFS)
+            let itemID = Self.uuid(307)
+            var manifest = self.makeManifest(itemID: itemID)
+            manifest.payloadParts.append(TransferPayloadPartDescriptor(
+                partID: "location",
+                kind: .location,
+                relativePath: "location.jsonl",
+                filename: "location.jsonl",
+                contentType: "application/x-ndjson"
+            ))
+            let audioURL = self.tempDirectory.appendingPathComponent("first-move-audio.m4a")
+            let locationURL = self.tempDirectory.appendingPathComponent("first-move-location.jsonl")
+            try Data("audio-c".utf8).write(to: audioURL)
+            try Data("{\"event\":\"loc\"}\n".utf8).write(to: locationURL)
+            let stagingItemURL = root
+                .appendingPathComponent(TransferSpool.stagingDirectoryName, isDirectory: true)
+                .appendingPathComponent(itemID.uuidString, isDirectory: true)
+
+            XCTAssertThrowsError(try spool.stage(manifest: manifest, payloadFileURLs: [
+                "audio": audioURL,
+                "location": locationURL,
+            ])) { error in
+                XCTAssertEqual(
+                    error as? TransferSpoolError,
+                    .partialFileMove(
+                        itemID: itemID,
+                        consumedPartIDs: [],
+                        failedPartID: "audio",
+                        detail: "forced move failure"
+                    )
+                )
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: stagingItemURL.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: audioURL.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: locationURL.path))
+
+            let harness = makeTransferCutoverHarness(
+                rootURL: root,
+                sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+                endpointResolver: TransferCutoverEndpointResolver()
+            )
+            let outcome = try await harness.engine.enqueueIfAbsent(
+                manifest: manifest,
+                payloadFileURLs: [
+                    "audio": audioURL,
+                    "location": locationURL,
+                ]
+            )
+            XCTAssertEqual(outcome, .enqueued)
+        }
+    }
+
+    @MainActor
+    func testFileURLPostConsumptionFailureKeepsStagingAndBlocksImmediateEnqueueIfAbsent() async throws {
+        let root = self.tempDirectory.appendingPathComponent("post-consume-staging-only", isDirectory: true)
+        let failingFS = FailingMoveTransferFileSystem(failingPartFilename: "location.jsonl")
+        let spool = TransferSpool(rootURL: root, fileSystem: failingFS)
+        let itemID = Self.uuid(308)
+        var manifest = self.makeManifest(itemID: itemID)
+        manifest.payloadParts.append(TransferPayloadPartDescriptor(
+            partID: "location",
+            kind: .location,
+            relativePath: "location.jsonl",
+            filename: "location.jsonl",
+            contentType: "application/x-ndjson"
+        ))
+        let audioURL = self.tempDirectory.appendingPathComponent("post-consume-audio.m4a")
+        let locationURL = self.tempDirectory.appendingPathComponent("post-consume-location.jsonl")
+        try Data("audio-d".utf8).write(to: audioURL)
+        try Data("{\"event\":\"loc\"}\n".utf8).write(to: locationURL)
+
+        XCTAssertThrowsError(try spool.stage(manifest: manifest, payloadFileURLs: [
+            "audio": audioURL,
+            "location": locationURL,
+        ])) { error in
+            XCTAssertEqual(
+                error as? TransferSpoolError,
+                .partialFileMove(
+                    itemID: itemID,
+                    consumedPartIDs: ["audio"],
+                    failedPartID: "location",
+                    detail: "forced move failure"
+                )
+            )
+        }
+        let stagingItemURL = root
+            .appendingPathComponent(TransferSpool.stagingDirectoryName, isDirectory: true)
+            .appendingPathComponent(itemID.uuidString, isDirectory: true)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stagingItemURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stagingItemURL.appendingPathComponent("audio.m4a").path))
+
+        let retryAudioURL = self.tempDirectory.appendingPathComponent("post-consume-audio-retry.m4a")
+        try Data("audio-d".utf8).write(to: retryAudioURL)
+        let harness = makeTransferCutoverHarness(
+            rootURL: root,
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: TransferCutoverEndpointResolver()
+        )
+        do {
+            _ = try await harness.engine.enqueueIfAbsent(
+                manifest: manifest,
+                payloadFileURLs: [
+                    "audio": retryAudioURL,
+                    "location": locationURL,
+                ]
+            )
+            XCTFail("Expected unverifiedOwnership(.stagingOnly)")
+        } catch let error as TransferEnqueueIfAbsentError {
+            XCTAssertEqual(error, .unverifiedOwnership(.stagingOnly))
+        }
+    }
+
     func testPerSourceCountersUpdateAndRebuildFromDiskSnapshot() async throws {
         let root = self.tempDirectory.appendingPathComponent("source-counters", isDirectory: true)
         let alphaID = Self.uuid(310)

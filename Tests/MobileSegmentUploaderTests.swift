@@ -219,6 +219,222 @@ final class MobileSegmentUploaderTests: XCTestCase {
         ))
     }
 
+    func testTempSweepPreservesActiveEnqueueDirectoryWhileSweepingStaleEntries() async throws {
+        let diagnosticLog = DiagnosticLog()
+        let harness = self.makeHarness(
+            transferRootName: "ActiveSweepTransfers",
+            diagnosticLog: diagnosticLog
+        )
+        let secondStore = MobileSegmentStore(
+            rootURL: self.tempDirectory.appendingPathComponent("EmptySecondStore", isDirectory: true)
+        )
+        let secondUploader = MobileSegmentUploader(
+            transferEngine: harness.engine,
+            store: secondStore,
+            clock: self.clock
+        )
+        let segmentID = UUID()
+        try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.audio])
+
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MobileSegmentTransferEnqueue", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        let staleFile = tempRoot.appendingPathComponent("stale-file.tmp", isDirectory: false)
+        let staleHidden = tempRoot.appendingPathComponent(".stale-hidden", isDirectory: false)
+        let staleDir = tempRoot.appendingPathComponent("stale-dir", isDirectory: true)
+        try Data("stale".utf8).write(to: staleFile)
+        try Data("hidden".utf8).write(to: staleHidden)
+        try FileManager.default.createDirectory(at: staleDir, withIntermediateDirectories: true)
+        try Data("nested".utf8).write(to: staleDir.appendingPathComponent("nested.bin"))
+
+        var liveTempDirectory: URL?
+        var enteredEnqueue: CheckedContinuation<Void, Never>?
+        var releaseEnqueue: CheckedContinuation<Void, Never>?
+        harness.uploader.onBeforeTransferEnqueue = { tempDirectory in
+            liveTempDirectory = tempDirectory
+            enteredEnqueue?.resume()
+            enteredEnqueue = nil
+            await withCheckedContinuation { continuation in
+                releaseEnqueue = continuation
+            }
+        }
+
+        let firstTask = Task { @MainActor in
+            await harness.uploader.resumeFromDisk()
+        }
+        if liveTempDirectory == nil {
+            await withCheckedContinuation { continuation in
+                enteredEnqueue = continuation
+            }
+        }
+
+        let capturedTemp = try XCTUnwrap(liveTempDirectory)
+        let capturedAudio = capturedTemp.appendingPathComponent("audio.m4a", isDirectory: false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capturedAudio.path))
+
+        // Second uploader has an empty pending store so it cannot rescue the segment.
+        await secondUploader.resumeFromDisk()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: staleFile.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: staleHidden.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: staleDir.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: tempRoot.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capturedTemp.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capturedAudio.path))
+
+        releaseEnqueue?.resume()
+        releaseEnqueue = nil
+        await firstTask.value
+
+        let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+        XCTAssertEqual(snapshots.count, 1)
+        XCTAssertEqual(snapshots.first?.manifest.itemID, segmentID)
+        XCTAssertFalse(harness.store.fileExists(
+            harness.store.segmentDirectoryURL(.pending, segmentID: segmentID)
+        ))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: capturedTemp.path))
+        let uploadErrors = diagnosticLog.events.filter { $0.category == .upload && $0.severity == .error }
+        XCTAssertTrue(uploadErrors.isEmpty, "Unexpected upload errors: \(uploadErrors)")
+
+        await secondUploader.resumeFromDisk()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.path))
+    }
+
+    func testSameInstanceFinalizeActiveSegmentAndResumeFromDiskPreserveInFlightTemp() async throws {
+        let diagnosticLog = DiagnosticLog()
+        let harness = self.makeHarness(
+            transferRootName: "SameInstanceFinalizeTransfers",
+            diagnosticLog: diagnosticLog
+        )
+        let startedAt = self.clock.now()
+        let endedAt = startedAt.addingTimeInterval(60)
+        let segmentID = try harness.uploader.openSegment(
+            sources: [.audio],
+            startedAt: startedAt,
+            sourceSetVersion: 1
+        )
+        let audioSourceURL = self.tempDirectory.appendingPathComponent("finalize-audio.m4a")
+        try Data("audio-bytes".utf8).write(to: audioSourceURL)
+        try harness.uploader.recordAudioFinalized(
+            segmentID: segmentID,
+            finalized: ObserverRecordedChunk(url: audioSourceURL, duration: 60),
+            startedAt: startedAt,
+            endedAt: endedAt,
+            mode: .meeting,
+            minimumDuration: 1
+        )
+
+        var liveTempDirectory: URL?
+        var enteredEnqueue: CheckedContinuation<Void, Never>?
+        var releaseEnqueue: CheckedContinuation<Void, Never>?
+        harness.uploader.onBeforeTransferEnqueue = { tempDirectory in
+            liveTempDirectory = tempDirectory
+            enteredEnqueue?.resume()
+            enteredEnqueue = nil
+            await withCheckedContinuation { continuation in
+                releaseEnqueue = continuation
+            }
+        }
+
+        let finalizeTask = Task { @MainActor in
+            await harness.uploader.finalizeActiveSegment(segmentID: segmentID, endedAt: endedAt)
+        }
+        if liveTempDirectory == nil {
+            await withCheckedContinuation { continuation in
+                enteredEnqueue = continuation
+            }
+        }
+
+        let capturedTemp = try XCTUnwrap(liveTempDirectory)
+        let capturedAudio = capturedTemp.appendingPathComponent("audio.m4a", isDirectory: false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capturedAudio.path))
+
+        // Runs concurrently on the same MobileSegmentUploader while finalizeActiveSegment holds no resume slot.
+        await harness.uploader.resumeFromDisk()
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capturedTemp.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capturedAudio.path))
+
+        releaseEnqueue?.resume()
+        releaseEnqueue = nil
+        await finalizeTask.value
+
+        let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+        XCTAssertEqual(snapshots.count, 1)
+        XCTAssertEqual(snapshots.first?.manifest.itemID, segmentID)
+        XCTAssertFalse(harness.store.fileExists(
+            harness.store.segmentDirectoryURL(.pending, segmentID: segmentID)
+        ))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: capturedTemp.path))
+        let uploadErrors = diagnosticLog.events.filter { $0.category == .upload && $0.severity == .error }
+        XCTAssertTrue(uploadErrors.isEmpty, "Unexpected upload errors: \(uploadErrors)")
+    }
+
+    func testFailedTempCreationCopyOrEnqueueClearsActiveRegistrationSoIdleSweepRemovesRoot() async throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MobileSegmentTransferEnqueue", isDirectory: true)
+        let idleStore = MobileSegmentStore(
+            rootURL: self.tempDirectory.appendingPathComponent("IdleSweepStore", isDirectory: true)
+        )
+        let idleHarness = self.makeHarness(transferRootName: "IdleSweepTransfers", store: idleStore)
+
+        // (a) Temp directory creation failure (blocked by regular file at tempRoot).
+        do {
+            try? FileManager.default.removeItem(at: tempRoot)
+            try Data("blocker".utf8).write(to: tempRoot)
+            defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+            let storeA = MobileSegmentStore(
+                rootURL: self.tempDirectory.appendingPathComponent("FailCreateStore", isDirectory: true)
+            )
+            let harnessA = self.makeHarness(transferRootName: "FailCreateTransfers", store: storeA)
+            let segmentA = UUID()
+            try self.writeSegment(store: storeA, segmentID: segmentA, sources: [.audio])
+            await harnessA.uploader.resumeFromDisk()
+
+            try FileManager.default.removeItem(at: tempRoot)
+            try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+            await idleHarness.uploader.resumeFromDisk()
+            XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.path))
+        }
+
+        // (b) Part copy / verification failure (artifact replaced by directory so Data(contentsOf:) throws).
+        do {
+            let storeB = MobileSegmentStore(
+                rootURL: self.tempDirectory.appendingPathComponent("FailCopyStore", isDirectory: true)
+            )
+            let harnessB = self.makeHarness(transferRootName: "FailCopyTransfers", store: storeB)
+            let segmentB = UUID()
+            let pendingDir = try self.writeSegment(store: storeB, segmentID: segmentB, sources: [.audio])
+            let audioURL = storeB.audioURL(in: pendingDir)
+            try FileManager.default.removeItem(at: audioURL)
+            try FileManager.default.createDirectory(at: audioURL, withIntermediateDirectories: true)
+
+            await harnessB.uploader.resumeFromDisk()
+            XCTAssertFalse(self.tempPathExists(containing: segmentB.uuidString))
+
+            await idleHarness.uploader.resumeFromDisk()
+            XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.path))
+        }
+
+        // (c) enqueueIfAbsent failure.
+        do {
+            let storeC = MobileSegmentStore(
+                rootURL: self.tempDirectory.appendingPathComponent("FailEnqueueStore", isDirectory: true)
+            )
+            let harnessC = self.makeHarness(transferRootName: "FailEnqueueTransfers", store: storeC)
+            let segmentC = UUID()
+            try self.writeSegment(store: storeC, segmentID: segmentC, sources: [.audio])
+            harnessC.uploader.testEnqueueError = CocoaError(.fileWriteUnknown)
+
+            await harnessC.uploader.resumeFromDisk()
+            XCTAssertFalse(self.tempPathExists(containing: segmentC.uuidString))
+
+            await idleHarness.uploader.resumeFromDisk()
+            XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.path))
+        }
+    }
+
     func testLegacyRandomTransferOwnershipRetiresFailedResidue() async throws {
         let harness = self.makeHarness()
         let segmentID = UUID()
@@ -786,7 +1002,8 @@ private extension MobileSegmentUploaderTests {
         transferRootName: String = "Transfers",
         store: MobileSegmentStore? = nil,
         fileSystem: (any TransferFileSystem)? = nil,
-        cooperator: MaintenanceCooperator = MaintenanceCooperator()
+        cooperator: MaintenanceCooperator = MaintenanceCooperator(),
+        diagnosticLog: DiagnosticLog? = nil
     ) -> Harness {
         let transferHarness = makeTransferCutoverHarness(
             rootURL: self.tempDirectory.appendingPathComponent(transferRootName, isDirectory: true),
@@ -804,7 +1021,8 @@ private extension MobileSegmentUploaderTests {
                 transferEngine: transferHarness.engine,
                 store: store,
                 clock: self.clock,
-                cooperator: cooperator
+                cooperator: cooperator,
+                diagnosticLog: diagnosticLog
             ),
             store: store,
             engine: transferHarness.engine

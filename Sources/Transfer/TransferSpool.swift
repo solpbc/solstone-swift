@@ -358,13 +358,18 @@ nonisolated struct TransferSpool: Sendable {
     }
 
     /// Moves producer-owned payload files into staging without a full-file
-    /// `Data` read. It writes a complete manifest before moving any payload, so
-    /// staging never contains payload bytes without their manifest. On success
-    /// the producer's files are gone from their original URLs. On partial
-    /// failure, `TransferSpoolError.partialFileMove` names the parts already
-    /// consumed; those producer files are gone, remaining producer files are
-    /// untouched, and the partial staging directory is salvaged on the next
-    /// `initialize()`.
+    /// `Data` read. It measures all source files before creating
+    /// `staging/<itemID>/` and writes a complete manifest before moving any
+    /// payload, so staging never contains payload bytes without their manifest.
+    /// On success the producer's files are gone from their original URLs. If
+    /// staging fails before any producer file has been moved
+    /// (`consumedPartIDs.isEmpty`), the unpopulated staging directory is
+    /// removed immediately so retries are not blocked by `.stagingOnly`. If
+    /// failure occurs after one or more producer files have already been moved
+    /// (`!consumedPartIDs.isEmpty`), `TransferSpoolError.partialFileMove` names
+    /// the parts already consumed; those producer files are gone, remaining
+    /// producer files are untouched, and the partial staging directory is kept
+    /// for salvage on the next `initialize()`.
     ///
     /// Declare only parts that physically exist at enqueue time. A part that is
     /// optional by nature, such as a location file that may not exist for a
@@ -383,19 +388,32 @@ nonisolated struct TransferSpool: Sendable {
             try self.validateRelativePath(part.relativePath)
             resolvedPayloads.append((part: part, sourceURL: sourceURL))
         }
-        let prepared = try self.prepareStagingDirectory(for: manifest)
-        let itemDirectory = prepared.directoryURL
-        try self.fileSystem.createDirectory(at: itemDirectory, withIntermediateDirectories: true)
         var byteCounts: [String: Int] = [:]
         for (part, sourceURL) in resolvedPayloads {
             byteCounts[part.partID] = try self.fileSystem.byteCount(at: sourceURL)
         }
+        let prepared = try self.prepareStagingDirectory(for: manifest)
+        let itemDirectory = prepared.directoryURL
+        try self.fileSystem.createDirectory(at: itemDirectory, withIntermediateDirectories: true)
         let stagedManifest = self.manifestByApplyingByteCounts(manifest, byteCountsByPartID: byteCounts)
             .replacingDiskState(.queued)
-        try self.writeManifestAtomically(stagedManifest, in: itemDirectory)
+        do {
+            try self.writeManifestAtomically(stagedManifest, in: itemDirectory)
+        } catch {
+            self.cleanupUnconsumedStagingDirectory(itemDirectory, itemID: manifest.itemID)
+            throw error
+        }
         var consumedPartIDs: [String] = []
         for (part, sourceURL) in resolvedPayloads {
-            let destinationURL = try self.payloadURL(for: part, in: itemDirectory)
+            let destinationURL: URL
+            do {
+                destinationURL = try self.payloadURL(for: part, in: itemDirectory)
+            } catch {
+                if consumedPartIDs.isEmpty {
+                    self.cleanupUnconsumedStagingDirectory(itemDirectory, itemID: manifest.itemID)
+                }
+                throw error
+            }
             do {
                 try self.fileSystem.createDirectory(
                     at: destinationURL.deletingLastPathComponent(),
@@ -404,6 +422,9 @@ nonisolated struct TransferSpool: Sendable {
                 try self.fileSystem.moveItem(at: sourceURL, to: destinationURL)
                 consumedPartIDs.append(part.partID)
             } catch {
+                if consumedPartIDs.isEmpty {
+                    self.cleanupUnconsumedStagingDirectory(itemDirectory, itemID: manifest.itemID)
+                }
                 throw TransferSpoolError.partialFileMove(
                     itemID: manifest.itemID,
                     consumedPartIDs: consumedPartIDs,
@@ -416,6 +437,31 @@ nonisolated struct TransferSpool: Sendable {
             item: TransferStoredItem(manifest: stagedManifest, directoryURL: itemDirectory),
             recoveryDiagnostics: prepared.diagnostics
         )
+    }
+
+    private func cleanupUnconsumedStagingDirectory(_ itemDirectory: URL, itemID: UUID) {
+        do {
+            try self.fileSystem.removeItem(at: itemDirectory)
+        } catch {
+            if !Self.isFileNotFoundError(error) {
+                transferSpoolLog.error(
+                    "transfer pre-consumption staging cleanup failed item=\(itemID.uuidString, privacy: .public) path=\(itemDirectory.path, privacy: .public) error=\(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+    }
+
+    private static func isFileNotFoundError(_ error: any Error) -> Bool {
+        let nsError = error as NSError
+        if (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileNoSuchFileError)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
+        {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return Self.isFileNotFoundError(underlying)
+        }
+        return false
     }
 
     func commitStagedItem(itemID: UUID, now: Date = Date()) throws -> TransferStoredItem {

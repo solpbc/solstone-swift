@@ -556,10 +556,14 @@ actor TransferEngine {
     ///
     /// Moves producer-owned payload files into staging without a full-file
     /// `Data` read, then commits the staged item. On success the producer's
-    /// files are gone from their original URLs. On partial failure,
+    /// files are gone from their original URLs. If staging fails before any
+    /// producer file is consumed (`consumedPartIDs.isEmpty`), the unpopulated
+    /// staging directory is removed immediately so a retry is not blocked by
+    /// `.stagingOnly`. On partial failure after at least one producer file has
+    /// been moved (`!consumedPartIDs.isEmpty`),
     /// `TransferSpoolError.partialFileMove` names the parts already consumed;
     /// those producer files are gone, remaining producer files are untouched,
-    /// and the partial staging directory is salvaged on the next
+    /// and the partial staging directory is kept for salvage on the next
     /// `TransferSpool.initialize()`.
     ///
     /// Declare only parts that physically exist at enqueue time. A part that is

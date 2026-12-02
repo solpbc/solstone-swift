@@ -131,6 +131,7 @@ final class MobileSegmentUploader {
     @ObservationIgnored private let storageDisabledReason: String?
     @ObservationIgnored private let cooperator: MaintenanceCooperator
     @ObservationIgnored private let diagnosticLog: DiagnosticLog?
+    @ObservationIgnored private static var activeTransferEnqueueTempNames: Set<String> = []
     @ObservationIgnored private var enqueuingSegmentIDs: Set<UUID> = []
     @ObservationIgnored private var isReconcilingActive = false
     @ObservationIgnored private var needsFollowUpReconcileActive = false
@@ -158,6 +159,7 @@ final class MobileSegmentUploader {
     @ObservationIgnored var audioInspector: PhoneAudioInspector
     @ObservationIgnored var testFileDateOverride: ((URL) -> Date?)?
     @ObservationIgnored var testEnqueueError: (any Error)?
+    @ObservationIgnored var onBeforeTransferEnqueue: (@MainActor (URL) async -> Void)?
 
     init(
         transferEngine: TransferEngine? = nil,
@@ -2521,12 +2523,22 @@ private extension MobileSegmentUploader {
                 sources: declaredParts.map(\.source),
                 payloadParts: payloadParts
             )
-            let tempDirectory = try self.copyDeclaredPartsToTemp(declaredParts, segmentID: segmentID)
-            defer { try? FileManager.default.removeItem(at: tempDirectory) }
+            let tempName = "\(segmentID.uuidString)-\(UUID().uuidString)"
+            let tempDirectory = self.transferEnqueueTempRoot()
+                .appendingPathComponent(tempName, isDirectory: true)
+            Self.activeTransferEnqueueTempNames.insert(tempName)
+            defer {
+                Self.removeTransferEnqueueTempItem(at: tempDirectory)
+                Self.activeTransferEnqueueTempNames.remove(tempName)
+            }
+            try self.copyDeclaredParts(declaredParts, into: tempDirectory)
             var payloadFileURLs: [String: URL] = [:]
             for part in declaredParts {
                 payloadFileURLs[part.descriptor.partID] = tempDirectory
                     .appendingPathComponent(part.descriptor.relativePath, isDirectory: false)
+            }
+            if let onBeforeTransferEnqueue = self.onBeforeTransferEnqueue {
+                await onBeforeTransferEnqueue(tempDirectory)
             }
             if let error = self.testEnqueueError {
                 self.testEnqueueError = nil
@@ -2832,24 +2844,16 @@ private extension MobileSegmentUploader {
         }
     }
 
-    private func copyDeclaredPartsToTemp(_ parts: [MobileSegmentDeclaredPart], segmentID: UUID) throws -> URL {
+    private func copyDeclaredParts(_ parts: [MobileSegmentDeclaredPart], into tempDirectory: URL) throws {
         let fileManager = FileManager.default
-        let tempDirectory = self.transferEnqueueTempRoot()
-            .appendingPathComponent("\(segmentID.uuidString)-\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
-        do {
-            for part in parts {
-                let destination = tempDirectory.appendingPathComponent(part.descriptor.relativePath, isDirectory: false)
-                try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try fileManager.copyItem(at: part.artifactURL, to: destination)
-                guard try Data(contentsOf: part.artifactURL) == Data(contentsOf: destination) else {
-                    throw MobileSegmentUploaderError.copyVerificationFailed(part.artifactURL)
-                }
+        for part in parts {
+            let destination = tempDirectory.appendingPathComponent(part.descriptor.relativePath, isDirectory: false)
+            try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fileManager.copyItem(at: part.artifactURL, to: destination)
+            guard try Data(contentsOf: part.artifactURL) == Data(contentsOf: destination) else {
+                throw MobileSegmentUploaderError.copyVerificationFailed(part.artifactURL)
             }
-            return tempDirectory
-        } catch {
-            try? fileManager.removeItem(at: tempDirectory)
-            throw error
         }
     }
 
@@ -2858,13 +2862,71 @@ private extension MobileSegmentUploader {
             .appendingPathComponent(mobileSegmentTransferTempRootName, isDirectory: true)
     }
 
-    private func sweepStaleTransferEnqueueTemps() {
-        let root = self.transferEnqueueTempRoot()
-        guard FileManager.default.fileExists(atPath: root.path) else { return }
+    private static func isFileNotFoundError(_ error: any Error) -> Bool {
+        let nsError = error as NSError
+        if (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileNoSuchFileError)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
+        {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return Self.isFileNotFoundError(underlying)
+        }
+        return false
+    }
+
+    private static func removeTransferEnqueueTempItem(at url: URL) {
         do {
-            try FileManager.default.removeItem(at: root)
+            try FileManager.default.removeItem(at: url)
         } catch {
-            mobileSegmentUploadLog.error("mobile segment temp sweep failed source=\(root.path, privacy: .public): \(String(describing: error), privacy: .public)")
+            if !Self.isFileNotFoundError(error) {
+                mobileSegmentUploadLog.error(
+                    "mobile segment temp cleanup failed source=\(url.path, privacy: .public): \(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+    }
+
+    private func sweepStaleTransferEnqueueTemps() {
+        let fileManager = FileManager.default
+        let root = self.transferEnqueueTempRoot()
+        guard fileManager.fileExists(atPath: root.path) else { return }
+        let children: [URL]
+        do {
+            children = try fileManager.contentsOfDirectory(
+                at: root,
+                includingPropertiesForKeys: nil,
+                options: []
+            )
+        } catch {
+            if !Self.isFileNotFoundError(error) {
+                mobileSegmentUploadLog.error(
+                    "mobile segment temp sweep failed source=\(root.path, privacy: .public): \(String(describing: error), privacy: .public)"
+                )
+            }
+            return
+        }
+        for child in children {
+            if Self.activeTransferEnqueueTempNames.contains(child.lastPathComponent) {
+                continue
+            }
+            Self.removeTransferEnqueueTempItem(at: child)
+        }
+        guard Self.activeTransferEnqueueTempNames.isEmpty else { return }
+        do {
+            let remaining = try fileManager.contentsOfDirectory(
+                at: root,
+                includingPropertiesForKeys: nil,
+                options: []
+            )
+            guard remaining.isEmpty else { return }
+            try fileManager.removeItem(at: root)
+        } catch {
+            if !Self.isFileNotFoundError(error) {
+                mobileSegmentUploadLog.error(
+                    "mobile segment temp sweep failed source=\(root.path, privacy: .public): \(String(describing: error), privacy: .public)"
+                )
+            }
         }
     }
 
