@@ -30,7 +30,7 @@ ios.app.addmoretitle = 添加更多
 
 ios.app.agesignalaskagain = 再次请求
 
-ios.app.agesignalhold = 父母或监护人需要批准 solstone 的这个版本，你才能继续使用它。
+ios.app.agesignalhold = 父母或监护人需要批准这个版本的 solstone，你才能继续使用。
 
 ios.app.agesignalunder13 = solstone 面向 13 岁及以上的人。
 
@@ -62,9 +62,9 @@ ios.app.audioplaybackplaylabel = 播放音频
 
 ios.app.audiostoppeditself = 音频已自行停止
 
-ios.app.awaitingmarkconfirmationline = 正在等你确认你的 journal 的标记
+ios.app.awaitingmarkconfirmationline = 正在等你确认你的 journal 标记
 
-ios.app.awaitingmarkconfirmationsubline = 确认前，待发送的内容都不会进入你的 journal。
+ios.app.awaitingmarkconfirmationsubline = 确认标记前，待发送的内容不会进入你的 journal。
 
 ios.app.body = 关闭这条消息。
 
@@ -208,7 +208,7 @@ ios.app.importcanceltitle = 取消 { $name }？
 
 ios.app.importexpired = 已过期
 
-ios.app.importfaultexpired = 这个未完成的导入等得太久，已过期。重试以重新开始。
+ios.app.importfaultexpired = 这项未完成的导入等得太久，已过期。重试即可重新开始。
 
 ios.app.importfaultintegrity = 文件没有完整送达。再发送一次。
 
@@ -220,15 +220,15 @@ ios.app.importfileshint = 选择要导入的文件。
 
 ios.app.importfilesrow = 文件
 
-ios.app.importholdmark = 导入会等待，直到你确认你的 journal 的标记。
+ios.app.importholdmark = 确认你的 journal 标记后，待导入内容才会发送。
 
 ios.app.importholdoffline = 正在等待你的 journal 重新连接。
 
-ios.app.importholdrefused = 你的 journal 已停止接受这台设备。重新配对前，待导入的内容会留在这里。
+ios.app.importholdrefused = 你的 journal 已停止接收这台设备。重新配对前，待导入内容会留在这里。
 
-ios.app.importholdunpaired = 连接 journal 前，待导入的内容会留在这台设备上。
+ios.app.importholdunpaired = 连接 journal 之前，待导入内容会留在这台设备上。
 
-ios.app.importholdupdate = journal 更新后，导入才会继续。
+ios.app.importholdupdate = 更新你的 journal 后，待导入内容才会发送。
 
 ios.app.importmoreimportsdetail = 你的 journal 里的指南、选项和导入历史
 
@@ -248,9 +248,9 @@ ios.app.importremoveactionlabel = 移除 { $name }
 
 ios.app.importremovebodylocal = 这会移除这台设备上的副本，因此它不会送到你的 journal。
 
-ios.app.importremovebodymissing = 副本已经不在了，所以这只会从这里清除它。
+ios.app.importremovebodymissing = 副本已不在此设备上，因此只会从列表中清除这一项。
 
-ios.app.importremovebodyreview = 这会移除这台设备上的副本。你的 journal 里等待中的副本会留在那里，直到你丢弃它或它过期。
+ios.app.importremovebodyreview = 这会移除这台设备上的副本。你的 journal 里等待处理的副本会保留，直到你丢弃它或它过期。
 
 ios.app.importremovecancel = 取消
 
@@ -260,11 +260,11 @@ ios.app.importreviewaction = 在你的 journal 里检查
 
 ios.app.importreviewactionlabel = 在你的 journal 里检查 { $name }
 
-ios.app.importreviewdetail = 已保存在你的 journal 里。预览并确认以开始。
+ios.app.importreviewdetail = 已保存在你的 journal 里。预览并确认后即可开始。
 
-ios.app.importreviewdetailexpiry = 已保存在你的 journal 里。在一小时内检查，赶在你的 journal 移除等待中的副本之前。
+ios.app.importreviewdetailexpiry = 已保存在你的 journal 里。请在 1 小时内检查，超时后 journal 会移除等待处理的副本。
 
-ios.app.importreviewexpired = 你的 journal 里等待中的副本已过期。这台设备仍留着这个文件。
+ios.app.importreviewexpired = 你的 journal 里等待处理的副本已过期。这台设备仍留着这个文件。
 
 ios.app.importrowchecking = 正在检查完整文件
 
@@ -280,7 +280,7 @@ ios.app.importsendagainactionlabel = 再次发送 { $name } 以供检查
 
 ios.app.importsendingdetail = 正在发送到你的 journal…
 
-ios.app.importstatusleadattention = 有导入项需要处理
+ios.app.importstatusleadattention = 导入需要处理
 
 ios.app.importstatusleadattentionsubline = 打开导入以查看原因。
 
@@ -288,7 +288,7 @@ ios.app.importstatusleadready = { $count ->
    *[other] { $count } 项导入待检查
 }
 
-ios.app.importstatusleadreadysubline = 打开导入以检查并开始。
+ios.app.importstatusleadreadysubline = 打开“导入”，检查后即可开始。
 
 ios.app.importstatuspillready = { $count ->
    *[other] { $count } 项待检查
@@ -348,13 +348,13 @@ ios.app.journalgapheadline = 你的 journal 有一段内容缺失
 
 ios.app.journalgapon = 你在 { $weekday } 分享的内容有一部分没送到。
 
-ios.app.journalgapsince = 从 { $earliest } 起，你分享的内容有一部分没送到。
+ios.app.journalgapsince = 自 { $earliest } 以来，你分享的内容有一部分没有送到 journal。
 
-ios.app.journalgaptoday = 你今天分享的内容有一部分没送到。
+ios.app.journalgaptoday = 你今天分享的内容有一部分没有送到 journal。
 
-ios.app.journalgapundated = 你分享的内容有一部分没送到。
+ios.app.journalgapundated = 你分享的内容有一部分没有送到 journal。
 
-ios.app.journalgapyesterday = 你昨天分享的内容有一部分没送到。
+ios.app.journalgapyesterday = 你昨天分享的内容有一部分没有送到 journal。
 
 ios.app.journallivesconnectaction = 连接
 
@@ -366,7 +366,7 @@ ios.app.journalmarkconfirmbutton = 是的，这是我的 journal
 
 ios.app.journalmarkconfirmquestion = 这和你的 journal 一致吗？
 
-ios.app.journalmarkconfirmsubtext = 你的 journal 的网络应用里也显示着一个标记。两个标记应当完全一致。
+ios.app.journalmarkconfirmsubtext = 你的 journal 会在网络应用里显示同一个标记。两边的标记应完全一致。
 
 ios.app.journalmarkcouldnotverifybody = 你的 journal 的标记没核对完。这不表示两边的标记不一致。
 
@@ -690,7 +690,7 @@ ios.app.standingsyncfootnote.native = solstone 应用打开时会同步，定位
 
 ios.app.start = 开始
 
-ios.app.state = 状况
+ios.app.state = 状态
 
 ios.app.status = 状态
 
@@ -700,7 +700,7 @@ ios.app.stop = 停止
 
 ios.app.syncedbody = 所有内容都在你的 journal 里
 
-ios.app.syncedheadline = 已同步
+ios.app.syncedheadline = 已全部跟上
 
 ios.app.syncinglabel = 正在同步
 
@@ -748,7 +748,7 @@ ios.app.watchappupdatehowtobody = 在手表上轻点“停止”。留在 solsto
 
 ios.app.watchappupdatehowtosummary = 如何更新
 
-ios.app.watchappupdatereason = 更新你的手表上的 solstone
+ios.app.watchappupdatereason = 在手表上更新 solstone
 
 ios.app.watchappupdatesentence = 你手表上的 solstone 应用有更新在等待。
 
@@ -1014,7 +1014,7 @@ ios.app.whatitaddstitle = 它添加的内容
 
 ios.app.yourownjournal = 你自己的 journal
 
-ios.brand.broadcastname = screen
+ios.brand.broadcastname = 屏幕
 
 ios.calendar.accessrevoked = 日历访问权限已在 iOS 的“设置”中关闭，因此不会再加入新内容。已在你的 journal 里的内容会保留。
 
@@ -1307,7 +1307,7 @@ ios.folders.attention.reason = solstone 应用已无法打开 { $folder }。在�
 
 ios.folders.attention.tile = 无法打开 { $folder }。
 
-ios.folders.backfillstatus = 较早的日期会排在最近的日期之后处理。在你的 journal 的状态里查看进度。
+ios.folders.backfillstatus = 较早的日期会排在最近的日期之后处理。在你的 journal 的“状态”中查看进度。
 
 ios.folders.bringinmany = 导入 { $count } 项
 
@@ -1321,7 +1321,7 @@ ios.folders.cantreadone = 无法读取 1 个文件。
 
 ios.folders.checkingfolder = 正在检查这个文件夹…
 
-ios.folders.chooseatleastone = 至少选择一种要导入的文件。
+ios.folders.chooseatleastone = 至少选择一种要导入的文件类型。
 
 ios.folders.choosefolder = 选择文件夹
 
@@ -1365,7 +1365,7 @@ ios.folders.estdays = { $count ->
    *[other] { $display } 天
 }
 
-ios.folders.estgloss = 5 分钟内有改动的文件共用一个内容段。仅导入详细信息的文件无需思考。
+ios.folders.estgloss = 5 分钟内有改动的文件共用一段。仅导入详细信息的文件无需思考。
 
 ios.folders.estheading = 你的 journal 里的预估工作量
 
@@ -1386,11 +1386,11 @@ ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
 ios.folders.facetheading = 分面（可选）
 
-ios.folders.facethelpactive = 此文件夹新增的内容段会归入 { $facet }。
+ios.folders.facethelpactive = 这个文件夹的新段都会归入 { $facet }。
 
-ios.folders.facethelpnone = 选择一个分面，为这个文件夹的每个内容段加上该分面。
+ios.folders.facethelpnone = 选择一个分面，此文件夹的每个内容段都会归入该分面。
 
-ios.folders.facethelpsetup = 此文件夹的所有内容段都会归入 { $facet }。
+ios.folders.facethelpsetup = 这个文件夹的每一段都会归入 { $facet }。
 
 ios.folders.facetjournalupdate = 更新你的 journal 以选择分面。
 
@@ -1400,9 +1400,9 @@ ios.folders.facetoffline = 你的 journal 离线时，分面不可用。
 
 ios.folders.facetunpaired = 连接 journal 以选择分面。
 
-ios.folders.fallbackmany = { $count } 个文件的内容无法导入，因此只导入了详细信息。
+ios.folders.fallbackmany = { $count } 个文件的内容无法添加，因此只导入了其详细信息。
 
-ios.folders.fallbackone = 1 个文件的内容无法导入，因此只导入了详细信息。
+ios.folders.fallbackone = 1 个文件的内容无法添加，因此只导入了其详细信息。
 
 ios.folders.finishsetup = 完成 { $folder } 的设置。
 
@@ -1410,7 +1410,7 @@ ios.folders.honesty.ipad = 这个应用打开时会检查。ipados 也可能允�
 
 ios.folders.honesty.iphone = 这个应用打开时会检查。ios 也可能允许在后台检查，所以更改可能要过一会儿才送到你的 journal。
 
-ios.folders.intro = 在这项开启期间，solstone 应用会从你选择的文件夹收下更改，并按五分钟一段加入你的 journal。
+ios.folders.intro = 此项开启时，solstone 应用会从你选择的文件夹收下更改，并按 5 分钟一段加入你的 journal。
 
 ios.folders.journalupdate = 正在等待 journal 更新。更改留在这台设备上。
 
@@ -1424,7 +1424,7 @@ ios.folders.kind.notes.desc = Markdown 和文本笔记。你编辑时，更改�
 
 ios.folders.kind.other = 其他文件（仅名称和详细信息）
 
-ios.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只导入名称、大小和文件详细信息，不导入文件内容。
+ios.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只导入名称、大小和文件详细信息，绝不导入文件内容。
 
 ios.folders.kind.photos = 照片
 
@@ -1452,13 +1452,13 @@ ios.folders.nothinguntilconfirm = 在你确认之前，这个文件夹不会有�
 
 ios.folders.off = 这个文件夹已关闭。已经在你的 journal 里的内容会留着。
 
-ios.folders.oneintro = 在这项开启期间，solstone 应用会从 { $folder } 收下更改，并按五分钟一段加入你的 journal。
+ios.folders.oneintro = 此项开启时，solstone 应用会从 { $folder } 收下更改，并按 5 分钟一段加入你的 journal。
 
 ios.folders.openfolder = 打开 { $folder }
 
 ios.folders.otheroff = 只有你选择的种类会进入你的 journal。如果其中一个文件太大或无法读取，就只有它的名称和详细信息会进入。
 
-ios.folders.otheron = 对于你所选种类之外的文件，包括无法识别的文件类型，只有名称和详细信息会进入你的 journal。你所选种类里太大或无法读取的文件，也会以名称和详细信息进入。
+ios.folders.otheron = 未选中的文件类型（包括无法识别的类型）只会把名称和详细信息送到你的 journal。即使属于选中的类型，文件太大或无法读取时也只会送去名称和详细信息。
 
 ios.folders.overlapbody = 两处都有的文件可能会进入你的 journal 两次。你可以另选一个文件夹，或仍然使用这个。
 
@@ -1474,7 +1474,7 @@ ios.folders.overlapobsidian = 你的 Obsidian 仓库（{ $name }）
 
 ios.folders.overlapoverride = 仍然使用这个文件夹
 
-ios.folders.pageprogress = { $done } / { $total } 项在你的 journal 里
+ios.folders.pageprogress = 你的 journal 里已有 { $done } / { $total } 项
 
 ios.folders.pausedfolder = 你已暂停这个文件夹的同步。更改会在这台设备上等待，直到你继续。
 
@@ -1505,31 +1505,31 @@ ios.folders.refusedprovider = 那个存储应用不让 solstone 应用打开这�
 
 ios.folders.remove = 移除文件夹
 
-ios.folders.removebody = 这个文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留下，{ $folder } 里的内容也不会改变。
+ios.folders.removebody = 此文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留着，{ $folder } 里的内容也不会改变。
 
 ios.folders.removeheading = 从 solstone 应用移除 { $folder }？
 
 ios.folders.rowsubline = { $items } · { $when }
 
-ios.folders.scopenote = 包括子文件夹。文件下载完毕后才会导入。隐藏文件会跳过。
+ios.folders.scopenote = 包括子文件夹。未完成的下载会等到完成后再导入，隐藏文件会跳过。
 
-ios.folders.split = { $on } 开 · { $paused } 已暂停
+ios.folders.split = { $on } 个已开启 · { $paused } 个已暂停
 
 ios.folders.startfromtoday = 从今天开始
 
 ios.folders.stays = 如果你从文件夹删除文件、暂停或关闭此项，已经在你的 journal 里的内容会留着。
 
-ios.folders.tileprogress = { $folder } · { $done } / { $total } 在你的 journal 里
+ios.folders.tileprogress = { $folder } · 你的 journal 里已有 { $done } / { $total }
 
 ios.folders.two = { $first }、{ $second }
 
-ios.folders.unpaired = 连接 journal 前，更改会暂存在这台设备上。
+ios.folders.unpaired = 更改会在这台设备上等待，直到你连接 journal。
 
 ios.folders.waiting = { $count } 项等待同步
 
 ios.folders.waitingfolder = { $folder } · { $count } 项等待同步
 
-ios.folders.whatcomesin = 导入的内容
+ios.folders.whatcomesin = 会进来的内容
 
 ios.frame.addmoreview.n148 = { $value0 }。{ $value1 }
 
@@ -1961,7 +1961,7 @@ ios.lookup.migration.decision.unknown.title = 正在检查你的选项
 
 ios.lookup.migration.key.refused.action = 重新配对
 
-ios.lookup.migration.key.refused.body = 这台设备未能使用已保存的连接连上你的 journal。待发送内容仍在这里。重新配对以恢复连接。
+ios.lookup.migration.key.refused.body = 这台设备无法使用已保存的连接连上你的 journal。待发送内容仍在这里。重新配对即可重新连接。
 
 ios.lookup.migration.key.refused.title = 重新配对
 
@@ -2035,9 +2035,9 @@ ios.lookup.pair.flow.not.changed.title = 未更改
 
 ios.lookup.unknown.journal.body.direct.arguments = 有东西在 { $address } 应答了这台设备，它不是这台设备已配对的 journal。这可能是现在使用该地址的另一台设备，也可能是你的 journal（如果它的身份已重置）。如果“应答方”下方的标记与你的 journal 现在显示的一致，重新配对这台设备。
 
-ios.lookup.unknown.journal.body.relay = 有东西通过中继应答了这台设备，而且它不是这台设备已配对的 journal。这比直接连接更不确定。
+ios.lookup.unknown.journal.body.relay = 这台设备通过中继收到了响应，但应答方不是当前配对的 journal。与直接连接相比，通过中继更难确认应答方的身份。
 
-ios.lookup.unknown.journal.caption.claimed = 身份为自报，未经验证
+ios.lookup.unknown.journal.caption.claimed = 对方自报，尚未验证
 
 ios.lookup.unknown.journal.caption.no.identity = 未出示身份
 
@@ -2049,9 +2049,9 @@ ios.lookup.unknown.journal.label.what.answered = 应答方
 
 ios.lookup.unknown.journal.label.your.journal = 你的 journal
 
-ios.lookup.unknown.journal.row.direct.arguments = 在 { $address } 发现了未知 journal
+ios.lookup.unknown.journal.row.direct.arguments = 在 { $address } 看到未知 journal
 
-ios.lookup.unknown.journal.row.relay = 通过中继发现了未知 journal
+ios.lookup.unknown.journal.row.relay = 通过中继看到未知 journal
 
 ios.lookup.unknown.journal.slot.spoken = 未出示身份
 
@@ -2059,7 +2059,7 @@ ios.lookup.unknown.journal.slot.word.n1 = 未
 
 ios.lookup.unknown.journal.slot.word.n2 = 出示
 
-ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
+ios.metadata.solstonebroadcastextension.cfbundledisplayname = 屏幕
 
 ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
 
@@ -2297,7 +2297,7 @@ ios.pairing.subtitleformode = 在你的电脑上打开你的 journal 的仪表�
 
 ios.pairing.subtitleformode2 = 在你的电脑上打开你的 journal 的仪表盘，进入网络应用，选择“配对设备”，然后复制链接。
 
-ios.pairing.unavailablespokenvalue = 你的 journal 的标记，目前不可用
+ios.pairing.unavailablespokenvalue = 你的 journal 标记目前不可用
 
 ios.pairing.yourjournalmarknotconfirmed = 你的 journal，标记尚未确认
 
@@ -2668,7 +2668,7 @@ ios.safarisource.waitingforapagefrom = 正在等待来自 { $site } 的页面。
 
 ios.safarisource.whichsite = 哪个网站？
 
-ios.safarisource.whichsitesdoyouwant = 你想把哪些网站的页面添加到你的 journal？
+ios.safarisource.whichsitesdoyouwant = 你想把哪些网站放进你的 journal？
 
 ios.safarisource.whileclosed = 开启后，即使这个应用已关闭，solstone 扩展也会继续收下来自你允许的网站的页面。这些页面会先留在这台设备上，下次打开这个应用时再送入你的 journal。
 
@@ -2684,7 +2684,7 @@ ios.screenshots.ascreenshotalreadyinyour = 即使从“照片”中删除，已�
 
 ios.screenshots.asksiosforaccessto = 向 ios 请求访问你的照片。
 
-ios.screenshots.choosehowfarbackto = 选择要回溯到什么时候，再导入截图。
+ios.screenshots.choosehowfarbackto = 选择要导入多早的截图，然后开始导入。
 
 ios.screenshots.couldntcountyourscreenshots = 无法统计你的截图。
 
@@ -2738,9 +2738,9 @@ ios.screenshots.whatsalreadyinyourjournal = 暂停或关闭此项时，已经在
 
 ios.screenshots.whilethisisonthe = 开启后，solstone 应用只收下你截取的截图。你的 journal 会把每张截图归在截取时的那一分钟。
 
-ios.screenshots.youllseehowmanyscreenshots = 在任何截图进来之前，你会看到有多少张截图。
+ios.screenshots.youllseehowmanyscreenshots = 导入前，你会先看到有多少张截图。
 
-ios.screenshots.youpausedthisscreenshotsyou = 你已暂停截图来源。暂停期间截取的截图不会导入。
+ios.screenshots.youpausedthisscreenshotsyou = 你已暂停此项。暂停期间截取的截图不会导入。
 
 ios.services.connect = 缺少配对
 
@@ -2944,7 +2944,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = 这台设备保存的内容
 
 ios.sourcevocabularyswift.openthesetuppage = 打开首次设置页面
 
-ios.sourcevocabularyswift.scanitspairingcode = 扫描它的配对码
+ios.sourcevocabularyswift.scanitspairingcode = 扫描 journal 的配对码
 
 ios.sourcevocabularyswift.sendyourselfthelink = 把链接发送给你自己
 
