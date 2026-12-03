@@ -282,7 +282,7 @@ ios.app.importsendingdetail = သင့်ဂျာနယ်ထဲ ပို့�
 
 ios.app.importstatusleadattention = ထည့်သွင်းမှုများကို စစ်ဆေးရန်လိုသည်
 
-ios.app.importstatusleadattentionsubline = အကြောင်းရင်းသိရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
+ios.app.importstatusleadattentionsubline = အကြောင်းရင်းကို ကြည့်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
 
 ios.app.importstatusleadready = { $count ->
    *[other] ထည့်သွင်းမည့်အရာ { $count } ခု ပြန်စစ်နိုင်ပြီ
@@ -1066,7 +1066,7 @@ ios.calendar.spanfootnote = မထည့်သေးမီ အစီအစဉ်
 
 ios.calendar.spanheader = ယနေ့ မတိုင်မီက
 
-ios.calendar.startfromtoday = ယနေ့မှစ၍ စတင်
+ios.calendar.startfromtoday = ယနေ့မှ စတင်
 
 ios.calendar.turnon = ပြက္ခဒိန် ဖွင့်
 
@@ -1082,7 +1082,7 @@ ios.calendar.writeonly = ပြက္ခဒိန်တွင် အစီအစ
 
 ios.calendarvocabulary.allofit = အားလုံး
 
-ios.calendarvocabulary.nothingfrombeforetoday = ယနေ့ မတိုင်မီက ဘာမှမရှိပါ
+ios.calendarvocabulary.nothingfrombeforetoday = ယနေ့ မတိုင်မီက မည်သည့်အရာမျှ မရှိပါ
 
 ios.calendarvocabulary.thelast6months = လွန်ခဲ့သည့် 6 လ
 
@@ -1290,7 +1290,7 @@ ios.folders.addfolder = ဖိုင်တွဲ ထည့်
 
 ios.folders.addfolderplus = + ဖိုင်တွဲ ထည့်
 
-ios.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသားပါ။
+ios.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသား ဖြစ်သည်။
 
 ios.folders.attention.action = ဖိုင်တွဲကို ရွေး
 
@@ -1502,7 +1502,7 @@ ios.folders.scopenote = ဖိုင်တွဲခွဲများလည်�
 
 ios.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
 
-ios.folders.startfromtoday = ယနေ့မှစ၍ စတင်
+ios.folders.startfromtoday = ယနေ့မှ စတင်
 
 ios.folders.stays = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
@@ -1614,7 +1614,7 @@ ios.home.body60 = လက်ရှိဂျာနယ်ကို ဦးစွာ 
 
 ios.home.body61 = တွဲဖြုတ်
 
-ios.home.body62 = ဤစက်ကို တွဲဖြုတ်ပါသလား။
+ios.home.body62 = ဤစက်ကို တွဲဖြုတ်မည်လား။
 
 ios.home.body63 = ဗားရှင်း
 
@@ -1720,9 +1720,9 @@ ios.intake.count.screenshots = { $count ->
    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ
 }
 
-ios.intake.date.day = { $month }လ { $day } ရက်
+ios.intake.date.day = { $month } { $day } ရက်
 
-ios.intake.date.year = { $year } ခုနှစ် { $month }လ { $day } ရက်
+ios.intake.date.year = { $year } ခုနှစ် { $month } { $day } ရက်
 
 ios.integrationgate.unreachable = ချိတ်ဆက်၍ မရပါ
 
@@ -1792,7 +1792,7 @@ ios.liveactivity.stalelabel = အသံ ပြီးဆုံးသွားသ�
 
 ios.liveactivity.stopbuttontitle = အသံ ရပ်
 
-ios.liveactivity.title = သင့်ဂျာနယ် ဖွင့်
+ios.liveactivity.title = ဂျာနယ်ကို ဖွင့်
 
 ios.liveactivity.unavailablelabel = စောင့်နေသည့်အရာများကို စစ်ဆေးမရ
 
@@ -2200,7 +2200,7 @@ ios.onboarding.body5 = solstone အက်ပ်က ၎င်းနှင့် �
 
 ios.onboarding.body7 = solstone မှ ကြိုဆိုပါသည်။
 
-ios.onboarding.journallivespromise = သင့်ဂျာနယ်က အမြဲ သီးသန့်ဖြစ်ပြီး သင်တစ်ဦးတည်းပိုင် ဖြစ်ပါသည်။
+ios.onboarding.journallivespromise = သင့်ဂျာနယ်သည် အမြဲ သီးသန့်ဖြစ်ပြီး သင်တစ်ဦးတည်းသာ ပိုင်ဆိုင်ပါသည်။
 
 ios.pairing.back = နောက်သို့
 
@@ -3314,7 +3314,7 @@ ios.watch.lastfactrows6 = နောက်ဆုံး တည်မြဲသည�
 
 ios.watch.lastfactrows7 = နောက်ဆုံး စောင့်ဆိုင်းစာရင်း တိုက်ဆိုင်ညှိချိန်
 
-ios.watch.lastfactrows8 = ဘာမှ မရှိသေးပါ
+ios.watch.lastfactrows8 = မည်သည့်အရာမျှ မရှိသေးပါ
 
 ios.watch.lastfacts = နောက်ဆုံး သိရချက်များ
 
