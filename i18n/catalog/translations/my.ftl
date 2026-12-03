@@ -128,7 +128,7 @@ ios.app.exportbgsystemtitle = ဂျာနယ်မိတ္တူ သိမ်�
 
 ios.app.finishsyncingbutton = ယင်းကို နောက်ကွယ်တွင် ထပ်တူညှိရန် ဖွင့်
 
-ios.app.finishsyncingcardheadline = သင့်ဂျာနယ်နှင့် ထပ်တူညှိနေဆဲ
+ios.app.finishsyncingcardheadline = သင့်ဂျာနယ်ထဲ ပို့နေဆဲ
 
 ios.app.finishsyncingcompleted = ပြီးပြီ။ အားလုံး သင့်ဂျာနယ်ထဲတွင် ရှိသည်။
 
@@ -516,7 +516,7 @@ ios.app.onthisphonetrynowfailed = ထပ်စမ်း၍ မရပါ။ ဤ�
 
 ios.app.onthisphoneturnonsourcebutton = ရင်းမြစ် ဖွင့်
 
-ios.app.onthisphonewaitingexplain = ဤစက်တွင် ရှိနေဆဲဖြစ်သည်။ သင့်ဂျာနယ်နှင့် အလိုအလျောက် ဆက်ထပ်တူညှိမည်။ ဘာမှလုပ်ရန် မလိုပါ။
+ios.app.onthisphonewaitingexplain = ဤစက်တွင် ရှိနေဆဲဖြစ်သည်။ သင့်ဂျာနယ်ထဲ အလိုအလျောက် ဆက်ပို့မည်။ ဘာမှလုပ်ရန် မလိုပါ။
 
 ios.app.onthisphonewatchaudiosourcelabel = လက်ပတ်နာရီမှ အသံ
 
@@ -710,7 +710,7 @@ ios.app.transferrateidle = အလုပ်မလုပ်နေ
 
 ios.app.transferratelabel = ပို့ဆောင်နှုန်း
 
-ios.app.trustlineconfigured = သင့်ဂျာနယ်နှင့်သာ ထပ်တူညှိသည်
+ios.app.trustlineconfigured = သင့်ဂျာနယ်ထဲသို့သာ ပို့သည်
 
 ios.app.trynow = ယခု စမ်းပါ
 
@@ -988,7 +988,7 @@ ios.app.watchsteadydetailssummary = အသေးစိတ် · လက်ပတ�
 
 ios.app.watchsteadyobservingheadline = ယခု ဖွင့်ထားသည်
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }သင့်ဂျာနယ်နှင့် ထပ်တူညှိနေသည်…
+ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }သင့်ဂျာနယ်ထဲ ပို့နေသည်…
 
 ios.app.watchsteadyquietheadline = ယခု ငြိမ်နေသည်
 
@@ -1354,7 +1354,7 @@ ios.folders.estdays = { $count ->
    *[other] { $display } ရက်
 }
 
-ios.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များက အပိုင်းတစ်ခုထဲတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားမှု မလိုပါ။
+ios.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များက အပိုင်းတစ်ခုထဲတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
 
 ios.folders.estheading = ဂျာနယ်ထဲတွင် လုပ်ဆောင်ရမည့် အလုပ်ပမာဏ ခန့်မှန်းချက်
 
@@ -1365,8 +1365,8 @@ ios.folders.estsegments = { $count ->
 }
 
 ios.folders.estthoughts = { $count ->
-   *[other] စဉ်းစားမှု { $display } ကြိမ်ခန့်
-}
+   *[other] စဉ်းစားချက် { $display } ခုခန့်
+    }
 
 ios.folders.estunpaired = ခန့်မှန်းချက် ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤစက်တွင် စောင့်နေမည်။
 
@@ -2114,7 +2114,7 @@ ios.observer.message2 = အသံလက်ခံရန် မိုက်ခရ�
 
 ios.observer.message3 = သိုလှောင်နေရာ ပြည့်နေသည်
 
-ios.observer.message4 = သင့်ဂျာနယ်နှင့် ထပ်တူညှိပြီး
+ios.observer.message4 = သင့်ဂျာနယ်ထဲ ပို့ပြီး
 
 ios.observer.message5 = အပ်လုဒ် မအောင်မြင်ပါ
 
@@ -2419,8 +2419,8 @@ ios.plural.sourcevocabulary.n796 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n801 = { $count ->
-   *[other] အပိုင်း { $value0 } ခု သင့်ဂျာနယ်နှင့် ထပ်တူညှိနေသည်
-}
+   *[other] အပိုင်း { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့နေသည်
+    }
 
 ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
    *[other] အပိုင်း { $value0 } ခု မရောက်သေးပါ။ solstone အက်ပ်မှ အခြားအက်ပ်ကို ပြောင်းသုံးပြီးနောက် နောက်ကွယ်တွင် ဆက်ထပ်တူညှိရန် နှိပ်ပါ။
@@ -2618,7 +2618,7 @@ ios.safarisource.opensettings = Settings ဖွင့်
 
 ios.safarisource.pagemenu = စာမျက်နှာမီနူး
 
-ios.safarisource.privatebrowsing = solstone အက်ပ်တိုးချဲ့ချက်က သီးသန့် ဘရောက်ဇာသုံးစဉ် ဘာကိုမျှ လက်မခံပါ။
+ios.safarisource.privatebrowsing = solstone အက်ပ်တိုးချဲ့ချက်က သီးသန့်ကြည့်ရှုမှုမှ ဘာကိုမျှ လက်မခံပါ။
 
 ios.safarisource.safari = Safari
 
@@ -2908,7 +2908,7 @@ ios.sourcevocabulary.repair = ပြန်တွဲချိတ်
 
 ios.sourcevocabularyconnectionprobe.checked = စစ်ဆေးပြီး{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone အက်ပ်က ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်နှင့် ထပ်တူညှိပြီး ios က ခွင့်ပြုသရွေ့ နောက်ကွယ်တွင် ဆက်လုပ်သည်။ တည်နေရာ ဖွင့်ထားလျှင် ပိုကြာကြာ ဆက်လုပ်သည်။
+ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone အက်ပ်က ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်ထဲ ပို့ပြီး ios က ခွင့်ပြုသရွေ့ နောက်ကွယ်တွင် ဆက်လုပ်သည်။ တည်နေရာ ဖွင့်ထားလျှင် ပိုကြာကြာ ဆက်လုပ်သည်။
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = ဤနေရာတွင် ရွေးလိုက်သည့် သို့မဟုတ် မျှဝေရာအကွက်မှ ပို့သည့် ဖိုင်တိုင်းကို ထည့်သည်။ သင့်ဂျာနယ်က ဖိုင်အမျိုးအစားကို ခွဲခြားသည်။
 
