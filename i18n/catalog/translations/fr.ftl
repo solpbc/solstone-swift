@@ -190,7 +190,7 @@ ios.app.importbginprogress = envoi en arrière-plan. tu peux quitter l’écran 
 
 ios.app.importbgpaused = l’envoi s’est mis en pause avant la fin. le fichier reste sur cet appareil et l’envoi reprend au même point dès que l’app solstone est ouverte.
 
-ios.app.importbgsystemchecking = { $filename } · vérification du fichier
+ios.app.importbgsystemchecking = { $filename } · vérification du fichier en cours
 
 ios.app.importbgsystemdonetitle = envoi terminé
 
@@ -562,7 +562,7 @@ ios.app.pairingreconnected = connexion au journal actualisée
 
 ios.app.pairingstilltrying = on essaie toujours de joindre ton journal.
 
-ios.app.pausedsubtext = tu as mis cette source en pause. réactive-la pour relancer la réception.
+ios.app.pausedsubtext = tu as mis cette source en pause. reprends-la pour relancer la réception.
 
 ios.app.pausedsubtextcompact = tu as mis en pause.
 
@@ -726,7 +726,7 @@ ios.app.syncedheadline = tout est à jour
 
 ios.app.syncinglabel = synchronisation en cours
 
-ios.app.syncingtoyourjournal = synchronisation avec ton journal en cours…
+ios.app.syncingtoyourjournal = synchronisation vers ton journal en cours…
 
 ios.app.transferrateidle = inactif
 
@@ -1440,7 +1440,7 @@ ios.folders.facetoffline = les facettes sont indisponibles tant que ton journal 
 
 ios.folders.facetunpaired = connecte un journal pour choisir une facette.
 
-ios.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été ajoutés.
+ios.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été reçus.
 
 ios.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été reçus.
 
@@ -2050,7 +2050,7 @@ ios.lookup.migration.preparing.body = tout ce qui est en attente d’envoi reste
 
 ios.lookup.migration.preparing.title = préparation de cet appareil en cours
 
-ios.lookup.migration.replace.confirm.body = cet appareil conserve son nom et son historique. l’appareil sélectionné perdra l’accès à ton journal.
+ios.lookup.migration.replace.confirm.body = cet appareil reprend le nom et l’historique de l’appareil sélectionné. celui-ci perdra l’accès à ton journal.
 
 ios.lookup.migration.replace.confirm.cancel = annuler
 
@@ -2110,7 +2110,7 @@ ios.lookup.unknown.journal.label.your.journal = ton journal
 
 ios.lookup.unknown.journal.row.direct.arguments = journal inconnu détecté à l’adresse { $address }
 
-ios.lookup.unknown.journal.row.relay = journal inconnu détecté via le relais
+ios.lookup.unknown.journal.row.relay = journal inconnu vu via le relais
 
 ios.lookup.unknown.journal.slot.spoken = aucune identité présentée
 
