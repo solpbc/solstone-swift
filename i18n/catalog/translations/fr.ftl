@@ -293,17 +293,17 @@ ios.app.importstatusleadattention = importations à vérifier
 ios.app.importstatusleadattentionsubline = ouvre "importation" pour voir pourquoi.
 
 ios.app.importstatusleadready = { $count ->
-    [one] { $count } importation prête pour vérification
-    [many] { $count } d’importations prêtes pour vérification
-   *[other] { $count } importations prêtes pour vérification
+    [one] { $count } importation prête à examiner
+    [many] { $count } d’importations prêtes à examiner
+   *[other] { $count } importations prêtes à examiner
 }
 
 ios.app.importstatusleadreadysubline = ouvre "importation" pour vérifier et commencer.
 
 ios.app.importstatuspillready = { $count ->
-    [one] { $count } prêt pour vérification
-    [many] { $count } prêts pour vérification
-   *[other] { $count } prêts pour vérification
+    [one] { $count } à examiner
+    [many] { $count } à examiner
+   *[other] { $count } à examiner
 }
 
 ios.app.importsubline = photos et fichiers
@@ -338,7 +338,7 @@ ios.app.importtilereadycount = { $count ->
    *[other] { $count } prêts dans ton journal
 }
 
-ios.app.importtilereadytoreview = à vérifier
+ios.app.importtilereadytoreview = à examiner
 
 ios.app.importtilespoken = importation, { $status }. { $detail }.
 
@@ -1040,9 +1040,9 @@ ios.brand.broadcastname = écran
 
 ios.calendar.accessrevoked = l’accès au calendrier est désactivé dans les Réglages ios. plus rien de nouveau n’arrive et ce qui est déjà dans ton journal y reste.
 
-ios.calendar.activesubtextpaired = ajoute les événements de ton calendrier à ton journal tant que c’est activé.
+ios.calendar.activesubtextpaired = ajoute les évènements de ton calendrier à ton journal tant que c’est activé.
 
-ios.calendar.activesubtextunpaired = les événements de ton calendrier attendent sur cet appareil jusqu’à la connexion à un journal.
+ios.calendar.activesubtextunpaired = les évènements de ton calendrier attendent sur cet appareil jusqu’à la connexion à un journal.
 
 ios.calendar.calendar = calendrier
 
@@ -1050,13 +1050,13 @@ ios.calendar.calendarsblocktitle = calendriers
 
 ios.calendar.calendarsheader = quels calendriers
 
-ios.calendar.calendarswitchhint = ajoute les événements de ce calendrier à ton journal.
+ios.calendar.calendarswitchhint = ajoute les évènements de ce calendrier à ton journal.
 
 ios.calendar.cannotread = l’app solstone ne peut pas lire ton calendrier. autorise l’accès complet dans les Réglages ios pour l’activer.
 
-ios.calendar.confirmhint = commence à ajouter les événements de ton calendrier à ton journal.
+ios.calendar.confirmhint = commence à ajouter les évènements de ton calendrier à ton journal.
 
-ios.calendar.countfailed = impossible de compter les événements de ton calendrier.
+ios.calendar.countfailed = impossible de compter les évènements de ton calendrier.
 
 ios.calendar.honestyline = ios laisse l’app solstone consulter ton calendrier seulement quand elle tourne. une modification peut donc mettre du temps à arriver dans ton journal.
 
@@ -1084,7 +1084,7 @@ ios.calendar.resumehint = reprend les mises à jour du calendrier vers ton journ
 
 ios.calendar.span.native = les 30 derniers jours
 
-ios.calendar.spanfootnote = tu verras le nombre d’événements avant qu’ils soient ajoutés.
+ios.calendar.spanfootnote = tu verras le nombre d’évènements avant qu’ils soient ajoutés.
 
 ios.calendar.spanheader = d’avant aujourd’hui
 
@@ -1094,13 +1094,13 @@ ios.calendar.turnon = activer le calendrier
 
 ios.calendar.turnonhint = demande à ios l’accès à tes calendriers.
 
-ios.calendar.valuelinepaired = les événements de ton calendrier, gardés dans ton journal, qui n’appartient qu’à toi.
+ios.calendar.valuelinepaired = les évènements de ton calendrier, gardés dans ton journal, qui n’appartient qu’à toi.
 
-ios.calendar.valuelineunpaired = les événements de ton calendrier restent sur cet appareil jusqu’à la connexion à un journal.
+ios.calendar.valuelineunpaired = les évènements de ton calendrier restent sur cet appareil jusqu’à la connexion à un journal.
 
-ios.calendar.waitingforjournalupdate = ton journal doit être mis à jour avant de pouvoir recevoir les événements du calendrier. d’ici là, ils attendent sur cet appareil.
+ios.calendar.waitingforjournalupdate = ton journal doit être mis à jour avant de pouvoir recevoir les évènements du calendrier. d’ici là, ils attendent sur cet appareil.
 
-ios.calendar.writeonly = l’accès permet seulement d’ajouter des événements, donc l’app solstone ne peut pas lire ton calendrier. autorise l’accès complet dans les Réglages ios pour garder ton journal à jour.
+ios.calendar.writeonly = l’accès permet seulement d’ajouter des évènements, donc l’app solstone ne peut pas lire ton calendrier. autorise l’accès complet dans les Réglages ios pour garder ton journal à jour.
 
 ios.calendarvocabulary.allofit = tout
 
@@ -1176,7 +1176,7 @@ ios.diagnostics.detail2 = solstone va tenter de se reconnecter. si cela se repro
 
 ios.diagnostics.detail3 = la connexion était toujours ouverte. l’envoi reprend automatiquement. si une page ne s’est pas chargée, essaie de la rouvrir.
 
-ios.diagnostics.emptyeventsview = aucun événement pour l’instant
+ios.diagnostics.emptyeventsview = aucun évènement pour l’instant
 
 ios.diagnostics.emptyeventsview2 = ils apparaîtront au fur et à mesure.
 
@@ -1190,7 +1190,7 @@ ios.diagnostics.itemfields = aucune métadonnée de réception
 
 ios.diagnostics.itemfields2 = non enregistrée
 
-ios.diagnostics.journallinksection = événements récents de connexion au journal
+ios.diagnostics.journallinksection = évènements récents de connexion au journal
 
 ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× nom préfixé par la date non réparé,{ $slot2 }{ $value1 }
 
@@ -1246,13 +1246,13 @@ ios.diagnostics.repaired.period = { $period } { $count }
 
 ios.diagnostics.repaired.summary = { $space0 }{ $count } × réparé ({ $detail })
 
-ios.diagnostics.reporthead = (aucun événement)
+ios.diagnostics.reporthead = (aucun évènement)
 
 ios.diagnostics.reporthead2 = app : { $version } ({ $build }) / iOS { $iosVersion }
 
 ios.diagnostics.reporthead3 = connexion : { $state }
 
-ios.diagnostics.reporthead4 = événements récents de connexion au journal (7 derniers jours) :
+ios.diagnostics.reporthead4 = évènements récents de connexion au journal (7 derniers jours) :
 
 ios.diagnostics.reporthead5 = instantané de diagnostic de solstone-swift
 
@@ -1402,7 +1402,7 @@ ios.folders.estdays = { $count ->
    *[other] { $display } jours
 }
 
-ios.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune pensée.
+ios.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune réflexion.
 
 ios.folders.estheading = travail estimé dans ton journal
 
@@ -1415,9 +1415,9 @@ ios.folders.estsegments = { $count ->
 }
 
 ios.folders.estthoughts = { $count ->
-    [one] ~{ $display } pensée
-    [many] ~{ $display } de pensées
-   *[other] ~{ $display } pensées
+    [one] ~{ $display } réflexion
+    [many] ~{ $display } de réflexions
+   *[other] ~{ $display } réflexions
 }
 
 ios.folders.estunpaired = connecte un journal pour voir l’estimation. tu peux quand même confirmer. les fichiers resteront en attente sur cet appareil.
@@ -1702,7 +1702,7 @@ ios.home.opensettings = ouvrir les Réglages
 
 ios.home.opensyourjournalinsidethesolstoneapp = ouvre ton journal dans l’app solstone.
 
-ios.home.panecontent = log des événements
+ios.home.panecontent = log des évènements
 
 ios.home.panecontent12.native = réseau local
 
@@ -1755,9 +1755,9 @@ ios.home.unpairthisdevice = dissocier cet appareil
 ios.home.watchdiagnosticsblocktitle = diagnostics
 
 ios.intake.count.events = { $count ->
-    [one] { $display } événement
-    [many] { $display } d’événements
-   *[other] { $display } événements
+    [one] { $display } évènement
+    [many] { $display } d’évènements
+   *[other] { $display } évènements
 }
 
 ios.intake.count.items = { $count ->
@@ -1816,7 +1816,7 @@ ios.journalevents.importline2 = Importation : échec, { $reason }
 
 ios.journalevents.importline3 = Importation : non lancée
 
-ios.journalevents.unreadableline = impossible de lire les événements du journal
+ios.journalevents.unreadableline = impossible de lire les évènements du journal
 
 ios.journalwebpanels.ok = OK
 
@@ -1920,7 +1920,7 @@ ios.location.fulllabel = le détail complet
 
 ios.location.honestgap = lacune ici — localisation indisponible.
 
-ios.location.lightbody = les endroits où tu t’arrêtes — chez toi, au travail, à un événement.
+ios.location.lightbody = les endroits où tu t’arrêtes — chez toi, au travail, à un évènement.
 
 ios.location.lightlabel = lieux seulement
 
@@ -2130,7 +2130,7 @@ ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
-ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l’app solstone ajoute les événements de tes calendriers à ton journal. rien ne va ailleurs.
+ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l’app solstone ajoute les évènements de tes calendriers à ton journal. rien ne va ailleurs.
 
 ios.metadata.solstoneswift.nscamerausagedescription = sert à scanner le code d’association de ton journal
 
@@ -2429,9 +2429,9 @@ ios.photos.tile.scanning = analyse de ta photothèque…
 ios.photos.tile.steady = ajoute à ton journal des photos choisies de ta photothèque tant que c’est activé.
 
 ios.plural.calendarvocabulary.n62 = { $count ->
-    [one] importer 1 événement
-    [many] importer { $value0 } d’événements
-   *[other] importer { $value0 } événements
+    [one] importer 1 évènement
+    [many] importer { $value0 } d’évènements
+   *[other] importer { $value0 } évènements
 }
 
 ios.plural.calendarvocabulary.n83 = { $count ->
