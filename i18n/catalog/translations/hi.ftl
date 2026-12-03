@@ -401,7 +401,7 @@ ios.app.journaloffline = आपका जर्नल · ऑफ़लाइन
 
 ios.app.journaltunnel = निजी नेटवर्क
 
-ios.app.lastactiveline = आख़िरी बार सक्रिय · { $relative }
+ios.app.lastactiveline = आखिरी बार सक्रिय · { $relative }
 
 ios.app.lastsyncedlabel = आखिरी सिंक
 
@@ -1051,7 +1051,7 @@ ios.calendar.honestyline = iOS, solstone ऐप को कैलेंडर क
 
 ios.calendar.keepswhatsin = कैलेंडर रोकने या बंद करने पर आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
 
-ios.calendar.lastchecked = आख़िरी जाँच { $time }
+ios.calendar.lastchecked = आखिरी जाँच { $time }
 
 ios.calendar.pausehint = आपके जर्नल में कैलेंडर के अपडेट रोकता है।
 
@@ -1187,7 +1187,7 @@ ios.diagnostics.lines12 = तारीख से शुरू होने व�
 
 ios.diagnostics.lines13 = पहली बार { $age_from_first_to_now } पहले
 
-ios.diagnostics.lines14 = आख़िरी बार { $age_from_last_to_now } पहले
+ios.diagnostics.lines14 = आखिरी बार { $age_from_last_to_now } पहले
 
 ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × अलग-अलग बार ऐप खुलने पर सुधार विफल
 
@@ -1388,10 +1388,11 @@ ios.folders.estsegments = { $count ->
     *[other] ~{ $display } खंड
 }
 
-ios.folders.estthoughts = { $count ->
-    [one] ~{ $display } विश्लेषण
-    *[other] ~{ $display } विश्लेषण
-}
+ios.folders.estthoughts =
+    { $count ->
+    [one] ~{ $display } विश्लेषण चरण
+    *[other] ~{ $display } विश्लेषण चरण
+    }
 
 ios.folders.estunpaired = अनुमान देखने के लिए जर्नल से कनेक्ट करें। आप फिर भी पुष्टि कर सकते हैं। फ़ाइलें इसी डिवाइस पर इंतज़ार में रहेंगी।
 
@@ -2189,7 +2190,7 @@ ios.obsidian.chooseyourvaultinsidethe2 = "मेरे iPad पर" में Ob
 
 ios.obsidian.couldntfinishcheckingthevault = वॉल्ट की जाँच पूरी नहीं हो सकी। अगली जाँच में फिर कोशिश होगी।
 
-ios.obsidian.lastchecked = आख़िरी जाँच
+ios.obsidian.lastchecked = आखिरी जाँच
 
 ios.obsidian.notcheckedyet = अभी जाँच नहीं हुई
 
@@ -2221,9 +2222,9 @@ ios.obsidian.waitingtocheckyourjournal = आपके जर्नल की ज
 
 ios.obsidian.waitingtogotoyour = आपके जर्नल में भेजने की प्रतीक्षा
 
-ios.obsidian.waslastsharedfromon = { $vault } आख़िरी बार { $date } को { $device } से साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
+ios.obsidian.waslastsharedfromon = { $vault } आखिरी बार { $date } को { $device } से साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
 
-ios.obsidian.waslastsharedoncontinue = { $vault } आख़िरी बार { $date } को साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
+ios.obsidian.waslastsharedoncontinue = { $vault } आखिरी बार { $date } को साझा किया गया था। इसी वॉल्ट के साथ जारी रखें?
 
 ios.onboarding.body2 = जर्नल से कनेक्ट किए बिना आपका दिन खोलता है
 
@@ -2787,7 +2788,7 @@ ios.services.journalline = जर्नल
 
 ios.services.journalpagestartedfresh = जर्नल का पेज नए सिरे से खुला
 
-ios.services.lastknown = { $version } (आख़िरी ज्ञात)
+ios.services.lastknown = { $version } (आखिरी ज्ञात)
 
 ios.services.networkstatustext = मोबाइल डेटा · ऑफ़लाइन
 
@@ -2866,10 +2867,11 @@ ios.source.garmin.deviceheader = Garmin घड़ी
 
 ios.source.garmin.getconnect = Garmin Connect लें
 
-ios.source.garmin.heldminutes = { $count ->
-    [one] आख़िरी संपर्क पर करीब 1 मिनट
-    *[other] आख़िरी संपर्क पर करीब { $value0 } मिनट
-}
+ios.source.garmin.heldminutes =
+    { $count ->
+    [one] आखिरी संपर्क पर करीब 1 मिनट
+    *[other] आखिरी संपर्क पर करीब { $value0 } मिनट
+    }
 
 ios.source.garmin.heldonwatch = घड़ी पर रखा है
 
@@ -2877,7 +2879,7 @@ ios.source.garmin.hop = ऑडियो आपकी घड़ी से Bluetoo
 
 ios.source.garmin.justnow = अभी-अभी
 
-ios.source.garmin.lastcontact = आख़िरी बार संपर्क
+ios.source.garmin.lastcontact = आखिरी बार संपर्क
 
 ios.source.garmin.linkstalled = आपकी घड़ी का Bluetooth कनेक्शन अटक गया। ऐप स्विचर से solstone ऐप बंद करके फिर खोलें, ताकि ऑडियो आता रहे। तब तक सहेजा गया ऑडियो आपकी घड़ी पर रहता है।
 
@@ -2933,7 +2935,7 @@ ios.sourceintakeformatting.july = जुलाई
 
 ios.sourceintakeformatting.june = जून
 
-ios.sourceintakeformatting.lasttakenin = आख़िरी बार लिया गया
+ios.sourceintakeformatting.lasttakenin = आखिरी बार लिया गया
 
 ios.sourceintakeformatting.lessthanakilometer = एक किलोमीटर से कम
 
@@ -3206,9 +3208,9 @@ ios.tunnel.diagnosticsnapshotlines3 = कनेक्शन का पता: { 
 
 ios.tunnel.diagnosticsnapshotlines4 = जर्नल के पते:
 
-ios.tunnel.diagnosticsnapshotlines5 = जर्नल का आख़िरी ज्ञात लिसनर: उपलब्ध नहीं
+ios.tunnel.diagnosticsnapshotlines5 = जर्नल का आखिरी ज्ञात लिसनर: उपलब्ध नहीं
 
-ios.tunnel.diagnosticsnapshotlines6 = जर्नल का आख़िरी ज्ञात लिसनर: { $generation }, { $age } सेकंड पहले दिखा
+ios.tunnel.diagnosticsnapshotlines6 = जर्नल का आखिरी ज्ञात लिसनर: { $generation }, { $age } सेकंड पहले दिखा
 
 ios.tunnel.diagnosticsnapshotlines7.native = रिले:{ $slot0 }{ $value0 }
 
@@ -3371,7 +3373,7 @@ ios.watch.labels2 = डेटा रखने की अवधि से पु�
 
 ios.watch.labels3 = इस डिवाइस पर रखे सत्र
 
-ios.watch.lastfactrows = घड़ी पर आख़िरी बार कतार में जोड़ा गया
+ios.watch.lastfactrows = घड़ी पर आखिरी बार कतार में जोड़ा गया
 
 ios.watch.lastfactrows2 = घड़ी से आखिरी ट्रांसफ़र पूरा हुआ
 
@@ -3535,11 +3537,11 @@ ios.watch.reportenvironmentrows7 = रिपोर्ट के समय iPhone
 
 ios.watch.reportenvironmentrows8 = रिपोर्ट के समय iPhone के तापमान की स्थिति
 
-ios.watch.result = { $whitespace1 }· आख़िरी बार दिखा { $hole1 }
+ios.watch.result = { $whitespace1 }· आखिरी बार दिखा { $hole1 }
 
 ios.watch.rows = रिपोर्ट बन गई
 
-ios.watch.sessionhistoryrows = आख़िरी जाँच में ऑडियो क्लॉक
+ios.watch.sessionhistoryrows = आखिरी जाँच में ऑडियो क्लॉक
 
 ios.watch.sessionhistoryrows10 = बने हुए खंड
 
@@ -3547,23 +3549,23 @@ ios.watch.sessionhistoryrows11 = वे सत्र जो इस डिवा�
 
 ios.watch.sessionhistoryrows12 = शुरू करने का अनुरोध अस्वीकार
 
-ios.watch.sessionhistoryrows13 = आख़िरी जाँच में तापमान की स्थिति
+ios.watch.sessionhistoryrows13 = आखिरी जाँच में तापमान की स्थिति
 
-ios.watch.sessionhistoryrows14 = आख़िरी जाँच में शून्य क्लॉक वाले नमूने
+ios.watch.sessionhistoryrows14 = आखिरी जाँच में शून्य क्लॉक वाले नमूने
 
 ios.watch.sessionhistoryrows16.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }
 
-ios.watch.sessionhistoryrows2 = आख़िरी जाँच में बैटरी
+ios.watch.sessionhistoryrows2 = आखिरी जाँच में बैटरी
 
 ios.watch.sessionhistoryrows3 = पता लगने से पहले का अंतराल
 
-ios.watch.sessionhistoryrows4 = आख़िरी जाँच
+ios.watch.sessionhistoryrows4 = आखिरी जाँच
 
 ios.watch.sessionhistoryrows5 = आखिरी पुष्ट ऑडियो
 
 ios.watch.sessionhistoryrows6 = डिवाइस के स्थान के बारे में सूचना
 
-ios.watch.sessionhistoryrows7 = आख़िरी जाँच में कम पावर मोड
+ios.watch.sessionhistoryrows7 = आखिरी जाँच में कम पावर मोड
 
 ios.watch.sessionhistoryrows8 = नतीजा
 
