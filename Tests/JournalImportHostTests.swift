@@ -402,6 +402,165 @@ final class JournalImportHostTests: XCTestCase {
         XCTAssertEqual(screenLocks, 1)
     }
 
+    func testLostPasscodeOnAnOlderJournalPageEndsTheHandoffAtOnce() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var configured = true
+        let pref = DashboardLockPreference(directory: directory, capability: { (configured, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        let lockAwarePage = "<title>journal</title><script>window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.state = state,deviceScreenLocked: () => window.screenLocks++};window.screenLocks=0</script>"
+        try await load(lockAwarePage, baseURL: entryURL, in: web)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        await dashboard.unlock()
+        host.dashboardNavigationStarted()
+        try await load("<title>older journal</title>", baseURL: entryURL, in: web)
+        host.dashboardNavigationFinished()
+        let deadline = Date().addingTimeInterval(5)
+        while dashboard.waitingForPage && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(dashboard.waitingForPage)
+
+        configured = false
+        dashboard.handleScenePhase(.active)
+        XCTAssertFalse(dashboard.pinHandoffPending)
+        XCTAssertFalse(dashboard.covered)
+
+        // The screen lock still reaches the next lock-aware page.
+        host.dashboardNavigationStarted()
+        try await load(lockAwarePage, baseURL: entryURL, in: web)
+        host.dashboardNavigationFinished()
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'q', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        var screenLocks = 0
+        let delivered = Date().addingTimeInterval(5)
+        while screenLocks == 0 && Date() < delivered {
+            screenLocks = try await web.evaluateJavaScript("window.screenLocks") as? Int ?? 0
+            if screenLocks == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        XCTAssertEqual(screenLocks, 1)
+    }
+
+    func testHandoffStartedBeforeAnOlderJournalPageFinishesEnds() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var configured = true
+        let pref = DashboardLockPreference(directory: directory, capability: { (configured, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        try await load("<title>journal</title><script>window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.state = state,deviceScreenLocked: () => window.screenLocks++};window.screenLocks=0</script>",
+                       baseURL: entryURL, in: web)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        await dashboard.unlock()
+        host.dashboardNavigationStarted()
+        try await load("<title>older journal</title>", baseURL: entryURL, in: web)
+        // Committed, but the host has not heard that it finished.
+
+        configured = false
+        dashboard.handleScenePhase(.active)
+        XCTAssertTrue(dashboard.pinHandoffPending)
+        let deadline = Date().addingTimeInterval(5)
+        while dashboard.pinHandoffPending && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(dashboard.pinHandoffPending)
+        XCTAssertFalse(dashboard.covered)
+    }
+
+    func testHandoffStartedBeforeALockAwarePageFinishesEndsAndStillLocksIt() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var configured = true
+        let pref = DashboardLockPreference(directory: directory, capability: { (configured, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        let lockAwarePage = "<title>journal</title><script>window.calls=[];window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.calls.push('state'),deviceScreenLocked: () => window.calls.push('locked')}</script>"
+        try await load(lockAwarePage, baseURL: entryURL, in: web)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        await dashboard.unlock()
+        host.dashboardNavigationStarted()
+        try await load(lockAwarePage, baseURL: entryURL, in: web)
+        // Committed, but the host has not heard that it finished.
+
+        configured = false
+        dashboard.handleScenePhase(.active)
+        XCTAssertTrue(dashboard.pinHandoffPending)
+        let deadline = Date().addingTimeInterval(5)
+        while dashboard.pinHandoffPending && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(dashboard.pinHandoffPending)
+        let before = try await web.evaluateJavaScript("window.calls.join()") as? String
+        XCTAssertEqual(before, "")
+
+        host.dashboardNavigationFinished()
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'q', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        var calls = ""
+        let delivered = Date().addingTimeInterval(5)
+        while calls.isEmpty && Date() < delivered {
+            calls = try await web.evaluateJavaScript("window.calls.join()") as? String ?? ""
+            if calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        XCTAssertEqual(calls, "locked,state")
+    }
+
+    func testWebContentProcessEndEndsThePinHandoff() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var configured = true
+        let pref = DashboardLockPreference(directory: directory, capability: { (configured, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        // A delivery that fails, as it does once the page's process is gone.
+        try await load("<title>journal</title><script>window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.state = state,deviceScreenLocked: () => { throw new Error('gone') }}</script>",
+                       baseURL: entryURL, in: web)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        await dashboard.unlock()
+
+        configured = false
+        dashboard.handleScenePhase(.active)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(dashboard.pinHandoffPending)
+        XCTAssertTrue(dashboard.covered)
+        host.dashboardProcessTerminated()
+        XCTAssertFalse(dashboard.pinHandoffPending)
+        XCTAssertFalse(dashboard.covered)
+    }
+
+    func testAJournalPinOutlastsAFailedProvisionalNavigation() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        try await load("<title>journal</title><script>window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.state = state,deviceScreenLocked: () => {}}</script>",
+                       baseURL: entryURL, in: web)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        XCTAssertTrue(SolstoneSceneDelegate.shouldCoverBackgroundSnapshot(for: pref))
+        host.dashboardNavigationStarted()
+        host.dashboardNavigationFinished() // The provisional navigation failed; the PIN page stays.
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(SolstoneSceneDelegate.shouldCoverSnapshot(for: pref))
+        XCTAssertTrue(SolstoneSceneDelegate.shouldCoverBackgroundSnapshot(for: pref))
+    }
+
     func testJournalPanelSurvivesBehindNativeLock() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

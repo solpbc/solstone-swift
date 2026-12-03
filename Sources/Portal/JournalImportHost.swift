@@ -750,8 +750,20 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         if wasKey { webView?.window?.makeKey() }
     }
 
+    /// The page's document is gone with its process: same posture as the acknowledgement at navigation start.
+    func dashboardProcessTerminated() {
+        guard let dashboard, dashboard.activeHost === self else { return }
+        policyDocument = nil
+        dashboard.pinHandoffAcknowledged()
+    }
+
     private func sendDashboardState() {
-        guard !isTornDown, let dashboard, dashboard.activeHost === self, let webView, let document = policyDocument else { return }
+        guard !isTornDown, let dashboard, dashboard.activeHost === self, let webView else { return }
+        guard let document = policyDocument else {
+            // No current page runs the lock script, so nothing can take the handoff: drop the cover at once.
+            dashboard.pinHandoffAcknowledged()
+            return
+        }
         dashboardSequence += 1
         let sequence = dashboardSequence
         let state: [String: Any] = ["version": 1, "supported": true,
@@ -762,7 +774,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             + " && (" + screenLock + "window.solDashboardLock.deviceState(" + Self.json(state) + "), true)"
         webView.evaluateJavaScript(source) { [weak self] result, _ in
             guard let self, !self.isTornDown, dashboard.activeHost === self, sequence == self.dashboardSequence,
-                  self.policyDocument == document, result as? Bool == true else { return }
+                  self.policyDocument == document else { return }
+            guard result as? Bool == true else {
+                // Another document is on screen: same posture as the acknowledgement at navigation start.
+                // A screen lock stays pending for that document's first policy.
+                if result as? Bool == false { dashboard.pinHandoffAcknowledged() }
+                return
+            }
             if pending { self.screenLockPending = false }
             dashboard.pinHandoffAcknowledged()
             dashboard.waitingForPage = false
