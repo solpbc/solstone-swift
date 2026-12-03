@@ -1442,7 +1442,7 @@ ios.folders.facetunpaired = connecte un journal pour choisir une facette.
 
 ios.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été ajoutés.
 
-ios.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été ajoutés.
+ios.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été reçus.
 
 ios.folders.finishsetup = termine de configurer { $folder }.
 
@@ -1456,7 +1456,7 @@ ios.folders.journalupdate = en attente d’une mise à jour du journal. les modi
 
 ios.folders.kind.documents = documents
 
-ios.folders.kind.documents.desc = fichiers PDF et documents plus longs. les modifications sont ajoutées après une heure sans enregistrement.
+ios.folders.kind.documents.desc = fichiers PDF et documents plus longs. l’app reçoit les modifications après une heure sans enregistrement.
 
 ios.folders.kind.notes = notes
 
@@ -3328,7 +3328,7 @@ ios.tunnel.pathstatusdetail = { $interface } · { $satisfied } · expensive={ $i
 
 ios.tunnel.pathstatusdetail2.native = disponible
 
-ios.tunnel.phase = annulation effectuée
+ios.tunnel.phase = annulé
 
 ios.tunnel.phase2 = échec { $hole1 }
 
