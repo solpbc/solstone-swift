@@ -163,6 +163,18 @@ nonisolated final class ConnectionStallUITests: XCTestCase {
         let pillButton = app.buttons["dayHome.statusPill"]
         XCTAssertTrue(pillButton.waitForExistence(timeout: 10))
 
+        // The stalled pill renders before the seeded backlog's count reaches it, reading
+        // "not connected" until then. Wait for the count before counting it.
+        let showsCount = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "42", "42"),
+            object: pillButton
+        )
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [showsCount], timeout: 10),
+            .completed,
+            "The stalled pill never showed the waiting count: '\(pillButton.label)' / '\(String(describing: pillButton.value))'"
+        )
+
         let labelString: String = {
             if let str = pillButton.label as String? { return str }
             return ""
@@ -180,16 +192,22 @@ nonisolated final class ConnectionStallUITests: XCTestCase {
     @MainActor
     func scrollToElement(_ element: XCUIElement, in app: XCUIApplication, requireHittable: Bool = false) {
         func isReady() -> Bool {
-            guard !requireHittable else {
-                guard element.isHittable else { return false }
-                let windowFrame = app.windows.firstMatch.frame
-                let center = CGPoint(x: element.frame.midX, y: element.frame.midY)
-                return windowFrame.insetBy(dx: 0, dy: 16).contains(center)
-            }
-            return true
+            guard requireHittable else { return true }
+            // `isHittable` records a failure, rather than answering false, for an element with
+            // no point on screen. Ask it only once the element's frame is in the window.
+            guard let frame = try? element.snapshot().frame else { return false }
+            let windowFrame = app.windows.firstMatch.frame
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            guard windowFrame.insetBy(dx: 0, dy: 16).contains(center) else { return false }
+            return element.isHittable
         }
-        if element.waitForExistence(timeout: 2), isReady() {
-            return
+        if element.waitForExistence(timeout: 2) {
+            if requireHittable {
+                self.waitForFrameToSettle(element)
+            }
+            if isReady() {
+                return
+            }
         }
         let scrollContainer = app.collectionViews.firstMatch.exists
             ? app.collectionViews.firstMatch
@@ -204,4 +222,30 @@ nonisolated final class ConnectionStallUITests: XCTestCase {
             }
         }
     }
+
+    /// Waits for whatever carries `element` to stop moving. A sheet that is still presenting
+    /// already lists its rows, before they have a point on screen. Settled means two samples
+    /// in a row share one non-empty frame, or the element has left the tree.
+    @MainActor
+    func waitForFrameToSettle(_ element: XCUIElement, timeout: TimeInterval = 10) {
+        let sampler = FrameSampler()
+        let settled = NSPredicate { _, _ in
+            MainActor.assumeIsolated {
+                guard let frame = try? element.snapshot().frame else { return true }
+                defer { sampler.last = frame }
+                return !frame.isEmpty && frame == sampler.last
+            }
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: settled, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [expectation], timeout: timeout),
+            .completed,
+            "\(element) never settled; last frame \(String(describing: sampler.last))"
+        )
+    }
+}
+
+@MainActor
+private final class FrameSampler {
+    var last: CGRect?
 }
