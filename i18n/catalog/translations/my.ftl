@@ -30,7 +30,7 @@ ios.app.addmoretitle = ထပ်ထည့်
 
 ios.app.agesignalaskagain = ထပ်တောင်း
 
-ios.app.agesignalhold = solstone ဤဗားရှင်းကို ဆက်သုံးရန် မိဘ သို့မဟုတ် အုပ်ထိန်းသူ၏ ခွင့်ပြုချက် လိုသည်။
+ios.app.agesignalhold = solstone ၏ ဤဗားရှင်းကို ဆက်သုံးရန် မိဘ သို့မဟုတ် အုပ်ထိန်းသူ၏ ခွင့်ပြုချက် လိုသည်။
 
 ios.app.agesignalunder13 = solstone ကို အသက် 13 နှစ်နှင့်အထက် သုံးနိုင်သည်။
 
@@ -206,7 +206,7 @@ ios.app.importcancelkeep = ဆက်ပို့
 
 ios.app.importcanceltitle = { $name } ကို ပယ်ဖျက်ပါသလား။
 
-ios.app.importexpired = သက်တမ်းကုန်သွားသည်
+ios.app.importexpired = သက်တမ်းကုန်ပြီ
 
 ios.app.importfaultexpired = မပြီးသေးသည့် ဤထည့်သွင်းမှုက စောင့်ရသည်မှာ ကြာလွန်း၍ သက်တမ်းကုန်သွားသည်။ အစမှ ပြန်စရန် ထပ်စမ်းပါ။
 
@@ -416,7 +416,7 @@ ios.app.migrationheadlineuptodate = သင့်ဂျာနယ်က နော�
 
 ios.app.moreimportshint = ဂျာနယ်ရှိ ထည့်သွင်းမှုစာမျက်နှာကို ဖွင့်သည်။
 
-ios.app.moreimportsrow = နောက်ထပ် ထည့်သွင်းစရာများ
+ios.app.moreimportsrow = နောက်ထပ် ထည့်သွင်းမှုများ
 
 ios.app.notconnected = ချိတ်ဆက်မထားပါ
 
@@ -700,13 +700,13 @@ ios.app.stop = ရပ်
 
 ios.app.syncedbody = အားလုံး သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 
-ios.app.syncedheadline = ပို့ရန် ကျန်ရှိသည် မရှိပါ
+ios.app.syncedheadline = ပို့ရန် ကျန်သည် မရှိပါ
 
 ios.app.syncinglabel = ထပ်တူညှိနေသည်
 
 ios.app.syncingtoyourjournal = ဂျာနယ်ထဲ ပို့နေသည်…
 
-ios.app.transferrateidle = အလုပ်မလုပ်နေ
+ios.app.transferrateidle = အလုပ်မရှိပါ
 
 ios.app.transferratelabel = ပို့ဆောင်နှုန်း
 
@@ -830,7 +830,7 @@ ios.app.watchheadlinestopping = ရပ်နေသည်
 
 ios.app.watchidlenowsubtext = လက်ပတ်နာရီတွင် solstone အက်ပ်ကို လိုသည့်အခါ စတင်ပါ။
 
-ios.app.watchinstalledlabel = ထည့်သွင်းပြီး
+ios.app.watchinstalledlabel = ထည့်သွင်းထားသည်
 
 ios.app.watchinstalledneveropenedsubtext = ထည့်သွင်းပြီး။ ယခု လက်ပတ်နာရီတွင် solstone အက်ပ် ဖွင့်ပါ။
 
@@ -1354,7 +1354,7 @@ ios.folders.estdays = { $count ->
    *[other] { $display } ရက်
 }
 
-ios.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များက အပိုင်းတစ်ခုထဲတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
+ios.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များသည် အပိုင်းတစ်ခုတည်းတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
 
 ios.folders.estheading = ဂျာနယ်ထဲတွင် လုပ်ဆောင်ရမည့် အလုပ်ပမာဏ ခန့်မှန်းချက်
 
@@ -1632,7 +1632,7 @@ ios.home.done = ပြီးပြီ
 
 ios.home.haptics = မျက်နှာပြင် ထိတွေ့မှုအတွက် တုန်ခါတုံ့ပြန်မှုကို ဖွင့်ပိတ်သည်။
 
-ios.home.headingfocused = ဤဂျာနယ်ကို တွဲဖြုတ်ပါသလား။
+ios.home.headingfocused = ဤဂျာနယ်ကို တွဲဖြုတ်မည်လား။
 
 ios.home.message = စမ်းသပ် အသိပေးချက် ပို့မရပါ။ ခဏနေ ထပ်စမ်းပါ။
 
