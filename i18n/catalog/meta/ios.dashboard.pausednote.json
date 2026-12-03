@@ -1,5 +1,5 @@
 {
-  "description": "dashboard lock is on, but this device has no passcode right now, so it isn't locking your dashboard. set up a passcode in Settings, or turn off dashboard lock here.",
+  "description": "dashboard lock is on, but this device has no passcode right now, so this app can't lock your dashboard. your journal PIN still does, if you set one. set up a passcode in Settings, or turn off dashboard lock here.",
   "context": "Notice in Dashboard Lock settings on iPhone and iPad when dashboard lock is on but no device passcode is set.",
   "surfaces": [
     "native-app"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 256,
-  "source_revision": "711c8306fe808163e39e8c745b91f592af7652a7226c252cc2d242b0ae4b533a",
+  "source_revision": "4b372bf05caee5db51c57d6442288716bee6ead2d2e1d30786a3c8aa798334f7",
   "risk": "routine",
   "auto_merge": true
 }

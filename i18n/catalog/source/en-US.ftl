@@ -3781,7 +3781,7 @@ ios.dashboard.setupnote = set up a passcode in Settings to use device unlock her
 
 ios.dashboard.paused = dashboard lock is paused
 
-ios.dashboard.pausednote = dashboard lock is on, but this device has no passcode right now, so it isn't locking your dashboard. set up a passcode in Settings, or turn off dashboard lock here.
+ios.dashboard.pausednote = dashboard lock is on, but this device has no passcode right now, so this app can't lock your dashboard. your journal PIN still does, if you set one. set up a passcode in Settings, or turn off dashboard lock here.
 
 ios.dashboard.turnoff = turn off dashboard lock
 
