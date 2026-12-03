@@ -9023,7 +9023,10 @@
       "arguments": [
         {
           "name": "biometric",
-          "type": "string"
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
         }
       ],
       "protected_slots": [],
@@ -9040,11 +9043,17 @@
       "arguments": [
         {
           "name": "biometric",
-          "type": "string"
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
         },
         {
           "name": "device",
-          "type": "string"
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
         }
       ],
       "protected_slots": [],
@@ -9065,6 +9074,30 @@
     {
       "id": "ios.dashboard.passcodenote",
       "resource": "m696f732e64617368626f6172642e70617373636f64656e6f7465",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.paused",
+      "resource": "m696f732e64617368626f6172642e706175736564",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.pausednote",
+      "resource": "m696f732e64617368626f6172642e7061757365646e6f7465",
       "namespace": "ios.dashboard",
       "owner": "ios",
       "tombstone": false,
@@ -9149,6 +9182,18 @@
     {
       "id": "ios.dashboard.title",
       "resource": "m696f732e64617368626f6172642e7469746c65",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.turnoff",
+      "resource": "m696f732e64617368626f6172642e7475726e6f6666",
       "namespace": "ios.dashboard",
       "owner": "ios",
       "tombstone": false,

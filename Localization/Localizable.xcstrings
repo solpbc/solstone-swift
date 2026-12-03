@@ -5743,6 +5743,26 @@
         }
       }
     },
+    "m696f732e64617368626f6172642e706175736564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dashboard lock is paused"
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e7061757365646e6f7465": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dashboard lock is on, but this device has no passcode right now, so it isn't locking your dashboard. set up a passcode in Settings, or turn off dashboard lock here."
+          }
+        }
+      }
+    },
     "m696f732e64617368626f6172642e7065726d697373696f6e": {
       "localizations": {
         "en-US": {
@@ -5798,7 +5818,7 @@
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "set up a passcode in Settings to use device unlock here. you can still use a journal PIN."
+            "value": "set up a passcode in Settings to use device unlock here. you can also set a journal PIN in your journal's settings."
           }
         }
       }
@@ -5809,6 +5829,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "dashboard lock"
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e7475726e6f6666": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turn off dashboard lock"
           }
         }
       }

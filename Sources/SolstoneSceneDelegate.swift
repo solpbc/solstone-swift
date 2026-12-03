@@ -53,7 +53,10 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     private var snapshotCovers: [UIView] = []
-    var shouldCoverSnapshot: () -> Bool = { DashboardLockPreference.shared.enabled }
+    static func shouldCoverSnapshot(for preference: DashboardLockPreference) -> Bool {
+        preference.enabled && preference.hasPasscode
+    }
+    var shouldCoverSnapshot: () -> Bool = { SolstoneSceneDelegate.shouldCoverSnapshot(for: .shared) }
 
     func sceneWillResignActive(_ scene: UIScene) {
         guard shouldCoverSnapshot(), let scene = scene as? UIWindowScene,
@@ -70,6 +73,7 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        DashboardLockPreference.shared.refresh()
         for cover in snapshotCovers { cover.removeFromSuperview() }
         snapshotCovers.removeAll()
     }

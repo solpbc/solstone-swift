@@ -74,26 +74,43 @@ final class DashboardLockPreference {
         changing = false
     }
 
-    func setEnabled(_ value: Bool) async {
-        guard !changing, enabled != value else { return }
+    @discardableResult
+    func setEnabled(_ value: Bool) async -> Bool {
+        guard !changing, enabled != value else { return false }
         changing = true
         failure = nil
         let context = LAContext()
         context.touchIDAuthenticationAllowableReuseDuration = 0
         currentPrompt = context
         let success = await verify(context)
-        guard currentPrompt === context else { return }
+        guard currentPrompt === context else { return false }
         currentPrompt = nil
         changing = false
         guard success else {
             failure = AppStrings.ios_dashboard_retry()
             refresh()
-            return
+            return false
         }
         do {
             try persist(value)
+            return true
         } catch {
             failure = AppStrings.ios_dashboard_save()
+            return false
+        }
+    }
+
+    @discardableResult
+    func disableWithoutPasscode() -> Bool {
+        refresh()
+        guard enabled, !hasPasscode, !changing else { return false }
+        failure = nil
+        do {
+            try persist(false)
+            return true
+        } catch {
+            failure = AppStrings.ios_dashboard_save()
+            return false
         }
     }
 
@@ -106,7 +123,7 @@ final class DashboardLockPreference {
             attributes.isExcludedFromBackup = true
             try directory.setResourceValues(attributes)
             try Data().write(to: marker, options: .atomic)
-        } else {
+        } else if FileManager.default.fileExists(atPath: marker.path) {
             try FileManager.default.removeItem(at: marker)
         }
         enabled = value
@@ -123,6 +140,8 @@ final class DashboardAdmission {
     private(set) var unlocked = false
     private(set) var prompting = false
     private(set) var retry = false
+    private(set) var pinEnabled = false
+    private(set) var pinHandoffPending = false
     var settingsPresented = false
     weak var activeHost: JournalImportHost?
     var waitingForPage = false
@@ -137,13 +156,80 @@ final class DashboardAdmission {
 
     var enabled: Bool { preference.enabled && preference.hasPasscode }
     var admitted: Bool { unlocked && admittedRevision == preference.revision && enabled }
-    var covered: Bool { enabled && !admitted }
+    var covered: Bool { (enabled && !admitted) || (preference.enabled && !preference.hasPasscode && pinHandoffPending) }
+
+    func applyPolicy(pinEnabled: Bool, timeoutSeconds: Int) {
+        self.pinEnabled = pinEnabled
+        self.interval = timeoutSeconds
+        if !pinEnabled { pinHandoffPending = false }
+    }
+
+    func pinHandoffAcknowledged() {
+        pinHandoffPending = false
+    }
+
+    func admitAfterEnable() {
+        guard enabled else { return }
+        invalidatePrompt()
+        admittedRevision = preference.revision
+        unlocked = true
+        retry = false
+        awaySince = nil
+        pinHandoffPending = false
+        changed?()
+    }
+
+    func handleRevisionChange(_ revision: Int) {
+        if admittedRevision != revision {
+            revoke()
+        }
+    }
+
+    @discardableResult
+    func handlePasscodeTransition(from hadPasscode: Bool, to hasPasscode: Bool) -> Bool {
+        guard hadPasscode != hasPasscode else { return false }
+        if !hasPasscode && preference.enabled {
+            invalidatePrompt()
+            unlocked = false
+            admittedRevision = nil
+            retry = false
+            let needsPinHandoff = pinEnabled
+            pinHandoffPending = needsPinHandoff
+            if needsPinHandoff {
+                screenLocked?()
+            } else {
+                changed?()
+            }
+        } else {
+            pinHandoffPending = false
+            revoke()
+        }
+        return true
+    }
+
+    func handleScenePhase(_ phase: ScenePhase, at now: Date = .now) {
+        switch phase {
+        case .active:
+            let hadPasscode = preference.hasPasscode
+            preference.refresh()
+            let transitioned = handlePasscodeTransition(from: hadPasscode, to: preference.hasPasscode)
+            returned(at: now)
+            if !transitioned { changed?() }
+        case .inactive:
+            if !prompting && !preference.changing { away(at: now) }
+        case .background:
+            away(at: now)
+        @unknown default:
+            break
+        }
+    }
 
     func revoke() {
         invalidatePrompt()
         unlocked = false
         admittedRevision = nil
         retry = false
+        pinHandoffPending = false
         changed?()
     }
 
@@ -193,7 +279,8 @@ final class DashboardAdmission {
 }
 
 struct DashboardLockSettings: View {
-    private let preference = DashboardLockPreference.shared
+    var preference: DashboardLockPreference = .shared
+    var onEnabled: (() -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -201,7 +288,10 @@ struct DashboardLockSettings: View {
             if preference.hasPasscode {
                 Section {
                     Toggle(preference.action, isOn: Binding(get: { preference.enabled }, set: { enabled in
-                        Task { await preference.setEnabled(enabled) }
+                        Task {
+                            let changed = await preference.setEnabled(enabled)
+                            if changed && enabled { onEnabled?() }
+                        }
                     }))
                     .disabled(preference.changing)
                     .accessibilityIdentifier("dashboardLock.switch")
@@ -211,6 +301,14 @@ struct DashboardLockSettings: View {
                     } else {
                         Text(AppStrings.ios_dashboard_passcodenote())
                     }
+                }
+            } else if preference.enabled {
+                Section(AppStrings.ios_dashboard_paused()) {
+                    Text(AppStrings.ios_dashboard_pausednote())
+                    Button(AppStrings.ios_dashboard_turnoff()) {
+                        preference.disableWithoutPasscode()
+                    }
+                    .accessibilityIdentifier("dashboardLock.turnOff")
                 }
             } else {
                 Section(AppStrings.ios_dashboard_setup()) {
@@ -245,7 +343,8 @@ struct DashboardCover: ViewModifier {
     @State private var foregroundReady = false
 
     var hidden: Bool {
-        admission.enabled && (phase != .active || !foregroundReady || !showed || admission.covered || (waitingForWeb && admission.waitingForPage))
+        (admission.enabled && (phase != .active || !foregroundReady || !showed || admission.covered || (waitingForWeb && admission.waitingForPage)))
+            || (admission.preference.enabled && !admission.preference.hasPasscode && admission.pinHandoffPending)
     }
 
     func body(content: Content) -> some View {
@@ -257,8 +356,10 @@ struct DashboardCover: ViewModifier {
                     ZStack {
                         Color.deckGround.ignoresSafeArea()
                         if phase == .active {
-                            if admission.covered {
+                            if admission.enabled && admission.covered {
                                 DashboardUnlockPanel(admission: admission)
+                            } else if admission.pinHandoffPending {
+                                ProgressView()
                             } else {
                                 VStack {
                                     ProgressView()
@@ -271,10 +372,17 @@ struct DashboardCover: ViewModifier {
                 }
             }
             .sheet(isPresented: $admission.settingsPresented) {
-                NavigationStack { DashboardLockSettings() }
+                NavigationStack {
+                    DashboardLockSettings(preference: admission.preference, onEnabled: {
+                        admission.admitAfterEnable()
+                        admission.settingsPresented = false
+                    })
+                }
             }
             .onAppear {
+                let hadPasscode = admission.preference.hasPasscode
                 admission.preference.refresh()
+                admission.handlePasscodeTransition(from: hadPasscode, to: admission.preference.hasPasscode)
                 admission.returned()
                 foregroundReady = phase == .active
                 showed = true
@@ -286,21 +394,23 @@ struct DashboardCover: ViewModifier {
             .onChange(of: phase) { _, phase in
                 switch phase {
                 case .active:
-                    admission.preference.refresh()
-                    admission.returned()
+                    admission.handleScenePhase(.active)
                     foregroundReady = true
-                    admission.changed?()
                 case .inactive:
                     foregroundReady = false
-                    if !admission.prompting { admission.away() }
+                    admission.handleScenePhase(.inactive)
                 case .background:
                     foregroundReady = false
-                    admission.away()
+                    admission.handleScenePhase(.background)
                 @unknown default: break
                 }
             }
-            .onChange(of: admission.preference.revision) { _, _ in admission.revoke() }
-            .onChange(of: admission.preference.hasPasscode) { _, _ in admission.revoke() }
+            .onChange(of: admission.preference.revision) { _, revision in
+                admission.handleRevisionChange(revision)
+            }
+            .onChange(of: admission.preference.hasPasscode) { old, new in
+                admission.handlePasscodeTransition(from: old, to: new)
+            }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
                 admission.deviceLocked()
             }

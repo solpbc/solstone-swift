@@ -33797,6 +33797,20 @@
       "locales": []
     },
     {
+      "id": "ios.dashboard.paused",
+      "source": "fe80ff116d92a6f9c87101cd65b84b7d84192fd903420d0cae26799f68e0bd31",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.dashboard.pausednote",
+      "source": "711c8306fe808163e39e8c745b91f592af7652a7226c252cc2d242b0ae4b533a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.dashboard.permission",
       "source": "803941a8408b6c6330113e07daa0f85a38234cdda7acfcba4ac22aed661d8fa4",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -33833,7 +33847,7 @@
     },
     {
       "id": "ios.dashboard.setupnote",
-      "source": "2938be67202a73307c776230dd5e974491f20fc8af3930b07f6937764097d7f2",
+      "source": "5fa1762b1408a2e53758289af69fa99a0cf45f700ebdd7e5685768aa948159c6",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -33841,6 +33855,13 @@
     {
       "id": "ios.dashboard.title",
       "source": "e3be8565e40b2b9f326fba7730f7283a1ef651cd106d7cdd6eb9f5c3dfe9cf9d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.dashboard.turnoff",
+      "source": "6c263eeee0c7f42ed79c226b8e487931e9da1baf75b6ca8d0267b570bb75df07",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

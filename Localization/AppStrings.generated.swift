@@ -1066,6 +1066,10 @@ nonisolated enum AppStrings {
     static func ios_dashboard_passcode_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e70617373636f6465") }
     static func ios_dashboard_passcodenote() -> String { render("m696f732e64617368626f6172642e70617373636f64656e6f7465", []) }
     static func ios_dashboard_passcodenote_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e70617373636f64656e6f7465") }
+    static func ios_dashboard_paused() -> String { render("m696f732e64617368626f6172642e706175736564", []) }
+    static func ios_dashboard_paused_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e706175736564") }
+    static func ios_dashboard_pausednote() -> String { render("m696f732e64617368626f6172642e7061757365646e6f7465", []) }
+    static func ios_dashboard_pausednote_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7061757365646e6f7465") }
     static func ios_dashboard_permission() -> String { render("m696f732e64617368626f6172642e7065726d697373696f6e", []) }
     static func ios_dashboard_permission_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7065726d697373696f6e") }
     static func ios_dashboard_reason() -> String { render("m696f732e64617368626f6172642e726561736f6e", []) }
@@ -1080,6 +1084,8 @@ nonisolated enum AppStrings {
     static func ios_dashboard_setupnote_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e73657475706e6f7465") }
     static func ios_dashboard_title() -> String { render("m696f732e64617368626f6172642e7469746c65", []) }
     static func ios_dashboard_title_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7469746c65") }
+    static func ios_dashboard_turnoff() -> String { render("m696f732e64617368626f6172642e7475726e6f6666", []) }
+    static func ios_dashboard_turnoff_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7475726e6f6666") }
     static func ios_delivery_audio_attention(_ count: Int) -> String { render("m696f732e64656c69766572792e617564696f2e617474656e74696f6e", [Int64(count), String(count)]) }
     static func ios_delivery_audio_sending(_ count: Int) -> String { render("m696f732e64656c69766572792e617564696f2e73656e64696e67", [Int64(count), String(count)]) }
     static func ios_delivery_screen_attention(_ count: Int) -> String { render("m696f732e64656c69766572792e73637265656e2e617474656e74696f6e", [Int64(count), String(count)]) }

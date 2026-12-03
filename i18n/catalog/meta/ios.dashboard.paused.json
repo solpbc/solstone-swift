@@ -1,0 +1,16 @@
+{
+  "description": "dashboard lock is paused",
+  "context": "Section header in Dashboard Lock settings on iPhone and iPad when dashboard lock is on but no device passcode is set.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "fe80ff116d92a6f9c87101cd65b84b7d84192fd903420d0cae26799f68e0bd31",
+  "risk": "routine",
+  "auto_merge": true
+}

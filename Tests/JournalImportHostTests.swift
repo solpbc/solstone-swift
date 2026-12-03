@@ -368,6 +368,40 @@ final class JournalImportHostTests: XCTestCase {
         XCTAssertTrue(dashboard.covered)
     }
 
+    func testLostPasscodePublishesSupportedPausedStateAndHandsOffPinJournal() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var configured = true
+        let pref = DashboardLockPreference(directory: directory, capability: { (configured, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        try await load("<title>journal</title><script>window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.state = state,deviceScreenLocked: () => window.screenLocks++};window.screenLocks=0</script>",
+                       baseURL: entryURL, in: web)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        await dashboard.unlock()
+        XCTAssertFalse(dashboard.covered)
+
+        configured = false
+        dashboard.handleScenePhase(.active)
+        XCTAssertTrue(dashboard.pinHandoffPending)
+        let deadline = Date().addingTimeInterval(5)
+        while dashboard.pinHandoffPending && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(dashboard.pinHandoffPending)
+        XCTAssertFalse(dashboard.covered)
+        let supported = try await web.evaluateJavaScript("state.supported") as? Bool
+        let enabled = try await web.evaluateJavaScript("state.enabled") as? Bool
+        let unlocked = try await web.evaluateJavaScript("state.unlocked") as? Bool
+        let screenLocks = try await web.evaluateJavaScript("window.screenLocks") as? Int
+        XCTAssertEqual(supported, true)
+        XCTAssertEqual(enabled, false)
+        XCTAssertEqual(unlocked, false)
+        XCTAssertEqual(screenLocks, 1)
+    }
+
     func testJournalPanelSurvivesBehindNativeLock() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

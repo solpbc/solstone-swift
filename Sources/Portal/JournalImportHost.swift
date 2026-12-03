@@ -698,6 +698,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         dashboardSequence += 1
         navigationGeneration += 1
         dashboard.invalidatePrompt()
+        dashboard.pinHandoffAcknowledged()
         dashboard.waitingForPage = true
     }
 
@@ -753,7 +754,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         guard !isTornDown, let dashboard, dashboard.activeHost === self, let webView, let document = policyDocument else { return }
         dashboardSequence += 1
         let sequence = dashboardSequence
-        let state: [String: Any] = ["version": 1, "supported": dashboard.preference.hasPasscode,
+        let state: [String: Any] = ["version": 1, "supported": true,
                                     "enabled": dashboard.enabled, "unlocked": dashboard.admitted]
         let pending = screenLockPending
         let screenLock = pending ? "window.solDashboardLock.deviceScreenLocked()," : ""
@@ -763,6 +764,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             guard let self, !self.isTornDown, dashboard.activeHost === self, sequence == self.dashboardSequence,
                   self.policyDocument == document, result as? Bool == true else { return }
             if pending { self.screenLockPending = false }
+            dashboard.pinHandoffAcknowledged()
             dashboard.waitingForPage = false
         }
     }
@@ -785,7 +787,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
                   [0, 60, 300, 900].contains(timeout.intValue), timeout.doubleValue == Double(timeout.intValue),
                   pin.boolValue || timeout.intValue == 300 else { return .failure(Refusal(message: "invalid policy")) }
             policyDocument = document
-            dashboard.interval = timeout.intValue
+            dashboard.applyPolicy(pinEnabled: pin.boolValue, timeoutSeconds: timeout.intValue)
             sendDashboardState()
         case "dashboardLock.openSettings":
             dashboard.settingsPresented = true
