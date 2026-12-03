@@ -2824,10 +2824,11 @@ ios.share.plainreasontoolarge = इस डिवाइस से इंपोर
 
 ios.sharedsources.also = इन पर भी
 
-ios.sharedsources.heading = { $count ->
-    [one] दूसरे डिवाइस से
+ios.sharedsources.heading =
+    { $count ->
+    [one] किसी दूसरे डिवाइस से
     *[other] { $count } दूसरे डिवाइसों से
-}
+    }
 
 ios.sharedsources.pair = { $first } · { $second }
 
