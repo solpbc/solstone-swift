@@ -2464,7 +2464,7 @@ ios.presentation.dayhomeview.n5 = { $value0 }, { $value2 } { $value1 } ราย
 
 ios.presentation.diagnosticlog.n14 = (ไม่มี)
 
-ios.presentation.diagnosticlog.n18 = wifi
+ios.presentation.diagnosticlog.n18 = Wi-Fi
 
 ios.presentation.diagnosticlog.n19 = เครือข่ายมือถือ
 
