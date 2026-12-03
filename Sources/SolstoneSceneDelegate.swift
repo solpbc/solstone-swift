@@ -56,11 +56,24 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
     static func shouldCoverSnapshot(for preference: DashboardLockPreference) -> Bool {
         preference.enabled && preference.hasPasscode
     }
+    /// A journal PIN covers the switcher snapshot too, but only on entering the background, so
+    /// Control Center, banners and system prompts never blank the app for a PIN-only owner.
+    static func shouldCoverBackgroundSnapshot(for preference: DashboardLockPreference) -> Bool {
+        shouldCoverSnapshot(for: preference) || preference.journalPinReported
+    }
     var shouldCoverSnapshot: () -> Bool = { SolstoneSceneDelegate.shouldCoverSnapshot(for: .shared) }
+    var shouldCoverBackgroundSnapshot: () -> Bool = { SolstoneSceneDelegate.shouldCoverBackgroundSnapshot(for: .shared) }
 
     func sceneWillResignActive(_ scene: UIScene) {
-        guard shouldCoverSnapshot(), let scene = scene as? UIWindowScene,
-              snapshotCovers.isEmpty else { return }
+        if shouldCoverSnapshot() { coverSnapshot(of: scene) }
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        if shouldCoverBackgroundSnapshot() { coverSnapshot(of: scene) }
+    }
+
+    private func coverSnapshot(of scene: UIScene) {
+        guard let scene = scene as? UIWindowScene, snapshotCovers.isEmpty else { return }
         // SwiftUI owns the scene's windows. Cover each existing presentation for its snapshot.
         for surface in scene.windows where !surface.isHidden {
             let cover = UIView(frame: surface.bounds)

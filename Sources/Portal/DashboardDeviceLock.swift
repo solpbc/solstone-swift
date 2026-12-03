@@ -20,6 +20,9 @@ final class DashboardLockPreference {
     private var currentPrompt: LAContext?
     private(set) var revision = 0
     var failure: String?
+    /// The last journal policy asked for a PIN. Kept in memory only, and cleared only by a no-PIN policy:
+    /// a cancelled navigation can leave a PIN page on screen.
+    var journalPinReported = false
 
     init(directory: URL, capability: @escaping @MainActor () -> (Bool, String?) = DashboardLockPreference.deviceCapability,
          verify: @escaping Verify = DashboardLockPreference.verifyOwner) {
@@ -161,6 +164,7 @@ final class DashboardAdmission {
     func applyPolicy(pinEnabled: Bool, timeoutSeconds: Int) {
         self.pinEnabled = pinEnabled
         self.interval = timeoutSeconds
+        preference.journalPinReported = pinEnabled
         if !pinEnabled { pinHandoffPending = false }
     }
 

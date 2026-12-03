@@ -228,6 +228,40 @@ final class DashboardAdmissionTests: XCTestCase {
         XCTAssertTrue(surface.rootViewController === root)
     }
 
+    func testJournalPinCoversTheSnapshotOnlyInTheBackground() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        XCTAssertFalse(pref.enabled)
+        let view = DashboardAdmission(preference: pref)
+        view.applyPolicy(pinEnabled: true, timeoutSeconds: 60)
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let surface = UIWindow(windowScene: scene)
+        surface.rootViewController = UIViewController()
+        surface.isHidden = false
+        defer { surface.isHidden = true }
+        let delegate = SolstoneSceneDelegate()
+        delegate.shouldCoverSnapshot = { SolstoneSceneDelegate.shouldCoverSnapshot(for: pref) }
+        delegate.shouldCoverBackgroundSnapshot = { SolstoneSceneDelegate.shouldCoverBackgroundSnapshot(for: pref) }
+        let originalSubviews = surface.subviews
+
+        delegate.sceneWillResignActive(scene)
+        XCTAssertEqual(surface.subviews, originalSubviews)
+        delegate.sceneDidEnterBackground(scene)
+        let cover = try XCTUnwrap(surface.subviews.last)
+        XCTAssertFalse(originalSubviews.contains(cover))
+        XCTAssertEqual(cover.backgroundColor, .systemBackground)
+        delegate.sceneDidBecomeActive(scene)
+        XCTAssertEqual(surface.subviews, originalSubviews)
+
+        view.applyPolicy(pinEnabled: false, timeoutSeconds: 300)
+        delegate.sceneWillResignActive(scene)
+        delegate.sceneDidEnterBackground(scene)
+        XCTAssertEqual(surface.subviews, originalSubviews)
+        delegate.sceneDidBecomeActive(scene)
+    }
+
     func testBuiltFaceIDPurposeIsPresent() {
         XCTAssertEqual(Bundle(for: AppDelegate.self).object(forInfoDictionaryKey: "NSFaceIDUsageDescription") as? String,
                        AppStrings.ios_dashboard_permission())
