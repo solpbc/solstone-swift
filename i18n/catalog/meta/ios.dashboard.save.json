@@ -1,0 +1,16 @@
+{
+  "description": "the setting couldn’t be saved. try again.",
+  "context": "The solstone app's device-local dashboard lock on iPhone and iPad.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "8e5b5db678376b4c347f3850c9470321904082c10ab43c95e53efbcbcd36af0b",
+  "risk": "routine",
+  "auto_merge": true
+}

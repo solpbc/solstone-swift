@@ -325,6 +325,83 @@ final class JournalImportHostTests: XCTestCase {
         XCTAssertEqual(elsewhere, "refused")
     }
 
+    func testDashboardPolicyAndCommandsOnTheCurrentDocument() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        try await load("<title>journal</title><script>window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.state = state,deviceScreenLocked: () => window.screenLocks++};window.screenLocks=0</script>",
+                       baseURL: entryURL, in: web)
+        dashboard.deviceLocked() // The page has not announced its policy yet.
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
+            """, contentWorld: .page)
+        XCTAssertEqual(dashboard.interval, 60)
+        let screenLocks = try await web.evaluateJavaScript("window.screenLocks") as? Int
+        XCTAssertEqual(screenLocks, 1)
+        host.dashboardNavigationStarted()
+        host.dashboardNavigationFinished() // The provisional navigation was cancelled.
+        for _ in 0..<100 where dashboard.waitingForPage { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(dashboard.waitingForPage)
+        let before = try await web.evaluateJavaScript("state.enabled && !state.unlocked") as? Bool
+        XCTAssertEqual(before, true)
+        await dashboard.unlock()
+        let after = try await web.evaluateJavaScript("state.unlocked") as? Bool
+        XCTAssertEqual(after, true)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.openSettings', id:'s', version:1});
+            await solstoneJournalHost.send({type:'dashboardLock.lock', id:'l', version:1});
+            """, contentWorld: .page)
+        XCTAssertTrue(dashboard.settingsPresented)
+        XCTAssertTrue(dashboard.covered)
+        let locked = try await web.evaluateJavaScript("state.unlocked") as? Bool
+        XCTAssertEqual(locked, false)
+        host.dashboardNavigationStarted()
+        try await load("<title>older journal</title>", baseURL: entryURL, in: web)
+        host.dashboardNavigationFinished()
+        let deadline = Date().addingTimeInterval(5)
+        while dashboard.waitingForPage && Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(dashboard.waitingForPage)
+        XCTAssertTrue(dashboard.covered)
+    }
+
+    func testJournalPanelSurvivesBehindNativeLock() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let original = scene.keyWindow
+        let window = UIWindow(windowScene: scene)
+        let root = UIViewController()
+        window.rootViewController = root
+        root.view.addSubview(web)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; original?.makeKey() }
+        for panel in [UIAlertController(title: "Test", message: "Sample memory", preferredStyle: .alert),
+                      UIDocumentPickerViewController(forOpeningContentTypes: [.plainText])] as [UIViewController] {
+            await dashboard.unlock()
+            await withCheckedContinuation { continuation in
+                root.present(panel, animated: false) { continuation.resume() }
+            }
+            dashboard.deviceLocked()
+            XCTAssertFalse(window.isKeyWindow)
+            XCTAssertTrue(root.presentedViewController === panel)
+            await dashboard.unlock()
+            XCTAssertTrue(window.isKeyWindow)
+            XCTAssertTrue(root.presentedViewController === panel)
+            await withCheckedContinuation { continuation in
+                panel.dismiss(animated: false) { continuation.resume() }
+            }
+        }
+    }
+
     // MARK: - Helpers
 
     private func makeHost(
@@ -334,10 +411,11 @@ final class JournalImportHostTests: XCTestCase {
         try XCTUnwrap(JournalImportHost(entryURL: self.entryURL, intake: intake, presentPicker: presentPicker))
     }
 
-    private func makeWebView(intake: FakeImportIntake) throws -> (WKWebView, JournalImportHost) {
+    private func makeWebView(intake: FakeImportIntake, dashboard: DashboardAdmission? = nil) throws -> (WKWebView, JournalImportHost) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let host = try self.makeHost(intake)
+        host.dashboard = dashboard
         host.install(in: configuration.userContentController)
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 480), configuration: configuration)
         host.attach(to: webView)

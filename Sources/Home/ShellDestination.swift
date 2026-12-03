@@ -29,6 +29,7 @@ nonisolated enum ShellDestination: Hashable, Sendable {
     case shelfNotifications
     case shelfHelp
     case shelfAbout
+    case dashboardLock
     case licenses
     case diagnostics
     case problemReports
@@ -44,6 +45,8 @@ nonisolated enum ShellDestination: Hashable, Sendable {
             AppStrings.ios_home_shelftitle3()
         case .shelfHelp:
             AppStrings.ios_home_shelftitle2()
+        case .dashboardLock:
+            AppStrings.ios_dashboard_title()
         case .shelfAbout:
             AppStrings.ios_home_shelftitle()
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
@@ -64,6 +67,8 @@ nonisolated enum ShellDestination: Hashable, Sendable {
             "bell"
         case .shelfHelp:
             "lifepreserver"
+        case .dashboardLock:
+            "lock"
         case .shelfAbout:
             "sun.max"
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
@@ -82,6 +87,8 @@ nonisolated enum ShellDestination: Hashable, Sendable {
             "shell.pane.shelf.notifications"
         case .shelfHelp:
             "shell.pane.shelf.help"
+        case .dashboardLock:
+            "shell.pane.shelf.dashboardLock"
         case .shelfAbout:
             "shell.pane.shelf.about"
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
@@ -206,6 +213,8 @@ struct ShellDestinationView: View {
             NotificationsPane()
         case .shelfHelp:
             HelpPane()
+        case .dashboardLock:
+            DashboardLockSettings()
         case .shelfAbout:
             AboutPane()
         case .licenses:

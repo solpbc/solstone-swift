@@ -42,6 +42,12 @@ private extension OnboardingAccessibilityTests {
         XCTAssertTrue(app.descendants(matching: .any)["shell.pane.shelf"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["shell.pane.shelf.heading"].waitForExistence(timeout: 5))
 
+        let dashboardLock = app.descendants(matching: .any)["shell.pane.shelf.dashboardLock"]
+        XCTAssertTrue(dashboardLock.waitForExistence(timeout: 5))
+        dashboardLock.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["dashboardLock.settings"].waitForExistence(timeout: 5))
+        app.descendants(matching: .any)["shell.pane.shelf"].navigationBars.buttons.firstMatch.tap()
+
         let notifications = app.descendants(matching: .any)["shell.pane.shelf.notifications"]
         XCTAssertTrue(notifications.waitForExistence(timeout: 5))
         notifications.tap()

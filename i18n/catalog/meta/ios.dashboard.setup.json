@@ -1,0 +1,16 @@
+{
+  "description": "device unlock isn't set up yet",
+  "context": "The solstone app's device-local dashboard lock on iPhone and iPad.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "42ad0c59fd8573fa561a672427e5d0f385051881288ae735a49680a610370e11",
+  "risk": "routine",
+  "auto_merge": true
+}

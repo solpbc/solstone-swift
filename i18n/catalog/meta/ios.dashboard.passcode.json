@@ -1,0 +1,16 @@
+{
+  "description": "unlock with your passcode",
+  "context": "The solstone app's device-local dashboard lock on iPhone and iPad.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "527636df73a820a7122a80243b28e64c8e5b53f62f73c17b92d8e1f88d20968d",
+  "risk": "routine",
+  "auto_merge": true
+}

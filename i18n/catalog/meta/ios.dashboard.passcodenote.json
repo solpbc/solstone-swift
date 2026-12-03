@@ -1,0 +1,16 @@
+{
+  "description": "uses your device passcode before opening the dashboard on this device. works with or without a journal PIN.",
+  "context": "The solstone app's device-local dashboard lock on iPhone and iPad.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "2a83cc0aa06bd4cea9b3a6400a9bf7565920ae79b70e1a042ae76a3c913ee6be",
+  "risk": "routine",
+  "auto_merge": true
+}

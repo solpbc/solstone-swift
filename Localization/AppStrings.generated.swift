@@ -1058,6 +1058,28 @@ nonisolated enum AppStrings {
     static func ios_contentview_copythefulllinkfromyourchatandopenitagain_resource() -> LocalizedStringResource { resource("m696f732e636f6e74656e74766965772e636f707974686566756c6c6c696e6b66726f6d796f757263686174616e646f70656e6974616761696e") }
     static func ios_contentview_thisjournallinkisntvalid() -> String { render("m696f732e636f6e74656e74766965772e746869736a6f75726e616c6c696e6b69736e7476616c6964", []) }
     static func ios_contentview_thisjournallinkisntvalid_resource() -> LocalizedStringResource { resource("m696f732e636f6e74656e74766965772e746869736a6f75726e616c6c696e6b69736e7476616c6964") }
+    static func ios_dashboard_heading() -> String { render("m696f732e64617368626f6172642e68656164696e67", []) }
+    static func ios_dashboard_heading_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e68656164696e67") }
+    static func ios_dashboard_method(_ biometric: String) -> String { render("m696f732e64617368626f6172642e6d6574686f64", [biometric]) }
+    static func ios_dashboard_note(_ biometric: String, _ device: String) -> String { render("m696f732e64617368626f6172642e6e6f7465", [biometric, device]) }
+    static func ios_dashboard_passcode() -> String { render("m696f732e64617368626f6172642e70617373636f6465", []) }
+    static func ios_dashboard_passcode_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e70617373636f6465") }
+    static func ios_dashboard_passcodenote() -> String { render("m696f732e64617368626f6172642e70617373636f64656e6f7465", []) }
+    static func ios_dashboard_passcodenote_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e70617373636f64656e6f7465") }
+    static func ios_dashboard_permission() -> String { render("m696f732e64617368626f6172642e7065726d697373696f6e", []) }
+    static func ios_dashboard_permission_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7065726d697373696f6e") }
+    static func ios_dashboard_reason() -> String { render("m696f732e64617368626f6172642e726561736f6e", []) }
+    static func ios_dashboard_reason_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e726561736f6e") }
+    static func ios_dashboard_retry() -> String { render("m696f732e64617368626f6172642e7265747279", []) }
+    static func ios_dashboard_retry_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7265747279") }
+    static func ios_dashboard_save() -> String { render("m696f732e64617368626f6172642e73617665", []) }
+    static func ios_dashboard_save_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e73617665") }
+    static func ios_dashboard_setup() -> String { render("m696f732e64617368626f6172642e7365747570", []) }
+    static func ios_dashboard_setup_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7365747570") }
+    static func ios_dashboard_setupnote() -> String { render("m696f732e64617368626f6172642e73657475706e6f7465", []) }
+    static func ios_dashboard_setupnote_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e73657475706e6f7465") }
+    static func ios_dashboard_title() -> String { render("m696f732e64617368626f6172642e7469746c65", []) }
+    static func ios_dashboard_title_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e7469746c65") }
     static func ios_delivery_audio_attention(_ count: Int) -> String { render("m696f732e64656c69766572792e617564696f2e617474656e74696f6e", [Int64(count), String(count)]) }
     static func ios_delivery_audio_sending(_ count: Int) -> String { render("m696f732e64656c69766572792e617564696f2e73656e64696e67", [Int64(count), String(count)]) }
     static func ios_delivery_screen_attention(_ count: Int) -> String { render("m696f732e64656c69766572792e73637265656e2e617474656e74696f6e", [Int64(count), String(count)]) }

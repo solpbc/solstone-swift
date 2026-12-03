@@ -52,6 +52,28 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
         ExternalPairLinkQueue.shared.enqueue(collected)
     }
 
+    private var snapshotCovers: [UIView] = []
+    var shouldCoverSnapshot: () -> Bool = { DashboardLockPreference.shared.enabled }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        guard shouldCoverSnapshot(), let scene = scene as? UIWindowScene,
+              snapshotCovers.isEmpty else { return }
+        // SwiftUI owns the scene's windows. Cover each existing presentation for its snapshot.
+        for surface in scene.windows where !surface.isHidden {
+            let cover = UIView(frame: surface.bounds)
+            cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            cover.backgroundColor = .systemBackground
+            cover.isUserInteractionEnabled = false
+            surface.addSubview(cover)
+            snapshotCovers.append(cover)
+        }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        for cover in snapshotCovers { cover.removeFromSuperview() }
+        snapshotCovers.removeAll()
+    }
+
     func preferredWindowingControlStyle(
         for windowScene: UIWindowScene
     ) -> UIWindowScene.WindowingControlStyle {

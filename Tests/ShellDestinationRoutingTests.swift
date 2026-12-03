@@ -37,6 +37,7 @@ nonisolated final class ShellDestinationRoutingTests: XCTestCase {
             ("case .shelfJournal:", "JournalSettingsPane"),
             ("case .shelfThisDevice:", "ThisDevicePane()"),
             ("case .shelfNotifications:", "NotificationsPane()"),
+            ("case .dashboardLock:", "DashboardLockSettings()"),
             ("case .shelfHelp:", "HelpPane()"),
             ("case .shelfAbout:", "AboutPane()"),
             ("case .licenses:", "LicensesPane()"),

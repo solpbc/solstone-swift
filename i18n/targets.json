@@ -36,6 +36,10 @@
       "NSCalendarsFullAccessUsageDescription": {
         "id": "ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription",
         "where": "settings"
+      },
+      "NSFaceIDUsageDescription": {
+        "id": "ios.dashboard.permission",
+        "where": "settings"
       }
     },
     "SolstoneSafariExtension": {

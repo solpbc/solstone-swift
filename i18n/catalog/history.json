@@ -9001,6 +9001,164 @@
       "selector": null
     },
     {
+      "id": "ios.dashboard.heading",
+      "resource": "m696f732e64617368626f6172642e68656164696e67",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.method",
+      "resource": "m696f732e64617368626f6172642e6d6574686f64",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "biometric",
+          "type": "string"
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.note",
+      "resource": "m696f732e64617368626f6172642e6e6f7465",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "biometric",
+          "type": "string"
+        },
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.passcode",
+      "resource": "m696f732e64617368626f6172642e70617373636f6465",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.passcodenote",
+      "resource": "m696f732e64617368626f6172642e70617373636f64656e6f7465",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.permission",
+      "resource": "m696f732e64617368626f6172642e7065726d697373696f6e",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.reason",
+      "resource": "m696f732e64617368626f6172642e726561736f6e",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.retry",
+      "resource": "m696f732e64617368626f6172642e7265747279",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.save",
+      "resource": "m696f732e64617368626f6172642e73617665",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.setup",
+      "resource": "m696f732e64617368626f6172642e7365747570",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.setupnote",
+      "resource": "m696f732e64617368626f6172642e73657475706e6f7465",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.title",
+      "resource": "m696f732e64617368626f6172642e7469746c65",
+      "namespace": "ios.dashboard",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.delivery.audio.attention",
       "resource": "m696f732e64656c69766572792e617564696f2e617474656e74696f6e",
       "namespace": "ios.delivery.audio",

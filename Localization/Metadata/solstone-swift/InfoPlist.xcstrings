@@ -91,6 +91,16 @@
           }
         }
       }
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal dashboard on this device."
+          }
+        }
+      }
     }
   }
 }

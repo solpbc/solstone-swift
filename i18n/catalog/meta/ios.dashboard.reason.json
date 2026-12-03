@@ -1,0 +1,16 @@
+{
+  "description": "unlock your journal dashboard",
+  "context": "The solstone app's device-local dashboard lock on iPhone and iPad.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "832ce751499244386ad59a3946d81d577a1f13db32d52728e89ebc6154152be6",
+  "risk": "routine",
+  "auto_merge": true
+}

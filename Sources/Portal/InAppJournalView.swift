@@ -20,6 +20,7 @@ struct JournalWebView: UIViewRepresentable {
     let reconnectLocation: JournalWebReconnectLocation
     @Binding var loadState: JournalWebPresentation.LoadState
     let diagnosticLog: DiagnosticLog
+    var admission: DashboardAdmission? = nil
     /// The app's import queue, offered to the journal's own pages; `nil` offers nothing.
     var importIntake: (any JournalImportIntake)? = nil
     /// The app's native export download manager; `nil` leaves `/app/export/` without native save.
@@ -76,10 +77,12 @@ struct JournalWebView: UIViewRepresentable {
                 exportTransportKind: self.exportTransportKind
             )
         }
+        importHost?.dashboard = self.admission
         importHost?.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         importHost?.attach(to: webView)
         context.coordinator.importHost = importHost
+        context.coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
@@ -356,6 +359,7 @@ struct JournalWebView: UIViewRepresentable {
 
         nonisolated func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             Task { @MainActor in
+                self.importHost?.dashboardNavigationStarted()
                 self.existingSession?.didStart(navigation: navigation)
             }
         }
@@ -378,6 +382,7 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             Task { @MainActor in
                 self.existingSession?.didFinish(navigation: navigation)
+                self.importHost?.dashboardNavigationFinished()
                 self.importHost?.ensureDropInteraction()
             }
         }
@@ -389,6 +394,7 @@ struct JournalWebView: UIViewRepresentable {
         ) {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
+                self.importHost?.dashboardNavigationFinished()
             }
         }
 
@@ -574,6 +580,7 @@ struct InAppJournalView: View {
     @State private var reloadToken = 0
     @State private var reconnectLocation = JournalWebReconnectLocation()
     @State private var previousWebMount: InAppJournalPresentation.WebMount?
+    @State private var dashboard = DashboardAdmission()
     @State private var socialJoinGate = SocialJoinGateModel()
 
     private var effectiveReconnectLocation: JournalWebReconnectLocation {
@@ -693,8 +700,15 @@ struct InAppJournalView: View {
         }
     }
 
+    private var waitingForDashboardHandshake: Bool {
+        guard activeWebMount != nil else { return false }
+        if case .error = loadState { return false }
+        return true
+    }
+
     private var paneContent: some View {
         self.content
+            .modifier(DashboardCover(admission: self.dashboard, waitingForWeb: self.waitingForDashboardHandshake, retryLoad: self.retry))
             // Explicit and independent of `ShellSurface`: the journal is the one native
             // pane that must stay opaque under the shared SunArc background, because the
             // `WKWebView` beneath it has no ground of its own to fall back on.
@@ -790,13 +804,16 @@ struct InAppJournalView: View {
                 self.reloadToken += 1
             }
         }
+        .onChange(of: self.appConfig.deviceID) { _, _ in self.dashboard.revoke() }
         .onChange(of: self.pairingOwnerID) { _, ownerID in
+            self.dashboard.revoke()
             if self.previousWebMount?.ownerID != ownerID {
                 self.previousWebMount = nil
             }
         }
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
             if !confirmed {
+                self.dashboard.revoke()
                 self.sharedReconnectLocation?.reset()
                 self.reconnectLocation = JournalWebReconnectLocation()
                 self.previousWebMount = nil
@@ -889,6 +906,7 @@ struct InAppJournalView: View {
                             reconnectLocation: self.effectiveReconnectLocation,
                             loadState: self.$loadState,
                             diagnosticLog: self.diagnosticLog,
+                            admission: self.dashboard,
                             importIntake: self.importIntake,
                             exportTransferManager: self.journalExportTransferManager,
                             exportLiveBaseURL: { [weak tunnelManager = self.tunnelManager] in

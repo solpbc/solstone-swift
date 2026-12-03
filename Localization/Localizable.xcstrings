@@ -5693,6 +5693,126 @@
         }
       }
     },
+    "m696f732e64617368626f6172642e68656164696e67": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal dashboard is locked"
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e6d6574686f64": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock with %1$@"
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e6e6f7465": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses %1$@ or your %2$@ passcode before opening the dashboard on this %2$@. works with or without a journal PIN."
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e70617373636f6465": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock with your passcode"
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e70617373636f64656e6f7465": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses your device passcode before opening the dashboard on this device. works with or without a journal PIN."
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e7065726d697373696f6e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal dashboard on this device."
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e726561736f6e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal dashboard"
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e7265747279": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock didn't finish. try again."
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e73617665": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the setting couldn’t be saved. try again."
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e7365747570": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "device unlock isn't set up yet"
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e73657475706e6f7465": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "set up a passcode in Settings to use device unlock here. you can still use a journal PIN."
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e7469746c65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dashboard lock"
+          }
+        }
+      }
+    },
     "m696f732e64656c69766572792e617564696f2e617474656e74696f6e": {
       "localizations": {
         "en-US": {

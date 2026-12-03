@@ -1,0 +1,21 @@
+{
+  "description": "unlock with { $biometric }",
+  "context": "The solstone app's device-local dashboard lock on iPhone and iPad.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "biometric",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "954f1d23b05374b5af6919f53a68f2328959f374f46cbc75f8b3fc28786d93f8",
+  "risk": "routine",
+  "auto_merge": true
+}

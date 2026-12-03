@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import WebKit
@@ -543,6 +544,12 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private weak var webView: WKWebView?
     private weak var dropView: UIView?
     private var dropInteraction: UIDropInteraction?
+    var dashboard: DashboardAdmission?
+    private var policyDocument: String?
+    private var dashboardSequence = 0
+    private var navigationGeneration = 0
+    private var screenLockPending = false
+    private var panelCover: UIWindow?
     private var documentID: String?
     private var documentGeneration = 0
     private var pageReady = false
@@ -615,6 +622,16 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     func attach(to webView: WKWebView) {
         self.webView = webView
+        dashboard?.activeHost = self
+        dashboard?.changed = { [weak self] in
+            if self?.dashboard?.covered == true { self?.webView?.endEditing(true) }
+            self?.updatePanelCover()
+            self?.sendDashboardState()
+        }
+        dashboard?.screenLocked = { [weak self] in
+            self?.screenLockPending = true
+            self?.sendDashboardState()
+        }
         self.ensureDropInteraction()
         self.exportHost?.attachEventEmitter { [weak self, weak webView] detail in
             guard let self, !self.isTornDown, let webView, let exportHost = self.exportHost else { return }
@@ -657,6 +674,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     func teardown(controller: WKUserContentController?) {
         self.isTornDown = true
+        dismissPanelCover()
         controller?.removeScriptMessageHandler(forName: Self.handlerName, contentWorld: .page)
         if let interaction = self.dropInteraction {
             self.dropView?.removeInteraction(interaction)
@@ -673,6 +691,110 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private func clearPendingDrop() {
         self.pendingDrop?.staging.cancelAndCleanup()
         self.pendingDrop = nil
+    }
+
+    func dashboardNavigationStarted() {
+        guard let dashboard, dashboard.activeHost === self else { return }
+        dashboardSequence += 1
+        navigationGeneration += 1
+        dashboard.invalidatePrompt()
+        dashboard.waitingForPage = true
+    }
+
+    func dashboardNavigationFinished() {
+        guard let dashboard, dashboard.activeHost === self, let webView else { return }
+        let sequence = dashboardSequence
+        let script = "[window.solDashboardLock?.deviceUnlockVersion === 1, window.solstoneDashboardDocument || '']"
+        webView.evaluateJavaScript(script) { [weak self] result, _ in
+            guard let self, !self.isTornDown, dashboard.activeHost === self, sequence == self.dashboardSequence,
+                  let info = result as? [Any], info.count == 2 else { return }
+            if info[0] as? Bool == false {
+                self.policyDocument = nil
+                dashboard.waitingForPage = false
+            } else if info[1] as? String == self.policyDocument {
+                // A cancelled provisional navigation can leave the old document on screen.
+                self.sendDashboardState()
+            }
+        }
+    }
+
+    /// A UIKit picker or JavaScript alert sits above SwiftUI's journal cover.
+    /// Keep the presentation and its continuation alive behind the same unlock action.
+    func updatePanelCover() {
+        guard !isTornDown, let dashboard, dashboard.activeHost === self, dashboard.covered,
+              let window = webView?.window, let scene = window.windowScene,
+              var top = window.rootViewController else {
+            dismissPanelCover()
+            return
+        }
+        while let next = top.presentedViewController { top = next }
+        guard top is UIAlertController || top is UIDocumentPickerViewController else {
+            dismissPanelCover()
+            return
+        }
+        guard panelCover == nil else { return }
+        let cover = UIWindow(windowScene: scene)
+        cover.windowLevel = .alert + 1
+        cover.rootViewController = UIHostingController(rootView: DashboardUnlockPanel(admission: dashboard))
+        cover.accessibilityViewIsModal = true
+        panelCover = cover
+        cover.makeKeyAndVisible()
+    }
+
+    private func dismissPanelCover() {
+        guard let cover = panelCover else { return }
+        let wasKey = cover.isKeyWindow
+        cover.isHidden = true
+        panelCover = nil
+        if wasKey { webView?.window?.makeKey() }
+    }
+
+    private func sendDashboardState() {
+        guard !isTornDown, let dashboard, dashboard.activeHost === self, let webView, let document = policyDocument else { return }
+        dashboardSequence += 1
+        let sequence = dashboardSequence
+        let state: [String: Any] = ["version": 1, "supported": dashboard.preference.hasPasscode,
+                                    "enabled": dashboard.enabled, "unlocked": dashboard.admitted]
+        let pending = screenLockPending
+        let screenLock = pending ? "window.solDashboardLock.deviceScreenLocked()," : ""
+        let source = "window.solstoneDashboardDocument === " + Self.json(document)
+            + " && (" + screenLock + "window.solDashboardLock.deviceState(" + Self.json(state) + "), true)"
+        webView.evaluateJavaScript(source) { [weak self] result, _ in
+            guard let self, !self.isTornDown, dashboard.activeHost === self, sequence == self.dashboardSequence,
+                  self.policyDocument == document, result as? Bool == true else { return }
+            if pending { self.screenLockPending = false }
+            dashboard.waitingForPage = false
+        }
+    }
+
+    private func handleDashboard(_ type: String, message: [String: Any], document: String) async -> Result<String, Refusal> {
+        guard let dashboard, let webView,
+              let id = message["id"] as? String, !id.isEmpty,
+              let version = message["version"] as? NSNumber,
+              CFGetTypeID(version) != CFBooleanGetTypeID(), version == 1 else {
+            return .failure(Refusal(message: "unavailable"))
+        }
+        let generation = navigationGeneration
+        let script = "window.solstoneDashboardDocument === " + Self.json(document)
+        guard (try? await webView.evaluateJavaScript(script)) as? Bool == true,
+              !isTornDown, generation == navigationGeneration, dashboard.activeHost === self else { return .failure(Refusal(message: "unavailable")) }
+        switch type {
+        case "dashboardLock.policy":
+            guard let pin = message["pinEnabled"] as? NSNumber, CFGetTypeID(pin) == CFBooleanGetTypeID(),
+                  let timeout = message["timeoutSeconds"] as? NSNumber, CFGetTypeID(timeout) != CFBooleanGetTypeID(),
+                  [0, 60, 300, 900].contains(timeout.intValue), timeout.doubleValue == Double(timeout.intValue),
+                  pin.boolValue || timeout.intValue == 300 else { return .failure(Refusal(message: "invalid policy")) }
+            policyDocument = document
+            dashboard.interval = timeout.intValue
+            sendDashboardState()
+        case "dashboardLock.openSettings":
+            dashboard.settingsPresented = true
+        case "dashboardLock.lock":
+            dashboard.revoke()
+        default:
+            return .failure(Refusal(message: "unsupported"))
+        }
+        return .success("{}")
     }
 
     // MARK: - Messages
@@ -718,6 +840,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         else { return .failure(Refusal(message: "unavailable")) }
         guard let message = envelope["message"] as? [String: Any] else {
             return .failure(Refusal(message: "invalid message"))
+        }
+        if let type = message["type"] as? String, type.hasPrefix("dashboardLock.") {
+            return await handleDashboard(type, message: message, document: documentID)
         }
         if documentID != self.documentID {
             // A new journal document. Anything the old one was waiting on no longer has a page.
@@ -877,6 +1002,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             top = presented
         }
         top.present(picker, animated: true)
+        updatePanelCover()
         return true
     }
 
@@ -952,7 +1078,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             exportContract.reveal,
             exportContract.deviceSpace
           ] : [];
-          const types = Object.freeze([contract.pick, ...authTypes, ...exportTypes]);
+          const dashboardTypes = \(self.dashboard != nil ? "['dashboardLock.policy','dashboardLock.openSettings','dashboardLock.lock']" : "[]");
+          if (dashboardTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
+          const types = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...dashboardTypes]);
           const items = {};
           let timer;
           async function update() {
@@ -985,7 +1113,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             version:contract.version, types,
             async send(message) {
               if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
-              if (authTypes.includes(message.type) || exportTypes.includes(message.type)) return await post(message);
+              if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type)) return await post(message);
               if (message.type !== contract.pick) return {type:contract.unsupported, id:message.id};
               const reply = await post(message);
               for (const item of reply.items || []) items[item.item] = {id:message.id, name:item.name};
@@ -1010,8 +1138,8 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         """
     }
 
-    private static func json(_ object: [String: Any]) -> String {
-        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
+    private static func json(_ object: Any) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .fragmentsAllowed]),
               let text = String(data: data, encoding: .utf8)
         else { return "{}" }
         return text

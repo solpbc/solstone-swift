@@ -203,6 +203,8 @@ struct ShelfPane: View {
             .hoverEffect(.highlight)
         self.shelfRow(.shelfThisDevice)
             .hoverEffect(.highlight)
+        self.shelfRow(.dashboardLock)
+            .hoverEffect(.highlight)
         self.shelfRow(.shelfNotifications)
             .hoverEffect(.highlight)
         self.shelfRow(.shelfHelp)

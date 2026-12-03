@@ -3762,3 +3762,27 @@ ios.social.join.status.stillneedsupdate = checked just now. your journal still c
 ios.social.join.status.stillnotready = checked just now. your journal is still being set up or restored.
 
 ios.social.join.status.unreachable = couldn't check your journal right now. the invite is still saved on this device. try again in a moment.
+
+ios.dashboard.title = dashboard lock
+
+ios.dashboard.heading = your journal dashboard is locked
+
+ios.dashboard.method = unlock with { $biometric }
+
+ios.dashboard.passcode = unlock with your passcode
+
+ios.dashboard.note = uses { $biometric } or your { $device } passcode before opening the dashboard on this { $device }. works with or without a journal PIN.
+
+ios.dashboard.passcodenote = uses your device passcode before opening the dashboard on this device. works with or without a journal PIN.
+
+ios.dashboard.setup = device unlock isn't set up yet
+
+ios.dashboard.setupnote = set up a passcode in Settings to use device unlock here. you can still use a journal PIN.
+
+ios.dashboard.reason = unlock your journal dashboard
+
+ios.dashboard.retry = unlock didn't finish. try again.
+
+ios.dashboard.save = the setting couldn’t be saved. try again.
+
+ios.dashboard.permission = unlock your journal dashboard on this device.

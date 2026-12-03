@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Added
 
+- on iphone and ipad, you can lock the dashboard in the solstone app with Face ID, Touch ID, or your device passcode.
+
 - on iphone and ipad, once your journal is updated too, you can import an Apple Journal export folder or .zip through the solstone app or share sheet. the app converts embedded HEIC photos (including ones Apple exports as .jpeg) to JPEG while keeping their date and orientation, so your entries, photos and voice recordings go into your journal together.
 
 ### Changed

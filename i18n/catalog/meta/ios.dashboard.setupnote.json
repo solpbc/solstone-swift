@@ -1,0 +1,16 @@
+{
+  "description": "set up a passcode in Settings to use device unlock here. you can still use a journal PIN.",
+  "context": "The solstone app's device-local dashboard lock on iPhone and iPad.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "2938be67202a73307c776230dd5e974491f20fc8af3930b07f6937764097d7f2",
+  "risk": "routine",
+  "auto_merge": true
+}

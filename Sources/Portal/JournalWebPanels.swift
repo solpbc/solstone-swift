@@ -30,6 +30,7 @@ final class JournalWebPanels {
 
     private var open: (alert: UIAlertController, continuation: CheckedContinuation<Answer, Never>)?
     private var isTornDown = false
+    var didPresent: (() -> Void)?
 
     nonisolated init() {}
 
@@ -59,6 +60,7 @@ final class JournalWebPanels {
         return await withCheckedContinuation { continuation in
             self.open = (alert, continuation)
             presenter.present(alert, animated: true)
+            didPresent?()
             // UIKit refuses a presentation it can't make without saying so;
             // answer cancel rather than leave the page blocked on a panel nobody sees.
             if alert.presentingViewController == nil {

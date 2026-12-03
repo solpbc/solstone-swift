@@ -236,6 +236,7 @@ final class PadSplitShellUITests: XCTestCase {
             ("shell.pane.shelf.journal", "shell.pane.shelfJournal.heading"),
             ("shell.pane.shelf.thisDevice", "shell.pane.shelfThisDevice.heading"),
             ("shell.pane.shelf.notifications", "shell.pane.shelfNotifications.heading"),
+            ("shell.pane.shelf.dashboardLock", "dashboardLock.settings"),
             ("shell.pane.shelf.help", "shell.pane.shelfHelp.heading"),
             ("shell.pane.shelf.about", "shell.pane.shelfAbout.heading"),
         ]
