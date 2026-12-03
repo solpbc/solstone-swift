@@ -1300,7 +1300,7 @@ ios.folders.attention.reason = แอป solstone เปิด { $folder } ไ�
 
 ios.folders.attention.tile = เปิด { $folder } ไม่ได้
 
-ios.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะระบบ" ใน journal ของคุณ
+ios.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะ" ใน journal ของคุณ
 
 ios.folders.bringinmany = นำเข้า { $count } รายการ
 
@@ -3402,7 +3402,7 @@ ios.watch.parts2 = โทรศัพท์ { $hole1 }
 
 ios.watch.parts3 = ช่วง { $uuidString }
 
-ios.watch.phoneoutcometext = ส่งถึง journal แล้ว / Watch ยังเก็บข้อมูลค้างไว้; เข้าคิว ack แล้ว { $hole1 }
+ios.watch.phoneoutcometext = ส่งถึง journal แล้ว / Watch ยังเก็บข้อมูลค้างไว้; เข้าคิว ACK แล้ว { $hole1 }
 
 ios.watch.phoneoutcometext2 = ใช้บัญชีบันทึกของโทรศัพท์ไม่ได้
 
@@ -3422,7 +3422,7 @@ ios.watch.reconciliationtext = ตรงกัน { $matched }, ใช้งา�
 
 ios.watch.recordrelaybackgroundwake = การปลุกเบื้องหลัง
 
-ios.watch.recordrelaydurableack = ack แบบคงทน
+ios.watch.recordrelaydurableack = ACK แบบคงทน
 
 ios.watch.recordrelayqueuereconciliation = การตรวจเทียบคิว
 
