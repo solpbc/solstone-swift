@@ -6,15 +6,17 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.22 (178)] - 2026-12-03
+
 ### Added
 
 - on iphone and ipad, you can lock the dashboard in the solstone app with Face ID, Touch ID, or your device passcode.
-
-- on iphone and ipad, once your journal is updated too, you can import an Apple Journal export folder or .zip through the solstone app or share sheet. the app converts embedded HEIC photos (including ones Apple exports as .jpeg) to JPEG while keeping their date and orientation, so your entries, photos and voice recordings go into your journal together.
+- on iphone and ipad, once your journal is updated too, you can import an Apple Journal export folder or .zip through the solstone app or share sheet. the app converts HEIC photos to JPEG while keeping their date and orientation, so your entries, photos and voice recordings go into your journal together.
+- on iphone and ipad, when you open an invite to a shared space before your journal can take it, the solstone app keeps the invite saved on your device and tells you what your journal needs, so you won't need it re-sent. once your journal is ready, open it from the app and your journal opens the invite.
 
 ### Changed
 
-- on iphone and ipad, in folders you've added, HEIC, HEIF, TIFF, GIF and BMP photos now convert to JPEG (keeping their date and orientation) before going into your journal, while screenshots in those formats still convert to PNG.
+- on iphone and ipad, in folders you've added, HEIC, HEIF, TIFF, GIF and BMP photos now convert to JPEG (keeping their date and orientation) before going into your journal.
 - on iphone and ipad, when you share a note or Markdown export from Apple Notes, the app now converts HEIC, HEIF and single-page TIFF attachments to JPEG so photos show inline in your journal.
 
 ### Fixed
