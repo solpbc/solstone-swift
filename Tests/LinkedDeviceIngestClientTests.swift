@@ -189,7 +189,7 @@ nonisolated final class LinkedDeviceIngestClientTests: XCTestCase {
         XCTAssertEqual(LinkedDeviceIngestClient.validationError(for: duplicateResponse), .duplicateListingKey)
     }
 
-    func testProtocolThreeRejectsFalseTotalsIncompleteOrDuplicatePhysicalPairsAndDayEntryFields() throws {
+    func testProtocolThreeRejectsFalseTotalsIncompleteOrDuplicatePhysicalPairs() throws {
         let base = LinkedDeviceIngestSegmentsResponse(protocolVersion: 3, total: 1, items: [
             LinkedDeviceIngestSegment(key: "listing-a", files: [Self.file("audio.m4a")], originalKey: nil, segment: "120000_10", stream: "audio")
         ])
@@ -202,15 +202,6 @@ nonisolated final class LinkedDeviceIngestClientTests: XCTestCase {
             base.items[0],
             LinkedDeviceIngestSegment(key: "listing-b", files: [Self.file("audio.m4a")], originalKey: nil, segment: "120000_10", stream: "audio")
         ])), .invalidPhysicalIdentity)
-
-        let validManifest = Data(#"{"version":1,"day":"20260603","segments":{"120000_10~browser_a":{"files":[]}}}"#.utf8)
-        guard case .success(let manifest) = LinkedDeviceIngestClient.decodeDayManifest(validManifest, expectedDay: "20260603") else {
-            XCTFail("expected day manifest listing alias")
-            return
-        }
-        XCTAssertEqual(manifest.segments.keys.first, "120000_10~browser_a")
-        let manifestWithDisplayCopy = Data(#"{"version":1,"day":"20260603","segments":{"alias":{"files":[],"display_label":"not custody"}}}"#.utf8)
-        XCTAssertEqual(LinkedDeviceIngestClient.decodeDayManifest(manifestWithDisplayCopy, expectedDay: "20260603"), .failure(.malformedResponse))
     }
 
     func testPinnedCollisionEqualBytesAndOccupiedAliasRemainDistinct() throws {

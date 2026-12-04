@@ -78,34 +78,6 @@ nonisolated enum LinkedDeviceIngestClientError: Error, Equatable, Sendable {
     case invalidFileMetadata
 }
 
-nonisolated struct LinkedDeviceIngestDayManifest: Decodable, Equatable, Sendable {
-    let version: Int
-    let day: String
-    let segments: [String: LinkedDeviceIngestDaySegment]
-}
-
-nonisolated struct LinkedDeviceIngestDaySegment: Decodable, Equatable, Sendable {
-    let files: [LinkedDeviceIngestFile]
-
-    nonisolated private struct AnyKey: CodingKey, Hashable {
-        let stringValue: String
-        let intValue: Int? = nil
-        init?(stringValue: String) { self.stringValue = stringValue }
-        init?(intValue: Int) { return nil }
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: AnyKey.self)
-        guard container.allKeys.map(\.stringValue) == ["files"] else {
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: AppStrings.ios_observer_init()))
-        }
-        guard let key = AnyKey(stringValue: "files") else {
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: AppStrings.ios_observer_init2()))
-        }
-        self.files = try container.decode([LinkedDeviceIngestFile].self, forKey: key)
-    }
-}
-
 nonisolated struct LinkedDeviceIngestClient: Sendable {
     private let session: URLSession
 
@@ -162,16 +134,6 @@ nonisolated struct LinkedDeviceIngestClient: Sendable {
         guard response.items.allSatisfy({ $0.files.allSatisfy { $0.size >= 0 } }) else { return .invalidFileMetadata }
         guard !response.items.contains(where: { $0.files.contains { $0.status == .missing } }) else { return .missingCustody }
         return nil
-    }
-
-    nonisolated static func decodeDayManifest(_ data: Data, expectedDay: String) -> Result<LinkedDeviceIngestDayManifest, LinkedDeviceIngestClientError> {
-        guard let manifest = try? JSONDecoder().decode(LinkedDeviceIngestDayManifest.self, from: data),
-              manifest.version == 1,
-              manifest.day == expectedDay,
-              manifest.segments.keys.allSatisfy({ !$0.isEmpty }) else {
-            return .failure(.malformedResponse)
-        }
-        return .success(manifest)
     }
 
     private func fetch<Response: Decodable>(url: URL) async -> Result<Response, LinkedDeviceIngestClientError> {
