@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on iphone and ipad, once your journal is updated too, the photos your journal picks now wait on this device until your journal can take them, and keep going in for a little while after you leave the app.
+
 ## [2.0.23 (179)] - 2026-12-04
 
 ### Fixed
