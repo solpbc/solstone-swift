@@ -130,7 +130,8 @@ nonisolated enum DefaultTransferBodyBuilder {
                 parts: parts,
                 tz: ingest.tz,
                 utcOffsetSeconds: ingest.utcOffsetSeconds,
-                screenshot: ingest.screenshot
+                screenshot: ingest.screenshot,
+                photo: ingest.photo
             )))
         case .saveThenStart:
             if item.manifest.saveThenStart?.phase == .startPending {
@@ -399,6 +400,11 @@ actor TransferEngine {
         self.followedPairingIdentity = self.spool.followedPairing()
         self.initializedForLaunch = true
         self.followPairingIfChanged()
+    }
+
+    /// Whether this launch has read the spool, so what it holds is known.
+    var isInitializedForLaunch: Bool {
+        self.initializedForLaunch
     }
 
     func enableDispatch() async {
@@ -1728,7 +1734,9 @@ actor TransferEngine {
         }
 
         var outcome = TransferHTTPClassifier.classify(result: result, endpointPhase: phase)
-        if item.manifest.sourceKey == "obsidian" || item.manifest.sourceKey == ScreenshotsWire.sourceKey {
+        if item.manifest.sourceKey == "obsidian" || item.manifest.sourceKey == ScreenshotsWire.sourceKey
+            || item.manifest.sourceKey == PhotosLibraryWire.sourceKey
+        {
             let refusal = 400..<500 ~= (result.statusCode ?? 0) ? (try? JSONSerialization.jsonObject(with: result.data) as? [String: Any]) : nil
             let reasonCode = refusal?["reason_code"] as? String
 
@@ -1737,6 +1745,16 @@ actor TransferEngine {
                     outcome = .transientRetry(.httpServerError(statusCode: 409))
                 } else if reasonCode == "obsidian_note_invalid" {
                     // Stays attention
+                }
+            } else if item.manifest.sourceKey == PhotosLibraryWire.sourceKey {
+                // Only these two 409 answers are the photo's own. Any other answer, an unknown
+                // 409 included, is classified as for every source.
+                if result.statusCode == 409, reasonCode == "photo_not_wanted" {
+                    // The journal no longer wants this photo, so the copy here has nothing left to do.
+                    outcome = .terminalSuccess(.removedInJournal)
+                } else if result.statusCode == 409, reasonCode == "journal_write_failed" {
+                    // The journal is restoring. Hold the photo and send it again.
+                    outcome = .transientRetry(.httpServerError(statusCode: 409))
                 }
             } else if result.statusCode == 409 || reasonCode == "screenshot_ahead" {
                 // The journal's day has not reached the screenshot yet. Hold it and send again.
@@ -2054,6 +2072,15 @@ actor TransferEngine {
             if response.fileDescriptors?.isEmpty != false {
                 return nil
             }
+        }
+
+        // A photo the journal already holds answers `duplicate` with an empty descriptor list.
+        // An `ok` is checked below like any other source's.
+        if item.manifest.sourceKey == PhotosLibraryWire.sourceKey,
+           response.status == "duplicate",
+           response.fileDescriptors?.isEmpty != false
+        {
+            return nil
         }
 
         guard let descriptors = response.fileDescriptors else {

@@ -36,6 +36,7 @@ nonisolated struct ObserverIngestMultipartPayload: Equatable, Sendable {
     var tz: String?
     var utcOffsetSeconds: Int?
     var screenshot: TransferScreenshotMeta?
+    var photo: TransferPhotoMeta?
 
     init(
         boundary: String,
@@ -57,7 +58,8 @@ nonisolated struct ObserverIngestMultipartPayload: Equatable, Sendable {
         parts: [ObserverIngestMultipartPart],
         tz: String? = nil,
         utcOffsetSeconds: Int? = nil,
-        screenshot: TransferScreenshotMeta? = nil
+        screenshot: TransferScreenshotMeta? = nil,
+        photo: TransferPhotoMeta? = nil
     ) {
         self.boundary = boundary
         self.day = day
@@ -79,6 +81,7 @@ nonisolated struct ObserverIngestMultipartPayload: Equatable, Sendable {
         self.tz = tz
         self.utcOffsetSeconds = utcOffsetSeconds
         self.screenshot = screenshot
+        self.photo = photo
     }
 }
 
@@ -135,6 +138,13 @@ nonisolated enum ObserverIngestMultipartBody {
                 "taken_from": screenshot.takenFrom,
                 "v": screenshot.v,
             ]
+        }
+        if let photo = payload.photo {
+            var fields: [String: Any] = ["asset_id": photo.assetID, "v": photo.v]
+            if let cloudID = photo.cloudID {
+                fields["cloud_id"] = cloudID
+            }
+            metaObject["photo"] = fields
         }
         let envelope: [String: Any] = [
             "day": payload.day,

@@ -154,6 +154,20 @@ nonisolated struct TransferScreenshotMeta: Codable, Equatable, Sendable {
     }
 }
 
+/// `meta.photo` on one library photo copy. Absent for every other source, and then the key is
+/// not on the wire. `cloudID` is sent only when the library has one.
+nonisolated struct TransferPhotoMeta: Codable, Equatable, Sendable {
+    var v: Int
+    var assetID: String
+    var cloudID: String?
+
+    enum CodingKeys: String, CodingKey {
+        case v
+        case assetID = "asset_id"
+        case cloudID = "cloud_id"
+    }
+}
+
 nonisolated struct TransferObserverIngestMetadata: Codable, Equatable, Sendable {
     var platform: String
     var segment: String
@@ -175,6 +189,7 @@ nonisolated struct TransferObserverIngestMetadata: Codable, Equatable, Sendable 
     var tz: String?
     var utcOffsetSeconds: Int?
     var screenshot: TransferScreenshotMeta?
+    var photo: TransferPhotoMeta?
     /// The segment name this item was stored under before the spool rewrote it into the form the
     /// wire takes (a 12-hour clock written by an older build). Phone only: the request body
     /// builder copies the wire fields one by one and never reads this. `nil` for every item that
@@ -200,6 +215,7 @@ nonisolated struct TransferObserverIngestMetadata: Codable, Equatable, Sendable 
         tz: String? = nil,
         utcOffsetSeconds: Int? = nil,
         screenshot: TransferScreenshotMeta? = nil,
+        photo: TransferPhotoMeta? = nil,
         segmentRepairedFrom: String? = nil
     ) {
         self.platform = platform
@@ -220,6 +236,7 @@ nonisolated struct TransferObserverIngestMetadata: Codable, Equatable, Sendable 
         self.tz = tz
         self.utcOffsetSeconds = utcOffsetSeconds
         self.screenshot = screenshot
+        self.photo = photo
         self.segmentRepairedFrom = segmentRepairedFrom
     }
 }
