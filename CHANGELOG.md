@@ -6,9 +6,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.23 (179)] - 2026-12-04
+
 ### Fixed
 
-- on iphone and ipad, when your journal has a PIN, the app switcher now covers your dashboard once the solstone app is in the background.
+- on iphone and ipad, when your journal has a PIN, the solstone app now hides your dashboard in the app switcher once it's in the background.
 - on iphone and ipad, when your journal has a PIN, the dashboard can no longer get stuck behind a spinner after you remove your device passcode while dashboard lock is on.
 - on iphone and ipad, the note in dashboard lock settings now says your journal PIN still locks the dashboard, if you set one.
 
