@@ -1115,10 +1115,10 @@ final class DeviceMigrationContractFixtureTests: XCTestCase {
         let expected: [(String, String)] = [
             ("DeviceMigration/v1.schema.json", "5ea0ce5bf0bc5f07233f05dda3334ccea3bf173363fcd4fd4cdcd9479130a373"),
             ("DeviceMigration/v1.vectors.json", "3ba1bb508a0cd5756626c6246bfbff77573c54538db60c8e7f938e38b306ef9c"),
-            ("LinkedDeviceIngest/manifest.json", "86d4358916a0303c29a8e61c6d1e48ef1939d0b5a2f042ae617958b9d0c1a5a8"),
-            ("LinkedDeviceIngest/projection.openapi.json", "db75a94ab97e83c56603e44d9313db86a94a2d9c4a920deaf090fe0f3358b8b0"),
-            ("LinkedDeviceIngest/vectors.json", "7c61c1238184e1440110801478daf714aba05b2472338bd98c12cd508b303d0f"),
-            ("LinkedDeviceIngest/wire-behavior.json", "035e59297af21da998984910b4aa6a850d7e2e1225c79019045381bf3e17e708"),
+            ("LinkedDeviceIngest/manifest.json", "2db51314f2bade521ff917fe4543e3cf327b801896bffdac9cd390186eba0f9e"),
+            ("LinkedDeviceIngest/projection.openapi.json", "22cd8697d9ec872d783053083ae236bc8c6509590622a76850078e5d23727cd1"),
+            ("LinkedDeviceIngest/vectors.json", "0198ef404af1da419105d9c18032c43750a9dafbd96774a816632d0d0b4dcfd3"),
+            ("LinkedDeviceIngest/wire-behavior.json", "db5c07d3de02b0004e81075005a0f0b0d6e8a57cc6d9a0b8e89d698abb631438"),
         ]
         let root = try XCTUnwrap(Bundle(for: Self.self).resourceURL)
         for (path, hash) in expected {
@@ -1127,6 +1127,24 @@ final class DeviceMigrationContractFixtureTests: XCTestCase {
             let data = try Data(contentsOf: root.appendingPathComponent(bundledPath))
             let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
             XCTAssertEqual(actual, hash, path)
+        }
+
+        // The vendored client ingest bundle: its manifest is pinned by its own hash above, and
+        // it lists the other three vendored files with the same hashes as their pins.
+        let manifest = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: Data(contentsOf: root.appendingPathComponent("LinkedDeviceIngest/manifest.json"))
+        ) as? [String: Any])
+        XCTAssertEqual(manifest["bundle_semver"] as? String, "15.6.0")
+        let listed = Dictionary(uniqueKeysWithValues: try XCTUnwrap(manifest["files"] as? [[String: String]]).compactMap { entry in
+            entry["path"].flatMap { path in entry["sha256"].map { (path, $0) } }
+        })
+        let pins = Dictionary(uniqueKeysWithValues: expected)
+        for (manifestPath, vendoredPath) in [
+            ("projection.openapi.json", "LinkedDeviceIngest/projection.openapi.json"),
+            ("vectors.json", "LinkedDeviceIngest/vectors.json"),
+            ("fixtures/wire-behavior.json", "LinkedDeviceIngest/wire-behavior.json"),
+        ] {
+            XCTAssertEqual(listed[manifestPath], pins[vendoredPath], manifestPath)
         }
 
         let vectorsURL = root.appendingPathComponent("v1.vectors.json")

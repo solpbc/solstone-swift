@@ -27,6 +27,7 @@
               "backup_operation_failed",
               "backup_unavailable",
               "browser_record_invalid",
+              "calendar_note_invalid",
               "config_busy",
               "content_conflict",
               "convey_busy",
@@ -82,6 +83,8 @@
               "multipart_malformed",
               "multipart_part_too_large",
               "capture_restart_failed",
+              "obsidian_note_ahead",
+              "obsidian_note_invalid",
               "operation_erased",
               "operation_in_progress",
               "operation_no_longer_available",
@@ -133,7 +136,17 @@
               "talent_run_pending",
               "tos_changed",
               "unknown_service",
-              "voice_unavailable"
+              "voice_unavailable",
+              "screenshot_ahead",
+              "screenshot_invalid",
+              "folder_ahead",
+              "folder_file_invalid",
+              "folder_invalid",
+              "photo_not_wanted",
+              "photo_selection_pending",
+              "journal_write_failed",
+              "journal_read_failed",
+              "location_lock_unavailable"
             ],
             "type": "string"
           }
@@ -177,6 +190,247 @@
           "size",
           "sha256",
           "disposition"
+        ],
+        "type": "object"
+      },
+      "FolderEstimateEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "activity_only_items": {
+            "type": "integer"
+          },
+          "activity_only_segments": {
+            "type": "integer"
+          },
+          "already_in_journal": {
+            "type": "integer"
+          },
+          "backfill_paused": {
+            "type": "boolean"
+          },
+          "content_items": {
+            "type": "integer"
+          },
+          "content_segments": {
+            "type": "integer"
+          },
+          "counts_by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "integer"
+          },
+          "segments": {
+            "type": "integer"
+          },
+          "thoughts": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "segments",
+          "days",
+          "thoughts",
+          "backfill_paused"
+        ],
+        "type": "object"
+      },
+      "FolderEstimateRequest": {
+        "additionalProperties": true,
+        "properties": {
+          "folder_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "content_hash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "file_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "has_content": {
+                  "type": "boolean"
+                },
+                "kind_hint": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "at"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "FolderFacetsEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "facets": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "color": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "facets"
+        ],
+        "type": "object"
+      },
+      "FolderSupportedEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "activity_only": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "document_revision_cooldown_seconds": {
+            "type": "integer"
+          },
+          "kinds": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "max_file_bytes": {
+            "type": "integer"
+          },
+          "max_image_pixels": {
+            "type": "integer"
+          },
+          "max_note_bytes": {
+            "type": "integer"
+          },
+          "ruleset_version": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "window_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "ruleset_version",
+          "window_seconds",
+          "kinds"
+        ],
+        "type": "object"
+      },
+      "ObsidianVaultsEnvelope": {
+        "additionalProperties": true,
+        "properties": {
+          "vaults": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "device": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "last_synced_at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "vault": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "vault",
+                "device",
+                "last_synced_at"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "vaults"
+        ],
+        "type": "object"
+      },
+      "RefusedFile": {
+        "additionalProperties": true,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "reason_code",
+          "detail"
         ],
         "type": "object"
       },
@@ -229,9 +483,6 @@
           "key": {
             "type": "string"
           },
-          "observed": {
-            "type": "boolean"
-          },
           "original_key": {
             "type": "string"
           },
@@ -244,7 +495,6 @@
         },
         "required": [
           "key",
-          "observed",
           "files"
         ],
         "type": "object"
@@ -275,9 +525,9 @@
     }
   },
   "info": {
-    "description": "Generated from client_ingest_authority.json. Covers only the four Rust-served linked-device devices/ingest operations.",
+    "description": "Generated from client_ingest_authority.json. Covers only the three Rust-served linked-device devices/ingest operations: upload, segment listing and the Obsidian vault list.",
     "title": "Linked-device v3 ingest client contract",
-    "version": "14.0.0",
+    "version": "15.6.0",
     "x-generated": true,
     "x-generated-by": "solstone-core-repository-contracts"
   },
@@ -378,6 +628,12 @@
                     "bytes": {
                       "type": "integer"
                     },
+                    "day": {
+                      "type": "string"
+                    },
+                    "existing_day": {
+                      "type": "string"
+                    },
                     "existing_segment": {
                       "type": "string"
                     },
@@ -400,6 +656,13 @@
                     "meta": {
                       "additionalProperties": true,
                       "type": "object"
+                    },
+                    "refused_files": {
+                      "description": "Present only on folder-source uploads when one or more companion files failed per-file checking while valid events or files landed.",
+                      "items": {
+                        "$ref": "#/components/schemas/RefusedFile"
+                      },
+                      "type": "array"
                     },
                     "segment": {
                       "type": "string"
@@ -444,7 +707,12 @@
               "segment_invalid",
               "multipart_malformed",
               "multipart_part_too_large",
-              "browser_record_invalid"
+              "browser_record_invalid",
+              "calendar_note_invalid",
+              "obsidian_note_invalid",
+              "screenshot_invalid",
+              "folder_invalid",
+              "folder_file_invalid"
             ]
           },
           "403": {
@@ -468,12 +736,17 @@
                 }
               }
             },
-            "description": "Held sidecar bytes conflict, or the device's stream binding is refused.",
+            "description": "Held sidecar bytes conflict, the device's stream binding is refused, a note window or screenshot is later than the journal's today (held on the device and sent again later), the journal no longer wants a library photo (`photo_not_wanted`), or the whole journal is waiting on a restore (`journal_write_failed`, nothing written).",
             "x-reason-codes": [
               "content_conflict",
               "pairing_identity_unavailable",
               "foreign_stream_binding",
-              "malformed_evidence_row"
+              "malformed_evidence_row",
+              "obsidian_note_ahead",
+              "screenshot_ahead",
+              "folder_ahead",
+              "photo_not_wanted",
+              "journal_write_failed"
             ]
           },
           "413": {
@@ -512,75 +785,567 @@
             "x-reason-codes": [
               "segment_removed"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The journal can't take this upload right now (body `status: retryable`). Hold it and send it again later.",
+            "x-reason-codes": [
+              "photo_selection_pending",
+              "journal_write_failed",
+              "journal_read_failed",
+              "location_lock_unavailable"
+            ]
           }
         },
         "summary": "Upload one capture segment from a linked device",
         "tags": [
           "client"
-        ]
-      }
-    },
-    "/app/devices/ingest/manifest": {
-      "get": {
-        "deprecated": true,
-        "description": "Deprecated. Return days with uploaded linked-device segment history. A device proves custody from the upload response's `file_descriptors` and reads `segments/{day}` only when its own record of an upload is missing; this operation keeps answering until devices in the field no longer call it.",
-        "operationId": "client.ingestManifest",
-        "parameters": [
-          {
-            "description": "Linked-device ingest protocol version. Must be 3. Values less than 3 are rejected with HTTP 426 Upgrade Required; values greater than 3 are rejected as unsupported. Identity is the linked-device mTLS certificate, not a request header.",
-            "in": "header",
-            "name": "X-Solstone-Protocol-Version",
-            "required": true,
-            "schema": {
-              "const": 3,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Optional device-chosen sub-stream discriminator.",
-            "in": "query",
-            "name": "source",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
         ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "example": {
-                  "days": {
-                    "20260815": {
-                      "segments": 3
-                    }
+        "x-sources": {
+          "folder": {
+            "answers": [
+              {
+                "client_action": "Mark accepted items delivered. For each refused file in a selected kind, send its activity again, even when other files are off. Omit `part`, `content_hash` and the companion bytes. Retry the bytes only if the file changes.",
+                "http_status": 200,
+                "meaning": "Accepted into the folder's 5-minute segment. Check optional `refused_files` for any individual broken companion files.",
+                "status": "ok"
+              },
+              {
+                "client_action": "Mark delivered and do not resend.",
+                "http_status": 200,
+                "meaning": "Each item was already received for this folder or matches a version the owner erased from the journal.",
+                "status": "duplicate"
+              },
+              {
+                "client_action": "Do not resend the malformed upload as-is.",
+                "http_status": 400,
+                "meaning": "The envelope, `meta.folder`, activity JSONL, or part references break the contract.",
+                "reason_code": "folder_invalid"
+              },
+              {
+                "client_action": "For each refused file in a selected kind, send its activity again, even when other files are off. Omit `part`, `content_hash` and the companion bytes. Retry the bytes only if the file changes.",
+                "http_status": 400,
+                "meaning": "Every item in the upload failed per-file checking (`refused_files` names each file and reason).",
+                "reason_code": "folder_file_invalid"
+              },
+              {
+                "client_action": "Hold it and resend once the journal's day reaches it.",
+                "http_status": 409,
+                "meaning": "The window's day is later than the journal's today.",
+                "reason_code": "folder_ahead"
+              },
+              {
+                "client_action": "Hold it and retry with backoff.",
+                "http_status": 503,
+                "meaning": "The journal cannot take this upload right now (received ledger unreadable, PDF extractor unavailable, or busy).",
+                "status": "retryable"
+              },
+              {
+                "client_action": "Hold it and retry with backoff.",
+                "http_status": 500,
+                "meaning": "The journal could not finish the write.",
+                "status": "failed"
+              }
+            ],
+            "capability": "folder",
+            "capability_rule": "Send only to a journal whose `GET /api/system/status` lists `folder` in `capabilities`. Below that, hold folder uploads on the device until the paired journal lists it.",
+            "deleted": "The journal tracks received files per folder. After the owner erases a segment, the journal suppresses its file versions across all folders and devices. It matches content by its hash. For a file erased with details only, it matches the relative path, size and modification time, even if a later upload includes the bytes. An unreadable ledger returns `503 retryable`.",
+            "description": "Watched-folder file activity and optional content files from a linked device. One upload carries one 5-minute window (`HHMMSS_300` on the journal's 300-second grid) for one folder (`meta.folder`), consisting of one `folder_<sha256>.jsonl` activity file and zero or more companion content parts referenced by `part` fields on lines in that activity file. Activity-only windows render deterministically to `talents/screen_text.md` with zero model passes; companion content files route by `kind_hint` (falling back to deterministic triage when absent or unrecognized).",
+            "files": "Exactly one `folder_<64 lowercase hex sha256>.jsonl` activity file whose filename hash equals SHA-256 of its UTF-8 bytes (<= 8 MiB, <= 5,000 lines, trailing newline), plus 0..63 companion content parts referenced by `part` fields on lines in that file. Companion part names must not use reserved journal names.",
+            "golden": [
+              {
+                "day": "20261127",
+                "files": [
+                  {
+                    "submitted": "folder_de9ecff0f522b0acd38847b379035ba9dc652667c0ebad9eec88c980bd184ffa.jsonl"
+                  }
+                ],
+                "meta": {
+                  "folder": {
+                    "facet": "work",
+                    "id": "downloads-a1b2c3d4",
+                    "kinds": [
+                      "other"
+                    ],
+                    "name": "Downloads",
+                    "v": 1
                   }
                 },
-                "schema": {
+                "segment": "140000_300",
+                "source": "folder"
+              },
+              {
+                "day": "20261127",
+                "files": [
+                  {
+                    "submitted": "folder_1944d3c8cfe49e4fb72aa049d2e69efd10e3c7fe1c7306fbf4a785ca031e53d3.jsonl"
+                  },
+                  {
+                    "submitted": "c_01.md"
+                  },
+                  {
+                    "submitted": "c_02.png"
+                  }
+                ],
+                "meta": {
+                  "folder": {
+                    "facet": null,
+                    "id": "desktop-b2c3d4e5",
+                    "kinds": [
+                      "notes",
+                      "screenshots"
+                    ],
+                    "name": "Desktop",
+                    "v": 1
+                  }
+                },
+                "segment": "140500_300",
+                "source": "folder"
+              },
+              {
+                "day": "20261127",
+                "files": [
+                  {
+                    "submitted": "folder_da5a6aed42ac5e9c9379b80e93baeac7d1bc95b7b1f779f08958d22818be978d.jsonl"
+                  },
+                  {
+                    "submitted": "c_01.txt"
+                  }
+                ],
+                "meta": {
+                  "folder": {
+                    "facet": "work",
+                    "id": "work-c3d4e5f6",
+                    "kinds": [
+                      "transcripts"
+                    ],
+                    "name": "Work",
+                    "v": 1
+                  }
+                },
+                "segment": "141000_300",
+                "source": "folder"
+              }
+            ],
+            "meta_schema": {
+              "properties": {
+                "folder": {
                   "additionalProperties": true,
                   "properties": {
-                    "days": {
-                      "additionalProperties": {
-                        "additionalProperties": true,
-                        "properties": {
-                          "segments": {
-                            "type": "integer"
-                          }
-                        },
-                        "type": "object"
+                    "facet": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                      "type": "string"
+                    },
+                    "kinds": {
+                      "items": {
+                        "enum": [
+                          "notes",
+                          "documents",
+                          "transcripts",
+                          "screenshots",
+                          "photos",
+                          "other"
+                        ]
                       },
-                      "type": "object"
+                      "type": "array"
+                    },
+                    "name": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "v": {
+                      "const": 1
                     }
                   },
                   "required": [
-                    "days"
+                    "v",
+                    "id",
+                    "name"
                   ],
                   "type": "object"
                 }
+              },
+              "required": [
+                "folder"
+              ],
+              "type": "object"
+            },
+            "per_file_checking": "Broken companion files (hash mismatch, undecodable or oversized image, corrupt or encrypted PDF, undecodable note, unsupported binary format) are refused by name in `refused_files` while valid activity events and companion files in the same window land (`200 OK`). When every item in an upload fails per-file checking and nothing lands, the journal answers `400` with `reason_code: folder_file_invalid` and `refused_files`.",
+            "source": "folder",
+            "window_grid": "One segment per watched folder per 5-minute window (`HHMMSS_300` on the 300-second grid in each event's own offset). Each folder binds its own internal stream keyed by `meta.folder.id` so concurrent folders never collide."
+          },
+          "photos": {
+            "answers": [
+              {
+                "client_class": "delivered",
+                "day": "20261119",
+                "file_descriptors": [
+                  {
+                    "disposition": "written",
+                    "submitted": "library_photo.jpg",
+                    "written": "library_photo.jpg"
+                  }
+                ],
+                "http_status": 200,
+                "id": "ok",
+                "meaning": "Received now, at the coordinate the journal chose (`day`, `segment`). The one descriptor's `size` and `sha256` are the uploaded bytes'.",
+                "segment": "180000_0",
+                "status": "ok"
+              },
+              {
+                "client_class": "delivered",
+                "existing_day": "20261119",
+                "existing_segment": "180000_0",
+                "file_descriptors": [],
+                "http_status": 200,
+                "id": "duplicate_existing",
+                "meaning": "Already received, from this device or another, at `existing_day` and `existing_segment`, whether or not the journal has finished reading it.",
+                "status": "duplicate"
+              },
+              {
+                "client_class": "delivered",
+                "file_descriptors": [],
+                "http_status": 200,
+                "id": "duplicate_none",
+                "meaning": "Already settled as left out, with no segment to name.",
+                "status": "duplicate"
+              },
+              {
+                "client_class": "not_wanted",
+                "http_status": 409,
+                "id": "not_wanted",
+                "meaning": "The journal no longer wants this photo: it is outside the chosen range or selection, or the source was turned off. Nothing is written.",
+                "reason_code": "photo_not_wanted"
+              },
+              {
+                "client_class": "hold",
+                "http_status": 503,
+                "id": "selection_pending",
+                "meaning": "The journal hasn't settled what it wants yet: a scan or range choice is pending, the source needs attention, or the photos library source is turned off in the journal's config. Nothing is written.",
+                "reason_code": "photo_selection_pending",
+                "status": "retryable"
+              },
+              {
+                "client_class": "attention",
+                "http_status": 400,
+                "id": "invalid",
+                "meaning": "The upload breaks this contract, or the JPEG isn't an acceptable reduced copy. Nothing is written.",
+                "reason_code": "envelope_invalid"
+              },
+              {
+                "client_class": "hold",
+                "http_status": 503,
+                "id": "retry",
+                "meaning": "The journal couldn't save the photo now, including when the photos library stayed busy for 15 seconds.",
+                "reason_code": "journal_write_failed",
+                "status": "retryable"
+              },
+              {
+                "client_class": "hold",
+                "http_status": 409,
+                "id": "restore_pending",
+                "meaning": "The whole journal is waiting on a restore. Nothing is written.",
+                "reason_code": "journal_write_failed"
+              }
+            ],
+            "capability": "photos_library_ingest",
+            "capability_rule": "Send only to a journal whose `GET /api/system/status` lists `photos_library_ingest` in `capabilities`. A journal that does not list it would take the upload as an ordinary segment and answer `ok` without receiving the photo, so never send `source: \"photos\"` to it. The capability stays listed while the photos library source is turned off in the journal's config, so a photo already staged is answered `photo_selection_pending` and held until it is turned back on.",
+            "client_classes": {
+              "classification": "closed",
+              "unknown_value_behavior": "reject",
+              "values": {
+                "attention": "Don't send this upload again as it is. Show it as failed.",
+                "delivered": "The journal has the photo or has settled it. Mark it delivered and never send it again.",
+                "hold": "Keep the photo queued and send it again later, with backoff.",
+                "not_wanted": "The journal no longer wants this photo. Drop the staged copy without counting it as sent."
               }
             },
-            "description": "Available manifest days keyed by YYYYMMDD."
+            "coordinate": "The envelope's `day` and `segment` must be present and well formed for the envelope to be valid, and are ignored: the journal places the photo by the capture time it holds for the asset. An `ok` answer names the coordinate the journal chose.",
+            "description": "A reduced copy of a photo the journal chose from the owner's photo library, sent by the solstone app on the device that holds the library. One upload carries one photo. The journal places it at its capture second in the journal's photos stream, from the capture time the device reported when it scanned the library, and reads it later.",
+            "deviations": [
+              "The answer never uses `collision`: the advisory coordinate is ignored.",
+              "`ok` and `duplicate` carry no `files`, `bytes`, `meta` or `message`.",
+              "`duplicate` names `existing_day` beside `existing_segment`.",
+              "A notice that fails after the photo is durably received is logged, and the answer stays as in `answers`. Other sources answer 500 there.",
+              "A malformed photos envelope is refused before the whole-journal restore guard, as screenshots and folder envelopes are, so it answers 400 even while a restore is pending.",
+              "Photos take no per-source write lock. The photos library's own lock, held across the whole receipt, orders them."
+            ],
+            "files": "Exactly one file per upload, named `library_photo.jpg` (`image/jpeg`): the reduced copy's bytes, unmodified. No other file goes with it, and that name is refused under any other source with `envelope_invalid`. A part named by another source (`screenshot_screen.png`, for one) is refused with that source's own code.",
+            "meta_rule": "`meta.photo` carries `v` (`1`), `asset_id` (the wanted item's asset id, verbatim; empty or only whitespace counts as missing) and `cloud_id` when the device knows one. `meta` carries no `screenshot` or `folder` key.",
+            "meta_schema": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "screenshot"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "folder"
+                    ]
+                  }
+                ]
+              },
+              "properties": {
+                "photo": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "asset_id": {
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "cloud_id": {
+                      "type": "string"
+                    },
+                    "v": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "v",
+                    "asset_id"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "photo"
+              ],
+              "type": "object"
+            },
+            "non_copy_reports": "`gone` and `icloud_waiting` reports stay on `POST /app/devices/photos-library/copy`.",
+            "pinned_fields": "Answers are pinned by HTTP status, `status`, `reason_code`, coordinate and descriptor fields, never by `error`, `detail`, `message` or `meta`.",
+            "shared_answers": "A part name reserved by another source gets that source's 400 code, and pairing (403) and protocol (426) refusals are as for every source. These have no single photos answer; treat each as for every source (`attention`).",
+            "source": "photos"
+          },
+          "screenshots": {
+            "accepted_types": [
+              {
+                "extension": "png",
+                "media_type": "image/png"
+              },
+              {
+                "extension": "jpg",
+                "media_type": "image/jpeg"
+              },
+              {
+                "extension": "jpeg",
+                "media_type": "image/jpeg"
+              },
+              {
+                "extension": "webp",
+                "media_type": "image/webp"
+              }
+            ],
+            "accepted_types_rule": "The bytes must be the type the extension names. The journal accepts png, jpg, jpeg and webp, and refuses HEIC, HEIF, TIFF, GIF, PDF and every other type because it can't decode them. Send an accepted type exactly as the platform saved it. A type outside those is converted to PNG on the device, keeping its metadata, and sent as png.",
+            "answers": [
+              {
+                "client_action": "Mark it delivered and never send it again. It counts toward the in-your-journal total.",
+                "http_status": 200,
+                "meaning": "Kept, at the requested segment.",
+                "status": "ok"
+              },
+              {
+                "client_action": "As `ok`.",
+                "http_status": 200,
+                "meaning": "Kept, at a nearby segment because the requested one was taken (`segment` names it).",
+                "status": "collision"
+              },
+              {
+                "client_action": "Mark it delivered and never send it again. It counts toward the in-your-journal total.",
+                "http_status": 200,
+                "meaning": "Already in this journal, from this device or another, or received before and since deleted by the owner.",
+                "status": "duplicate"
+              },
+              {
+                "client_action": "Don't send it again. It reaches its final state on the device: counted, with the string that says it couldn't come in.",
+                "http_status": 400,
+                "meaning": "The upload breaks this contract, or the image can't be read: wrong name or type, bytes that aren't the named type, over the pixel limit, missing or inconsistent `meta.screenshot`.",
+                "reason_code": "screenshot_invalid"
+              },
+              {
+                "client_action": "As `screenshot_invalid`.",
+                "http_status": 400,
+                "meaning": "Over 64 MiB.",
+                "reason_code": "multipart_part_too_large"
+              },
+              {
+                "client_action": "Hold it and send it again once the journal's day has reached it.",
+                "http_status": 409,
+                "meaning": "Its day is later than the journal's today.",
+                "reason_code": "screenshot_ahead"
+              },
+              {
+                "client_action": "Hold it and send it again later, with backoff.",
+                "http_status": 503,
+                "meaning": "The journal can't take it right now, including when it can't read what this source has received.",
+                "status": "retryable"
+              },
+              {
+                "client_action": "Hold it and send it again later, with backoff. A resend of the same bytes is never kept twice.",
+                "http_status": 500,
+                "meaning": "The journal couldn't finish the write.",
+                "status": "failed"
+              },
+              {
+                "client_action": "As for every other source: hold it and follow the pairing contract.",
+                "http_status": "403, 409 (stream binding), 426",
+                "meaning": "The linked-device and protocol answers every upload shares."
+              }
+            ],
+            "capability": "screenshots",
+            "capability_rule": "Send only to a journal whose `GET /api/system/status` lists `screenshots` in `capabilities`. Below that, hold every screenshot on the device and send it once the paired journal lists it.",
+            "capture_time": "`meta.screenshot.captured_at` is the moment it was taken, RFC 3339 with the UTC offset in force where it was taken (`Z` means `+00:00`). It comes from the platform's own record of the screenshot or from the file (its embedded date or modification time), never from a model, and `meta.screenshot.taken_from` says which (`platform` or `file`). The envelope's `day` (`YYYYMMDD`) and `segment` (`HHMMSS_1`) are that moment's date and clock time in its own offset, so the screenshot lands at the minute it was taken.",
+            "deleted": "The journal remembers every screenshot this source has received, and that memory outlives a delete. A screenshot the owner deleted from the journal is answered `duplicate` when a device sends it again, from any device and after any re-scan. The owner bringing the same file in through the Import page or a share is a re-import and arrives as new data; that path is not this source.",
+            "description": "A screenshot the owner took, sent by the solstone app on the device that holds it. One upload carries one screenshot. It lands at its capture second in the sending device's screenshots stream, is made searchable the way a screen is, and is kept once across the owner's devices.",
+            "device": "The device is the linked device that sends the upload, by its mTLS identity; no field names it. The screenshot lands in that device's screenshots stream and is labelled with the device's name as the journal shows it. A screenshot already received from another device keeps the label of the device that sent it first.",
+            "files": "Exactly one file per upload, named `screenshot_screen.<extension>` with an accepted extension in lowercase. No other file goes with it, and that name is refused under any other source.",
+            "golden": [
+              {
+                "day": "20261103",
+                "files": [
+                  {
+                    "submitted": "screenshot_screen.png"
+                  }
+                ],
+                "meta": {
+                  "screenshot": {
+                    "captured_at": "2026-11-03T14:32:07-07:00",
+                    "taken_from": "platform",
+                    "v": 1
+                  }
+                },
+                "segment": "143207_1",
+                "source": "screenshots"
+              },
+              {
+                "day": "20261104",
+                "files": [
+                  {
+                    "submitted": "screenshot_screen.jpg"
+                  }
+                ],
+                "meta": {
+                  "screenshot": {
+                    "captured_at": "2026-11-04T09:15:02+01:00",
+                    "taken_from": "file",
+                    "v": 1
+                  }
+                },
+                "segment": "091502_1",
+                "source": "screenshots"
+              },
+              {
+                "day": "20261105",
+                "files": [
+                  {
+                    "submitted": "screenshot_screen.webp"
+                  }
+                ],
+                "meta": {
+                  "screenshot": {
+                    "captured_at": "2026-11-05T00:00:00Z",
+                    "taken_from": "platform",
+                    "v": 1
+                  }
+                },
+                "segment": "000000_1",
+                "source": "screenshots"
+              }
+            ],
+            "identity": "A screenshot is the SHA-256 of its exact bytes, computed by the journal; the device sends no id. Send an accepted type exactly as the platform saved it: do not re-encode, resize, crop, rotate or strip its metadata. A type outside png, jpg, jpeg and webp is converted to PNG on the device, keeping its metadata, and then the identity is the hash of that PNG. The same bytes from a second device, or sent again after a re-scan, a turn-back-on or a re-pair, are the same screenshot and are answered `duplicate`.",
+            "meta_schema": {
+              "properties": {
+                "screenshot": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "captured_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "taken_from": {
+                      "enum": [
+                        "platform",
+                        "file"
+                      ]
+                    },
+                    "v": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "v",
+                    "captured_at",
+                    "taken_from"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "screenshot"
+              ],
+              "type": "object"
+            },
+            "size_limit": {
+              "max_bytes": 67108864,
+              "max_pixels": 100000000,
+              "rule": "At most 64 MiB, the part limit for every upload (larger is refused with `multipart_part_too_large`), and at most 100,000,000 pixels by the image's own header (larger is refused with `screenshot_invalid`)."
+            },
+            "source": "screenshots"
+          }
+        }
+      }
+    },
+    "/app/devices/ingest/folder/estimate": {
+      "post": {
+        "description": "Estimate historical backfill size in items, 5-minute segments, days, and approximate model passes (`thoughts`, never money) for a candidate folder scan, excluding items already recorded in the folder's received ledger.",
+        "operationId": "client.ingestFolderEstimate",
+        "parameters": [
+          {
+            "description": "Linked-device ingest protocol version. Must be 3.",
+            "in": "header",
+            "name": "X-Solstone-Protocol-Version",
+            "required": true,
+            "schema": {
+              "const": 3,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderEstimateEnvelope"
+                }
+              }
+            },
+            "description": "Backfill preview estimate."
           },
           "400": {
             "content": {
@@ -590,11 +1355,7 @@
                 }
               }
             },
-            "description": "Protocol version missing or malformed.",
-            "x-reason-codes": [
-              "protocol_version_required",
-              "protocol_version_malformed"
-            ]
+            "description": "Estimate request was invalid."
           },
           "403": {
             "content": {
@@ -604,10 +1365,7 @@
                 }
               }
             },
-            "description": "A linked-device identity is required.",
-            "x-reason-codes": [
-              "linked_device_required"
-            ]
+            "description": "The caller is not a linked device."
           },
           "426": {
             "content": {
@@ -617,27 +1375,32 @@
                 }
               }
             },
-            "description": "Protocol version is not 3.",
-            "x-reason-codes": [
-              "protocol_version_legacy",
-              "protocol_version_future"
-            ]
+            "description": "Protocol version is not 3."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The folder's received ledger could not be read."
           }
         },
-        "summary": "List linked-device ingest manifest days",
+        "summary": "Estimate watched-folder backfill size and thoughts",
         "tags": [
           "client"
         ]
       }
     },
-    "/app/devices/ingest/manifest/{day}": {
+    "/app/devices/ingest/folder/facets": {
       "get": {
-        "deprecated": true,
-        "description": "Deprecated. Return file names, sizes, sha256 hashes, and custody status for every physical segment on one day. Segment-map keys equal the corresponding `segments/{day}` collection item keys; each map value contains only `files`. A basename that appears once remains its key. Repeated basenames use collection aliases `{basename}~{stream}`, then `~2`, `~3`, and so on, skipping occupied names. An alias is a listing identifier, not a directory basename. The collection item carries `segment` and `stream` to correlate a collided physical segment. A within-segment effective-name clash remains `ambiguous_segment_file_name`. This operation keeps answering until devices in the field no longer call it.",
-        "operationId": "client.ingestManifestDay",
+        "description": "List enabled (non-muted) facets configured on this journal so a linked device can offer an optional owner-chosen facet for a watched folder.",
+        "operationId": "client.ingestFolderFacets",
         "parameters": [
           {
-            "description": "Linked-device ingest protocol version. Must be 3. Values less than 3 are rejected with HTTP 426 Upgrade Required; values greater than 3 are rejected as unsupported. Identity is the linked-device mTLS certificate, not a request header.",
+            "description": "Linked-device ingest protocol version. Must be 3.",
             "in": "header",
             "name": "X-Solstone-Protocol-Version",
             "required": true,
@@ -645,23 +1408,123 @@
               "const": 3,
               "type": "integer"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderFacetsEnvelope"
+                }
+              }
+            },
+            "description": "Enabled facets on this journal."
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The caller is not a linked device."
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Protocol version is not 3."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The facet list could not be read."
+          }
+        },
+        "summary": "List enabled facets for watched-folder assignment",
+        "tags": [
+          "client"
+        ]
+      }
+    },
+    "/app/devices/ingest/folder/supported": {
+      "get": {
+        "description": "Published supported file extensions, size limits, triage ruleset version, revision cooldown, and per-kind ingestion rules for watched folders.",
+        "operationId": "client.ingestFolderSupported",
+        "parameters": [
           {
-            "description": "YYYYMMDD day.",
-            "in": "path",
-            "name": "day",
+            "description": "Linked-device ingest protocol version. Must be 3.",
+            "in": "header",
+            "name": "X-Solstone-Protocol-Version",
             "required": true,
             "schema": {
-              "type": "string"
+              "const": 3,
+              "type": "integer"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderSupportedEnvelope"
+                }
+              }
+            },
+            "description": "Supported file types and folder-ingest limits."
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The caller is not a linked device."
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Protocol version is not 3."
+          }
+        },
+        "summary": "List supported folder-source file types and limits",
+        "tags": [
+          "client"
+        ]
+      }
+    },
+    "/app/devices/ingest/obsidian/vaults": {
+      "get": {
+        "description": "Synced Obsidian vaults from other currently paired devices. Device names reflect owner renames. A device that declares Obsidian off is omitted. Each listed vault has a real sync time.",
+        "operationId": "client.ingestObsidianVaults",
+        "parameters": [
           {
-            "description": "Optional device-chosen sub-stream discriminator.",
-            "in": "query",
-            "name": "source",
-            "required": false,
+            "description": "Linked-device ingest protocol version. Must be 3.",
+            "in": "header",
+            "name": "X-Solstone-Protocol-Version",
+            "required": true,
             "schema": {
-              "type": "string"
+              "const": 3,
+              "type": "integer"
             }
           }
         ],
@@ -670,74 +1533,20 @@
             "content": {
               "application/json": {
                 "example": {
-                  "day": "20260815",
-                  "segments": {
-                    "143000": {
-                      "files": [
-                        {
-                          "name": "audio.m4a",
-                          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                          "size": 4096,
-                          "status": "present"
-                        }
-                      ]
+                  "vaults": [
+                    {
+                      "device": "studio",
+                      "last_synced_at": "2026-11-08T09:44:33-07:00",
+                      "vault": "Notes"
                     }
-                  },
-                  "version": 1
+                  ]
                 },
                 "schema": {
-                  "additionalProperties": true,
-                  "properties": {
-                    "day": {
-                      "type": "string"
-                    },
-                    "segments": {
-                      "additionalProperties": {
-                        "additionalProperties": true,
-                        "properties": {
-                          "files": {
-                            "items": {
-                              "$ref": "#/components/schemas/SegmentFile"
-                            },
-                            "type": "array"
-                          }
-                        },
-                        "required": [
-                          "files"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "object"
-                    },
-                    "version": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "version",
-                    "day",
-                    "segments"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/ObsidianVaultsEnvelope"
                 }
               }
             },
-            "description": "Day transfer manifest. Segment-map keys equal the corresponding `segments/{day}` collection keys and values contain only `files`. Aliases are listing identifiers; the collection carries the exact physical `segment` and `stream` for collided basenames. A within-segment effective-name clash remains `ambiguous_segment_file_name`."
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Day path parameter or protocol version was invalid.",
-            "x-reason-codes": [
-              "day_invalid",
-              "protocol_version_required",
-              "protocol_version_malformed"
-            ]
+            "description": "Vaults known from other devices."
           },
           "403": {
             "content": {
@@ -747,12 +1556,9 @@
                 }
               }
             },
-            "description": "A linked-device identity is required.",
-            "x-reason-codes": [
-              "linked_device_required"
-            ]
+            "description": "The caller is not a linked device."
           },
-          "426": {
+          "500": {
             "content": {
               "application/json": {
                 "schema": {
@@ -760,17 +1566,10 @@
                 }
               }
             },
-            "description": "Protocol version is not 3.",
-            "x-reason-codes": [
-              "protocol_version_legacy",
-              "protocol_version_future"
-            ]
+            "description": "The vault list could not be read."
           }
         },
-        "summary": "Read linked-device transfer manifest for a day",
-        "tags": [
-          "client"
-        ]
+        "summary": "List Obsidian vaults held from other devices"
       }
     },
     "/app/devices/ingest/segments/{day}": {
@@ -822,8 +1621,7 @@
                           "status": "present"
                         }
                       ],
-                      "key": "143000",
-                      "observed": true
+                      "key": "143000"
                     }
                   ],
                   "protocol_version": 3,
