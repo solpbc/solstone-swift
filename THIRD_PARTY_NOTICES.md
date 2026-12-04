@@ -855,3 +855,12 @@ SOFTWARE.
 - use: all 7776 words in their published order, without the dice numbers
 - license: Creative Commons Attribution 3.0 United States, https://creativecommons.org/licenses/by/3.0/us/
 - source: https://www.eff.org/dice
+
+---
+
+## Garmin Connect IQ Companion SDK for iOS
+
+- project: garmin/connectiq-companion-app-sdk-ios
+- version: 1.8.0
+- license: Garmin Connect IQ Developer Agreement (Updated August 6, 2024), https://developer.garmin.com/downloads/connect-iq/sdks/agreement.html
+- source: https://github.com/garmin/connectiq-companion-app-sdk-ios

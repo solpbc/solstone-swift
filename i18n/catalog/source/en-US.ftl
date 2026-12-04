@@ -1431,6 +1431,8 @@ ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = the solstone app uses Bluetooth to take in voice audio from a Garmin watch you link, including in the background, and all of it goes into your journal.
+
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = the solstone app adds the events on your calendars to your journal. nothing goes anywhere else.
 
 ios.metadata.solstoneswift.nscamerausagedescription = used to scan your journal's pairing code

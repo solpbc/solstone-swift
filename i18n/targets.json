@@ -40,6 +40,10 @@
       "NSFaceIDUsageDescription": {
         "id": "ios.dashboard.permission",
         "where": "settings"
+      },
+      "NSBluetoothAlwaysUsageDescription": {
+        "id": "ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription",
+        "where": "settings"
       }
     },
     "SolstoneSafariExtension": {

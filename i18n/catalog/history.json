@@ -19330,6 +19330,18 @@
       "selector": null
     },
     {
+      "id": "ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription",
+      "resource": "m696f732e6d657461646174612e736f6c73746f6e6573776966742e6e73626c7565746f6f7468616c7761797375736167656465736372697074696f6e",
+      "namespace": "ios.metadata.solstoneswift",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription",
       "resource": "m696f732e6d657461646174612e736f6c73746f6e6573776966742e6e7363616c656e6461727366756c6c61636365737375736167656465736372697074696f6e",
       "namespace": "ios.metadata.solstoneswift",

@@ -47,6 +47,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Attach CoreBluetooth state restoration synchronously before didFinishLaunching returns
+        // ONLY when a Garmin watch is already linked on disk (strictly no-op otherwise).
+        LiveGarminConnectIQAdapter.shared.restoreSynchronouslyIfSavedDevice()
+
         Task { @MainActor [weak self] in
             guard let self else { return }
 #if DEBUG

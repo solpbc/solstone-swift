@@ -40,6 +40,9 @@ settings:
     OTHER_SWIFT_FLAGS: $(inherited) $(SOLSTONE_AGE_SIGNAL_SWIFT_FLAG_$(SOLSTONE_AGE_SIGNAL)) $(SOLSTONE_PHOTOS_LIBRARY_SWIFT_FLAG_$(SOLSTONE_PHOTOS_LIBRARY))
 
 packages:
+  ConnectIQ:
+    url: https://github.com/garmin/connectiq-companion-app-sdk-ios.git
+    exactVersion: "1.8.0"
   SwiftCrypto:
     url: https://github.com/apple/swift-crypto.git
     from: "3.0.0"
@@ -91,6 +94,7 @@ targets:
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_VERSION: "6.0"
         PRODUCT_BUNDLE_IDENTIFIER: app.solstone.swift
+        OTHER_LDFLAGS: $(inherited) -ObjC
     info:
       path: Sources/Info.plist
       properties:
@@ -126,8 +130,11 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        LSApplicationQueriesSchemes:
+          - gcm-ciq
         UIBackgroundModes:
           - audio
+          - bluetooth-central
           - fetch
           - location
           - processing
@@ -144,6 +151,8 @@ targets:
         solstoneSPLSwiftVersion: "$(SOLSTONE_SPL_SWIFT_VERSION)"
         solstoneSPLSwiftRevision: "$(SOLSTONE_SPL_SWIFT_REVISION)"
     dependencies:
+      - package: ConnectIQ
+        product: ConnectIQ
       - package: spl-swift
         product: SPLTunnel
       - package: spl-swift

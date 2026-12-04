@@ -4,8 +4,9 @@
 import Foundation
 
 extension SolstoneSwiftApp {
-    /// Default Garmin transport factory with no CoreBluetooth or ConnectIQ linkage.
+    /// Live Garmin Connect IQ transport factory. Initialization stays strictly lazy until a Garmin
+    /// watch is linked so owners without a Garmin watch never trigger Bluetooth permission prompts.
     static func makeGarminTransportAdapter() -> any GarminTransportAdapting {
-        NoopGarminTransportAdapter()
+        LiveGarminConnectIQAdapter.shared
     }
 }

@@ -1,0 +1,16 @@
+{
+  "description": "the solstone app uses Bluetooth to take in voice audio from a Garmin watch you link, including in the background, and all of it goes into your journal.",
+  "context": "Bundle metadata for solstone-swift: NSBluetoothAlwaysUsageDescription. Permission wording requires review before translation.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "61e229fa030c819c896319adc7fc070d7ef8ebf6b621d63b18964b6793f81473",
+  "risk": "consent",
+  "auto_merge": false
+}

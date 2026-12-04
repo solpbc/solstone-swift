@@ -62079,6 +62079,13 @@
       ]
     },
     {
+      "id": "ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription",
+      "source": "61e229fa030c819c896319adc7fc070d7ef8ebf6b621d63b18964b6793f81473",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription",
       "source": "24bdc8b8d9825c74131465ad233d2665c95723c2470f2b00131ae5611fde38f6",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

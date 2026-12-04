@@ -101,6 +101,16 @@
           }
         }
       }
+    },
+    "NSBluetoothAlwaysUsageDescription": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the solstone app uses Bluetooth to take in voice audio from a Garmin watch you link, including in the background, and all of it goes into your journal."
+          }
+        }
+      }
     }
   }
 }

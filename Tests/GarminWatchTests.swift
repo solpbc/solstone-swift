@@ -316,15 +316,15 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertEqual(transport.selectionRequests, 0)
     }
 
-    /// Default builds ship the no-op transport, so a Garmin link an owner opens (from the store
+    /// When a build uses the no-op transport, a Garmin link an owner opens (from the store
     /// listing or anywhere else) must change nothing they can see: no Watch page, no notice, no
-    /// home tile swap, nothing persisted. A live transport re-enables both routes.
+    /// home tile swap, nothing persisted. The live ConnectIQ transport re-enables both routes.
     @MainActor
-    func testGarminLinksOnShippedNoopTransportLeaveHomeAndStateUnchanged() throws {
+    func testGarminLinksOnNoopTransportLeaveHomeAndStateUnchanged() throws {
         let stateURL = self.tempRoot.appendingPathComponent("state.json")
         let store = GarminWatchContactStore(fileURL: stateURL)
         let spool = GarminSlabSpool(rootURL: self.tempRoot.appendingPathComponent("slabs")) { _ in .committed }
-        let transport = SolstoneSwiftApp.makeGarminTransportAdapter()
+        let transport = NoopGarminTransportAdapter()
         XCTAssertFalse(transport.canLinkWatch)
         let manager = GarminWatchManager(
             contactStore: store,
@@ -393,6 +393,12 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertTrue(manager.isActivated)
         XCTAssertTrue(manager.consumePendingWatchPageOpen())
         XCTAssertEqual(transport.selectionRequests, 1)
+    }
+
+    @MainActor
+    func testShippedTransportFactoryEnablesLiveGarminLinking() {
+        let transport = SolstoneSwiftApp.makeGarminTransportAdapter()
+        XCTAssertTrue(transport.canLinkWatch)
     }
 
     @MainActor
