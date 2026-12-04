@@ -59,7 +59,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
         let stale: Bool
         if let lastContact = contact.lastContactAt {
             let age = now.timeIntervalSince(lastContact)
-            stale = age < 0 || age > Self.staleContactThresholdSeconds
+            stale = age > Self.staleContactThresholdSeconds
         } else {
             stale = false
         }

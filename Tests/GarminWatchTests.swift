@@ -675,4 +675,33 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertEqual(quiet.deadEnd, .quiet)
         XCTAssertFalse(quiet.usesAttentionTint)
     }
+
+    func testTimelineNowSlightlyBehindLastContactIsNotStale() {
+        let contact = GarminWatchContactRecord(
+            isActivated: true,
+            device: GarminDeviceDescriptor(uuid: "B8FAA38F-5B48-1113-B6C9-F887021F5113", friendlyName: "Forerunner 970"),
+            lastContactAt: Date(timeIntervalSince1970: 1_796_400_020),
+            firstReceiptAt: Date(timeIntervalSince1970: 1_796_400_000),
+            watchProtoVersion: 1,
+            waitingSlabs: 0,
+            storageFull: false,
+            lastEndReason: GarminSlv3Protocol.endNone,
+            lastAckTzKey: nil
+        )
+        // TimelineView(.periodic(by: 60)) can render with a tick date slightly earlier than a live BLE check-in.
+        let state = GarminWatchPageState.evaluate(
+            contact: contact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .ready,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: Date(timeIntervalSince1970: 1_796_400_000)
+        )
+        XCTAssertNil(state.deadEnd)
+        XCTAssertNil(state.notice)
+        XCTAssertEqual(state.lastContactText, AppStrings.ios_source_garmin_justnow())
+    }
 }
