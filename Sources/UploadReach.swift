@@ -12,12 +12,13 @@ func uploadTotals(
     safari: SafariSourceModel? = nil,
     obsidian: ObsidianTransferHolder? = nil,
     screenshotsPending: Int = 0,
+    photosPending: Int = 0,
     foldersPending: Int = 0
 ) -> (failed: Int, pending: Int) {
     (
         failed: mobileSegment.failedCount + watch.failedCount + share.failedCount + (calendar?.failedCount ?? 0) + (obsidian?.failedCount ?? 0),
         pending: mobileSegment.pendingCount + watch.pendingCount + share.pendingCount + (calendar?.pendingCount ?? 0)
-            + (safari?.waitingCount ?? 0) + (obsidian?.pendingCount ?? 0) + screenshotsPending + foldersPending
+            + (safari?.waitingCount ?? 0) + (obsidian?.pendingCount ?? 0) + screenshotsPending + photosPending + foldersPending
     )
 }
 
@@ -34,6 +35,8 @@ func sendableUploadTotals(
     obsidian: ObsidianTransferHolder? = nil,
     screenshotsPending: Int = 0,
     screenshotsUnsendable: Int = 0,
+    photosPending: Int = 0,
+    photosUnsendable: Int = 0,
     foldersPending: Int = 0,
     foldersUnsendable: Int = 0
 ) -> (failed: Int, pending: Int) {
@@ -44,11 +47,13 @@ func sendableUploadTotals(
         calendar: calendar,
         obsidian: obsidian,
         screenshotsPending: screenshotsPending,
+        photosPending: photosPending,
         foldersPending: foldersPending
     )
     let paced = mobileSegment.refusalPacedCount + watch.refusalPacedCount + share.refusalPacedCount
         + (calendar?.refusalPacedCount ?? 0) + (obsidian?.refusalPacedCount ?? 0)
-    let held = share.unsendableCount + (calendar?.unsendableCount ?? 0) + (obsidian?.unsendableCount ?? 0) + screenshotsUnsendable + foldersUnsendable
+    let held = share.unsendableCount + (calendar?.unsendableCount ?? 0) + (obsidian?.unsendableCount ?? 0) + screenshotsUnsendable
+        + photosUnsendable + foldersUnsendable
     return (failed: max(0, totals.failed - paced), pending: max(0, totals.pending - held))
 }
 

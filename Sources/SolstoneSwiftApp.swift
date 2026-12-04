@@ -137,7 +137,8 @@ struct SolstoneSwiftApp: App {
         transferEngine: TransferEngine,
         calendarGate: CalendarCapabilityGate? = nil,
         obsidianGate: ObsidianCapabilityGate? = nil,
-        screenshotsGate: SourceCapabilityGate? = nil
+        screenshotsGate: SourceCapabilityGate? = nil,
+        photosGate: SourceCapabilityGate? = nil
     ) {
         watchLink.journalVersionProvider = { [metadata] in
             (
@@ -161,6 +162,7 @@ struct SolstoneSwiftApp: App {
                 await calendarGate?.journalChanged(identity: identity, version: version)
                 await obsidianGate?.journalChanged(identity: identity, version: version)
                 await screenshotsGate?.journalChanged(identity: identity, version: version)
+                await photosGate?.journalChanged(identity: identity, version: version)
             }
         }
     }
@@ -383,6 +385,22 @@ struct SolstoneSwiftApp: App {
                 await transferEndpointResolver.isCurrent(endpoint)
             }
         )
+#if SOLSTONE_PHOTOS_LIBRARY
+        // Holds library photo copies until the paired journal takes them on its ingest route.
+        let photosIngestGate: SourceCapabilityGate? = SourceCapabilityGate(
+            sourceKey: PhotosLibraryWire.sourceKey,
+            capability: PhotosOutboxWire.capability,
+            read: { endpoint in
+                guard let port = endpoint.port else { return .failed }
+                return await homeClient.fetchStatusReport(localPort: port)
+            },
+            isCurrent: { endpoint in
+                await transferEndpointResolver.isCurrent(endpoint)
+            }
+        )
+#else
+        let photosIngestGate: SourceCapabilityGate? = nil
+#endif
         let transferStatusMirror = TransferStatusMirror()
         let transferConditionsSource = TransferConditionsSource()
         let transferSpool: TransferSpool
@@ -424,7 +442,8 @@ struct SolstoneSwiftApp: App {
             sourceGate: SafariBrowserSourceGate(
                 calendar: calendarGate,
                 obsidian: obsidianGate,
-                screenshots: screenshotsGate
+                screenshots: screenshotsGate,
+                photos: photosIngestGate
             ),
             resumableImportProbe: resumableImportProbe,
             deviceNoun: JournalImportQueueIntake.currentDeviceNoun(),
@@ -641,7 +660,8 @@ struct SolstoneSwiftApp: App {
             transferEngine: transferEngine,
             calendarGate: calendarGate,
             obsidianGate: obsidianGate,
-            screenshotsGate: screenshotsGate
+            screenshotsGate: screenshotsGate,
+            photosGate: photosIngestGate
         )
         let shareImportStore = ShareImportStore(
             ledgerDropSink: { droppedCount in
@@ -731,14 +751,44 @@ struct SolstoneSwiftApp: App {
                 }
             }
         )
+        let photosOutbox: (any PhotosOutbox)? = photosIngestGate.map { gate in
+            PhotosTransferOutbox(
+                engine: transferEngine,
+                gate: gate,
+                stagingURL: photosLibraryStore.fileURL
+                    .deletingLastPathComponent()
+                    .appendingPathComponent("staging", isDirectory: true),
+                endpoint: {
+                    let ingest = TransferEndpointDescriptor(destinationKind: .observerIngest, path: "/app/devices/ingest")
+                    guard case .available(let endpoint) = await transferEndpointResolver.resolve(ingest) else { return nil }
+                    return endpoint
+                }
+            )
+        }
         let photosLibraryEngine = PhotosLibraryEngine(
             media: screenshotsLibrary,
             store: photosLibraryStore,
             transport: photosLibraryClient,
             intake: sourceIntakeStore,
             deviceNameProvider: { UIDevice.current.name },
-            deviceKind: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+            deviceKind: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone",
+            outbox: photosOutbox
         )
+        photosLibraryEngine.outboxQueuedCount = { [weak transferStatusMirror] in
+            transferStatusMirror?.sources[PhotosLibraryWire.sourceKey]?.queuedCount ?? 0
+        }
+        if let photosIngestGate {
+            Task {
+                await photosIngestGate.connect(
+                    wake: { await transferEngine.kick() },
+                    publish: { capability in
+                        Task { @MainActor in
+                            photosLibraryEngine.noteIngestCapability(capability)
+                        }
+                    }
+                )
+            }
+        }
         // A cold launch can be a background refresh with no active scene.
         photosLibraryEngine.setForegroundActive(false)
         var photosStartedConnection = false
@@ -788,6 +838,13 @@ struct SolstoneSwiftApp: App {
         appConfig.store.registerOnNewPairing { [weak photosLibraryEngine] in
             photosLibraryEngine?.restartFirstSetup()
         }
+        let photosOutboxSource: PhotosLibraryEngine? = photosLibraryEngine
+        let photosOutboxPending: @MainActor @Sendable () -> Int = { photosLibraryEngine.outboxWaitingCount }
+        let photosOutboxUnsendable: @MainActor @Sendable () -> Int = { photosLibraryEngine.outboxUnsendableCount }
+#else
+        let photosOutboxSource: PhotosLibraryEngine? = nil
+        let photosOutboxPending: @MainActor @Sendable () -> Int = { 0 }
+        let photosOutboxUnsendable: @MainActor @Sendable () -> Int = { 0 }
 #endif
         let foldersStore = FoldersStore(fileURL: FoldersStore.defaultFileURL())
         let foldersClient = AuthenticatedFoldersClient(
@@ -877,6 +934,7 @@ struct SolstoneSwiftApp: App {
                 safari: safariSource,
                 obsidian: obsidianTransferHolder,
                 screenshotsPending: screenshotsSource.waitingCount,
+                photosPending: photosOutboxPending(),
                 foldersPending: foldersEngine.waitingCount
             )
             return ConnectionSyncInputs(
@@ -940,6 +998,8 @@ struct SolstoneSwiftApp: App {
                     obsidian: obsidianTransferHolder,
                     screenshotsPending: screenshotsSource.waitingCount,
                     screenshotsUnsendable: screenshotsSource.unsendableCount,
+                    photosPending: photosOutboxPending(),
+                    photosUnsendable: photosOutboxUnsendable(),
                     foldersPending: foldersEngine.waitingCount,
                     foldersUnsendable: foldersEngine.unsendableCount
                 )
@@ -952,6 +1012,7 @@ struct SolstoneSwiftApp: App {
                     calendar: calendarTransferHolder,
                     obsidian: obsidianTransferHolder,
                     screenshotsPending: screenshotsSource.waitingCount,
+                    photosPending: photosOutboxPending(),
                     foldersPending: foldersEngine.waitingCount
                 )
             },
@@ -1217,6 +1278,7 @@ struct SolstoneSwiftApp: App {
                     obsidianSource: obsidianSource,
                     obsidianTransferHolder: obsidianTransferHolder,
                     screenshotsSource: screenshotsSource,
+                    photosLibraryEngine: photosOutboxSource,
                     foldersEngine: foldersEngine,
                     diagnosticLog: log,
                     isAppActive: isAppActive
@@ -1265,7 +1327,9 @@ struct SolstoneSwiftApp: App {
                     calendar: calendarTransferHolder,
                     obsidian: obsidianTransferHolder,
                     screenshotsPending: screenshotsSource.waitingCount,
-                    screenshotsUnsendable: screenshotsSource.unsendableCount
+                    screenshotsUnsendable: screenshotsSource.unsendableCount,
+                    photosPending: photosOutboxPending(),
+                    photosUnsendable: photosOutboxUnsendable()
                 )
             },
             inFlight: {
@@ -1862,6 +1926,7 @@ struct SolstoneSwiftApp: App {
         obsidianSource: ObsidianSourceEngine,
         obsidianTransferHolder: ObsidianTransferHolder,
         screenshotsSource: ScreenshotsSourceEngine,
+        photosLibraryEngine: PhotosLibraryEngine?,
         foldersEngine: FoldersEngine,
         diagnosticLog: DiagnosticLog,
         isAppActive: Bool
@@ -1927,6 +1992,21 @@ struct SolstoneSwiftApp: App {
                 screenshotsSource.noteRefused(localIdentifier: localIdentifier)
             }
         }
+#if SOLSTONE_PHOTOS_LIBRARY
+        if let photosLibraryEngine {
+            await transferEngine.registerDeliveredHook(sourceKey: PhotosLibraryWire.sourceKey) { [photosLibraryEngine] manifest, successKind in
+                let assetID = PhotosOutboxWire.assetID(manifest)
+                await MainActor.run {
+                    photosLibraryEngine.noteOutboxDelivered(assetID: assetID, successKind: successKind)
+                }
+            }
+            await transferEngine.registerAttentionHook(sourceKey: PhotosLibraryWire.sourceKey) { [photosLibraryEngine] _ in
+                await MainActor.run {
+                    photosLibraryEngine.noteOutboxAttention()
+                }
+            }
+        }
+#endif
 
         let cachesRoot = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
         await Self.bootstrapTransfer(

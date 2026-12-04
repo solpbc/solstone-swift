@@ -33,6 +33,7 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private let deviceNameProvider: @MainActor () -> String
     @ObservationIgnored private let deviceKind: String
     @ObservationIgnored private let allowICloudDownload: Bool
+    @ObservationIgnored private let outbox: (any PhotosOutbox)?
 
     private(set) var document: PhotosLibraryDocument
     private(set) var access: ScreenshotsAccess
@@ -62,6 +63,13 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private var retrySeconds = 5
     @ObservationIgnored private var lastDeliveryStep = "idle"
     @ObservationIgnored private var lastPoll: Date?
+    /// What the paired journal said about `photos_library_ingest`, as the send queue's gate last published.
+    private(set) var ingestCapability: SourceCapabilityGate.Capability = .unknown
+    @ObservationIgnored private var attentionStreak = 0
+    @ObservationIgnored private var breakerTripped = false
+    @ObservationIgnored private var breakerLogged = false
+    /// Photos items the send queue holds that are queued or in flight.
+    @ObservationIgnored var outboxQueuedCount: () -> Int = { 0 }
 
     var syncDiagnostics: String? {
         guard self.document.enabled else { return nil }
@@ -80,7 +88,8 @@ final class PhotosLibraryEngine {
         intake: SourceIntakeStore? = nil,
         deviceNameProvider: @escaping @MainActor () -> String = { "iPhone" },
         deviceKind: String = "iphone",
-        allowICloudDownload: Bool = true
+        allowICloudDownload: Bool = true,
+        outbox: (any PhotosOutbox)? = nil
     ) {
         self.media = media
         self.store = store
@@ -89,6 +98,7 @@ final class PhotosLibraryEngine {
         self.deviceNameProvider = deviceNameProvider
         self.deviceKind = deviceKind
         self.allowICloudDownload = allowICloudDownload
+        self.outbox = outbox
         self.document = store.document
         self.journalSummary = store.document.lastDashboard
         self.access = media.photosAccess()
@@ -120,6 +130,14 @@ final class PhotosLibraryEngine {
     var waitingCount: Int {
         guard self.document.enabled, !self.document.paused else { return 0 }
         return self.journalSummary?.progress.waitingOnPhone ?? 0
+    }
+
+    /// Photo copies in the send queue that are queued or in flight.
+    var outboxWaitingCount: Int { self.outboxQueuedCount() }
+
+    /// Queued photo copies that cannot leave yet, so finish-syncing does not wait on them.
+    var outboxUnsendableCount: Int {
+        self.ingestCapability == .notListed ? self.outboxWaitingCount : 0
     }
 
     func refreshCapability() async -> CapabilityState {
@@ -207,7 +225,64 @@ final class PhotosLibraryEngine {
     func setForegroundActive(_ active: Bool) {
         guard self.foregroundActive != active else { return }
         self.foregroundActive = active
+        if active {
+            self.resetBreaker(reason: "foreground")
+        }
         self.invalidateWork()
+    }
+
+    /// What the send queue's gate published for `photos_library_ingest`. Any change of journal
+    /// publishes `unknown` first, and that clears the breaker.
+    func noteIngestCapability(_ capability: SourceCapabilityGate.Capability) {
+        self.ingestCapability = capability
+        switch capability {
+        case .unknown:
+            self.resetBreaker(reason: "journal changed")
+        case .listed, .notListed:
+            guard self.foregroundActive, !self.isUITestFixture, self.isPaired(), self.store.document.enabled else { return }
+            Task { await self.pollAndDeliverWantedCopies() }
+        }
+    }
+
+    /// A photo copy reached the journal through the send queue, or the journal no longer wants it.
+    func noteOutboxDelivered(assetID: String?, successKind: TransferSuccessKind) {
+        if case .removedInJournal = successKind {
+            photosEngineLog.notice("photos copy not wanted by the journal; removed from the send queue")
+            return
+        }
+        let deliveredAt = Date()
+        self.store.document.sentCount += 1
+        self.store.document.lastUploadAt = deliveredAt
+        if let assetID {
+            self.intake?.recordPhoto(assetID: assetID, now: deliveredAt)
+        }
+        self.syncStore()
+        self.attentionStreak = 0
+        guard self.foregroundActive, let outbox = self.outbox else { return }
+        Task {
+            guard await outbox.depth() <= PhotosOutboxWire.refillDepth else { return }
+            await self.pollAndDeliverWantedCopies()
+        }
+    }
+
+    /// A photo copy in the send queue needs attention. Enough of them in a row, with no photos
+    /// delivery between them, stop leasing until the next foreground or a journal change.
+    func noteOutboxAttention() {
+        self.attentionStreak += 1
+        guard self.attentionStreak >= PhotosOutboxWire.breakerThreshold, !self.breakerTripped else { return }
+        self.breakerTripped = true
+        self.breakerLogged = false
+        photosEngineLog.notice("photos copies stopped: \(self.attentionStreak, privacy: .public) needed attention in a row")
+    }
+
+    private func resetBreaker(reason: String) {
+        let wasTripped = self.breakerTripped
+        self.attentionStreak = 0
+        self.breakerTripped = false
+        self.breakerLogged = false
+        if wasTripped {
+            photosEngineLog.notice("photos copies resumed: \(reason, privacy: .public)")
+        }
     }
 
     private func invalidateWork() {
@@ -406,6 +481,7 @@ final class PhotosLibraryEngine {
     func restartFirstSetup() {
         self.media.setPhotosLibraryObserving(false)
         self.invalidateWork()
+        self.resetBreaker(reason: "new pairing")
         self.lastDeliveryStep = "idle"
         self.lastPoll = nil
         self.store.resetForNewPairing()
@@ -604,6 +680,47 @@ final class PhotosLibraryEngine {
         }
         let access = self.media.photosAccess()
 
+        // In the foreground, once the journal takes photos on its ordinary ingest route, copies
+        // go through the send queue like any other source. Otherwise, and in every background
+        // grant, they take the copy route.
+        var outboxMode: (any PhotosOutbox)?
+        var leaseLimit = PhotosLibraryWire.wantedBatchLimit
+        if self.foregroundActive, let outbox = self.outbox {
+            let capability = await outbox.ingestCapability()
+            guard self.canDeliver(generation) else { return 0 }
+            switch capability {
+            case .unknown:
+                // The journal is being asked. Its answer starts the next pass.
+                self.scheduleCheck(after: .seconds(60))
+                return 0
+            case .notListed:
+                break
+            case .listed:
+                guard await outbox.awaitSpoolLoaded() else {
+                    photosEngineLog.notice("photos send queue not loaded in time; no photos asked for")
+                    if self.canDeliver(generation) { self.scheduleCheck(after: .seconds(60)) }
+                    return 0
+                }
+                guard self.canDeliver(generation) else { return 0 }
+                if self.breakerTripped {
+                    if !self.breakerLogged {
+                        self.breakerLogged = true
+                        photosEngineLog.notice("photos copies stopped; no photos asked for until the next foreground or a journal change")
+                    }
+                    self.scheduleCheck(after: .seconds(60))
+                    return 0
+                }
+                let depth = await outbox.depth()
+                guard self.canDeliver(generation) else { return 0 }
+                guard depth < PhotosOutboxWire.depthLimit else {
+                    self.scheduleCheck(after: .seconds(60))
+                    return 0
+                }
+                leaseLimit = min(PhotosLibraryWire.wantedBatchLimit, PhotosOutboxWire.depthLimit - depth)
+                outboxMode = outbox
+            }
+        }
+
         let previousICloudWaiting = self.store.document.icloudWaitingCount
         var handled = 0
         var icloudWaiting = 0
@@ -612,7 +729,7 @@ final class PhotosLibraryEngine {
         self.lastDeliveryStep = "wanted"
         self.lastPoll = Date()
         do {
-            response = try await self.transport.fetchWanted(limit: PhotosLibraryWire.wantedBatchLimit)
+            response = try await self.transport.fetchWanted(limit: leaseLimit)
         } catch {
             self.lastDeliveryStep = "wanted_retry"
             self.handleTransportError(error, logMessage: "photos library wanted poll failed")
@@ -624,16 +741,23 @@ final class PhotosLibraryEngine {
             self.unavailableInPass.removeAll()
             self.lastDeliveryStep = response.paused ? "paused" : "no_available_copies"
             await self.refreshJournalState()
-            if !response.paused && (response.remaining > 0 || response.backpressured == true) { self.scheduleRetry() }
+            if outboxMode == nil && !response.paused && (response.remaining > 0 || response.backpressured == true) { self.scheduleRetry() }
             else { self.scheduleCheck(after: .seconds(60)) }
             return 0
         }
         var newUnavailable: Set<String> = []
         var interrupted = false
         var reconciledReceipt = false
+        var staged = 0
         for item in response.wanted {
             guard self.canDeliver(generation) else { return handled }
             if self.unavailableInPass.contains(item.assetID) { continue }
+            // A copy already in the send queue is on its way; it is never exported again.
+            if let outbox = self.outbox, await outbox.holds(assetID: item.assetID) {
+                if outboxMode == nil { newUnavailable.insert(item.assetID) }
+                continue
+            }
+            guard self.canDeliver(generation) else { return handled }
             let edge = item.maxEdge > 0 ? item.maxEdge : PhotosLibraryWire.copyMaxEdge
             self.lastDeliveryStep = "export"
             var exportResult = await self.media.exportPhotoCopy(
@@ -653,6 +777,21 @@ final class PhotosLibraryEngine {
                 )
             }
             guard self.canDeliver(generation) else { return handled }
+            if let outbox = outboxMode, case .jpeg(let data) = exportResult {
+                self.lastDeliveryStep = "stage"
+                do {
+                    try await outbox.stage(PhotosOutboxCopy(
+                        assetID: item.assetID, cloudID: item.cloudID, jpeg: data, capturedAt: item.capturedAt
+                    ))
+                    staged += 1
+                    handled += 1
+                } catch {
+                    newUnavailable.insert(item.assetID)
+                    photosEngineLog.error("photos copy could not be staged in the send queue")
+                }
+                guard self.canDeliver(generation) else { return handled }
+                continue
+            }
             do {
                 let status: String
                 let jpeg: String?
@@ -730,6 +869,23 @@ final class PhotosLibraryEngine {
         }
         await self.refreshJournalState()
         guard self.canDeliver(generation) else { return handled }
+        if let outbox = outboxMode {
+            guard !interrupted else {
+                self.scheduleRetry()
+                return handled
+            }
+            let depth = await outbox.depth()
+            guard self.canDeliver(generation) else { return handled }
+            self.retrySeconds = 5
+            if staged > 0, response.remaining > 0, depth < PhotosOutboxWire.depthLimit, !self.breakerTripped {
+                self.unavailableInPass.formUnion(newUnavailable)
+                self.scheduleCheck(after: .zero, copiesOnly: true)
+            } else {
+                self.unavailableInPass.removeAll()
+                self.scheduleCheck(after: .seconds(60))
+            }
+            return handled
+        }
         let resolved = handled - icloudWaiting - deferred
         // A newer journal rotates unavailable photos behind untried ones. Keep
         // using this grant while the pages change. An older journal can return
