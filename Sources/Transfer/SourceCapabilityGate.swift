@@ -22,6 +22,7 @@ actor SourceCapabilityGate: TransferSourceGate {
     private let retryDelay: Duration
     private var wake: (@Sendable () async -> Void)?
     private var publish: (@Sendable (Capability) -> Void)?
+    private var onJournalChange: (@Sendable () -> Void)?
     private var endpoint: TransferResolvedEndpoint?
     private var capability: Capability = .unknown
     private var generation: UInt64 = 0
@@ -43,9 +44,16 @@ actor SourceCapabilityGate: TransferSourceGate {
         self.retryDelay = retryDelay
     }
 
-    func connect(wake: @escaping @Sendable () async -> Void, publish: @escaping @Sendable (Capability) -> Void) {
+    /// `journalChanged` runs when the paired journal's identity or version changes, and not when
+    /// only the endpoint moves, such as on a reconnect.
+    func connect(
+        wake: @escaping @Sendable () async -> Void,
+        publish: @escaping @Sendable (Capability) -> Void,
+        journalChanged: (@Sendable () -> Void)? = nil
+    ) {
         self.wake = wake
         self.publish = publish
+        self.onJournalChange = journalChanged
     }
 
     func admits(manifest: TransferManifest, endpoint: TransferResolvedEndpoint) async -> Bool {
@@ -70,6 +78,7 @@ actor SourceCapabilityGate: TransferSourceGate {
         guard identity != self.journal.identity || version != self.journal.version else { return }
         self.journal = (identity, version)
         self.reset()
+        self.onJournalChange?()
         await self.wake?()
     }
 

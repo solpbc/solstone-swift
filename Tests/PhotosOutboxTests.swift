@@ -500,11 +500,126 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
         // A journal change clears a stop as a foreground does.
         let stopped = PhotosProducerRig()
         for _ in 0..<3 { stopped.photos.noteOutboxAttention() }
-        stopped.photos.noteIngestCapability(.unknown)
+        stopped.photos.noteJournalChanged()
         await stopped.photos.pollAndDeliverWantedCopies()
         XCTAssertEqual(stopped.transport.limits, [20])
         rig.close()
         stopped.close()
+    }
+
+    @MainActor
+    func testAReconnectAfterAStopDoesNotLeaseButAJournalChangeDoes() async {
+        let rig = PhotosProducerRig()
+        for _ in 0..<3 { rig.photos.noteOutboxAttention() }
+        // A reconnect: the gate starts over for the new endpoint and answers again.
+        rig.photos.noteIngestCapability(.unknown)
+        rig.photos.noteIngestCapability(.listed)
+        await Task.yield()
+        await rig.photos.pollAndDeliverWantedCopies()
+        XCTAssertEqual(rig.transport.limits, [])
+        try? await Task.sleep(for: .milliseconds(100))
+        rig.photos.noteJournalChanged()
+        await rig.photos.pollAndDeliverWantedCopies()
+        XCTAssertEqual(rig.transport.limits, [20])
+        rig.close()
+    }
+
+    func testTheGateReportsAJournalChangeButNotAMovedEndpoint() async throws {
+        let counted = PhotosOutboxTests.gate(capabilities: [PhotosOutboxWire.capability])
+        let changes = OSAllocatedUnfairLock(initialState: 0)
+        await counted.gate.connect(wake: {}, publish: { _ in }, journalChanged: { changes.withLock { $0 += 1 } })
+        _ = await counted.gate.capability(at: PhotosOutboxRig.endpoint)
+        try await Self.waitFor("read") { await counted.gate.capability(at: PhotosOutboxRig.endpoint) == .listed }
+        let moved = TransferResolvedEndpoint(baseURL: URL(string: "http://127.0.0.1:7072")!, port: 7072)
+        let atMoved = await counted.gate.capability(at: moved)
+        XCTAssertEqual(atMoved, .unknown, "a new endpoint starts over")
+        XCTAssertEqual(changes.withLock { $0 }, 0)
+        await counted.gate.journalChanged(identity: "journal-a", version: "2")
+        await counted.gate.journalChanged(identity: "journal-a", version: "2")
+        XCTAssertEqual(changes.withLock { $0 }, 1)
+        await counted.gate.journalChanged(identity: "journal-a", version: "3")
+        await counted.gate.journalChanged(identity: "journal-b", version: "3")
+        XCTAssertEqual(changes.withLock { $0 }, 3)
+    }
+
+    @MainActor
+    func testCopiesThatCannotBeStagedStopLeasingAfterThree() async {
+        let rig = PhotosProducerRig()
+        rig.outbox.update { $0.stageFails = true }
+        rig.lease(["a", "b", "c"])
+        rig.lease(["d"])
+        await rig.photos.pollAndDeliverWantedCopies()
+        XCTAssertEqual(rig.transport.limits, [20])
+        XCTAssertEqual(rig.outbox.state.staged.count, 0)
+        await rig.photos.pollAndDeliverWantedCopies()
+        XCTAssertEqual(rig.transport.limits, [20], "stopped after three in a row")
+        XCTAssertEqual(rig.transport.inner.copyUploads.count, 0, "and never sent by the copy route instead")
+        rig.close()
+    }
+
+    @MainActor
+    func testAPassStartedInTheForegroundDoesNotRunAfterTheAppLeavesIt() async throws {
+        let rig = PhotosProducerRig()
+        rig.lease(["a"])
+        rig.outbox.update { $0.depthDelay = .milliseconds(200) }
+        rig.photos.noteOutboxDelivered(assetID: "d", successKind: .delivered(serverPath: nil, serverTimestamp: nil))
+        rig.photos.setForegroundActive(false)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(rig.transport.limits, [])
+        XCTAssertEqual(rig.media.exportCalls.count, 0)
+        XCTAssertEqual(rig.photos.document.sentCount, 1)
+
+        let published = PhotosProducerRig()
+        published.lease(["a"])
+        published.photos.noteIngestCapability(.listed)
+        published.photos.setForegroundActive(false)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(published.transport.limits, [])
+        XCTAssertEqual(published.media.exportCalls.count, 0)
+    }
+
+    @MainActor
+    func testABackgroundGrantCopiesNothingUntilTheQueueHasLoaded() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update { $0.loaded = false }
+        rig.lease(["queued", "other"])
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.transport.limits, [], "nothing leased")
+        XCTAssertEqual(rig.transport.inner.copyUploads.count, 0)
+        XCTAssertEqual(rig.media.exportCalls.count, 0)
+    }
+
+    @MainActor
+    func testRefusalsSpreadOverTimeDoNotFillTheWindow() async throws {
+        let rig = try await PhotosOutboxRig(self)
+        let refused = Set((0..<32).map { PhotosOutboxWire.itemID(assetID: "bad-\($0)") })
+        TransferURLProtocol.handler = { request, body in
+            if let itemID = Self.boundaryItemID(from: request), refused.contains(itemID) {
+                return (Self.response(for: request, statusCode: 400), Data(#"{"error":"x","reason_code":"envelope_invalid"}"#.utf8))
+            }
+            return (
+                Self.response(for: request, statusCode: 200),
+                transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type"))
+            )
+        }
+        await rig.prime()
+        for index in 0..<32 {
+            try await rig.stage(["bad-\(index)"])
+            try await rig.waitFor("refused \(index)") { await rig.transfer.snapshot().counters.attentionCount == index + 1 }
+            try await rig.stage(["good-\(index)"])
+            try await rig.waitFor("delivered \(index)") { rig.photos.document.sentCount == index + 1 }
+        }
+        let paced = await rig.transfer.itemSnapshots(sourceKey: PhotosLibraryWire.sourceKey).filter(\.refusalPaced).count
+        XCTAssertEqual(paced, 32)
+        try await Task.sleep(for: .milliseconds(300))
+        rig.lease(["next"])
+        let before = rig.transport.limits.count
+        await rig.photos.pollAndDeliverWantedCopies()
+        XCTAssertEqual(rig.transport.limits.count, before + 1)
+        XCTAssertEqual(rig.transport.limits.last, 20)
+        XCTAssertEqual(rig.media.exportCalls.map { $0.id }.last, "next")
+        rig.close()
     }
 
     @MainActor
@@ -526,12 +641,13 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
         rig.photos.setForegroundActive(false)
         rig.photos.setForegroundActive(true)
         await rig.photos.pollAndDeliverWantedCopies()
-        XCTAssertEqual(rig.transport.limits, [20, 12], "the refused copies still count against the window")
-        try await rig.waitFor("refused again") { await rig.transfer.snapshot().counters.attentionCount == 32 }
+        XCTAssertEqual(rig.transport.limits, [20, 20], "paced refusals leave the window free")
+        try await rig.waitFor("refused again") { await rig.transfer.snapshot().counters.attentionCount == 40 }
         await rig.photos.pollAndDeliverWantedCopies()
-        XCTAssertEqual(rig.transport.limits, [20, 12])
-        let held = await rig.transfer.itemSnapshots(sourceKey: PhotosLibraryWire.sourceKey).count
-        XCTAssertEqual(held, 32)
+        XCTAssertEqual(rig.transport.limits, [20, 20], "and the next three in a row stop it again")
+        let items = await rig.transfer.itemSnapshots(sourceKey: PhotosLibraryWire.sourceKey)
+        XCTAssertEqual(items.count, 40)
+        XCTAssertTrue(items.allSatisfy { $0.state == .attention && $0.refusalPaced })
         rig.close()
     }
 
@@ -743,6 +859,13 @@ extension PhotosOutboxTests {
         }
     }
 
+    static func boundaryItemID(from request: URLRequest) -> UUID? {
+        guard let contentType = request.value(forHTTPHeaderField: "Content-Type"),
+              let range = contentType.range(of: "boundary=Boundary-")
+        else { return nil }
+        return UUID(uuidString: String(contentType[range.upperBound...]))
+    }
+
     static func editingDescriptor(_ receipt: [String: Any], _ edit: (inout [String: Any]) -> Void) -> [String: Any] {
         var receipt = receipt
         var descriptors = receipt["file_descriptors"] as? [[String: Any]] ?? []
@@ -847,6 +970,8 @@ nonisolated final class FakePhotosOutbox: PhotosOutbox, @unchecked Sendable {
         var held: Set<String> = []
         var staged: [PhotosOutboxCopy] = []
         var capabilityAsks = 0
+        var stageFails = false
+        var depthDelay: Duration = .zero
     }
 
     private let lock = OSAllocatedUnfairLock(initialState: State())
@@ -858,10 +983,15 @@ nonisolated final class FakePhotosOutbox: PhotosOutbox, @unchecked Sendable {
     }
 
     func awaitSpoolLoaded() async -> Bool { self.lock.withLock { $0.loaded } }
-    func depth() async -> Int { self.lock.withLock { $0.depth } }
+    func depth() async -> Int {
+        let delay = self.lock.withLock { $0.depthDelay }
+        if delay > .zero { try? await Task.sleep(for: delay) }
+        return self.lock.withLock { $0.depth }
+    }
     func holds(assetID: String) async -> Bool { self.lock.withLock { $0.held.contains(assetID) } }
 
     func stage(_ copy: PhotosOutboxCopy) async throws {
+        if self.lock.withLock({ $0.stageFails }) { throw CocoaError(.fileWriteOutOfSpace) }
         self.lock.withLock {
             $0.staged.append(copy)
             $0.held.insert(copy.assetID)

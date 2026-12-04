@@ -18,7 +18,8 @@ nonisolated enum PhotosOutboxWire {
     static let partID = "photo"
     static let filename = "library_photo.jpg"
     static let contentType = "image/jpeg"
-    /// Photos items queued, in flight or in attention, at most.
+    /// Photos items queued, in flight or in attention, at most. An item the journal refused for
+    /// its own envelope, waiting out its pacing in attention, does not count.
     static let depthLimit = 32
     /// A delivery in the foreground asks for more only while the queue is at or below this.
     static let refillDepth = 16
@@ -95,7 +96,7 @@ nonisolated enum PhotosOutboxWire {
 nonisolated protocol PhotosOutbox: Sendable {
     /// Whether the send queue has read its spool, waiting a bounded time for it.
     func awaitSpoolLoaded() async -> Bool
-    /// Photos items queued, in flight or in attention.
+    /// Photos items queued, in flight or in attention, leaving out paced refusals.
     func depth() async -> Int
     /// Whether the send queue holds an item for this asset.
     func holds(assetID: String) async -> Bool
@@ -136,7 +137,12 @@ nonisolated final class PhotosTransferOutbox: PhotosOutbox {
     }
 
     func depth() async -> Int {
-        await self.engine.itemSnapshots(sourceKey: PhotosLibraryWire.sourceKey).count
+        // A settled refusal waits in attention for a day. Counting it would let refusals spread
+        // over time fill the window and stop leasing with nothing left to send; a burst of them
+        // trips the breaker instead.
+        await self.engine.itemSnapshots(sourceKey: PhotosLibraryWire.sourceKey)
+            .filter { !($0.state == .attention && $0.refusalPaced) }
+            .count
     }
 
     func holds(assetID: String) async -> Bool {

@@ -785,6 +785,11 @@ struct SolstoneSwiftApp: App {
                         Task { @MainActor in
                             photosLibraryEngine.noteIngestCapability(capability)
                         }
+                    },
+                    journalChanged: {
+                        Task { @MainActor in
+                            photosLibraryEngine.noteJournalChanged()
+                        }
                     }
                 )
             }

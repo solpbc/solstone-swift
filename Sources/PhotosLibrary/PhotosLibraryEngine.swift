@@ -231,17 +231,17 @@ final class PhotosLibraryEngine {
         self.invalidateWork()
     }
 
-    /// What the send queue's gate published for `photos_library_ingest`. Any change of journal
-    /// publishes `unknown` first, and that clears the breaker.
+    /// What the send queue's gate published for `photos_library_ingest`. A reconnect publishes
+    /// `unknown` and then the answer again; that alone leaves the breaker as it is.
     func noteIngestCapability(_ capability: SourceCapabilityGate.Capability) {
         self.ingestCapability = capability
-        switch capability {
-        case .unknown:
-            self.resetBreaker(reason: "journal changed")
-        case .listed, .notListed:
-            guard self.foregroundActive, !self.isUITestFixture, self.isPaired(), self.store.document.enabled else { return }
-            Task { await self.pollAndDeliverWantedCopies() }
-        }
+        guard capability != .unknown else { return }
+        self.startForegroundPass(when: { true })
+    }
+
+    /// The paired journal's identity or version changed: a stop may no longer hold.
+    func noteJournalChanged() {
+        self.resetBreaker(reason: "journal changed")
     }
 
     /// A photo copy reached the journal through the send queue, or the journal no longer wants it.
@@ -258,9 +258,18 @@ final class PhotosLibraryEngine {
         }
         self.syncStore()
         self.attentionStreak = 0
-        guard self.foregroundActive, let outbox = self.outbox else { return }
+        guard let outbox = self.outbox else { return }
+        self.startForegroundPass(when: { await outbox.depth() <= PhotosOutboxWire.refillDepth })
+    }
+
+    /// Starts a pass only if the app is still in the foreground, in the same stretch of work,
+    /// once `condition` has been checked. A pass started here never runs in the background.
+    private func startForegroundPass(when condition: @escaping @MainActor () async -> Bool) {
+        guard self.foregroundActive, !self.isUITestFixture, self.isPaired(), self.store.document.enabled else { return }
+        let generation = self.workGeneration
         Task {
-            guard await outbox.depth() <= PhotosOutboxWire.refillDepth else { return }
+            guard await condition() else { return }
+            guard self.foregroundActive, generation == self.workGeneration else { return }
             await self.pollAndDeliverWantedCopies()
         }
     }
@@ -721,6 +730,18 @@ final class PhotosLibraryEngine {
             }
         }
 
+        // On the copy route, what the send queue holds is known only once its spool has loaded,
+        // which a cold background launch may still be doing. Copying blind could send a photo
+        // that is also queued, so this pass waits, and gives up for now if it does not load.
+        if outboxMode == nil, let outbox = self.outbox {
+            guard await outbox.awaitSpoolLoaded() else {
+                photosEngineLog.notice("photos send queue not loaded in time; no photos copied this time")
+                if self.canDeliver(generation) { self.scheduleCheck(after: .seconds(60)) }
+                return 0
+            }
+            guard self.canDeliver(generation) else { return 0 }
+        }
+
         let previousICloudWaiting = self.store.document.icloudWaitingCount
         var handled = 0
         var icloudWaiting = 0
@@ -788,6 +809,9 @@ final class PhotosLibraryEngine {
                 } catch {
                     newUnavailable.insert(item.assetID)
                     photosEngineLog.error("photos copy could not be staged in the send queue")
+                    // Counted like an answer that needs attention, so a queue that keeps failing
+                    // stops leasing rather than exporting copies it cannot keep.
+                    self.noteOutboxAttention()
                 }
                 guard self.canDeliver(generation) else { return handled }
                 continue
