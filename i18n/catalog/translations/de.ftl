@@ -2160,10 +2160,6 @@ ios.observer.audioinputunavailable = Audioeingang nicht verfügbar
 
 ios.observer.body = tippe, damit es weiterläuft. sonst schließt es von selbst ab.
 
-ios.observer.init = Einträge des Tagesmanifests enthalten nur Dateien
-
-ios.observer.init2 = fehlende Dateien
-
 ios.observer.makesamplebuffer = Blockpuffer konnte nicht erzeugt werden
 
 ios.observer.makesamplebuffer2 = Blockpuffer konnte nicht gefüllt werden

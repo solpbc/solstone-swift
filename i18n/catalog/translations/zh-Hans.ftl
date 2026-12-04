@@ -2109,10 +2109,6 @@ ios.observer.audioinputunavailable = 音频输入不可用
 
 ios.observer.body = 轻点以让它继续。否则它会自行结束。
 
-ios.observer.init = 日清单条目只包含文件
-
-ios.observer.init2 = 缺少文件
-
 ios.observer.makesamplebuffer = 块缓冲创建失败
 
 ios.observer.makesamplebuffer2 = 块缓冲填充失败

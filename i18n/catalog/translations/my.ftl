@@ -2094,10 +2094,6 @@ ios.observer.audioinputunavailable = အသံအဝင် မရနိုင်
 
 ios.observer.body = ဆက်လုပ်နေစေရန် နှိပ်ပါ။ မနှိပ်လျှင် အလိုအလျောက် ပြီးဆုံးမည်။
 
-ios.observer.init = နေ့စဉ် ဖိုင်စာရင်းထဲတွင် ဖိုင်များသာ ပါသည်
-
-ios.observer.init2 = ဖိုင်များ ပျောက်နေသည်
-
 ios.observer.makesamplebuffer = block buffer ဖန်တီးမှု မအောင်မြင်ပါ
 
 ios.observer.makesamplebuffer2 = block buffer ဖြည့်မှု မအောင်မြင်ပါ

@@ -11151,26 +11151,6 @@
         }
       }
     },
-    "m696f732e6f627365727665722e696e6974": {
-      "localizations": {
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "day manifest entries contain only files"
-          }
-        }
-      }
-    },
-    "m696f732e6f627365727665722e696e697432": {
-      "localizations": {
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "missing files"
-          }
-        }
-      }
-    },
     "m696f732e6f627365727665722e6d616b6573616d706c65627566666572": {
       "localizations": {
         "en-US": {

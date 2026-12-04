@@ -1854,10 +1854,6 @@ ios.observer.audioinputunavailable = ingresso audio non disponibile
 
 ios.observer.body = tocca per farla continuare. altrimenti si conclude da sé.
 
-ios.observer.init = gli elementi del manifest del giorno contengono solo file
-
-ios.observer.init2 = file mancanti
-
 ios.observer.makesamplebuffer = creazione del buffer di blocco non riuscita
 
 ios.observer.makesamplebuffer2 = riempimento del buffer di blocco non riuscito

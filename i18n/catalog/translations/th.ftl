@@ -2098,10 +2098,6 @@ ios.observer.audioinputunavailable = รับเสียงเข้าไม�
 
 ios.observer.body = แตะเพื่อให้ทำงานต่อ หากไม่แตะ ระบบจะจบเอง
 
-ios.observer.init = รายการในแมนิเฟสต์ประจำวันมีเฉพาะไฟล์
-
-ios.observer.init2 = ไฟล์หายไป
-
 ios.observer.makesamplebuffer = สร้างบัฟเฟอร์บล็อกไม่สำเร็จ
 
 ios.observer.makesamplebuffer2 = เติมข้อมูลในบัฟเฟอร์บล็อกไม่สำเร็จ

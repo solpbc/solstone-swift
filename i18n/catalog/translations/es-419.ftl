@@ -1468,10 +1468,6 @@ ios.observer.audioinputunavailable = entrada de audio no disponible
 
 ios.observer.body = toca para que siga. si no, termina por su cuenta.
 
-ios.observer.init = las entradas del manifiesto del día solo contienen archivos
-
-ios.observer.init2 = archivos ausentes
-
 ios.observer.makesamplebuffer = no se pudo crear el búfer de bloque
 
 ios.observer.makesamplebuffer2 = no se pudo llenar el búfer de bloque

@@ -1899,10 +1899,6 @@ nonisolated enum AppStrings {
     static func ios_observer_audioinputunavailable_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e617564696f696e707574756e617661696c61626c65") }
     static func ios_observer_body() -> String { render("m696f732e6f627365727665722e626f6479", []) }
     static func ios_observer_body_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e626f6479") }
-    static func ios_observer_init() -> String { render("m696f732e6f627365727665722e696e6974", []) }
-    static func ios_observer_init_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e696e6974") }
-    static func ios_observer_init2() -> String { render("m696f732e6f627365727665722e696e697432", []) }
-    static func ios_observer_init2_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e696e697432") }
     static func ios_observer_makesamplebuffer() -> String { render("m696f732e6f627365727665722e6d616b6573616d706c65627566666572", []) }
     static func ios_observer_makesamplebuffer_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e6d616b6573616d706c65627566666572") }
     static func ios_observer_makesamplebuffer2() -> String { render("m696f732e6f627365727665722e6d616b6573616d706c6562756666657232", []) }

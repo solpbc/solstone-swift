@@ -2168,10 +2168,6 @@ ios.observer.audioinputunavailable = entrée audio indisponible
 
 ios.observer.body = appuie pour continuer. sinon, ça se termine tout seul.
 
-ios.observer.init = les entrées du manifeste du jour contiennent seulement des fichiers
-
-ios.observer.init2 = fichiers manquants
-
 ios.observer.makesamplebuffer = échec de la création du tampon de blocs
 
 ios.observer.makesamplebuffer2 = échec du remplissage du tampon de blocs

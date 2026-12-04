@@ -1468,10 +1468,6 @@ ios.observer.audioinputunavailable = ఆడియో ఇన్‌పుట్ �
 
 ios.observer.body = కొనసాగించడానికి నొక్కండి. లేకపోతే అది అంతట అంతే ముగుస్తుంది.
 
-ios.observer.init = రోజు మానిఫెస్ట్ ఎంట్రీలలో ఫైళ్లు మాత్రమే ఉంటాయి
-
-ios.observer.init2 = లేని ఫైళ్లు
-
 ios.observer.makesamplebuffer = బ్లాక్ బఫర్ సృష్టి విఫలమైంది
 
 ios.observer.makesamplebuffer2 = బ్లాక్ బఫర్ నింపడం విఫలమైంది

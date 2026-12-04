@@ -1469,10 +1469,6 @@ ios.observer.audioinputunavailable = audio input unavailable
 
 ios.observer.body = tap to keep it going. otherwise it wraps up on its own.
 
-ios.observer.init = day manifest entries contain only files
-
-ios.observer.init2 = missing files
-
 ios.observer.makesamplebuffer = block buffer create failed
 
 ios.observer.makesamplebuffer2 = block buffer fill failed

@@ -2126,10 +2126,6 @@ ios.observer.audioinputunavailable = ऑडियो इनपुट उपल�
 
 ios.observer.body = इसे जारी रखने के लिए टैप करें। वरना यह अपने आप खत्म हो जाएगा।
 
-ios.observer.init = दिन के मैनिफ़ेस्ट की प्रविष्टियों में सिर्फ़ फ़ाइलें होती हैं
-
-ios.observer.init2 = फ़ाइलें मौजूद नहीं
-
 ios.observer.makesamplebuffer = ब्लॉक बफ़र नहीं बन सका
 
 ios.observer.makesamplebuffer2 = ब्लॉक बफ़र नहीं भरा जा सका
