@@ -137,7 +137,7 @@ struct SolstoneSwiftApp: App {
         transferEngine: TransferEngine,
         calendarGate: CalendarCapabilityGate? = nil,
         obsidianGate: ObsidianCapabilityGate? = nil,
-        screenshotsGate: ScreenshotsCapabilityGate? = nil
+        screenshotsGate: SourceCapabilityGate? = nil
     ) {
         watchLink.journalVersionProvider = { [metadata] in
             (
@@ -372,7 +372,9 @@ struct SolstoneSwiftApp: App {
                 await transferEndpointResolver.isCurrent(endpoint)
             }
         )
-        let screenshotsGate = ScreenshotsCapabilityGate(
+        let screenshotsGate = SourceCapabilityGate(
+            sourceKey: ScreenshotsWire.sourceKey,
+            capability: ScreenshotsWire.capability,
             read: { endpoint in
                 guard let port = endpoint.port else { return .failed }
                 return await homeClient.fetchStatusReport(localPort: port)

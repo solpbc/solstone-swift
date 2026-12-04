@@ -9,15 +9,18 @@ actor SafariBrowserSourceGate: TransferSourceGate {
     let calendar: CalendarCapabilityGate
     let obsidian: (any TransferSourceGate)?
     let screenshots: (any TransferSourceGate)?
+    let photos: (any TransferSourceGate)?
 
     init(
         calendar: CalendarCapabilityGate,
         obsidian: (any TransferSourceGate)? = nil,
-        screenshots: (any TransferSourceGate)? = nil
+        screenshots: (any TransferSourceGate)? = nil,
+        photos: (any TransferSourceGate)? = nil
     ) {
         self.calendar = calendar
         self.obsidian = obsidian
         self.screenshots = screenshots
+        self.photos = photos
     }
 
     func admits(manifest: TransferManifest, endpoint: TransferResolvedEndpoint) async -> Bool {
@@ -31,6 +34,9 @@ actor SafariBrowserSourceGate: TransferSourceGate {
         // Before the calendar gate: that gate admits every source it does not know.
         if let screenshots, manifest.sourceKey == ScreenshotsWire.sourceKey {
             return await screenshots.admits(manifest: manifest, endpoint: endpoint)
+        }
+        if let photos, manifest.sourceKey == PhotosLibraryWire.sourceKey {
+            return await photos.admits(manifest: manifest, endpoint: endpoint)
         }
         return await self.calendar.admits(manifest: manifest, endpoint: endpoint)
     }

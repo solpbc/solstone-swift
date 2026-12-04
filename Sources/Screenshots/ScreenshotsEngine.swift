@@ -269,7 +269,7 @@ final class ScreenshotsSourceEngine {
         Task { await self.count() }
     }
 
-    func noteCapability(_ capability: ScreenshotsCapabilityGate.Capability) {
+    func noteCapability(_ capability: SourceCapabilityGate.Capability) {
         self.snapshot.capabilityNotListed = capability == .notListed
         self.publish()
         if capability == .listed {

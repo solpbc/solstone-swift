@@ -702,9 +702,11 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
 
     @MainActor
     func testCapabilityFailureIsNotTheHoldLine() async {
-        let published = OSAllocatedUnfairLock<[ScreenshotsCapabilityGate.Capability]>(initialState: [])
+        let published = OSAllocatedUnfairLock<[SourceCapabilityGate.Capability]>(initialState: [])
         let read = OSAllocatedUnfairLock(initialState: JournalStatusReport.failed)
-        let gate = ScreenshotsCapabilityGate(
+        let gate = SourceCapabilityGate(
+            sourceKey: ScreenshotsWire.sourceKey,
+            capability: ScreenshotsWire.capability,
             read: { _ in read.withLock { $0 } },
             retryDelay: .seconds(3_600)
         )
@@ -721,7 +723,9 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         XCTAssertEqual(published.withLock { $0 }, [])
 
         read.withLock { $0 = .read(version: "3", capabilities: ["calendar"]) }
-        let again = ScreenshotsCapabilityGate(
+        let again = SourceCapabilityGate(
+            sourceKey: ScreenshotsWire.sourceKey,
+            capability: ScreenshotsWire.capability,
             read: { _ in .read(version: "3", capabilities: ["calendar"]) }
         )
         let held = expectation(description: "not listed")
