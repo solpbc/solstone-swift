@@ -28,42 +28,55 @@ for f in "$APPSTORE_IPA" "$DEVICE_IPA"; do
   [ -f "$f" ] || { echo "error: not found: $f" >&2; exit 1; }
 done
 
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+# Read only the executable members of each local export. An archive member name
+# never becomes a filesystem path: codesign works on a private, disposable copy.
+exec python3 - "$APPSTORE_IPA" "$DEVICE_IPA" <<'PYTHON'
+import hashlib
+from pathlib import Path, PurePosixPath
+import plistlib
+import subprocess
+import sys
+import tempfile
+import zipfile
 
-extract_binary() {
-  # $1 = ipa path, $2 = label. Echoes the sha256 of the unsigned main executable.
-  local ipa="$1" label="$2" dir="$work/$2"
-  mkdir -p "$dir"
-  unzip -q "$ipa" -d "$dir"
-  local app
-  app="$(find "$dir/Payload" -maxdepth 1 -name '*.app' -print -quit)"
-  [ -n "$app" ] || { echo "error: no .app inside $ipa" >&2; exit 1; }
-  local exe="$app/$(basename "$app" .app)"
-  [ -f "$exe" ] || { echo "error: no main executable in $app" >&2; exit 1; }
-  cp "$exe" "$work/$label.bin"
-  # Signatures differ by design; remove them so the comparison is about code.
-  codesign --remove-signature "$work/$label.bin" 2>/dev/null || true
-  shasum -a 256 "$work/$label.bin" | cut -d' ' -f1
-}
 
-appstore_sha="$(extract_binary "$APPSTORE_IPA" appstore)"
-device_sha="$(extract_binary "$DEVICE_IPA" device)"
-appstore_size="$(wc -c < "$work/appstore.bin" | tr -d ' ')"
-device_size="$(wc -c < "$work/device.bin" | tr -d ' ')"
+def executables(archive, scratch):
+    with zipfile.ZipFile(archive) as ipa:
+        members = ipa.namelist()
+        paths = [PurePosixPath(name) for name in members]
+        apps = {p.parts[1] for p in paths if len(p.parts) >= 2
+                and p.parts[0] == "Payload" and p.parts[1].endswith(".app")}
+        if len(apps) != 1:
+            raise ValueError(f"{archive}: expected one app in Payload, found {len(apps)}")
+        app = PurePosixPath("Payload", apps.pop())
+        bundles = {app}
+        for path in paths:
+            if app in path.parents:
+                bundles.update(p for p in (*path.parents, path) if p.suffix == ".framework")
+        hashes = {}
+        for bundle in sorted(bundles):
+            info = str(bundle / "Info.plist")
+            if members.count(info) != 1:
+                raise ValueError(f"{archive}: expected one {info}")
+            executable = plistlib.loads(ipa.read(info))["CFBundleExecutable"]
+            if not isinstance(executable, str) or not executable or PurePosixPath(executable).name != executable or executable == "..":
+                raise ValueError(f"{info}: invalid CFBundleExecutable")
+            member = bundle / executable
+            if members.count(str(member)) != 1:
+                raise ValueError(f"{archive}: expected one {member}")
+            scratch.write_bytes(ipa.read(str(member)))
+            subprocess.run(["codesign", "--remove-signature", str(scratch)], check=True)
+            key = str(member.relative_to(app))
+            hashes[key] = hashlib.sha256(scratch.read_bytes()).hexdigest()
+            print(f"{archive}: {key} {hashes[key]}")
+    return hashes
 
-echo "app store : $appstore_sha  ($appstore_size bytes)  $APPSTORE_IPA"
-echo "device    : $device_sha  ($device_size bytes)  $DEVICE_IPA"
 
-if [ "$appstore_sha" != "$device_sha" ]; then
-  echo "" >&2
-  echo "IPA PARITY FAILED: the device build is not the shipping build." >&2
-  echo "A hardware run against this IPA proves nothing about what ships." >&2
-  echo "Most likely cause: the two IPAs came from different archives." >&2
-  echo "Export both from one archive -- 'make ipa-device' deliberately does not" >&2
-  echo "re-archive for exactly this reason." >&2
-  exit 1
-fi
-
-echo ""
-echo "IPA PARITY OK: identical compiled binary; only the signature differs."
+with tempfile.TemporaryDirectory() as work:
+    scratch = Path(work) / "executable"
+    store, device = (executables(ipa, scratch) for ipa in sys.argv[1:])
+    if store != device:
+        changed = sorted(k for k in store.keys() | device.keys() if store.get(k) != device.get(k))
+        sys.exit("IPA PARITY FAILED: " + ", ".join(changed))
+print("IPA PARITY OK: main and framework executables match after removing signatures.")
+PYTHON
