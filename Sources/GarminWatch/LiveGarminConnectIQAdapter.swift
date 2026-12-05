@@ -363,22 +363,48 @@ nonisolated final class LiveGarminConnectIQAdapter: NSObject,
             return
         }
 
-        let descriptor: GarminDeviceDescriptor = {
+        let (descriptor, promotedToReady): (GarminDeviceDescriptor, Bool) = {
             self.lock.lock()
             defer { self.lock.unlock() }
+            let resolved: GarminDeviceDescriptor
             if let iqDev = app.device, let uuid = iqDev.uuid?.uuidString {
                 if let active = self.activeDescriptor, active.uuid.lowercased() == uuid.lowercased() {
-                    return active
+                    resolved = active
+                } else {
+                    resolved = GarminDeviceDescriptor(
+                        uuid: uuid,
+                        friendlyName: iqDev.friendlyName,
+                        modelName: iqDev.modelName,
+                        partNumber: iqDev.partNumber
+                    )
                 }
-                return GarminDeviceDescriptor(
-                    uuid: uuid,
-                    friendlyName: iqDev.friendlyName,
-                    modelName: iqDev.modelName,
-                    partNumber: iqDev.partNumber
-                )
+            } else {
+                resolved = self.activeDescriptor ?? GarminDeviceDescriptor(uuid: "unknown")
             }
-            return self.activeDescriptor ?? GarminDeviceDescriptor(uuid: "unknown")
+
+            let normalized = resolved.uuid.lowercased()
+            let matchesRegistered = self.registeredDeviceUUID == nil || self.registeredDeviceUUID == normalized
+            var promoted = false
+            if matchesRegistered,
+               normalized != "unknown",
+               self.characteristicsReadyUUID != normalized || self.currentConnectionStatus != .ready
+            {
+                // After a background BLE disconnect/reconnect, ConnectIQ 1.8.0 can deliver live
+                // GATT indications without re-firing `deviceCharacteristicsDiscovered(_:)`.
+                // Receiving a valid watch message proves the GATT link is open, so promote to
+                // `.ready` so outbound ACKs and the CIQQA-4834 stall watchdog are never suppressed.
+                self.characteristicsReadyUUID = normalized
+                self.currentConnectionStatus = .ready
+                promoted = true
+            }
+            return (resolved, promoted)
         }()
+
+        if promotedToReady {
+            garminAdapterLog.notice("Garmin promoting connection to ready on live message uuid=\(descriptor.uuid, privacy: .public)")
+            self.emit(.bluetoothStateChanged(self.bluetoothState))
+            self.emit(.connectionStatusChanged(deviceUUID: descriptor.uuid, status: .ready))
+        }
 
         self.emit(.messageReceived(device: descriptor, rawData: rawData))
     }

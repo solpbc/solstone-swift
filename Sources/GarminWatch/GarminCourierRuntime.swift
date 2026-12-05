@@ -225,6 +225,7 @@ final class GarminWatchManager {
                 self.finishBackgroundTask(bgTaskID)
                 return
             }
+            garminLog.notice("garmin SLVS bat=\(status.batPct) seg=\(status.segId) freeKb=\(status.freeKb) writeMaxMs=\(status.writeMaxMs) dropped=\(status.droppedChunks) bgWakes=\(status.bgWakeCount) resets=\(status.resetCount) txErrs=\(status.txErrs) pending=\(status.pendingSlabs) flags=\(status.statusFlags) end=\(status.lastEndReason)")
             self.contact = self.contactStore.update { record in
                 record.isActivated = true
                 if record.device == nil || record.device?.uuid.lowercased() == device.uuid.lowercased() {
@@ -236,9 +237,7 @@ final class GarminWatchManager {
                 record.storageFull = status.storageFull
                 record.lastEndReason = status.lastEndReason
             }
-            if self.connectionStatus != .ready {
-                self.refreshTransportSnapshot()
-            }
+            self.promoteReadyOnLiveInboundMessage()
             if status.pendingSlabs == 0 {
                 // Idle channel hello: confirms version and supplies sun-arc tzdb coordinates.
                 self.enqueueAck(device: device, ackSeq: -1, isBgOrigin: false, bgTaskID: bgTaskID)
@@ -264,7 +263,8 @@ final class GarminWatchManager {
             self.finishBackgroundTask(bgTaskID)
             return
         }
-        if action.rejectedReason != nil {
+        if let rejectedReason = action.rejectedReason {
+            garminLog.warning("garmin slab rejected reason=\(rejectedReason, privacy: .public)")
             self.finishBackgroundTask(bgTaskID)
             return
         }
@@ -284,15 +284,14 @@ final class GarminWatchManager {
         }
 
         if action.segmentsCommitted > 0 {
+            garminLog.notice("garmin committed segments=\(action.segmentsCommitted) ackSeq=\(action.ackSeq)")
             let kick = self.kickTransferEngine
             Task {
                 await kick()
             }
         }
 
-        if self.connectionStatus != .ready {
-            self.refreshTransportSnapshot()
-        }
+        self.promoteReadyOnLiveInboundMessage()
 
         if action.shouldAck, action.ackSeq >= 0 {
             self.enqueueAck(device: device, ackSeq: action.ackSeq, isBgOrigin: action.isBgOrigin, bgTaskID: bgTaskID)
@@ -319,6 +318,15 @@ final class GarminWatchManager {
             self.watchAppStatus = status
         case .messageReceived(let device, let rawData):
             self.handleIncomingPayload(device: device, rawData: rawData)
+        }
+    }
+
+    private func promoteReadyOnLiveInboundMessage() {
+        if self.connectionStatus != .ready {
+            self.refreshTransportSnapshot()
+        }
+        if self.connectionStatus == .connectedAwaitingCharacteristics {
+            self.connectionStatus = .ready
         }
     }
 

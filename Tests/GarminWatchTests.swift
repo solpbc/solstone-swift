@@ -704,4 +704,53 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertNil(state.notice)
         XCTAssertEqual(state.lastContactText, AppStrings.ios_source_garmin_justnow())
     }
+
+    @MainActor
+    func testBackgroundReconnectReceivingLiveSlabPromotesReadyAndTriggersAckOrStallWatchdog() async {
+        let device = GarminDeviceDescriptor(uuid: "B8FAA38F-5B48-1113-B6C9-F887021F5113", friendlyName: "Forerunner 970")
+        let slab = GarminSlv3Protocol.encodeSlv3(
+            flags: GarminSlv3Protocol.flagSegStart | GarminSlv3Protocol.flagSegEnd | GarminSlv3Protocol.flagAckReq,
+            segId: 1, seq: 0, segEpochSec: 1_796_410_000, tzOffsetMin: -420, relMs: 300_000,
+            payload: Data("OggS-reconnect-slab".utf8)
+        )
+
+        // (a) Background reconnect stuck in .connectedAwaitingCharacteristics without
+        // deviceCharacteristicsDiscovered: live slab still promotes .ready and sends ACK.
+        let transport1 = MockGarminTransport()
+        transport1.connectionStatus = .connectedAwaitingCharacteristics
+        let manager1 = GarminWatchManager(
+            contactStore: GarminWatchContactStore(fileURL: self.tempRoot.appendingPathComponent("state-a.json")),
+            spool: GarminSlabSpool(rootURL: self.tempRoot.appendingPathComponent("slabs-a", isDirectory: true)) { _ in .committed },
+            transport: transport1,
+            ackWatchdogSeconds: 0.2,
+            bgDoorbellDelaySeconds: 0.0,
+            startBackgroundTask: { _, _ in .invalid },
+            endBackgroundTask: { _ in }
+        )
+        await manager1.processIncomingPayload(device: device, rawData: slab)
+        XCTAssertEqual(manager1.connectionStatus, .ready)
+        XCTAssertEqual(transport1.sentAcks.count, 1)
+        XCTAssertEqual(transport1.sentAcks[0].payload["a"] as? Int, 0)
+        XCTAssertFalse(manager1.isLinkStalled)
+
+        // (b) Same background reconnect when CIQQA-4834 wedges sendMessage: promotes .ready,
+        // invokes sendAck, and trips the stall watchdog instead of silently dropping ACKs.
+        let transport2 = MockGarminTransport()
+        transport2.connectionStatus = .connectedAwaitingCharacteristics
+        transport2.simulateSendStall = true
+        let manager2 = GarminWatchManager(
+            contactStore: GarminWatchContactStore(fileURL: self.tempRoot.appendingPathComponent("state-b.json")),
+            spool: GarminSlabSpool(rootURL: self.tempRoot.appendingPathComponent("slabs-b", isDirectory: true)) { _ in .committed },
+            transport: transport2,
+            ackWatchdogSeconds: 0.05,
+            bgDoorbellDelaySeconds: 0.0,
+            startBackgroundTask: { _, _ in .invalid },
+            endBackgroundTask: { _ in }
+        )
+        await manager2.processIncomingPayload(device: device, rawData: slab)
+        try? await Task.sleep(for: .milliseconds(120))
+        XCTAssertEqual(manager2.connectionStatus, .ready)
+        XCTAssertEqual(transport2.sentAcks.count, 1)
+        XCTAssertTrue(manager2.isLinkStalled)
+    }
 }
