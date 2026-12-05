@@ -1022,12 +1022,7 @@ struct SolstoneSwiftApp: App {
                 )
             },
             inFlight: {
-                uploadInFlight(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder
-                ) + foldersEngine.inFlightCount
+                uploadInFlight(mirror: transferStatusMirror) + foldersEngine.inFlightCount
             },
             backoff: {
                 uploadBackoff(mirror: transferStatusMirror)
@@ -1338,12 +1333,7 @@ struct SolstoneSwiftApp: App {
                 )
             },
             inFlight: {
-                uploadInFlight(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder
-                )
+                uploadInFlight(mirror: transferStatusMirror)
             },
             backoff: {
                 uploadBackoff(mirror: transferStatusMirror)

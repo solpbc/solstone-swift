@@ -177,3 +177,10 @@ func lastCaptureSyncedAt(
         watch.lastUploadAt,
     ])
 }
+
+/// Send-queue items being sent now, of every source. A drain that counted only some sources
+/// would end while another source's upload is still out.
+@MainActor
+func uploadInFlight(mirror: TransferStatusMirror) -> Int {
+    mirror.inFlightCount
+}

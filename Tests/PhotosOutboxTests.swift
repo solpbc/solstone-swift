@@ -459,16 +459,437 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
     }
 
     @MainActor
-    func testABackgroundGrantUsesTheCopyRouteAndSkipsQueuedPhotos() async {
+    func testABackgroundGrantStagesThroughTheSendQueueWhenTheJournalTakesPhotosThere() async {
         let rig = PhotosProducerRig()
         rig.photos.setForegroundActive(false)
-        rig.outbox.update { $0.held = ["queued"]; $0.depth = 1 }
+        rig.outbox.update { $0.depth = 20 }
+        rig.lease((0..<20).map { "p\($0)" })
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.transport.limits, [12])
+        XCTAssertEqual(rig.outbox.state.staged.map(\.assetID), (0..<12).map { "p\($0)" })
+        XCTAssertEqual(rig.transport.inner.copyUploads.count, 0)
+        XCTAssertGreaterThanOrEqual(rig.outbox.state.capabilityAsks, 1)
+    }
+
+    @MainActor
+    func testABackgroundGrantWithoutTheIngestRouteCopiesAndSkipsQueuedPhotos() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update { $0.capability = .notListed; $0.held = ["queued"]; $0.depth = 1 }
         rig.lease(["queued", "other"])
         _ = await rig.photos.backgroundRefresh()
         XCTAssertEqual(rig.transport.inner.copyUploads.map(\.assetID), ["other"])
         XCTAssertEqual(rig.media.exportCalls.map { $0.id }, ["other"])
         XCTAssertEqual(rig.outbox.state.staged.count, 0)
-        XCTAssertEqual(rig.outbox.state.capabilityAsks, 0, "a background grant never asks for the ingest route")
+        XCTAssertEqual(rig.outbox.state.progressReads, 0, "the copy route does not wait on the send queue")
+    }
+
+    // MARK: - background grants on the send queue
+
+    @MainActor
+    func testAGrantWaitsForTheJournalsAnswerAboutTheIngestRoute() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update { $0.capabilitySequence = [.unknown, .unknown, .unknown] }
+        rig.lease(["a"])
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.outbox.state.staged.map(\.assetID), ["a"])
+        XCTAssertEqual(rig.transport.inner.copyUploads.count, 0)
+
+        let silent = PhotosProducerRig()
+        silent.photos.setForegroundActive(false)
+        silent.outbox.update { $0.capability = .unknown }
+        silent.lease(["a"])
+        _ = await silent.photos.backgroundRefresh()
+        XCTAssertEqual(silent.transport.limits, [], "no /wanted call without the journal's answer")
+        XCTAssertEqual(silent.media.exportCalls.count, 0)
+        XCTAssertEqual(silent.transport.inner.copyUploads.count, 0, "the copy route is no fallback")
+        XCTAssertEqual(silent.outbox.state.progressReads, 0, "and the grant does not wait on the queue")
+    }
+
+    @MainActor
+    func testCancellingAGrantWhileItWaitsForTheAnswerReturnsAtOnce() async throws {
+        let rig = PhotosProducerRig(grantTiming: PhotosGrantTiming(
+            settle: .milliseconds(20), retryHorizon: 30, inFlightGrace: 90,
+            capabilityPoll: .milliseconds(50), capabilityWait: .seconds(5)
+        ))
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update { $0.capability = .unknown }
+        let grant = Task { @MainActor in await rig.photos.backgroundRefresh() }
+        try await Task.sleep(for: .milliseconds(150))
+        let cancelledAt = ContinuousClock.now
+        grant.cancel()
+        _ = await grant.value
+        XCTAssertLessThan(ContinuousClock.now - cancelledAt, .milliseconds(500))
+        XCTAssertLessThanOrEqual(rig.outbox.state.capabilityAsks, 8)
+        XCTAssertEqual(rig.transport.limits, [])
+    }
+
+    @MainActor
+    func testAGrantAfterTheBreakerTrippedLeasesNothingAndWaitsForWhatIsQueued() async {
+        let rig = PhotosProducerRig()
+        // A foreground pass that left the journal with more to lease.
+        rig.lease(["f"], remaining: 40)
+        await rig.photos.pollAndDeliverWantedCopies()
+        XCTAssertEqual(rig.transport.limits, [20])
+        for _ in 0..<3 { rig.photos.noteOutboxAttention() }
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update {
+            $0.depth = 5
+            $0.onRound = { state in state.depth = max(0, state.depth - 1); state.settled += 1 }
+        }
+        rig.lease(["x"], remaining: 40)
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.transport.limits, [20], "no /wanted call in the grant")
+        XCTAssertEqual(rig.outbox.state.depth, 0, "the grant waited for the five to settle")
+    }
+
+    @MainActor
+    func testAGrantStartingWithAFullWindowLeasesOnceWhenItFrees() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update {
+            $0.depth = 32
+            $0.onRound = { state in state.depth = max(0, state.depth - 4); state.settled += 4 }
+        }
+        rig.lease((0..<20).map { "p\($0)" }, remaining: 0)
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.transport.limits, [16], "nothing asked for until the window frees, then one lease")
+        XCTAssertEqual(rig.outbox.state.staged.count, 16)
+        let passes = rig.outbox.state.capabilityAsks
+        let rounds = rig.outbox.state.progressReads - 1
+        XCTAssertLessThanOrEqual(passes, rounds + 1, "never more than one pass a round")
+    }
+
+    func testTheGrantRoundRule() {
+        func round(
+            settled: Int = 5, inFlight: Int = 0, waiting: Int = 3, held: Bool = false, due: TimeInterval? = nil,
+            since: TimeInterval = 0, starting: Bool = false
+        ) -> PhotosGrantRound {
+            evaluateGrantRound(
+                previousSettled: 5,
+                progress: PhotosSendProgress(
+                    settled: settled, inFlight: inFlight, photosWaiting: waiting, endpointHeld: held, retryDueIn: due,
+                    queueStarting: starting
+                ),
+                secondsSinceSettle: since, retryHorizon: 30, inFlightGrace: 90
+            )
+        }
+        XCTAssertEqual(round(waiting: 0), .photosSent)
+        XCTAssertEqual(round(settled: 6, waiting: 23), .progress, "a refill is not a stall when something settled")
+        XCTAssertEqual(round(inFlight: 1), .progress)
+        XCTAssertEqual(round(due: 10), .waitingOnRetry)
+        XCTAssertEqual(round(held: true, due: 10), .stall)
+        XCTAssertEqual(round(due: 60), .stall)
+        XCTAssertEqual(round(due: -1), .stall, "an overdue retry a kick did not start is not about to move")
+        XCTAssertEqual(round(), .stall, "a move to attention settles nothing")
+        XCTAssertEqual(round(settled: 6), .progress)
+        XCTAssertEqual(round(inFlight: 1, waiting: 0), .progress, "another source still sending is not photos sent")
+        XCTAssertEqual(round(inFlight: 1, since: 91), .stall, "past its grace")
+        XCTAssertEqual(round(inFlight: 1, held: true), .progress)
+        XCTAssertEqual(round(starting: true), .queueStarting, "a launch still settling is not a stall")
+        XCTAssertEqual(round(since: 91, starting: true), .stall, "a launch that never starts sending does not hold the grant")
+        XCTAssertEqual(round(waiting: 0, starting: true), .photosSent)
+    }
+
+    @MainActor
+    func testAGrantRefillsPageAfterPage() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update { $0.onRound = { state in state.depth = max(0, state.depth - 2); state.settled += 2 } }
+        rig.lease((0..<20).map { "a\($0)" }, remaining: 60)
+        rig.lease((0..<20).map { "b\($0)" }, remaining: 40)
+        rig.lease((0..<20).map { "c\($0)" }, remaining: 0)
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.transport.limits, [20, 16, 16])
+        XCTAssertEqual(rig.outbox.state.staged.count, 52)
+        XCTAssertEqual(rig.outbox.state.depth, 0, "it ends once photos are sent")
+        XCTAssertLessThanOrEqual(rig.outbox.state.capabilityAsks, rig.outbox.state.progressReads)
+    }
+
+    @MainActor
+    func testAGrantKeepsGoingWhileOtherSourcesSettle() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update {
+            $0.onRound = { state in
+                state.settled += 1
+                if state.settled >= 6 { state.depth = 0 }
+            }
+        }
+        rig.lease((0..<20).map { "p\($0)" }, remaining: 5)
+        rig.lease((0..<5).map { "q\($0)" }, remaining: 0)
+        _ = await rig.photos.backgroundRefresh()
+        // A refill while twenty were waiting would have asked for 12.
+        XCTAssertEqual(rig.transport.limits, [20, 20], "nothing more asked for until the photos waiting fell")
+        XCTAssertEqual(rig.outbox.state.progressReads, 8, "five rounds of another source's work, a refill, then photos sent")
+    }
+
+    @MainActor
+    func testASlowUploadKeepsTheGrant() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update {
+            $0.inFlight = 1
+            $0.onRound = { state in
+                if state.progressReads == 6 { state.inFlight = 0; state.depth = 0; state.settled += 1 }
+            }
+        }
+        rig.lease(["slow"])
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.outbox.state.progressReads, 6)
+        XCTAssertEqual(rig.outbox.state.depth, 0)
+    }
+
+    @MainActor
+    func testAGrantEndsWhenNothingMoves() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.lease(["a", "b"], remaining: 0)
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.outbox.state.progressReads, 3, "the read on entry, then two stalled rounds")
+        XCTAssertEqual(rig.transport.limits, [20])
+
+        let retryLater = PhotosProducerRig()
+        retryLater.photos.setForegroundActive(false)
+        retryLater.outbox.update { $0.retryDueIn = 60 }
+        retryLater.lease(["a"])
+        _ = await retryLater.photos.backgroundRefresh()
+        XCTAssertEqual(retryLater.outbox.state.progressReads, 3)
+
+        let retrySoon = PhotosProducerRig()
+        retrySoon.photos.setForegroundActive(false)
+        retrySoon.outbox.update {
+            $0.retryDueIn = 10
+            $0.onRound = { state in if state.progressReads == 5 { state.depth = 0 } }
+        }
+        retrySoon.lease(["a"])
+        _ = await retrySoon.photos.backgroundRefresh()
+        XCTAssertEqual(retrySoon.outbox.state.progressReads, 5, "a retry due soon keeps the grant")
+
+        let tooLong = PhotosProducerRig(grantTiming: PhotosGrantTiming(
+            settle: .milliseconds(20), retryHorizon: 30, inFlightGrace: 0.1,
+            capabilityPoll: .milliseconds(10), capabilityWait: .milliseconds(300)
+        ))
+        tooLong.photos.setForegroundActive(false)
+        tooLong.outbox.update { $0.inFlight = 1 }
+        tooLong.lease(["a"])
+        let started = ContinuousClock.now
+        _ = await tooLong.photos.backgroundRefresh()
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(2), "a transfer past its grace does not hold the grant")
+    }
+
+    @MainActor
+    func testAPassThatStopsEarlyNeverSpins() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        let inner = rig.transport.inner
+        // The journal is paused while the grant's first pass is out.
+        rig.transport.afterWanted = {
+            inner.dashboardSummary = PhotosJournalDashboardSummary(
+                state: "paused", substate: "paused", attentionReason: nil,
+                choice: .init(range: "all", canWiden: true),
+                progress: .init(chosenTotal: 40, arrived: 0, inJournal: 0, waitingOnPhone: 40),
+                scan: .init(itemsChecked: 40, itemsTotal: 40, paused: false)
+            )
+        }
+        // Photos settle each round, so the grant lives long enough to try a refill.
+        rig.outbox.update { $0.onRound = { state in state.depth = max(0, state.depth - 2); state.settled += 2 } }
+        rig.lease((0..<20).map { "p\($0)" }, remaining: 40)
+        rig.lease((0..<20).map { "q\($0)" }, remaining: 20)
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.transport.limits, [20], "paused by the journal: nothing more asked for")
+        XCTAssertEqual(rig.photos.grantPasses, 1, "the pass that saw the pause leaves nothing more to lease")
+
+        // The journal said it had more, then had nothing: that pass stops early, and no other follows.
+        let empty = PhotosProducerRig()
+        empty.photos.setForegroundActive(false)
+        empty.outbox.update { $0.onRound = { state in state.depth = max(0, state.depth - 2); state.settled += 2 } }
+        empty.lease((0..<20).map { "p\($0)" }, remaining: 40)
+        _ = await empty.photos.backgroundRefresh()
+        XCTAssertEqual(empty.transport.limits, [20, 16])
+        XCTAssertEqual(empty.photos.grantPasses, 2, "one pass that leased, one that found an empty page, then none")
+        XCTAssertEqual(empty.outbox.state.depth, 0, "the grant still waited for what was queued")
+    }
+
+    @MainActor
+    func testAGateThatLosesItsAnswerMidGrantEndsTheGrantAfterOneWait() async {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update {
+            $0.capabilitySequence = [.listed]
+            $0.capability = .unknown
+            // Photos keep settling, so the grant goes on past the pass that lost the answer.
+            $0.onRound = { state in
+                state.depth = max(0, min(state.depth, 10) - 1)
+                state.settled += 1
+            }
+        }
+        rig.lease((0..<20).map { "p\($0)" }, remaining: 40)
+        let started = ContinuousClock.now
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(1_500), "one wait, not one per pass")
+        XCTAssertEqual(rig.transport.limits, [20])
+        XCTAssertEqual(rig.photos.grantPasses, 2, "no pass after the one that found no answer")
+        XCTAssertEqual(rig.outbox.state.depth, 0, "the grant stayed while photos settled")
+    }
+
+    @MainActor
+    func testTheForegroundTakesOverFromAGrant() async throws {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        rig.outbox.update { $0.inFlight = 1 }
+        rig.lease((0..<20).map { "p\($0)" }, remaining: 40)
+        rig.lease((0..<20).map { "q\($0)" }, remaining: 0)
+        let grant = Task { @MainActor in await rig.photos.backgroundRefresh() }
+        while rig.outbox.state.progressReads < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        rig.outbox.update { $0.depth = 0 }
+        rig.photos.setForegroundActive(true)
+        _ = await grant.value
+        XCTAssertEqual(rig.transport.limits, [20], "no grant pass after the foreground took over")
+        XCTAssertEqual(rig.photos.grantPasses, 1)
+
+        let flipped = PhotosProducerRig()
+        flipped.photos.setForegroundActive(false)
+        flipped.outbox.update { $0.inFlight = 1 }
+        flipped.lease(["a"])
+        let second = Task { @MainActor in await flipped.photos.backgroundRefresh() }
+        while flipped.outbox.state.progressReads < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        flipped.photos.setForegroundActive(true)
+        flipped.photos.setForegroundActive(false)
+        _ = await second.value
+        XCTAssertEqual(flipped.photos.grantPasses, 1, "a foreground visit ends the grant even once the app leaves again")
+        rig.close()
+    }
+
+    @MainActor
+    func testASecondGrantWhileOneRunsReturnsAtOnce() async throws {
+        let rig = PhotosProducerRig()
+        rig.photos.setForegroundActive(false)
+        // Nineteen already waiting: the first grant asks for nothing more until they fall.
+        rig.outbox.update { $0.inFlight = 1; $0.depth = 19 }
+        rig.lease(["a"], remaining: 1)
+        rig.lease(["b"], remaining: 0)
+        let first = Task { @MainActor in await rig.photos.backgroundRefresh() }
+        while rig.outbox.state.progressReads < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        let reads = rig.outbox.state.progressReads
+        let started = ContinuousClock.now
+        let secondResult = await rig.photos.backgroundRefresh()
+        XCTAssertTrue(secondResult)
+        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(100))
+        XCTAssertLessThanOrEqual(rig.outbox.state.progressReads, reads + 2, "only one loop reads the queue")
+        XCTAssertEqual(rig.photos.grantPasses, 1, "the second grant started no pass")
+        rig.outbox.update { $0.depth = 1 }
+        while rig.outbox.state.staged.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(rig.outbox.state.staged.map(\.assetID), ["a", "b"], "the first grant's refill still took the send queue")
+        XCTAssertEqual(rig.photos.grantPasses, 2)
+        first.cancel()
+        _ = await first.value
+    }
+
+    @MainActor
+    func testCancellingAGrantWhileItWaitsOnTheQueueReturnsAtOnce() async throws {
+        let rig = PhotosProducerRig(grantTiming: PhotosGrantTiming(
+            settle: .seconds(2), retryHorizon: 30, inFlightGrace: 90,
+            capabilityPoll: .milliseconds(10), capabilityWait: .milliseconds(300)
+        ))
+        rig.photos.setForegroundActive(false)
+        rig.lease(["a"], remaining: 0)
+        let grant = Task { @MainActor in await rig.photos.backgroundRefresh() }
+        while rig.outbox.state.kicks < 1 { try await Task.sleep(for: .milliseconds(5)) }
+        let cancelledAt = ContinuousClock.now
+        grant.cancel()
+        _ = await grant.value
+        XCTAssertLessThan(ContinuousClock.now - cancelledAt, .milliseconds(500))
+        XCTAssertEqual(rig.outbox.state.staged.map(\.assetID), ["a"])
+        XCTAssertEqual(rig.transport.limits, [20], "no pass after cancellation")
+    }
+
+    @MainActor
+    func testAGrantSendsEveryPhotoThroughIngestEvenWhenTheJournalAnswersSlowly() async throws {
+        let settle = Duration.milliseconds(100)
+        let rig = try await PhotosOutboxRig(self, grantTiming: PhotosGrantTiming(
+            settle: settle, retryHorizon: 30, inFlightGrace: 90,
+            capabilityPoll: .milliseconds(20), capabilityWait: .seconds(5)
+        ), gateDelay: .milliseconds(300))
+        TransferURLProtocol.handler = { _, _ in nil }
+        rig.photos.setForegroundActive(false)
+        // Forty photos over three pages, each page sized to fit the window it is asked for.
+        rig.lease((0..<20).map { "a\($0)" }, remaining: 20)
+        rig.lease((0..<12).map { "b\($0)" }, remaining: 8)
+        rig.lease((0..<8).map { "c\($0)" }, remaining: 0)
+        let answering = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: settle * 3)
+                TransferURLProtocol.completeHeld(2)
+            }
+        }
+        defer { answering.cancel() }
+        _ = await rig.photos.backgroundRefresh()
+        let waitingAtReturn = await rig.outbox.depth()
+        XCTAssertEqual(waitingAtReturn, 0, "the grant returned only once the queue held no photos")
+        XCTAssertEqual(rig.transport.limits.count, 3)
+        try await rig.waitFor("every photo delivered", timeout: .seconds(2)) { rig.delivered.withLock { $0.count } == 40 }
+        try await rig.waitFor("counted", timeout: .seconds(2)) { rig.photos.document.sentCount == 40 }
+        XCTAssertEqual(rig.transport.inner.copyUploads.filter { $0.status == "ok" }.count, 0, "no photo bytes on /copy")
+        rig.close()
+    }
+
+    @MainActor
+    func testAGrantOnAColdLaunchWaitsForTheQueueToStartSending() async throws {
+        let settle = Duration.milliseconds(50)
+        let rig = try await PhotosOutboxRig(self, start: false, grantTiming: PhotosGrantTiming(
+            settle: settle, retryHorizon: 30, inFlightGrace: 90,
+            capabilityPoll: .milliseconds(20), capabilityWait: .seconds(5)
+        ))
+        // The spool is read, but this launch has not let the queue send yet.
+        try await rig.transfer.initialize()
+        TransferURLProtocol.handler = { _, _ in nil }
+        rig.photos.setForegroundActive(false)
+        rig.lease((0..<5).map { "p\($0)" })
+        let finished = OSAllocatedUnfairLock(initialState: false)
+        let grant = Task { @MainActor in
+            _ = await rig.photos.backgroundRefresh()
+            finished.withLock { $0 = true }
+        }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while await rig.outbox.depth() < 5 {
+            XCTAssertLessThan(ContinuousClock.now, deadline, "the grant staged its page")
+            if ContinuousClock.now >= deadline { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        // Three times the two rounds that would end a grant on a queue that has stopped.
+        try await Task.sleep(for: settle * 6)
+        XCTAssertFalse(finished.withLock { $0 }, "the grant waits for the queue to start")
+        XCTAssertEqual(TransferURLProtocol.requests.count, 0, "nothing sent before the launch lets the queue send")
+        await rig.transfer.enableDispatch()
+        let answering = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: settle)
+                TransferURLProtocol.completeHeld(5)
+            }
+        }
+        defer { answering.cancel() }
+        _ = await grant.value
+        let left = await rig.outbox.depth()
+        XCTAssertEqual(left, 0, "the grant held until the queue sent them")
+        try await rig.waitFor("every photo delivered", timeout: .seconds(2)) { rig.delivered.withLock { $0.count } == 5 }
+        rig.close()
+    }
+
+    @MainActor
+    func testAGrantOnAJournalWithoutTheIngestRouteCopies() async throws {
+        let rig = try await PhotosOutboxRig(self, capabilities: [], grantTiming: PhotosGrantTiming(
+            settle: .milliseconds(50), retryHorizon: 30, inFlightGrace: 90,
+            capabilityPoll: .milliseconds(20), capabilityWait: .seconds(5)
+        ))
+        rig.photos.setForegroundActive(false)
+        rig.lease(["a", "b"])
+        _ = await rig.photos.backgroundRefresh()
+        XCTAssertEqual(rig.transport.inner.copyUploads.map(\.assetID), ["a", "b"])
+        XCTAssertEqual(rig.photos.outboxWaitingCount, 0)
+        XCTAssertEqual(TransferURLProtocol.requests.count, 0)
+        rig.close()
     }
 
     @MainActor
@@ -769,6 +1190,33 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
     }
 
     @MainActor
+    func testAPhotoUploadTheJournalAnswersSlowlyKeepsTheDrain() async throws {
+        let rig = try await PhotosOutboxRig(self)
+        TransferURLProtocol.handler = { _, _ in nil }
+        await rig.prime()
+        rig.photos.noteIngestCapability(.listed)
+        try await rig.stage(["a", "b"])
+        try await rig.waitFor("queued") { rig.photos.outboxWaitingCount == 2 }
+
+        let settle = Duration.milliseconds(100)
+        let handle = CalendarFinishSyncingHandle()
+        let coordinator = rig.coordinator(settle: settle)
+        let answer = Task { @MainActor in
+            try await rig.waitFor("sending") { TransferURLProtocol.requests.count == 2 }
+            XCTAssertGreaterThan(uploadInFlight(mirror: rig.mirror), 0, "the photos count as being sent")
+            // Ten rounds with nothing settled: the drain stays because the photos are still out.
+            try await Task.sleep(for: settle * 10)
+            TransferURLProtocol.handler = Self.accepting()
+            TransferURLProtocol.completeHeld(2)
+        }
+        await coordinator.runTask(handle)
+        try await answer.value
+        XCTAssertEqual(coordinator.lastOutcome, .completed)
+        XCTAssertEqual(rig.photos.document.sentCount, 2)
+        rig.close()
+    }
+
+    @MainActor
     func testUnlistedPhotosAreUnsendableAndTheDrainEndsAtOnce() async throws {
         let rig = try await PhotosOutboxRig(self, capabilities: [])
         await rig.prime()
@@ -932,6 +1380,8 @@ extension PhotosOutboxTests {
 nonisolated final class PhotosLeaseTransport: PhotosLibraryTransport, @unchecked Sendable {
     let inner = PhotosLibraryTests.FakeTransport()
     private let recorded = OSAllocatedUnfairLock<[Int]>(initialState: [])
+    /// Runs after each `/wanted` answer, as the journal changing its mind mid-pass.
+    var afterWanted: (@Sendable () -> Void)?
 
     var limits: [Int] { self.recorded.withLock { $0 } }
 
@@ -951,6 +1401,7 @@ nonisolated final class PhotosLeaseTransport: PhotosLibraryTransport, @unchecked
         self.recorded.withLock { $0.append(limit) }
         // Like the journal, a lease never hands out more than it was asked for.
         let response = try await self.inner.fetchWanted(limit: limit)
+        self.afterWanted?()
         return PhotosWantedResponse(
             paused: response.paused,
             range: response.range,
@@ -972,6 +1423,16 @@ nonisolated final class FakePhotosOutbox: PhotosOutbox, @unchecked Sendable {
         var capabilityAsks = 0
         var stageFails = false
         var depthDelay: Duration = .zero
+        /// Answers to the next capability asks, before `capability` applies.
+        var capabilitySequence: [SourceCapabilityGate.Capability] = []
+        var settled = 0
+        var inFlight = 0
+        var endpointHeld = false
+        var retryDueIn: TimeInterval?
+        var kicks = 0
+        var progressReads = 0
+        /// Runs on each progress read before it is taken, as one round of the send queue's work.
+        var onRound: (@Sendable (inout State) -> Void)?
     }
 
     private let lock = OSAllocatedUnfairLock(initialState: State())
@@ -1002,7 +1463,26 @@ nonisolated final class FakePhotosOutbox: PhotosOutbox, @unchecked Sendable {
     func ingestCapability() async -> SourceCapabilityGate.Capability {
         self.lock.withLock {
             $0.capabilityAsks += 1
+            if !$0.capabilitySequence.isEmpty { return $0.capabilitySequence.removeFirst() }
             return $0.capability
+        }
+    }
+
+    func kick() async {
+        self.lock.withLock { $0.kicks += 1 }
+    }
+
+    func sendProgress() async -> PhotosSendProgress {
+        self.lock.withLockUnchecked { state in
+            state.progressReads += 1
+            if state.progressReads > 1, let onRound = state.onRound { onRound(&state) }
+            return PhotosSendProgress(
+                settled: state.settled,
+                inFlight: state.inFlight,
+                photosWaiting: state.depth,
+                endpointHeld: state.endpointHeld,
+                retryDueIn: state.retryDueIn
+            )
         }
     }
 }
@@ -1015,12 +1495,19 @@ final class PhotosProducerRig {
     let outbox = FakePhotosOutbox()
     let photos: PhotosLibraryEngine
 
-    init() {
+    static let fastGrant = PhotosGrantTiming(
+        settle: .milliseconds(20), retryHorizon: 30, inFlightGrace: 90,
+        capabilityPoll: .milliseconds(10), capabilityWait: .milliseconds(300)
+    )
+
+    init(grantTiming: PhotosGrantTiming = PhotosProducerRig.fastGrant) {
         let store = PhotosLibraryStore(fileURL: FileManager.default.temporaryDirectory
             .appendingPathComponent("PhotosProducerRig-\(UUID().uuidString)", isDirectory: true)
             .appendingPathComponent("state.json"))
         store.document = .init(everEnabled: true, enabled: true, scanComplete: true)
-        self.photos = PhotosLibraryEngine(media: self.media, store: store, transport: self.transport, outbox: self.outbox)
+        self.photos = PhotosLibraryEngine(
+            media: self.media, store: store, transport: self.transport, outbox: self.outbox, grantTiming: grantTiming
+        )
         self.photos.isPaired = { true }
     }
 
@@ -1077,7 +1564,9 @@ final class PhotosOutboxRig {
         _ test: XCTestCase,
         capabilities: [String] = [PhotosOutboxWire.capability],
         start: Bool = true,
-        loadTimeout: Duration = .seconds(10)
+        loadTimeout: Duration = .seconds(10),
+        grantTiming: PhotosGrantTiming = PhotosGrantTiming(),
+        gateDelay: Duration = .zero
     ) async throws {
         self.root = FileManager.default.temporaryDirectory.appendingPathComponent("PhotosOutboxRig-\(UUID().uuidString)", isDirectory: true)
         let report = CalendarReportBox(.read(version: "2.1.0", capabilities: capabilities))
@@ -1085,7 +1574,10 @@ final class PhotosOutboxRig {
         self.gate = SourceCapabilityGate(
             sourceKey: PhotosLibraryWire.sourceKey,
             capability: PhotosOutboxWire.capability,
-            read: { _ in report.value },
+            read: { _ in
+                if gateDelay > .zero { try? await Task.sleep(for: gateDelay) }
+                return report.value
+            },
             retryDelay: .milliseconds(100)
         )
         let configuration = URLSessionConfiguration.ephemeral
@@ -1114,7 +1606,8 @@ final class PhotosOutboxRig {
         let store = PhotosLibraryStore(fileURL: self.root.appendingPathComponent("photos", isDirectory: true).appendingPathComponent("state.json"))
         store.document = .init(everEnabled: true, enabled: true, scanComplete: true)
         self.photos = PhotosLibraryEngine(
-            media: self.media, store: store, transport: self.transport, intake: self.intake, outbox: self.outbox
+            media: self.media, store: store, transport: self.transport, intake: self.intake, outbox: self.outbox,
+            grantTiming: grantTiming
         )
         self.photos.isPaired = { true }
         let mirror = self.mirror
@@ -1274,7 +1767,7 @@ final class PhotosOutboxRig {
         FinishSyncingCoordinator(
             totals: { [unowned self] in self.sendableTotals() },
             heldTotals: { [unowned self] in self.totals() },
-            inFlight: { [unowned self] in uploadInFlight(mobileSegment: self.mobile, watch: self.watch, share: self.share) },
+            inFlight: { [unowned self] in uploadInFlight(mirror: self.mirror) },
             backoff: { [unowned self] in uploadBackoff(mirror: self.mirror) },
             drive: { [transfer = self.transfer] in await transfer.kick() },
             setPacingMode: { [transfer = self.transfer] in await transfer.setPacingMode($0) },

@@ -7,6 +7,19 @@ import os
 
 nonisolated private let photosEngineLog = Logger(subsystem: "app.solstone.swift", category: "photos-library")
 
+/// How a background grant waits on the send queue. Short values are for tests.
+nonisolated struct PhotosGrantTiming: Sendable {
+    /// Between rounds of the wait.
+    var settle: Duration = .seconds(2)
+    /// A retry due within this keeps the grant waiting.
+    var retryHorizon: TimeInterval = 30
+    /// How long a transfer may run, with nothing settling, and still count as progress.
+    var inFlightGrace: TimeInterval = 90
+    /// Between asks while the journal's answer about the ingest route is not in yet.
+    var capabilityPoll: Duration = .milliseconds(250)
+    var capabilityWait: Duration = .seconds(10)
+}
+
 /// Client-side coordinator for the Photos Library source (phase 1, iPhone).
 ///
 /// Responsibilities:
@@ -34,6 +47,7 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private let deviceKind: String
     @ObservationIgnored private let allowICloudDownload: Bool
     @ObservationIgnored private let outbox: (any PhotosOutbox)?
+    @ObservationIgnored private let grantTiming: PhotosGrantTiming
 
     private(set) var document: PhotosLibraryDocument
     private(set) var access: ScreenshotsAccess
@@ -68,6 +82,14 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private var attentionStreak = 0
     @ObservationIgnored private var breakerTripped = false
     @ObservationIgnored private var breakerLogged = false
+    // A background grant's own state. Passes whose generation is `grantGeneration` are the grant's.
+    @ObservationIgnored private var grantRunning = false
+    @ObservationIgnored private var grantGeneration: Int?
+    @ObservationIgnored private var grantSawOutbox = false
+    /// Set only by a grant pass that left the journal with more to lease.
+    @ObservationIgnored private var leaseMore = false
+    /// Grant passes this launch has started. Read by tests.
+    @ObservationIgnored private(set) var grantPasses = 0
     /// Photos items the send queue holds that are queued or in flight.
     @ObservationIgnored var outboxQueuedCount: () -> Int = { 0 }
 
@@ -89,7 +111,8 @@ final class PhotosLibraryEngine {
         deviceNameProvider: @escaping @MainActor () -> String = { "iPhone" },
         deviceKind: String = "iphone",
         allowICloudDownload: Bool = true,
-        outbox: (any PhotosOutbox)? = nil
+        outbox: (any PhotosOutbox)? = nil,
+        grantTiming: PhotosGrantTiming = PhotosGrantTiming()
     ) {
         self.media = media
         self.store = store
@@ -99,6 +122,7 @@ final class PhotosLibraryEngine {
         self.deviceKind = deviceKind
         self.allowICloudDownload = allowICloudDownload
         self.outbox = outbox
+        self.grantTiming = grantTiming
         self.document = store.document
         self.journalSummary = store.document.lastDashboard
         self.access = media.photosAccess()
@@ -331,10 +355,26 @@ final class PhotosLibraryEngine {
     }
 
     /// iOS owns the background time budget. Expiration cancels the caller's task.
+    ///
+    /// When the journal takes photos on its ordinary ingest route, a grant stages copies in the
+    /// send queue as the foreground does, then holds the grant while the queue sends them,
+    /// refilling the window while the journal has more. Otherwise it uses the copy route.
     func backgroundRefresh() async -> Bool {
         guard self.wantsBackgroundRefresh else { return true }
         guard !self.foregroundActive, !self.isForegroundRunning else { return true }
+        // A cancelled grant can still be unwinding when iOS starts the next one.
+        guard !self.grantRunning else { return true }
+        self.grantRunning = true
         let generation = self.workGeneration
+        self.grantGeneration = generation
+        self.grantSawOutbox = false
+        self.leaseMore = false
+        defer {
+            self.grantRunning = false
+            if self.grantGeneration == generation { self.grantGeneration = nil }
+            self.grantSawOutbox = false
+            self.leaseMore = false
+        }
         self.lastError = nil
         self.moreCopiesReady = false
         self.unavailableInPass.removeAll()
@@ -343,7 +383,84 @@ final class PhotosLibraryEngine {
             self.moreCopiesReady = false
             await self.pollAndDeliverWantedCopies()
         }
+        if self.grantSawOutbox, let outbox = self.outbox {
+            await self.waitForSendQueue(outbox: outbox, generation: generation)
+        }
         return !Task.isCancelled && self.lastError == nil && self.capability == .listed
+    }
+
+    private func grantCanContinue(_ generation: Int) -> Bool {
+        !Task.isCancelled && !self.foregroundActive && self.workGeneration == generation
+            && self.grantGeneration == generation
+    }
+
+    /// Holds a grant while the send queue works, running at most one pass per round. It ends when
+    /// photos are sent and nothing is in flight, or two rounds in a row move nothing.
+    private func waitForSendQueue(outbox: any PhotosOutbox, generation: Int) async {
+        let timing = self.grantTiming
+        let clock = ContinuousClock()
+        var progress = await outbox.sendProgress()
+        var previousSettled = progress.settled
+        var lastSettle = clock.now
+        var stalls = 0
+        var rounds = 0
+        while self.grantCanContinue(generation) {
+            if self.leaseMore && progress.photosWaiting <= PhotosOutboxWire.refillDepth {
+                // No suspension between this check and the pass, so the pass is the grant's.
+                guard self.grantCanContinue(generation) else { break }
+                await self.pollAndDeliverWantedCopies()
+            }
+            guard self.grantCanContinue(generation) else { break }
+            await outbox.kick()
+            do { try await Task.sleep(for: timing.settle) } catch { break }
+            guard self.grantCanContinue(generation) else { break }
+            progress = await outbox.sendProgress()
+            rounds += 1
+            let since = clock.now - lastSettle
+            let round = evaluateGrantRound(
+                previousSettled: previousSettled,
+                progress: progress,
+                secondsSinceSettle: since / .seconds(1),
+                retryHorizon: timing.retryHorizon,
+                inFlightGrace: timing.inFlightGrace
+            )
+            switch round {
+            case .photosSent:
+                guard self.leaseMore else {
+                    photosEngineLog.notice("photos grant: send queue clear after \(rounds, privacy: .public) rounds")
+                    return
+                }
+                stalls = 0
+            case .progress:
+                if progress.settled > previousSettled {
+                    previousSettled = progress.settled
+                    lastSettle = clock.now
+                }
+                stalls = 0
+            case .waitingOnRetry, .queueStarting:
+                stalls = 0
+            case .stall:
+                stalls += 1
+                if stalls >= 2 {
+                    photosEngineLog.notice("photos grant: send queue not moving; \(progress.photosWaiting, privacy: .public) photos left for later")
+                    return
+                }
+            }
+        }
+    }
+
+    /// In a grant, the gate's one read is usually still out: a grant starts on a fresh connection.
+    private func awaitGrantCapability(_ outbox: any PhotosOutbox, generation: Int) async -> SourceCapabilityGate.Capability {
+        let clock = ContinuousClock()
+        let deadline = clock.now + self.grantTiming.capabilityWait
+        while clock.now < deadline {
+            guard !Task.isCancelled, self.canDeliver(generation) else { return .unknown }
+            do { try await Task.sleep(for: self.grantTiming.capabilityPoll) } catch { return .unknown }
+            guard !Task.isCancelled, self.canDeliver(generation) else { return .unknown }
+            let capability = await outbox.ingestCapability()
+            if capability != .unknown { return capability }
+        }
+        return .unknown
     }
 
     func foreground() async {
@@ -674,11 +791,18 @@ final class PhotosLibraryEngine {
     /// Returns the number of items handled (delivered, gone, or marked waiting).
     @discardableResult
     func pollAndDeliverWantedCopies() async -> Int {
-        guard self.store.document.enabled, !self.store.document.paused, !self.isSyncingCopies else {
-            return 0
-        }
         let generation = self.workGeneration
-        guard self.canDeliver(generation) else { return 0 }
+        // A grant's pass starts with nothing more to lease. Every exit leaves it so, except the
+        // two marked `leaseMore: true` below.
+        let grantPass = self.grantGeneration == generation
+        if grantPass {
+            self.leaseMore = false
+            self.grantPasses += 1
+        }
+        guard self.store.document.enabled, !self.store.document.paused, !self.isSyncingCopies else {
+            return 0 // leaseMore: false
+        }
+        guard self.canDeliver(generation) else { return 0 } // leaseMore: false
         self.isSyncingCopies = true
         self.moreCopiesReady = false
         defer { self.isSyncingCopies = false }
@@ -689,16 +813,25 @@ final class PhotosLibraryEngine {
         }
         let access = self.media.photosAccess()
 
-        // In the foreground, once the journal takes photos on its ordinary ingest route, copies
-        // go through the send queue like any other source. Otherwise, and in every background
-        // grant, they take the copy route.
+        // In the foreground and in a background grant, once the journal takes photos on its
+        // ordinary ingest route, copies go through the send queue like any other source.
+        // Otherwise they take the copy route.
         var outboxMode: (any PhotosOutbox)?
         var leaseLimit = PhotosLibraryWire.wantedBatchLimit
-        if self.foregroundActive, let outbox = self.outbox {
-            let capability = await outbox.ingestCapability()
-            guard self.canDeliver(generation) else { return 0 }
+        if self.foregroundActive || grantPass, let outbox = self.outbox {
+            var capability = await outbox.ingestCapability()
+            guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+            if capability == .unknown && grantPass {
+                capability = await self.awaitGrantCapability(outbox, generation: generation)
+                guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+            }
             switch capability {
             case .unknown:
+                if grantPass {
+                    // The copy route is no fallback: the journal's route is not known.
+                    photosEngineLog.notice("photos grant: no answer about the ingest route; no photos asked for")
+                    return 0 // leaseMore: false
+                }
                 // The journal is being asked. Its answer starts the next pass.
                 self.scheduleCheck(after: .seconds(60))
                 return 0
@@ -708,20 +841,23 @@ final class PhotosLibraryEngine {
                 guard await outbox.awaitSpoolLoaded() else {
                     photosEngineLog.notice("photos send queue not loaded in time; no photos asked for")
                     if self.canDeliver(generation) { self.scheduleCheck(after: .seconds(60)) }
-                    return 0
+                    return 0 // leaseMore: false
                 }
-                guard self.canDeliver(generation) else { return 0 }
+                guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+                if grantPass { self.grantSawOutbox = true }
                 if self.breakerTripped {
                     if !self.breakerLogged {
                         self.breakerLogged = true
                         photosEngineLog.notice("photos copies stopped; no photos asked for until the next foreground or a journal change")
                     }
                     self.scheduleCheck(after: .seconds(60))
-                    return 0
+                    return 0 // leaseMore: false
                 }
                 let depth = await outbox.depth()
-                guard self.canDeliver(generation) else { return 0 }
+                guard self.canDeliver(generation) else { return 0 } // leaseMore: false
                 guard depth < PhotosOutboxWire.depthLimit else {
+                    // The window is full: a grant asks again once it frees.
+                    if grantPass { self.leaseMore = true } // leaseMore: true
                     self.scheduleCheck(after: .seconds(60))
                     return 0
                 }
@@ -901,6 +1037,10 @@ final class PhotosLibraryEngine {
             let depth = await outbox.depth()
             guard self.canDeliver(generation) else { return handled }
             self.retrySeconds = 5
+            if grantPass {
+                // leaseMore: true only when this pass staged and the journal has more.
+                self.leaseMore = staged > 0 && response.remaining > 0 && !self.breakerTripped
+            }
             if staged > 0, response.remaining > 0, depth < PhotosOutboxWire.depthLimit, !self.breakerTripped {
                 self.unavailableInPass.formUnion(newUnavailable)
                 self.scheduleCheck(after: .zero, copiesOnly: true)

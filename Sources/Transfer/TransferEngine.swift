@@ -407,6 +407,11 @@ actor TransferEngine {
         self.initializedForLaunch
     }
 
+    /// Whether this launch lets the queue send: false until `enableDispatch()` has finished.
+    var isDispatchEnabled: Bool {
+        !self.dispatchSuspendedForLaunch
+    }
+
     func enableDispatch() async {
         guard self.dispatchSuspendedForLaunch else { return }
         await self.retireRemovedInJournalItems()
