@@ -37,6 +37,11 @@ final class ImportOXUITests: XCTestCase {
         }
     }
 
+    /// Scrolls `element` until its whole frame sits between the navigation bar and the
+    /// bottom inset. `isHittable` alone passes on a 1 pt sliver: a fling can leave a row's
+    /// button under the navigation bar with only its top edge showing, and the tap then
+    /// lands on that edge and opens nothing. A fling covers distance; a held drag, which
+    /// carries no momentum, settles the element in the middle of the visible band.
     @MainActor
     private func scrollUntilVisible(
         _ element: XCUIElement,
@@ -44,14 +49,36 @@ final class ImportOXUITests: XCTestCase {
         swipeUp: Bool = true,
         attempts: Int = 8
     ) {
+        let app = XCUIApplication()
         for _ in 0..<attempts {
-            if element.exists && element.isHittable {
+            guard element.exists else {
+                if swipeUp {
+                    container.swipeUp()
+                } else {
+                    container.swipeDown()
+                }
+                continue
+            }
+            let nav = app.navigationBars.firstMatch
+            let top = nav.exists ? nav.frame.maxY : app.frame.minY
+            let bottom = app.frame.maxY - 34
+            let frame = element.frame
+            if element.isHittable, frame.minY >= top, frame.maxY <= bottom {
                 return
             }
-            if swipeUp {
+            let shift = (top + bottom) / 2 - frame.midY
+            if shift < -400 {
                 container.swipeUp()
-            } else {
+            } else if shift > 400 {
                 container.swipeDown()
+            } else {
+                let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                start.press(
+                    forDuration: 0.1,
+                    thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)),
+                    withVelocity: .slow,
+                    thenHoldForDuration: 0.3
+                )
             }
         }
     }
