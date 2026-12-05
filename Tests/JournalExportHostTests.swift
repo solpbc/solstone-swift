@@ -410,12 +410,17 @@ final class JournalExportHostTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
 
+        // Hold the writer inside its first chunk until the cancel has landed. A fixed
+        // sleep could not guarantee "during transfer": URLSession sometimes delivers the
+        // whole 2 MB in one chunk, and the save then completed in about 44 ms, before a
+        // 40 ms cancel was handled.
+        let chunkGate = ExportChunkGate()
         let manager = JournalExportTransferManager(
             platformName: "ios",
             prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 100_000_000 },
             onChunkWritten: {
-                try? await Task.sleep(for: .milliseconds(25))
+                await chunkGate.chunkWritten()
             }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -438,15 +443,24 @@ final class JournalExportHostTests: XCTestCase {
             "etag": etag,
         ], to: host)
 
-        try await Task.sleep(for: .milliseconds(40))
+        let firstChunkDeadline = Date().addingTimeInterval(10)
+        while await chunkGate.chunksWritten == 0, Date() < firstChunkDeadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let chunksBeforeCancel = await chunkGate.chunksWritten
+        XCTAssertGreaterThan(chunksBeforeCancel, 0, "the writer never reached its first chunk")
+        XCTAssertEqual(manager.snapshot.phase, "transferring")
         let cancelled = try await self.send([
             "type": "export.cancel",
             "id": "can-2",
             "export_id": exportID,
         ], to: host)
         XCTAssertEqual(cancelled["phase"] as? String, "idle")
+        await chunkGate.release()
 
         try await Task.sleep(for: .milliseconds(300))
+        let chunksAfterCancel = await chunkGate.chunksWritten
+        XCTAssertEqual(chunksAfterCancel, chunksBeforeCancel, "the writer wrote a chunk after the cancel")
         XCTAssertEqual(manager.snapshot.phase, "idle")
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("cancelled.zip").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: JournalExportTransferManager.partURL(in: folder, exportID: exportID).path))
@@ -1304,6 +1318,27 @@ private final class ExportTestFakeIntake: JournalImportIntake {
 
     func state(of item: UUID) async -> JournalImportItemState {
         .gone
+    }
+}
+
+/// Holds the export writer inside `onChunkWritten` until the test releases it, so a test
+/// can act while a transfer is provably mid-flight.
+private actor ExportChunkGate {
+    private(set) var chunksWritten = 0
+    private var released = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func chunkWritten() async {
+        self.chunksWritten += 1
+        if self.released { return }
+        await withCheckedContinuation { self.waiters.append($0) }
+    }
+
+    func release() {
+        self.released = true
+        let pending = self.waiters
+        self.waiters = []
+        for waiter in pending { waiter.resume() }
     }
 }
 
