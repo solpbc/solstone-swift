@@ -1,0 +1,16 @@
+{
+  "description": "Body on the awaiting-mark-confirmation fallback card in add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "56ce0af78065223a8110e4557cb9b0bd35c3d9ef239f85a878ee8528f88794cf",
+  "risk": "routine",
+  "auto_merge": true
+}

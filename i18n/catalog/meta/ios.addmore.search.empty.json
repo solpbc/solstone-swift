@@ -1,0 +1,21 @@
+{
+  "description": "Empty state message when add-more search finds no matching sources or importers.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "query",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "823362981fbfd6cdcce013b8632e2f951a8e08c4c43edbb2c187b1c72f034cc7",
+  "risk": "routine",
+  "auto_merge": true
+}

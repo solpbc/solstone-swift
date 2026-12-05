@@ -80,9 +80,13 @@ struct SharedSourceLifecycle: ViewModifier {
         content
             .onChange(of: inputs, initial: true) { _, inputs in
                 config.sharedSources.update(identity: inputs.identity, connection: inputs.link, declarations: inputs.declarations)
+                config.sourcesCatalog.update(identity: inputs.identity, connection: inputs.link)
             }
             .onChange(of: phase) { _, phase in
-                if phase == .active { config.sharedSources.refresh(detail: false) }
+                if phase == .active {
+                    config.sharedSources.refresh(detail: false)
+                    config.sourcesCatalog.refresh(force: false)
+                }
             }
     }
 }

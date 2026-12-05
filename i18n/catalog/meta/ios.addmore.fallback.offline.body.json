@@ -1,0 +1,16 @@
+{
+  "description": "Body on the offline fallback card in add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "66c02bfa7bf00d0d964be7f0f34fac5c0ad5415a3e698acf89bf0bc28d437569",
+  "risk": "routine",
+  "auto_merge": true
+}

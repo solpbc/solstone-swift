@@ -75,7 +75,7 @@ nonisolated enum SourcesViewRowBuilder {
         screenshots: Source? = nil,
         photos: Source? = nil,
         folders: Source? = nil,
-        hiddenIDs: Set<String>
+        hiddenIDs: Set<String> = []
     ) -> [SourcesViewRow] {
         var canonical = [
             SourcesViewRow(route: .audio, source: audio),
@@ -106,5 +106,20 @@ nonisolated enum SourcesViewRowBuilder {
         let hidden = canonical.filter { !isHomeSourceVisible(id: $0.source.id, hiddenIDs: hiddenIDs) }
         let visible = canonical.filter { isHomeSourceVisible(id: $0.source.id, hiddenIDs: hiddenIDs) }
         return hidden + visible
+    }
+
+    /// Splits local device rows into off / unconfigured sources first (instant 0-hop setup)
+    /// and already-active local sources second, preserving canonical order in each group.
+    static func partitionedLocalRows(_ rows: [SourcesViewRow]) -> (available: [SourcesViewRow], active: [SourcesViewRow]) {
+        var available: [SourcesViewRow] = []
+        var active: [SourcesViewRow] = []
+        for row in rows {
+            if HomeDeckPartition.isActiveOnDevice(row.source.state) {
+                active.append(row)
+            } else {
+                available.append(row)
+            }
+        }
+        return (available: available, active: active)
     }
 }

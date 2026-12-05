@@ -34,6 +34,7 @@ final class JournalWebNavigationSession {
     private let clock: @MainActor () -> ContinuousClock.Instant
     private let restoreLoopbackCookie: @MainActor () async -> Void
     private let load: @MainActor (URLRequest) -> AnyObject?
+    private let currentURL: @MainActor () -> URL?
     private let setState: @MainActor (JournalWebPresentation.LoadState) -> Void
     private let diagnosticLog: DiagnosticLog?
     private let localeLanguage: @Sendable () -> String
@@ -61,6 +62,7 @@ final class JournalWebNavigationSession {
         clock: @escaping @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now },
         restoreLoopbackCookie: @escaping @MainActor () async -> Void = { },
         load: @escaping @MainActor (URLRequest) -> AnyObject?,
+        currentURL: @escaping @MainActor () -> URL? = { nil },
         setState: @escaping @MainActor (JournalWebPresentation.LoadState) -> Void,
         diagnosticLog: DiagnosticLog? = nil,
         localeLanguage: @escaping @Sendable () -> String = { AppStrings.language }
@@ -70,9 +72,29 @@ final class JournalWebNavigationSession {
         self.clock = clock
         self.restoreLoopbackCookie = restoreLoopbackCookie
         self.load = load
+        self.currentURL = currentURL
         self.setState = setState
         self.diagnosticLog = diagnosticLog
         self.localeLanguage = localeLanguage
+    }
+
+    var isLoaded: Bool {
+        !self.isTornDown && self.attemptPhase == .loaded
+    }
+
+    /// Records a completed in-document `#fragment` transition on the live document without
+    /// arming a document-reload timeout or leaving the loading veil stuck over the page.
+    func noteSameDocumentNavigation(url: URL, reloadToken: Int, navigationToken: Int = 0) {
+        guard !self.isTornDown else { return }
+        self.cancelBound()
+        self.retire(self.currentNavigation)
+        self.retire(self.expectedNavigation)
+        self.currentNavigation = nil
+        self.expectedNavigation = nil
+        self.lastRequest = LastRequest(url: url, reloadToken: reloadToken, navigationToken: navigationToken)
+        self.liveAuthority = JournalWebNavigationPolicy.authority(for: url)
+        self.attemptPhase = .loaded
+        self.setState(.loaded)
     }
 
     func requestLoad(url: URL, reloadToken: Int, navigationToken: Int = 0) {
@@ -219,6 +241,15 @@ final class JournalWebNavigationSession {
               JournalWebNavigationPolicy.hostPortMatches(requestURL: request.url, liveAuthority: self.liveAuthority),
               JournalWebNavigationPolicy.isRewritableMethod(request.httpMethod)
         else {
+            return false
+        }
+        // Same-document `#fragment` transitions reuse a document that already carries
+        // `X-Solstone-Locale` and its injected fetch/XHR locale wrapper; reloading would
+        // cancel the hash change or stall without firing document-load callbacks.
+        if JournalWebNavigationPolicy.isSameDocumentFragmentNavigation(
+            from: self.currentURL() ?? self.lastRequest?.url,
+            to: request.url
+        ) {
             return false
         }
         return request.value(forHTTPHeaderField: JournalRequestLocale.headerName) != tag

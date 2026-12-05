@@ -152,7 +152,7 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
         let sheet = try Self.slice(
             in: text,
             from: ".sheet(isPresented: self.isJournalPresented)",
-            to: ".sheet(isPresented: self.$showingSources)"
+            to: ".sheet(isPresented: self.$showingSources"
         )
         XCTAssertTrue(sheet.contains(".presentationDetents([.large])"))
         XCTAssertFalse(sheet.contains(".fraction("))

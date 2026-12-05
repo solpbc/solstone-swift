@@ -1,0 +1,16 @@
+{
+  "description": "Fallback button opening /app/sources/ in the in-app journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "b1161ab3f8691a7bc02cadc511f47c2731f375fb67d5621e3c283531cf483019",
+  "risk": "routine",
+  "auto_merge": true
+}

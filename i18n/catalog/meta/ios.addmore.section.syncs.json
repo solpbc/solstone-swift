@@ -1,0 +1,16 @@
+{
+  "description": "Section heading for journal-side continuous syncs in add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "b8f17d93f9adfe05f28601304eb836590125cb95d4942b0d289e90b39b4c06a2",
+  "risk": "routine",
+  "auto_merge": true
+}

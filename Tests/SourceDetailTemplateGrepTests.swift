@@ -15,7 +15,7 @@ nonisolated final class SourceDetailTemplateGrepTests: XCTestCase {
             XCTAssertTrue(text.contains("SourceDetailVerdictLine"), relative)
             XCTAssertTrue(text.contains("SourceDetailReasonLine"), relative)
             XCTAssertTrue(text.contains("SourceFaultActionControl"), relative)
-            XCTAssertTrue(text.contains("SourceHomeTileControl"), relative)
+            XCTAssertFalse(text.contains("SourceHomeTileControl"), relative)
             let verdict = try XCTUnwrap(text.range(of: "SourceDetailVerdictLine("), relative)
             let reason = try XCTUnwrap(text.range(of: "SourceDetailReasonLine("), relative)
             let action = try XCTUnwrap(text.range(of: "SourceFaultActionControl("), relative)
@@ -26,7 +26,7 @@ nonisolated final class SourceDetailTemplateGrepTests: XCTestCase {
         let screencast = try Self.contents("Sources/Screencast/ScreencastSourceDetailView.swift")
         XCTAssertTrue(screencast.contains("SourceDetailVerdictLine"))
         XCTAssertTrue(screencast.contains("SourceDetailReasonLine"))
-        XCTAssertTrue(screencast.contains("SourceHomeTileControl"))
+        XCTAssertFalse(screencast.contains("SourceHomeTileControl"))
         XCTAssertFalse(screencast.contains("SourceFaultActionControl"))
         let screencastVerdict = try XCTUnwrap(screencast.range(of: "SourceDetailVerdictLine("))
         let screencastReason = try XCTUnwrap(screencast.range(of: "SourceDetailReasonLine("))
@@ -34,7 +34,7 @@ nonisolated final class SourceDetailTemplateGrepTests: XCTestCase {
 
         let watch = try Self.contents("Sources/WatchCapture/WatchSourceDetailView.swift")
         XCTAssertTrue(watch.contains("SourceDetailReasonLine"))
-        XCTAssertTrue(watch.contains("SourceHomeTileControl"))
+        XCTAssertFalse(watch.contains("SourceHomeTileControl"))
         XCTAssertFalse(watch.contains("SourceDetailVerdictLine"))
         XCTAssertFalse(watch.contains("SourceFaultActionControl"))
     }

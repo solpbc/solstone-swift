@@ -282,14 +282,8 @@ private extension ShellPaneShotTests {
         self.captureSourceDetail(
             in: app,
             tileID: "dayHome.tile.audio",
-            markerID: "source.homeTile.audio",
+            navBarTitle: "audio",
             name: "20-audio-\(suffix)"
-        )
-        self.captureSourceDetail(
-            in: app,
-            tileID: "dayHome.tile.location",
-            markerID: "source.homeTile.location",
-            name: "21-location-\(suffix)"
         )
 
         let screencastToggle = app.switches["dayHome.tile.screencast.toggle"].firstMatch
@@ -311,14 +305,14 @@ private extension ShellPaneShotTests {
         }
         self.attach(app, "22a-screencast-primer-\(suffix)")
         self.dismissSheet(in: app, untilMissing: "screencast.primer.sheet")
-        if app.descendants(matching: .any)["source.homeTile.screencast"].exists {
+        if app.navigationBars["screen"].exists {
             self.popNavigation(in: app)
         }
 
         self.captureSourceDetail(
             in: app,
             tileID: "dayHome.tile.screencast",
-            markerID: "source.homeTile.screencast",
+            navBarTitle: "screen",
             name: "22-screencast-\(suffix)"
         )
 
@@ -328,7 +322,7 @@ private extension ShellPaneShotTests {
             self.captureSourceDetail(
                 in: app,
                 tileID: "dayHome.tile.watch",
-                markerID: "source.homeTile.watch",
+                navBarTitle: "watch",
                 name: "24-watch-\(suffix)"
             )
             capturedWatch = true
@@ -394,16 +388,30 @@ private extension ShellPaneShotTests {
         )
         self.attach(app, "27-addMore-\(suffix)")
 
+        let locationRow = app.buttons["source.row.location"]
+        self.scrollTo(locationRow, in: app.descendants(matching: .any)["shell.pane.addMore"])
+        if locationRow.waitForExistence(timeout: 5) {
+            locationRow.tap()
+            XCTAssertTrue(app.navigationBars["location"].waitForExistence(timeout: 10), "location detail missing")
+            self.attach(app, "21-location-\(suffix)")
+            self.popNavigation(in: app)
+            XCTAssertTrue(
+                app.descendants(matching: .any)["shell.pane.addMore"].waitForExistence(timeout: 10),
+                "add more missing after location pop"
+            )
+        }
+
         // WatchConnectivity is unavailable on iPad -- WCSession.isSupported() is false there, so
         // watchSessionReadiness returns .unsupported, watchSourceModel returns nil, and
         // addMoreRows correctly omits the row. Asserting it on the iPad lane asserts the phone
         // shell. The captures either side of this block still run on both lanes.
         if !capturedWatch, !UITestsIsPadShapedWindow(app) {
             let watchRow = app.buttons["source.row.watch"]
+            self.scrollTo(watchRow, in: app.descendants(matching: .any)["shell.pane.addMore"])
             XCTAssertTrue(watchRow.waitForExistence(timeout: 10), "watch row missing in add more")
             watchRow.tap()
             XCTAssertTrue(
-                app.descendants(matching: .any)["source.homeTile.watch"].waitForExistence(timeout: 10),
+                app.navigationBars["watch"].waitForExistence(timeout: 10),
                 "watch detail missing"
             )
             self.attach(app, "24-watch-\(suffix)")
@@ -474,19 +482,19 @@ private extension ShellPaneShotTests {
     func captureSourceDetail(
         in app: XCUIApplication,
         tileID: String,
-        markerID: String,
+        navBarTitle: String,
         name: String
     ) {
         self.tapHittable(app.buttons[tileID], in: app, missing: "\(tileID) missing")
         XCTAssertTrue(
-            app.descendants(matching: .any)[markerID].waitForExistence(timeout: 10),
-            "\(markerID) missing after opening \(tileID)"
+            app.navigationBars[navBarTitle].waitForExistence(timeout: 10),
+            "\(navBarTitle) nav bar missing after opening \(tileID)"
         )
         self.attach(app, name)
         self.popNavigation(in: app)
         XCTAssertTrue(
-            app.descendants(matching: .any)[markerID].waitForNonExistence(timeout: 10),
-            "\(markerID) still present after pop"
+            app.navigationBars[navBarTitle].waitForNonExistence(timeout: 10),
+            "\(navBarTitle) nav bar still present after pop"
         )
     }
 

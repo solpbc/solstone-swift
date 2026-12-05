@@ -167,8 +167,26 @@ struct ImportView: View {
         self.appConfig.isPaired && self.appConfig.journalSendConfirmed
     }
 
+    private var importSummary: HomeImportSummary {
+        HomeImportSummary.build(
+            localReadyToReviewCount: self.shareTransferHolder.readyToReviewCount,
+            localReviewExpiredCount: self.shareTransferHolder.reviewExpiredCount,
+            localActiveItems: self.shareTransferHolder.liveActiveItems,
+            catalogWaiting: self.appConfig.sourcesCatalog.catalog?.waiting,
+            canUseCatalog: self.canOpenJournal
+        )
+    }
+
     private var reviewItems: [ShareImportActiveItem] {
         self.shareTransferHolder.reviewItems
+    }
+
+    private var remoteStagedReviews: [SourcesCatalogPayload.StagedReview] {
+        self.importSummary.remoteOnlyStagedReviews
+    }
+
+    private var hasWaitingReviews: Bool {
+        !self.reviewItems.isEmpty || !self.remoteStagedReviews.isEmpty
     }
 
     private var onDeviceItems: [ShareImportActiveItem] {
@@ -227,6 +245,14 @@ struct ImportView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                if self.hasWaitingReviews {
+                    self.waitingForReviewSection
+                }
+
+                if self.importSummary.remoteActiveUploadsCount > 0 && self.onDeviceItems.isEmpty {
+                    self.remoteUploadingSection(count: self.importSummary.remoteActiveUploadsCount)
+                }
+
                 SourceDetailBlock(title: SourceVocabulary.whatItAddsTitle) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(SourceVocabulary.importerWhatItAdds)
@@ -262,10 +288,6 @@ struct ImportView: View {
                 }
 
                 SourceIntakeFacts(source: .imports)
-
-                if !self.reviewItems.isEmpty {
-                    self.waitingForReviewSection
-                }
 
                 if let coordinator = self.importBackgroundUploadCoordinator,
                    self.backgroundUploadCardState != .hidden
@@ -359,6 +381,7 @@ struct ImportView: View {
         .onAppear {
             self.now = Date()
             self.shareImportStore.reloadRecentReceiptsFromDisk()
+            self.appConfig.sourcesCatalog.refresh(force: true)
             Task {
                 await self.shareTransferHolder.refreshActiveItems()
                 await self.shareTransferHolder.reconcileReadyToReview(
@@ -371,6 +394,7 @@ struct ImportView: View {
         }
         .onChange(of: self.pendingJournalOpen?.dismissCount) { _, _ in
             self.sectionFocused = true
+            self.appConfig.sourcesCatalog.refresh(force: true)
             Task {
                 await self.shareTransferHolder.refreshActiveItems()
             }
@@ -400,6 +424,13 @@ struct ImportView: View {
                 }
                 self.reviewRow(item)
             }
+
+            ForEach(Array(self.remoteStagedReviews.enumerated()), id: \.element.id) { index, review in
+                if index > 0 || !self.reviewItems.isEmpty {
+                    Divider()
+                }
+                self.remoteReviewRow(review)
+            }
         }
         .padding(ShellMetrics.surfacePadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -408,6 +439,90 @@ struct ImportView: View {
             ShellMetrics.cardShape
                 .stroke(Color.solOrange.opacity(0.65), lineWidth: 1.5)
         }
+    }
+
+    private func remoteReviewRow(_ review: SourcesCatalogPayload.StagedReview) -> some View {
+        let title = review.preferredTitle
+        let countsSummary = Self.stagedReviewCountsSummary(days: review.days, thoughts: review.thoughts)
+        let subtitleParts = [
+            review.fileName.isEmpty || review.fileName == title ? nil : review.fileName,
+            countsSummary,
+        ].compactMap { $0 }
+        return VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("import.catalogReview.row.\(review.id)")
+                HStack(spacing: 6) {
+                    HomeImportStateMarker(signal: .readyToReview(detail: title))
+                    Text(AppStrings.ios_app_importtilereadytoreview())
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Color.solOrangeAdaptive)
+                }
+                if !subtitleParts.isEmpty {
+                    Text(AppStrings.joinedMiddleDot(subtitleParts))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(AppStrings.ios_import_review_journal_detail())
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let path = review.validatedDetailPath {
+                Button {
+                    self.pendingJournalOpen?.open(path: path)
+                } label: {
+                    Text(AppStrings.ios_app_importreviewaction())
+                        .frame(maxWidth: self.dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                }
+                .buttonStyle(BrandProminentButtonStyle())
+                .disabled(!self.canOpenJournal)
+                .accessibilityLabel(AppStrings.ios_app_importreviewactionlabel(title))
+                .accessibilityIdentifier("import.catalogReview.open.\(review.id)")
+            }
+        }
+    }
+
+    private static func stagedReviewCountsSummary(days: Int?, thoughts: Int?) -> String? {
+        let daysText = days.flatMap { $0 > 0 ? AppStrings.ios_import_review_summary_days($0) : nil }
+        let thoughtsText = thoughts.flatMap { $0 > 0 ? AppStrings.ios_import_review_summary_thoughts($0) : nil }
+        switch (daysText, thoughtsText) {
+        case (let d?, let t?):
+            return AppStrings.ios_import_review_summary_both(d, t)
+        case (let d?, nil):
+            return d
+        case (nil, let t?):
+            return t
+        case (nil, nil):
+            return nil
+        }
+    }
+
+    private func remoteUploadingSection(count: Int) -> some View {
+        SourceDetailBlock(title: AppStrings.ios_import_remote_uploading_title()) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(AppStrings.ios_import_remote_uploading_body(count))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if self.canOpenJournal {
+                    Button {
+                        self.pendingJournalOpen?.open(path: Self.journalImportPath)
+                    } label: {
+                        Text(AppStrings.ios_addmore_fallback_openimports())
+                            .frame(maxWidth: self.dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                    }
+                    .buttonStyle(BrandQuietButtonStyle())
+                    .accessibilityIdentifier("import.remoteUploading.open")
+                }
+            }
+        }
+        .accessibilityIdentifier("import.section.remoteUploading")
     }
 
     private func reviewRow(_ item: ShareImportActiveItem) -> some View {

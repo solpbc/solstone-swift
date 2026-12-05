@@ -1,0 +1,16 @@
+{
+  "description": "Top row title in add more section 3 that opens the native file picker.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "95da5b170b7d78dc7239ece5cd80da3ccbc1ba5656da22c36f3e70c44b700a55",
+  "risk": "routine",
+  "auto_merge": true
+}

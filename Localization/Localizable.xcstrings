@@ -129,6 +129,296 @@
         }
       }
     },
+    "m696f732e6164646d6f72652e636174616c6f672e6c6f6164696e67": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking your journal…"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e6d61726b2e626f6479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "confirm your journal's mark to see journal syncs, app importers, and sources on your other devices."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e6f66666c696e652e626f6479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't reach your journal right now. the sources above still work, and you can open your journal once it reconnects."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e6f70656e696d706f727473": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open imports in your journal"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e6f70656e736f7572636573": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open sources in your journal"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e756e7061697265642e616374696f6e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e756e7061697265642e626f6479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "journal syncs, app importers, and sources on your other devices appear here once this device is paired."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e756e7061697265642e7469746c65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect a journal for more"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e66616c6c6261636b2e756e737570706f727465642e626f6479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "update your journal to browse syncs and importers right here. you can still open them in your journal."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e696d706f72742e62726f777365616c6c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "browse all importers in your journal"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e696d706f72742e62726f777365616c6c2e64657461696c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "see every app and format your journal can bring in"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e696d706f72742e63686f6f736566696c6573": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose files or an export"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e696d706f72742e63686f6f736566696c65732e64657461696c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDFs, audio, photos, or an app export"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e696d706f72742e63686f6f736566696c65732e68696e74": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens the file picker to bring files into your journal."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e696d706f727465722e68696e74": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens %1$@ import in your journal."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e6f74686572646576696365732e756e617661696c61626c65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't load your other paired devices right now."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e6f74686572646576696365732e757365646f6e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "used on %1$@"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e7365617263682e636c656172": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clear search"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e7365617263682e656d707479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing matches \"%1$@\"."
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e7365617263682e6c6162656c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "search sources and imports"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e7365617263682e706c616365686f6c646572": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "search devices, apps, or exports…"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73656374696f6e2e61637469766569706164": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "already on this ipad"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73656374696f6e2e6163746976656970686f6e65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "already on this iphone"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73656374696f6e2e696d706f7274657273": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "import from another app"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73656374696f6e2e6f7468657264657669636573": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "available on your other devices"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73656374696f6e2e73796e6373": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect to your journal"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73656374696f6e2e7468697369706164": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "add on this ipad"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73656374696f6e2e746869736970686f6e65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "add on this iphone"
+          }
+        }
+      }
+    },
+    "m696f732e6164646d6f72652e73796e632e68696e74": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens %1$@ in your journal."
+          }
+        }
+      }
+    },
     "m696f732e6170702e6164646d6f7265616c72656164796f6e686f6d65": {
       "localizations": {
         "en-US": {
@@ -8915,6 +9205,110 @@
         }
       }
     },
+    "m696f732e686f6d652e7175696574666f6c642e636f6c6c6170736564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collapsed"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e7175696574666f6c642e657870616e646564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expanded"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e7175696574666f6c642e68696e742e636f6c6c6170736564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shows sources running quietly on this device."
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e7175696574666f6c642e68696e742e657870616e646564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hides sources running quietly on this device."
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e7175696574666f6c642e6c6162656c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "running quietly (%2$@)"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "running quietly (%2$@)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e7175696574666f6c642e73706f6b656e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "running quietly, %2$@ source"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "running quietly, %2$@ sources"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "m696f732e686f6d652e7265696e7374616c6c6e6f74696365666f72676574": {
       "localizations": {
         "en-US": {
@@ -9061,6 +9455,132 @@
           "stringUnit": {
             "state": "translated",
             "value": "diagnostics"
+          }
+        }
+      }
+    },
+    "m696f732e696d706f72742e72656d6f74652e75706c6f6164696e672e626f6479": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ upload to your journal is in progress."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ uploads to your journal are in progress."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "m696f732e696d706f72742e72656d6f74652e75706c6f6164696e672e7469746c65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uploading to your journal"
+          }
+        }
+      }
+    },
+    "m696f732e696d706f72742e7265766965772e6a6f75726e616c2e64657461696c": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "waiting in your journal to review before anything is added."
+          }
+        }
+      }
+    },
+    "m696f732e696d706f72742e7265766965772e73756d6d6172792e626f7468": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "m696f732e696d706f72742e7265766965772e73756d6d6172792e64617973": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "m696f732e696d706f72742e7265766965772e73756d6d6172792e74686f7567687473": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ thought"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ thoughts"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

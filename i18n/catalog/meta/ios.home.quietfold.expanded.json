@@ -1,0 +1,16 @@
+{
+  "description": "Accessibility value when the running quietly group is expanded.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "33f0bddf1d493a72c727a6768d486ea5646f983cc039fb3f31e9fb124adbf20e",
+  "risk": "routine",
+  "auto_merge": true
+}

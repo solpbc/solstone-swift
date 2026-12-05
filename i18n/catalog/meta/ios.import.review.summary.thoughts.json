@@ -1,0 +1,27 @@
+{
+  "description": "Thought count summary on a staged journal review row in import.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 32,
+  "source_revision": "0bfd4495b155dac2d0154cecda79cb18b1ee0c4d30527fcfbe211bd15fcb5005",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

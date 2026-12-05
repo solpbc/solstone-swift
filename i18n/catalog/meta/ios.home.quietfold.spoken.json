@@ -1,0 +1,27 @@
+{
+  "description": "VoiceOver label for the collapsed running quietly group on home.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 64,
+  "source_revision": "baf8b125add7ff1c8743da030af356ac5009cb8bc322fa1723c2a8a4ddbbec55",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

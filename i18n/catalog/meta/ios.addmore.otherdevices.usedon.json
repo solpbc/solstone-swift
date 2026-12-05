@@ -1,0 +1,21 @@
+{
+  "description": "Attribution line showing which other paired devices actively use a source.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "devices",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "f7b8ddc91f36a689d903bdc363d7f2132db34248978c16ba7bc17e28b93766c4",
+  "risk": "routine",
+  "auto_merge": true
+}

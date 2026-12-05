@@ -1,0 +1,16 @@
+{
+  "description": "Placeholder text for the universal add-more search field.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "9337d947db32ee3a6df7b5e7a7b6788b2cd20477cf99c841f66305cbdf207614",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Section heading for one-time file and app importers in add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "9343a7df648919697c17bbefad38c6c0c6434c1be576896be7043c88a5c737c6",
+  "risk": "routine",
+  "auto_merge": true
+}

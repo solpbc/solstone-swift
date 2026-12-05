@@ -1,0 +1,16 @@
+{
+  "description": "Body on the unpaired fallback card in add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "9a6adb52e4223d27515b5b5670a2d4e77dc50faa9bec2c1ebc465bd5d7a2fd97",
+  "risk": "routine",
+  "auto_merge": true
+}

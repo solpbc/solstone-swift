@@ -56,9 +56,6 @@ struct SafariSourceDetailView: View {
                         }
                     }
                     SourceIntakeFacts(source: .safari)
-                    if !SafariSetUpStep.isShown(snapshot: self.model.snapshot) {
-                        SourceHomeTileControl(sourceID: "safari")
-                    }
                 }
                 .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
                 .padding()

@@ -1681,6 +1681,58 @@ final class JournalWebNavigationSessionTests: XCTestCase {
         session.teardown()
     }
 
+    func testSameDocumentFragmentNavigationSkipsLocaleReloadAndRestoresLoadedState() async throws {
+        let gate = CoalescerSleepGate()
+        let recorder = SessionRecorder()
+        let currentDoc = try self.url("http://127.0.0.1:8080/app/import/#guide/day_one")
+        var liveURL: URL? = currentDoc
+        let session = JournalWebNavigationSession(
+            sleep: { duration in await gate.sleep(duration) },
+            load: { request in
+                recorder.loads.append(request)
+                return nil
+            },
+            currentURL: { liveURL },
+            setState: { state in recorder.states.append(state) },
+            localeLanguage: { "en-XA" }
+        )
+
+        let navToken = NavigationToken()
+        session.requestLoad(url: currentDoc, reloadToken: 0)
+        session.didStart(navigation: navToken)
+        session.didFinish(navigation: navToken)
+        XCTAssertTrue(session.isLoaded)
+        XCTAssertEqual(recorder.states.last, .loaded)
+
+        // Same-document fragment change on non-English locale MUST NOT trigger needsLocaleReload.
+        let nextGuide = try self.url("http://127.0.0.1:8080/app/import/#guide/obsidian")
+        XCTAssertTrue(JournalWebNavigationPolicy.isSameDocumentFragmentNavigation(from: currentDoc, to: nextGuide))
+        XCTAssertFalse(session.needsLocaleReload(for: URLRequest(url: nextGuide), frame: .main))
+
+        // Cross-document navigation on non-English locale STILL triggers needsLocaleReload.
+        let sourcesPage = try self.url("http://127.0.0.1:8080/app/sources/#add")
+        XCTAssertFalse(JournalWebNavigationPolicy.isSameDocumentFragmentNavigation(from: currentDoc, to: sourcesPage))
+        XCTAssertTrue(session.needsLocaleReload(for: URLRequest(url: sourcesPage), frame: .main))
+
+        // If the live document browsed in-page to `/app/sources/`, requesting `/app/import/#guide/obsidian`
+        // is NOT a same-document fragment navigation.
+        liveURL = sourcesPage
+        XCTAssertFalse(JournalWebNavigationPolicy.isSameDocumentFragmentNavigation(from: liveURL, to: nextGuide))
+        XCTAssertTrue(session.needsLocaleReload(for: URLRequest(url: nextGuide), frame: .main))
+
+        // noteSameDocumentNavigation clears any loading veil and records loaded state without timing out.
+        session.noteSameDocumentNavigation(url: nextGuide, reloadToken: 0, navigationToken: 1)
+        XCTAssertTrue(session.isLoaded)
+        XCTAssertEqual(recorder.states.last, .loaded)
+
+        // Reconnect entry identity treats distinct `#guide/<slug>` fragments as different entries.
+        XCTAssertFalse(JournalWebReconnectLocation.isSameEntry(nextGuide, currentDoc))
+        XCTAssertTrue(JournalWebReconnectLocation.isSameEntry(currentDoc, currentDoc))
+
+        session.teardown()
+        gate.fireAll()
+    }
+
     private func url(_ value: String) throws -> URL {
         try XCTUnwrap(URL(string: value))
     }

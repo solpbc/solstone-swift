@@ -125,14 +125,14 @@ final class PadSplitShellUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["audio"].waitForExistence(timeout: 10))
 
         XCTAssertTrue(
-            app.buttons["dayHome.tile.location"].waitForExistence(timeout: 5),
+            app.buttons["dayHome.tile.screencast"].waitForExistence(timeout: 5),
             "deck grid gone after a deck tap"
         )
-        self.tapDeck("dayHome.tile.location", in: app)
+        self.tapDeck("dayHome.tile.screencast", in: app)
 
         // The pane root was replaced, not pushed onto: the previous destination is
         // gone rather than sitting underneath a back button.
-        XCTAssertTrue(app.navigationBars["location"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["screen"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.navigationBars["audio"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(self.deck(in: app).exists)
         self.attach(app, "ac2-deck-tap-replaced-pane-root")

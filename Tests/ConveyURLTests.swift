@@ -17,4 +17,29 @@ nonisolated final class ConveyURLTests: XCTestCase {
     func testURLsAreNilWithoutLivePort() {
         XCTAssertNil(ConveyURL.rootURL(activeLocalPort: nil))
     }
+
+    func testURLPreservesHashFragmentsAndQueryWithFragment() throws {
+        let addURL = try XCTUnwrap(ConveyURL.url(localPort: 8080, path: "/app/sources/#add"))
+        XCTAssertEqual(addURL.absoluteString, "http://127.0.0.1:8080/app/sources/#add")
+
+        let guideURL = try XCTUnwrap(ConveyURL.url(localPort: 8080, path: "/app/import/#guide/old_blogs"))
+        XCTAssertEqual(guideURL.absoluteString, "http://127.0.0.1:8080/app/import/#guide/old_blogs")
+
+        let queryFragmentURL = try XCTUnwrap(ConveyURL.url(localPort: 8080, path: "/app/sources/?add=day_one#add"))
+        XCTAssertEqual(queryFragmentURL.absoluteString, "http://127.0.0.1:8080/app/sources/?add=day_one#add")
+    }
+
+    func testURLRejectsAuthoritySchemeAndControlCharacters() {
+        for bad in [
+            "//evil.com/x",
+            "https://evil.com/x",
+            "javascript:alert(1)",
+            "user@host/x",
+            "/app/x\r\nInjected: 1",
+            "relative/path",
+            "",
+        ] {
+            XCTAssertNil(ConveyURL.url(localPort: 8080, path: bad), "must reject \(bad)")
+        }
+    }
 }

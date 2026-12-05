@@ -40,7 +40,6 @@ struct FoldersListView: View {
                 if !folders.isEmpty {
                     SourceIntakeFacts(source: .folders)
                 }
-                SourceHomeTileControl(sourceID: "folders")
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
             .padding()

@@ -1,0 +1,16 @@
+{
+  "description": "Card heading in import when uploads initiated elsewhere are running in the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "9ff176e1f2737a80716554a1ccf7ea92ea919d62dd68d0dc640bc89dde6c8cd8",
+  "risk": "routine",
+  "auto_merge": true
+}

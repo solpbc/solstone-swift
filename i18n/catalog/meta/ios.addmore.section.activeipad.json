@@ -1,0 +1,16 @@
+{
+  "description": "Sub-group heading for local sources already active on an ipad.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "946769e2961bf19033ea96c7f52e68f54432c000c0c5b3780448aad3c4b14de0",
+  "risk": "routine",
+  "auto_merge": true
+}

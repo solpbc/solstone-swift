@@ -260,8 +260,9 @@ struct DayHomeView: View {
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.calendar) private var calendar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var journalPillFocused: Bool
-    @AppStorage(UserSettings.hiddenHomeSourceIDsKey) private var hiddenHomeSourceIDsData = Data()
     /// The full width of the column the deck occupies, including the deck's own
     /// padding. Measured on the scroll view so the value cannot depend on which
     /// side of `.padding()` the geometry read sits.
@@ -271,6 +272,7 @@ struct DayHomeView: View {
     @State private var deckSpansFold = false
     @State private var now = Date()
     @State private var screencastStartRequest = 0
+    @State private var quietFoldExpanded = false
 
     private var greetingText: String {
         greeting(forHour: Calendar.current.component(.hour, from: self.now))
@@ -298,7 +300,11 @@ struct DayHomeView: View {
                 if self.dynamicTypeSize.isAccessibilitySize {
                     self.statusPill
                 }
-                self.deckGrid
+                let partition = self.deckPartition
+                self.deckGrid(primaryTiles: partition.primaryTiles)
+                if !partition.quietFoldRows.isEmpty {
+                    self.quietFoldCard(rows: partition.quietFoldRows)
+                }
             }
             .padding(ShellMetrics.screenMargin)
             .padding(.bottom, 8)
@@ -477,124 +483,73 @@ private extension DayHomeView {
         )
     }
 
-    var hiddenHomeSourceIDs: Set<String> {
-        UserSettings.decodeHiddenHomeSourceIDs(self.hiddenHomeSourceIDsData)
+    var deckItems: [HomeDeckItem] {
+        var items: [HomeDeckItem] = [
+            HomeDeckItem(route: .audio, source: self.bundle.audio),
+            HomeDeckItem(route: .location, source: self.bundle.location),
+            HomeDeckItem(route: .screencast, source: self.bundle.screencast),
+        ]
+        if let handle = self.calendarSourceHandle {
+            items.append(HomeDeckItem(
+                route: .calendar,
+                source: makeCalendarSource(handle.source, isJournalPaired: self.appConfig.isPaired)
+            ))
+        }
+        if let handle = self.obsidianSourceHandle {
+            items.append(HomeDeckItem(
+                route: .obsidian,
+                source: makeObsidianSource(handle.source, isJournalPaired: self.appConfig.isPaired)
+            ))
+        }
+        if let handle = self.screenshotsSourceHandle {
+            items.append(HomeDeckItem(
+                route: .screenshots,
+                source: makeScreenshotsSource(handle.source)
+            ))
+        }
+        #if SOLSTONE_PHOTOS_LIBRARY
+        if let handle = self.photosSourceHandle {
+            items.append(HomeDeckItem(
+                route: .photos,
+                source: makePhotosSource(handle.source)
+            ))
+        }
+        #endif
+        if let handle = self.foldersSourceHandle {
+            items.append(HomeDeckItem(
+                route: .folders,
+                source: makeFoldersSource(handle.source)
+            ))
+        }
+        if let safari = self.safariSource {
+            items.append(HomeDeckItem(
+                route: .safari,
+                source: safariSourceModel(
+                    snapshot: safari.snapshot,
+                    extensionOn: safari.extensionOn,
+                    isJournalPaired: self.appConfig.isPaired,
+                    hasLoaded: safari.hasLoaded
+                )
+            ))
+        }
+        if let watch = self.bundle.watch {
+            items.append(HomeDeckItem(route: .watch, source: watch))
+        }
+#if DEBUG
+        return Self.applyingUITestActiveSourceOverrides(to: items)
+#else
+        return items
+#endif
     }
 
-    func isOnHome(_ id: String) -> Bool {
-        isHomeSourceVisible(id: id, hiddenIDs: self.hiddenHomeSourceIDs)
+    var deckPartition: HomeDeckPartition {
+        HomeDeckPartition.partition(self.deckItems)
     }
 
-    var deckGrid: some View {
+    func deckGrid(primaryTiles: [HomeDeckItem]) -> some View {
         LazyVGrid(columns: self.gridColumns, spacing: 12) {
-            if self.isOnHome(self.bundle.audio.id) {
-                let audioPresentation = audioOwnerPresentation(
-                    observerState: self.observerManager.state,
-                    ownerPaused: self.observerSourcePauseState.isPaused,
-                    enrolled: self.observerManager.isEnrolled,
-                    microphoneTaken: self.observerManager.microphoneTakenPause
-                )
-                HomeSourceTile(
-                    source: self.bundle.audio,
-                    route: .audio,
-                    control: .toggle,
-                    isOn: self.audioIsOn,
-                    switchDisabled: !audioPresentation.switchEnabled
-                )
-            }
-            if self.isOnHome(self.bundle.location.id) {
-                HomeSourceTile(
-                    source: self.bundle.location,
-                    route: .location,
-                    control: .toggle,
-                    isOn: self.locationIsOn
-                )
-            }
-            if self.isOnHome(self.bundle.screencast.id) {
-                HomeSourceTile(
-                    source: self.bundle.screencast,
-                    route: .screencast,
-                    control: .toggle,
-                    isOn: self.screencastIsOn
-                )
-            }
-            if let handle = self.calendarSourceHandle {
-                let calendar = makeCalendarSource(handle.source, isJournalPaired: self.appConfig.isPaired)
-                if self.isOnHome(calendar.id) {
-                    HomeSourceTile(
-                        source: calendar,
-                        route: .calendar,
-                        control: calendarTileControl(CalendarSourceStatus(state: handle.source.state)),
-                        isOn: self.calendarIsOn(handle.source),
-                        otherDevices: calendar.offersRemoteSourceCard ? self.appConfig.sharedSources.others("calendar") : [],
-                        now: self.now
-                    )
-                }
-            }
-            if let handle = self.obsidianSourceHandle {
-                let obsidian = makeObsidianSource(handle.source, isJournalPaired: self.appConfig.isPaired)
-                if self.isOnHome(obsidian.id) {
-                    HomeSourceTile(
-                        source: obsidian,
-                        route: .obsidian,
-                        control: obsidianTileControl(handle.source.status),
-                        isOn: self.obsidianIsOn(handle.source),
-                        otherDevices: obsidian.offersRemoteSourceCard && self.obsidianTransferHolder?.choosingVault != true ? self.appConfig.sharedSources.others("obsidian") : [],
-                        now: self.now
-                    )
-                }
-            }
-            if let handle = self.screenshotsSourceHandle {
-                let screenshots = makeScreenshotsSource(handle.source)
-                if self.isOnHome(screenshots.id) {
-                    HomeSourceTile(
-                        source: screenshots,
-                        route: .screenshots,
-                        control: screenshotsTileControl(handle.source.snapshot.view),
-                        isOn: self.screenshotsIsOn(handle.source)
-                    )
-                }
-            }
-            #if SOLSTONE_PHOTOS_LIBRARY
-            if let handle = self.photosSourceHandle {
-                let photos = makePhotosSource(handle.source)
-                if self.isOnHome(photos.id) {
-                    HomeSourceTile(
-                        source: photos,
-                        route: .photos,
-                        control: photosTileControl(handle.source),
-                        isOn: self.photosIsOn(handle.source)
-                    )
-                }
-            }
-            #endif
-            if let handle = self.foldersSourceHandle {
-                let folders = makeFoldersSource(handle.source)
-                if self.isOnHome(folders.id) {
-                    HomeSourceTile(
-                        source: folders,
-                        route: .folders,
-                        control: foldersTileControl()
-                    )
-                }
-            }
-            if let safari = self.safariSource {
-                let source = safariSourceModel(snapshot: safari.snapshot, extensionOn: safari.extensionOn,
-                                               isJournalPaired: self.appConfig.isPaired, hasLoaded: safari.hasLoaded)
-                if self.isOnHome(source.id) {
-                    HomeSourceTile(
-                        source: source,
-                        route: .safari,
-                        control: .none
-                    )
-                }
-            }
-            if let watch = self.bundle.watch, self.isOnHome(watch.id) {
-                HomeSourceTile(
-                    source: watch,
-                    route: .watch,
-                    control: .none
-                )
+            ForEach(primaryTiles) { item in
+                self.tileView(for: item)
             }
             HomeImportTile()
             HomeAddMoreTile(badgeVisible: self.sourcesBadgeVisible) {
@@ -602,6 +557,266 @@ private extension DayHomeView {
             }
         }
     }
+
+    @ViewBuilder
+    func tileView(for item: HomeDeckItem) -> some View {
+        switch item.route {
+        case .audio:
+            let audioPresentation = audioOwnerPresentation(
+                observerState: self.observerManager.state,
+                ownerPaused: self.observerSourcePauseState.isPaused,
+                enrolled: self.observerManager.isEnrolled,
+                microphoneTaken: self.observerManager.microphoneTakenPause
+            )
+            HomeSourceTile(
+                source: item.source,
+                route: .audio,
+                control: .toggle,
+                isOn: self.audioIsOn,
+                switchDisabled: !audioPresentation.switchEnabled
+            )
+        case .location:
+            HomeSourceTile(
+                source: item.source,
+                route: .location,
+                control: .toggle,
+                isOn: self.locationIsOn
+            )
+        case .screencast:
+            HomeSourceTile(
+                source: item.source,
+                route: .screencast,
+                control: .toggle,
+                isOn: self.screencastIsOn
+            )
+        case .calendar:
+            if let handle = self.calendarSourceHandle {
+                HomeSourceTile(
+                    source: item.source,
+                    route: .calendar,
+                    control: calendarTileControl(CalendarSourceStatus(state: handle.source.state)),
+                    isOn: self.calendarIsOn(handle.source),
+                    otherDevices: item.source.offersRemoteSourceCard ? self.appConfig.sharedSources.others("calendar") : [],
+                    now: self.now
+                )
+            }
+        case .obsidian:
+            if let handle = self.obsidianSourceHandle {
+                HomeSourceTile(
+                    source: item.source,
+                    route: .obsidian,
+                    control: obsidianTileControl(handle.source.status),
+                    isOn: self.obsidianIsOn(handle.source),
+                    otherDevices: item.source.offersRemoteSourceCard && self.obsidianTransferHolder?.choosingVault != true ? self.appConfig.sharedSources.others("obsidian") : [],
+                    now: self.now
+                )
+            }
+        case .screenshots:
+            if let handle = self.screenshotsSourceHandle {
+                HomeSourceTile(
+                    source: item.source,
+                    route: .screenshots,
+                    control: screenshotsTileControl(handle.source.snapshot.view),
+                    isOn: self.screenshotsIsOn(handle.source)
+                )
+            }
+        case .photos:
+            #if SOLSTONE_PHOTOS_LIBRARY
+            if let handle = self.photosSourceHandle {
+                HomeSourceTile(
+                    source: item.source,
+                    route: .photos,
+                    control: photosTileControl(handle.source),
+                    isOn: self.photosIsOn(handle.source)
+                )
+            }
+            #endif
+        case .folders:
+            HomeSourceTile(
+                source: item.source,
+                route: .folders,
+                control: foldersTileControl()
+            )
+        case .safari:
+            HomeSourceTile(
+                source: item.source,
+                route: .safari,
+                control: .none
+            )
+        case .watch:
+            HomeSourceTile(
+                source: item.source,
+                route: .watch,
+                control: .none
+            )
+        }
+    }
+
+    func quietFoldCard(rows: [HomeDeckItem]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if self.reduceMotion {
+                    self.quietFoldExpanded.toggle()
+                } else {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        self.quietFoldExpanded.toggle()
+                    }
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(Color.solSavedGreen)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                    Text(AppStrings.ios_home_quietfold_label(rows.count))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Image(systemName: self.quietFoldExpanded ? "chevron.up" : "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, ShellMetrics.surfacePadding)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(AppStrings.ios_home_quietfold_spoken(rows.count))
+            .accessibilityValue(
+                self.quietFoldExpanded
+                    ? AppStrings.ios_home_quietfold_expanded()
+                    : AppStrings.ios_home_quietfold_collapsed()
+            )
+            .accessibilityHint(
+                self.quietFoldExpanded
+                    ? AppStrings.ios_home_quietfold_hint_expanded()
+                    : AppStrings.ios_home_quietfold_hint_collapsed()
+            )
+            .accessibilityIdentifier("dayHome.quietFold.toggle")
+
+            if self.quietFoldExpanded {
+                Divider()
+                    .padding(.leading, ShellMetrics.surfacePadding)
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 {
+                        Divider()
+                            .padding(.leading, ShellMetrics.surfacePadding + 36)
+                    }
+                    self.quietFoldRow(item)
+                }
+            }
+        }
+        .background(Color.deckSurface, in: ShellMetrics.cardShape)
+        .overlay {
+            ShellMetrics.cardShape.stroke(Color.deckHairline, lineWidth: 0.5)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dayHome.quietFold")
+    }
+
+    func quietFoldRow(_ item: HomeDeckItem) -> some View {
+        let statusText = self.quietFoldStatusText(for: item)
+        let glyphColor: Color = switch item.source.state {
+        case .active, .enrolling: .solOrangeAdaptive
+        case .paused, .checking, .off, .readyToSetUp: .secondary
+        case .needsAttention: .red
+        }
+        return Button {
+            self.nav?.selectFromDeck(.source(item.route))
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: item.source.kind.glyph)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(glyphColor)
+                    .symbolRenderingMode(.hierarchical)
+                    .frame(width: 24, alignment: .center)
+                    .accessibilityHidden(true)
+                Text(item.source.displayName)
+                    .font(ShellFont.tileName)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text(statusText)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, ShellMetrics.surfacePadding)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(item.source.displayName)
+        .accessibilityValue(statusText)
+        .accessibilityIdentifier("dayHome.quietFold.row.\(item.source.id)")
+    }
+
+    func quietFoldStatusText(for item: HomeDeckItem) -> String {
+        item.source.state.label
+    }
+
+#if DEBUG
+    /// Optional UI-test override (`--ui-test-active-sources=none` or
+    /// `--ui-test-active-sources=location,calendar,obsidian,folders:attention`)
+    /// so simulator tests and screenshot runs can deterministically exercise Active-Only,
+    /// `running quietly (N)`, and fault promotion regardless of state left behind by
+    /// earlier UI tests in the same simulator run. Any source not named in the flag is
+    /// normalized to `.off`.
+    private static func applyingUITestActiveSourceOverrides(to items: [HomeDeckItem]) -> [HomeDeckItem] {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--ui-test"),
+              let raw = arguments.first(where: { $0.hasPrefix("--ui-test-active-sources=") })
+        else { return items }
+        let spec = String(raw.dropFirst("--ui-test-active-sources=".count))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var overrides: [String: SourceState] = [:]
+        if spec != "none" {
+            for token in spec.split(separator: ",") {
+                let parts = token.split(separator: ":", maxSplits: 1)
+                let id = String(parts[0]).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !id.isEmpty else { continue }
+                let stateWord = parts.count > 1 ? String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines) : "active"
+                let mapped: SourceState = switch stateWord {
+                case "attention", "needsAttention": .needsAttention
+                case "paused": .paused
+                case "enrolling": .enrolling
+                case "checking": .checking
+                case "off": .off
+                default: .active
+                }
+                overrides[id] = mapped
+            }
+        }
+        return items.map { item in
+            let overrideState = overrides[item.source.id] ?? .off
+            let replaced = Source(
+                id: item.source.id,
+                displayName: item.source.displayName,
+                kind: item.source.kind,
+                state: overrideState,
+                isJournalPaired: item.source.isJournalPaired,
+                activeSubtext: item.source.activeSubtext,
+                subtextOverride: overrideState == .needsAttention ? item.source.subtextOverride : nil,
+                attention: overrideState == .needsAttention ? (item.source.attention ?? SourceAttention(message: SourceVocabulary.needsAttention)) : nil,
+                pendingStatus: item.source.pendingStatus,
+                showsSubtext: item.source.showsSubtext
+            )
+            return HomeDeckItem(route: item.route, source: replaced)
+        }
+    }
+#endif
 
     /// The calendar tile's switch only pauses and resumes; it never asks for access.
     func calendarIsOn(_ source: any CalendarSourceControlling) -> Binding<Bool> {
@@ -748,6 +963,16 @@ private extension DayHomeView {
         return .known(waiting)
     }
 
+    var importSummary: HomeImportSummary {
+        HomeImportSummary.build(
+            localReadyToReviewCount: self.shareTransferHolder.readyToReviewCount,
+            localReviewExpiredCount: self.shareTransferHolder.reviewExpiredCount,
+            localActiveItems: self.shareTransferHolder.liveActiveItems,
+            catalogWaiting: self.appConfig.sourcesCatalog.catalog?.waiting,
+            canUseCatalog: self.appConfig.isPaired && self.appConfig.journalSendConfirmed
+        )
+    }
+
     var statusPillState: HomeStatusPillState {
         HomeStatusPillState.resolve(
             isPaired: self.appConfig.isPaired,
@@ -756,7 +981,7 @@ private extension DayHomeView {
             isStalled: self.connectionStallMonitor.isStalled,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             hasJournalGap: self.mobileSegmentTransferHolder.journalGapNotice.isShowing,
-            importReadyToReviewCount: self.shareTransferHolder.readyToReviewCount + self.shareTransferHolder.reviewExpiredCount,
+            importReadyToReviewCount: self.importSummary.statusPillReviewCount,
             importNeedsAttentionCount: self.shareTransferHolder.failedCount
         )
     }

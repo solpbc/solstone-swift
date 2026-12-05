@@ -99,6 +99,7 @@ struct JournalWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
+        self.reconnectLocation.updateEntry(self.url, ownerID: self.pairingOwnerID)
         context.coordinator.requestLoad(
             url: self.url,
             reloadToken: self.reloadToken,
@@ -164,10 +165,12 @@ struct JournalWebView: UIViewRepresentable {
                     || self.latestLoad?.reloadToken != reloadToken
                     || self.latestLoad?.navigationToken != navigationToken
             else { return }
+            let previousReloadToken = self.latestLoad?.reloadToken
             self.latestLoad = (url, reloadToken, navigationToken)
+            let targetURL = resumeURL ?? url
             let cookieStore = webView.configuration.websiteDataStore.httpCookieStore
             Task { @MainActor [weak self, weak webView] in
-                if url.host == "127.0.0.1", let cookie = LoopbackCapability.process.httpCookie() {
+                if targetURL.host == "127.0.0.1", let cookie = LoopbackCapability.process.httpCookie() {
                     await cookieStore.setCookie(cookie)
                 }
                 // A newer load or a teardown may have arrived while the cookie
@@ -177,11 +180,64 @@ struct JournalWebView: UIViewRepresentable {
                       self.latestLoad?.reloadToken == reloadToken,
                       self.latestLoad?.navigationToken == navigationToken
                 else { return }
+
+                // When the reused WKWebView is already loaded on the exact same document
+                // (`webView.url`, not merely `latestLoad`) and only the `#fragment` changed,
+                // apply it via JS so `hashchange` fires without stranding the loading veil.
+                if previousReloadToken == reloadToken,
+                   let existing = self.existingSession,
+                   existing.isLoaded,
+                   JournalWebNavigationPolicy.isSameDocumentFragmentNavigation(from: webView.url, to: targetURL),
+                   let fragment = targetURL.fragment,
+                   let script = Self.sameDocumentFragmentScript(
+                       currentFragment: webView.url?.fragment,
+                       targetFragment: fragment
+                   )
+                {
+                    let applied = await Self.applyFragmentScript(script, in: webView)
+                    guard !self.isTornDown,
+                          self.latestLoad?.url == url,
+                          self.latestLoad?.reloadToken == reloadToken,
+                          self.latestLoad?.navigationToken == navigationToken
+                    else { return }
+                    if applied {
+                        existing.noteSameDocumentNavigation(
+                            url: targetURL,
+                            reloadToken: reloadToken,
+                            navigationToken: navigationToken
+                        )
+                        return
+                    }
+                }
+
                 self.creatingSession(for: webView).requestLoad(
-                    url: resumeURL ?? url,
+                    url: targetURL,
                     reloadToken: reloadToken,
                     navigationToken: navigationToken
                 )
+            }
+        }
+
+        private nonisolated static func sameDocumentFragmentScript(
+            currentFragment: String?,
+            targetFragment: String
+        ) -> String? {
+            let hashValue = "#\(targetFragment)"
+            guard let data = try? JSONEncoder().encode(hashValue),
+                  let hashLiteral = String(data: data, encoding: .utf8)
+            else { return nil }
+            if currentFragment == targetFragment {
+                return "window.location.hash = \(hashLiteral); window.dispatchEvent(new HashChangeEvent('hashchange')); true;"
+            }
+            return "window.location.hash = \(hashLiteral); true;"
+        }
+
+        @MainActor
+        private static func applyFragmentScript(_ script: String, in webView: WKWebView) async -> Bool {
+            await withCheckedContinuation { continuation in
+                webView.evaluateJavaScript(script) { _, error in
+                    continuation.resume(returning: error == nil)
+                }
             }
         }
 
@@ -231,6 +287,9 @@ struct JournalWebView: UIViewRepresentable {
                 },
                 load: { [weak webView] request in
                     webView?.load(request)
+                },
+                currentURL: { [weak webView] in
+                    webView?.url
                 },
                 setState: self.setState,
                 diagnosticLog: self.diagnosticLog,
@@ -447,10 +506,23 @@ final class JournalWebReconnectLocation {
         return target.url
     }
 
+    /// Updates the remembered entry when SwiftUI reuses the same `WKWebView` across
+    /// distinct journal paths or `#fragment` deep links.
+    func updateEntry(_ entryURL: URL, ownerID: UUID?) {
+        if ownerID == nil || ownerID != self.ownerID || !Self.isSameEntry(entryURL, self.entryURL) {
+            self.lastAddress = nil
+        }
+        self.entryURL = entryURL
+        self.ownerID = ownerID
+    }
+
     /// A reconnect keeps the owner's place only for the same entry. A social join shares its
-    /// path with every other join, so its query is part of the entry.
+    /// path with every other join, and `#guide/<slug>` / `#add` share their document paths,
+    /// so query and fragment are both part of the entry identity.
     nonisolated static func isSameEntry(_ entryURL: URL, _ previous: URL?) -> Bool {
-        entryURL.path == previous?.path && entryURL.query == previous?.query
+        entryURL.path == previous?.path
+            && entryURL.query == previous?.query
+            && entryURL.fragment == previous?.fragment
     }
 
     func detach(_ webView: WKWebView) {

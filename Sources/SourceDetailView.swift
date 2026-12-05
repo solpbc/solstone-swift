@@ -26,7 +26,6 @@ struct SourceDetailView: View {
                     AudioEnrollmentContent()
                 }
                 SourceIntakeFacts(source: .audio)
-                SourceHomeTileControl(sourceID: "audio")
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
             .padding(ShellMetrics.screenMargin)

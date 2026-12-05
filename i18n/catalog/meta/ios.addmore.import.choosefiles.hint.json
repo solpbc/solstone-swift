@@ -1,0 +1,16 @@
+{
+  "description": "Accessibility hint for choosing files in add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 88,
+  "source_revision": "45608eaa91132b300ae80173a15a5310cfe0f87de0d16f8736180b59c6aa6c8b",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Bottom row title in add more section 3 opening the full importer catalog in the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 56,
+  "source_revision": "f9d1e9dd9cfb1434726f0818ff5f63fef644667e07c09b1cfe06506b94b57bda",
+  "risk": "routine",
+  "auto_merge": true
+}

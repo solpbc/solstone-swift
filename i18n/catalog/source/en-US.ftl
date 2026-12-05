@@ -3790,3 +3790,100 @@ ios.dashboard.retry = unlock didn't finish. try again.
 ios.dashboard.save = the setting couldn’t be saved. try again.
 
 ios.dashboard.permission = unlock your journal dashboard on this device.
+
+ios.home.quietfold.label = { $count ->
+    [one] running quietly ({ $count })
+   *[other] running quietly ({ $count })
+}
+
+ios.home.quietfold.spoken = { $count ->
+    [one] running quietly, { $count } source
+   *[other] running quietly, { $count } sources
+}
+
+ios.home.quietfold.collapsed = collapsed
+
+ios.home.quietfold.expanded = expanded
+
+ios.home.quietfold.hint.collapsed = shows sources running quietly on this device.
+
+ios.home.quietfold.hint.expanded = hides sources running quietly on this device.
+
+ios.addmore.search.placeholder = search devices, apps, or exports…
+
+ios.addmore.search.label = search sources and imports
+
+ios.addmore.search.clear = clear search
+
+ios.addmore.search.empty = nothing matches "{ $query }".
+
+ios.addmore.section.thisiphone = add on this iphone
+
+ios.addmore.section.thisipad = add on this ipad
+
+ios.addmore.section.activeiphone = already on this iphone
+
+ios.addmore.section.activeipad = already on this ipad
+
+ios.addmore.section.syncs = connect to your journal
+
+ios.addmore.section.importers = import from another app
+
+ios.addmore.section.otherdevices = available on your other devices
+
+ios.addmore.import.choosefiles = choose files or an export
+
+ios.addmore.import.choosefiles.detail = PDFs, audio, photos, or an app export
+
+ios.addmore.import.choosefiles.hint = opens the file picker to bring files into your journal.
+
+ios.addmore.import.browseall = browse all importers in your journal
+
+ios.addmore.import.browseall.detail = see every app and format your journal can bring in
+
+ios.addmore.otherdevices.usedon = used on { $devices }
+
+ios.addmore.otherdevices.unavailable = couldn't load your other paired devices right now.
+
+ios.addmore.sync.hint = opens { $name } in your journal.
+
+ios.addmore.importer.hint = opens { $name } import in your journal.
+
+ios.addmore.fallback.unpaired.title = connect a journal for more
+
+ios.addmore.fallback.unpaired.body = journal syncs, app importers, and sources on your other devices appear here once this device is paired.
+
+ios.addmore.fallback.unpaired.action = connect your journal
+
+ios.addmore.fallback.mark.body = confirm your journal's mark to see journal syncs, app importers, and sources on your other devices.
+
+ios.addmore.fallback.unsupported.body = update your journal to browse syncs and importers right here. you can still open them in your journal.
+
+ios.addmore.fallback.offline.body = couldn't reach your journal right now. the sources above still work, and you can open your journal once it reconnects.
+
+ios.addmore.fallback.opensources = open sources in your journal
+
+ios.addmore.fallback.openimports = open imports in your journal
+
+ios.addmore.catalog.loading = checking your journal…
+
+ios.import.review.summary.days = { $count ->
+    [one] { $count } day
+   *[other] { $count } days
+}
+
+ios.import.review.summary.thoughts = { $count ->
+    [one] { $count } thought
+   *[other] { $count } thoughts
+}
+
+ios.import.review.summary.both = { $days } · { $thoughts }
+
+ios.import.review.journal.detail = waiting in your journal to review before anything is added.
+
+ios.import.remote.uploading.title = uploading to your journal
+
+ios.import.remote.uploading.body = { $count ->
+    [one] { $count } upload to your journal is in progress.
+   *[other] { $count } uploads to your journal are in progress.
+}

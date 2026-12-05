@@ -358,7 +358,7 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
     }
 
     /// Worst-signal-wins resolution for the Home `import` tile:
-    /// `needs attention` > `ready to review` > `checking` / `sending` > `paused` > `waiting` > `idle`.
+    /// `needs attention` > `ready to review` > `checking` / `sending` > `paused` > `waiting` > remote uploading > `idle`.
     static func resolve(
         failedCount: Int,
         readyToReviewCount: Int,
@@ -367,7 +367,9 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
         pendingCount: Int,
         activeItems: [ShareImportActiveItem],
         isOfflineOrUnpaired: Bool,
-        isPairingRefused: Bool = false
+        isPairingRefused: Bool = false,
+        remoteOnlyStagedReviews: [SourcesCatalogPayload.StagedReview] = [],
+        remoteActiveUploadsCount: Int = 0
     ) -> HomeImportTileSignal {
         if failedCount > 0 {
             let matching = activeItems.filter {
@@ -387,12 +389,28 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
                 : AppStrings.ios_app_importtileitemscount(queuedOrActiveTotal)
             return .needsAttention(detail: detail)
         }
-        let reviewTotal = readyToReviewCount + reviewExpiredCount
+        let localReadyItems = activeItems.filter {
+            if case .readyToReview = $0.phase { return true }
+            return false
+        }
+        let effectiveRemoteCount = (readyToReviewCount > 0 && localReadyItems.isEmpty)
+            ? max(0, remoteOnlyStagedReviews.count - readyToReviewCount)
+            : remoteOnlyStagedReviews.count
+        let reviewTotal = readyToReviewCount + reviewExpiredCount + effectiveRemoteCount
         if reviewTotal > 0 {
             let matching = activeItems.filter(\.isReviewCardItem)
-            let detail = reviewTotal == 1
-                ? (matching.first?.filename ?? AppStrings.ios_app_importtilereadycount(1))
-                : AppStrings.ios_app_importtilereadycount(reviewTotal)
+            let detail: String
+            if reviewTotal == 1 {
+                if let localName = matching.first?.filename {
+                    detail = localName
+                } else if let remoteTitle = remoteOnlyStagedReviews.first?.preferredTitle {
+                    detail = remoteTitle
+                } else {
+                    detail = AppStrings.ios_app_importtilereadycount(1)
+                }
+            } else {
+                detail = AppStrings.ios_app_importtilereadycount(reviewTotal)
+            }
             return .readyToReview(detail: detail)
         }
 
@@ -451,6 +469,9 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
                 : AppStrings.ios_app_importtilewaitingcount(pendingCount)
             return .waiting(detail: detail)
         }
+        if remoteActiveUploadsCount > 0 {
+            return .sending(detail: AppStrings.ios_app_importtilefilescount(remoteActiveUploadsCount))
+        }
         return .idle
     }
 }
@@ -505,24 +526,65 @@ struct HomeImportTile: View {
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(AppConfig.self) private var appConfig: AppConfig?
     @Environment(TunnelManager.self) private var tunnelManager: TunnelManager?
+    @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @ScaledMetric(relativeTo: .headline) private var glyphSize: CGFloat = 20
 
+    private var canOpenJournal: Bool {
+        (self.appConfig?.isPaired ?? false) && (self.appConfig?.journalSendConfirmed ?? false)
+    }
+
+    private var summary: HomeImportSummary {
+        HomeImportSummary.build(
+            localReadyToReviewCount: self.shareTransferHolder?.readyToReviewCount ?? 0,
+            localReviewExpiredCount: self.shareTransferHolder?.reviewExpiredCount ?? 0,
+            localActiveItems: self.shareTransferHolder?.liveActiveItems ?? [],
+            catalogWaiting: self.appConfig?.sourcesCatalog.catalog?.waiting,
+            canUseCatalog: self.canOpenJournal
+        )
+    }
+
     private var signal: HomeImportTileSignal {
-        guard let holder = self.shareTransferHolder else { return .idle }
+        let holder = self.shareTransferHolder
+        let summary = self.summary
         let isOfflineOrUnpaired = !(self.appConfig?.isPaired ?? false)
             || !(self.tunnelManager?.state.isConnected ?? false)
             || (self.appConfig?.awaitingMarkConfirmation ?? false)
-            || holder.isPairingRefused
+            || (holder?.isPairingRefused ?? false)
         return HomeImportTileSignal.resolve(
-            failedCount: holder.failedCount,
-            readyToReviewCount: holder.readyToReviewCount,
-            reviewExpiredCount: holder.reviewExpiredCount,
-            inFlightCount: holder.inFlightCount,
-            pendingCount: holder.pendingCount,
-            activeItems: holder.liveActiveItems,
+            failedCount: holder?.failedCount ?? 0,
+            readyToReviewCount: holder?.readyToReviewCount ?? 0,
+            reviewExpiredCount: holder?.reviewExpiredCount ?? 0,
+            inFlightCount: holder?.inFlightCount ?? 0,
+            pendingCount: holder?.pendingCount ?? 0,
+            activeItems: holder?.liveActiveItems ?? [],
             isOfflineOrUnpaired: isOfflineOrUnpaired,
-            isPairingRefused: holder.isPairingRefused
+            isPairingRefused: holder?.isPairingRefused ?? false,
+            remoteOnlyStagedReviews: summary.remoteOnlyStagedReviews,
+            remoteActiveUploadsCount: summary.remoteActiveUploadsCount
         )
+    }
+
+    private func handleTap() {
+        let holder = self.shareTransferHolder
+        let action = HomeImportTileTapAction.resolve(
+            canOpenJournal: self.canOpenJournal,
+            isPairingRefused: holder?.isPairingRefused ?? false,
+            localFailedCount: holder?.failedCount ?? 0,
+            localInFlightCount: holder?.inFlightCount ?? 0,
+            localPendingCount: holder?.pendingCount ?? 0,
+            localReviewExpiredCount: holder?.reviewExpiredCount ?? 0,
+            summary: self.summary
+        )
+        switch action {
+        case .openImportPane:
+            self.nav.selectFromDeck(ShellDestination.import)
+        case .openJournalReview(let path):
+            if let pendingJournalOpen = self.pendingJournalOpen {
+                pendingJournalOpen.open(path: path)
+            } else {
+                self.nav.selectFromDeck(ShellDestination.import)
+            }
+        }
     }
 
     var body: some View {
@@ -534,7 +596,7 @@ struct HomeImportTile: View {
                 subline: SourceVocabulary.importSubline,
                 badgeVisible: false,
                 identifier: "dayHome.importEntry",
-                action: { self.nav.selectFromDeck(ShellDestination.import) }
+                action: { self.handleTap() }
             )
         } else {
             self.activeTile(resolved)
@@ -543,7 +605,7 @@ struct HomeImportTile: View {
 
     private func activeTile(_ resolved: HomeImportTileSignal) -> some View {
         Button {
-            self.nav.selectFromDeck(ShellDestination.import)
+            self.handleTap()
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 Image(systemName: "square.and.arrow.down")

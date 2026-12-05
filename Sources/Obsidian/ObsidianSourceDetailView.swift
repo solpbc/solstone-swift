@@ -29,7 +29,6 @@ struct ObsidianSourceDetailView: View {
                 }
 
                 SourceIntakeFacts(source: .obsidian)
-                SourceHomeTileControl(sourceID: "obsidian")
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
             .padding()

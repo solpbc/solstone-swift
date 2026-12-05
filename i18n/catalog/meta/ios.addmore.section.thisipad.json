@@ -1,0 +1,16 @@
+{
+  "description": "Section heading for local sources on an ipad.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "29d566e3bb7757299faf5f1b0633bc2e8b0cbd851e744c0ff15e4e2322b314fa",
+  "risk": "routine",
+  "auto_merge": true
+}

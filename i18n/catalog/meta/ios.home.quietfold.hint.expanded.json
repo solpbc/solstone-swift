@@ -1,0 +1,16 @@
+{
+  "description": "VoiceOver hint for collapsing the running quietly group.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "6c83b13bcd4980f7e0ff3d6daab4068b81f7b577530ab6b168cea0b28582bd0c",
+  "risk": "routine",
+  "auto_merge": true
+}

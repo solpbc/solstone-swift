@@ -1,0 +1,16 @@
+{
+  "description": "Subline under browse all importers in your journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "8ba6fb8efadb47b1383bbe1958da6996f21e5ddbbe57724a1279bfddd46577e4",
+  "risk": "routine",
+  "auto_merge": true
+}

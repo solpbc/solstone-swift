@@ -103,6 +103,7 @@ nonisolated enum ShellDestination: Hashable, Sendable {
 /// and the phone's single stack has no deck beside it.
 private struct PaneBesideDeckKey: EnvironmentKey { static let defaultValue = false }
 private struct PushShellDestinationKey: EnvironmentKey { static let defaultValue: (@MainActor (ShellDestination) -> Void)? = nil }
+private struct OpenJournalSetupKey: EnvironmentKey { static let defaultValue: (@MainActor () -> Void)? = nil }
 extension EnvironmentValues {
     var paneBesideDeck: Bool {
         get { self[PaneBesideDeckKey.self] }
@@ -112,6 +113,11 @@ extension EnvironmentValues {
     var pushShellDestination: (@MainActor (ShellDestination) -> Void)? {
         get { self[PushShellDestinationKey.self] }
         set { self[PushShellDestinationKey.self] = newValue }
+    }
+
+    var openJournalSetupAction: (@MainActor () -> Void)? {
+        get { self[OpenJournalSetupKey.self] }
+        set { self[OpenJournalSetupKey.self] = newValue }
     }
 }
 

@@ -1,0 +1,21 @@
+{
+  "description": "VoiceOver hint for opening an importer guide from add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "c0a5001405c866fd125ebd36f4c5cfa60617cbacbcf4c1a0d19ac60319f770e9",
+  "risk": "routine",
+  "auto_merge": true
+}

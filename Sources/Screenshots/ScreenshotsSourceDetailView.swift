@@ -233,7 +233,6 @@ private struct ScreenshotsPage: View {
         .foregroundStyle(.secondary)
         .accessibilityIdentifier("screenshots.page.facts")
         SourceIntakeFacts(source: .screenshots)
-        SourceHomeTileControl(sourceID: "screenshots")
     }
 
     @ViewBuilder

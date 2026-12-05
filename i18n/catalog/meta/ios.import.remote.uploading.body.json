@@ -1,0 +1,27 @@
+{
+  "description": "Body text in import when journal-wide uploads are in progress.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 96,
+  "source_revision": "22e613f3acd8202a59a89fb8bb694b0696276435bd7511b6e07f9a6e7d3cf707",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

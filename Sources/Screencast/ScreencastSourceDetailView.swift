@@ -29,7 +29,6 @@ struct ScreencastSourceDetailView: View {
                 }
 
                 SourceIntakeFacts(source: .screen)
-                SourceHomeTileControl(sourceID: "screencast")
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
             .padding()

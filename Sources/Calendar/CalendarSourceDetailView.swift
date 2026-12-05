@@ -36,7 +36,6 @@ private struct CalendarSourcePageView: View {
                     self.enrolContent
                 }
                 SourceIntakeFacts(source: .calendar)
-                SourceHomeTileControl(sourceID: "calendar")
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
             .padding()

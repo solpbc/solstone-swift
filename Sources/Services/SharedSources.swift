@@ -154,6 +154,13 @@ final class SharedSources {
         return cache?.document.others(source) ?? []
     }
 
+    /// This device's own `client_id` as reported by `/app/network/api/sources` for the active pairing.
+    var selfClientID: String? {
+        guard let identity, identity == cache?.identity, identity != revoked,
+              identity == currentIdentity, admitted() else { return nil }
+        return cache?.document.self_cid
+    }
+
     func update(identity: Identity?, connection next: Connection?, declarations: [SourceDeclaration]) {
         if cache != nil && cache?.identity != identity { clearCache() }
         if self.identity != identity { refused = nil }

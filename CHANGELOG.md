@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
+- on iphone and ipad, home now focuses on audio, screen, import, add more, and the background sources you've turned on, retiring the "give this a tile on home" toggle. once several are running quietly, they tuck into a collapsible "running quietly" row below your tiles, while anything paused or needing attention stays on home where you can see it. when a single import is waiting for review on its own, tapping import on home opens it straight in your journal.
+- on iphone and ipad, add more is now one searchable list of sources on this device, with a direct file picker under import from another app. once your journal is updated too, it also lists syncs you can connect to your journal, one-time app importers, and what's available on other devices; tapping a sync or importer opens it straight in your journal.
 - on iphone and ipad, once your journal is updated too, the photos your journal picks now wait on this device until your journal can take them, and keep going in for a little while after you leave the app.
 
 ## [2.0.23 (179)] - 2026-12-04

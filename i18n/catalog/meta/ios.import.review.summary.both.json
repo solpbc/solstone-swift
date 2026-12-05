@@ -1,0 +1,25 @@
+{
+  "description": "Combined days and thoughts summary on a staged journal review row.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "days",
+      "type": "string"
+    },
+    {
+      "name": "thoughts",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "639ef54653125a922dfd166f8e24144d6e2249476329d32b0a61847da08f1e1f",
+  "risk": "routine",
+  "auto_merge": true
+}

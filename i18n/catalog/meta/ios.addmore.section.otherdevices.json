@@ -1,0 +1,16 @@
+{
+  "description": "Section heading for read-only sources available on other paired devices.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "2081f38c4d30a77913def9d589abae6ea74cc5435851839126946660ccd9d7b1",
+  "risk": "routine",
+  "auto_merge": true
+}

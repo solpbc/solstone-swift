@@ -13,19 +13,25 @@ nonisolated enum ConveyURL {
     }
 
     static func url(localPort: Int, path: String) -> URL? {
-        guard var components = URLComponents(url: self.baseURL(localPort: localPort), resolvingAgainstBaseURL: false) else {
+        guard (1...65535).contains(localPort),
+              !path.isEmpty,
+              !path.utf8.contains(0x0D),
+              !path.utf8.contains(0x0A),
+              !path.hasPrefix("//"),
+              var components = URLComponents(url: self.baseURL(localPort: localPort), resolvingAgainstBaseURL: false),
+              let target = URLComponents(string: path),
+              target.scheme == nil,
+              target.host == nil,
+              target.user == nil,
+              target.password == nil,
+              target.percentEncodedPath.hasPrefix("/"),
+              !target.percentEncodedPath.hasPrefix("//")
+        else {
             return nil
         }
-        // A journal path may carry a query that is already percent-encoded (a social join).
-        if path.contains("?") {
-            guard let target = URLComponents(string: path), target.scheme == nil, target.host == nil,
-                  target.percentEncodedPath.hasPrefix("/"), target.fragment == nil
-            else { return nil }
-            components.percentEncodedPath = target.percentEncodedPath
-            components.percentEncodedQuery = target.percentEncodedQuery
-        } else {
-            components.path = path
-        }
+        components.percentEncodedPath = target.percentEncodedPath
+        components.percentEncodedQuery = target.percentEncodedQuery
+        components.percentEncodedFragment = target.percentEncodedFragment
         return components.url
     }
 

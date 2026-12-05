@@ -1,0 +1,16 @@
+{
+  "description": "Detail line on a staged journal review row initiated from another device or the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 96,
+  "source_revision": "5f77bdd426b9a7ace1149c0bcb1e8f041fb5083339b3b0d6db9b959754d766b6",
+  "risk": "routine",
+  "auto_merge": true
+}

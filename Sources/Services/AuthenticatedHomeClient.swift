@@ -216,6 +216,7 @@ nonisolated enum JournalStatusReport: Equatable, Sendable {
 
 nonisolated final class AuthenticatedHomeClient: Sendable {
     private static let maxBodyBytes = 65_536
+    private static let maxCatalogBodyBytes = 524_288
 
     private static func timeInterval(for duration: Duration) -> TimeInterval {
         let seconds = Double(duration.components.seconds) + Double(duration.components.attoseconds) * 1e-18
@@ -245,7 +246,11 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         self.sessionFactory = sessionFactory ?? Self.defaultSessionFactory
     }
 
-    private static func fetchCappedData(for request: URLRequest, in session: URLSession) async throws -> (Data, HTTPURLResponse) {
+    private static func fetchCappedData(
+        for request: URLRequest,
+        in session: URLSession,
+        maxBytes: Int = AuthenticatedHomeClient.maxBodyBytes
+    ) async throws -> (Data, HTTPURLResponse) {
         var request = request
         request.attachLoopbackCapability()
         let (asyncBytes, response) = try await session.bytes(for: request)
@@ -254,11 +259,11 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
             throw URLError(.badServerResponse)
         }
         var data = Data()
-        data.reserveCapacity(min(4096, maxBodyBytes))
+        data.reserveCapacity(min(4096, maxBytes))
         do {
             for try await byte in asyncBytes {
                 data.append(byte)
-                if data.count > maxBodyBytes {
+                if data.count > maxBytes {
                     asyncBytes.task.cancel()
                     throw URLError(.dataLengthExceedsMaximum)
                 }
@@ -663,6 +668,50 @@ extension AuthenticatedHomeClient {
             return Self.classifySocialStatus(statusCode: httpResponse.statusCode, body: data)
         } catch {
             return .unreachable
+        }
+    }
+
+    func fetchSourcesCatalog(
+        localPort: Int,
+        localeLanguage: String = AppStrings.language,
+        timeout: Duration = .seconds(5)
+    ) async -> SourcesCatalogFetchResult {
+        guard (1...65535).contains(localPort),
+              let url = URL(string: "http://127.0.0.1:\(localPort)/app/sources/api/catalog")
+        else {
+            return .unavailable
+        }
+        let session = self.sessionFactory(timeout)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: Self.timeInterval(for: timeout)
+        )
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.attachJournalLocale(language: localeLanguage)
+        do {
+            let (data, httpResponse) = try await Self.fetchCappedData(
+                for: request,
+                in: session,
+                maxBytes: Self.maxCatalogBodyBytes
+            )
+            switch httpResponse.statusCode {
+            case 200:
+                guard let payload = try? JSONDecoder().decode(SourcesCatalogPayload.self, from: data) else {
+                    return .unavailable
+                }
+                return .loaded(payload)
+            case 404:
+                return .unsupported
+            case 401, 403:
+                return .unauthorized
+            default:
+                return .unavailable
+            }
+        } catch {
+            return .unavailable
         }
     }
 

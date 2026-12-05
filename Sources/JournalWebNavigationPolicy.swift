@@ -120,6 +120,26 @@ nonisolated enum JournalWebNavigationPolicy {
         return host == liveAuthority.host && port == liveAuthority.port
     }
 
+    /// True when `targetURL` stays on the exact same origin, path, and query as `currentURL`
+    /// and navigates to a non-empty `#fragment`.
+    static func isSameDocumentFragmentNavigation(from currentURL: URL?, to targetURL: URL?) -> Bool {
+        guard let currentURL,
+              let targetURL,
+              let currentAuth = self.authority(for: currentURL),
+              let targetAuth = self.authority(for: targetURL),
+              currentAuth == targetAuth,
+              let current = URLComponents(url: currentURL, resolvingAgainstBaseURL: false),
+              let target = URLComponents(url: targetURL, resolvingAgainstBaseURL: false),
+              current.percentEncodedPath == target.percentEncodedPath,
+              current.percentEncodedQuery == target.percentEncodedQuery,
+              let fragment = target.fragment,
+              !fragment.isEmpty
+        else {
+            return false
+        }
+        return true
+    }
+
     private static func hasEmbeddedAuthorityPrefix(in url: URL) -> Bool {
         let specifier = (url as NSURL).resourceSpecifier ?? ""
         guard specifier.hasPrefix("//") else { return false }

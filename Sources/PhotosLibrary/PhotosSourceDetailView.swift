@@ -169,7 +169,6 @@ private struct PhotosLibraryPage: View {
         .foregroundStyle(.secondary)
         .accessibilityIdentifier("photos.page.facts")
         SourceIntakeFacts(source: .photos)
-        SourceHomeTileControl(sourceID: PhotosLibraryWire.sourceKey)
     }
 }
 #endif

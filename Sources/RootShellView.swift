@@ -70,8 +70,7 @@ struct RootShellView: View {
     @State private var preferredCompactColumn = NavigationSplitViewColumn.sidebar
     @State private var showingJournalLives = false
     @State private var presentedPane: PresentedShellPane?
-    @State private var pendingJournalPathAfterStatusDismiss: String?
-    @State private var pendingSocialJoinAfterStatusDismiss: PendingSocialJoinState.OpenRequest?
+    @State private var pendingJournalHandoff: PhoneJournalSheetHandoff.PendingDestination?
     @State private var journalInitialPath: String = "/"
     @State private var journalSocialJoinRequest: PendingSocialJoinState.OpenRequest?
     @State private var journalOpenID = UUID()
@@ -196,21 +195,19 @@ struct RootShellView: View {
                 .presentationDragIndicator(.visible)
                 .containerShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .sheet(isPresented: self.$showingSources) {
+        .sheet(isPresented: self.$showingSources, onDismiss: {
+            self.resumePendingJournalHandoffIfNeeded()
+        }) {
             SourcesView()
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: self.$showingJournalLives) {
+        .sheet(isPresented: self.$showingJournalLives, onDismiss: {
+            self.resumePendingJournalHandoffIfNeeded()
+        }) {
             JournalLivesSheet(isPresented: self.$showingJournalLives)
         }
         .sheet(isPresented: self.isStatusPresented, onDismiss: {
-            if let socialJoin = self.pendingSocialJoinAfterStatusDismiss {
-                self.pendingSocialJoinAfterStatusDismiss = nil
-                self.openSocialJoin(socialJoin)
-            } else if let path = self.pendingJournalPathAfterStatusDismiss {
-                self.pendingJournalPathAfterStatusDismiss = nil
-                self.openJournal(path: path)
-            }
+            self.resumePendingJournalHandoffIfNeeded()
         }) {
             self.statusSheet
         }
@@ -250,6 +247,7 @@ struct RootShellView: View {
         .modifier(SharedSourceLifecycle())
         .environment(self.observerSourcePauseState)
         .environment(self.journalGapVisit)
+        .environment(\.openJournalSetupAction, { self.openJournalSetup() })
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { self.windowWidth = $0 }
@@ -715,16 +713,22 @@ struct RootShellView: View {
         self.journalSocialJoinRequest = nil
         self.journalOpenID = UUID()
         self.pendingJournalOpen.noteNavigation()
-        if self.isPhoneShell {
-            if self.presentedPane == .status {
-                self.pendingSocialJoinAfterStatusDismiss = nil
-                self.pendingJournalPathAfterStatusDismiss = path
-                self.presentedPane = nil
-            } else {
+        let active = PhoneJournalSheetHandoff.activeSheet(
+            presentedPaneIsStatus: self.presentedPane == .status,
+            showingSources: self.showingSources,
+            showingJournalLives: self.showingJournalLives
+        )
+        switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
+        case .presentJournalNow:
+            self.pendingJournalHandoff = nil
+            if self.isPhoneShell {
                 self.presentedPane = .journal
+            } else {
+                self.nav.selectFromDeck(.journal)
             }
-        } else {
-            self.nav.selectFromDeck(.journal)
+        case .dismissSheetFirst(let sheet):
+            self.pendingJournalHandoff = .path(path)
+            self.dismissSheetForJournalHandoff(sheet)
         }
     }
 
@@ -733,20 +737,53 @@ struct RootShellView: View {
         self.journalSocialJoinRequest = request
         self.journalOpenID = request.id
         self.pendingJournalOpen.noteNavigation()
-        if self.isPhoneShell {
-            if self.presentedPane == .status {
-                self.pendingJournalPathAfterStatusDismiss = nil
-                self.pendingSocialJoinAfterStatusDismiss = request
-                self.presentedPane = nil
-            } else {
+        let active = PhoneJournalSheetHandoff.activeSheet(
+            presentedPaneIsStatus: self.presentedPane == .status,
+            showingSources: self.showingSources,
+            showingJournalLives: self.showingJournalLives
+        )
+        switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
+        case .presentJournalNow:
+            self.pendingJournalHandoff = nil
+            if self.isPhoneShell {
                 self.presentedPane = .journal
+            } else {
+                self.nav.selectFromDeck(.journal)
             }
-        } else {
-            self.nav.selectFromDeck(.journal)
+        case .dismissSheetFirst(let sheet):
+            self.pendingJournalHandoff = .socialJoin(request)
+            self.dismissSheetForJournalHandoff(sheet)
+        }
+    }
+
+    private func dismissSheetForJournalHandoff(_ sheet: PhoneJournalSheetHandoff.ActiveSheet) {
+        switch sheet {
+        case .status:
+            self.presentedPane = nil
+        case .sources:
+            self.showingSources = false
+        case .journalLives:
+            self.showingJournalLives = false
+        case .none:
+            break
+        }
+    }
+
+    private func resumePendingJournalHandoffIfNeeded() {
+        guard let pending = self.pendingJournalHandoff else { return }
+        self.pendingJournalHandoff = nil
+        switch pending {
+        case .path(let path):
+            self.openJournal(path: path)
+        case .socialJoin(let request):
+            self.openSocialJoin(request)
+        case .journalSetup:
+            self.openJournalSetup()
         }
     }
 
     private func reconcileImportsAfterJournalClose() {
+        self.appConfig.sourcesCatalog.refresh(force: true)
         guard let holder = self.shareTransferHolder else { return }
         let port = self.tunnelManager.activeConnection?.port
         let instanceID = self.appConfig.deviceID
@@ -781,7 +818,15 @@ struct RootShellView: View {
 
     private func openJournalSetup() {
         if self.isPhoneShell {
-            self.showingJournalLives = true
+            if self.showingSources {
+                self.pendingJournalHandoff = .journalSetup
+                self.showingSources = false
+            } else if self.presentedPane == .status {
+                self.pendingJournalHandoff = .journalSetup
+                self.presentedPane = nil
+            } else {
+                self.showingJournalLives = true
+            }
         } else {
             self.nav.selectFromDeck(.journalSetup)
         }
@@ -1161,6 +1206,25 @@ struct RootShellView: View {
         if arguments.contains("--ui-test-seed-unknown-journal") {
             self.tunnelManager.seedUnknownJournalsForUITest()
         }
+        if let rawCatalog = arguments.first(where: { $0.hasPrefix("--ui-test-sources-catalog=") }) {
+            let mode = String(rawCatalog.dropFirst("--ui-test-sources-catalog=".count))
+            switch mode {
+            case "populated":
+                self.appConfig.sourcesCatalog.seedForUITest(.loaded(SourcesCatalogDebugFixtures.populated()))
+            case "single-review":
+                self.appConfig.sourcesCatalog.seedForUITest(.loaded(SourcesCatalogDebugFixtures.singleReview()))
+            case "two-reviews":
+                self.appConfig.sourcesCatalog.seedForUITest(.loaded(SourcesCatalogDebugFixtures.twoReviews()))
+            case "devices-unavailable":
+                self.appConfig.sourcesCatalog.seedForUITest(.loaded(SourcesCatalogDebugFixtures.populated(devicesUnavailable: true)))
+            case "unsupported":
+                self.appConfig.sourcesCatalog.seedForUITest(.unsupported)
+            case "unavailable":
+                self.appConfig.sourcesCatalog.seedForUITest(.unavailable)
+            default:
+                break
+            }
+        }
         if let raw = arguments.first(where: { $0.hasPrefix("--ui-test-open-pane=") }) {
             let pane = String(raw.dropFirst("--ui-test-open-pane=".count))
             switch pane {
@@ -1242,15 +1306,22 @@ struct RootShellView: View {
     }
 
     private func apply(_ route: NotificationRoute) {
-        self.showingSources = false
-        self.showingJournalLives = false
-        self.presentedPane = nil
         switch route {
         case .today:
-            break
+            self.pendingJournalHandoff = nil
+            self.showingSources = false
+            self.showingJournalLives = false
+            self.presentedPane = nil
         case .sources:
+            self.pendingJournalHandoff = nil
+            self.showingJournalLives = false
+            self.presentedPane = nil
             self.showingSources = true
         case .observerActivityRearm:
+            self.pendingJournalHandoff = nil
+            self.showingSources = false
+            self.showingJournalLives = false
+            self.presentedPane = nil
             Task { @MainActor in
                 await self.observerManager.rearmLiveActivity()
             }

@@ -1,0 +1,16 @@
+{
+  "description": "Accessibility label for the universal add-more search field.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "418a28236fe7856022705f76b811eab87d0aa8af91637fb1e0ddde92a72a4231",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,27 @@
+{
+  "description": "Collapsed header for steady background sources running quietly on home.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 36,
+  "source_revision": "e508dc66dcb1120d1cac7b672f48d36f03e193e55b3fa93a37259ee664ef89f8",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

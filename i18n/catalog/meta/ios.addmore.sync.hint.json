@@ -1,0 +1,21 @@
+{
+  "description": "VoiceOver hint for opening a journal sync row from add more.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "addmoreviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "badd38847295ad0d4e9761006aebc9d8ac2de2b2662b5234ef3d5e94e81cb3ac",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -93,7 +93,6 @@ struct GarminWatchDetailView: View {
                 }
 
                 SourceIntakeFacts(source: .watch)
-                SourceHomeTileControl(sourceID: "watch")
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
             .padding()

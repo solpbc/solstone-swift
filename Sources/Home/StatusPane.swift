@@ -734,6 +734,16 @@ struct StatusPane: View {
         }
     }
 
+    private var importSummary: HomeImportSummary {
+        HomeImportSummary.build(
+            localReadyToReviewCount: self.shareTransferHolder.readyToReviewCount,
+            localReviewExpiredCount: self.shareTransferHolder.reviewExpiredCount,
+            localActiveItems: self.shareTransferHolder.liveActiveItems,
+            catalogWaiting: self.appConfig.sourcesCatalog.catalog?.waiting,
+            canUseCatalog: self.appConfig.isPaired && self.appConfig.journalSendConfirmed
+        )
+    }
+
     private var pillState: HomeStatusPillState {
         HomeStatusPillState.resolve(
             isPaired: self.appConfig.isPaired,
@@ -742,7 +752,7 @@ struct StatusPane: View {
             isStalled: self.connectionStallMonitor.isStalled,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             hasJournalGap: self.displayedJournalGap.isShowing,
-            importReadyToReviewCount: self.shareTransferHolder.readyToReviewCount + self.shareTransferHolder.reviewExpiredCount,
+            importReadyToReviewCount: self.importSummary.statusPillReviewCount,
             importNeedsAttentionCount: self.shareTransferHolder.failedCount
         )
     }
