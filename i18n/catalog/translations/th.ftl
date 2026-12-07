@@ -14,6 +14,64 @@ ios.about.relative.second = { $count ->
     *[other] { $count } วินาทีที่แล้ว
 }
 
+ios.addmore.catalog.loading = กำลังตรวจสอบ journal ของคุณ…
+
+ios.addmore.fallback.mark.body = ยืนยันเครื่องหมายของ journal เพื่อดูการซิงก์ของ journal ตัวนำเข้าแอป และแหล่งข้อมูลบนอุปกรณ์อื่นของคุณ
+
+ios.addmore.fallback.offline.body = เชื่อมต่อกับ journal ของคุณไม่ได้ในตอนนี้ แหล่งข้อมูลด้านบนยังทำงานได้ และคุณเปิด journal ได้เมื่อกลับมาเชื่อมต่ออีกครั้ง
+
+ios.addmore.fallback.openimports = เปิดรายการนำเข้าใน journal ของคุณ
+
+ios.addmore.fallback.opensources = เปิดแหล่งข้อมูลใน journal ของคุณ
+
+ios.addmore.fallback.unpaired.action = เชื่อมต่อกับ journal ของคุณ
+
+ios.addmore.fallback.unpaired.body = การซิงก์ของ journal ตัวนำเข้าแอป และแหล่งข้อมูลบนอุปกรณ์อื่นของคุณจะแสดงที่นี่เมื่อจับคู่อุปกรณ์นี้แล้ว
+
+ios.addmore.fallback.unpaired.title = เชื่อมต่อ journal เพื่อดูเพิ่มเติม
+
+ios.addmore.fallback.unsupported.body = อัปเดต journal ของคุณเพื่อเลือกดูการซิงก์และตัวนำเข้าได้ที่นี่ คุณยังเปิดดูได้ใน journal
+
+ios.addmore.import.browseall.detail = ดูแอปและรูปแบบไฟล์ทั้งหมดที่ journal ของคุณนำเข้าได้
+
+ios.addmore.import.browseall = เลือกดูตัวนำเข้าทั้งหมดใน journal ของคุณ
+
+ios.addmore.import.choosefiles.detail = PDF เสียง รูปภาพ หรือข้อมูลส่งออกจากแอป
+
+ios.addmore.import.choosefiles.hint = เปิดหน้าต่างเลือกไฟล์เพื่อนำไฟล์เข้า journal ของคุณ
+
+ios.addmore.import.choosefiles = เลือกไฟล์หรือข้อมูลส่งออก
+
+ios.addmore.importer.hint = เปิดการนำเข้า { $name } ใน journal ของคุณ
+
+ios.addmore.otherdevices.unavailable = โหลดรายการอุปกรณ์อื่นที่จับคู่ไว้ไม่ได้ในตอนนี้
+
+ios.addmore.otherdevices.usedon = ใช้งานบน { $devices }
+
+ios.addmore.search.clear = ล้างการค้นหา
+
+ios.addmore.search.empty = ไม่พบรายการที่ตรงกับ "{ $query }"
+
+ios.addmore.search.label = ค้นหาแหล่งข้อมูลและรายการนำเข้า
+
+ios.addmore.search.placeholder = ค้นหาอุปกรณ์ แอป หรือข้อมูลส่งออก…
+
+ios.addmore.section.activeipad = ใช้งานอยู่แล้วบน ipad เครื่องนี้
+
+ios.addmore.section.activeiphone = ใช้งานอยู่แล้วบน iphone เครื่องนี้
+
+ios.addmore.section.importers = นำเข้าจากแอปอื่น
+
+ios.addmore.section.otherdevices = ใช้ได้บนอุปกรณ์อื่นของคุณ
+
+ios.addmore.section.syncs = เชื่อมต่อกับ journal ของคุณ
+
+ios.addmore.section.thisipad = เพิ่มบน ipad เครื่องนี้
+
+ios.addmore.section.thisiphone = เพิ่มบน iphone เครื่องนี้
+
+ios.addmore.sync.hint = เปิด { $name } ใน journal ของคุณ
+
 ios.app.addmorealreadyonhome = อยู่หน้าหลักแล้ว
 
 ios.app.addmorefooter = เปิดแหล่งข้อมูลใดก็ได้เพื่อปรับการทำงาน และเพิ่มหรือนำไทล์ออก
@@ -79,6 +137,8 @@ ios.app.bootstraptransfer = ใช้งานกลุ่มแอปไม่�
 ios.app.bootstraptransfer2 = ย้ายข้อมูลไม่สำเร็จ
 
 ios.app.bootstraptransfer3 = กระทบยอดไม่สำเร็จ
+
+ios.app.bootstraptransfer4 = source=transfer reason={ $reason }
 
 ios.app.bootstraptransfer5 = เริ่มไม่สำเร็จ
 
@@ -1108,6 +1168,36 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = คัดลอก�
 
 ios.contentview.thisjournallinkisntvalid = ลิงก์ journal นี้ไม่ถูกต้อง
 
+ios.dashboard.heading = แดชบอร์ด journal ของคุณล็อกอยู่
+
+ios.dashboard.method = ปลดล็อกด้วย { $biometric }
+
+ios.dashboard.note = ใช้ { $biometric } หรือรหัสผ่านของ { $device } ก่อนเปิดแดชบอร์ดบน { $device } เครื่องนี้ ใช้ได้ทั้งแบบมีและไม่มี PIN ของ journal
+
+ios.dashboard.passcode = ปลดล็อกด้วยรหัสผ่านของคุณ
+
+ios.dashboard.passcodenote = ใช้รหัสผ่านของอุปกรณ์ก่อนเปิดแดชบอร์ดบนอุปกรณ์นี้ ใช้ได้ทั้งแบบมีและไม่มี PIN ของ journal
+
+ios.dashboard.paused = การล็อกแดชบอร์ดพักอยู่
+
+ios.dashboard.pausednote = การล็อกแดชบอร์ดเปิดอยู่ แต่ตอนนี้อุปกรณ์นี้ยังไม่ได้ตั้งรหัส แอปนี้จึงล็อกแดชบอร์ดไม่ได้ ส่วน PIN ของ journal ยังล็อกอยู่ หากคุณตั้งไว้ ตั้งค่ารหัสในการตั้งค่า หรือปิดการล็อกแดชบอร์ดที่นี่
+
+ios.dashboard.permission = ปลดล็อกแดชบอร์ด journal ของคุณบนอุปกรณ์นี้
+
+ios.dashboard.reason = ปลดล็อกแดชบอร์ด journal ของคุณ
+
+ios.dashboard.retry = การปลดล็อกยังไม่เสร็จ ลองอีกครั้ง
+
+ios.dashboard.save = บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง
+
+ios.dashboard.setup = ยังไม่ได้ตั้งค่าการปลดล็อกอุปกรณ์
+
+ios.dashboard.setupnote = ตั้งค่ารหัสในการตั้งค่าเพื่อใช้การปลดล็อกอุปกรณ์ที่นี่ คุณยังตั้ง PIN ของ journal ในการตั้งค่าของ journal ได้ด้วย
+
+ios.dashboard.title = การล็อกแดชบอร์ด
+
+ios.dashboard.turnoff = ปิดการล็อกแดชบอร์ด
+
 ios.delivery.audio.attention = { $count ->
     *[other] รายการบันทึกเสียง { $count } รายการต้องตรวจสอบ
 }
@@ -1123,6 +1213,12 @@ ios.delivery.screen.attention = { $count ->
 ios.delivery.screen.sending = { $count ->
     *[other] วิดีโอหน้าจอ { $count } ช่วงกำลังส่งเข้า journal ของคุณ
 }
+
+ios.diagnostics.age.hours = { $hours } ชม. { $minutes } นาที
+
+ios.diagnostics.age.minutes = { $value } นาที
+
+ios.diagnostics.age.seconds = { $value } วินาที
 
 ios.diagnostics.appversionnote = รายการที่ถูกปฏิเสธ: ใช้เฉพาะเวอร์ชันแบบสั้นของแอป จึงแยกบิลด์ในเวอร์ชันเดียวกันไม่ได้
 
@@ -1255,6 +1351,14 @@ ios.diagnostics.sync.source.calendar = ปฏิทิน
 ios.diagnostics.sync.source.share = แชร์
 
 ios.diagnostics.sync.source.watch = นาฬิกา
+
+ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered={ $last } ที่แล้ว
+
+ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=ไม่เคย
+
+ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered={ $last } ที่แล้ว
+
+ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=ไม่เคย
 
 ios.diagnostics.syncstatesummarylines = (ไม่มีรายการรอจากแหล่งข้อมูลใด)
 
@@ -1404,29 +1508,29 @@ ios.folders.intro = เมื่อเปิดใช้ แอป solstone จ�
 
 ios.folders.journalupdate = กำลังรอการอัปเดต journal การเปลี่ยนแปลงจะรออยู่บนอุปกรณ์นี้
 
-ios.folders.kind.documents = เอกสาร
-
 ios.folders.kind.documents.desc = PDF และเอกสารขนาดยาว ฉบับแก้ไขจะเข้ามาเมื่อไม่มีการบันทึกเป็นเวลา 1 ชั่วโมง
 
-ios.folders.kind.notes = โน้ต
+ios.folders.kind.documents = เอกสาร
 
 ios.folders.kind.notes.desc = โน้ต markdown และโน้ตข้อความ ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
 
-ios.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
+ios.folders.kind.notes = โน้ต
 
 ios.folders.kind.other.desc = ตัวติดตั้ง ไฟล์เสียง วิดีโอ และไฟล์อื่น ๆ ระบบจะรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
 
-ios.folders.kind.photos = รูปภาพ
+ios.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
 
 ios.folders.kind.photos.desc = ภาพถ่ายและรูปภาพอื่น ๆ
 
-ios.folders.kind.screenshots = ภาพหน้าจอ
+ios.folders.kind.photos = รูปภาพ
 
 ios.folders.kind.screenshots.desc = ภาพหน้าจอที่บันทึกไว้ในโฟลเดอร์นี้
 
-ios.folders.kind.transcripts = ข้อความถอดเสียง
+ios.folders.kind.screenshots = ภาพหน้าจอ
 
 ios.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่บันทึกไว้
+
+ios.folders.kind.transcripts = ข้อความถอดเสียง
 
 ios.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์จะมีผลต่อจากนี้ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
@@ -1670,6 +1774,24 @@ ios.home.panecontent8 = เวลาที่ทำงาน
 
 ios.home.panecontent9 = ที่อยู่ของ journal ของคุณ
 
+ios.home.quietfold.collapsed = ยุบอยู่
+
+ios.home.quietfold.expanded = ขยายอยู่
+
+ios.home.quietfold.hint.collapsed = แสดงแหล่งข้อมูลที่ทำงานเงียบ ๆ บนอุปกรณ์นี้
+
+ios.home.quietfold.hint.expanded = ซ่อนแหล่งข้อมูลที่ทำงานเงียบ ๆ บนอุปกรณ์นี้
+
+ios.home.quietfold.label = {
+    $count ->
+   *[other] ทำงานเงียบ ๆ ({ $count })
+}
+
+ios.home.quietfold.spoken = {
+    $count ->
+   *[other] ทำงานเงียบ ๆ { $count } แหล่งข้อมูล
+}
+
 ios.home.reinstallnoticeforget = เลิกจับคู่กับ journal นี้
 
 ios.home.rendertriedaddresses = ที่อยู่ที่ลองแล้ว
@@ -1699,6 +1821,27 @@ ios.home.throughtherelay = ผ่านรีเลย์
 ios.home.unpairthisdevice = เลิกจับคู่อุปกรณ์นี้
 
 ios.home.watchdiagnosticsblocktitle = ข้อมูลวินิจฉัย
+
+ios.import.remote.uploading.body = {
+    $count ->
+   *[other] กำลังอัปโหลดเข้า journal ของคุณ { $count } รายการ
+}
+
+ios.import.remote.uploading.title = กำลังอัปโหลดเข้า journal ของคุณ
+
+ios.import.review.journal.detail = รอใน journal ของคุณเพื่อตรวจทานก่อนเพิ่มข้อมูล
+
+ios.import.review.summary.both = { $days } · { $thoughts }
+
+ios.import.review.summary.days = {
+    $count ->
+   *[other] { $count } วัน
+}
+
+ios.import.review.summary.thoughts = {
+    $count ->
+   *[other] { $count } งานคิด
+}
 
 ios.intake.count.events = { $count ->
     *[other] กิจกรรม { $display } รายการ
@@ -2060,6 +2203,8 @@ ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = แอป solstone ใช้ Bluetooth รับเสียงพูดจากนาฬิกา Garmin ที่คุณเชื่อมต่อ รวมถึงในเบื้องหลัง และทั้งหมดจะเข้า journal ของคุณ
+
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = แอป solstone เพิ่มกิจกรรมในปฏิทินของคุณเข้า journal ของคุณ ข้อมูลจะไม่ไปที่อื่น
 
 ios.metadata.solstoneswift.nscamerausagedescription = ใช้สแกนรหัสจับคู่ของ journal ของคุณ
@@ -2120,6 +2265,8 @@ ios.observer.message5 = อัปโหลดไม่สำเร็จ
 
 ios.observer.migratedirectory = ใช้ไฟล์กำกับไม่ได้
 
+ios.observer.migratedirectory2 = source={ $path } reason=จัดคิวไม่สำเร็จ
+
 ios.observer.resolve = ที่อยู่ปลายทางไม่ถูกต้อง
 
 ios.observer.resolve2 = ไม่รองรับที่อยู่ปลายทางนี้
@@ -2127,6 +2274,8 @@ ios.observer.resolve2 = ไม่รองรับที่อยู่ปล�
 ios.observer.rotate = ไม่รองรับรูปแบบเสียงนี้
 
 ios.observer.share = แชร์
+
+ios.observer.sourcereasonlistfailed = source={ $path } reason=แสดงรายการไม่ได้
 
 ios.observer.stallwaitinglabel = กำลังรอ
 
@@ -2292,6 +2441,8 @@ ios.photolibrary.pause = พัก
 
 ios.photolibrary.resume = ทำต่อ
 
+ios.photos.action.checknow = ตรวจสอบตอนนี้
+
 ios.photos.action.choose = เลือกสิ่งที่จะรับเข้า
 
 ios.photos.action.openjournal = เปิดรูปภาพใน journal ของคุณ
@@ -2312,6 +2463,8 @@ ios.photos.label = รูปภาพ
 
 ios.photos.page.alreadygranted = แอป solstone มีสิทธิ์เข้าถึงรูปภาพอยู่แล้ว
 
+ios.photos.page.checkretrying = แอป solstone ตรวจสอบรูปภาพใหม่ไม่ได้ ระบบจะลองอีกครั้งในการตรวจรอบถัดไป
+
 ios.photos.page.honesty = ios ให้แอป solstone ตรวจหารูปภาพใหม่ได้เฉพาะตอนที่แอปทำงาน สำเนาที่เลือกจึงอาจใช้เวลากว่าจะถึง journal ของคุณ
 
 ios.photos.page.progress = ตรวจสอบรูปภาพแล้ว { $done } จาก { $total } รูป
@@ -2330,6 +2483,8 @@ ios.photos.page.whatittakesin = ขณะที่เปิดอยู่ แ�
 
 ios.photos.reason.albumcheck = journal ของคุณยืนยันไม่ได้ว่าคุณถ่ายรูปใด จึงหยุดซิงก์เพื่อไม่ให้พลาดรูปของคุณ ตรวจสอบการอัปเดต solstone
 
+ios.photos.reason.checkfailed = แอป solstone ตรวจสอบรูปภาพใหม่ไม่ได้ ระบบจะลองอีกครั้งในการตรวจรอบถัดไป รูปภาพที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+
 ios.photos.reason.declined = แอป solstone อ่านรูปภาพของคุณไม่ได้ ให้สิทธิ์เข้าถึงแบบเต็มในการตั้งค่า ios เพื่อเปิดใช้
 
 ios.photos.reason.journaltooold = กำลังรอให้ journal อัปเดต
@@ -2340,15 +2495,23 @@ ios.photos.reason.limitedprompt = ios แชร์เฉพาะรูปภา
 
 ios.photos.reason.offlater = ปิดสิทธิ์เข้าถึงรูปภาพในการตั้งค่า ios จึงไม่มีรายการใหม่เข้ามา รายการที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
+ios.photos.reason.scanfailed = แอป solstone สแกนคลังรูปภาพของคุณไม่เสร็จ ระบบจะลองอีกครั้งในการตรวจรอบถัดไป
+
 ios.photos.reason.unpaired = เชื่อมต่อกับ journal ก่อนเพื่อสแกนคลังรูปภาพและเลือกรูปที่จะรับเข้า
 
 ios.photos.tile.albumcheck = หยุดซิงก์รูปภาพแล้ว ตรวจสอบการอัปเดต solstone
+
+ios.photos.tile.checkfailed = ตรวจสอบรูปภาพใหม่ไม่ได้ แตะเปิดเพื่อลองอีกครั้ง
+
+ios.photos.tile.checkretrying = ตรวจสอบรูปภาพใหม่ไม่ได้ ระบบจะลองอีกครั้ง
 
 ios.photos.tile.choose = สแกนแล้ว เปิด journal ของคุณเพื่อเลือกสิ่งที่จะรับเข้า
 
 ios.photos.tile.paused = พักอยู่ ไม่มีรูปภาพเข้ามา
 
 ios.photos.tile.progress = ตรวจสอบแล้ว { $done } จาก { $total }
+
+ios.photos.tile.scanfailed = สแกนคลังรูปภาพของคุณไม่เสร็จ
 
 ios.photos.tile.scanning = กำลังสแกนคลังรูปภาพของคุณ…
 
@@ -2450,7 +2613,21 @@ ios.plural.watchelapsedduration.n35 = { $count ->
     *[other] { $value0 } นาที
 }
 
+ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
+
 ios.portal.attemptstoreconnecttoyourjournal = พยายามเชื่อมต่อกับ journal ของคุณใหม่
+
+ios.portal.decidepolicy = schemeClass={ $schemeClass } generation={ $generation }
+
+ios.portal.didfail = domain={ $domain } code={ $code } navigationGeneration={ $navigationGeneration } currentGeneration={ $generation }
+
+ios.portal.didreceiveserverredirect = navigationGeneration={ $hole1 } currentGeneration={ $generation }
+
+ios.portal.didstart = generation={ $generation } previousGeneration={ $previousGeneration }
+
+ios.portal.issueprogrammaticload = schemeClass={ $schemeClass } port={ $port } generation={ $generation }
+
+ios.portal.schemeclasshostportmatchgeneration = schemeClass={ $schemeClass } hostPortMatch={ $hostPortMatch } generation={ $generation }
 
 ios.presentation.dayhomeview.n2 = { $value1 } { $value0 } รายการ
 
@@ -2518,6 +2695,8 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 } วินาที
 
 ios.presentation.watchpipelinereducer.n157 = ตรงกัน
 
+ios.presentation.watchpipelinereducer.n158 = ทำงานในแอป ไม่อยู่ในคิวของ Apple
+
 ios.presentation.watchpipelinereducer.n159 = ซ้ำ
 
 ios.presentation.watchpipelinereducer.n16 = ไม่มี
@@ -2537,6 +2716,8 @@ ios.presentation.watchpipelinereducer.n94 = อ่านรูปแบบไม
 ios.presentation.watchpipelinereducer.n95 = อ่านรูปแบบไม่ได้
 
 ios.presentation.watchtransferspoolmigrator.n27 = ต้องตรวจสอบ
+
+ios.problemreports.appendfailure.native = kind={ $value0 }{ $slot0 }count={ $value1 }{ $slot1 }stage={ $value2 }
 
 ios.problemreports.ingest = บันทึกรายงานปัญหาไม่ได้
 
@@ -2746,13 +2927,23 @@ ios.services.watchline = watchos
 
 ios.share.adopt = ID รายการไม่ถูกต้อง
 
+ios.share.adopt2 = source={ $path } reason=นำเข้าไม่สำเร็จ
+
 ios.share.batchstatus.native = เก็บ{ $slot0 }{ $value0 }{ $slot1 }รายการไม่ได้ — ไม่มีรายการเพิ่มเข้าไป
 
 ios.share.batchstatus2.native = เก็บแล้ว{ $slot0 }{ $value0 }{ $slot1 }จาก{ $slot2 }{ $value1 }
 
 ios.share.batchstatus3.native = เก็บได้ { $value0 }{ $slot0 }รายการ ·{ $slot1 }{ $value1 }{ $slot2 }รายการเก็บไม่ได้
 
+ios.share.detail = source={ $path } unresolved={ $unresolved }
+
+ios.share.detail2 = source={ $self_ledgerURL_path } reason=บันทึกอ่านไม่ได้ error={ $String_describing_error }
+
 ios.share.failuremessage = เก็บรายการนี้ไม่ได้ — { $plainReason } ไม่มีรายการเพิ่มเข้าไป
+
+ios.share.folder = เลือกแชร์ทีละไฟล์หากต้องการแชร์ครั้งเดียว หากต้องการอัปเดตต่อเนื่อง ให้เปิดโฟลเดอร์ในแอป solstone แล้วเลือกโฟลเดอร์ต้นทาง
+
+ios.share.incompletenote = บันทึกโน้ตนี้พร้อมไฟล์แนบทั้งหมดไม่ได้ ส่งออกเป็น Markdown แล้วแชร์ทั้งโฟลเดอร์
 
 ios.share.plainreason = อ่านไม่ได้
 
@@ -2765,6 +2956,8 @@ ios.share.plainreason4 = ไฟล์มีการป้องกัน
 ios.share.plainreason5 = ไม่รองรับไฟล์ประเภทนี้
 
 ios.share.plainreasontoolarge = รายการใหญ่เกินกว่าจะนำเข้าจากอุปกรณ์นี้
+
+ios.share.updatejournal = โน้ตของคุณบันทึกอยู่บนอุปกรณ์นี้ อัปเดต journal ของคุณ แล้วลองอีกครั้ง
 
 ios.sharedsources.also = มีบนอุปกรณ์อื่นด้วย
 
@@ -2789,6 +2982,24 @@ ios.shortcuts.audio.after = เปิดการรับเสียงขอ�
 ios.shortcuts.audio.on = เปิดการรับเสียงใน { $applicationName }
 
 ios.shortcuts.audio.start = เริ่มรับเสียงใน { $applicationName }
+
+ios.social.join.discard = ละทิ้งคำเชิญ
+
+ios.social.join.needsupdate.body = คำเชิญนี้ต้องใช้ journal เวอร์ชันใหม่กว่าที่รองรับการแชร์ คำเชิญจะยังบันทึกอยู่บนอุปกรณ์นี้ จึงไม่ต้องให้ส่งใหม่ เมื่ออัปเดต journal ของคุณแล้ว ลองอีกครั้ง
+
+ios.social.join.needsupdate.title = journal ของคุณยังเปิดคำเชิญนี้ไม่ได้
+
+ios.social.join.notready.body = journal ของคุณยังอยู่ระหว่างการตั้งค่าหรือกู้คืน คำเชิญจะยังบันทึกอยู่บนอุปกรณ์นี้ จึงไม่ต้องให้ส่งใหม่ ดำเนินการให้เสร็จใน journal แล้วลองอีกครั้ง
+
+ios.social.join.notready.title = journal ของคุณยังไม่พร้อม
+
+ios.social.join.openjournal = เปิด journal ของคุณ
+
+ios.social.join.status.stillneedsupdate = ตรวจสอบเมื่อสักครู่ journal ของคุณยังเปิดคำเชิญนี้ไม่ได้
+
+ios.social.join.status.stillnotready = ตรวจสอบเมื่อสักครู่ journal ของคุณยังอยู่ระหว่างการตั้งค่าหรือกู้คืน
+
+ios.social.join.status.unreachable = ตรวจสอบ journal ของคุณไม่ได้ในตอนนี้ คำเชิญยังบันทึกอยู่บนอุปกรณ์นี้ ลองอีกครั้งในอีกสักครู่
 
 ios.source.attention.spoken = ต้องตรวจสอบ
 
@@ -2974,6 +3185,8 @@ ios.transfer.classifystartsuccess = การตอบกลับของก�
 
 ios.transfer.declaredtransferparts = ไม่มีไฟล์ผลลัพธ์ที่ปิดงานแล้ว source={ $rawValue }
 
+ios.transfer.deletebackgroundbodies = source={ $path } reason=ลบไม่สำเร็จ
+
 ios.transfer.description = ตรวจสอบสำเนาไม่ผ่าน { $lastPathComponent }
 
 ios.transfer.description2 = ระบบส่งข้อมูลใช้งานไม่ได้
@@ -3014,6 +3227,8 @@ ios.transfer.diagnostic8 = เจ้าของช่วงบนมือถ�
 
 ios.transfer.diagnostic9 = ยืนยันเจ้าของช่วงบนมือถือไม่สำเร็จ segment={ $uuidString } stage=transfer-recovery
 
+ios.transfer.emitundecodableaudiodiagnostic = segment={ $uuidString } source=audio reason=audio_undecodable_container domain={ $domain } code={ $code }
+
 ios.transfer.enqueuependingsegmentintotransfer = ไม่มีตัวทำเครื่องหมายผลลัพธ์สุดท้าย
 
 ios.transfer.finalizeactivesegment = ไม่มีตัวทำเครื่องหมายผลลัพธ์ของ { $rawValue }
@@ -3028,11 +3243,19 @@ ios.transfer.importlegacyjournalevents2 = นำเข้าข้อมูล j
 
 ios.transfer.init = ค่า double ไม่เป็นจำนวนจำกัด
 
+ios.transfer.initialize = reason=เจ้าของขัดแย้ง
+
 ios.transfer.manifestunreadable = อ่านแมนิเฟสต์ไม่ได้
 
 ios.transfer.markendpointavailable = ทำต่อแล้ว: ใช้ที่อยู่ปลายทางได้
 
 ios.transfer.markendpointheld = พักไว้: ใช้ที่อยู่ปลายทางไม่ได้
+
+ios.transfer.migrate = source={ $path } reason=ลบรูทไม่สำเร็จ
+
+ios.transfer.migrateroot = lifecycle={ $rawValue } segment={ $uuidString }
+
+ios.transfer.migrateroot2.native = tombstone={ $value0 }{ $slot0 }file={ $value1 }
 
 ios.transfer.missingsaveresult = ไม่มีผลการบันทึก
 
@@ -3049,6 +3272,8 @@ ios.transfer.networkdetail2 = กำลังลองอีกครั้ง: 
 ios.transfer.performreconcileactivesegments = เริ่มใหม่หลังปิดผิดปกติ ยังระบุแหล่งข้อมูลไม่ได้
 
 ios.transfer.quarantineobserverresidue = ไม่มีข้อมูลขนาด
+
+ios.transfer.quarantineobserverresidue2 = source={ $path } reason=ทิ้งไฟล์ว่างไม่สำเร็จ
 
 ios.transfer.quarantineobserverresidue3.native = ชิ้นข้อมูลที่หลงเหลือ
 
@@ -3071,6 +3296,8 @@ ios.transfer.receiptshortdetail7 = หลักฐานการรับจา
 ios.transfer.receiptshortdetail8 = หลักฐานการรับจาก journal ของคุณระบุไฟล์ที่รายการบันทึกนี้ไม่ได้ส่ง รายการยังอยู่บนโทรศัพท์ของคุณ
 
 ios.transfer.receiptshortdetail9 = หลักฐานการรับจาก journal ของคุณระบุไฟล์เดียวกันมากกว่าหนึ่งครั้ง รายการยังอยู่บนโทรศัพท์ของคุณ
+
+ios.transfer.reclassifyfailedsegments = source={ $path } reason=จัดประเภทใหม่ไม่สำเร็จ
 
 ios.transfer.recordaudiofinalized = ปิดงานแหล่งข้อมูลเสียงไม่สำเร็จ
 
@@ -3097,6 +3324,14 @@ ios.transfer.screencastnovideotext = ไม่มีวิดีโอหน้�
 ios.transfer.screencaststoragelowtext = การแชร์หน้าจอหยุดแล้ว อุปกรณ์นี้เหลือพื้นที่จัดเก็บน้อย
 
 ios.transfer.screencastunavailabletext = แชร์หน้าจอไม่ได้
+
+ios.transfer.sourcequarantinereason.native = source={ $value0 }{ $slot0 }quarantine={ $value1 }{ $slot1 }reason={ $value2 }
+
+ios.transfer.sourcereasonensurerootfailed = source={ $path } reason=สร้างรูทไม่สำเร็จ
+
+ios.transfer.sourcereasonlistfailed = source={ $hole1 } reason=แสดงรายการไม่ได้
+
+ios.transfer.sourcereasonquarantinefailed = source={ $path } reason=กักกันไม่สำเร็จ
 
 ios.transfer.unsupportedsavepayload = ไม่รองรับข้อมูลที่จะบันทึก
 
@@ -3125,6 +3360,8 @@ ios.tunnel.connectedthroughtherelayon = เชื่อมต่อผ่าน�
 ios.tunnel.connecting = กำลังเชื่อมต่อ
 
 ios.tunnel.connectionfailed = เชื่อมต่อไม่สำเร็จ
+
+ios.tunnel.connectionidentitydetail.native = port={ $value0 }{ $slot0 }epoch={ $value1 }
 
 ios.tunnel.description = เชื่อมต่อแล้ว (port:{ $port }, { $ep })
 
@@ -3226,9 +3463,15 @@ ios.tunnel.route = เชื่อมต่อโดยตรงแบบตร�
 
 ios.tunnel.route2 = เชื่อมต่อโดยตรงแบบไม่ตรึงคีย์
 
+ios.tunnel.schedulereconnect = delayMs={ $hole1 } error={ $diagnosticLabel }
+
 ios.tunnel.schedulereconnect2 = กำลังกำหนดเวลาเชื่อมต่อใหม่
 
+ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
+
 ios.tunnel.shouldschedulereconnect2 = ไม่ได้รับสิทธิ์ใช้รีเลย์ซ้ำหลายครั้ง
+
+ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
 ios.tunnel.startlivenessprobe2 = ทดสอบแล้วเชื่อมต่อไม่ได้ระหว่างอัปโหลด
 
