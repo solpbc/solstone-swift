@@ -1,27 +1,3 @@
-ios.about.relative.day = { $count ->
-    [one] il y a { $count } jour
-    [many] il y a { $count } de jours
-   *[other] il y a { $count } jours
-    }
-
-ios.about.relative.hour = { $count ->
-    [one] il y a { $count } heure
-    [many] il y a { $count } d’heures
-   *[other] il y a { $count } heures
-    }
-
-ios.about.relative.minute = { $count ->
-    [one] il y a { $count } minute
-    [many] il y a { $count } de minutes
-   *[other] il y a { $count } minutes
-    }
-
-ios.about.relative.second = { $count ->
-    [one] il y a { $count } seconde
-    [many] il y a { $count } de secondes
-   *[other] il y a { $count } secondes
-}
-
 ios.app.addmorealreadyonhome = déjà à l’accueil
 
 ios.app.addmorefooter = ouvre une source pour modifier son fonctionnement et ajouter ou retirer sa tuile.
@@ -88,6 +64,8 @@ ios.app.bootstraptransfer2 = échec de la migration
 
 ios.app.bootstraptransfer3 = échec de la réconciliation
 
+ios.app.bootstraptransfer4 = source=transfer reason={ $reason }
+
 ios.app.bootstraptransfer5 = échec du démarrage
 
 ios.app.buttonlabel = réessayer
@@ -123,16 +101,6 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } depuis { $formatt
 ios.app.enrolledcontent = ouvre les Réglages ios pour l’accès au micro.
 
 ios.app.enrollingsubtextpaired = préparation en cours. connexion à ton journal.
-
-ios.app.exportbgsystemchecking = vérification de la copie enregistrée
-
-ios.app.exportbgsystemdonetitle = copie du journal enregistrée
-
-ios.app.exportbgsystempausedtitle = enregistrement en pause
-
-ios.app.exportbgsystemstoppedtitle = enregistrement arrêté
-
-ios.app.exportbgsystemtitle = enregistrement d’une copie du journal en cours
 
 ios.app.finishsyncingbutton = autoriser cette synchro en arrière-plan
 
@@ -176,189 +144,13 @@ ios.app.greetingmorning = bonjour
 
 ios.app.hidingthisneverturnsitoff = retirer une tuile de l’accueil ne désactive pas la source. l’accueil n’affiche ainsi que ce que tu consultes.
 
-ios.app.importallhistory = historique complet des importations dans ton journal
-
-ios.app.importbgbutton = poursuivre l’envoi en arrière-plan
-
-ios.app.importbgcardbody = garde ce transfert en cours après avoir quitté l’écran, tant que le système le permet.
-
-ios.app.importbgcardheadline = envoi d’un gros fichier
-
-ios.app.importbgcompleted = envoi terminé.
-
-ios.app.importbginprogress = envoi en arrière-plan. tu peux quitter l’écran pendant que le système poursuit le transfert.
-
-ios.app.importbgpaused = l’envoi s’est mis en pause avant la fin. le fichier reste sur cet appareil et l’envoi reprend au même point dès que l’app solstone est ouverte.
-
-ios.app.importbgsystemchecking = { $filename } · vérification du fichier en cours
-
-ios.app.importbgsystemdonetitle = envoi terminé
-
-ios.app.importbgsystempausedsubtitle = { $filename } · en pause à { $sent } sur { $total }
-
-ios.app.importbgsystempausedtitle = importation en pause
-
-ios.app.importbgsystemsubtitle = { $filename } · { $sent } sur { $total }
-
-ios.app.importbgsystemtitle = envoi vers ton journal
-
-ios.app.importcancelaction = annuler
-
-ios.app.importcancelactionlabel = annuler { $name }
-
-ios.app.importcancelbody = l’envoi s’arrête, la copie est retirée de cet appareil et l’importation inachevée est effacée de ton journal s’il est joignable.
-
-ios.app.importcancelconfirm = annuler l’importation
-
-ios.app.importcancelkeep = poursuivre l’envoi
-
-ios.app.importcanceltitle = annuler { $name } ?
-
-ios.app.importexpired = expiré
-
-ios.app.importfaultexpired = cette importation inachevée a expiré après une attente trop longue. réessaie pour recommencer.
-
-ios.app.importfaultintegrity = le fichier n’est pas arrivé intact. réessaie de l’envoyer.
-
-ios.app.importfaultspace = il n’y a pas assez de place pour ce fichier de { $total } là où se trouve ton journal. libère de l’espace à cet endroit ou attends la fin d’autres importations, puis réessaie.
-
-ios.app.importfaultunreadable = ce fichier n’est plus lisible sur cet appareil. retire-le et choisis-le à nouveau.
-
 ios.app.importfileshint = choisit les fichiers à importer.
 
 ios.app.importfilesrow = fichiers
 
-ios.app.importholdmark = les importations restent en attente jusqu’à ce que tu confirmes la marque de ton journal.
-
-ios.app.importholdoffline = en attente de la reconnexion de ton journal.
-
-ios.app.importholdrefused = ton journal n’accepte plus cet appareil. les importations restent en attente ici jusqu’à ce que tu associes de nouveau cet appareil.
-
-ios.app.importholdunpaired = les importations restent en attente sur cet appareil jusqu’à ce que tu connectes un journal.
-
-ios.app.importholdupdate = les importations restent en attente jusqu’à la mise à jour de ton journal.
-
-ios.app.importmoreimportsdetail = guides, options et historique des importations dans ton journal
-
-ios.app.importneedsattentionfallback = impossible d’envoyer vers ton journal.
-
-ios.app.importrecentdetail = dans ton journal · { $relative }
-
-ios.app.importrecentempty = rien pour l’instant.
-
-ios.app.importrecentrowlabel = { $name }, dans ton journal, { $relative }.
-
-ios.app.importrecentrowlabelopen = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
-
-ios.app.importremoveaction = retirer
-
-ios.app.importremoveactionlabel = retirer { $name }
-
-ios.app.importremovebodylocal = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
-
-ios.app.importremovebodymissing = la copie a déjà disparu. cela retire seulement l’élément de cette liste.
-
-ios.app.importremovebodyreview = cette action retire la copie de cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
-
-ios.app.importremovecancel = annuler
-
-ios.app.importremovetitle = retirer { $name } ?
-
-ios.app.importreviewaction = vérifier dans ton journal
-
-ios.app.importreviewactionlabel = vérifier { $name } dans ton journal
-
-ios.app.importreviewdetail = enregistré dans ton journal. consulte l’aperçu et confirme pour commencer.
-
-ios.app.importreviewdetailexpiry = enregistré dans ton journal. vérifie dans l’heure qui suit, avant que ton journal ne supprime la copie en attente.
-
-ios.app.importreviewexpired = la copie en attente dans ton journal a expiré. cet appareil conserve encore le fichier.
-
-ios.app.importrowchecking = vérification du fichier complet en cours
-
-ios.app.importrowpaused = en pause à { $sent } sur { $total }. l’envoi reprendra ici quand ton journal se reconnectera.
-
-ios.app.importrowprogress = { $sent } sur { $total } ({ $percent } %)
-
-ios.app.importrowresuming = reprise à { $sent } sur { $total }
-
-ios.app.importsendagainaction = renvoyer pour vérification
-
-ios.app.importsendagainactionlabel = renvoyer { $name } pour vérification
-
-ios.app.importsendingdetail = envoi vers ton journal en cours…
-
-ios.app.importstatusleadattention = importations à vérifier
-
-ios.app.importstatusleadattentionsubline = ouvre "importation" pour voir pourquoi.
-
-ios.app.importstatusleadready = { $count ->
-    [one] { $count } importation prête à examiner
-    [many] { $count } d’importations prêtes à examiner
-   *[other] { $count } importations prêtes à examiner
-}
-
-ios.app.importstatusleadreadysubline = ouvre "importation" pour vérifier et commencer.
-
-ios.app.importstatuspillready = { $count ->
-    [one] { $count } à examiner
-    [many] { $count } à examiner
-   *[other] { $count } à examiner
-}
-
 ios.app.importsubline = photos et fichiers
 
-ios.app.importtilechecking = vérification du fichier en cours
-
-ios.app.importtilefilescount = { $count ->
-    [one] { $count } fichier
-    [many] { $count } de fichiers
-   *[other] { $count } fichiers
-}
-
-ios.app.importtileitemscount = { $count ->
-    [one] { $count } élément
-    [many] { $count } d’éléments
-   *[other] { $count } éléments
-}
-
-ios.app.importtilepaused = en pause
-
-ios.app.importtileprogress = { $sent } sur { $total }
-
-ios.app.importtileprogressmore = { $count ->
-    [one] { $sent } sur { $total } · { $count } de plus en attente
-    [many] { $sent } sur { $total } · { $count } de plus en attente
-   *[other] { $sent } sur { $total } · { $count } de plus en attente
-}
-
-ios.app.importtilereadycount = { $count ->
-    [one] { $count } prêt dans ton journal
-    [many] { $count } prêts dans ton journal
-   *[other] { $count } prêts dans ton journal
-}
-
-ios.app.importtilereadytoreview = à examiner
-
-ios.app.importtilespoken = importation, { $status }. { $detail }.
-
-ios.app.importtilewaiting = en attente
-
-ios.app.importtilewaitingcount = { $count ->
-    [one] { $count } en attente
-    [many] { $count } en attente
-   *[other] { $count } en attente
-}
-
-ios.app.importtilewaitingforjournal = en attente de ton journal
-
 ios.app.importtitle = importation
-
-ios.app.importtrynowactionlabel = réessayer avec { $name }
-
-ios.app.importwaitingdetail = en attente d’envoi vers ton journal
-
-ios.app.importwaitingforreviewheading = en attente de ta vérification
 
 ios.app.init = rotation de l’historique des partages
 
@@ -1068,16 +860,6 @@ ios.calendar.pausehint = suspend les mises à jour du calendrier vers ton journa
 
 ios.calendar.readytosetupsubline = active les calendriers de ton choix, puis importe-les.
 
-ios.calendar.recent.added = ajouté
-
-ios.calendar.recent.changed = modifié
-
-ios.calendar.recent.moved = déplacé
-
-ios.calendar.recent.removed = retiré
-
-ios.calendar.recent.title = { $kind } · { $title }
-
 ios.calendar.restricted = une restriction sur cet appareil bloque le calendrier pour l’app solstone.
 
 ios.calendar.resumehint = reprend les mises à jour du calendrier vers ton journal.
@@ -1130,30 +912,6 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = copie le lien comple
 
 ios.contentview.thisjournallinkisntvalid = ce lien vers le journal est invalide.
 
-ios.delivery.audio.attention = { $count ->
-    [one] { $count } enregistrement à vérifier.
-    [many] { $count } d’enregistrements à vérifier.
-   *[other] { $count } enregistrements à vérifier.
-}
-
-ios.delivery.audio.sending = { $count ->
-    [one] { $count } enregistrement en route vers ton journal.
-    [many] { $count } d’enregistrements en route vers ton journal.
-   *[other] { $count } enregistrements en route vers ton journal.
-}
-
-ios.delivery.screen.attention = { $count ->
-    [one] { $count } séquence d’écran à vérifier.
-    [many] { $count } de séquences d’écran à vérifier.
-   *[other] { $count } séquences d’écran à vérifier.
-}
-
-ios.delivery.screen.sending = { $count ->
-    [one] { $count } séquence d’écran en route vers ton journal.
-    [many] { $count } de séquences d’écran en route vers ton journal.
-   *[other] { $count } séquences d’écran en route vers ton journal.
-}
-
 ios.diagnostics.appversionnote = éléments refusés : la version courte de l’app ne permet pas de distinguer les builds d’une même version
 
 ios.diagnostics.body = copier l’instantané
@@ -1179,8 +937,6 @@ ios.diagnostics.detail3 = la connexion était toujours ouverte. l’envoi repren
 ios.diagnostics.emptyeventsview = aucun évènement pour l’instant
 
 ios.diagnostics.emptyeventsview2 = ils apparaîtront au fur et à mesure.
-
-ios.diagnostics.event.detail = { $record } — { $detail }
 
 ios.diagnostics.exporteddetail = réponse conservée non affichée
 
@@ -1220,31 +976,7 @@ ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } · refus par motif :
 
 ios.diagnostics.network = réseau : { $network }
 
-ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
-
 ios.diagnostics.reasonlabel = { $code } (issu du détail enregistré)
-
-ios.diagnostics.reconnect.bucket = { $reason } { $count }
-
-ios.diagnostics.refused.field.app = app { $value }
-
-ios.diagnostics.refused.field.day = jour { $value }
-
-ios.diagnostics.refused.field.reason = motif { $value }
-
-ios.diagnostics.refused.field.segment = segment { $value }
-
-ios.diagnostics.refused.heading = { $count ->
-    [one] { $space1 }{ $source } · éléments refusés ({ $listed } parmi { $count } refus, du plus récent au plus ancien) :
-    [many] { $space2 }{ $source } · éléments refusés ({ $listed } parmi { $count } de refus, du plus récent au plus ancien) :
-   *[other] { $space2 }{ $source } · éléments refusés ({ $listed } parmi { $count } refus, du plus récent au plus ancien) :
-}
-
-ios.diagnostics.refused.repaired = réparé à partir de { $value }
-
-ios.diagnostics.repaired.period = { $period } { $count }
-
-ios.diagnostics.repaired.summary = { $space0 }{ $count } × réparé ({ $detail })
 
 ios.diagnostics.reporthead = (aucun évènement)
 
@@ -1262,35 +994,11 @@ ios.diagnostics.reporthead7 = reconnexions du tunnel (5 dernières min) : { $ho
 
 ios.diagnostics.reporthead8 = reconnexions du tunnel : { $reconnectCount } ({ $reconnectBreakdown })
 
-ios.diagnostics.stuck.items = { $count ->
-    [one] { $space1 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } élément)
-    [many] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments)
-   *[other] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } éléments)
-}
-
-ios.diagnostics.stuck.retried.items = { $count ->
-    [one] { $space1 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } élément), relancé { $retries }x, dernière tentative il y a { $retryAge }
-    [many] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments), relancé { $retries }x, dernière tentative il y a { $retryAge }
-   *[other] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } éléments), relancé { $retries }x, dernière tentative il y a { $retryAge }
-}
-
 ios.diagnostics.summary = la connexion à ton journal s’est terminée
 
 ios.diagnostics.summary2 = ton journal a terminé une requête trop tôt
 
 ios.diagnostics.summary3 = ton journal traitait d’autres requêtes
-
-ios.diagnostics.sync.heading = --- état de la synchronisation par source ---
-
-ios.diagnostics.sync.recent = { $space0 }{ $name } · erreur récente à la nouvelle tentative : { $detail } il y a { $age } ({ $count } fois)
-
-ios.diagnostics.sync.source.audio = audio
-
-ios.diagnostics.sync.source.calendar = calendrier
-
-ios.diagnostics.sync.source.share = partage
-
-ios.diagnostics.sync.source.watch = montre
 
 ios.diagnostics.syncstatesummarylines = (rien en attente sur les sources)
 
@@ -1301,326 +1009,6 @@ ios.diagnosticsview.info = info
 ios.diagnosticsview.taptoexpanddetails = appuie pour afficher les détails
 
 ios.diagnosticsview.warning = avertissement
-
-ios.display.diagnosticcategory.diagnostics = diagnostics
-
-ios.display.diagnosticcategory.journal = journal
-
-ios.display.diagnosticcategory.network = réseau
-
-ios.display.diagnosticcategory.tunnel = tunnel
-
-ios.display.diagnosticcategory.upload = envoi
-
-ios.display.transfersegmentrepairaudioissue.durationmismatch = la durée audio diffère de la durée enregistrée
-
-ios.display.transfersegmentrepairaudioissue.invalidduration = durée invalide
-
-ios.display.transfersegmentrepairaudioissue.missingaudio = audio manquant ou ambigu
-
-ios.display.transfersegmentrepairaudioissue.needsverification = audio à vérifier
-
-ios.display.transfersegmentrepairaudioissue.unreadableaudio = impossible de lire l’audio
-
-ios.display.transfersegmentrepairaudioissue.writefailure = impossible d’enregistrer la réparation
-
-ios.folders.addfolder = ajouter un dossier
-
-ios.folders.addfolderplus = + ajouter un dossier
-
-ios.folders.alreadyadded = le dossier { $folder } a déjà été ajouté.
-
-ios.folders.attention.action = choisir le dossier
-
-ios.folders.attention.reason = l’app solstone ne peut plus ouvrir { $folder }. choisis de nouveau ce dossier dans Fichiers pour continuer à recevoir les modifications.
-
-ios.folders.attention.tile = impossible d’ouvrir { $folder }.
-
-ios.folders.backfillstatus = les jours plus anciens sont traités après les jours récents. suis la progression dans "état" de ton journal.
-
-ios.folders.bringinmany = importer { $count } éléments
-
-ios.folders.bringinolder = importer les fichiers plus anciens
-
-ios.folders.bringinone = importer 1 élément
-
-ios.folders.cantreadmany = impossible de lire { $count } fichiers.
-
-ios.folders.cantreadone = impossible de lire 1 fichier.
-
-ios.folders.checkingfolder = vérification de ce dossier en cours…
-
-ios.folders.chooseatleastone = choisis au moins un type de fichier à importer.
-
-ios.folders.choosefolder = choisir un dossier
-
-ios.folders.cloud.confirmbody.ipad = cette option télécharge uniquement les fichiers dont le contenu peut être ajouté. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet ipad. tes fichiers restent dans iCloud sans changement. un gros dossier peut consommer beaucoup de données. privilégie le wi-fi.
-
-ios.folders.cloud.confirmbody.iphone = cette option télécharge uniquement les fichiers dont le contenu peut être ajouté. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet iphone. tes fichiers restent dans iCloud sans changement. un gros dossier peut consommer beaucoup de données. privilégie le wi-fi.
-
-ios.folders.cloud.confirmsize = environ { $size } à télécharger.
-
-ios.folders.cloud.confirmtitle = télécharger depuis iCloud ?
-
-ios.folders.cloud.downloading = { $count ->
-    [one] 1 fichier à télécharger depuis iCloud. le téléchargement se fait quand cette app est ouverte.
-    [many] { $display } de fichiers à télécharger depuis iCloud. les téléchargements se font quand cette app est ouverte.
-   *[other] { $display } fichiers à télécharger depuis iCloud. les téléchargements se font quand cette app est ouverte.
-}
-
-ios.folders.cloud.heading = iCloud
-
-ios.folders.cloud.offnote = les fichiers qui sont uniquement dans iCloud ne peuvent pas être ajoutés tant que tu n’actives pas cette option.
-
-ios.folders.cloud.onnote.ipad = seuls les fichiers dont le contenu peut être ajouté sont téléchargés. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet ipad.
-
-ios.folders.cloud.onnote.iphone = seuls les fichiers dont le contenu peut être ajouté sont téléchargés. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet iphone.
-
-ios.folders.cloud.previewoff = { $count ->
-    [one] 1 fichier de plus est uniquement dans iCloud ({ $size })
-    [many] { $display } de fichiers supplémentaires sont uniquement dans iCloud ({ $size })
-   *[other] { $display } fichiers supplémentaires sont uniquement dans iCloud ({ $size })
-}
-
-ios.folders.cloud.previewon = { $count ->
-    [one] 1 de ces fichiers est d’abord téléchargé depuis iCloud ({ $size })
-    [many] { $display } de ces fichiers sont d’abord téléchargés depuis iCloud ({ $size })
-   *[other] { $display } de ces fichiers sont d’abord téléchargés depuis iCloud ({ $size })
-}
-
-ios.folders.cloud.toggle = télécharger depuis iCloud
-
-ios.folders.cloud.waitingoff = { $count ->
-    [one] 1 fichier est uniquement dans iCloud et ne peut pas encore être ajouté.
-    [many] { $display } de fichiers sont uniquement dans iCloud et ne peuvent pas encore être ajoutés.
-   *[other] { $display } fichiers sont uniquement dans iCloud et ne peuvent pas encore être ajoutés.
-}
-
-ios.folders.estdays = { $count ->
-    [one] { $display } jour
-    [many] { $display } de jours
-   *[other] { $display } jours
-}
-
-ios.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune réflexion.
-
-ios.folders.estheading = travail estimé dans ton journal
-
-ios.folders.estoffline = estimation indisponible tant que ton journal est hors ligne. tu peux quand même confirmer. les fichiers resteront en attente sur cet appareil.
-
-ios.folders.estsegments = { $count ->
-    [one] ~{ $display } segment
-    [many] ~{ $display } de segments
-   *[other] ~{ $display } segments
-}
-
-ios.folders.estthoughts = { $count ->
-    [one] ~{ $display } réflexion
-    [many] ~{ $display } de réflexions
-   *[other] ~{ $display } réflexions
-}
-
-ios.folders.estunpaired = connecte un journal pour voir l’estimation. tu peux quand même confirmer. les fichiers resteront en attente sur cet appareil.
-
-ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
-
-ios.folders.facetheading = facette (facultative)
-
-ios.folders.facethelpactive = les nouveaux segments de ce dossier sont associés à { $facet }.
-
-ios.folders.facethelpnone = choisis une facette à associer à chaque segment de ce dossier.
-
-ios.folders.facethelpsetup = chaque segment de ce dossier est associé à { $facet }.
-
-ios.folders.facetjournalupdate = mets ton journal à jour pour choisir une facette.
-
-ios.folders.facetnone = aucune
-
-ios.folders.facetoffline = les facettes sont indisponibles tant que ton journal est hors ligne.
-
-ios.folders.facetunpaired = connecte un journal pour choisir une facette.
-
-ios.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été reçus.
-
-ios.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été reçus.
-
-ios.folders.finishsetup = termine de configurer { $folder }.
-
-ios.folders.honesty.ipad = la vérification se fait quand cette app est ouverte. ipados peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
-
-ios.folders.honesty.iphone = la vérification se fait quand cette app est ouverte. ios peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
-
-ios.folders.intro = tant que cette source est activée, l’app solstone reçoit les modifications des dossiers que tu choisis et les ajoute à ton journal par segments de cinq minutes.
-
-ios.folders.journalupdate = en attente d’une mise à jour du journal. les modifications restent sur cet appareil.
-
-ios.folders.kind.documents = documents
-
-ios.folders.kind.documents.desc = fichiers PDF et documents plus longs. l’app reçoit les modifications après une heure sans enregistrement.
-
-ios.folders.kind.notes = notes
-
-ios.folders.kind.notes.desc = notes en markdown et en texte brut. l’app reçoit les modifications à mesure que tu les fais.
-
-ios.folders.kind.other = autres fichiers (noms et détails seulement)
-
-ios.folders.kind.other.desc = programmes d’installation, fichiers audio et vidéo, et autres fichiers. l’app ne reçoit que les noms, les tailles et les détails des fichiers. jamais leur contenu.
-
-ios.folders.kind.photos = photos
-
-ios.folders.kind.photos.desc = photos et autres images.
-
-ios.folders.kind.screenshots = captures d’écran
-
-ios.folders.kind.screenshots.desc = captures d’écran enregistrées dans ce dossier.
-
-ios.folders.kind.transcripts = transcriptions
-
-ios.folders.kind.transcripts.desc = sous-titres et transcriptions enregistrées.
-
-ios.folders.kindsgoingforward = les nouveaux choix de types s’appliquent à partir de maintenant. ce qui est déjà dans ton journal y reste.
-
-ios.folders.label = dossiers
-
-ios.folders.many = { $count } dossiers
-
-ios.folders.needattentionmany = dossiers à vérifier : { $count }
-
-ios.folders.norepeat = les éléments déjà dans ton journal ne sont pas réimportés.
-
-ios.folders.nothinguntilconfirm = l’app ne reçoit rien de ce dossier tant que tu ne confirmes pas.
-
-ios.folders.off = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
-
-ios.folders.oneintro = tant que cette source est activée, l’app solstone reçoit les modifications du dossier { $folder } et les ajoute à ton journal par segments de cinq minutes.
-
-ios.folders.openfolder = ouvrir { $folder }
-
-ios.folders.otheroff = seuls les fichiers des types que tu choisis vont dans ton journal. si l’un de ces fichiers est trop volumineux ou illisible, seuls son nom et ses détails y vont.
-
-ios.folders.otheron = pour les fichiers hors des types que tu choisis, y compris les types non reconnus, seuls les noms et les détails vont dans ton journal. pour les types choisis, il en va de même si un fichier est trop volumineux ou illisible.
-
-ios.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
-
-ios.folders.overlapchoose = choisir un autre dossier
-
-ios.folders.overlapfact = chevauche { $other }.
-
-ios.folders.overlapfolder = ton dossier { $name }
-
-ios.folders.overlapheading = ce dossier chevauche { $other }.
-
-ios.folders.overlapobsidian = ton coffre Obsidian ({ $name })
-
-ios.folders.overlapoverride = utiliser ce dossier quand même
-
-ios.folders.pageprogress = éléments dans ton journal : { $done } sur { $total }
-
-ios.folders.pausedfolder = tu as mis la synchronisation de ce dossier en pause. les modifications restent sur cet appareil jusqu’à la reprise.
-
-ios.folders.pickerhelper.ipad = choisis un dossier dans Fichiers. les dossiers locaux de cet ipad fonctionnent le mieux. si une autre app refuse l’accès, l’app solstone te le dira.
-
-ios.folders.pickerhelper.iphone = choisis un dossier dans Fichiers. les dossiers locaux de cet iphone fonctionnent le mieux. si une autre app refuse l’accès, l’app solstone te le dira.
-
-ios.folders.preview = aperçu
-
-ios.folders.previewboth = { $content } · { $meta }
-
-ios.folders.previewcontentpart = { $count ->
-    [one] 1 fichier avec son contenu ({ $size })
-    [many] { $display } de fichiers avec leur contenu ({ $size })
-   *[other] { $display } fichiers avec leur contenu ({ $size })
-}
-
-ios.folders.previewfailed = impossible de lire ce dossier pour compter les éléments qu’il contient.
-
-ios.folders.previewmetapart = { $count ->
-    [one] 1 autre fichier (détails uniquement)
-    [many] { $display } d’autres fichiers (détails uniquement)
-   *[other] { $display } autres fichiers (détails uniquement)
-}
-
-ios.folders.previewspan = { $items } · du { $start } au { $end }
-
-ios.folders.refusedlocal = l’app solstone ne peut pas ouvrir ce dossier. choisis-en un autre.
-
-ios.folders.refusedprovider = cette app de stockage ne permet pas à l’app solstone d’ouvrir le dossier. choisis un dossier sur cet appareil.
-
-ios.folders.remove = retirer le dossier
-
-ios.folders.removebody = plus rien de ce dossier n’ira dans ton journal. ton journal garde ce qu’il contient déjà, et rien ne change dans { $folder }.
-
-ios.folders.removeheading = retirer { $folder } de l’app solstone ?
-
-ios.folders.rowsubline = { $items } · { $when }
-
-ios.folders.scopenote = les sous-dossiers sont inclus. l’app attend la fin des téléchargements en cours et ignore les fichiers masqués.
-
-ios.folders.split = actifs : { $on } · en pause : { $paused }
-
-ios.folders.startfromtoday = commencer à partir d’aujourd’hui
-
-ios.folders.stays = ce qui est déjà dans ton journal y reste si tu supprimes un fichier du dossier, si tu mets cette source en pause ou si tu la désactives.
-
-ios.folders.tileprogress = { $folder } · { $done } sur { $total } dans ton journal
-
-ios.folders.two = { $first }, { $second }
-
-ios.folders.unpaired = les modifications restent sur cet appareil jusqu’à ce que tu connectes un journal.
-
-ios.folders.waiting = { $count } en attente de synchronisation
-
-ios.folders.waitingfolder = { $folder } · { $count } en attente de synchronisation
-
-ios.folders.whatcomesin = ce qui entre dans ton journal
-
-ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
-
-ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
-
-ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
-
-ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
-
-ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
-
-ios.frame.journallinkevent.n44 = { $value0 } { $value1 } : { $value2 }. { $value3 }
-
-ios.frame.journalmarkgeneric.n44 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
-
-ios.frame.journalmarkgeneric.n46 = { $value0 }, { $value1 }
-
-ios.frame.locationsourcedetailview.n173 = { $value0 }. { $value1 }
-
-ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
-
-ios.frame.sourcemodels.n90 = { $value0 }. { $value1 }
-
-ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
-
-ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
-
-ios.frame.statuspane.n565 = { $value0 }, { $value1 }
-
-ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
-
-ios.frame.unknownjournalnotice.n103 = { $value0 }, { $value1 }
-
-ios.frame.watchpipelinereducer.n1213 = { $value0 }
-
-ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
-
-ios.frame.watchpipelinereducer.n622 = { $value0 } : { $value1 }
-
-ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
 ios.home.alwaysprimercontinue = continuer
 
@@ -1754,46 +1142,6 @@ ios.home.unpairthisdevice = dissocier cet appareil
 
 ios.home.watchdiagnosticsblocktitle = diagnostics
 
-ios.intake.count.events = { $count ->
-    [one] { $display } évènement
-    [many] { $display } d’évènements
-   *[other] { $display } évènements
-}
-
-ios.intake.count.items = { $count ->
-    [one] { $display } élément
-    [many] { $display } d’éléments
-   *[other] { $display } éléments
-}
-
-ios.intake.count.notes = { $count ->
-    [one] { $display } note
-    [many] { $display } de notes
-   *[other] { $display } notes
-}
-
-ios.intake.count.pages = { $count ->
-    [one] { $display } page
-    [many] { $display } de pages
-   *[other] { $display } pages
-}
-
-ios.intake.count.photos = { $count ->
-    [one] { $display } photo
-    [many] { $display } de photos
-   *[other] { $display } photos
-}
-
-ios.intake.count.screenshots = { $count ->
-    [one] { $display } capture d’écran
-    [many] { $display } de captures d’écran
-   *[other] { $display } captures d’écran
-}
-
-ios.intake.date.day = { $day } { $month }
-
-ios.intake.date.year = { $day } { $month } { $year }
-
 ios.integrationgate.unreachable = injoignable
 
 ios.intents.connectajournal = connecter un journal
@@ -1808,8 +1156,6 @@ ios.intents.text3 = ouvrir l’app solstone
 
 ios.intents.turnonaudio = activer l’audio
 
-ios.item.spoken = { $source }. { $payload }. { $state }
-
 ios.journalevents.importline = Importation : terminée, importés : { $imported }, ignorés : { $skipped }
 
 ios.journalevents.importline2 = Importation : échec, { $reason }
@@ -1819,30 +1165,6 @@ ios.journalevents.importline3 = Importation : non lancée
 ios.journalevents.unreadableline = impossible de lire les évènements du journal
 
 ios.journalwebpanels.ok = OK
-
-ios.list.comma.n2 = { $value0 }, { $value1 }
-
-ios.list.comma.n3 = { $value0 }, { $value1 }, { $value2 }
-
-ios.list.comma.n4 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
-
-ios.list.comma.n5 = { $value0 }, { $value1 }, { $value2 }, { $value3 }, { $value4 }
-
-ios.list.middledot.n2 = { $value0 } · { $value1 }
-
-ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
-
-ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
-
-ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
-
-ios.list.semicolon.n2 = { $value0 } ; { $value1 }
-
-ios.list.semicolon.n3 = { $value0 } ; { $value1 } ; { $value2 }
-
-ios.list.semicolon.n4 = { $value0 } ; { $value1 } ; { $value2 } ; { $value3 }
-
-ios.list.semicolon.n5 = { $value0 } ; { $value1 } ; { $value2 } ; { $value3 } ; { $value4 }
 
 ios.liveactivity.body = audio, localisation, écran et montre, avec le nombre d’éléments en attente de synchronisation.
 
@@ -1886,25 +1208,11 @@ ios.location.body2 = Commence à ajouter les mises à jour de localisation à to
 
 ios.location.choosesthecompletepicturefor = Choisit le détail complet pour la localisation.
 
-ios.location.delivery.attention = { $count ->
-    [one] { $count } mise à jour de localisation à vérifier.
-    [many] { $count } de mises à jour de localisation à vérifier.
-   *[other] { $count } mises à jour de localisation à vérifier.
-}
-
-ios.location.delivery.sending = { $count ->
-    [one] { $count } mise à jour de localisation en route vers ton journal.
-    [many] { $count } de mises à jour de localisation en route vers ton journal.
-   *[other] { $count } mises à jour de localisation en route vers ton journal.
-}
-
 ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } { $slot2 }update{ $slot3 } de localisation{ $slot4 }{ $slot5 }needs{ $slot6 } à vérifier.
 
 ios.location.deliveryquietline = rien en attente pour le moment.
 
 ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } { $slot2 }update{ $slot3 } de localisation en route vers ton journal.
-
-ios.location.downgrade.complete = tu as choisi { $tier }, mais ios ne l’a pas autorisé. ton journal montrera les lacunes.
 
 ios.location.downgradebodytemplate.native = tu as choisi { $slot0 }tier{ $slot1 }, mais ios ne l’a pas autorisé. ton journal montrera les lacunes.
 
@@ -1992,8 +1300,6 @@ ios.location.usesthecompletepicturefrom = Utilise le détail complet à partir d
 
 ios.lookup.about.licenses = licences
 
-ios.lookup.migration.choice.body.arguments = "même appareil" reprend "{ $previous_device_label }" avec son nom et son historique et retire à l’ancien appareil l’accès à ton journal. "nouvel appareil" garde les deux appareils.
-
 ios.lookup.migration.choice.body.fallback = "même appareil" reprend le nom et l’historique de l’ancien appareil et lui retire l’accès à ton journal. "nouvel appareil" garde les deux appareils.
 
 ios.lookup.migration.choice.defer = pas maintenant
@@ -2056,8 +1362,6 @@ ios.lookup.migration.replace.confirm.cancel = annuler
 
 ios.lookup.migration.replace.confirm.replace = remplacer l’appareil
 
-ios.lookup.migration.replace.confirm.title.arguments = remplacer "{ $selected_device_label }" ?
-
 ios.lookup.migration.replace.confirm.title.fallback = remplacer l’appareil sélectionné ?
 
 ios.lookup.migration.replace.offer.body = tu peux garder les deux appareils ou choisir lequel celui-ci remplacera.
@@ -2092,8 +1396,6 @@ ios.lookup.pair.flow.not.changed.body = ton association reste telle quelle. rien
 
 ios.lookup.pair.flow.not.changed.title = aucun changement
 
-ios.lookup.unknown.journal.body.direct.arguments = quelque chose a répondu à cet appareil à l’adresse { $address }. ce n’est pas le journal auquel il est associé. il peut s’agir d’un autre appareil qui utilise cette adresse ou de ton journal si son identité a été réinitialisée. si la marque sous "ce qui a répondu" correspond à celle que ton journal affiche maintenant, associe de nouveau cet appareil.
-
 ios.lookup.unknown.journal.body.relay = quelque chose a répondu à cet appareil via le relais, mais ce n’est pas le journal auquel il est associé. le résultat est moins certain qu’avec une connexion directe.
 
 ios.lookup.unknown.journal.caption.claimed = identité déclarée, non vérifiée
@@ -2107,8 +1409,6 @@ ios.lookup.unknown.journal.heading = quelque chose a répondu à la place de ton
 ios.lookup.unknown.journal.label.what.answered = ce qui a répondu
 
 ios.lookup.unknown.journal.label.your.journal = ton journal
-
-ios.lookup.unknown.journal.row.direct.arguments = journal inconnu détecté à l’adresse { $address }
 
 ios.lookup.unknown.journal.row.relay = journal inconnu vu via le relais
 
@@ -2129,6 +1429,8 @@ ios.metadata.solstonesafariextension.cfbundledisplayname = solstone
 ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
+
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = l’app solstone utilise le Bluetooth pour recevoir l’audio vocal d’une montre Garmin que tu associes, y compris en arrière-plan, et tout va dans ton journal.
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l’app solstone ajoute les évènements de tes calendriers à ton journal. rien ne va ailleurs.
 
@@ -2190,6 +1492,8 @@ ios.observer.message5 = échec de l’envoi
 
 ios.observer.migratedirectory = fichier annexe indisponible
 
+ios.observer.migratedirectory2 = source={ $path } reason=échec mise en file
+
 ios.observer.resolve = point de terminaison invalide
 
 ios.observer.resolve2 = point de terminaison non pris en charge
@@ -2197,6 +1501,8 @@ ios.observer.resolve2 = point de terminaison non pris en charge
 ios.observer.rotate = format audio non pris en charge
 
 ios.observer.share = partager
+
+ios.observer.sourcereasonlistfailed = source={ $path } reason=échec listage
 
 ios.observer.stallwaitinglabel = en attente
 
@@ -2282,17 +1588,11 @@ ios.pairing.cameraunavailablemessage2 = l’accès à l’appareil photo est int
 
 ios.pairing.cameraunavailablemessage3 = l’appareil photo est indisponible sur cet appareil. colle plutôt un lien d’association.
 
-ios.pairing.confirmed.generic = c’est ton journal
-
 ios.pairing.errormessage = saisis un lien d’association valide.
 
-ios.pairing.generic.spoken = ton journal, pas encore configuré
-
-ios.pairing.generic.your = ton
+ios.pairing.mark = marque
 
 ios.pairing.localnetworkoff = l’accès au réseau local est désactivé pour l’app solstone. elle n’a pas pu joindre ton journal. active solstone dans Réglages › Confidentialité et sécurité › Réseau local, puis réessaie.
-
-ios.pairing.mark = marque
 
 ios.pairing.message.native.bytes = cet appareil et ton journal sont sur des réseaux différents.{ $slot0 }cet appareil :{ $slot1 }{ $value0 }{ $slot2 }ton journal :{ $slot3 }{ $value1 }{ $slot4 }connecte-les au même wi-fi, puis réessaie.{ $slot5 }active le réseau privé sur ton journal pour que tes appareils puissent le joindre de partout.
 
@@ -2362,299 +1662,23 @@ ios.photolibrary.pause = mettre en pause
 
 ios.photolibrary.resume = reprendre
 
-ios.photos.action.choose = choisir les photos à ajouter
-
-ios.photos.action.openjournal = ouvrir les photos dans ton journal
-
-ios.photos.action.scan = analyser ta photothèque
-
-ios.photos.action.turnon = activer les photos
-
-ios.photos.fact.keepswhatsin = ce qui est déjà dans ton journal y reste quand tu mets cette source en pause ou que tu la désactives.
-
-ios.photos.fact.staysifdeleted = une photo déjà dans ton journal y reste si tu la supprimes de Photos.
-
-ios.photos.hint.scan = analyse les détails de ta photothèque pour que tu puisses ouvrir ton journal et choisir les photos à ajouter.
-
-ios.photos.hint.turnon = demande à ios l’accès à tes photos.
-
-ios.photos.label = photos
-
-ios.photos.page.alreadygranted = l’accès aux photos est déjà actif pour l’app solstone.
-
-ios.photos.page.honesty = ios laisse l’app solstone vérifier s’il y a de nouvelles photos seulement quand elle tourne. les copies choisies peuvent donc mettre du temps à arriver dans ton journal.
-
-ios.photos.page.progress = { $done } photos vérifiées sur { $total }
-
-ios.photos.page.scandone = analyse terminée. aucune photo n’est ajoutée tant que tu n’as pas choisi dans ton journal jusqu’où remonter.
-
-ios.photos.page.scanning.progress = analyse de { $checked } éléments sur { $total }… seuls les détails sont lus. aucune photo n’a encore été ajoutée. garde l’app solstone ouverte jusqu’à la fin de l’analyse.
-
-ios.photos.page.scanning.starting = analyse de ta photothèque… seuls les détails sont lus. aucune photo n’a encore été ajoutée. garde l’app solstone ouverte jusqu’à la fin de l’analyse.
-
-ios.photos.page.steady.all = à jour. dans ton journal, tu peux voir combien de photos sont exclues, mettre en pause ou désactiver la source.
-
-ios.photos.page.steady.widen = à jour. dans ton journal, tu peux étendre la période, voir combien de photos sont exclues, mettre en pause ou désactiver la source.
-
-ios.photos.page.whatittakesin = tant que c’est activé, l’app solstone lit les détails des éléments visibles de ta photothèque pour que ton journal puisse choisir les photos liées à tes journées. l’app solstone reçoit ensuite de petites copies de ces seules photos et les ajoute à ton journal. les originaux restent dans ta photothèque, les photos masquées ne sont jamais lues et rien ne change dans ta photothèque.
-
-ios.photos.reason.albumcheck = ton journal n’a pas pu confirmer quelles photos tu as prises. la synchronisation des photos s’est arrêtée pour éviter d’en manquer. vérifie si une mise à jour de solstone est disponible.
-
-ios.photos.reason.declined = l’app solstone ne peut pas lire tes photos. autorise l’accès complet dans les Réglages ios pour activer la source.
-
-ios.photos.reason.journaltooold = en attente d’une mise à jour du journal.
-
-ios.photos.reason.limitedlater = ios partage seulement les photos que tu as choisies. les nouvelles photos ne peuvent donc pas arriver. autorise l’accès complet dans les Réglages ios.
-
-ios.photos.reason.limitedprompt = ios partage seulement les photos que tu as choisies. l’app solstone ne peut donc pas analyser ta photothèque. autorise l’accès complet dans les Réglages ios pour activer la source.
-
-ios.photos.reason.offlater = l’accès aux photos est désactivé dans les Réglages ios. plus rien de nouveau n’arrive et ce qui est déjà dans ton journal y reste.
-
-ios.photos.reason.unpaired = connecte d’abord un journal pour analyser ta photothèque et choisir les photos à ajouter.
-
-ios.photos.tile.albumcheck = synchronisation des photos arrêtée. vérifie si une mise à jour de solstone est disponible.
-
-ios.photos.tile.choose = analyse terminée. ouvre ton journal pour choisir ce qui sera ajouté.
-
-ios.photos.tile.paused = en pause. aucune photo n’est reçue.
-
-ios.photos.tile.progress = { $done } sur { $total } vérifiées
-
-ios.photos.tile.scanning = analyse de ta photothèque…
-
-ios.photos.tile.steady = ajoute à ton journal des photos choisies de ta photothèque tant que c’est activé.
-
-ios.plural.calendarvocabulary.n62 = { $count ->
-    [one] importer 1 évènement
-    [many] importer { $value0 } d’évènements
-   *[other] importer { $value0 } évènements
-}
-
-ios.plural.calendarvocabulary.n83 = { $count ->
-    [one] 1 changement de calendrier en route vers ton journal.
-    [many] { $value0 } de changements de calendrier en route vers ton journal.
-   *[other] { $value0 } changements de calendrier en route vers ton journal.
-}
-
-ios.plural.calendarvocabulary.n87 = { $count ->
-    [one] 1 changement de calendrier à vérifier.
-    [many] { $value0 } de changements de calendrier à vérifier.
-   *[other] { $value0 } changements de calendrier à vérifier.
-}
-
-ios.plural.calendarvocabulary.n91 = { $count ->
-    [one] { $value0 } calendrier activé sur { $value1 }
-    [many] calendriers activés : { $value0 } sur { $value1 }
-   *[other] calendriers activés : { $value0 } sur { $value1 }
-}
-
-ios.plural.locationvocabulary.n90 = { $count ->
-    [one] mise à jour
-    [many] de mises à jour
-   *[other] mises à jour
-}
-
-ios.plural.screenshotsvocabulary.n96 = { $count ->
-    [one] importer 1 capture d’écran
-    [many] importer { $value0 } de captures d’écran
-   *[other] importer { $value0 } captures d’écran
-}
-
-ios.plural.sourceintakeformatting.n124 = { $count ->
-    [one] 1 minute
-    [many] { $value0 } de minutes
-   *[other] { $value0 } minutes
-}
-
-ios.plural.sourceintakeformatting.n127 = { $count ->
-    [one] 1 heure
-    [many] { $value0 } d’heures
-   *[other] { $value0 } heures
-}
-
-ios.plural.sourceintakeformatting.n138 = { $count ->
-    [one] 1 kilomètre
-    [many] { $value0 } de kilomètres
-   *[other] { $value0 } kilomètres
-}
-
-ios.plural.sourceintakeformatting.n140 = { $count ->
-    [one] 1 mile
-    [many] { $value0 } de miles
-   *[other] { $value0 } miles
-}
-
-ios.plural.sourceintakeformatting.n90 = { $count ->
-    [one] il y a 1 heure
-    [many] il y a { $value0 } d’heures
-   *[other] il y a { $value0 } heures
-}
-
-ios.plural.sourcevocabulary.n710 = { $count ->
-    [one] { $value0 } souvenir
-    [many] { $value0 } de souvenirs
-   *[other] { $value0 } souvenirs
-}
-
-ios.plural.sourcevocabulary.n737 = { $count ->
-    [one] { $value0 } souvenir
-    [many] { $value0 } de souvenirs
-   *[other] { $value0 } souvenirs
-}
-
-ios.plural.sourcevocabulary.n769 = { $count ->
-    [one] échec de l’envoi après { $value0 } tentative
-    [many] échec de l’envoi après { $value0 } de tentatives
-   *[other] échec de l’envoi après { $value0 } tentatives
-}
-
-ios.plural.sourcevocabulary.n774 = { $count ->
-    [one] pas encore dans ton journal — { $value0 } tentative. un nouvel essai aura lieu automatiquement à la reconnexion.
-    [many] pas encore dans ton journal — { $value0 } de tentatives. un nouvel essai aura lieu automatiquement à la reconnexion.
-   *[other] pas encore dans ton journal — { $value0 } tentatives. un nouvel essai aura lieu automatiquement à la reconnexion.
-}
-
-ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] { $value0 } position
-    [many] { $value0 } de positions
-   *[other] { $value0 } positions
-}
-
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] synchronisation de 1 segment vers ton journal
-    [many] synchronisation de { $value0 } de segments vers ton journal
-   *[other] synchronisation de { $value0 } segments vers ton journal
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 segment n’est pas encore arrivé. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
-    [many] { $value0 } de segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
-   *[other] { $value0 } segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] synchronisation arrêtée. 1 élément attend encore sur cet appareil et la synchronisation reprend chaque fois que l’app solstone est ouverte.
-    [many] synchronisation arrêtée. il en reste { $value0 } en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte.
-   *[other] synchronisation arrêtée. il en reste { $value0 } en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte.
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] { $value0 } élément attend encore ton journal
-    [many] { $value0 } d’éléments attendent encore ton journal
-   *[other] { $value0 } éléments attendent encore ton journal
-}
-
-ios.plural.watchelapsedduration.n23 = { $count ->
-    [one] { $value0 } seconde
-    [many] { $value0 } de secondes
-   *[other] { $value0 } secondes
-}
-
-ios.plural.watchelapsedduration.n27 = { $count ->
-    [one] 1 minute
-    [many] { $value0 } de minutes
-   *[other] { $value0 } minutes
-}
-
-ios.plural.watchelapsedduration.n31 = { $count ->
-    [one] 1 heure
-    [many] { $value0 } d’heures
-   *[other] { $value0 } heures
-}
-
-ios.plural.watchelapsedduration.n35 = { $count ->
-    [one] 1 minute
-    [many] { $value0 } de minutes
-   *[other] { $value0 } minutes
-}
+ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
 
 ios.portal.attemptstoreconnecttoyourjournal = tente de se reconnecter à ton journal
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
+ios.portal.decidepolicy = schemeClass={ $schemeClass } generation={ $generation }
 
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
+ios.portal.didfail = domain={ $domain } code={ $code } navigationGeneration={ $navigationGeneration } currentGeneration={ $generation }
 
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
+ios.portal.didreceiveserverredirect = navigationGeneration={ $hole1 } currentGeneration={ $generation }
 
-ios.presentation.diagnosticlog.n14 = (aucun)
+ios.portal.didstart = generation={ $generation } previousGeneration={ $previousGeneration }
 
-ios.presentation.diagnosticlog.n18 = wifi
+ios.portal.issueprogrammaticload = schemeClass={ $schemeClass } port={ $port } generation={ $generation }
 
-ios.presentation.diagnosticlog.n19 = réseau mobile
+ios.portal.schemeclasshostportmatchgeneration = schemeClass={ $schemeClass } hostPortMatch={ $hostPortMatch } generation={ $generation }
 
-ios.presentation.diagnosticlog.n20 = inconnu
-
-ios.presentation.diagnosticsview.n26 = { $value0 } : { $value1 }, { $value2 }
-
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = échec de la sonde
-
-ios.presentation.mobilesegmenttransferspoolmigrator.n29 = à vérifier
-
-ios.presentation.shareimporttransferadoption.n48 = à vérifier
-
-ios.presentation.shareimporttransferspoolmigrator.n6 = à vérifier
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
-
-ios.presentation.solstoneswiftapp.n20 = à vérifier
-
-ios.presentation.tunnelmanager.n10 = étape commencée : { $value0 }{ $value1 }
-
-ios.presentation.tunnelmanager.n16 = étape annulée : { $value0 }
-
-ios.presentation.tunnelmanager.n36 = connexion en cours
-
-ios.presentation.tunnelmanager.n40 = journal connecté
-
-ios.presentation.tunnelmanager.n43 = délai de connexion dépassé
-
-ios.presentation.tunnelmanager.n49 = nouvelle tentative de connexion
-
-ios.presentation.tunnelmanager.n66 = { $value0 }
-
-ios.presentation.tunnelmanager.n67 = { $value0 }
-
-ios.presentation.tunnelmanager.n68 = { $value0 }
-
-ios.presentation.tunnelmanager.n70 = { $value0 } s
-
-ios.presentation.tunnelmanager.n71 = indisponible
-
-ios.presentation.tunnelmanager.n82 = { $value0 }
-
-ios.presentation.tunnelmanager.n94 = connexion candidate via le relais en attente du journal
-
-ios.presentation.tunnelmanager.n96 = impossible de joindre ton journal
-
-ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
-
-ios.presentation.watchpipelinereducer.n11 = découvert
-
-ios.presentation.watchpipelinereducer.n12 = terminé
-
-ios.presentation.watchpipelinereducer.n153 = { $value0 } s
-
-ios.presentation.watchpipelinereducer.n157 = correspondance trouvée
-
-ios.presentation.watchpipelinereducer.n159 = doublon
-
-ios.presentation.watchpipelinereducer.n16 = aucun
-
-ios.presentation.watchpipelinereducer.n160 = orphelin
-
-ios.presentation.watchpipelinereducer.n161 = illisible
-
-ios.presentation.watchpipelinereducer.n19 = aucun
-
-ios.presentation.watchpipelinereducer.n20 = aucun
-
-ios.presentation.watchpipelinereducer.n93 = illisible
-
-ios.presentation.watchpipelinereducer.n94 = illisible
-
-ios.presentation.watchpipelinereducer.n95 = illisible
-
-ios.presentation.watchtransferspoolmigrator.n27 = à vérifier
+ios.problemreports.appendfailure.native = kind={ $value0 }{ $slot0 }count={ $value1 }{ $slot1 }stage={ $value2 }
 
 ios.problemreports.ingest = impossible d’enregistrer le rapport de problème
 
@@ -2668,13 +1692,7 @@ ios.problemreports.supportstate.native = aucun rapport de problème récent
 
 ios.problemreportsview.ondevicereportsoff = rapports sur cet appareil désactivés
 
-ios.push.fallbackbody.native = tu as une nouvelle notification.
-
 ios.push.test.title = solstone
-
-ios.safari.steps.four = { $first }, puis { $second }, puis { $third }, puis { $fourth }
-
-ios.safari.steps.two = { $first }, puis { $second }
 
 ios.safaribrowser.paused = en pause
 
@@ -2832,8 +1850,6 @@ ios.screenshots.turnonscreenshots = activer les captures d’écran
 
 ios.screenshots.waitingforajournalupdate = en attente d’une mise à jour du journal. tes captures d’écran restent sur cet appareil.
 
-ios.screenshots.whatittakesin.withphotos = quand les captures d’écran sont activées, l’app solstone reçoit celles que tu prends et ton journal garde chacune à la minute où tu l’as prise. les autres photos restent où elles sont tant que tu n’actives pas la source photos.
-
 ios.screenshots.whatsalreadyinyourjournal = ce qui est déjà dans ton journal y reste quand tu mets cette source en pause ou que tu la désactives.
 
 ios.screenshots.whilethisisonthe = tant que c’est activé, l’app solstone reçoit seulement les captures d’écran que tu prends. ton journal garde chacune à la minute où tu l’as prise.
@@ -2864,11 +1880,23 @@ ios.services.watchline = watchos
 
 ios.share.adopt = ID d’élément invalide
 
+ios.share.adopt2 = source={ $path } reason=échec adoption
+
 ios.share.batchstatus.native = impossible d’enregistrer{ $slot0 }{ $value0 }{ $slot1 }éléments — rien n’a été ajouté.
 
 ios.share.batchstatus2.native = enregistrés{ $slot0 }{ $value0 }{ $slot1 }sur{ $slot2 }{ $value1 }
 
 ios.share.batchstatus3.native = { $value0 }{ $slot0 }enregistrés ·{ $slot1 }{ $value1 }{ $slot2 }en échec
+
+ios.share.detail = source={ $path } unresolved={ $unresolved }
+
+ios.share.detail2 = source={ $self_ledgerURL_path } reason=registre illisible error={ $String_describing_error }
+
+ios.share.folder = choisis des fichiers pour partager une fois. en continu, ouvre "dossiers" dans l’app solstone et le dossier d’origine.
+
+ios.share.incompletenote = impossible d’enregistrer cette note avec ses pièces jointes. exporte en Markdown et partage le dossier.
+
+ios.share.updatejournal = ta note est enregistrée ici. mets ton journal à jour, puis réessaie.
 
 ios.share.failuremessage = impossible d’enregistrer cet élément — { $plainReason }. rien n’a été ajouté.
 
@@ -2884,105 +1912,9 @@ ios.share.plainreason5 = type de fichier non pris en charge
 
 ios.share.plainreasontoolarge = trop volumineux pour être importé depuis cet appareil
 
-ios.sharedsources.also = aussi sur
-
-ios.sharedsources.heading = { $count ->
-    [one] depuis { $count } autre appareil
-    [many] depuis { $count } d’autres appareils
-   *[other] depuis { $count } autres appareils
-}
-
-ios.sharedsources.pair = { $first } · { $second }
-
-ios.sharedsources.spokenpair = { $first }, { $second }
-
-ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
-
-ios.sharedsources.triple = { $first } · { $second } · { $third }
-
 ios.shareimportcoordinator.saved = enregistré
 
 ios.shelfpane.unpaired = non associé
-
-ios.shortcuts.audio.after = { $applicationName } : audio activé
-
-ios.shortcuts.audio.on = activer l’audio dans { $applicationName }
-
-ios.shortcuts.audio.start = démarrer l’audio dans { $applicationName }
-
-ios.source.attention.spoken = à vérifier.
-
-ios.source.garmin.appmissing = solstone n’est pas installé sur ta montre. installe-le depuis le Connect IQ Store.
-
-ios.source.garmin.awaitingfirstcheckin = aucun signal de ta montre pour l’instant. garde-la près de cet iphone et ouvre l’app solstone sur ta montre pour qu’elle communique.
-
-ios.source.garmin.bluetoothdenied = l’accès au Bluetooth est désactivé pour solstone. active-le dans Réglages pour que l’audio passe de ta montre à cet iphone.
-
-ios.source.garmin.bluetoothoff = le Bluetooth est désactivé sur cet iphone. active-le pour que l’audio soit transféré depuis ta montre.
-
-ios.source.garmin.changewatch = changer de montre Garmin
-
-ios.source.garmin.choosewatch = choisir une montre dans Garmin Connect
-
-ios.source.garmin.connectmissing = l’app solstone trouve ta montre Garmin grâce à l’app Garmin Connect. installe Garmin Connect et connecte-toi, puis réessaie.
-
-ios.source.garmin.deviceheader = Montre Garmin
-
-ios.source.garmin.getconnect = obtenir Garmin Connect
-
-ios.source.garmin.heldminutes = { $count ->
-    [one] environ 1 min au dernier signal
-    [many] environ { $value0 } de minutes au dernier signal
-   *[other] environ { $value0 } min au dernier signal
-}
-
-ios.source.garmin.heldonwatch = retenu sur la montre
-
-ios.source.garmin.hop = l’audio passe de ta montre à l’app solstone sur cet iphone par Bluetooth, puis à ton journal.
-
-ios.source.garmin.justnow = à l’instant
-
-ios.source.garmin.lastcontact = dernier signal
-
-ios.source.garmin.linkstalled = la liaison Bluetooth avec ta montre s’est bloquée. ferme l’app solstone depuis le sélecteur d’app et rouvre-la pour que le transfert audio reprenne. l’audio enregistré reste sur ta montre jusque-là.
-
-ios.source.garmin.norecent = aucun signal récent. garde ta montre près de cet iphone et ouvre l’app solstone sur ta montre. si tu as fermé l’app solstone sur cet iphone depuis le sélecteur d’app, laisse-la ouverte ici pour que ta montre puisse communiquer. l’audio enregistré reste sur ta montre et ton iphone.
-
-ios.source.garmin.notpaired = choisis ta montre Garmin dans Garmin Connect pour que l’audio arrive sur cet iphone.
-
-ios.source.garmin.notyet = pas encore
-
-ios.source.garmin.opensettings = ouvrir Réglages
-
-ios.source.garmin.openstore = ouvrir le Connect IQ Store
-
-ios.source.garmin.phonetooold = mets à jour l’app solstone sur cet iphone pour transférer ce qui est enregistré.
-
-ios.source.garmin.startonwatch = démarre et arrête l’audio depuis l’app solstone sur ta montre.
-
-ios.source.garmin.status.linked = connectée
-
-ios.source.garmin.status.quiet = déconnectée
-
-ios.source.garmin.status.waiting = en attente du premier signal
-
-ios.source.garmin.tile.attention = à vérifier
-
-ios.source.garmin.tile.ready = prêt sur ta montre
-
-ios.source.garmin.tile.setup = choisir une montre dans Garmin Connect
-
-ios.source.garmin.twowatches.body = l’app solstone fonctionne avec une montre par iphone. cet iphone est déjà jumelé à une apple watch, donc tu ne peux pas y configurer une montre Garmin.
-
-ios.source.garmin.twowatches.title = apple watch déjà jumelée
-
-ios.source.garmin.unpairedjournal = connecte cet iphone à un journal pour que l’audio enregistré sur la montre puisse y aller.
-
-ios.source.garmin.waitingonphone = en attente sur cet iphone
-
-ios.source.garmin.watchfull = le stockage de ta montre est plein. garde ta montre près de cet iphone avec l’app solstone ouverte pour transférer l’audio enregistré.
-
-ios.source.garmin.watchtooold = mets à jour l’app solstone sur ta montre pour transférer ce qui y est enregistré.
 
 ios.sourceintakeformatting.april = avril
 
@@ -3060,10 +1992,6 @@ ios.sourcevocabularyswift.todayitlivesona = pour l’instant, il se trouve sur u
 
 ios.sourcevocabularyswift.whatyousharestayson = ce que tu partages reste sur cet appareil et n’est pas traité avant que tu connectes un journal.
 
-ios.status.tunnel.running.spoken = réseau privé : en service
-
-ios.status.tunnel.unavailable.spoken = réseau privé : indisponible
-
 ios.statuspane.na = indisponible
 
 ios.transfer.appendaudio = échec de l’ajout audio
@@ -3095,6 +2023,8 @@ ios.transfer.classifysavesuccess3 = action recommandée inconnue
 ios.transfer.classifystartsuccess = réponse de démarrage invalide
 
 ios.transfer.declaredtransferparts = fichier finalisé manquant source={ $rawValue }
+
+ios.transfer.deletebackgroundbodies = source={ $path } reason=échec suppression
 
 ios.transfer.description = échec de la vérification de la copie { $lastPathComponent }
 
@@ -3136,6 +2066,8 @@ ios.transfer.diagnostic8 = conflit de propriété du segment mobile segment={ $u
 
 ios.transfer.diagnostic9 = échec de la vérification de la propriété du segment mobile segment={ $uuidString } stage=transfer-recovery
 
+ios.transfer.emitundecodableaudiodiagnostic = segment={ $uuidString } source=audio reason=audio_undecodable_container domain={ $domain } code={ $code }
+
 ios.transfer.enqueuependingsegmentintotransfer = marqueur de résultat final manquant
 
 ios.transfer.finalizeactivesegment = marqueur de résultat manquant pour { $rawValue }
@@ -3150,11 +2082,19 @@ ios.transfer.importlegacyjournalevents2 = échec de l’importation des ancienne
 
 ios.transfer.init = double non fini
 
+ios.transfer.initialize = reason=conflit de propriétaire
+
 ios.transfer.manifestunreadable = manifeste illisible
 
 ios.transfer.markendpointavailable = reprise : point de terminaison disponible
 
 ios.transfer.markendpointheld = en attente : point de terminaison indisponible
+
+ios.transfer.migrate = source={ $path } reason=échec remove-root
+
+ios.transfer.migrateroot = lifecycle={ $rawValue } segment={ $uuidString }
+
+ios.transfer.migrateroot2.native = tombstone={ $value0 }{ $slot0 }file={ $value1 }
 
 ios.transfer.missingsaveresult = résultat d’enregistrement manquant
 
@@ -3172,9 +2112,9 @@ ios.transfer.performreconcileactivesegments = source non résolue après un red�
 
 ios.transfer.quarantineobserverresidue = taille indisponible
 
-ios.transfer.quarantineobserverresidue3.native = fragment isolé
+ios.transfer.quarantineobserverresidue2 = source={ $path } reason=échec rejet 0 octet
 
-ios.transfer.rate = ~{ $bytes }/s
+ios.transfer.quarantineobserverresidue3.native = fragment isolé
 
 ios.transfer.receiptshortdetail = impossible de lire un fichier de cet enregistrement. il reste sur ton téléphone.
 
@@ -3193,6 +2133,8 @@ ios.transfer.receiptshortdetail7 = il manque un fichier de cet enregistrement da
 ios.transfer.receiptshortdetail8 = le reçu de ton journal nomme un fichier que cet enregistrement n’a pas envoyé. il reste sur ton téléphone.
 
 ios.transfer.receiptshortdetail9 = le reçu de ton journal nomme le même fichier plusieurs fois. il reste sur ton téléphone.
+
+ios.transfer.reclassifyfailedsegments = source={ $path } reason=échec reclassement
 
 ios.transfer.recordaudiofinalized = la source audio n’a pas terminé la finalisation
 
@@ -3220,15 +2162,17 @@ ios.transfer.screencaststoragelowtext = partage d’écran arrêté. il reste pe
 
 ios.transfer.screencastunavailabletext = partage d’écran indisponible
 
+ios.transfer.sourcequarantinereason.native = source={ $value0 }{ $slot0 }quarantine={ $value1 }{ $slot1 }reason={ $value2 }
+
+ios.transfer.sourcereasonensurerootfailed = source={ $path } reason=échec ensure-root
+
+ios.transfer.sourcereasonlistfailed = source={ $hole1 } reason=échec listage
+
+ios.transfer.sourcereasonquarantinefailed = source={ $path } reason=échec quarantaine
+
 ios.transfer.unsupportedsavepayload = charge utile d’enregistrement non prise en charge
 
 ios.tunnel.adoptjournaladdresses = adresses du journal mises à jour
-
-ios.tunnel.candidate.count = { $count ->
-    [one] { $count } candidat
-    [many] { $count } de candidats
-   *[other] { $count } candidats
-}
 
 ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }candidat{ $value1 }
 
@@ -3249,6 +2193,8 @@ ios.tunnel.connectedthroughtherelayon = connexion via le relais sur le port { $l
 ios.tunnel.connecting = connexion en cours
 
 ios.tunnel.connectionfailed = échec de la connexion
+
+ios.tunnel.connectionidentitydetail.native = port={ $value0 }{ $slot0 }epoch={ $value1 }
 
 ios.tunnel.description = connecté(port:{ $port }, { $ep })
 
@@ -3350,9 +2296,15 @@ ios.tunnel.route = direct, interface épinglée
 
 ios.tunnel.route2 = direct, interface non épinglée
 
+ios.tunnel.schedulereconnect = delayMs={ $hole1 } error={ $diagnosticLabel }
+
 ios.tunnel.schedulereconnect2 = planification de la reconnexion
 
+ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
+
 ios.tunnel.shouldschedulereconnect2 = relais non habilité, répété
+
+ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
 ios.tunnel.startlivenessprobe2 = pas de réponse au test de connexion pendant des envois
 
@@ -3386,43 +2338,11 @@ ios.watch.classificationtext8 = source { $rawValue }
 
 ios.watch.controlhint.native = désactive l’app solstone
 
-ios.watch.count.watchabandonedcount = { $count ->
-    [one] { $count } n’a jamais atteint ton iphone
-    [many] { $count } n’ont jamais atteint ton iphone
-   *[other] { $count } n’ont jamais atteint ton iphone
-}
-
-ios.watch.count.watchconfirmingcount = { $count ->
-    [one] { $count } en cours de confirmation avec ton iphone
-    [many] { $count } en cours de confirmation avec ton iphone
-   *[other] { $count } en cours de confirmation avec ton iphone
-}
-
-ios.watch.count.watchhandedtophonecount = { $count ->
-    [one] { $count } remis à ton iphone
-    [many] { $count } remis à ton iphone
-   *[other] { $count } remis à ton iphone
-}
-
-ios.watch.count.watchsavedonwatchcount = { $count ->
-    [one] { $count } enregistré sur ta montre
-    [many] { $count } enregistrés sur ta montre
-   *[other] { $count } enregistrés sur ta montre
-}
-
-ios.watch.count.watchsendingcount = { $count ->
-    [one] { $count } en cours d’envoi
-    [many] { $count } en cours d’envoi
-   *[other] { $count } en cours d’envoi
-}
-
 ios.watch.diagnosticevidencetext = disponible · { $hole1 }
 
 ios.watch.diagnosticevidencetext2 = périmé · { $hole1 }
 
 ios.watch.diagnosticsexporttext = historique des sessions de la montre
-
-ios.watch.duration.join = { $hours }, { $minutes }
 
 ios.watch.failurereason = audio indisponible après le redémarrage
 
@@ -3719,3 +2639,1336 @@ ios.watchelapsedduration.m = { $value0 } min
 ios.watchelapsedduration.s = { $value0 } s
 
 ios.watchhomeview.turnsthesolstoneappon = active l’app solstone
+
+ios.plural.calendarvocabulary.n62 = { $count ->
+    [one] importer 1 évènement
+    [many] importer { $value0 } d’évènements
+   *[other] importer { $value0 } évènements
+}
+
+ios.plural.calendarvocabulary.n83 = { $count ->
+    [one] 1 changement de calendrier en route vers ton journal.
+    [many] { $value0 } de changements de calendrier en route vers ton journal.
+   *[other] { $value0 } changements de calendrier en route vers ton journal.
+}
+
+ios.plural.calendarvocabulary.n87 = { $count ->
+    [one] 1 changement de calendrier à vérifier.
+    [many] { $value0 } de changements de calendrier à vérifier.
+   *[other] { $value0 } changements de calendrier à vérifier.
+}
+
+ios.plural.calendarvocabulary.n91 = { $count ->
+    [one] { $value0 } calendrier activé sur { $value1 }
+    [many] calendriers activés : { $value0 } sur { $value1 }
+   *[other] calendriers activés : { $value0 } sur { $value1 }
+}
+
+ios.plural.locationvocabulary.n90 = { $count ->
+    [one] mise à jour
+    [many] de mises à jour
+   *[other] mises à jour
+}
+
+ios.plural.screenshotsvocabulary.n96 = { $count ->
+    [one] importer 1 capture d’écran
+    [many] importer { $value0 } de captures d’écran
+   *[other] importer { $value0 } captures d’écran
+}
+
+ios.plural.sourceintakeformatting.n90 = { $count ->
+    [one] il y a 1 heure
+    [many] il y a { $value0 } d’heures
+   *[other] il y a { $value0 } heures
+}
+
+ios.plural.sourceintakeformatting.n124 = { $count ->
+    [one] 1 minute
+    [many] { $value0 } de minutes
+   *[other] { $value0 } minutes
+}
+
+ios.plural.sourceintakeformatting.n127 = { $count ->
+    [one] 1 heure
+    [many] { $value0 } d’heures
+   *[other] { $value0 } heures
+}
+
+ios.plural.sourceintakeformatting.n138 = { $count ->
+    [one] 1 kilomètre
+    [many] { $value0 } de kilomètres
+   *[other] { $value0 } kilomètres
+}
+
+ios.plural.sourceintakeformatting.n140 = { $count ->
+    [one] 1 mile
+    [many] { $value0 } de miles
+   *[other] { $value0 } miles
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
+    [one] 1 segment n’est pas encore arrivé. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
+    [many] { $value0 } de segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
+   *[other] { $value0 } segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
+    [one] synchronisation arrêtée. 1 élément attend encore sur cet appareil et la synchronisation reprend chaque fois que l’app solstone est ouverte.
+    [many] synchronisation arrêtée. il en reste { $value0 } en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte.
+   *[other] synchronisation arrêtée. il en reste { $value0 } en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte.
+}
+
+ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
+    [one] { $value0 } élément attend encore ton journal
+    [many] { $value0 } d’éléments attendent encore ton journal
+   *[other] { $value0 } éléments attendent encore ton journal
+}
+
+ios.plural.sourcevocabulary.n710 = { $count ->
+    [one] { $value0 } souvenir
+    [many] { $value0 } de souvenirs
+   *[other] { $value0 } souvenirs
+}
+
+ios.plural.sourcevocabulary.n737 = { $count ->
+    [one] { $value0 } souvenir
+    [many] { $value0 } de souvenirs
+   *[other] { $value0 } souvenirs
+}
+
+ios.plural.sourcevocabulary.n769 = { $count ->
+    [one] échec de l’envoi après { $value0 } tentative
+    [many] échec de l’envoi après { $value0 } de tentatives
+   *[other] échec de l’envoi après { $value0 } tentatives
+}
+
+ios.plural.sourcevocabulary.n774 = { $count ->
+    [one] pas encore dans ton journal — { $value0 } tentative. un nouvel essai aura lieu automatiquement à la reconnexion.
+    [many] pas encore dans ton journal — { $value0 } de tentatives. un nouvel essai aura lieu automatiquement à la reconnexion.
+   *[other] pas encore dans ton journal — { $value0 } tentatives. un nouvel essai aura lieu automatiquement à la reconnexion.
+}
+
+ios.plural.sourcevocabulary.n796 = { $count ->
+    [one] { $value0 } position
+    [many] { $value0 } de positions
+   *[other] { $value0 } positions
+}
+
+ios.plural.sourcevocabulary.n801 = { $count ->
+    [one] synchronisation de 1 segment vers ton journal
+    [many] synchronisation de { $value0 } de segments vers ton journal
+   *[other] synchronisation de { $value0 } segments vers ton journal
+}
+
+ios.plural.watchelapsedduration.n23 = { $count ->
+    [one] { $value0 } seconde
+    [many] { $value0 } de secondes
+   *[other] { $value0 } secondes
+}
+
+ios.plural.watchelapsedduration.n27 = { $count ->
+    [one] 1 minute
+    [many] { $value0 } de minutes
+   *[other] { $value0 } minutes
+}
+
+ios.plural.watchelapsedduration.n31 = { $count ->
+    [one] 1 heure
+    [many] { $value0 } d’heures
+   *[other] { $value0 } heures
+}
+
+ios.plural.watchelapsedduration.n35 = { $count ->
+    [one] 1 minute
+    [many] { $value0 } de minutes
+   *[other] { $value0 } minutes
+}
+
+ios.delivery.audio.attention = { $count ->
+    [one] { $count } enregistrement à vérifier.
+    [many] { $count } d’enregistrements à vérifier.
+   *[other] { $count } enregistrements à vérifier.
+}
+
+ios.delivery.audio.sending = { $count ->
+    [one] { $count } enregistrement en route vers ton journal.
+    [many] { $count } d’enregistrements en route vers ton journal.
+   *[other] { $count } enregistrements en route vers ton journal.
+}
+
+ios.delivery.screen.attention = { $count ->
+    [one] { $count } séquence d’écran à vérifier.
+    [many] { $count } de séquences d’écran à vérifier.
+   *[other] { $count } séquences d’écran à vérifier.
+}
+
+ios.delivery.screen.sending = { $count ->
+    [one] { $count } séquence d’écran en route vers ton journal.
+    [many] { $count } de séquences d’écran en route vers ton journal.
+   *[other] { $count } séquences d’écran en route vers ton journal.
+}
+
+ios.location.delivery.attention = { $count ->
+    [one] { $count } mise à jour de localisation à vérifier.
+    [many] { $count } de mises à jour de localisation à vérifier.
+   *[other] { $count } mises à jour de localisation à vérifier.
+}
+
+ios.location.delivery.sending = { $count ->
+    [one] { $count } mise à jour de localisation en route vers ton journal.
+    [many] { $count } de mises à jour de localisation en route vers ton journal.
+   *[other] { $count } mises à jour de localisation en route vers ton journal.
+}
+
+ios.location.downgrade.complete = tu as choisi { $tier }, mais ios ne l’a pas autorisé. ton journal montrera les lacunes.
+
+ios.about.relative.second = { $count ->
+    [one] il y a { $count } seconde
+    [many] il y a { $count } de secondes
+   *[other] il y a { $count } secondes
+}
+
+ios.about.relative.minute = { $count ->
+    [one] il y a { $count } minute
+    [many] il y a { $count } de minutes
+   *[other] il y a { $count } minutes
+    }
+
+ios.about.relative.hour = { $count ->
+    [one] il y a { $count } heure
+    [many] il y a { $count } d’heures
+   *[other] il y a { $count } heures
+    }
+
+ios.about.relative.day = { $count ->
+    [one] il y a { $count } jour
+    [many] il y a { $count } de jours
+   *[other] il y a { $count } jours
+    }
+
+ios.diagnostics.stuck.items = { $count ->
+    [one] { $space1 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } élément)
+    [many] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments)
+   *[other] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } éléments)
+}
+
+ios.diagnostics.stuck.retried.items = { $count ->
+    [one] { $space1 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } élément), relancé { $retries }x, dernière tentative il y a { $retryAge }
+    [many] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } d’éléments), relancé { $retries }x, dernière tentative il y a { $retryAge }
+   *[other] { $space2 }{ $name } bloqué : { $reason }, { $detail } (il y a { $age }, { $count } éléments), relancé { $retries }x, dernière tentative il y a { $retryAge }
+}
+
+ios.calendar.recent.added = ajouté
+
+ios.calendar.recent.moved = déplacé
+
+ios.calendar.recent.changed = modifié
+
+ios.calendar.recent.removed = retiré
+
+ios.calendar.recent.title = { $kind } · { $title }
+
+ios.transfer.rate = ~{ $bytes }/s
+
+ios.display.diagnosticcategory.tunnel = tunnel
+
+ios.display.diagnosticcategory.network = réseau
+
+ios.display.diagnosticcategory.upload = envoi
+
+ios.display.diagnosticcategory.journal = journal
+
+ios.display.diagnosticcategory.diagnostics = diagnostics
+
+ios.display.transfersegmentrepairaudioissue.needsverification = audio à vérifier
+
+ios.display.transfersegmentrepairaudioissue.missingaudio = audio manquant ou ambigu
+
+ios.display.transfersegmentrepairaudioissue.unreadableaudio = impossible de lire l’audio
+
+ios.display.transfersegmentrepairaudioissue.invalidduration = durée invalide
+
+ios.display.transfersegmentrepairaudioissue.durationmismatch = la durée audio diffère de la durée enregistrée
+
+ios.display.transfersegmentrepairaudioissue.writefailure = impossible d’enregistrer la réparation
+
+ios.intake.count.events = { $count ->
+    [one] { $display } évènement
+    [many] { $display } d’évènements
+   *[other] { $display } évènements
+}
+
+ios.intake.count.pages = { $count ->
+    [one] { $display } page
+    [many] { $display } de pages
+   *[other] { $display } pages
+}
+
+ios.intake.count.items = { $count ->
+    [one] { $display } élément
+    [many] { $display } d’éléments
+   *[other] { $display } éléments
+}
+
+ios.intake.count.notes = { $count ->
+    [one] { $display } note
+    [many] { $display } de notes
+   *[other] { $display } notes
+}
+
+ios.intake.count.screenshots = { $count ->
+    [one] { $display } capture d’écran
+    [many] { $display } de captures d’écran
+   *[other] { $display } captures d’écran
+}
+
+ios.intake.date.day = { $day } { $month }
+
+ios.intake.date.year = { $day } { $month } { $year }
+
+ios.watch.duration.join = { $hours }, { $minutes }
+
+ios.safari.steps.two = { $first }, puis { $second }
+
+ios.safari.steps.four = { $first }, puis { $second }, puis { $third }, puis { $fourth }
+
+ios.shortcuts.audio.on = activer l’audio dans { $applicationName }
+
+ios.shortcuts.audio.start = démarrer l’audio dans { $applicationName }
+
+ios.shortcuts.audio.after = { $applicationName } : audio activé
+
+ios.presentation.solstoneswiftapp.n20 = à vérifier
+
+ios.presentation.tunnelmanager.n10 = étape commencée : { $value0 }{ $value1 }
+
+ios.presentation.tunnelmanager.n16 = étape annulée : { $value0 }
+
+ios.presentation.tunnelmanager.n36 = connexion en cours
+
+ios.presentation.tunnelmanager.n40 = journal connecté
+
+ios.presentation.tunnelmanager.n43 = délai de connexion dépassé
+
+ios.presentation.tunnelmanager.n49 = nouvelle tentative de connexion
+
+ios.presentation.tunnelmanager.n66 = { $value0 }
+
+ios.presentation.tunnelmanager.n67 = { $value0 }
+
+ios.presentation.tunnelmanager.n68 = { $value0 }
+
+ios.presentation.tunnelmanager.n70 = { $value0 } s
+
+ios.presentation.tunnelmanager.n71 = indisponible
+
+ios.presentation.tunnelmanager.n82 = { $value0 }
+
+ios.presentation.tunnelmanager.n94 = connexion candidate via le relais en attente du journal
+
+ios.presentation.tunnelmanager.n96 = impossible de joindre ton journal
+
+ios.presentation.diagnosticsview.n26 = { $value0 } : { $value1 }, { $value2 }
+
+ios.presentation.diagnosticlog.n14 = (aucun)
+
+ios.presentation.diagnosticlog.n18 = wifi
+
+ios.presentation.diagnosticlog.n19 = réseau mobile
+
+ios.presentation.diagnosticlog.n20 = inconnu
+
+ios.presentation.shareimporttransferadoption.n48 = à vérifier
+
+ios.presentation.shareimporttransferspoolmigrator.n6 = à vérifier
+
+ios.presentation.watchtransferspoolmigrator.n27 = à vérifier
+
+ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
+
+ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
+
+ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
+
+ios.presentation.watchpipelinereducer.n11 = découvert
+
+ios.presentation.watchpipelinereducer.n12 = terminé
+
+ios.presentation.watchpipelinereducer.n16 = aucun
+
+ios.presentation.watchpipelinereducer.n19 = aucun
+
+ios.presentation.watchpipelinereducer.n20 = aucun
+
+ios.presentation.watchpipelinereducer.n93 = illisible
+
+ios.presentation.watchpipelinereducer.n94 = illisible
+
+ios.presentation.watchpipelinereducer.n95 = illisible
+
+ios.presentation.watchpipelinereducer.n153 = { $value0 } s
+
+ios.presentation.watchpipelinereducer.n157 = correspondance trouvée
+
+ios.presentation.watchpipelinereducer.n158 = actif dans l’app, hors de la file d’Apple
+
+ios.presentation.watchpipelinereducer.n159 = doublon
+
+ios.presentation.watchpipelinereducer.n160 = orphelin
+
+ios.presentation.watchpipelinereducer.n161 = illisible
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = échec de la sonde
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n29 = à vérifier
+
+ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
+
+ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
+
+ios.diagnostics.refused.heading = { $count ->
+    [one] { $space1 }{ $source } · éléments refusés ({ $listed } parmi { $count } refus, du plus récent au plus ancien) :
+    [many] { $space2 }{ $source } · éléments refusés ({ $listed } parmi { $count } de refus, du plus récent au plus ancien) :
+   *[other] { $space2 }{ $source } · éléments refusés ({ $listed } parmi { $count } refus, du plus récent au plus ancien) :
+}
+
+ios.diagnostics.refused.field.app = app { $value }
+
+ios.diagnostics.refused.field.day = jour { $value }
+
+ios.diagnostics.refused.field.segment = segment { $value }
+
+ios.diagnostics.refused.field.reason = motif { $value }
+
+ios.diagnostics.refused.repaired = réparé à partir de { $value }
+
+ios.diagnostics.sync.heading = --- état de la synchronisation par source ---
+
+ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=jamais
+
+ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=il y a { $last }
+
+ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=jamais
+
+ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=il y a { $last }
+
+ios.diagnostics.sync.recent = { $space0 }{ $name } · erreur récente à la nouvelle tentative : { $detail } il y a { $age } ({ $count } fois)
+
+ios.diagnostics.sync.source.audio = audio
+
+ios.diagnostics.sync.source.watch = montre
+
+ios.diagnostics.sync.source.share = partage
+
+ios.diagnostics.sync.source.calendar = calendrier
+
+ios.diagnostics.age.seconds = { $value } s
+
+ios.diagnostics.age.minutes = { $value } min
+
+ios.diagnostics.age.hours = { $hours } h { $minutes } min
+
+ios.lookup.migration.choice.body.arguments = "même appareil" reprend "{ $previous_device_label }" avec son nom et son historique et retire à l’ancien appareil l’accès à ton journal. "nouvel appareil" garde les deux appareils.
+
+ios.lookup.migration.replace.confirm.title.arguments = remplacer "{ $selected_device_label }" ?
+
+ios.lookup.unknown.journal.row.direct.arguments = journal inconnu détecté à l’adresse { $address }
+
+ios.lookup.unknown.journal.body.direct.arguments = quelque chose a répondu à cet appareil à l’adresse { $address }. ce n’est pas le journal auquel il est associé. il peut s’agir d’un autre appareil qui utilise cette adresse ou de ton journal si son identité a été réinitialisée. si la marque sous "ce qui a répondu" correspond à celle que ton journal affiche maintenant, associe de nouveau cet appareil.
+
+ios.status.tunnel.running.spoken = réseau privé : en service
+
+ios.status.tunnel.unavailable.spoken = réseau privé : indisponible
+
+ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
+
+ios.frame.sourcemodels.n90 = { $value0 }. { $value1 }
+
+ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
+
+ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
+
+ios.frame.statuspane.n565 = { $value0 }, { $value1 }
+
+ios.frame.locationsourcedetailview.n173 = { $value0 }. { $value1 }
+
+ios.frame.complicationviews.n154 = { $value0 }, { $value1 }
+
+ios.source.attention.spoken = à vérifier.
+
+ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
+
+ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
+
+ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
+
+ios.frame.unknownjournalnotice.n103 = { $value0 }, { $value1 }
+
+ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
+
+ios.frame.journalmarkgeneric.n44 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.frame.journalmarkgeneric.n46 = { $value0 }, { $value1 }
+
+ios.frame.journallinkevent.n44 = { $value0 } { $value1 } : { $value2 }. { $value3 }
+
+ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
+
+ios.frame.watchpipelinereducer.n622 = { $value0 } : { $value1 }
+
+ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
+
+ios.frame.watchpipelinereducer.n1213 = { $value0 }
+
+ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
+
+ios.watch.count.watchsavedonwatchcount = { $count ->
+    [one] { $count } enregistré sur ta montre
+    [many] { $count } enregistrés sur ta montre
+   *[other] { $count } enregistrés sur ta montre
+}
+
+ios.watch.count.watchsendingcount = { $count ->
+    [one] { $count } en cours d’envoi
+    [many] { $count } en cours d’envoi
+   *[other] { $count } en cours d’envoi
+}
+
+ios.watch.count.watchconfirmingcount = { $count ->
+    [one] { $count } en cours de confirmation avec ton iphone
+    [many] { $count } en cours de confirmation avec ton iphone
+   *[other] { $count } en cours de confirmation avec ton iphone
+}
+
+ios.watch.count.watchabandonedcount = { $count ->
+    [one] { $count } n’a jamais atteint ton iphone
+    [many] { $count } n’ont jamais atteint ton iphone
+   *[other] { $count } n’ont jamais atteint ton iphone
+}
+
+ios.watch.count.watchhandedtophonecount = { $count ->
+    [one] { $count } remis à ton iphone
+    [many] { $count } remis à ton iphone
+   *[other] { $count } remis à ton iphone
+}
+
+ios.list.comma.n2 = { $value0 }, { $value1 }
+
+ios.list.comma.n3 = { $value0 }, { $value1 }, { $value2 }
+
+ios.list.comma.n4 = { $value0 }, { $value1 }, { $value2 }, { $value3 }
+
+ios.list.comma.n5 = { $value0 }, { $value1 }, { $value2 }, { $value3 }, { $value4 }
+
+ios.list.middledot.n2 = { $value0 } · { $value1 }
+
+ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
+
+ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
+
+ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
+
+ios.item.spoken = { $source }. { $payload }. { $state }
+
+ios.diagnostics.event.detail = { $record } — { $detail }
+
+ios.list.semicolon.n2 = { $value0 } ; { $value1 }
+
+ios.list.semicolon.n3 = { $value0 } ; { $value1 } ; { $value2 }
+
+ios.list.semicolon.n4 = { $value0 } ; { $value1 } ; { $value2 } ; { $value3 }
+
+ios.list.semicolon.n5 = { $value0 } ; { $value1 } ; { $value2 } ; { $value3 } ; { $value4 }
+
+ios.diagnostics.reconnect.bucket = { $reason } { $count }
+
+ios.diagnostics.repaired.summary = { $space0 }{ $count } × réparé ({ $detail })
+
+ios.diagnostics.repaired.period = { $period } { $count }
+
+ios.tunnel.candidate.count = { $count ->
+    [one] { $count } candidat
+    [many] { $count } de candidats
+   *[other] { $count } candidats
+}
+
+ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
+
+ios.push.fallbackbody.native = tu as une nouvelle notification.
+
+ios.pairing.generic.your = ton
+
+ios.pairing.generic.spoken = ton journal, pas encore configuré
+
+ios.pairing.confirmed.generic = c’est ton journal
+
+ios.sharedsources.heading = { $count ->
+    [one] depuis { $count } autre appareil
+    [many] depuis { $count } d’autres appareils
+   *[other] depuis { $count } autres appareils
+}
+
+ios.sharedsources.also = aussi sur
+
+ios.sharedsources.pair = { $first } · { $second }
+
+ios.sharedsources.triple = { $first } · { $second } · { $third }
+
+ios.sharedsources.spokenpair = { $first }, { $second }
+
+ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
+
+ios.app.importmoreimportsdetail = guides, options et historique des importations dans ton journal
+
+ios.app.importtilewaiting = en attente
+
+ios.app.importtilereadytoreview = à examiner
+
+ios.app.importtilewaitingcount = { $count ->
+    [one] { $count } en attente
+    [many] { $count } en attente
+   *[other] { $count } en attente
+}
+
+ios.app.importtilewaitingforjournal = en attente de ton journal
+
+ios.app.importtilefilescount = { $count ->
+    [one] { $count } fichier
+    [many] { $count } de fichiers
+   *[other] { $count } fichiers
+}
+
+ios.app.importtilereadycount = { $count ->
+    [one] { $count } prêt dans ton journal
+    [many] { $count } prêts dans ton journal
+   *[other] { $count } prêts dans ton journal
+}
+
+ios.app.importtileitemscount = { $count ->
+    [one] { $count } élément
+    [many] { $count } d’éléments
+   *[other] { $count } éléments
+}
+
+ios.app.importtilespoken = importation, { $status }. { $detail }.
+
+ios.app.importwaitingforreviewheading = en attente de ta vérification
+
+ios.app.importexpired = expiré
+
+ios.app.importreviewdetail = enregistré dans ton journal. consulte l’aperçu et confirme pour commencer.
+
+ios.app.importreviewdetailexpiry = enregistré dans ton journal. vérifie dans l’heure qui suit, avant que ton journal ne supprime la copie en attente.
+
+ios.app.importreviewexpired = la copie en attente dans ton journal a expiré. cet appareil conserve encore le fichier.
+
+ios.app.importreviewaction = vérifier dans ton journal
+
+ios.app.importreviewactionlabel = vérifier { $name } dans ton journal
+
+ios.app.importsendagainaction = renvoyer pour vérification
+
+ios.app.importsendagainactionlabel = renvoyer { $name } pour vérification
+
+ios.app.importremoveaction = retirer
+
+ios.app.importremoveactionlabel = retirer { $name }
+
+ios.app.importtrynowactionlabel = réessayer avec { $name }
+
+ios.app.importholdunpaired = les importations restent en attente sur cet appareil jusqu’à ce que tu connectes un journal.
+
+ios.app.importholdmark = les importations restent en attente jusqu’à ce que tu confirmes la marque de ton journal.
+
+ios.app.importholdrefused = ton journal n’accepte plus cet appareil. les importations restent en attente ici jusqu’à ce que tu associes de nouveau cet appareil.
+
+ios.app.importholdupdate = les importations restent en attente jusqu’à la mise à jour de ton journal.
+
+ios.app.importholdoffline = en attente de la reconnexion de ton journal.
+
+ios.app.importsendingdetail = envoi vers ton journal en cours…
+
+ios.app.importwaitingdetail = en attente d’envoi vers ton journal
+
+ios.app.importneedsattentionfallback = impossible d’envoyer vers ton journal.
+
+ios.app.importrecentempty = rien pour l’instant.
+
+ios.app.importrecentdetail = dans ton journal · { $relative }
+
+ios.app.importrecentrowlabelopen = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
+
+ios.app.importrecentrowlabel = { $name }, dans ton journal, { $relative }.
+
+ios.app.importallhistory = historique complet des importations dans ton journal
+
+ios.app.importremovetitle = retirer { $name } ?
+
+ios.app.importremovebodylocal = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
+
+ios.app.importremovebodyreview = cette action retire la copie de cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
+
+ios.app.importremovebodymissing = la copie a déjà disparu. cela retire seulement l’élément de cette liste.
+
+ios.app.importremovecancel = annuler
+
+ios.app.importstatuspillready = { $count ->
+    [one] { $count } à examiner
+    [many] { $count } à examiner
+   *[other] { $count } à examiner
+}
+
+ios.app.importstatusleadready = { $count ->
+    [one] { $count } importation prête à examiner
+    [many] { $count } d’importations prêtes à examiner
+   *[other] { $count } importations prêtes à examiner
+}
+
+ios.app.importstatusleadreadysubline = ouvre "importation" pour vérifier et commencer.
+
+ios.app.importstatusleadattention = importations à vérifier
+
+ios.app.importstatusleadattentionsubline = ouvre "importation" pour voir pourquoi.
+
+ios.app.importtilechecking = vérification du fichier en cours
+
+ios.app.importtilepaused = en pause
+
+ios.app.importtileprogress = { $sent } sur { $total }
+
+ios.app.importtileprogressmore = { $count ->
+    [one] { $sent } sur { $total } · { $count } de plus en attente
+    [many] { $sent } sur { $total } · { $count } de plus en attente
+   *[other] { $sent } sur { $total } · { $count } de plus en attente
+}
+
+ios.app.importrowprogress = { $sent } sur { $total } ({ $percent } %)
+
+ios.app.importrowchecking = vérification du fichier complet en cours
+
+ios.app.importrowpaused = en pause à { $sent } sur { $total }. l’envoi reprendra ici quand ton journal se reconnectera.
+
+ios.app.importrowresuming = reprise à { $sent } sur { $total }
+
+ios.app.importfaultspace = il n’y a pas assez de place pour ce fichier de { $total } là où se trouve ton journal. libère de l’espace à cet endroit ou attends la fin d’autres importations, puis réessaie.
+
+ios.app.importfaultintegrity = le fichier n’est pas arrivé intact. réessaie de l’envoyer.
+
+ios.app.importfaultexpired = cette importation inachevée a expiré après une attente trop longue. réessaie pour recommencer.
+
+ios.app.importfaultunreadable = ce fichier n’est plus lisible sur cet appareil. retire-le et choisis-le à nouveau.
+
+ios.app.importcancelaction = annuler
+
+ios.app.importcancelactionlabel = annuler { $name }
+
+ios.app.importcanceltitle = annuler { $name } ?
+
+ios.app.importcancelbody = l’envoi s’arrête, la copie est retirée de cet appareil et l’importation inachevée est effacée de ton journal s’il est joignable.
+
+ios.app.importcancelconfirm = annuler l’importation
+
+ios.app.importcancelkeep = poursuivre l’envoi
+
+ios.app.importbgsystemtitle = envoi vers ton journal
+
+ios.app.importbgsystemsubtitle = { $filename } · { $sent } sur { $total }
+
+ios.app.importbgsystemchecking = { $filename } · vérification du fichier en cours
+
+ios.app.importbgsystemdonetitle = envoi terminé
+
+ios.app.importbgsystempausedtitle = importation en pause
+
+ios.app.importbgsystempausedsubtitle = { $filename } · en pause à { $sent } sur { $total }
+
+ios.app.importbgcardheadline = envoi d’un gros fichier
+
+ios.app.importbgcardbody = garde ce transfert en cours après avoir quitté l’écran, tant que le système le permet.
+
+ios.app.importbgbutton = poursuivre l’envoi en arrière-plan
+
+ios.app.importbginprogress = envoi en arrière-plan. tu peux quitter l’écran pendant que le système poursuit le transfert.
+
+ios.app.importbgcompleted = envoi terminé.
+
+ios.app.importbgpaused = l’envoi s’est mis en pause avant la fin. le fichier reste sur cet appareil et l’envoi reprend au même point dès que l’app solstone est ouverte.
+
+ios.screenshots.whatittakesin.withphotos = quand les captures d’écran sont activées, l’app solstone reçoit celles que tu prends et ton journal garde chacune à la minute où tu l’as prise. les autres photos restent où elles sont tant que tu n’actives pas la source photos.
+
+ios.intake.count.photos = { $count ->
+    [one] { $display } photo
+    [many] { $display } de photos
+   *[other] { $display } photos
+}
+
+ios.photos.label = photos
+
+ios.photos.tile.steady = ajoute à ton journal des photos choisies de ta photothèque tant que c’est activé.
+
+ios.photos.tile.scanning = analyse de ta photothèque…
+
+ios.photos.tile.choose = analyse terminée. ouvre ton journal pour choisir ce qui sera ajouté.
+
+ios.photos.tile.progress = { $done } sur { $total } vérifiées
+
+ios.photos.tile.paused = en pause. aucune photo n’est reçue.
+
+ios.photos.tile.albumcheck = synchronisation des photos arrêtée. vérifie si une mise à jour de solstone est disponible.
+
+ios.photos.page.whatittakesin = tant que c’est activé, l’app solstone lit les détails des éléments visibles de ta photothèque pour que ton journal puisse choisir les photos liées à tes journées. l’app solstone reçoit ensuite de petites copies de ces seules photos et les ajoute à ton journal. les originaux restent dans ta photothèque, les photos masquées ne sont jamais lues et rien ne change dans ta photothèque.
+
+ios.photos.action.turnon = activer les photos
+
+ios.photos.hint.turnon = demande à ios l’accès à tes photos.
+
+ios.photos.page.alreadygranted = l’accès aux photos est déjà actif pour l’app solstone.
+
+ios.photos.action.scan = analyser ta photothèque
+
+ios.photos.hint.scan = analyse les détails de ta photothèque pour que tu puisses ouvrir ton journal et choisir les photos à ajouter.
+
+ios.photos.page.scanning.progress = analyse de { $checked } éléments sur { $total }… seuls les détails sont lus. aucune photo n’a encore été ajoutée. garde l’app solstone ouverte jusqu’à la fin de l’analyse.
+
+ios.photos.page.scanning.starting = analyse de ta photothèque… seuls les détails sont lus. aucune photo n’a encore été ajoutée. garde l’app solstone ouverte jusqu’à la fin de l’analyse.
+
+ios.photos.page.scandone = analyse terminée. aucune photo n’est ajoutée tant que tu n’as pas choisi dans ton journal jusqu’où remonter.
+
+ios.photos.action.choose = choisir les photos à ajouter
+
+ios.photos.page.progress = { $done } photos vérifiées sur { $total }
+
+ios.photos.page.steady.widen = à jour. dans ton journal, tu peux étendre la période, voir combien de photos sont exclues, mettre en pause ou désactiver la source.
+
+ios.photos.page.steady.all = à jour. dans ton journal, tu peux voir combien de photos sont exclues, mettre en pause ou désactiver la source.
+
+ios.photos.action.openjournal = ouvrir les photos dans ton journal
+
+ios.photos.page.honesty = ios laisse l’app solstone vérifier s’il y a de nouvelles photos seulement quand elle tourne. les copies choisies peuvent donc mettre du temps à arriver dans ton journal.
+
+ios.photos.fact.staysifdeleted = une photo déjà dans ton journal y reste si tu la supprimes de Photos.
+
+ios.photos.fact.keepswhatsin = ce qui est déjà dans ton journal y reste quand tu mets cette source en pause ou que tu la désactives.
+
+ios.photos.reason.unpaired = connecte d’abord un journal pour analyser ta photothèque et choisir les photos à ajouter.
+
+ios.photos.reason.limitedprompt = ios partage seulement les photos que tu as choisies. l’app solstone ne peut donc pas analyser ta photothèque. autorise l’accès complet dans les Réglages ios pour activer la source.
+
+ios.photos.reason.declined = l’app solstone ne peut pas lire tes photos. autorise l’accès complet dans les Réglages ios pour activer la source.
+
+ios.photos.reason.limitedlater = ios partage seulement les photos que tu as choisies. les nouvelles photos ne peuvent donc pas arriver. autorise l’accès complet dans les Réglages ios.
+
+ios.photos.reason.offlater = l’accès aux photos est désactivé dans les Réglages ios. plus rien de nouveau n’arrive et ce qui est déjà dans ton journal y reste.
+
+ios.photos.reason.albumcheck = ton journal n’a pas pu confirmer quelles photos tu as prises. la synchronisation des photos s’est arrêtée pour éviter d’en manquer. vérifie si une mise à jour de solstone est disponible.
+
+ios.photos.reason.journaltooold = en attente d’une mise à jour du journal.
+
+ios.photos.tile.checkretrying = vérification des nouvelles photos impossible. l’app réessaiera.
+
+ios.photos.page.checkretrying = l’app solstone n’a pas pu vérifier s’il y a de nouvelles photos. elle réessaiera à la prochaine vérification.
+
+ios.photos.tile.checkfailed = vérification des nouvelles photos impossible. ouvre pour réessayer.
+
+ios.photos.reason.checkfailed = l’app solstone n’a pas pu vérifier s’il y a de nouvelles photos. elle réessaiera à la prochaine vérification. ce qui est déjà dans ton journal y reste.
+
+ios.photos.tile.scanfailed = impossible de terminer l’analyse de ta photothèque.
+
+ios.photos.reason.scanfailed = l’app solstone n’a pas pu terminer l’analyse de ta photothèque. elle réessaiera à la prochaine vérification.
+
+ios.photos.action.checknow = vérifier maintenant
+
+ios.app.exportbgsystemtitle = enregistrement d’une copie du journal en cours
+
+ios.app.exportbgsystemchecking = vérification de la copie enregistrée
+
+ios.app.exportbgsystemdonetitle = copie du journal enregistrée
+
+ios.app.exportbgsystempausedtitle = enregistrement en pause
+
+ios.app.exportbgsystemstoppedtitle = enregistrement arrêté
+
+ios.folders.label = dossiers
+
+ios.folders.addfolder = ajouter un dossier
+
+ios.folders.addfolderplus = + ajouter un dossier
+
+ios.folders.choosefolder = choisir un dossier
+
+ios.folders.intro = tant que cette source est activée, l’app solstone reçoit les modifications des dossiers que tu choisis et les ajoute à ton journal par segments de cinq minutes.
+
+ios.folders.oneintro = tant que cette source est activée, l’app solstone reçoit les modifications du dossier { $folder } et les ajoute à ton journal par segments de cinq minutes.
+
+ios.folders.two = { $first }, { $second }
+
+ios.folders.many = { $count } dossiers
+
+ios.folders.split = actifs : { $on } · en pause : { $paused }
+
+ios.folders.tileprogress = { $folder } · { $done } sur { $total } dans ton journal
+
+ios.folders.pageprogress = éléments dans ton journal : { $done } sur { $total }
+
+ios.folders.waiting = { $count } en attente de synchronisation
+
+ios.folders.waitingfolder = { $folder } · { $count } en attente de synchronisation
+
+ios.folders.unpaired = les modifications restent sur cet appareil jusqu’à ce que tu connectes un journal.
+
+ios.folders.journalupdate = en attente d’une mise à jour du journal. les modifications restent sur cet appareil.
+
+ios.folders.finishsetup = termine de configurer { $folder }.
+
+ios.folders.pausedfolder = tu as mis la synchronisation de ce dossier en pause. les modifications restent sur cet appareil jusqu’à la reprise.
+
+ios.folders.off = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
+
+ios.folders.stays = ce qui est déjà dans ton journal y reste si tu supprimes un fichier du dossier, si tu mets cette source en pause ou si tu la désactives.
+
+ios.folders.otheron = pour les fichiers hors des types que tu choisis, y compris les types non reconnus, seuls les noms et les détails vont dans ton journal. pour les types choisis, il en va de même si un fichier est trop volumineux ou illisible.
+
+ios.folders.otheroff = seuls les fichiers des types que tu choisis vont dans ton journal. si l’un de ces fichiers est trop volumineux ou illisible, seuls son nom et ses détails y vont.
+
+ios.folders.needattentionmany = dossiers à vérifier : { $count }
+
+ios.folders.alreadyadded = le dossier { $folder } a déjà été ajouté.
+
+ios.folders.openfolder = ouvrir { $folder }
+
+ios.folders.remove = retirer le dossier
+
+ios.folders.removeheading = retirer { $folder } de l’app solstone ?
+
+ios.folders.removebody = plus rien de ce dossier n’ira dans ton journal. ton journal garde ce qu’il contient déjà, et rien ne change dans { $folder }.
+
+ios.folders.overlapheading = ce dossier chevauche { $other }.
+
+ios.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
+
+ios.folders.overlapchoose = choisir un autre dossier
+
+ios.folders.overlapoverride = utiliser ce dossier quand même
+
+ios.folders.overlapfact = chevauche { $other }.
+
+ios.folders.overlapobsidian = ton coffre Obsidian ({ $name })
+
+ios.folders.overlapfolder = ton dossier { $name }
+
+ios.folders.whatcomesin = ce qui entre dans ton journal
+
+ios.folders.kind.notes = notes
+
+ios.folders.kind.notes.desc = notes en markdown et en texte brut. l’app reçoit les modifications à mesure que tu les fais.
+
+ios.folders.kind.documents = documents
+
+ios.folders.kind.documents.desc = fichiers PDF et documents plus longs. l’app reçoit les modifications après une heure sans enregistrement.
+
+ios.folders.kind.transcripts = transcriptions
+
+ios.folders.kind.transcripts.desc = sous-titres et transcriptions enregistrées.
+
+ios.folders.kind.screenshots = captures d’écran
+
+ios.folders.kind.screenshots.desc = captures d’écran enregistrées dans ce dossier.
+
+ios.folders.kind.photos = photos
+
+ios.folders.kind.photos.desc = photos et autres images.
+
+ios.folders.kind.other = autres fichiers (noms et détails seulement)
+
+ios.folders.kind.other.desc = programmes d’installation, fichiers audio et vidéo, et autres fichiers. l’app ne reçoit que les noms, les tailles et les détails des fichiers. jamais leur contenu.
+
+ios.folders.chooseatleastone = choisis au moins un type de fichier à importer.
+
+ios.folders.kindsgoingforward = les nouveaux choix de types s’appliquent à partir de maintenant. ce qui est déjà dans ton journal y reste.
+
+ios.folders.facetheading = facette (facultative)
+
+ios.folders.facetnone = aucune
+
+ios.folders.facethelpnone = choisis une facette à associer à chaque segment de ce dossier.
+
+ios.folders.facethelpsetup = chaque segment de ce dossier est associé à { $facet }.
+
+ios.folders.facethelpactive = les nouveaux segments de ce dossier sont associés à { $facet }.
+
+ios.folders.facetunpaired = connecte un journal pour choisir une facette.
+
+ios.folders.facetjournalupdate = mets ton journal à jour pour choisir une facette.
+
+ios.folders.facetoffline = les facettes sont indisponibles tant que ton journal est hors ligne.
+
+ios.folders.preview = aperçu
+
+ios.folders.checkingfolder = vérification de ce dossier en cours…
+
+ios.folders.previewspan = { $items } · du { $start } au { $end }
+
+ios.folders.previewcontentpart = { $count ->
+    [one] 1 fichier avec son contenu ({ $size })
+    [many] { $display } de fichiers avec leur contenu ({ $size })
+   *[other] { $display } fichiers avec leur contenu ({ $size })
+}
+
+ios.folders.previewmetapart = { $count ->
+    [one] 1 autre fichier (détails uniquement)
+    [many] { $display } d’autres fichiers (détails uniquement)
+   *[other] { $display } autres fichiers (détails uniquement)
+}
+
+ios.folders.previewboth = { $content } · { $meta }
+
+ios.folders.estheading = travail estimé dans ton journal
+
+ios.folders.estsegments = { $count ->
+    [one] ~{ $display } segment
+    [many] ~{ $display } de segments
+   *[other] ~{ $display } segments
+}
+
+ios.folders.estdays = { $count ->
+    [one] { $display } jour
+    [many] { $display } de jours
+   *[other] { $display } jours
+}
+
+ios.folders.estthoughts = { $count ->
+    [one] ~{ $display } réflexion
+    [many] ~{ $display } de réflexions
+   *[other] ~{ $display } réflexions
+}
+
+ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+ios.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune réflexion.
+
+ios.folders.estunpaired = connecte un journal pour voir l’estimation. tu peux quand même confirmer. les fichiers resteront en attente sur cet appareil.
+
+ios.folders.estoffline = estimation indisponible tant que ton journal est hors ligne. tu peux quand même confirmer. les fichiers resteront en attente sur cet appareil.
+
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.toggle = télécharger depuis iCloud
+
+ios.folders.cloud.previewoff = { $count ->
+    [one] 1 fichier de plus est uniquement dans iCloud ({ $size })
+    [many] { $display } de fichiers supplémentaires sont uniquement dans iCloud ({ $size })
+   *[other] { $display } fichiers supplémentaires sont uniquement dans iCloud ({ $size })
+}
+
+ios.folders.cloud.previewon = { $count ->
+    [one] 1 de ces fichiers est d’abord téléchargé depuis iCloud ({ $size })
+    [many] { $display } de ces fichiers sont d’abord téléchargés depuis iCloud ({ $size })
+   *[other] { $display } de ces fichiers sont d’abord téléchargés depuis iCloud ({ $size })
+}
+
+ios.folders.cloud.waitingoff = { $count ->
+    [one] 1 fichier est uniquement dans iCloud et ne peut pas encore être ajouté.
+    [many] { $display } de fichiers sont uniquement dans iCloud et ne peuvent pas encore être ajoutés.
+   *[other] { $display } fichiers sont uniquement dans iCloud et ne peuvent pas encore être ajoutés.
+}
+
+ios.folders.cloud.downloading = { $count ->
+    [one] 1 fichier à télécharger depuis iCloud. le téléchargement se fait quand cette app est ouverte.
+    [many] { $display } de fichiers à télécharger depuis iCloud. les téléchargements se font quand cette app est ouverte.
+   *[other] { $display } fichiers à télécharger depuis iCloud. les téléchargements se font quand cette app est ouverte.
+}
+
+ios.folders.cloud.offnote = les fichiers qui sont uniquement dans iCloud ne peuvent pas être ajoutés tant que tu n’actives pas cette option.
+
+ios.folders.cloud.onnote.iphone = seuls les fichiers dont le contenu peut être ajouté sont téléchargés. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet iphone.
+
+ios.folders.cloud.onnote.ipad = seuls les fichiers dont le contenu peut être ajouté sont téléchargés. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet ipad.
+
+ios.folders.cloud.confirmtitle = télécharger depuis iCloud ?
+
+ios.folders.cloud.confirmbody.iphone = cette option télécharge uniquement les fichiers dont le contenu peut être ajouté. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet iphone. tes fichiers restent dans iCloud sans changement. un gros dossier peut consommer beaucoup de données. privilégie le wi-fi.
+
+ios.folders.cloud.confirmbody.ipad = cette option télécharge uniquement les fichiers dont le contenu peut être ajouté. chaque fichier va dans ton journal, puis la copie téléchargée est retirée de cet ipad. tes fichiers restent dans iCloud sans changement. un gros dossier peut consommer beaucoup de données. privilégie le wi-fi.
+
+ios.folders.cloud.confirmsize = environ { $size } à télécharger.
+
+ios.folders.scopenote = les sous-dossiers sont inclus. l’app attend la fin des téléchargements en cours et ignore les fichiers masqués.
+
+ios.folders.nothinguntilconfirm = l’app ne reçoit rien de ce dossier tant que tu ne confirmes pas.
+
+ios.folders.norepeat = les éléments déjà dans ton journal ne sont pas réimportés.
+
+ios.folders.bringinone = importer 1 élément
+
+ios.folders.bringinmany = importer { $count } éléments
+
+ios.folders.startfromtoday = commencer à partir d’aujourd’hui
+
+ios.folders.previewfailed = impossible de lire ce dossier pour compter les éléments qu’il contient.
+
+ios.folders.bringinolder = importer les fichiers plus anciens
+
+ios.folders.backfillstatus = les jours plus anciens sont traités après les jours récents. suis la progression dans "état" de ton journal.
+
+ios.folders.cantreadone = impossible de lire 1 fichier.
+
+ios.folders.cantreadmany = impossible de lire { $count } fichiers.
+
+ios.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été reçus.
+
+ios.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été reçus.
+
+ios.folders.refusedlocal = l’app solstone ne peut pas ouvrir ce dossier. choisis-en un autre.
+
+ios.folders.refusedprovider = cette app de stockage ne permet pas à l’app solstone d’ouvrir le dossier. choisis un dossier sur cet appareil.
+
+ios.folders.pickerhelper.iphone = choisis un dossier dans Fichiers. les dossiers locaux de cet iphone fonctionnent le mieux. si une autre app refuse l’accès, l’app solstone te le dira.
+
+ios.folders.pickerhelper.ipad = choisis un dossier dans Fichiers. les dossiers locaux de cet ipad fonctionnent le mieux. si une autre app refuse l’accès, l’app solstone te le dira.
+
+ios.folders.honesty.iphone = la vérification se fait quand cette app est ouverte. ios peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
+
+ios.folders.honesty.ipad = la vérification se fait quand cette app est ouverte. ipados peut aussi autoriser une vérification en arrière-plan, donc les modifications peuvent mettre du temps à arriver dans ton journal.
+
+ios.folders.attention.tile = impossible d’ouvrir { $folder }.
+
+ios.folders.attention.reason = l’app solstone ne peut plus ouvrir { $folder }. choisis de nouveau ce dossier dans Fichiers pour continuer à recevoir les modifications.
+
+ios.folders.attention.action = choisir le dossier
+
+ios.folders.rowsubline = { $items } · { $when }
+
+ios.source.garmin.hop = l’audio passe de ta montre à l’app solstone sur cet iphone par Bluetooth, puis à ton journal.
+
+ios.source.garmin.connectmissing = l’app solstone trouve ta montre Garmin grâce à l’app Garmin Connect. installe Garmin Connect et connecte-toi, puis réessaie.
+
+ios.source.garmin.getconnect = obtenir Garmin Connect
+
+ios.source.garmin.bluetoothdenied = l’accès au Bluetooth est désactivé pour solstone. active-le dans Réglages pour que l’audio passe de ta montre à cet iphone.
+
+ios.source.garmin.opensettings = ouvrir Réglages
+
+ios.source.garmin.bluetoothoff = le Bluetooth est désactivé sur cet iphone. active-le pour que l’audio soit transféré depuis ta montre.
+
+ios.source.garmin.notpaired = choisis ta montre Garmin dans Garmin Connect pour que l’audio arrive sur cet iphone.
+
+ios.source.garmin.choosewatch = choisir une montre dans Garmin Connect
+
+ios.source.garmin.appmissing = solstone n’est pas installé sur ta montre. installe-le depuis le Connect IQ Store.
+
+ios.source.garmin.openstore = ouvrir le Connect IQ Store
+
+ios.source.garmin.watchtooold = mets à jour l’app solstone sur ta montre pour transférer ce qui y est enregistré.
+
+ios.source.garmin.phonetooold = mets à jour l’app solstone sur cet iphone pour transférer ce qui est enregistré.
+
+ios.source.garmin.watchfull = le stockage de ta montre est plein. garde ta montre près de cet iphone avec l’app solstone ouverte pour transférer l’audio enregistré.
+
+ios.source.garmin.linkstalled = la liaison Bluetooth avec ta montre s’est bloquée. ferme l’app solstone depuis le sélecteur d’app et rouvre-la pour que le transfert audio reprenne. l’audio enregistré reste sur ta montre jusque-là.
+
+ios.source.garmin.awaitingfirstcheckin = aucun signal de ta montre pour l’instant. garde-la près de cet iphone et ouvre l’app solstone sur ta montre pour qu’elle communique.
+
+ios.source.garmin.norecent = aucun signal récent. garde ta montre près de cet iphone et ouvre l’app solstone sur ta montre. si tu as fermé l’app solstone sur cet iphone depuis le sélecteur d’app, laisse-la ouverte ici pour que ta montre puisse communiquer. l’audio enregistré reste sur ta montre et ton iphone.
+
+ios.source.garmin.unpairedjournal = connecte cet iphone à un journal pour que l’audio enregistré sur la montre puisse y aller.
+
+ios.source.garmin.twowatches.title = apple watch déjà jumelée
+
+ios.source.garmin.twowatches.body = l’app solstone fonctionne avec une montre par iphone. cet iphone est déjà jumelé à une apple watch, donc tu ne peux pas y configurer une montre Garmin.
+
+ios.source.garmin.deviceheader = Montre Garmin
+
+ios.source.garmin.lastcontact = dernier signal
+
+ios.source.garmin.heldonwatch = retenu sur la montre
+
+ios.source.garmin.waitingonphone = en attente sur cet iphone
+
+ios.source.garmin.notyet = pas encore
+
+ios.source.garmin.justnow = à l’instant
+
+ios.source.garmin.startonwatch = démarre et arrête l’audio depuis l’app solstone sur ta montre.
+
+ios.source.garmin.tile.ready = prêt sur ta montre
+
+ios.source.garmin.tile.setup = choisir une montre dans Garmin Connect
+
+ios.source.garmin.tile.attention = à vérifier
+
+ios.source.garmin.status.linked = connectée
+
+ios.source.garmin.status.quiet = déconnectée
+
+ios.source.garmin.status.waiting = en attente du premier signal
+
+ios.source.garmin.changewatch = changer de montre Garmin
+
+ios.source.garmin.heldminutes = { $count ->
+    [one] environ 1 min au dernier signal
+    [many] environ { $value0 } de minutes au dernier signal
+   *[other] environ { $value0 } min au dernier signal
+}
+
+ios.social.join.needsupdate.title = ton journal ne peut pas encore ouvrir cette invitation
+
+ios.social.join.needsupdate.body = cette invitation nécessite une version plus récente de ton journal prenant en charge le partage. l’invitation reste enregistrée sur cet appareil ; inutile de te la renvoyer. une fois ton journal mis à jour, réessaie.
+
+ios.social.join.notready.title = ton journal n’est pas encore prêt
+
+ios.social.join.notready.body = ton journal est encore en cours de configuration ou de restauration. l’invitation reste enregistrée sur cet appareil ; inutile de te la renvoyer. termine dans ton journal, puis réessaie.
+
+ios.social.join.openjournal = ouvrir ton journal
+
+ios.social.join.discard = retirer l’invitation
+
+ios.social.join.status.stillneedsupdate = vérifié à l’instant. ton journal ne peut toujours pas ouvrir cette invitation.
+
+ios.social.join.status.stillnotready = vérifié à l’instant. ton journal est encore en cours de configuration ou de restauration.
+
+ios.social.join.status.unreachable = impossible de vérifier ton journal pour l’instant. l’invitation reste enregistrée sur cet appareil. réessaie dans un instant.
+
+ios.dashboard.title = verrouillage du tableau de bord
+
+ios.dashboard.heading = le tableau de bord de ton journal est verrouillé
+
+ios.dashboard.method = déverrouiller avec { $biometric }
+
+ios.dashboard.passcode = déverrouiller avec ton code d’accès
+
+ios.dashboard.note = utilise { $biometric } ou le code d’accès de ton { $device } avant d’ouvrir le tableau de bord sur cet { $device }. fonctionne avec ou sans code PIN du journal.
+
+ios.dashboard.passcodenote = utilise le code d’accès de ton appareil avant d’ouvrir le tableau de bord sur cet appareil. fonctionne avec ou sans code PIN du journal.
+
+ios.dashboard.setup = le déverrouillage de l’appareil n’est pas encore configuré
+
+ios.dashboard.setupnote = configure un code d’accès dans Réglages pour utiliser le déverrouillage de l’appareil ici. tu peux aussi définir un code PIN dans les paramètres de ton journal.
+
+ios.dashboard.paused = le verrouillage du tableau de bord est en pause
+
+ios.dashboard.pausednote = verrouillage du tableau de bord activé, sans code d’accès sur cet appareil. cette app ne peut pas le verrouiller. ton code PIN du journal fonctionne toujours s’il est défini. configure un code d’accès dans Réglages ou désactive cette option ici.
+
+ios.dashboard.turnoff = désactiver le verrouillage du tableau de bord
+
+ios.dashboard.reason = déverrouiller le tableau de bord de ton journal
+
+ios.dashboard.retry = le déverrouillage ne s’est pas terminé. réessaie.
+
+ios.dashboard.save = le réglage n’a pas pu être enregistré. réessaie.
+
+ios.dashboard.permission = déverrouiller le tableau de bord de ton journal sur cet appareil.
+
+ios.home.quietfold.label =
+    { $count ->
+        [one] en cours discrètement ({ $count })
+        [many] en cours discrètement ({ $count })
+       *[other] en cours discrètement ({ $count })
+    }
+
+ios.home.quietfold.spoken =
+    { $count ->
+        [one] en cours discrètement, { $count } source
+        [many] en cours discrètement, { $count } de sources
+       *[other] en cours discrètement, { $count } sources
+    }
+
+ios.home.quietfold.collapsed = replié
+
+ios.home.quietfold.expanded = déplié
+
+ios.home.quietfold.hint.collapsed = affiche les sources en cours discrètement sur cet appareil.
+
+ios.home.quietfold.hint.expanded = masque les sources en cours discrètement sur cet appareil.
+
+ios.addmore.search.placeholder = rechercher appareils, apps ou exports…
+
+ios.addmore.search.label = rechercher sources et importations
+
+ios.addmore.search.clear = effacer la recherche
+
+ios.addmore.search.empty = rien ne correspond à "{ $query }".
+
+ios.addmore.section.thisiphone = ajouter sur cet iphone
+
+ios.addmore.section.thisipad = ajouter sur cet ipad
+
+ios.addmore.section.activeiphone = déjà sur cet iphone
+
+ios.addmore.section.activeipad = déjà sur cet ipad
+
+ios.addmore.section.syncs = connecter à ton journal
+
+ios.addmore.section.importers = importer depuis une autre app
+
+ios.addmore.section.otherdevices = disponible sur tes autres appareils
+
+ios.addmore.import.choosefiles = choisir des fichiers ou un export
+
+ios.addmore.import.choosefiles.detail = PDF, audio, photos ou export d’une app
+
+ios.addmore.import.choosefiles.hint = ouvre le sélecteur de fichiers pour ajouter des fichiers à ton journal.
+
+ios.addmore.import.browseall = parcourir tous les outils d’importation dans ton journal
+
+ios.addmore.import.browseall.detail = voir chaque app et format que ton journal peut ajouter
+
+ios.addmore.otherdevices.usedon = utilisée sur { $devices }
+
+ios.addmore.otherdevices.unavailable = impossible de charger tes autres appareils associés pour l’instant.
+
+ios.addmore.sync.hint = ouvre { $name } dans ton journal.
+
+ios.addmore.importer.hint = ouvre l’importation de { $name } dans ton journal.
+
+ios.addmore.fallback.unpaired.title = connecte un journal pour aller plus loin
+
+ios.addmore.fallback.unpaired.body = les synchronisations du journal, les outils d’importation d’apps et tes autres appareils s’affichent ici une fois cet appareil associé.
+
+ios.addmore.fallback.unpaired.action = connecter ton journal
+
+ios.addmore.fallback.mark.body = confirme la marque de ton journal pour voir les synchronisations, les outils d’importation d’apps et les sources sur tes autres appareils.
+
+ios.addmore.fallback.unsupported.body = mets ton journal à jour pour parcourir ici les synchronisations et outils d’importation. tu peux toujours les ouvrir dans ton journal.
+
+ios.addmore.fallback.offline.body = impossible de joindre ton journal pour l’instant. les sources ci-dessus fonctionnent toujours, et tu pourras l’ouvrir une fois reconnecté.
+
+ios.addmore.fallback.opensources = ouvrir les sources dans ton journal
+
+ios.addmore.fallback.openimports = ouvrir les importations dans ton journal
+
+ios.addmore.catalog.loading = vérification de ton journal…
+
+ios.import.review.summary.days =
+    { $count ->
+        [one] { $count } jour
+        [many] { $count } de jours
+       *[other] { $count } jours
+    }
+
+ios.import.review.summary.thoughts =
+    { $count ->
+        [one] { $count } réflexion
+        [many] { $count } de réflexions
+       *[other] { $count } réflexions
+    }
+
+ios.import.review.summary.both = { $days } · { $thoughts }
+
+ios.import.review.journal.detail = en attente dans ton journal pour examen avant tout ajout.
+
+ios.import.remote.uploading.title = envoi vers ton journal
+
+ios.import.remote.uploading.body =
+    { $count ->
+        [one] { $count } envoi vers ton journal est en cours.
+        [many] { $count } d’envois vers ton journal sont en cours.
+       *[other] { $count } envois vers ton journal sont en cours.
+    }
