@@ -38,7 +38,7 @@ ios.addmore.fallback.unsupported.body = aktualisiere dein Journal, um Abgleiche 
 
 ios.addmore.import.browseall = alle Importer in deinem Journal durchsuchen
 
-ios.addmore.import.browseall.detail = alle Apps und Formate ansehen, die du in dein Journal bringen kannst
+ios.addmore.import.browseall.detail = alle Apps und Formate ansehen, die dein Journal importieren kann
 
 ios.addmore.import.choosefiles = Dateien oder einen Export wählen
 
@@ -1192,7 +1192,7 @@ ios.dashboard.passcodenote = nutzt deinen Gerätecode, bevor das Dashboard auf d
 
 ios.dashboard.paused = Dashboard-Sperre ist pausiert
 
-ios.dashboard.pausednote = Dashboard-Sperre ist an, aber dieses Gerät hat gerade keinen Code, sodass diese App dein Dashboard nicht sperren kann. deine Journal-PIN gilt weiter, falls du eine festgelegt hast. richte in den Einstellungen einen Code ein, oder schalte die Dashboard-Sperre hier aus.
+ios.dashboard.pausednote = Dashboard-Sperre ist an, aber dieses Gerät hat gerade keinen Code, sodass diese App dein Dashboard nicht sperren kann. deine Journal-PIN sperrt dein Dashboard immer noch, falls du eine festgelegt hast. richte in den Einstellungen einen Code ein, oder schalte die Dashboard-Sperre hier aus.
 
 ios.dashboard.permission = dein Journal-Dashboard auf diesem Gerät entsperren.
 
@@ -2509,7 +2509,7 @@ ios.photos.label = Fotos
 
 ios.photos.page.alreadygranted = der Fotozugriff ist für die solstone-App bereits eingeschaltet.
 
-ios.photos.page.checkretrying = die solstone-App konnte nicht nach neuen Fotos suchen. sie versucht es bei der nächsten Prüfung erneut.
+ios.photos.page.checkretrying = die solstone-App konnte nicht prüfen, ob es neue Fotos gibt. sie versucht es bei der nächsten Prüfung erneut.
 
 ios.photos.page.honesty = iOS lässt die solstone-App nur dann nach neuen Fotos suchen, wenn sie läuft. Deshalb kann es dauern, bis ausgewählte Kopien in deinem Journal ankommen.
 
@@ -2529,7 +2529,7 @@ ios.photos.page.whatittakesin = wenn die Quelle eingeschaltet ist, liest die sol
 
 ios.photos.reason.albumcheck = dein Journal konnte nicht bestätigen, welche Fotos du gemacht hast. Damit deine Fotos nicht fehlen, wurde der Fotoabgleich gestoppt. Suche nach einer Aktualisierung für solstone.
 
-ios.photos.reason.checkfailed = die solstone-App konnte nicht nach neuen Fotos suchen. sie versucht es bei der nächsten Prüfung erneut. was schon in deinem Journal ist, bleibt.
+ios.photos.reason.checkfailed = die solstone-App konnte nicht prüfen, ob es neue Fotos gibt. sie versucht es bei der nächsten Prüfung erneut. was schon in deinem Journal ist, bleibt.
 
 ios.photos.reason.declined = die solstone-App kann deine Fotos nicht lesen. Erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten.
 
@@ -2541,15 +2541,15 @@ ios.photos.reason.limitedprompt = iOS gibt nur die Fotos frei, die du ausgewähl
 
 ios.photos.reason.offlater = der Fotozugriff ist in den iOS-Einstellungen ausgeschaltet. Deshalb kommt nichts Neues hinzu. Was schon in deinem Journal ist, bleibt dort.
 
-ios.photos.reason.scanfailed = die solstone-App konnte das Prüfen deiner Mediathek nicht abschließen. sie versucht es bei der nächsten Prüfung erneut.
+ios.photos.reason.scanfailed = die solstone-App konnte das Scannen deiner Mediathek nicht abschließen. sie versucht es bei der nächsten Prüfung erneut.
 
 ios.photos.reason.unpaired = verbinde zuerst ein Journal, um deine Mediathek zu prüfen und auszuwählen, welche Fotos übernommen werden.
 
 ios.photos.tile.albumcheck = der Fotoabgleich wurde gestoppt. Suche nach einer Aktualisierung für solstone.
 
-ios.photos.tile.checkfailed = konnte nicht nach neuen Fotos suchen. zum erneuten Versuchen öffnen.
+ios.photos.tile.checkfailed = nach neuen Fotos konnte nicht geprüft werden. zum erneuten Versuchen öffnen.
 
-ios.photos.tile.checkretrying = konnte nicht nach neuen Fotos suchen. versucht es erneut.
+ios.photos.tile.checkretrying = nach neuen Fotos konnte nicht geprüft werden. es wird erneut versucht.
 
 ios.photos.tile.choose = Prüfung abgeschlossen. Öffne dein Journal, um auszuwählen, welche Fotos übernommen werden.
 
@@ -2557,7 +2557,7 @@ ios.photos.tile.paused = pausiert. Es werden keine Fotos übernommen.
 
 ios.photos.tile.progress = { $done } von { $total } geprüft
 
-ios.photos.tile.scanfailed = konnte deine Mediathek nicht fertig prüfen.
+ios.photos.tile.scanfailed = das Scannen deiner Mediathek konnte nicht abgeschlossen werden.
 
 ios.photos.tile.scanning = deine Mediathek wird geprüft …
 
@@ -3011,9 +3011,9 @@ ios.share.detail2 = source={ $self_ledgerURL_path } reason=Ledger unlesbar error
 
 ios.share.failuremessage = das Speichern ist nicht gelungen — { $plainReason }. nichts wurde hinzugefügt.
 
-ios.share.folder = wähle Dateien zum einmaligen Teilen. für Updates öffne Ordner in der solstone-App und wähle den Originalordner.
+ios.share.folder = wähle einzelne Dateien zum einmaligen Teilen. für fortlaufende Updates öffne Ordner in der solstone-App und wähle den Originalordner.
 
-ios.share.incompletenote = Notiz ließ sich nicht mit allen Anhängen sichern. als Markdown exportieren und ganzen Ordner teilen.
+ios.share.incompletenote = diese Notiz konnte nicht mit allen Anhängen gespeichert werden. als Markdown exportieren und den ganzen Ordner teilen.
 
 ios.share.plainreason = das Lesen ist nicht gelungen
 
@@ -3027,7 +3027,7 @@ ios.share.plainreason5 = nicht unterstützter Dateityp
 
 ios.share.plainreasontoolarge = das ist zu groß für den Import von diesem Gerät
 
-ios.share.updatejournal = Notiz auf diesem Gerät gesichert. Journal aktualisieren, dann erneut.
+ios.share.updatejournal = deine Notiz ist auf diesem Gerät gespeichert. dein Journal aktualisieren, dann erneut versuchen.
 
 ios.sharedsources.also = auch auf
 
