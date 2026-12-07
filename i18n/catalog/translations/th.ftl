@@ -1172,11 +1172,11 @@ ios.dashboard.heading = แดชบอร์ด journal ของคุณล�
 
 ios.dashboard.method = ปลดล็อกด้วย { $biometric }
 
-ios.dashboard.note = ใช้ { $biometric } หรือรหัสผ่านของ { $device } ก่อนเปิดแดชบอร์ดบน { $device } เครื่องนี้ ใช้ได้ทั้งแบบมีและไม่มี PIN ของ journal
+ios.dashboard.note = ใช้ { $biometric } หรือรหัสของ { $device } ก่อนเปิดแดชบอร์ดบน { $device } เครื่องนี้ ใช้ได้ทั้งแบบมีและไม่มี PIN ของ journal
 
-ios.dashboard.passcode = ปลดล็อกด้วยรหัสผ่านของคุณ
+ios.dashboard.passcode = ปลดล็อกด้วยรหัสของคุณ
 
-ios.dashboard.passcodenote = ใช้รหัสผ่านของอุปกรณ์ก่อนเปิดแดชบอร์ดบนอุปกรณ์นี้ ใช้ได้ทั้งแบบมีและไม่มี PIN ของ journal
+ios.dashboard.passcodenote = ใช้รหัสของอุปกรณ์ก่อนเปิดแดชบอร์ดบนอุปกรณ์นี้ ใช้ได้ทั้งแบบมีและไม่มี PIN ของ journal
 
 ios.dashboard.paused = การล็อกแดชบอร์ดพักอยู่
 
@@ -1186,7 +1186,7 @@ ios.dashboard.permission = ปลดล็อกแดชบอร์ด journal
 
 ios.dashboard.reason = ปลดล็อกแดชบอร์ด journal ของคุณ
 
-ios.dashboard.retry = การปลดล็อกยังไม่เสร็จ ลองอีกครั้ง
+ios.dashboard.retry = การปลดล็อกไม่เสร็จ ลองอีกครั้ง
 
 ios.dashboard.save = บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง
 
@@ -2275,7 +2275,7 @@ ios.observer.rotate = ไม่รองรับรูปแบบเสีย�
 
 ios.observer.share = แชร์
 
-ios.observer.sourcereasonlistfailed = source={ $path } reason=แสดงรายการไม่ได้
+ios.observer.sourcereasonlistfailed = source={ $path } reason=ลิสต์ไม่สำเร็จ
 
 ios.observer.stallwaitinglabel = กำลังรอ
 
@@ -2463,7 +2463,7 @@ ios.photos.label = รูปภาพ
 
 ios.photos.page.alreadygranted = แอป solstone มีสิทธิ์เข้าถึงรูปภาพอยู่แล้ว
 
-ios.photos.page.checkretrying = แอป solstone ตรวจสอบรูปภาพใหม่ไม่ได้ ระบบจะลองอีกครั้งในการตรวจรอบถัดไป
+ios.photos.page.checkretrying = แอป solstone ตรวจสอบรูปภาพใหม่ไม่ได้ จะลองอีกครั้งในการตรวจรอบถัดไป
 
 ios.photos.page.honesty = ios ให้แอป solstone ตรวจหารูปภาพใหม่ได้เฉพาะตอนที่แอปทำงาน สำเนาที่เลือกจึงอาจใช้เวลากว่าจะถึง journal ของคุณ
 
@@ -2483,7 +2483,7 @@ ios.photos.page.whatittakesin = ขณะที่เปิดอยู่ แ�
 
 ios.photos.reason.albumcheck = journal ของคุณยืนยันไม่ได้ว่าคุณถ่ายรูปใด จึงหยุดซิงก์เพื่อไม่ให้พลาดรูปของคุณ ตรวจสอบการอัปเดต solstone
 
-ios.photos.reason.checkfailed = แอป solstone ตรวจสอบรูปภาพใหม่ไม่ได้ ระบบจะลองอีกครั้งในการตรวจรอบถัดไป รูปภาพที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+ios.photos.reason.checkfailed = แอป solstone ตรวจสอบรูปภาพใหม่ไม่ได้ จะลองอีกครั้งในการตรวจรอบถัดไป รูปภาพที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 ios.photos.reason.declined = แอป solstone อ่านรูปภาพของคุณไม่ได้ ให้สิทธิ์เข้าถึงแบบเต็มในการตั้งค่า ios เพื่อเปิดใช้
 
@@ -2495,15 +2495,15 @@ ios.photos.reason.limitedprompt = ios แชร์เฉพาะรูปภา
 
 ios.photos.reason.offlater = ปิดสิทธิ์เข้าถึงรูปภาพในการตั้งค่า ios จึงไม่มีรายการใหม่เข้ามา รายการที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
-ios.photos.reason.scanfailed = แอป solstone สแกนคลังรูปภาพของคุณไม่เสร็จ ระบบจะลองอีกครั้งในการตรวจรอบถัดไป
+ios.photos.reason.scanfailed = แอป solstone สแกนคลังรูปภาพของคุณไม่เสร็จ จะลองอีกครั้งในการตรวจรอบถัดไป
 
 ios.photos.reason.unpaired = เชื่อมต่อกับ journal ก่อนเพื่อสแกนคลังรูปภาพและเลือกรูปที่จะรับเข้า
 
 ios.photos.tile.albumcheck = หยุดซิงก์รูปภาพแล้ว ตรวจสอบการอัปเดต solstone
 
-ios.photos.tile.checkfailed = ตรวจสอบรูปภาพใหม่ไม่ได้ แตะเปิดเพื่อลองอีกครั้ง
+ios.photos.tile.checkfailed = ตรวจสอบรูปภาพใหม่ไม่ได้ เปิดเพื่อลองอีกครั้ง
 
-ios.photos.tile.checkretrying = ตรวจสอบรูปภาพใหม่ไม่ได้ ระบบจะลองอีกครั้ง
+ios.photos.tile.checkretrying = ตรวจสอบรูปภาพใหม่ไม่ได้ จะลองอีกครั้ง
 
 ios.photos.tile.choose = สแกนแล้ว เปิด journal ของคุณเพื่อเลือกสิ่งที่จะรับเข้า
 
@@ -2927,7 +2927,7 @@ ios.services.watchline = watchos
 
 ios.share.adopt = ID รายการไม่ถูกต้อง
 
-ios.share.adopt2 = source={ $path } reason=นำเข้าไม่สำเร็จ
+ios.share.adopt2 = source={ $path } reason=รับเข้าไม่สำเร็จ
 
 ios.share.batchstatus.native = เก็บ{ $slot0 }{ $value0 }{ $slot1 }รายการไม่ได้ — ไม่มีรายการเพิ่มเข้าไป
 
@@ -2937,7 +2937,7 @@ ios.share.batchstatus3.native = เก็บได้ { $value0 }{ $slot0 }ร�
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
-ios.share.detail2 = source={ $self_ledgerURL_path } reason=บันทึกอ่านไม่ได้ error={ $String_describing_error }
+ios.share.detail2 = source={ $self_ledgerURL_path } reason=ledger อ่านไม่ได้ error={ $String_describing_error }
 
 ios.share.failuremessage = เก็บรายการนี้ไม่ได้ — { $plainReason } ไม่มีรายการเพิ่มเข้าไป
 
@@ -3185,7 +3185,7 @@ ios.transfer.classifystartsuccess = การตอบกลับของก�
 
 ios.transfer.declaredtransferparts = ไม่มีไฟล์ผลลัพธ์ที่ปิดงานแล้ว source={ $rawValue }
 
-ios.transfer.deletebackgroundbodies = source={ $path } reason=ลบไม่สำเร็จ
+ios.transfer.deletebackgroundbodies = source={ $path } reason=นำออกไม่สำเร็จ
 
 ios.transfer.description = ตรวจสอบสำเนาไม่ผ่าน { $lastPathComponent }
 
@@ -3251,7 +3251,7 @@ ios.transfer.markendpointavailable = ทำต่อแล้ว: ใช้ท�
 
 ios.transfer.markendpointheld = พักไว้: ใช้ที่อยู่ปลายทางไม่ได้
 
-ios.transfer.migrate = source={ $path } reason=ลบรูทไม่สำเร็จ
+ios.transfer.migrate = source={ $path } reason=นำออกรูทไม่สำเร็จ
 
 ios.transfer.migrateroot = lifecycle={ $rawValue } segment={ $uuidString }
 
@@ -3273,7 +3273,7 @@ ios.transfer.performreconcileactivesegments = เริ่มใหม่หล�
 
 ios.transfer.quarantineobserverresidue = ไม่มีข้อมูลขนาด
 
-ios.transfer.quarantineobserverresidue2 = source={ $path } reason=ทิ้งไฟล์ว่างไม่สำเร็จ
+ios.transfer.quarantineobserverresidue2 = source={ $path } reason=ละทิ้งไฟล์ว่างไม่สำเร็จ
 
 ios.transfer.quarantineobserverresidue3.native = ชิ้นข้อมูลที่หลงเหลือ
 
@@ -3329,7 +3329,7 @@ ios.transfer.sourcequarantinereason.native = source={ $value0 }{ $slot0 }quarant
 
 ios.transfer.sourcereasonensurerootfailed = source={ $path } reason=สร้างรูทไม่สำเร็จ
 
-ios.transfer.sourcereasonlistfailed = source={ $hole1 } reason=แสดงรายการไม่ได้
+ios.transfer.sourcereasonlistfailed = source={ $hole1 } reason=ลิสต์ไม่สำเร็จ
 
 ios.transfer.sourcereasonquarantinefailed = source={ $path } reason=กักกันไม่สำเร็จ
 
