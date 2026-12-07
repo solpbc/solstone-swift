@@ -1430,6 +1430,8 @@ ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = la app de solstone usa Bluetooth para recibir audio de voz de un reloj Garmin que vincules, incluso en segundo plano, y todo va a tu diario.
+
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = la app de solstone agrega los eventos de tus calendarios a tu diario. nada va a ningún otro lugar.
 
 ios.metadata.solstoneswift.nscamerausagedescription = se usa para escanear el código de vinculación de tu diario
@@ -1889,6 +1891,12 @@ ios.share.batchstatus3.native = { $value0 }{ $slot0 }se guardaron ·{ $slot1 }{ 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=no se pudo leer el registro error={ $String_describing_error }
+
+ios.share.folder = elige archivos individuales para compartir una vez. para actualizaciones continuas, abre carpetas en la app de solstone y elige la carpeta original.
+
+ios.share.incompletenote = no se pudo guardar esta nota con todos sus adjuntos. expórtala como Markdown y comparte toda la carpeta.
+
+ios.share.updatejournal = tu nota está guardada en este dispositivo. actualiza tu diario y vuelve a intentarlo.
 
 ios.share.failuremessage = no se pudo guardar esto — { $plainReason }. no se agregó nada.
 
@@ -3464,6 +3472,20 @@ ios.photos.reason.albumcheck = tu diario no pudo confirmar qué fotos tomaste, a
 
 ios.photos.reason.journaltooold = en espera de una actualización del diario.
 
+ios.photos.tile.checkretrying = no se pudo buscar fotos nuevas. volverá a intentarlo.
+
+ios.photos.page.checkretrying = la app de solstone no pudo buscar fotos nuevas. volverá a intentarlo en la próxima revisión.
+
+ios.photos.tile.checkfailed = no se pudo buscar fotos nuevas. abre para volver a intentarlo.
+
+ios.photos.reason.checkfailed = la app de solstone no pudo buscar fotos nuevas. volverá a intentarlo en la próxima revisión. lo que ya está en tu diario se queda.
+
+ios.photos.tile.scanfailed = no se pudo terminar de examinar tu fototeca.
+
+ios.photos.reason.scanfailed = la app de solstone no pudo terminar de examinar tu fototeca. volverá a intentarlo en la próxima revisión.
+
+ios.photos.action.checknow = revisar ahora
+
 ios.app.exportbgsystemtitle = guardando una copia del diario
 
 ios.app.exportbgsystemchecking = revisando la copia guardada
@@ -3795,3 +3817,158 @@ ios.source.garmin.heldminutes = { $count ->
     [many] aprox. { $value0 } min en el último contacto
    *[other] aprox. { $value0 } min en el último contacto
 }
+
+ios.social.join.needsupdate.title = tu diario todavía no puede abrir esta invitación
+
+ios.social.join.needsupdate.body = esta invitación necesita una versión más reciente de tu diario que admita compartir. la invitación se queda guardada en este dispositivo, así que no necesitarás que te la vuelvan a enviar. cuando tu diario esté actualizado, vuelve a intentarlo.
+
+ios.social.join.notready.title = tu diario todavía no está listo
+
+ios.social.join.notready.body = tu diario todavía se está configurando o restaurando. la invitación se queda guardada en este dispositivo, así que no necesitarás que te la vuelvan a enviar. termina en tu diario y luego vuelve a intentarlo.
+
+ios.social.join.openjournal = abrir tu diario
+
+ios.social.join.discard = descartar invitación
+
+ios.social.join.status.stillneedsupdate = revisado justo ahora. tu diario todavía no puede abrir esta invitación.
+
+ios.social.join.status.stillnotready = revisado justo ahora. tu diario todavía se está configurando o restaurando.
+
+ios.social.join.status.unreachable = no se pudo revisar tu diario en este momento. la invitación sigue guardada en este dispositivo. vuelve a intentarlo en un momento.
+
+ios.dashboard.title = bloqueo del panel
+
+ios.dashboard.heading = el panel de tu diario está bloqueado
+
+ios.dashboard.method = desbloquear con { $biometric }
+
+ios.dashboard.passcode = desbloquear con tu código
+
+ios.dashboard.note = usa { $biometric } o el código de tu { $device } antes de abrir el panel en este { $device }. funciona con o sin un PIN del diario.
+
+ios.dashboard.passcodenote = usa el código de tu dispositivo antes de abrir el panel en este dispositivo. funciona con o sin un PIN del diario.
+
+ios.dashboard.setup = el desbloqueo del dispositivo todavía no está configurado
+
+ios.dashboard.setupnote = configura un código en Configuración para usar aquí el desbloqueo del dispositivo. también puedes configurar un PIN del diario en la configuración de tu diario.
+
+ios.dashboard.paused = el bloqueo del panel está en pausa
+
+ios.dashboard.pausednote = el bloqueo del panel está activado, pero este dispositivo no tiene código ahora y esta app no puede bloquear tu panel. el PIN de tu diario sí lo hace, si configuraste uno. configura un código en Configuración o desactiva aquí el bloqueo del panel.
+
+ios.dashboard.turnoff = desactivar bloqueo del panel
+
+ios.dashboard.reason = desbloquear el panel de tu diario
+
+ios.dashboard.retry = no se completó el desbloqueo. vuelve a intentarlo.
+
+ios.dashboard.save = no se pudo guardar la configuración. vuelve a intentarlo.
+
+ios.dashboard.permission = desbloquear el panel de tu diario en este dispositivo.
+
+ios.home.quietfold.label =
+    { $count ->
+        [one] en curso discretamente ({ $count })
+        [many] en curso discretamente ({ $count })
+       *[other] en curso discretamente ({ $count })
+    }
+
+ios.home.quietfold.spoken =
+    { $count ->
+        [one] en curso discretamente, { $count } fuente
+        [many] en curso discretamente, { $count } de fuentes
+       *[other] en curso discretamente, { $count } fuentes
+    }
+
+ios.home.quietfold.collapsed = contraído
+
+ios.home.quietfold.expanded = expandido
+
+ios.home.quietfold.hint.collapsed = muestra las fuentes en curso discretamente en este dispositivo.
+
+ios.home.quietfold.hint.expanded = oculta las fuentes en curso discretamente en este dispositivo.
+
+ios.addmore.search.placeholder = buscar dispositivos, apps o exportaciones…
+
+ios.addmore.search.label = buscar fuentes e importaciones
+
+ios.addmore.search.clear = limpiar búsqueda
+
+ios.addmore.search.empty = nada coincide con "{ $query }".
+
+ios.addmore.section.thisiphone = agregar en este iphone
+
+ios.addmore.section.thisipad = agregar en este ipad
+
+ios.addmore.section.activeiphone = ya en este iphone
+
+ios.addmore.section.activeipad = ya en este ipad
+
+ios.addmore.section.syncs = conectar con tu diario
+
+ios.addmore.section.importers = importar desde otra app
+
+ios.addmore.section.otherdevices = disponibles en tus otros dispositivos
+
+ios.addmore.import.choosefiles = elegir archivos o una exportación
+
+ios.addmore.import.choosefiles.detail = archivos PDF, audio, fotos o exportación de una app
+
+ios.addmore.import.choosefiles.hint = abre el selector de archivos para traer archivos a tu diario.
+
+ios.addmore.import.browseall = explorar todos los importadores en tu diario
+
+ios.addmore.import.browseall.detail = consulta cada app y formato que tu diario puede traer
+
+ios.addmore.otherdevices.usedon = usado en { $devices }
+
+ios.addmore.otherdevices.unavailable = no se pudieron cargar tus otros dispositivos vinculados en este momento.
+
+ios.addmore.sync.hint = abre { $name } en tu diario.
+
+ios.addmore.importer.hint = abre la importación de { $name } en tu diario.
+
+ios.addmore.fallback.unpaired.title = conecta un diario para ver más
+
+ios.addmore.fallback.unpaired.body = las sincronizaciones del diario, los importadores y las fuentes de tus otros dispositivos aparecen aquí al vincular este dispositivo.
+
+ios.addmore.fallback.unpaired.action = conectar tu diario
+
+ios.addmore.fallback.mark.body = confirma la marca de tu diario para ver las sincronizaciones del diario, los importadores de apps y las fuentes en tus otros dispositivos.
+
+ios.addmore.fallback.unsupported.body = actualiza tu diario para explorar aquí mismo las sincronizaciones y los importadores. todavía puedes abrirlos en tu diario.
+
+ios.addmore.fallback.offline.body = no se pudo conectar con tu diario en este momento. las fuentes de arriba siguen funcionando, y puedes abrir tu diario cuando se reconecte.
+
+ios.addmore.fallback.opensources = abrir fuentes en tu diario
+
+ios.addmore.fallback.openimports = abrir importaciones en tu diario
+
+ios.addmore.catalog.loading = revisando tu diario…
+
+ios.import.review.summary.days =
+    { $count ->
+        [one] { $count } día
+        [many] { $count } de días
+       *[other] { $count } días
+    }
+
+ios.import.review.summary.thoughts =
+    { $count ->
+        [one] { $count } pensamiento
+        [many] { $count } de pensamientos
+       *[other] { $count } pensamientos
+    }
+
+ios.import.review.summary.both = { $days } · { $thoughts }
+
+ios.import.review.journal.detail = en espera en tu diario para revisar antes de agregar nada.
+
+ios.import.remote.uploading.title = subiendo a tu diario
+
+ios.import.remote.uploading.body =
+    { $count ->
+        [one] hay { $count } subida a tu diario en curso.
+        [many] hay { $count } de subidas a tu diario en curso.
+       *[other] hay { $count } subidas a tu diario en curso.
+    }
