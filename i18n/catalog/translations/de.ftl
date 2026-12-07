@@ -18,6 +18,64 @@ ios.about.relative.second = { $count ->
    *[other] vor { $count } Sekunden
 }
 
+ios.addmore.catalog.loading = dein Journal wird geprüft…
+
+ios.addmore.fallback.mark.body = bestätige die mark deines Journals, um Journal-Abgleiche, App-Importer und Quellen auf deinen anderen Geräten zu sehen.
+
+ios.addmore.fallback.offline.body = dein Journal war gerade nicht erreichbar. die Quellen oben funktionieren weiterhin, und du kannst dein Journal öffnen, sobald es wieder verbunden ist.
+
+ios.addmore.fallback.openimports = Importe im Journal öffnen
+
+ios.addmore.fallback.opensources = Quellen im Journal öffnen
+
+ios.addmore.fallback.unpaired.action = dein Journal verbinden
+
+ios.addmore.fallback.unpaired.body = Journal-Abgleiche, App-Importer und Quellen auf deinen anderen Geräten erscheinen hier, sobald dieses Gerät gekoppelt ist.
+
+ios.addmore.fallback.unpaired.title = Journal für mehr verbinden
+
+ios.addmore.fallback.unsupported.body = aktualisiere dein Journal, um Abgleiche und Importer direkt hier zu durchsuchen. du kannst sie weiterhin in deinem Journal öffnen.
+
+ios.addmore.import.browseall = alle Importer in deinem Journal durchsuchen
+
+ios.addmore.import.browseall.detail = alle Apps und Formate ansehen, die du in dein Journal bringen kannst
+
+ios.addmore.import.choosefiles = Dateien oder einen Export wählen
+
+ios.addmore.import.choosefiles.detail = PDFs, Audio, Fotos oder ein App-Export
+
+ios.addmore.import.choosefiles.hint = öffnet die Dateiauswahl, um Dateien in dein Journal zu bringen.
+
+ios.addmore.importer.hint = öffnet den Import für { $name } in deinem Journal.
+
+ios.addmore.otherdevices.unavailable = deine anderen gekoppelten Geräte konnten gerade nicht geladen werden.
+
+ios.addmore.otherdevices.usedon = genutzt auf { $devices }
+
+ios.addmore.search.clear = Suche leeren
+
+ios.addmore.search.empty = keine Treffer für "{ $query }".
+
+ios.addmore.search.label = Quellen und Importe suchen
+
+ios.addmore.search.placeholder = Geräte, Apps oder Exporte suchen…
+
+ios.addmore.section.activeipad = schon auf diesem iPad
+
+ios.addmore.section.activeiphone = schon auf diesem iPhone
+
+ios.addmore.section.importers = aus einer anderen App importieren
+
+ios.addmore.section.otherdevices = auf deinen anderen Geräten verfügbar
+
+ios.addmore.section.syncs = mit deinem Journal verbinden
+
+ios.addmore.section.thisipad = auf diesem iPad hinzufügen
+
+ios.addmore.section.thisiphone = auf diesem iPhone hinzufügen
+
+ios.addmore.sync.hint = öffnet { $name } in deinem Journal.
+
 ios.app.addmorealreadyonhome = schon auf Start
 
 ios.app.addmorefooter = öffne eine Quelle, um ihr Verhalten zu ändern und ihre Kachel hinzuzufügen oder zu entfernen.
@@ -1122,6 +1180,36 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = kopiere den vollstä
 
 ios.contentview.thisjournallinkisntvalid = dieser Journal-Link ist nicht gültig.
 
+ios.dashboard.heading = dein Journal-Dashboard ist gesperrt
+
+ios.dashboard.method = mit { $biometric } entsperren
+
+ios.dashboard.note = nutzt { $biometric } oder deinen Gerätecode, bevor das Dashboard auf diesem { $device } geöffnet wird. funktioniert mit oder ohne Journal-PIN.
+
+ios.dashboard.passcode = mit deinem Code entsperren
+
+ios.dashboard.passcodenote = nutzt deinen Gerätecode, bevor das Dashboard auf diesem Gerät geöffnet wird. funktioniert mit oder ohne Journal-PIN.
+
+ios.dashboard.paused = Dashboard-Sperre ist pausiert
+
+ios.dashboard.pausednote = Dashboard-Sperre ist an, aber dieses Gerät hat gerade keinen Code, sodass diese App dein Dashboard nicht sperren kann. deine Journal-PIN gilt weiter, falls du eine festgelegt hast. richte in den Einstellungen einen Code ein, oder schalte die Dashboard-Sperre hier aus.
+
+ios.dashboard.permission = dein Journal-Dashboard auf diesem Gerät entsperren.
+
+ios.dashboard.reason = dein Journal-Dashboard entsperren
+
+ios.dashboard.retry = Entsperrung nicht abgeschlossen. versuch es noch einmal.
+
+ios.dashboard.save = die Einstellung konnte nicht gespeichert werden. versuch es noch einmal.
+
+ios.dashboard.setup = Geräteentsperrung ist noch nicht eingerichtet
+
+ios.dashboard.setupnote = richte in den Einstellungen einen Code ein, um hier die Geräteentsperrung zu nutzen. du kannst auch eine Journal-PIN in den Einstellungen deines Journals festlegen.
+
+ios.dashboard.title = Dashboard-Sperre
+
+ios.dashboard.turnoff = Dashboard-Sperre ausschalten
+
 ios.delivery.audio.attention = { $count ->
     [one] { $count } Aufnahme braucht Aufmerksamkeit.
    *[other] { $count } Aufnahmen brauchen Aufmerksamkeit.
@@ -1723,6 +1811,24 @@ ios.home.panecontent8 = Betriebszeit
 
 ios.home.panecontent9 = Adresse deines Journals
 
+ios.home.quietfold.collapsed = eingeklappt
+
+ios.home.quietfold.expanded = ausgeklappt
+
+ios.home.quietfold.hint.collapsed = zeigt Quellen, die auf diesem Gerät ruhig laufen.
+
+ios.home.quietfold.hint.expanded = blendet Quellen aus, die auf diesem Gerät ruhig laufen.
+
+ios.home.quietfold.label = { $count ->
+    [one] läuft ruhig ({ $count })
+   *[other] laufen ruhig ({ $count })
+}
+
+ios.home.quietfold.spoken = { $count ->
+    [one] läuft ruhig, { $count } Quelle
+   *[other] laufen ruhig, { $count } Quellen
+}
+
 ios.home.reinstallnoticeforget = dieses Journal vergessen
 
 ios.home.rendertriedaddresses = Adressversuche
@@ -1752,6 +1858,27 @@ ios.home.throughtherelay = über das Relay
 ios.home.unpairthisdevice = dieses Gerät entkoppeln
 
 ios.home.watchdiagnosticsblocktitle = Diagnose
+
+ios.import.remote.uploading.body = { $count ->
+    [one] { $count } Upload in dein Journal läuft gerade.
+   *[other] { $count } Uploads in dein Journal laufen gerade.
+}
+
+ios.import.remote.uploading.title = wird in dein Journal hochgeladen
+
+ios.import.review.journal.detail = wartet in deinem Journal auf Prüfung, bevor etwas hinzugefügt wird.
+
+ios.import.review.summary.both = { $days } · { $thoughts }
+
+ios.import.review.summary.days = { $count ->
+    [one] { $count } Tag
+   *[other] { $count } Tage
+}
+
+ios.import.review.summary.thoughts = { $count ->
+    [one] { $count } Gedanke
+   *[other] { $count } Gedanken
+}
 
 ios.intake.count.events = { $count ->
     [one] 1 Ereignis
@@ -2122,6 +2249,8 @@ ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = die solstone-App nutzt Bluetooth, um Sprachaudio von einer Garmin-Uhr entgegenzunehmen, die du koppelst, auch im Hintergrund, und alles davon geht in dein Journal.
+
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = die solstone-App fügt die Ereignisse aus deinen Kalendern deinem Journal hinzu. nichts davon geht woandershin.
 
 ios.metadata.solstoneswift.nscamerausagedescription = wird verwendet, um den Kopplungscode deines Journals zu scannen
@@ -2358,6 +2487,8 @@ ios.photolibrary.pause = pausieren
 
 ios.photolibrary.resume = fortsetzen
 
+ios.photos.action.checknow = jetzt prüfen
+
 ios.photos.action.choose = Fotos zur Übernahme auswählen
 
 ios.photos.action.openjournal = Fotos im Journal öffnen
@@ -2378,6 +2509,8 @@ ios.photos.label = Fotos
 
 ios.photos.page.alreadygranted = der Fotozugriff ist für die solstone-App bereits eingeschaltet.
 
+ios.photos.page.checkretrying = die solstone-App konnte nicht nach neuen Fotos suchen. sie versucht es bei der nächsten Prüfung erneut.
+
 ios.photos.page.honesty = iOS lässt die solstone-App nur dann nach neuen Fotos suchen, wenn sie läuft. Deshalb kann es dauern, bis ausgewählte Kopien in deinem Journal ankommen.
 
 ios.photos.page.progress = { $done } von { $total } Fotos geprüft
@@ -2396,6 +2529,8 @@ ios.photos.page.whatittakesin = wenn die Quelle eingeschaltet ist, liest die sol
 
 ios.photos.reason.albumcheck = dein Journal konnte nicht bestätigen, welche Fotos du gemacht hast. Damit deine Fotos nicht fehlen, wurde der Fotoabgleich gestoppt. Suche nach einer Aktualisierung für solstone.
 
+ios.photos.reason.checkfailed = die solstone-App konnte nicht nach neuen Fotos suchen. sie versucht es bei der nächsten Prüfung erneut. was schon in deinem Journal ist, bleibt.
+
 ios.photos.reason.declined = die solstone-App kann deine Fotos nicht lesen. Erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten.
 
 ios.photos.reason.journaltooold = wartet auf eine Aktualisierung des Journals.
@@ -2406,15 +2541,23 @@ ios.photos.reason.limitedprompt = iOS gibt nur die Fotos frei, die du ausgewähl
 
 ios.photos.reason.offlater = der Fotozugriff ist in den iOS-Einstellungen ausgeschaltet. Deshalb kommt nichts Neues hinzu. Was schon in deinem Journal ist, bleibt dort.
 
+ios.photos.reason.scanfailed = die solstone-App konnte das Prüfen deiner Mediathek nicht abschließen. sie versucht es bei der nächsten Prüfung erneut.
+
 ios.photos.reason.unpaired = verbinde zuerst ein Journal, um deine Mediathek zu prüfen und auszuwählen, welche Fotos übernommen werden.
 
 ios.photos.tile.albumcheck = der Fotoabgleich wurde gestoppt. Suche nach einer Aktualisierung für solstone.
+
+ios.photos.tile.checkfailed = konnte nicht nach neuen Fotos suchen. zum erneuten Versuchen öffnen.
+
+ios.photos.tile.checkretrying = konnte nicht nach neuen Fotos suchen. versucht es erneut.
 
 ios.photos.tile.choose = Prüfung abgeschlossen. Öffne dein Journal, um auszuwählen, welche Fotos übernommen werden.
 
 ios.photos.tile.paused = pausiert. Es werden keine Fotos übernommen.
 
 ios.photos.tile.progress = { $done } von { $total } geprüft
+
+ios.photos.tile.scanfailed = konnte deine Mediathek nicht fertig prüfen.
 
 ios.photos.tile.scanning = deine Mediathek wird geprüft …
 
@@ -2868,6 +3011,10 @@ ios.share.detail2 = source={ $self_ledgerURL_path } reason=Ledger unlesbar error
 
 ios.share.failuremessage = das Speichern ist nicht gelungen — { $plainReason }. nichts wurde hinzugefügt.
 
+ios.share.folder = wähle Dateien zum einmaligen Teilen. für Updates öffne Ordner in der solstone-App und wähle den Originalordner.
+
+ios.share.incompletenote = Notiz ließ sich nicht mit allen Anhängen sichern. als Markdown exportieren und ganzen Ordner teilen.
+
 ios.share.plainreason = das Lesen ist nicht gelungen
 
 ios.share.plainreason2 = das Lesen des Bildes ist nicht gelungen
@@ -2879,6 +3026,8 @@ ios.share.plainreason4 = geschützte Datei
 ios.share.plainreason5 = nicht unterstützter Dateityp
 
 ios.share.plainreasontoolarge = das ist zu groß für den Import von diesem Gerät
+
+ios.share.updatejournal = Notiz auf diesem Gerät gesichert. Journal aktualisieren, dann erneut.
 
 ios.sharedsources.also = auch auf
 
@@ -2904,6 +3053,24 @@ ios.shortcuts.audio.after = { $applicationName } Audio an
 ios.shortcuts.audio.on = Audio in { $applicationName } einschalten
 
 ios.shortcuts.audio.start = Audio in { $applicationName } starten
+
+ios.social.join.discard = Einladung verwerfen
+
+ios.social.join.needsupdate.body = diese Einladung braucht eine neuere Version deines Journals, die Teilen unterstützt. die Einladung bleibt auf diesem Gerät gespeichert, damit sie nicht erneut gesendet werden muss. sobald dein Journal aktualisiert ist, versuch es noch einmal.
+
+ios.social.join.needsupdate.title = dein Journal kann diese Einladung noch nicht öffnen
+
+ios.social.join.notready.body = dein Journal wird gerade noch eingerichtet oder wiederhergestellt. die Einladung bleibt auf diesem Gerät gespeichert, damit sie nicht erneut gesendet werden muss. schließ das in deinem Journal ab und versuch es dann noch einmal.
+
+ios.social.join.notready.title = dein Journal ist noch nicht bereit
+
+ios.social.join.openjournal = dein Journal öffnen
+
+ios.social.join.status.stillneedsupdate = gerade eben geprüft. dein Journal kann diese Einladung immer noch nicht öffnen.
+
+ios.social.join.status.stillnotready = gerade eben geprüft. dein Journal wird immer noch eingerichtet oder wiederhergestellt.
+
+ios.social.join.status.unreachable = dein Journal konnte gerade nicht geprüft werden. die Einladung bleibt auf diesem Gerät gespeichert. versuch es in einem Moment noch einmal.
 
 ios.source.attention.spoken = braucht Aufmerksamkeit.
 
