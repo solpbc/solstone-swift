@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- the solstone app on iphone, ipad, and apple watch (including its Safari extension and notifications) now follows your device's language across nine additional languages: Latin American Spanish, German, Italian, French, Thai, Hindi, Telugu, Burmese, and Simplified Chinese. for Burmese, the extension's description in Safari stays in English while its popup and settings show Burmese. anything not yet translated stays in English.
+
 ## [2.0.25 (181)] - 2026-12-07
 
 ### Fixed

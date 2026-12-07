@@ -699,7 +699,7 @@ private struct PushVector: Decodable {
         XCTAssertEqual(mut4.title, "fallback title marker")
         XCTAssertEqual(mut4.body, "fallback body marker")
 
-        // 5. mutateContent called with Locale(identifier: "fr_FR").
+        // 5. mutateContent called with an unpackaged 0->one locale (pt-BR).
         // Title is push.proof.count at 0 with args and string fallback_en.
         // Title is "\u{2068}0\u{2069} items are ready." and is NOT the one-branch line.
         let payload5 = """
@@ -733,7 +733,7 @@ private struct PushVector: Decodable {
         let mut5 = try PushEnvelope.mutateContent(
             request: req5,
             keyStore: keyStore,
-            locale: Locale(identifier: "fr_FR"),
+            locale: Locale(identifier: "pt_BR"),
             bundle: Bundle(for: PushEnvelope.self)
         )
         XCTAssertEqual(mut5.title, "\u{2068}0\u{2069} items are ready.")

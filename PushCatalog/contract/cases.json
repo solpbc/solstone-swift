@@ -20,11 +20,180 @@
         "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
         "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
         "gettext_unsigned_quantity": 0,
+        "locale": "de",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨0⁩ Elemente sind bereit.",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "de",
+      "logical_expected": "⁨0⁩ Elemente sind bereit.",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "eine neue Testmitteilung ist bereit.",
+      "folder": null,
+      "inputs": {},
+      "locale": "de",
+      "logical_expected": "eine neue Testmitteilung ist bereit.",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "wartet auf den Test.",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "de",
+      "logical_expected": "wartet auf den Test.",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "Testbenachrichtigung von deinem Journal.",
+      "folder": null,
+      "inputs": {},
+      "locale": "de",
+      "logical_expected": "Testbenachrichtigung von deinem Journal.",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "de",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
         "locale": "en-US",
         "message_id": "push.proof.count",
         "resource_key": "m707573682e70726f6f662e636f756e74",
         "signed_quantity": 0
       },
+      "cardinal": "en",
       "expectation_kind": "resource-golden",
       "expected": "⁨0⁩ items are ready.",
       "folder": null,
@@ -56,6 +225,7 @@
         "resource_key": "m707573682e70726f6f662e6e6577",
         "signed_quantity": null
       },
+      "cardinal": "en",
       "expectation_kind": "resource-golden",
       "expected": "a new test message is ready.",
       "folder": null,
@@ -90,6 +260,7 @@
         "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
         "signed_quantity": null
       },
+      "cardinal": "en",
       "expectation_kind": "resource-golden",
       "expected": "waiting for the test.",
       "folder": null,
@@ -121,6 +292,7 @@
         "resource_key": "m707573682e746573742e626f6479",
         "signed_quantity": null
       },
+      "cardinal": "en",
       "expectation_kind": "resource-golden",
       "expected": "test notification from your journal.",
       "folder": null,
@@ -150,11 +322,1356 @@
         "resource_key": "m707573682e746573742e7469746c65",
         "signed_quantity": null
       },
+      "cardinal": "en",
       "expectation_kind": "resource-golden",
       "expected": "solstone",
       "folder": null,
       "inputs": {},
       "locale": "en-US",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "es-419",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨0⁩ elementos están listos.",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "es-419",
+      "logical_expected": "⁨0⁩ elementos están listos.",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "un nuevo mensaje de prueba está listo.",
+      "folder": null,
+      "inputs": {},
+      "locale": "es-419",
+      "logical_expected": "un nuevo mensaje de prueba está listo.",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "en espera de la prueba.",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "es-419",
+      "logical_expected": "en espera de la prueba.",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "notificación de prueba de tu diario.",
+      "folder": null,
+      "inputs": {},
+      "locale": "es-419",
+      "logical_expected": "notificación de prueba de tu diario.",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "es-419",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "fr",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨0⁩ élément est prêt.",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "fr",
+      "logical_expected": "⁨0⁩ élément est prêt.",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "un nouveau message de test est prêt.",
+      "folder": null,
+      "inputs": {},
+      "locale": "fr",
+      "logical_expected": "un nouveau message de test est prêt.",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "en attente du test.",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "fr",
+      "logical_expected": "en attente du test.",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "notification de test de ton journal.",
+      "folder": null,
+      "inputs": {},
+      "locale": "fr",
+      "logical_expected": "notification de test de ton journal.",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "fr",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "hi",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨0⁩ आइटम तैयार",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "hi",
+      "logical_expected": "⁨0⁩ आइटम तैयार",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "एक नया परीक्षण संदेश तैयार है।",
+      "folder": null,
+      "inputs": {},
+      "locale": "hi",
+      "logical_expected": "एक नया परीक्षण संदेश तैयार है।",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "परीक्षण की प्रतीक्षा है।",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "hi",
+      "logical_expected": "परीक्षण की प्रतीक्षा है।",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "आपके जर्नल से परीक्षण की सूचना।",
+      "folder": null,
+      "inputs": {},
+      "locale": "hi",
+      "logical_expected": "आपके जर्नल से परीक्षण की सूचना।",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "hi",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "it",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨0⁩ elementi sono pronti.",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "it",
+      "logical_expected": "⁨0⁩ elementi sono pronti.",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "un nuovo messaggio di prova è pronto.",
+      "folder": null,
+      "inputs": {},
+      "locale": "it",
+      "logical_expected": "un nuovo messaggio di prova è pronto.",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "in attesa della prova.",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "it",
+      "logical_expected": "in attesa della prova.",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "notifica di prova del tuo diario.",
+      "folder": null,
+      "inputs": {},
+      "locale": "it",
+      "logical_expected": "notifica di prova del tuo diario.",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "it",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "my",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "အရာ ⁨0⁩ ခု အဆင်သင့်ဖြစ်သည်။",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "my",
+      "logical_expected": "အရာ ⁨0⁩ ခု အဆင်သင့်ဖြစ်သည်။",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "စမ်းသပ်စာ အသစ်တစ်စောင် အဆင်သင့်ဖြစ်သည်။",
+      "folder": null,
+      "inputs": {},
+      "locale": "my",
+      "logical_expected": "စမ်းသပ်စာ အသစ်တစ်စောင် အဆင်သင့်ဖြစ်သည်။",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "စမ်းသပ်မှုကို စောင့်နေသည်။",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "my",
+      "logical_expected": "စမ်းသပ်မှုကို စောင့်နေသည်။",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "ဂျာနယ်မှ စမ်းသပ် အသိပေးချက်။",
+      "folder": null,
+      "inputs": {},
+      "locale": "my",
+      "logical_expected": "ဂျာနယ်မှ စမ်းသပ် အသိပေးချက်။",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "my",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "te",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨0⁩ అంశాలు సిద్ధంగా ఉన్నాయి.",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "te",
+      "logical_expected": "⁨0⁩ అంశాలు సిద్ధంగా ఉన్నాయి.",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "కొత్త పరీక్ష సందేశం సిద్ధంగా ఉంది.",
+      "folder": null,
+      "inputs": {},
+      "locale": "te",
+      "logical_expected": "కొత్త పరీక్ష సందేశం సిద్ధంగా ఉంది.",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "పరీక్ష కోసం వేచి ఉంది.",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "te",
+      "logical_expected": "పరీక్ష కోసం వేచి ఉంది.",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "మీ జర్నల్ నుంచి పరీక్ష నోటిఫికేషన్.",
+      "folder": null,
+      "inputs": {},
+      "locale": "te",
+      "logical_expected": "మీ జర్నల్ నుంచి పరీక్ష నోటిఫికేషన్.",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "te",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "th",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "พร้อมแล้ว ⁨0⁩ รายการ",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "th",
+      "logical_expected": "พร้อมแล้ว ⁨0⁩ รายการ",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "มีข้อความทดสอบใหม่พร้อมแล้ว",
+      "folder": null,
+      "inputs": {},
+      "locale": "th",
+      "logical_expected": "มีข้อความทดสอบใหม่พร้อมแล้ว",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "กำลังรอการทดสอบ",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "th",
+      "logical_expected": "กำลังรอการทดสอบ",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "การแจ้งเตือนทดสอบจาก journal ของคุณ",
+      "folder": null,
+      "inputs": {},
+      "locale": "th",
+      "logical_expected": "การแจ้งเตือนทดสอบจาก journal ของคุณ",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "th",
+      "logical_expected": "solstone",
+      "message_id": "push.test.title",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e7469746c65\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e7469746c65",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "integer": 0,
+            "type": "integer"
+          },
+          {
+            "string": "0",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.count\u0004m707573682e70726f6f662e636f756e74",
+        "gettext_plural_key": "m707573682e70726f6f662e636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "zh-Hans",
+        "message_id": "push.proof.count",
+        "resource_key": "m707573682e70726f6f662e636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨0⁩ 项已准备好。",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "⁨0⁩ 项已准备好。",
+      "message_id": "push.proof.count",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e636f756e74\", 1:Int64(0), 2:String(\"0\"))",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e636f756e74",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.new\u0004m707573682e70726f6f662e6e6577",
+        "gettext_plural_key": "m707573682e70726f6f662e6e6577_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "push.proof.new",
+        "resource_key": "m707573682e70726f6f662e6e6577",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "一条新的测试消息已准备好。",
+      "folder": null,
+      "inputs": {},
+      "locale": "zh-Hans",
+      "logical_expected": "一条新的测试消息已准备好。",
+      "message_id": "push.proof.new",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e6e6577\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e6e6577",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [
+          {
+            "string": "waiting",
+            "type": "string"
+          }
+        ],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": "waiting",
+        "format_passes": 1,
+        "gettext_lookup_key": "push.proof.state.waiting\u0004m707573682e70726f6f662e7374617465_v77616974696e67",
+        "gettext_plural_key": "m707573682e70726f6f662e7374617465_v77616974696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "push.proof.state",
+        "resource_key": "m707573682e70726f6f662e7374617465_v77616974696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "正在等待测试。",
+      "folder": null,
+      "inputs": {
+        "state": "waiting"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "正在等待测试。",
+      "message_id": "push.proof.state",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e70726f6f662e7374617465_v77616974696e67\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e70726f6f662e7374617465",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.body\u0004m707573682e746573742e626f6479",
+        "gettext_plural_key": "m707573682e746573742e626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "push.test.body",
+        "resource_key": "m707573682e746573742e626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "来自你的 journal 的测试通知。",
+      "folder": null,
+      "inputs": {},
+      "locale": "zh-Hans",
+      "logical_expected": "来自你的 journal 的测试通知。",
+      "message_id": "push.test.body",
+      "own_reader": "xcstrings",
+      "own_reader_call": "String(format:locale:arguments: \"m707573682e746573742e626f6479\")",
+      "platform_reader": "pending",
+      "resource_key": "m707573682e746573742e626f6479",
+      "target": "apple"
+    },
+    {
+      "bundle": "PushMessages",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "PushMessages",
+        "entry": "Bundle.localizedString then String(format:locale:arguments:)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "push.test.title\u0004m707573682e746573742e7469746c65",
+        "gettext_plural_key": "m707573682e746573742e7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "push.test.title",
+        "resource_key": "m707573682e746573742e7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "solstone",
+      "folder": null,
+      "inputs": {},
+      "locale": "zh-Hans",
       "logical_expected": "solstone",
       "message_id": "push.test.title",
       "own_reader": "xcstrings",

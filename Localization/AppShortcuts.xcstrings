@@ -4,30 +4,192 @@
   "strings": {
     "turn on audio in ${applicationName}": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio in ${applicationName} einschalten"
+          }
+        },
         "en-US": {
           "stringUnit": {
             "state": "translated",
             "value": "turn on audio in ${applicationName}"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "activar audio en ${applicationName}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "activer l’audio dans ${applicationName}"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} में ऑडियो चालू करें"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "attiva l'audio in ${applicationName}"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} တွင် အသံ ဖွင့်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}లో ఆడియో ఆన్ చేయండి"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการรับเสียงใน ${applicationName}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 中打开音频"
           }
         }
       }
     },
     "start audio in ${applicationName}": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio in ${applicationName} starten"
+          }
+        },
         "en-US": {
           "stringUnit": {
             "state": "translated",
             "value": "start audio in ${applicationName}"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iniciar audio en ${applicationName}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "démarrer l’audio dans ${applicationName}"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} में ऑडियो शुरू करें"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "avvia l'audio in ${applicationName}"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} တွင် အသံ စတင်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}లో ఆడియో మొదలుపెట్టండి"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เริ่มรับเสียงใน ${applicationName}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 中启动音频功能"
           }
         }
       }
     },
     "${applicationName} audio on": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} Audio an"
+          }
+        },
         "en-US": {
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} audio on"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} audio activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} : audio activé"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} का ऑडियो चालू"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} audio attivo"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} အသံ ဖွင့်ထားသည်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} ఆడియో ఆన్"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการรับเสียงของ ${applicationName} แล้ว"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 音频已开启"
           }
         }
       }

@@ -23,7 +23,7 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: solstone
         CFBundleName: solstone
         NSMicrophoneUsageDescription: "the solstone app takes in the audio from the meetings and voice memos you start. what you share stays on this device until you connect a journal for it to land in."
@@ -42,7 +42,7 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: solstone
   SolstoneNotificationService:
     settings:
@@ -51,7 +51,7 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: SolstoneNotificationService
   SolstoneShareExtension:
     settings:
@@ -60,7 +60,7 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: solstone
   SolstoneBroadcastExtension:
     settings:
@@ -69,7 +69,7 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: screen
   SolstoneLiveActivityWidget:
     settings:
@@ -78,7 +78,7 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: SolstoneLiveActivityWidget
   SolstoneWatch:
     settings:
@@ -89,7 +89,7 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: solstone
         NSMicrophoneUsageDescription: "the solstone app takes in the audio from a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal."
         NSLocationWhenInUseUsageDescription: "the solstone app takes in where you are, as part of what you share with it during a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal."
@@ -100,5 +100,5 @@ targets:
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
-        CFBundleLocalizations: ["en-US"]
+        CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
         CFBundleDisplayName: solstone

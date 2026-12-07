@@ -212,7 +212,8 @@ import XCTest
 
     func testLocaleFallbackToPackagedLocalization() throws {
         let bundle = Bundle(for: PushEnvelope.self)
-        let frenchLocale = Locale(identifier: "fr_FR")
+        // pt-BR is unpackaged and selects `one` for zero in CLDR; fallback English must still use `other`.
+        let unpackagedLocale = Locale(identifier: "pt_BR")
 
         let json = """
         {
@@ -227,7 +228,7 @@ import XCTest
         let rendered = PushPresentation.render(
             entry: entry,
             legacy: "legacy",
-            locale: frenchLocale,
+            locale: unpackagedLocale,
             bundle: bundle
         )
         XCTAssertEqual(rendered, "a new test message is ready.")
@@ -247,7 +248,7 @@ import XCTest
         let countZeroRendered = PushPresentation.render(
             entry: countZeroEntry,
             legacy: "legacy",
-            locale: frenchLocale,
+            locale: unpackagedLocale,
             bundle: bundle
         )
         XCTAssertEqual(countZeroRendered, "\u{2068}0\u{2069} items are ready.")

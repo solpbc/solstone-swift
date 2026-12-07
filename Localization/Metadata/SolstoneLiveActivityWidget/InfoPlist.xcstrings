@@ -4,7 +4,61 @@
   "strings": {
     "CFBundleDisplayName": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneLiveActivityWidget"
+          }
+        },
         "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneLiveActivityWidget"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneLiveActivityWidget"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneLiveActivityWidget"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneLiveActivityWidget"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneLiveActivityWidget"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneLiveActivityWidget"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneLiveActivityWidget"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneLiveActivityWidget"
+          }
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "SolstoneLiveActivityWidget"

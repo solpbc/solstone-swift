@@ -1062,12 +1062,12 @@ push-catalog:
 		exit 1; \
 	fi; \
 	commit=$$(git -C "$$PUSH_CATALOG_COMPILER" rev-parse HEAD 2>/dev/null || true); \
-	if [ "$$commit" != "cf256ba7d99ffc30fc2e8b2f9a3fd032277188c5" ]; then \
-		echo "error: PUSH_CATALOG_COMPILER HEAD must be cf256ba7d99ffc30fc2e8b2f9a3fd032277188c5, got $$commit" >&2; \
+	if [ "$$commit" != "25f02d67e1a58131feda0c133f8d666c347a5366" ]; then \
+		echo "error: PUSH_CATALOG_COMPILER HEAD must be 25f02d67e1a58131feda0c133f8d666c347a5366, got $$commit" >&2; \
 		exit 1; \
 	fi; \
 	locales_sha=$$(shasum -a 256 "$$PUSH_CATALOG_COMPILER/tools/i18n/locales.json" | awk '{print $$1}'); \
-	if [ "$$locales_sha" != "9e7fb239cca4196f83aab3b6fc463ebe21dacfbee641d17756ed885925ca7b37" ]; then \
+	if [ "$$locales_sha" != "e234f0e88445ef1c082dbc2e58f2f7556b7063983d675a8b179a9d04c82f6c48" ]; then \
 		echo "error: locales.json sha256 mismatch: $$locales_sha" >&2; \
 		exit 1; \
 	fi; \

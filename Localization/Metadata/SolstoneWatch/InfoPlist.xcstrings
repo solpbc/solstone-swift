@@ -4,7 +4,61 @@
   "strings": {
     "CFBundleDisplayName": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"
@@ -14,20 +68,128 @@
     },
     "NSMicrophoneUsageDescription": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "die solstone-App nimmt das Audio aus einem Moment entgegen, den du auf deiner Uhr startest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal."
+          }
+        },
         "en-US": {
           "stringUnit": {
             "state": "translated",
             "value": "the solstone app takes in the audio from a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la app de solstone recibe el audio de un momento que inicias en tu reloj. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’app solstone reçoit l’audio d’un moment que tu démarres sur ta montre. ce que tu partages reste sur la montre jusqu’au transfert vers ton iphone, puis de là dans ton journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करें। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l'app di solstone prende l'audio di un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone အက်ပ်က လက်ပတ်နာရီတွင် ကိုယ်တိုင် စတင်သည့် အခိုက်အတန့်မှ အသံကို လက်ခံသည်။ မျှဝေသည်များကို iphone သို့ ပို့ပြီး ထိုမှ သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီတွင် သိမ်းထားသည်။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกา สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 应用会收下你在手表上开始的时刻中的音频。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。"
           }
         }
       }
     },
     "NSLocationWhenInUseUsageDescription": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "die solstone-App nimmt entgegen, wo du bist, als Teil dessen, was du mit ihr teilst, während eines Moments, den du auf deiner Uhr startest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal."
+          }
+        },
         "en-US": {
           "stringUnit": {
             "state": "translated",
             "value": "the solstone app takes in where you are, as part of what you share with it during a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la app de solstone recibe dónde estás, como parte de lo que compartes con ella durante un momento que inicias en tu reloj. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’app solstone reçoit tes données de localisation parmi ce que tu partages avec elle pendant un moment que tu démarres sur ta montre. ce que tu partages reste sur la montre jusqu’au transfert vers ton iphone, puis de là dans ton journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आप अपनी घड़ी पर जो पल शुरू करें, उसमें आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपकी घड़ी का स्थान लेता है। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei durante un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ပတ်နာရီတွင် ကိုယ်တိုင် စတင်သည့် အခိုက်အတန့်အတွင်း မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် solstone အက်ပ်က တည်နေရာကို လက်ခံသည်။ မျှဝေသည်များကို iphone သို့ ပို့ပြီး ထိုမှ သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီတွင် သိမ်းထားသည်။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలో పంచుకునే వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอปในช่วงเวลาที่คุณเริ่มบนนาฬิกา สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当你在手表上开始一个时刻时，solstone 应用会收下你在这段时间分享的位置信息。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。"
           }
         }
       }
