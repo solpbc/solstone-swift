@@ -141,4 +141,17 @@ struct HomeDeckOrderStore {
         let record = Record(scope: scope, keys: keys.map(\.rawValue))
         self.defaults.set(try? JSONEncoder().encode(record), forKey: Self.key)
     }
+
+#if DEBUG
+    private static var didResetForUITest = false
+
+    /// `--ui-test-reset-home-order` starts a UI-test launch from the default order.
+    static func resetForUITestOnce() {
+        guard !self.didResetForUITest else { return }
+        self.didResetForUITest = true
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--ui-test"), arguments.contains("--ui-test-reset-home-order") else { return }
+        UserDefaults.standard.removeObject(forKey: self.key)
+    }
+#endif
 }
