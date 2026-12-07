@@ -272,7 +272,7 @@ ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }条记�
 
 ios.app.onthisphonedropscreencastdescriptor = 屏幕视频
 
-ios.app.onthisphonedropsnackbar = 已去掉“{ $descriptor }”。
+ios.app.onthisphonedropsnackbar = 已放下“{ $descriptor }”。
 
 ios.app.onthisphoneempty = 这里还没有内容。打开一个来源后，solstone 应用会收下你分享的内容，这些内容会送到你的 journal。
 
@@ -2468,7 +2468,7 @@ ios.watch.pruneandpersist = 手表账本持久化失败：{ $String_describing_e
 
 ios.watch.queuereconciliationtext = { $hole1 }；{ $hole2 }；在 Apple 的队列中 { $observedFileTransferCount }；活跃 { $activeManifestCount }
 
-ios.watch.reconciliationtext = 已匹配 { $matched }，app-active-not-in-apple-queue { $appActiveNotObserved }，重复 { $duplicate }，孤立 { $orphaned }，无法解析 { $unparseable }
+ios.watch.reconciliationtext = 已匹配 { $matched }，在应用中活动但不在 Apple 队列中 { $appActiveNotObserved }，重复 { $duplicate }，孤立 { $orphaned }，无法解析 { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = 后台唤醒
 
@@ -2937,7 +2937,7 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 } 秒
 
 ios.presentation.watchpipelinereducer.n157 = 已匹配
 
-ios.presentation.watchpipelinereducer.n158 = 在应用中处于活跃状态，不在 Apple 队列中
+ios.presentation.watchpipelinereducer.n158 = 在应用中处于活跃状态，但不在 Apple 的队列中
 
 ios.presentation.watchpipelinereducer.n159 = 重复项
 
@@ -3743,7 +3743,7 @@ ios.dashboard.reason = 解锁你的 journal 仪表盘
 
 ios.dashboard.retry = 解锁未能完成。再试一次。
 
-ios.dashboard.save = 未能保存该设置。再试一次。
+ios.dashboard.save = 未能保存该设置。重试。
 
 ios.dashboard.permission = 在这台设备上解锁你的 journal 仪表盘。
 
