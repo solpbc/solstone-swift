@@ -2468,7 +2468,7 @@ ios.watch.pruneandpersist = échec de l’enregistrement du registre de la montr
 
 ios.watch.queuereconciliationtext = { $hole1 } ; { $hole2 } ; file Apple { $observedFileTransferCount } ; actifs { $activeManifestCount }
 
-ios.watch.reconciliationtext = correspondances { $matched }, actifs dans l’app absents de la file Apple { $appActiveNotObserved }, doublons { $duplicate }, orphelins { $orphaned }, illisibles { $unparseable }
+ios.watch.reconciliationtext = correspondances { $matched }, actifs dans l’app absents de la file d’Apple { $appActiveNotObserved }, doublons { $duplicate }, orphelins { $orphaned }, illisibles { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = réveil en arrière-plan
 
