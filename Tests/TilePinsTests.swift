@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import CryptoKit
 import Foundation
 import SPLTunnel
 import XCTest
@@ -39,6 +40,7 @@ private nonisolated final class FakeTilesJournal: @unchecked Sendable {
     private var _pinsBody = Data()
     private var _pinsRev = ""
     private var _pinCode = 200
+    private var _blob = TilePinsTests.iconPNG
     private var _requests: [URLRequest] = []
 
     init(status: String) {
@@ -53,6 +55,7 @@ private nonisolated final class FakeTilesJournal: @unchecked Sendable {
     }
     func setPinsCode(_ code: Int, body: String = "") { self.lock.withLock { self._pinsCode = code; self._pinsBody = Data(body.utf8) } }
     func setPinCode(_ code: Int) { self.lock.withLock { self._pinCode = code } }
+    func setBlob(_ data: Data) { self.lock.withLock { self._blob = data } }
 
     func answer(_ request: URLRequest) -> (HTTPURLResponse, Data) {
         self.lock.withLock {
@@ -71,7 +74,7 @@ private nonisolated final class FakeTilesJournal: @unchecked Sendable {
                 }
                 return reply(self._pinsCode, self._pinsBody, ["ETag": "\"\(self._pinsRev)\""])
             case let path where path.hasPrefix("/app/tiles/api/blobs/"):
-                return reply(200, TilePinsTests.iconPNG)
+                return reply(200, self._blob)
             case let path where path.hasPrefix("/app/tiles/api/tiles/") && path.hasSuffix("/pin"):
                 return reply(self._pinCode, Data(#"{"tile_id":"x","pinned":false,"pins_rev":null}"#.utf8))
             default:
@@ -89,6 +92,29 @@ nonisolated final class TilePinsTests: XCTestCase {
 
     /// A 2×2 PNG.
     static let iconPNG = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP43mMMRAwQCgAzBgbZYiAIigAAAABJRU5ErkJggg==")!
+    /// Another 2×2 PNG, a different colour.
+    static let otherPNG = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPgOiEHRAwQCgAZ/gPBqzAfUgAAAABJRU5ErkJggg==")!
+    /// The CID the journal serves `iconPNG` by.
+    static let iconCID = rawCID(iconPNG)
+
+    /// `b` + lowercase base32 of `01 55 12 20` and the SHA-256 of `data`.
+    static func rawCID(_ data: Data) -> String {
+        let alphabet = Array("abcdefghijklmnopqrstuvwxyz234567")
+        var out = "b"
+        var buffer = 0
+        var bits = 0
+        for byte in Data([0x01, 0x55, 0x12, 0x20]) + Data(SHA256.hash(data: data)) {
+            buffer = (buffer << 8) | Int(byte)
+            bits += 8
+            while bits >= 5 {
+                bits -= 5
+                out.append(alphabet[(buffer >> bits) & 31])
+            }
+            buffer &= (1 << bits) - 1
+        }
+        if bits > 0 { out.append(alphabet[(buffer << (5 - bits)) & 31]) }
+        return out
+    }
 
     static func status(tiles: String?, lock: String? = nil) -> String {
         var fields = [#""version":{"current":"2.0.102"}"#, #""sources_rev":"abc""#]
@@ -103,7 +129,7 @@ nonisolated final class TilePinsTests: XCTestCase {
       "pins_rev": "\(rev1)",
       "items": [
         {"tile_id":"tl_000000000000000000000002","manifest_cid":"bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"gib the cat","theme_color":"#F2C14E","background_color":"#1F3A5F","origin":{"kind":"owner_file"},"pinned_at_ms":20,"has_pending_update":false,"has_wasm_asset":false},
-        {"tile_id":"tl_000000000000000000000001","manifest_cid":"bafyreibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","name":"who i talked with this month","icons":[{"src":"icon.png","cid":"bafkreicccccccccccccccccccccccccccccccccccccccccccccccccccc","content_type":"image/png","sizes":"128x128"}],"origin":{"kind":"agent","label":"Claude"},"pinned_at_ms":10,"has_pending_update":true,"has_wasm_asset":false},
+        {"tile_id":"tl_000000000000000000000001","manifest_cid":"bafyreibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","name":"who i talked with this month","icons":[{"src":"icon.png","cid":"\(iconCID)","content_type":"image/png","sizes":"128x128"}],"origin":{"kind":"agent","label":"Claude"},"pinned_at_ms":10,"has_pending_update":true,"has_wasm_asset":false},
         {"tile_id":"tl_000000000000000000000003","manifest_cid":"bafyreidddddddddddddddddddddddddddddddddddddddddddddddddddd","name":"minesweeper","short_name":"mines","origin":{"kind":"atproto_record","uri":"at://did:plc:abc/app.tile/1","handle_hint":"alice.example.com"},"pinned_at_ms":30,"has_pending_update":false,"has_wasm_asset":true}
       ]
     }
@@ -220,7 +246,7 @@ nonisolated final class TilePinsTests: XCTestCase {
         XCTAssertEqual(pins[1].origin, .ownerFile)
         XCTAssertEqual(pins[2].origin, .atprotoRecord(handleHint: "alice.example.com"))
         XCTAssertEqual(pins[2].title, "mines")
-        XCTAssertEqual(TileIconChoice.preferredIcon(in: pins[0].icons)?.cid, "bafkreicccccccccccccccccccccccccccccccccccccccccccccccccccc")
+        XCTAssertEqual(TileIconChoice.preferredIcon(in: pins[0].icons)?.cid, Self.iconCID)
     }
 
     // MARK: E2: the card draws package metadata only
@@ -425,6 +451,64 @@ nonisolated final class TilePinsTests: XCTestCase {
     }
 
     // MARK: E4: offline, cards stay quieter, across a relaunch
+
+    /// One (bytes, CID) pair computed outside every app (Python `hashlib` and `base64.b32encode`).
+    func testIconCIDCheckReadsAnIndependentVector() {
+        let bytes = Data("solstone tile icon cid vector 1".utf8)
+        let raw = "bafkreiamwkjl4g2rn2cjsj7jc7ibor3fld6soilu2dr6su2xdgileu5mva"
+        let dagCBOR = "bafyreiamwkjl4g2rn2cjsj7jc7ibor3fld6soilu2dr6su2xdgileu5mva"
+        XCTAssertTrue(TileIconChoice.matchesCID(raw, bytes))
+        XCTAssertEqual(Self.rawCID(bytes), raw)
+        var changed = bytes
+        changed[0] ^= 1
+        XCTAssertFalse(TileIconChoice.matchesCID(raw, changed))
+        XCTAssertFalse(TileIconChoice.matchesCID(dagCBOR, bytes))
+        XCTAssertFalse(TileIconChoice.matchesCID(String(raw.dropLast(4)), bytes))
+        XCTAssertFalse(TileIconChoice.matchesCID("bafkrei!!", bytes))
+    }
+
+    @MainActor
+    func testAnIconWhoseBytesAreNotItsCIDIsNeitherKeptNorStored() async throws {
+        let journal = FakeTilesJournal(status: Self.status(tiles: "\"\(Self.rev1)\""))
+        journal.setPins(Self.threePins, rev: Self.rev1)
+        // Another drawable PNG, served under the first one's CID.
+        journal.setBlob(Self.otherPNG)
+        XCTAssertTrue(TileIconChoice.isDrawable(Self.otherPNG))
+        let (store, _, credStore, link) = try self.makeStore(journal)
+        await self.connect(store, link)
+        XCTAssertEqual(journal.paths().filter { $0.hasPrefix("/app/tiles/api/blobs/") }.count, 1)
+        let iconPin = try XCTUnwrap(store.pins.first { !$0.icons.isEmpty })
+        XCTAssertNil(store.iconData(for: iconPin))
+
+        // Nothing was written for it either: a relaunch has no icon to draw.
+        let relaunched = TilePinsStore(credentials: credStore, client: Self.client(journal), disk: self.disk)
+        relaunched.admitted = { true }
+        relaunched.update(identity: link.identity, connection: nil)
+        let kept = try XCTUnwrap(relaunched.pins.first { !$0.icons.isEmpty })
+        XCTAssertNil(relaunched.iconData(for: kept))
+    }
+
+    @MainActor
+    func testAStoredIconWhoseBytesAreNotItsCIDIsNotRestored() async throws {
+        let journal = FakeTilesJournal(status: Self.status(tiles: "\"\(Self.rev1)\""))
+        journal.setPins(Self.threePins, rev: Self.rev1)
+        let (store, _, credStore, link) = try self.makeStore(journal)
+        await self.connect(store, link)
+        let iconPin = try XCTUnwrap(store.pins.first { !$0.icons.isEmpty })
+        XCTAssertNotNil(store.iconData(for: iconPin))
+
+        // The kept record now holds other bytes under that CID.
+        let file = self.disk.directory.appendingPathComponent("home-pins.json")
+        var record = try JSONDecoder().decode(TilePinsRecord.self, from: Data(contentsOf: file))
+        record.icons[Self.iconCID] = Self.otherPNG
+        self.disk.save(record)
+
+        let relaunched = TilePinsStore(credentials: credStore, client: Self.client(journal), disk: self.disk)
+        relaunched.admitted = { true }
+        relaunched.update(identity: link.identity, connection: nil)
+        let kept = try XCTUnwrap(relaunched.pins.first { !$0.icons.isEmpty })
+        XCTAssertNil(relaunched.iconData(for: kept))
+    }
 
     @MainActor
     func testOfflineCardsStayQuieterAcrossARelaunch() async throws {

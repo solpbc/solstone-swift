@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CryptoKit
 import Foundation
 import ImageIO
 import Observation
@@ -557,7 +558,11 @@ final class TilePinsStore {
             self.availability = .off
             return
         }
-        self.record = self.disk.load(scope: Self.scope(for: identity))
+        self.record = self.disk.load(scope: Self.scope(for: identity)).map { loaded in
+            var record = loaded
+            record.icons = record.icons.filter { TileIconChoice.matchesCID($0.key, $0.value) }
+            return record
+        }
         // A stored list exists only after this journal advertised tiles to this pairing,
         // so it is drawn quieter until the journal answers.
         self.availability = self.record == nil ? .off : .unknown
@@ -659,7 +664,10 @@ final class TilePinsStore {
                   self.record?.icons[icon.cid] == nil else { continue }
             guard let data = await self.client.fetchTileBlob(localPort: link.port, cid: icon.cid) else { continue }
             guard !Task.isCancelled, self.generation == gen, self.isCurrent(link), var record = self.record else { return }
-            guard TileIconChoice.isDrawable(data) else { continue }
+            guard TileIconChoice.isDrawable(data), TileIconChoice.matchesCID(icon.cid, data) else {
+                Logger(subsystem: "app.solstone.swift", category: "tiles").debug("A tile icon was refused: \(icon.cid, privacy: .public)")
+                continue
+            }
             record.icons[icon.cid] = data
             self.store(record)
         }
@@ -716,6 +724,39 @@ nonisolated enum TileIconChoice {
     }
 
     /// Within the byte cap and a raster the platform decoder reads at 1024 px or less.
+    /// The SHA-256 digest a raw-codec CIDv1 names (`b` + lowercase base32 of `01 55 12 20` and 32
+    /// digest bytes), or nil when `cid` isn't one.
+    static func rawCIDDigest(_ cid: String) -> Data? {
+        guard cid.first == "b" else { return nil }
+        var out = Data()
+        var buffer: UInt64 = 0
+        var bits = 0
+        for byte in cid.utf8.dropFirst() {
+            let value: UInt64
+            switch byte {
+            case UInt8(ascii: "a")...UInt8(ascii: "z"): value = UInt64(byte - UInt8(ascii: "a"))
+            case UInt8(ascii: "2")...UInt8(ascii: "7"): value = UInt64(byte - UInt8(ascii: "2") + 26)
+            default: return nil
+            }
+            buffer = (buffer << 5) | value
+            bits += 5
+            if bits >= 8 {
+                bits -= 8
+                out.append(UInt8((buffer >> UInt64(bits)) & 0xFF))
+                buffer &= (1 << UInt64(bits)) - 1
+            }
+        }
+        let prefix = Data([0x01, 0x55, 0x12, 0x20])
+        guard out.count == prefix.count + 32, out.prefix(prefix.count) == prefix else { return nil }
+        return out.suffix(32)
+    }
+
+    /// True when `data` is the blob `cid` names. An icon that fails this is neither stored nor drawn.
+    static func matchesCID(_ cid: String, _ data: Data) -> Bool {
+        guard let digest = self.rawCIDDigest(cid) else { return false }
+        return Data(SHA256.hash(data: data)) == digest
+    }
+
     static func isDrawable(_ data: Data) -> Bool {
         guard data.count <= AuthenticatedHomeClient.maxTileIconBytes,
               let source = CGImageSourceCreateWithData(data as CFData, nil),
