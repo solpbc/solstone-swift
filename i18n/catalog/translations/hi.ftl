@@ -2468,7 +2468,7 @@ ios.watch.pruneandpersist = घड़ी का लेजर सहेजा न
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; Apple की कतार में { $observedFileTransferCount }; सक्रिय { $activeManifestCount }
 
-ios.watch.reconciliationtext = मेल मिले { $matched }, app-active-not-in-apple-queue { $appActiveNotObserved }, डुप्लिकेट { $duplicate }, संबंधित आइटम नहीं मिले { $orphaned }, पढ़ने योग्य नहीं { $unparseable }
+ios.watch.reconciliationtext = मेल मिले { $matched }, ऐप में सक्रिय पर Apple की कतार में नहीं { $appActiveNotObserved }, डुप्लिकेट { $duplicate }, संबंधित आइटम नहीं मिले { $orphaned }, पढ़ने योग्य नहीं { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = बैकग्राउंड में जागना
 
@@ -2969,7 +2969,7 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 } सेकंड
 
 ios.presentation.watchpipelinereducer.n157 = मेल मिला
 
-ios.presentation.watchpipelinereducer.n158 = ऐप सक्रिय है, Apple कतार में नहीं
+ios.presentation.watchpipelinereducer.n158 = ऐप में सक्रिय है, पर Apple की कतार में नहीं
 
 ios.presentation.watchpipelinereducer.n159 = डुप्लिकेट
 
