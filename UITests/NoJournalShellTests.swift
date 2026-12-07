@@ -301,7 +301,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         actionableConfirmButton.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 5), rowID)
-        XCTAssertTrue(app.staticTexts["dropped “1m 15s of audio”."].waitForExistence(timeout: 5), rowID)
+        XCTAssertTrue(app.staticTexts["dropped \"1m 15s of audio\"."].waitForExistence(timeout: 5), rowID)
         XCTAssertTrue(exactRow.waitForNonExistence(timeout: 2), rowID)
     }
 
@@ -339,7 +339,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         actionableConfirmButton.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 5), rowID)
-        XCTAssertTrue(app.staticTexts["dropped “1m 15s of audio”."].waitForExistence(timeout: 5), rowID)
+        XCTAssertTrue(app.staticTexts["dropped \"1m 15s of audio\"."].waitForExistence(timeout: 5), rowID)
         XCTAssertTrue(exactRow.waitForNonExistence(timeout: 0.5), rowID)
 
         let undoButton = app.descendants(matching: .any)["onThisPhone.drop.undo"]

@@ -273,7 +273,7 @@ ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }memories
 
 ios.app.onthisphonedropscreencastdescriptor = screen video
 
-ios.app.onthisphonedropsnackbar = dropped “{ $descriptor }”.
+ios.app.onthisphonedropsnackbar = dropped "{ $descriptor }".
 
 ios.app.onthisphoneempty = nothing here yet. turn on a source and the solstone app takes in what you share with it, and it goes into your journal.
 
@@ -1898,7 +1898,7 @@ ios.share.detail2 = source={ $self_ledgerURL_path } reason=ledger unreadable err
 
 ios.share.folder = choose individual files to share once. for ongoing updates, open folders in the solstone app and choose the original folder.
 
-ios.share.incompletenote = this note couldn’t be saved with all its attachments. export it as Markdown and share the whole folder.
+ios.share.incompletenote = this note couldn't be saved with all its attachments. export it as Markdown and share the whole folder.
 
 ios.share.updatejournal = your note is saved on this device. update your journal, then try again.
 
@@ -2472,7 +2472,7 @@ ios.watch.pruneandpersist = watch ledger persist failed: { $String_describing_er
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; in Apple's queue { $observedFileTransferCount }; active { $activeManifestCount }
 
-ios.watch.reconciliationtext = matched { $matched }, app-active-not-in-apple-queue { $appActiveNotObserved }, duplicate { $duplicate }, orphaned { $orphaned }, unparseable { $unparseable }
+ios.watch.reconciliationtext = matched { $matched }, active in app but not in Apple's queue { $appActiveNotObserved }, duplicate { $duplicate }, orphaned { $orphaned }, unparseable { $unparseable }
 
 
 
@@ -2975,7 +2975,7 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 }s
 
 ios.presentation.watchpipelinereducer.n157 = matched
 
-ios.presentation.watchpipelinereducer.n158 = app-active-not-in-apple-queue
+ios.presentation.watchpipelinereducer.n158 = active in app but not in Apple's queue
 
 ios.presentation.watchpipelinereducer.n159 = duplicate
 
@@ -3801,7 +3801,7 @@ ios.dashboard.reason = unlock your journal dashboard
 
 ios.dashboard.retry = unlock didn't finish. try again.
 
-ios.dashboard.save = the setting couldn’t be saved. try again.
+ios.dashboard.save = the setting couldn't be saved. try again.
 
 ios.dashboard.permission = unlock your journal dashboard on this device.
 

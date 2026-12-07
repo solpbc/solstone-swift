@@ -213,7 +213,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .inYourJournal),
             "this is in your journal. dropping just clears it from this device."
         )
-        XCTAssertEqual(SourceVocabulary.onThisPhoneDropSnackbar(descriptor: "1m 15s of audio"), "dropped “1m 15s of audio”.")
+        XCTAssertEqual(SourceVocabulary.onThisPhoneDropSnackbar(descriptor: "1m 15s of audio"), "dropped \"1m 15s of audio\".")
         XCTAssertEqual(SourceVocabulary.onThisPhoneDropAudioDescriptor(duration: "1m 15s"), "1m 15s of audio")
         XCTAssertEqual(SourceVocabulary.onThisPhoneDropLocationDescriptor(count: 2), "2 memories")
         XCTAssertEqual(SourceVocabulary.onThisPhoneFileLabel, "file")

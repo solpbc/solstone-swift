@@ -1348,7 +1348,17 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
                 )
             }
         }
-        XCTAssertEqual(WatchPipelineReducer.relationText(.appActiveNotObserved), "app-active-not-in-apple-queue")
+        let relation = WatchPipelineReducer.relationText(.appActiveNotObserved)
+        XCTAssertFalse(relation.isEmpty)
+        XCTAssertFalse(relation.contains("app-active-not-in-apple-queue"))
+        XCTAssertEqual(relation, "active in app but not in Apple's queue")
+        let summary = WatchPipelineReducer.reconciliationText(
+            WatchRelayReconciliationCounts(matched: 2, appActiveNotObserved: 1, duplicate: 0, orphaned: 0, unparseable: 0)
+        )
+        XCTAssertFalse(summary.contains("app-active-not-in-apple-queue"))
+        for banned in ["observing", "observation", "observed"] {
+            XCTAssertFalse(summary.localizedCaseInsensitiveContains(banned), "summary rendered \(summary)")
+        }
     }
 }
 

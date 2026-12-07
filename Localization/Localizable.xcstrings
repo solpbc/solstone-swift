@@ -2738,7 +2738,7 @@
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "dropped “%1$@”."
+            "value": "dropped \"%1$@\"."
           }
         }
       }
@@ -6088,7 +6088,7 @@
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the setting couldn’t be saved. try again."
+            "value": "the setting couldn't be saved. try again."
           }
         }
       }
@@ -14234,7 +14234,7 @@
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "app-active-not-in-apple-queue"
+            "value": "active in app but not in Apple's queue"
           }
         }
       }
@@ -15474,7 +15474,7 @@
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "this note couldn’t be saved with all its attachments. export it as Markdown and share the whole folder."
+            "value": "this note couldn't be saved with all its attachments. export it as Markdown and share the whole folder."
           }
         }
       }
@@ -19140,7 +19140,7 @@
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "matched %1$@, app-active-not-in-apple-queue %2$@, duplicate %3$@, orphaned %4$@, unparseable %5$@"
+            "value": "matched %1$@, active in app but not in Apple's queue %2$@, duplicate %3$@, orphaned %4$@, unparseable %5$@"
           }
         }
       }

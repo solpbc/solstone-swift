@@ -1,5 +1,5 @@
 {
-  "description": "app-active-not-in-apple-queue",
+  "description": "Owner-facing watch diagnostics label for a recording active in the app that is not in Apple's transfer queue (display wording, not the enum rawValue wire token).",
   "context": "Native app presentation. Translate the whole message; named values may be reordered.",
   "surfaces": [
     "native-app"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "52d8415fb2013537522f3036ccc904dd9ea1e5399084dadfe0dab34fe528e410",
+  "source_revision": "fc285445802c7886004968dbaad3b29f2fd0be14bd4043cf3865a3e8848c609b",
   "risk": "routine",
   "auto_merge": true
 }
