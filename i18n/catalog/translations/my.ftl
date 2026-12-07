@@ -2112,7 +2112,7 @@ ios.transfer.performreconcileactivesegments = မမှန်ကန်စွာ 
 
 ios.transfer.quarantineobserverresidue = အရွယ်အစား မရနိုင်ပါ
 
-ios.transfer.quarantineobserverresidue2 = source={ $path } reason=0-byte ဖိုင် ပယ်ဖျက်မှု မအောင်မြင်ပါ
+ios.transfer.quarantineobserverresidue2 = source={ $path } reason=0-byte ဖိုင် ဖယ်ပစ်မှု မအောင်မြင်ပါ
 
 ios.transfer.quarantineobserverresidue3.native = ကျန်ရစ်သည့် အပိုင်း
 
@@ -2196,7 +2196,7 @@ ios.tunnel.connectionfailed = ချိတ်ဆက်မှု မအောင�
 
 ios.tunnel.connectionidentitydetail.native = port={ $value0 }{ $slot0 }epoch={ $value1 }
 
-ios.tunnel.description = ချိတ်ဆက်ပြီး(port:{ $port }, { $ep })
+ios.tunnel.description = ချိတ်ဆက်ထားသည်(port:{ $port }, { $ep })
 
 ios.tunnel.detail = ချိတ်ဆက်ရာလိပ်စာ အသုံးပြုမရပါ
 
@@ -2268,7 +2268,7 @@ ios.tunnel.pathchanged = လမ်းကြောင်း ပြောင်း
 
 ios.tunnel.pathstatusdetail = { $interface } · { $satisfied } · expensive={ $isExpensive } · constrained={ $isConstrained }
 
-ios.tunnel.pathstatusdetail2.native = ချိတ်ဆက်နိုင်သည်
+ios.tunnel.pathstatusdetail2.native = လိုအပ်ချက် ပြည့်စုံသည်
 
 ios.tunnel.phase = ပယ်ဖျက်ပြီး
 
@@ -3757,15 +3757,15 @@ ios.social.join.needsupdate.body = ဤဖိတ်ကြားချက်အတ
 
 ios.social.join.notready.title = ဂျာနယ် အဆင်သင့် မဖြစ်သေးပါ
 
-ios.social.join.notready.body = ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်လည်ရယူနေဆဲ ဖြစ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ထဲတွင် အပြီးသတ်ပြီးနောက် ထပ်စမ်းပါ။
+ios.social.join.notready.body = ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်ယူနေဆဲ ဖြစ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ထဲတွင် အပြီးသတ်ပြီးနောက် ထပ်စမ်းပါ။
 
 ios.social.join.openjournal = ဂျာနယ် ဖွင့်
 
-ios.social.join.discard = ဖိတ်ကြားချက် ဖယ်ရှား
+ios.social.join.discard = ဖိတ်ကြားချက် ဖယ်ပစ်
 
 ios.social.join.status.stillneedsupdate = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်က ဤဖိတ်ကြားချက်ကို ဖွင့်၍မရသေးပါ။
 
-ios.social.join.status.stillnotready = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်လည်ရယူနေဆဲ ဖြစ်သည်။
+ios.social.join.status.stillnotready = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်ယူနေဆဲ ဖြစ်သည်။
 
 ios.social.join.status.unreachable = ဂျာနယ်ကို ယခု စစ်ဆေးမရခဲ့ပါ။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားဆဲ ဖြစ်သည်။ ခဏကြာလျှင် ထပ်စမ်းပါ။
 
@@ -3823,7 +3823,7 @@ ios.addmore.search.label = ရင်းမြစ်များနှင့် �
 
 ios.addmore.search.clear = ရှာဖွေမှု ရှင်း
 
-ios.addmore.search.empty = "{ $query }" နှင့် ကိုက်ညီသည် မရှိပါ။
+ios.addmore.search.empty = "{ $query }" နှင့် ကိုက်ညီသည့်အရာ မရှိပါ။
 
 ios.addmore.section.thisiphone = ဤ iphone ပေါ်တွင် ထည့်
 
