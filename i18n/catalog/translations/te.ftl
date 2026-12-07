@@ -272,7 +272,7 @@ ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }జ్�
 
 ios.app.onthisphonedropscreencastdescriptor = స్క్రీన్ వీడియో
 
-ios.app.onthisphonedropsnackbar = "{ $descriptor }" తీసివేయబడింది.
+ios.app.onthisphonedropsnackbar = "{ $descriptor }" తీసేశాం.
 
 ios.app.onthisphoneempty = ఇక్కడ ఇంకా ఏమీ లేదు. ఒక మూలాన్ని ఆన్ చేయండి, solstone యాప్ మీరు దానితో పంచుకున్నదాన్ని స్వీకరిస్తుంది, అది మీ జర్నల్‌లోకి వెళుతుంది.
 
@@ -3819,7 +3819,7 @@ ios.dashboard.reason = మీ జర్నల్ డాష్‌బోర్డ�
 
 ios.dashboard.retry = అన్‌లాక్ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
-ios.dashboard.save = సెట్టింగ్ సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.
+ios.dashboard.save = సెట్టింగ్ సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
 ios.dashboard.setup = పరికర అన్‌లాక్ ఇంకా సెటప్ కాలేదు
 
