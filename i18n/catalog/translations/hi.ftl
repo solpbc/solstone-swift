@@ -1208,7 +1208,7 @@ ios.location.body2 = आपके जर्नल में स्थान क�
 
 ios.location.choosesthecompletepicturefor = डिवाइस के स्थान के लिए पूरी तस्वीर चुनता है।
 
-ios.location.deliveryneedsattentiontemplate.native = स्थान के { $slot0 }N{ $slot1 } { $slot2 }update{ $slot3 }{ $slot4 }पर { $slot5 }needs{ $slot6 } ध्यान देने की ज़रूरत है।
+ios.location.deliveryneedsattentiontemplate.native = स्थान के { $slot0 }N{ $slot1 } { $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 } पर ध्यान देने की ज़रूरत है।
 
 ios.location.deliveryquietline = अभी कुछ प्रतीक्षा में नहीं है।
 
@@ -1430,7 +1430,7 @@ ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
-ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = आपकी जोड़ी गई Garmin घड़ी से बैकग्राउंड में भी वॉइस ऑडियो लेने के लिए solstone ऐप Bluetooth का इस्तेमाल करता है, और वह सब आपके जर्नल में जाता है।
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = आपकी जोड़ी गई Garmin घड़ी से बैकग्राउंड में भी आवाज़ का ऑडियो लेने के लिए solstone ऐप Bluetooth का इस्तेमाल करता है, और वह सब आपके जर्नल में जाता है।
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone ऐप आपके कैलेंडर के इवेंट आपके जर्नल में जोड़ता है। कुछ भी कहीं और नहीं जाता।
 
@@ -1880,7 +1880,7 @@ ios.services.watchline = watchOS
 
 ios.share.adopt = आइटम ID मान्य नहीं
 
-ios.share.adopt2 = source={ $path } reason=शामिल करना विफल
+ios.share.adopt2 = source={ $path } reason=अपनाना विफल
 
 ios.share.batchstatus.native = { $value0 }{ $slot0 }आइटम सहेजे नहीं जा सके।{ $slot1 }कुछ भी नहीं जोड़ा गया।
 
@@ -1896,7 +1896,7 @@ ios.share.folder = एक बार साझा करने के लिए �
 
 ios.share.incompletenote = यह नोट सभी अटैचमेंट के साथ सहेजा नहीं जा सका। इसे Markdown में एक्सपोर्ट करके पूरा फ़ोल्डर साझा करें।
 
-ios.share.updatejournal = आपका नोट इस डिवाइस पर सहेजा है। अपना जर्नल अपडेट करें, फिर कोशिश करें।
+ios.share.updatejournal = आपका नोट इस डिवाइस पर सहेजा गया। अपना जर्नल अपडेट करें, फिर कोशिश करें।
 
 ios.share.failuremessage = इसे सहेजा नहीं जा सका। { $plainReason }। कुछ भी नहीं जोड़ा गया।
 
@@ -3020,7 +3020,7 @@ ios.diagnostics.sync.source.share = साझा करना
 
 ios.diagnostics.sync.source.calendar = कैलेंडर
 
-ios.diagnostics.age.seconds = { $value } से
+ios.diagnostics.age.seconds = { $value } सेकंड
 
 ios.diagnostics.age.minutes = { $value } मि
 
@@ -3770,7 +3770,7 @@ ios.social.join.status.stillneedsupdate = अभी जाँच की। आ�
 
 ios.social.join.status.stillnotready = अभी जाँच की। आपका जर्नल अभी भी सेट अप या रीस्टोर हो रहा है।
 
-ios.social.join.status.unreachable = अभी आपका जर्नल जाँचा नहीं जा सका। न्योता अब भी इस डिवाइस पर सहेजा है। थोड़ी देर में फिर कोशिश करें।
+ios.social.join.status.unreachable = अभी आपका जर्नल जाँचा नहीं जा सका। न्योता अब भी इस डिवाइस पर सहेजा हुआ है। थोड़ी देर में फिर कोशिश करें।
 
 ios.dashboard.title = डैशबोर्ड लॉक
 
@@ -3828,7 +3828,7 @@ ios.addmore.search.label = डेटा स्रोत और इंपोर�
 
 ios.addmore.search.clear = खोज साफ़ करें
 
-ios.addmore.search.empty = "{ $query }" से कुछ मेल नहीं खाता।
+ios.addmore.search.empty = "{ $query }" से कोई मेल नहीं मिलता।
 
 ios.addmore.section.thisiphone = इस iPhone पर जोड़ें
 
