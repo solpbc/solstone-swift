@@ -354,6 +354,9 @@ struct DayHomeView: View {
         .background(SunArcContentBackground().ignoresSafeArea())
         .task { await refreshNowPeriodically { self.now = Date() } }
         .task(id: self.orderScope) {
+#if DEBUG
+            HomeDeckOrderStore.resetForUITestOnce()
+#endif
             self.savedOrder = HomeDeckOrderStore().load(scope: self.orderScope)
         }
         .onAppear { self.appConfig.tilePins.setHomeVisible(true) }
