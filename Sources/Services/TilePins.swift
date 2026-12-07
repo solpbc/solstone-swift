@@ -250,7 +250,7 @@ nonisolated enum TilePinSetResult: Equatable, Sendable {
     case failed
 }
 
-extension AuthenticatedHomeClient {
+nonisolated extension AuthenticatedHomeClient {
     static let maxTilePinsBodyBytes = 524_288
     /// The card draws an icon only up to this size.
     static let maxTileIconBytes = 262_144
