@@ -1,19 +1,3 @@
-ios.about.relative.day = { $count ->
-   *[other] လွန်ခဲ့သည့် { $count } ရက်က
-}
-
-ios.about.relative.hour = { $count ->
-   *[other] လွန်ခဲ့သည့် { $count } နာရီက
-}
-
-ios.about.relative.minute = { $count ->
-   *[other] လွန်ခဲ့သည့် { $count } မိနစ်က
-}
-
-ios.about.relative.second = { $count ->
-   *[other] လွန်ခဲ့သည့် { $count } စက္ကန့်က
-}
-
 ios.app.addmorealreadyonhome = ပင်မတွင် ရှိပြီးသား
 
 ios.app.addmorefooter = ရင်းမြစ်တစ်ခုကို ဖွင့်ပြီး လုပ်ဆောင်ပုံကို ပြောင်းနိုင်သလို ၎င်း၏ အကွက်ကို ထည့်နိုင်၊ ဖယ်ရှားနိုင်သည်။
@@ -80,6 +64,8 @@ ios.app.bootstraptransfer2 = ပြောင်းရွှေ့မှု မ�
 
 ios.app.bootstraptransfer3 = တိုက်ဆိုင်ညှိနှိုင်းမှု မအောင်မြင်ပါ
 
+ios.app.bootstraptransfer4 = source=transfer reason={ $reason }
+
 ios.app.bootstraptransfer5 = စတင်မရ
 
 ios.app.buttonlabel = ထပ်စမ်း
@@ -115,16 +101,6 @@ ios.app.elapsedaccessibilitylabel = { $formatted } ကြာ { $observerActiveSu
 ios.app.enrolledcontent = မိုက်ခရိုဖုန်း အသုံးပြုခွင့်အတွက် ios Settings ကို ဖွင့်သည်။
 
 ios.app.enrollingsubtextpaired = ပြင်ဆင်နေသည်။ ဂျာနယ်နှင့် ချိတ်ဆက်နေသည်။
-
-ios.app.exportbgsystemchecking = သိမ်းထားသည့် မိတ္တူကို စစ်ဆေးနေသည်
-
-ios.app.exportbgsystemdonetitle = ဂျာနယ် မိတ္တူ သိမ်းပြီး
-
-ios.app.exportbgsystempausedtitle = သိမ်းဆည်းမှု ခဏရပ်ထားသည်
-
-ios.app.exportbgsystemstoppedtitle = သိမ်းဆည်းမှု ရပ်သွားသည်
-
-ios.app.exportbgsystemtitle = ဂျာနယ်မိတ္တူ သိမ်းနေသည်
 
 ios.app.finishsyncingbutton = ယင်းကို နောက်ကွယ်တွင် ထပ်တူညှိရန် ဖွင့်
 
@@ -168,175 +144,13 @@ ios.app.greetingmorning = မနက်ခင်း မင်္ဂလာပါ
 
 ios.app.hidingthisneverturnsitoff = ပင်မမှ အကွက်ဖယ်ရှားလျှင် ရင်းမြစ် ပိတ်သွားမည်မဟုတ်ပါ။ ကြည့်ဖြစ်သည့် အကွက်များသာ ပင်မတွင် ကျန်သည်။
 
-ios.app.importallhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
-
-ios.app.importbgbutton = နောက်ကွယ်တွင် ဆက်ပို့
-
-ios.app.importbgcardbody = အခြားနေရာသို့ ပြောင်းသုံးပြီးနောက် စနစ်က ခွင့်ပြုသရွေ့ ဤပို့ဆောင်မှုကို ဆက်လုပ်ပါ။
-
-ios.app.importbgcardheadline = ဖိုင်ကြီးတစ်ဖိုင် ပို့နေသည်
-
-ios.app.importbgcompleted = ပို့ပြီး။
-
-ios.app.importbginprogress = နောက်ကွယ်တွင် ပို့နေသည်။ စနစ်က ဤပို့ဆောင်မှုကို ဆက်လုပ်နေစဉ် အခြားနေရာသို့ ပြောင်းသုံးနိုင်သည်။
-
-ios.app.importbgpaused = ပို့ဆောင်မှု မပြီးမီ ခဏရပ်ထားသည်။ ဖိုင်က ဤစက်တွင် ရှိနေမည်။ solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ရပ်ခဲ့သည့်နေရာမှ ဆက်ပို့မည်။
-
-ios.app.importbgsystemchecking = { $filename } · ဖိုင် စစ်ဆေးနေသည်
-
-ios.app.importbgsystemdonetitle = ပို့ပြီး
-
-ios.app.importbgsystempausedsubtitle = { $filename } · { $total } အနက် { $sent } တွင် ခဏရပ်ထားသည်
-
-ios.app.importbgsystempausedtitle = ထည့်သွင်းမှု ခဏရပ်ထားသည်
-
-ios.app.importbgsystemsubtitle = { $filename } · { $total } အနက် { $sent }
-
-ios.app.importbgsystemtitle = သင့်ဂျာနယ်ထဲ ပို့နေသည်
-
-ios.app.importcancelaction = ပယ်ဖျက်
-
-ios.app.importcancelactionlabel = { $name } ကို ပယ်ဖျက်
-
-ios.app.importcancelbody = ပို့ခြင်းကို ရပ်ပြီး ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ သင့်ဂျာနယ်ကို ဆက်သွယ်၍ ရလျှင် မပြီးသေးသည့် ထည့်သွင်းမှုကိုလည်း ထိုနေရာမှ ရှင်းလင်းမည်။
-
-ios.app.importcancelconfirm = ထည့်သွင်းမှု ပယ်ဖျက်
-
-ios.app.importcancelkeep = ဆက်ပို့
-
-ios.app.importcanceltitle = { $name } ကို ပယ်ဖျက်ပါသလား။
-
-ios.app.importexpired = သက်တမ်းကုန်ပြီ
-
-ios.app.importfaultexpired = မပြီးသေးသည့် ဤထည့်သွင်းမှုက စောင့်ရသည်မှာ ကြာလွန်း၍ သက်တမ်းကုန်သွားသည်။ အစမှ ပြန်စရန် ထပ်စမ်းပါ။
-
-ios.app.importfaultintegrity = ဖိုင် အပြည့်အစုံ မရောက်ခဲ့ပါ။ ပြန်ပို့ကြည့်ပါ။
-
-ios.app.importfaultspace = ဤ { $total } ဖိုင်အတွက် သင့်ဂျာနယ်ရှိရာတွင် နေရာ မလုံလောက်ပါ။ ထိုနေရာတွင် နေရာလွတ်အောင် လုပ်ပါ သို့မဟုတ် အခြား ထည့်သွင်းမှုများ ပြီးသည်အထိ စောင့်ပြီး ထပ်စမ်းပါ။
-
-ios.app.importfaultunreadable = ဤစက်မှ ဤဖိုင်ကို ဖတ်၍ မရတော့ပါ။ ၎င်းကို ဖယ်ရှားပြီး ဖိုင်ကို ထပ်ရွေးပါ။
-
 ios.app.importfileshint = ထည့်သွင်းရန် ဖိုင်များကို ရွေးသည်။
 
 ios.app.importfilesrow = ဖိုင်များ
 
-ios.app.importholdmark = ဂျာနယ်အမှတ်အသားကို အတည်မပြုမချင်း ထည့်သွင်းမည့်အရာများ စောင့်နေသည်။
-
-ios.app.importholdoffline = ဂျာနယ် ပြန်ချိတ်ဆက်ရန် စောင့်နေသည်။
-
-ios.app.importholdrefused = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ထည့်သွင်းမည့်အရာများ ဤနေရာတွင်သာ စောင့်နေမည်။
-
-ios.app.importholdunpaired = ဂျာနယ် မချိတ်ဆက်မချင်း ထည့်သွင်းမည့်အရာများ ဤစက်ပေါ်တွင် စောင့်နေသည်။
-
-ios.app.importholdupdate = ဂျာနယ်ကို အပ်ဒိတ်မလုပ်မချင်း ထည့်သွင်းမည့်အရာများ စောင့်နေသည်။
-
-ios.app.importmoreimportsdetail = ဂျာနယ်ထဲရှိ လမ်းညွှန်များ၊ ရွေးချယ်စရာများနှင့် ထည့်သွင်းမှုမှတ်တမ်း
-
-ios.app.importneedsattentionfallback = သင့်ဂျာနယ်သို့ ပို့မရပါ။
-
-ios.app.importrecentdetail = သင့်ဂျာနယ်ထဲတွင် ရှိသည် · { $relative }
-
-ios.app.importrecentempty = မရှိသေးပါ။
-
-ios.app.importrecentrowlabel = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။
-
-ios.app.importrecentrowlabelopen = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
-
-ios.app.importremoveaction = ဖယ်ရှား
-
-ios.app.importremoveactionlabel = { $name } ကို ဖယ်ရှား
-
-ios.app.importremovebodylocal = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ထို့ကြောင့် ဂျာနယ်ထဲ မရောက်ပါ။
-
-ios.app.importremovebodymissing = မိတ္တူ မရှိတော့သဖြင့် ဤနေရာမှသာ ရှင်းမည်။
-
-ios.app.importremovebodyreview = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်ထဲတွင် စောင့်နေသည့် မိတ္တူက စွန့်ပစ်သည်အထိ သို့မဟုတ် သက်တမ်းကုန်သည်အထိ ထိုနေရာတွင်သာ ရှိနေမည်။
-
-ios.app.importremovecancel = ပယ်ဖျက်
-
-ios.app.importremovetitle = { $name } ကို ဖယ်ရှားမည်လား။
-
-ios.app.importreviewaction = ဂျာနယ်ထဲတွင် ပြန်စစ်
-
-ios.app.importreviewactionlabel = { $name } ကို ဂျာနယ်ထဲတွင် ပြန်စစ်
-
-ios.app.importreviewdetail = ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ စတင်ရန် အစမ်းကြည့်ပြီး အတည်ပြုပါ။
-
-ios.app.importreviewdetailexpiry = ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ စောင့်နေသည့် မိတ္တူကို ဂျာနယ်က မဖယ်ရှားမီ တစ်နာရီအတွင်း စစ်ဆေးပါ။
-
-ios.app.importreviewexpired = ဂျာနယ်ထဲရှိ စောင့်နေသည့် မိတ္တူ သက်တမ်းကုန်သွားသည်။ ဤစက်တွင် ဖိုင် ရှိနေဆဲဖြစ်သည်။
-
-ios.app.importrowchecking = ဖိုင်အပြည့်အစုံကို စစ်ဆေးနေသည်
-
-ios.app.importrowpaused = { $total } အနက် { $sent } တွင် ခဏရပ်ထားသည်။ သင့်ဂျာနယ် ပြန်ချိတ်ဆက်လျှင် ဤနေရာမှ ဆက်လုပ်မည်။
-
-ios.app.importrowprogress = { $total } အနက် { $sent } ({ $percent }%)
-
-ios.app.importrowresuming = { $total } အနက် { $sent } မှ ဆက်လုပ်နေသည်
-
-ios.app.importsendagainaction = ပြန်စစ်ရန် ထပ်ပို့
-
-ios.app.importsendagainactionlabel = ပြန်စစ်ရန် { $name } ကို ထပ်ပို့
-
-ios.app.importsendingdetail = သင့်ဂျာနယ်ထဲ ပို့နေသည်…
-
-ios.app.importstatusleadattention = ထည့်သွင်းမှုများကို စစ်ဆေးရန်လိုသည်
-
-ios.app.importstatusleadattentionsubline = အကြောင်းရင်းကို ကြည့်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
-
-ios.app.importstatusleadready = { $count ->
-   *[other] ထည့်သွင်းမည့်အရာ { $count } ခု ပြန်စစ်နိုင်ပြီ
-}
-
-ios.app.importstatusleadreadysubline = ပြန်စစ်ပြီး စတင်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
-
-ios.app.importstatuspillready = { $count ->
-   *[other] { $count } ခု ပြန်စစ်နိုင်ပြီ
-}
-
 ios.app.importsubline = ဓာတ်ပုံနှင့် ဖိုင်များ
 
-ios.app.importtilechecking = ဖိုင်ကို စစ်ဆေးနေသည်
-
-ios.app.importtilefilescount = { $count ->
-   *[other] ဖိုင် { $count } ဖိုင်
-}
-
-ios.app.importtileitemscount = { $count ->
-   *[other] အရာ { $count } ခု
-}
-
-ios.app.importtilepaused = ခဏရပ်ထားသည်
-
-ios.app.importtileprogress = { $total } အနက် { $sent }
-
-ios.app.importtileprogressmore = { $count ->
-   *[other] { $total } အနက် { $sent } · နောက်ထပ် { $count } ခု စောင့်နေသည်
-}
-
-ios.app.importtilereadycount = { $count ->
-   *[other] သင့်ဂျာနယ်ထဲ { $count } ခု အသင့်ရှိသည်
-}
-
-ios.app.importtilereadytoreview = ပြန်စစ်နိုင်ပြီ
-
-ios.app.importtilespoken = ထည့်သွင်းမှု၊ { $status }။ { $detail }။
-
-ios.app.importtilewaiting = စောင့်နေသည်
-
-ios.app.importtilewaitingcount = { $count ->
-   *[other] { $count } ခု စောင့်နေသည်
-}
-
-ios.app.importtilewaitingforjournal = ဂျာနယ်ကို စောင့်နေသည်
-
 ios.app.importtitle = ထည့်သွင်း
-
-ios.app.importtrynowactionlabel = { $name } ကို ထပ်စမ်းပါ
-
-ios.app.importwaitingdetail = ဂျာနယ်ထဲ ပို့ရန် စောင့်နေသည်
-
-ios.app.importwaitingforreviewheading = ပြန်စစ်ရန် စောင့်နေသည်
 
 ios.app.init = မျှဝေမှတ်တမ်း အဟောင်းများကို ချုံ့ဖယ်ပြီး
 
@@ -1046,16 +860,6 @@ ios.calendar.pausehint = သင့်ဂျာနယ်သို့ ပြက္
 
 ios.calendar.readytosetupsubline = လိုသည့် ပြက္ခဒိန်များကို ဖွင့်ပြီး ထည့်သွင်းပါ။
 
-ios.calendar.recent.added = ထည့်ပြီး
-
-ios.calendar.recent.changed = ပြောင်းပြီး
-
-ios.calendar.recent.moved = ရွှေ့ပြီး
-
-ios.calendar.recent.removed = ဖယ်ရှားပြီး
-
-ios.calendar.recent.title = { $kind } · { $title }
-
 ios.calendar.restricted = ဤစက်ပေါ်ရှိ ကန့်သတ်ချက်ကြောင့် solstone အက်ပ်အတွက် ပြက္ခဒိန် ပိတ်ထားသည်။
 
 ios.calendar.resumehint = သင့်ဂျာနယ်သို့ ပြက္ခဒိန်အပ်ဒိတ်များ ပြန်ပို့သည်။
@@ -1108,22 +912,6 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = စကားပြ�
 
 ios.contentview.thisjournallinkisntvalid = ဤဂျာနယ်လင့်ခ် မမှန်ပါ။
 
-ios.delivery.audio.attention = { $count ->
-   *[other] အသံဖိုင် { $count } ဖိုင် စစ်ဆေးရန်လိုသည်။
-}
-
-ios.delivery.audio.sending = { $count ->
-   *[other] အသံဖိုင် { $count } ဖိုင် သင့်ဂျာနယ်သို့ ပို့နေဆဲဖြစ်သည်။
-}
-
-ios.delivery.screen.attention = { $count ->
-   *[other] မျက်နှာပြင် အချိန်ပိုင်း { $count } ပိုင်း စစ်ဆေးရန်လိုသည်။
-}
-
-ios.delivery.screen.sending = { $count ->
-   *[other] မျက်နှာပြင် အချိန်ပိုင်း { $count } ပိုင်း သင့်ဂျာနယ်သို့ ပို့နေဆဲဖြစ်သည်။
-}
-
 ios.diagnostics.appversionnote = လက်မခံသည့်အရာများ၊ အက်ပ်ဗားရှင်းတွင် အတိုကောက်ဗားရှင်းသာဖြစ်သဖြင့် ဗားရှင်းတူ ဘီလ်ဒ်များကို ခွဲမသိနိုင်ပါ
 
 ios.diagnostics.body = ထိုအချိန်က အခြေအနေမိတ္တူ ကူးယူ
@@ -1149,8 +937,6 @@ ios.diagnostics.detail3 = ချိတ်ဆက်မှု ဆက်ဖွင�
 ios.diagnostics.emptyeventsview = ဖြစ်ရပ်များ မရှိသေးပါ
 
 ios.diagnostics.emptyeventsview2 = ဖြစ်ရပ်များ ပေါ်ပေါက်လာသည်နှင့်အမျှ ပြမည်။
-
-ios.diagnostics.event.detail = { $record }၊ { $detail }
 
 ios.diagnostics.exporteddetail = သိမ်းထားသည့် တုံ့ပြန်ချက်ကို မပြပါ
 
@@ -1190,29 +976,7 @@ ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } လက်မခံသ�
 
 ios.diagnostics.network = ကွန်ရက်: { $network }
 
-ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
-
 ios.diagnostics.reasonlabel = { $code } (သိမ်းထားသည့် အသေးစိတ်မှ)
-
-ios.diagnostics.reconnect.bucket = { $reason } { $count } ကြိမ်
-
-ios.diagnostics.refused.field.app = အက်ပ် { $value }
-
-ios.diagnostics.refused.field.day = ရက် { $value }
-
-ios.diagnostics.refused.field.reason = အကြောင်းရင်း { $value }
-
-ios.diagnostics.refused.field.segment = အပိုင်း { $value }
-
-ios.diagnostics.refused.heading = { $count ->
-   *[other] { $space2 }{ $source } လက်မခံသည့်အရာများ (လက်မခံခဲ့သည့် { $count } ခုထဲမှ နောက်ဆုံး { $listed } ခု):
-}
-
-ios.diagnostics.refused.repaired = { $value } မှ ပြင်ဆင်ခဲ့သည်
-
-ios.diagnostics.repaired.period = { $period } တွင် { $count } ခု
-
-ios.diagnostics.repaired.summary = { $space0 }{ $count } × ပြင်ပြီး ({ $detail })
 
 ios.diagnostics.reporthead = (ဖြစ်ရပ် မရှိ)
 
@@ -1230,29 +994,11 @@ ios.diagnostics.reporthead7 = တန်နယ် ပြန်ချိတ်ဆ�
 
 ios.diagnostics.reporthead8 = တန်နယ် ပြန်ချိတ်ဆက်မှုများ: { $reconnectCount } ({ $reconnectBreakdown })
 
-ios.diagnostics.stuck.items = { $count ->
-   *[other] { $space2 }{ $name } ရပ်တန့်နေသည်၊ { $reason }၊ { $detail } (လွန်ခဲ့သည့် { $age } က၊ အရာ { $count } ခု)
-}
-
-ios.diagnostics.stuck.retried.items = { $count ->
-   *[other] { $space2 }{ $name } ရပ်တန့်နေသည်၊ { $reason }၊ { $detail } (လွန်ခဲ့သည့် { $age } က၊ အရာ { $count } ခု)၊ { $retries } ကြိမ် ထပ်စမ်းခဲ့သည်၊ နောက်ဆုံး လွန်ခဲ့သည့် { $retryAge } က ထပ်စမ်းခဲ့သည်
-}
-
 ios.diagnostics.summary = သင့်ဂျာနယ်နှင့် ချိတ်ဆက်မှု ပြီးဆုံးသွားသည်
 
 ios.diagnostics.summary2 = သင့်ဂျာနယ်က တောင်းဆိုချက်တစ်ခုကို စော၍ အဆုံးသတ်ခဲ့သည်
 
 ios.diagnostics.summary3 = သင့်ဂျာနယ်က အခြားတောင်းဆိုချက်များကို ဆောင်ရွက်နေသည်
-
-ios.diagnostics.sync.recent = { $space0 }{ $name } လတ်တလော ထပ်စမ်းရာမှ အမှား၊ { $detail }၊ လွန်ခဲ့သည့် { $age } က (လတ်တလော { $count } ခု)
-
-ios.diagnostics.sync.source.audio = အသံ
-
-ios.diagnostics.sync.source.calendar = ပြက္ခဒိန်
-
-ios.diagnostics.sync.source.share = မျှဝေ
-
-ios.diagnostics.sync.source.watch = လက်ပတ်နာရီ
 
 ios.diagnostics.syncstatesummarylines = (မည်သည့် ရင်းမြစ်တွင်မျှ စောင့်နေသည့်အရာ မရှိပါ)
 
@@ -1263,306 +1009,6 @@ ios.diagnosticsview.info = အချက်အလက်
 ios.diagnosticsview.taptoexpanddetails = အသေးစိတ် ဖြန့်ကြည့်ရန် နှိပ်ပါ
 
 ios.diagnosticsview.warning = သတိပေးချက်
-
-ios.display.diagnosticcategory.diagnostics = အခြေအနေစစ်ဆေးချက်များ
-
-ios.display.diagnosticcategory.journal = ဂျာနယ်
-
-ios.display.diagnosticcategory.network = ကွန်ရက်
-
-ios.display.diagnosticcategory.tunnel = တန်နယ်
-
-ios.display.diagnosticcategory.upload = အပ်လုဒ်လုပ်
-
-ios.display.transfersegmentrepairaudioissue.durationmismatch = အသံကြာချိန်နှင့် သိမ်းထားသည့် ကြာချိန် မကိုက်ညီပါ
-
-ios.display.transfersegmentrepairaudioissue.invalidduration = ကြာချိန် မမှန်ပါ
-
-ios.display.transfersegmentrepairaudioissue.missingaudio = အသံ ပျောက်နေသည် သို့မဟုတ် မသေချာပါ
-
-ios.display.transfersegmentrepairaudioissue.needsverification = အသံကို အတည်ပြုရန်လိုသည်
-
-ios.display.transfersegmentrepairaudioissue.unreadableaudio = အသံ ဖတ်မရပါ
-
-ios.display.transfersegmentrepairaudioissue.writefailure = ပြင်ထားသည်ကို သိမ်းမရပါ
-
-ios.folders.addfolder = ဖိုင်တွဲ ထည့်
-
-ios.folders.addfolderplus = + ဖိုင်တွဲ ထည့်
-
-ios.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသား ဖြစ်သည်။
-
-ios.folders.attention.action = ဖိုင်တွဲကို ရွေး
-
-ios.folders.attention.reason = solstone အက်ပ်က { $folder } ကို ဖွင့်၍ မရတော့ပါ။ အပြောင်းအလဲများ ဆက်လက်လက်ခံရန် "Files" တွင် ထပ်ရွေးပါ။
-
-ios.folders.attention.tile = { $folder } ကို ဖွင့်မရပါ။
-
-ios.folders.backfillstatus = ရက်အဟောင်းများကို လတ်တလောရက်များပြီးမှ စီမံလုပ်ဆောင်သည်။ သင့်ဂျာနယ်၏ အခြေအနေစာမျက်နှာတွင် တိုးတက်မှုကို ကြည့်ပါ။
-
-ios.folders.bringinmany = { $count } ခု ထည့်သွင်း
-
-ios.folders.bringinolder = ဖိုင်အဟောင်းများ ထည့်သွင်း
-
-ios.folders.bringinone = 1 ခု ထည့်သွင်း
-
-ios.folders.cantreadmany = ဖိုင် { $count } ဖိုင် ဖတ်မရပါ။
-
-ios.folders.cantreadone = ဖိုင် 1 ဖိုင် ဖတ်မရပါ။
-
-ios.folders.checkingfolder = ဤဖိုင်တွဲကို စစ်ဆေးနေသည်…
-
-ios.folders.chooseatleastone = ထည့်သွင်းရန် အနည်းဆုံး အမျိုးအစားတစ်ခု ရွေးပါ။
-
-ios.folders.choosefolder = ဖိုင်တွဲ ရွေး
-
-ios.folders.cloud.confirmbody.ipad = ဤလုပ်ဆောင်ချက်ကို ဖွင့်လျှင် အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်မည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ ipad မှ ဖယ်ရှားမည်။ မူလဖိုင်များ iCloud တွင် မပြောင်းလဲဘဲ ရှိနေမည်။ ဖိုင်တွဲကြီးက ဒေတာ များများသုံးနိုင်သဖြင့် Wi-Fi သုံးခြင်းသည် အကောင်းဆုံးဖြစ်သည်။
-
-ios.folders.cloud.confirmbody.iphone = ဤလုပ်ဆောင်ချက်ကို ဖွင့်လျှင် အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်မည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ iphone မှ ဖယ်ရှားမည်။ မူလဖိုင်များ iCloud တွင် မပြောင်းလဲဘဲ ရှိနေမည်။ ဖိုင်တွဲကြီးက ဒေတာ များများသုံးနိုင်သဖြင့် Wi-Fi သုံးခြင်းသည် အကောင်းဆုံးဖြစ်သည်။
-
-ios.folders.cloud.confirmsize = ဒေါင်းလုဒ်လုပ်ရန် { $size } ခန့် ရှိသည်။
-
-ios.folders.cloud.confirmtitle = iCloud မှ ဒေါင်းလုဒ်လုပ်မည်လား။
-
-ios.folders.cloud.downloading = { $count ->
-   *[other] iCloud မှ ဒေါင်းလုဒ်လုပ်ရန် ဖိုင် { $display } ဖိုင် ရှိသည်။ ဤအက်ပ် ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်သည်။
-}
-
-ios.folders.cloud.heading = iCloud
-
-ios.folders.cloud.offnote = ဤလုပ်ဆောင်ချက်ကို မဖွင့်မချင်း iCloud တွင်သာ ရှိသည့်ဖိုင်များ ဝင်မလာနိုင်ပါ။
-
-ios.folders.cloud.onnote.ipad = အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်သည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ ipad မှ ဖယ်ရှားသည်။
-
-ios.folders.cloud.onnote.iphone = အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်သည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ iphone မှ ဖယ်ရှားသည်။
-
-ios.folders.cloud.previewoff = { $count ->
-   *[other] နောက်ထပ် ဖိုင် { $display } ဖိုင် iCloud တွင်သာ ရှိသည် ({ $size })
-}
-
-ios.folders.cloud.previewon = { $count ->
-   *[other] ထိုဖိုင်များထဲမှ { $display } ဖိုင်ကို iCloud မှ ဦးစွာ ဒေါင်းလုဒ်လုပ်မည် ({ $size })
-}
-
-ios.folders.cloud.toggle = iCloud မှ ဒေါင်းလုဒ်လုပ်
-
-ios.folders.cloud.waitingoff = { $count ->
-   *[other] ဖိုင် { $display } ဖိုင် iCloud တွင်သာ ရှိသဖြင့် ထည့်သွင်းမရသေးပါ။
-}
-
-ios.folders.estdays = { $count ->
-   *[other] { $display } ရက်
-}
-
-ios.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များသည် အပိုင်းတစ်ခုတည်းတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
-
-ios.folders.estheading = ဂျာနယ်ထဲတွင် လုပ်ဆောင်ရမည့် အလုပ်ပမာဏ ခန့်မှန်းချက်
-
-ios.folders.estoffline = ဂျာနယ် အော့ဖ်လိုင်းဖြစ်နေချိန် ခန့်မှန်းချက် မရနိုင်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤစက်တွင် စောင့်နေမည်။
-
-ios.folders.estsegments = { $count ->
-   *[other] အပိုင်း { $display } ခုခန့်
-}
-
-ios.folders.estthoughts = { $count ->
-   *[other] စဉ်းစားချက် { $display } ခုခန့်
-    }
-
-ios.folders.estunpaired = ခန့်မှန်းချက် ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤစက်တွင် စောင့်နေမည်။
-
-ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
-
-ios.folders.facetheading = ကဏ္ဍ (မရွေးလည်းရသည်)
-
-ios.folders.facethelpactive = ဤဖိုင်တွဲမှ အပိုင်းအသစ်များ { $facet } ထဲ ရောက်မည်။
-
-ios.folders.facethelpnone = ဤဖိုင်တွဲမှ အပိုင်းတိုင်းကို ထည့်မည့် ကဏ္ဍကို ရွေးပါ။
-
-ios.folders.facethelpsetup = ဤဖိုင်တွဲမှ အပိုင်းတိုင်း { $facet } ထဲ ရောက်မည်။
-
-ios.folders.facetjournalupdate = ကဏ္ဍ ရွေးရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။
-
-ios.folders.facetnone = မရှိပါ
-
-ios.folders.facetoffline = ဂျာနယ် အော့ဖ်လိုင်းဖြစ်နေချိန် ကဏ္ဍများ မရနိုင်ပါ။
-
-ios.folders.facetunpaired = ကဏ္ဍ ရွေးရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။
-
-ios.folders.fallbackmany = ဖိုင် { $count } ဖိုင်၏ အကြောင်းအရာကို ထည့်သွင်းမရသဖြင့် အသေးစိတ်သာ ဝင်လာသည်။
-
-ios.folders.fallbackone = ဖိုင် 1 ဖိုင်၏ အကြောင်းအရာကို ထည့်သွင်းမရသဖြင့် အသေးစိတ်သာ ဝင်လာသည်။
-
-ios.folders.finishsetup = { $folder } ကို စီစဉ်သတ်မှတ်ခြင်း အပြီးသတ်ပါ။
-
-ios.folders.honesty.ipad = ဤအက်ပ် ဖွင့်ထားချိန်တွင် စစ်ဆေးသည်။ ipados က နောက်ကွယ်တွင် စစ်ဆေးခွင့်လည်း ပေးနိုင်သည်။ ထို့ကြောင့် အပြောင်းအလဲများ ဂျာနယ်ထဲ ရောက်ရန် ခဏကြာနိုင်သည်။
-
-ios.folders.honesty.iphone = ဤအက်ပ် ဖွင့်ထားချိန်တွင် စစ်ဆေးသည်။ ios က နောက်ကွယ်တွင် စစ်ဆေးခွင့်လည်း ပေးနိုင်သည်။ ထို့ကြောင့် အပြောင်းအလဲများ ဂျာနယ်ထဲ ရောက်ရန် ခဏကြာနိုင်သည်။
-
-ios.folders.intro = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ရွေးထားသည့် ဖိုင်တွဲများမှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
-
-ios.folders.journalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ ပြောင်းလဲမှုများ ဤစက်တွင် စောင့်နေမည်။
-
-ios.folders.kind.documents = စာရွက်စာတမ်းများ
-
-ios.folders.kind.documents.desc = PDF ဖိုင်များနှင့် ပိုရှည်သည့် စာရွက်စာတမ်းများ။ တစ်နာရီကြာ ထပ်မသိမ်းသည့်အခါ ပြင်ဆင်ချက်များ ဝင်လာသည်။
-
-ios.folders.kind.notes = မှတ်စုများ
-
-ios.folders.kind.notes.desc = markdown နှင့် စာသား မှတ်စုများ။ တည်းဖြတ်သည့်အတိုင်း ပြောင်းလဲမှုများ ဝင်လာသည်။
-
-ios.folders.kind.other = အခြားဖိုင်များ (အမည်နှင့် အသေးစိတ်အချက်အလက်သာ)
-
-ios.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်များ၊ အသံ၊ ဗီဒီယိုနှင့် အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနှင့် ဖိုင်အသေးစိတ်အချက်အလက်များသာ ရောက်သည်။ ဖိုင်အကြောင်းအရာ မည်သည့်အခါမျှ မရောက်ပါ။
-
-ios.folders.kind.photos = ဓာတ်ပုံများ
-
-ios.folders.kind.photos.desc = ဓာတ်ပုံများနှင့် အခြားပုံများ။
-
-ios.folders.kind.screenshots = မျက်နှာပြင်ပုံများ
-
-ios.folders.kind.screenshots.desc = ဤဖိုင်တွဲတွင် သိမ်းထားသည့် မျက်နှာပြင်ပုံများ။
-
-ios.folders.kind.transcripts = အသံမှ ကူးထားသည့်စာများ
-
-ios.folders.kind.transcripts.desc = စာတန်းထိုးများနှင့် သိမ်းထားသည့် အသံမှ ကူးထားသည့်စာများ။
-
-ios.folders.kindsgoingforward = ဤအမျိုးအစားများ၏ အပြောင်းအလဲများက ယခုမှစ၍ သက်ရောက်သည်။ သင့်ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာတွင် ဆက်ရှိမည်။
-
-ios.folders.label = ဖိုင်တွဲများ
-
-ios.folders.many = ဖိုင်တွဲ { $count } ခု
-
-ios.folders.needattentionmany = ဖိုင်တွဲ { $count } ခု စစ်ဆေးရန်လိုသည်
-
-ios.folders.norepeat = ဂျာနယ်ထဲတွင် ရှိပြီးသားအရာများကို ထပ်မံ ထည့်သွင်းမည် မဟုတ်ပါ။
-
-ios.folders.nothinguntilconfirm = အတည်မပြုမချင်း ဤဖိုင်တွဲမှ ဘာမှ ဝင်မလာပါ။
-
-ios.folders.off = ဤဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
-
-ios.folders.oneintro = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
-
-ios.folders.openfolder = { $folder } ဖွင့်
-
-ios.folders.otheroff = ရွေးထားသည့် အမျိုးအစားများသာ ဂျာနယ်ထဲ ရောက်သည်။ ထိုဖိုင်များထဲမှ တစ်ခုခု ကြီးလွန်းလျှင် သို့မဟုတ် ဖတ်မရလျှင် အမည်နှင့် အသေးစိတ်အချက်အလက်သာ ရောက်သည်။
-
-ios.folders.otheron = ရွေးထားသည့် အမျိုးအစားများထဲ မပါသော ဖိုင်များအတွက် အမျိုးအစား မသိသည့် ဖိုင်များ အပါအဝင် အမည်နှင့် အသေးစိတ်အချက်အလက်သာ ဂျာနယ်ထဲ ရောက်သည်။ ရွေးထားသည့် အမျိုးအစားများထဲရှိ ကြီးလွန်းသည့် သို့မဟုတ် ဖတ်မရသည့် ဖိုင်များလည်း အမည်နှင့် အသေးစိတ်အချက်အလက်အဖြစ်သာ ရောက်သည်။
-
-ios.folders.overlapbody = နှစ်နေရာစလုံးတွင်ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဤဖိုင်တွဲကိုသာ သုံးနိုင်သည်။
-
-ios.folders.overlapchoose = အခြားဖိုင်တွဲ ရွေး
-
-ios.folders.overlapfact = { $other } နှင့် ထပ်နေသည်။
-
-ios.folders.overlapfolder = { $name } ဖိုင်တွဲ
-
-ios.folders.overlapheading = ဤဖိုင်တွဲက { $other } နှင့် ထပ်နေသည်။
-
-ios.folders.overlapobsidian = Obsidian vault ({ $name })
-
-ios.folders.overlapoverride = ဤဖိုင်တွဲကိုသာ ဆက်သုံး
-
-ios.folders.pageprogress = { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-ios.folders.pausedfolder = ဤဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ဆက်မလုပ်မချင်း ပြောင်းလဲမှုများ ဤစက်တွင် စောင့်နေမည်။
-
-ios.folders.pickerhelper.ipad = "Files" တွင် ဖိုင်တွဲတစ်ခု ရွေးပါ။ ဤ ipad ပေါ်ရှိ ဖိုင်တွဲများက အကောင်းဆုံး အလုပ်လုပ်သည်။ အခြားအက်ပ်က အသုံးပြုခွင့် ငြင်းလျှင် solstone အက်ပ်က အသိပေးမည်။
-
-ios.folders.pickerhelper.iphone = "Files" တွင် ဖိုင်တွဲတစ်ခု ရွေးပါ။ ဤ iphone ပေါ်ရှိ ဖိုင်တွဲများက အကောင်းဆုံး အလုပ်လုပ်သည်။ အခြားအက်ပ်က အသုံးပြုခွင့် ငြင်းလျှင် solstone အက်ပ်က အသိပေးမည်။
-
-ios.folders.preview = အစမ်းကြည့်
-
-ios.folders.previewboth = { $content } · { $meta }
-
-ios.folders.previewcontentpart = { $count ->
-   *[other] အကြောင်းအရာပါသည့် ဖိုင် { $display } ဖိုင် ({ $size })
-}
-
-ios.folders.previewfailed = အထဲတွင် ရှိသမျှကို ရေတွက်ရန် ဤဖိုင်တွဲကို ဖတ်မရပါ။
-
-ios.folders.previewmetapart = { $count ->
-   *[other] အခြားဖိုင် { $display } ဖိုင် (အသေးစိတ်သာ)
-}
-
-ios.folders.previewspan = { $items } · { $start } မှ { $end } အထိ
-
-ios.folders.refusedlocal = solstone အက်ပ်က ဤဖိုင်တွဲကို ဖွင့်မရပါ။ အခြားဖိုင်တွဲ ရွေးပါ။
-
-ios.folders.refusedprovider = ထိုသိုလှောင်ရေးအက်ပ်က solstone အက်ပ်ကို ဤဖိုင်တွဲ ဖွင့်ခွင့်မပေးပါ။ ဤစက်ပေါ်ရှိ ဖိုင်တွဲတစ်ခု ရွေးပါ။
-
-ios.folders.remove = ဖိုင်တွဲ ဖယ်ရှား
-
-ios.folders.removebody = ဤဖိုင်တွဲမှ ဘာမှ ဂျာနယ်ထဲ ထပ်မရောက်တော့ပါ။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။ { $folder } ထဲတွင် ဘာမှ မပြောင်းလဲပါ။
-
-ios.folders.removeheading = solstone အက်ပ်မှ { $folder } ကို ဖယ်ရှားမည်လား။
-
-ios.folders.rowsubline = { $items } · { $when }
-
-ios.folders.scopenote = ဖိုင်တွဲခွဲများလည်း ပါဝင်သည်။ မပြီးသေးသည့် ဒေါင်းလုဒ်များကို ပြီးသည်အထိ စောင့်သည်။ ဝှက်ထားသည့် ဖိုင်များကို ကျော်သည်။
-
-ios.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
-
-ios.folders.startfromtoday = ယနေ့မှ စတင်
-
-ios.folders.stays = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
-
-ios.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-ios.folders.two = { $first }၊ { $second }
-
-ios.folders.unpaired = ဂျာနယ် မချိတ်ဆက်မချင်း အပြောင်းအလဲများ ဤစက်တွင် စောင့်နေသည်။
-
-ios.folders.waiting = { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
-
-ios.folders.waitingfolder = { $folder } · { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
-
-ios.folders.whatcomesin = ဝင်လာမည့် အရာများ
-
-ios.frame.addmoreview.n148 = { $value0 }။ { $value1 }
-
-ios.frame.complicationviews.n154 = { $value0 }၊ { $value1 }
-
-ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
-
-ios.frame.homesourcetile.n66 = { $value0 }။ { $value1 }
-
-ios.frame.journallinkevent.n44 = { $value0 } { $value1 }၊ { $value2 }။ { $value3 }
-
-ios.frame.journalmarkgeneric.n44 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }
-
-ios.frame.journalmarkgeneric.n46 = { $value0 }၊ { $value1 }
-
-ios.frame.locationsourcedetailview.n173 = { $value0 }။ { $value1 }
-
-ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
-
-ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
-
-ios.frame.sourcemodels.n90 = { $value0 }။ { $value1 }
-
-ios.frame.sourcerowview.n63 = { $value0 }။ { $value1 }
-
-ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
-
-ios.frame.statuspane.n565 = { $value0 }၊ { $value1 }
-
-ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
-
-ios.frame.unknownjournalnotice.n103 = { $value0 }၊ { $value1 }
-
-ios.frame.watchpipelinereducer.n1213 = { $value0 }
-
-ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
-
-ios.frame.watchpipelinereducer.n622 = { $value0 } · { $value1 }
-
-ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
 ios.home.alwaysprimercontinue = ဆက်လုပ်
 
@@ -1696,34 +1142,6 @@ ios.home.unpairthisdevice = ဤစက်ကို တွဲဖြုတ်
 
 ios.home.watchdiagnosticsblocktitle = အခြေအနေစစ်ဆေးချက်များ
 
-ios.intake.count.events = { $count ->
-   *[other] အစီအစဉ် { $display } ခု
-}
-
-ios.intake.count.items = { $count ->
-   *[other] { $display } ခု
-}
-
-ios.intake.count.notes = { $count ->
-   *[other] မှတ်စု { $display } ခု
-}
-
-ios.intake.count.pages = { $count ->
-   *[other] စာမျက်နှာ { $display } ခု
-}
-
-ios.intake.count.photos = { $count ->
-   *[other] ဓာတ်ပုံ { $display } ပုံ
-}
-
-ios.intake.count.screenshots = { $count ->
-   *[other] မျက်နှာပြင်ပုံ { $display } ပုံ
-}
-
-ios.intake.date.day = { $month } { $day } ရက်
-
-ios.intake.date.year = { $year } ခုနှစ် { $month } { $day } ရက်
-
 ios.integrationgate.unreachable = ချိတ်ဆက်၍ မရပါ
 
 ios.intents.connectajournal = ဂျာနယ် ချိတ်ဆက်
@@ -1738,8 +1156,6 @@ ios.intents.text3 = solstone အက်ပ် ဖွင့်
 
 ios.intents.turnonaudio = အသံ ဖွင့်
 
-ios.item.spoken = { $source }။ { $payload }။ { $state }
-
 ios.journalevents.importline = ထည့်သွင်းပြီး၊ { $imported } ခု ထည့်ပြီး၊ { $skipped } ခု ကျော်ခဲ့သည်
 
 ios.journalevents.importline2 = ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $reason }
@@ -1749,30 +1165,6 @@ ios.journalevents.importline3 = ထည့်သွင်းမှု မလု�
 ios.journalevents.unreadableline = ဂျာနယ် ဖြစ်ရပ်များကို ဖတ်မရပါ
 
 ios.journalwebpanels.ok = အိုကေ
-
-ios.list.comma.n2 = { $value0 }၊ { $value1 }
-
-ios.list.comma.n3 = { $value0 }၊ { $value1 }၊ { $value2 }
-
-ios.list.comma.n4 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }
-
-ios.list.comma.n5 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }၊ { $value4 }
-
-ios.list.middledot.n2 = { $value0 } · { $value1 }
-
-ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
-
-ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
-
-ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
-
-ios.list.semicolon.n2 = { $value0 }၊ { $value1 }
-
-ios.list.semicolon.n3 = { $value0 }၊ { $value1 }၊ { $value2 }
-
-ios.list.semicolon.n4 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }
-
-ios.list.semicolon.n5 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }၊ { $value4 }
 
 ios.liveactivity.body = အသံ၊ တည်နေရာ၊ မျက်နှာပြင်နှင့် လက်ပတ်နာရီ၊ ထပ်တူညှိရန် မည်မျှ စောင့်နေသည်ကိုပါ ပြသည်။
 
@@ -1816,21 +1208,11 @@ ios.location.body2 = တည်နေရာ အပ်ဒိတ်များက�
 
 ios.location.choosesthecompletepicturefor = တည်နေရာအတွက် အပြည့်အစုံကို ရွေးသည်။
 
-ios.location.delivery.attention = { $count ->
-   *[other] တည်နေရာ အပ်ဒိတ် { $count } ခု စစ်ဆေးရန်လိုသည်။
-}
-
-ios.location.delivery.sending = { $count ->
-   *[other] တည်နေရာ အပ်ဒိတ် { $count } ခု သင့်ဂျာနယ်သို့ ပို့နေဆဲဖြစ်သည်။
-}
-
 ios.location.deliveryneedsattentiontemplate.native = တည်နေရာ { $slot2 }update{ $slot3 } { $slot0 }N{ $slot1 } ခု{ $slot4 }{ $slot5 }needs{ $slot6 } စစ်ဆေးရန်လိုသည်။
 
 ios.location.deliveryquietline = ယခု စောင့်နေသည့်အရာ မရှိပါ။
 
 ios.location.deliverysendingtemplate.native = တည်နေရာ { $slot2 }update{ $slot3 } { $slot0 }N{ $slot1 } ခု သင့်ဂျာနယ်သို့ ပို့နေဆဲဖြစ်သည်။
-
-ios.location.downgrade.complete = { $tier } ကို ရွေးထားသော်လည်း ios က ခွင့်မပြုရသေးပါ။ ဂျာနယ်က လစ်ဟာနေသည့်အပိုင်းများကို ပြမည်။
 
 ios.location.downgradebodytemplate.native = { $slot0 }tier{ $slot1 } ကို ရွေးထားသော်လည်း ios က ခွင့်မပြုရသေးပါ။ ဂျာနယ်က လစ်ဟာနေသည့်အပိုင်းများကို ပြမည်။
 
@@ -1918,8 +1300,6 @@ ios.location.usesthecompletepicturefrom = ယခုမှစ၍ အချက်�
 
 ios.lookup.about.licenses = လိုင်စင်များ
 
-ios.lookup.migration.choice.body.arguments = "စက်အဟောင်းအတိုင်း" က "{ $previous_device_label }" ၏ အမည်နှင့် မှတ်တမ်းကို ဆက်သုံးပြီး စက်အဟောင်း၏ ဂျာနယ် အသုံးပြုခွင့်ကို ဖယ်ရှားသည်။ "စက်အသစ်" က နှစ်လုံးလုံးကို ဆက်ထားသည်။
-
 ios.lookup.migration.choice.body.fallback = "စက်အဟောင်းအတိုင်း" က စက်အဟောင်း၏ အမည်နှင့် မှတ်တမ်းကို ဆက်သုံးပြီး ထိုစက်၏ ဂျာနယ်အသုံးပြုခွင့်ကို ဖယ်ရှားသည်။ "စက်အသစ်" က နှစ်လုံးလုံးကို ဆက်ထားသည်။
 
 ios.lookup.migration.choice.defer = ယခု မလုပ်သေးပါ
@@ -1982,8 +1362,6 @@ ios.lookup.migration.replace.confirm.cancel = ပယ်ဖျက်
 
 ios.lookup.migration.replace.confirm.replace = စက် အစားထိုး
 
-ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label }" ကို အစားထိုးရန် အတည်ပြုပါသလား။
-
 ios.lookup.migration.replace.confirm.title.fallback = ရွေးထားသည့် စက်ကို အစားထိုးမည်လား။
 
 ios.lookup.migration.replace.offer.body = နှစ်ခုလုံး ဆက်ထားနိုင်သည်။ သို့မဟုတ် ဤစက်ဖြင့် အစားထိုးမည့် စက်ကို ရွေးနိုင်သည်။
@@ -2018,8 +1396,6 @@ ios.lookup.pair.flow.not.changed.body = တွဲချိတ်ထားသည�
 
 ios.lookup.pair.flow.not.changed.title = မပြောင်းလဲခဲ့ပါ
 
-ios.lookup.unknown.journal.body.direct.arguments = { $address } မှ တစ်စုံတစ်ခုက ဤစက်ကို တုံ့ပြန်ခဲ့သည်။ ဤစက်နှင့် တွဲချိတ်ထားသည့် ဂျာနယ် မဟုတ်ပါ။ ထိုလိပ်စာကို ယခု သုံးနေသည့် အခြားစက်တစ်လုံး ဖြစ်နိုင်သည်။ သင့်ဂျာနယ်၏ အထောက်အထားကို ပြန်သတ်မှတ်ခဲ့လျှင် သင့်ဂျာနယ်လည်း ဖြစ်နိုင်သည်။ "တုံ့ပြန်ခဲ့သည့်အရာ" အောက်မှ အမှတ်အသားက ဂျာနယ်တွင် ယခု ပြထားသည့် အမှတ်အသားနှင့် ကိုက်ညီလျှင် ဤစက်ကို ပြန်တွဲချိတ်ပါ။
-
 ios.lookup.unknown.journal.body.relay = ရီလေးမှတစ်ဆင့် ဤစက်ကို တစ်ခုခုက တုံ့ပြန်ခဲ့သည်။ ဤစက်နှင့် တွဲချိတ်ထားသည့် ဂျာနယ် မဟုတ်ပါ။ ယင်းသည် တိုက်ရိုက်ချိတ်ဆက်မှုလောက် မသေချာပါ။
 
 ios.lookup.unknown.journal.caption.claimed = ပြောထားချက်သာ၊ အတည်မပြုရသေးပါ
@@ -2033,8 +1409,6 @@ ios.lookup.unknown.journal.heading = သင့်ဂျာနယ်အစား 
 ios.lookup.unknown.journal.label.what.answered = တုံ့ပြန်ခဲ့သည့်အရာ
 
 ios.lookup.unknown.journal.label.your.journal = သင့်ဂျာနယ်
-
-ios.lookup.unknown.journal.row.direct.arguments = { $address } တွင် အမည်မသိ ဂျာနယ်ကို တွေ့သည်
 
 ios.lookup.unknown.journal.row.relay = ရီလေးမှတစ်ဆင့် အမည်မသိ ဂျာနယ်ကို တွေ့သည်
 
@@ -2055,6 +1429,8 @@ ios.metadata.solstonesafariextension.cfbundledisplayname = solstone
 ios.metadata.solstoneshareextension.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.cfbundledisplayname = solstone
+
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = solstone အက်ပ်က ချိတ်ဆက်ထားသည့် Garmin လက်ပတ်နာရီမှ စကားသံကို နောက်ကွယ်တွင်ပါ လက်ခံရန် Bluetooth ကို အသုံးပြုပြီး အားလုံး သင့်ဂျာနယ်ထဲ ရောက်မည်။
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone အက်ပ်က ပြက္ခဒိန်များပေါ်ရှိ အစီအစဉ်များကို သင့်ဂျာနယ်ထဲ ထည့်သည်။ အခြားမည်သည့်နေရာကိုမျှ ဘာကိုမျှ မပို့ပါ။
 
@@ -2116,6 +1492,8 @@ ios.observer.message5 = အပ်လုဒ် မအောင်မြင်ပ�
 
 ios.observer.migratedirectory = တွဲဖက်ဖိုင် မရနိုင်ပါ
 
+ios.observer.migratedirectory2 = source={ $path } reason=တန်းစီသွင်းမှု မအောင်မြင်ပါ
+
 ios.observer.resolve = ချိတ်ဆက်ရာလိပ်စာ မမှန်ပါ
 
 ios.observer.resolve2 = ပံ့ပိုးမထားသည့် ချိတ်ဆက်ရာလိပ်စာ
@@ -2123,6 +1501,8 @@ ios.observer.resolve2 = ပံ့ပိုးမထားသည့် ချိ�
 ios.observer.rotate = ပံ့ပိုးမထားသည့် အသံဖော်မတ်
 
 ios.observer.share = မျှဝေ
+
+ios.observer.sourcereasonlistfailed = source={ $path } reason=စာရင်းထုတ်မှု မအောင်မြင်ပါ
 
 ios.observer.stallwaitinglabel = စောင့်နေသည်
 
@@ -2208,17 +1588,11 @@ ios.pairing.cameraunavailablemessage2 = ဤစက်တွင် ကင်မရ
 
 ios.pairing.cameraunavailablemessage3 = ဤစက်တွင် ကင်မရာ မရနိုင်ပါ။ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
 
-ios.pairing.confirmed.generic = ဤသည်မှာ သင့်ဂျာနယ် ဖြစ်သည်
-
 ios.pairing.errormessage = မှန်ကန်သည့် တွဲချိတ်လင့်ခ် ထည့်ပါ။
 
-ios.pairing.generic.spoken = သင့်ဂျာနယ်၊ ကနဦး စီစဉ်မသတ်မှတ်ရသေးပါ
-
-ios.pairing.generic.your = သင့်
+ios.pairing.mark = အမှတ်အသား
 
 ios.pairing.localnetworkoff = solstone အက်ပ်အတွက် စက်တွင်းကွန်ရက် အသုံးပြုခွင့် ပိတ်ထားသဖြင့် သင့်ဂျာနယ်ကို ဆက်သွယ်မရပါ။ "Settings › Privacy & Security › Local Network" တွင် solstone ကို ဖွင့်ပြီး ထပ်စမ်းပါ။
-
-ios.pairing.mark = အမှတ်အသား
 
 ios.pairing.message.native.bytes = ဤစက်နှင့် သင့်ဂျာနယ်က မတူသော ကွန်ရက်များတွင် ရှိသည်။{ $slot0 }ဤစက်:{ $slot1 }{ $value0 }{ $slot2 }သင့်ဂျာနယ်:{ $slot3 }{ $value1 }{ $slot4 }နှစ်ခုလုံးကို တူညီသည့် Wi-Fi နှင့် ချိတ်ဆက်ပြီး ထပ်စမ်းပါ။{ $slot5 }ဂျာနယ်တွင် သီးသန့်ကွန်ရက် ဖွင့်ထားလျှင် စက်များက မည်သည့်နေရာမှမဆို ဆက်သွယ်နိုင်သည်။
 
@@ -2288,251 +1662,23 @@ ios.photolibrary.pause = ခဏရပ်
 
 ios.photolibrary.resume = ဆက်လုပ်
 
-ios.photos.action.choose = လက်ခံမည့်အရာ ရွေး
-
-ios.photos.action.openjournal = သင့်ဂျာနယ်ထဲရှိ ဓာတ်ပုံများကို ဖွင့်
-
-ios.photos.action.scan = ဓာတ်ပုံစုကို စကင်ဖတ်
-
-ios.photos.action.turnon = ဓာတ်ပုံများ ဖွင့်
-
-ios.photos.fact.keepswhatsin = ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
-
-ios.photos.fact.staysifdeleted = ဂျာနယ်ထဲတွင် ရှိပြီးသား ဓာတ်ပုံကို Photos မှ ဖျက်လိုက်လျှင် ထိုပုံက ဂျာနယ်ထဲတွင် ဆက်ရှိမည်။
-
-ios.photos.hint.scan = ဓာတ်ပုံစု၏ အသေးစိတ်ကို စကင်ဖတ်သည်။ ပြီးလျှင် ဂျာနယ်ကို ဖွင့်ပြီး လက်ခံမည့်အရာကို ရွေးနိုင်သည်။
-
-ios.photos.hint.turnon = ဓာတ်ပုံများ အသုံးပြုခွင့်ကို ios ထံ တောင်းသည်။
-
-ios.photos.label = ဓာတ်ပုံများ
-
-ios.photos.page.alreadygranted = solstone အက်ပ်အတွက် ဓာတ်ပုံ အသုံးပြုခွင့် ဖွင့်ပြီးသားဖြစ်သည်။
-
-ios.photos.page.honesty = ios က solstone အက်ပ် လည်ပတ်ချိန်တွင်သာ ဓာတ်ပုံအသစ်များ စစ်ဆေးခွင့်ပေးသည်။ ထို့ကြောင့် ရွေးထားသည့် မိတ္တူများ ဂျာနယ်ထဲ ရောက်ရန် ခဏကြာနိုင်သည်။
-
-ios.photos.page.progress = ဓာတ်ပုံ { $total } ပုံအနက် { $done } ပုံ စစ်ဆေးပြီး
-
-ios.photos.page.scandone = စကင်ဖတ်ပြီး။ သင့်ဂျာနယ်ထဲတွင် မည်မျှ နောက်ပြန်ယူမည်ကို မရွေးမချင်း ဓာတ်ပုံ မဝင်လာပါ။
-
-ios.photos.page.scanning.progress = အရာ { $total } ခုအနက် { $checked } ခုကို စကင်ဖတ်နေသည်… အသေးစိတ်ကိုသာ ဖတ်ပြီး ဓာတ်ပုံ မထည့်သေးပါ။ စကင်ဖတ်ပြီးသည်အထိ solstone အက်ပ်ကို ဖွင့်ထားပါ။
-
-ios.photos.page.scanning.starting = ဓာတ်ပုံစုကို စကင်ဖတ်နေသည်… အသေးစိတ်ကိုသာ ဖတ်ပြီး ဓာတ်ပုံ မထည့်သေးပါ။ စကင်ဖတ်ပြီးသည်အထိ solstone အက်ပ်ကို ဖွင့်ထားပါ။
-
-ios.photos.page.steady.all = နောက်ဆုံးအခြေအနေ ရောက်နေသည်။ ချန်ထားသည့်ပုံ အရေအတွက် ကြည့်ရန်၊ ခဏရပ်ရန် သို့မဟုတ် ပိတ်ရန် သင့်ဂျာနယ်ကို သုံးပါ။
-
-ios.photos.page.steady.widen = နောက်ဆုံးအခြေအနေ ရောက်နေသည်။ အချိန်အပိုင်းအခြား ချဲ့ရန်၊ ချန်ထားသည့်ပုံ အရေအတွက် ကြည့်ရန်၊ ခဏရပ်ရန် သို့မဟုတ် ပိတ်ရန် သင့်ဂျာနယ်ကို သုံးပါ။
-
-ios.photos.page.whatittakesin = ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ဓာတ်ပုံစုထဲရှိ မြင်နိုင်သည့်အရာများ၏ အသေးစိတ်ကို ဖတ်သည်။ ထို့ကြောင့် မည်သည့်ဓာတ်ပုံများက နေ့စဉ်လှုပ်ရှားမှုများနှင့် သက်ဆိုင်သည်ကို သင့်ဂျာနယ်က ရွေးနိုင်သည်။ solstone အက်ပ်က ထိုပုံများ၏ မိတ္တူအသေးများကိုသာ လက်ခံပြီး သင့်ဂျာနယ်ထဲ ထည့်သည်။ မူရင်းပုံများ ဓာတ်ပုံစုထဲတွင် ဆက်ရှိသည်။ ဝှက်ထားသည့် ပုံများကို လုံးဝ မဖတ်ပါ။ ဓာတ်ပုံစုထဲရှိ မည်သည့်အရာကိုမျှ မပြောင်းလဲပါ။
-
-ios.photos.reason.albumcheck = သင့်ဂျာနယ်က မည်သည့်ပုံများကို ကိုယ်တိုင် ရိုက်ခဲ့ကြောင်း အတည်ပြုမရပါ။ ဓာတ်ပုံများ လွတ်မသွားစေရန် ထပ်တူညှိမှု ရပ်သွားသည်။ solstone အပ်ဒိတ် ရှိမရှိ စစ်ဆေးပါ။
-
-ios.photos.reason.declined = solstone အက်ပ်က ဓာတ်ပုံများကို ဖတ်မရပါ။ ဤလုပ်ဆောင်ချက်ကို ဖွင့်ရန် ios Settings တွင် အပြည့်အဝ အသုံးပြုခွင့်ပေးပါ။
-
-ios.photos.reason.journaltooold = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။
-
-ios.photos.reason.limitedlater = ios က ရွေးထားသည့် ဓာတ်ပုံများကိုသာ မျှဝေသဖြင့် ဓာတ်ပုံအသစ်များ လက်ခံမရပါ။ ios Settings တွင် အပြည့်အဝ အသုံးပြုခွင့်ပေးပါ။
-
-ios.photos.reason.limitedprompt = ios က ရွေးထားသည့် ဓာတ်ပုံများကိုသာ မျှဝေသဖြင့် solstone အက်ပ်က ဓာတ်ပုံစုကို စကင်ဖတ်မရပါ။ ဤလုပ်ဆောင်ချက် ဖွင့်ရန် ios Settings တွင် အပြည့်အဝ အသုံးပြုခွင့်ပေးပါ။
-
-ios.photos.reason.offlater = ios Settings တွင် ဓာတ်ပုံ အသုံးပြုခွင့် ပိတ်ထားသဖြင့် အသစ် ဘာမှ မဝင်လာပါ။ ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာတွင် ကျန်မည်။
-
-ios.photos.reason.unpaired = ဓာတ်ပုံစုကို စကင်ဖတ်ပြီး လက်ခံမည့်ပုံများ ရွေးရန် ဂျာနယ်ကို ဦးစွာ ချိတ်ဆက်ပါ။
-
-ios.photos.tile.albumcheck = ဓာတ်ပုံ ထပ်တူညှိမှု ရပ်သွားသည်။ solstone အပ်ဒိတ် ရှိမရှိ စစ်ဆေးပါ။
-
-ios.photos.tile.choose = စကင်ဖတ်ပြီး။ လက်ခံမည့်အရာများကို ရွေးရန် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
-
-ios.photos.tile.paused = ခဏရပ်ထားသည်။ ဓာတ်ပုံများ ဝင်မလာပါ။
-
-ios.photos.tile.progress = { $total } ခုအနက် { $done } ခု စစ်ဆေးပြီး
-
-ios.photos.tile.scanning = ဓာတ်ပုံစုကို စကင်ဖတ်နေသည်…
-
-ios.photos.tile.steady = ဖွင့်ထားချိန်တွင် ဓာတ်ပုံစုထဲရှိ ရွေးထားသည့်ပုံများကို သင့်ဂျာနယ်ထဲ ထည့်သည်။
-
-ios.plural.calendarvocabulary.n62 = { $count ->
-   *[other] ပြက္ခဒိန် အစီအစဉ် { $value0 } ခု ထည့်သွင်း
-}
-
-ios.plural.calendarvocabulary.n83 = { $count ->
-   *[other] ပြက္ခဒိန် အပြောင်းအလဲ { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့နေသည်။
-}
-
-ios.plural.calendarvocabulary.n87 = { $count ->
-   *[other] ပြက္ခဒိန် အပြောင်းအလဲ { $value0 } ခု စစ်ဆေးရန်လိုသည်။
-}
-
-ios.plural.calendarvocabulary.n91 = { $count ->
-   *[other] ပြက္ခဒိန် { $value1 } ခုအနက် { $value0 } ခု ဖွင့်ထားသည်
-}
-
-ios.plural.locationvocabulary.n90 = { $count ->
-   *[other] အပ်ဒိတ်
-}
-
-ios.plural.screenshotsvocabulary.n96 = { $count ->
-   *[other] မျက်နှာပြင်ပုံ { $value0 } ပုံ ထည့်သွင်း
-}
-
-ios.plural.sourceintakeformatting.n124 = { $count ->
-   *[other] { $value0 } မိနစ်
-}
-
-ios.plural.sourceintakeformatting.n127 = { $count ->
-   *[other] { $value0 } နာရီ
-}
-
-ios.plural.sourceintakeformatting.n138 = { $count ->
-   *[other] { $value0 } ကီလိုမီတာ
-}
-
-ios.plural.sourceintakeformatting.n140 = { $count ->
-   *[other] { $value0 } မိုင်
-}
-
-ios.plural.sourceintakeformatting.n90 = { $count ->
-   *[other] လွန်ခဲ့သည့် { $value0 } နာရီက
-}
-
-ios.plural.sourcevocabulary.n710 = { $count ->
-   *[other] အမှတ်တရ { $value0 } ခု
-}
-
-ios.plural.sourcevocabulary.n737 = { $count ->
-   *[other] အမှတ်တရ { $value0 } ခု
-}
-
-ios.plural.sourcevocabulary.n769 = { $count ->
-   *[other] { $value0 } ကြိမ် ကြိုးစားပြီးနောက် အပ်လုဒ် မအောင်မြင်ပါ
-}
-
-ios.plural.sourcevocabulary.n774 = { $count ->
-   *[other] သင့်ဂျာနယ်ထဲ မရောက်သေးပါ။ { $value0 } ကြိမ် ကြိုးစားခဲ့ပြီး ပြန်ချိတ်ဆက်လျှင် အလိုအလျောက် ထပ်စမ်းမည်။
-}
-
-ios.plural.sourcevocabulary.n796 = { $count ->
-   *[other] တည်နေရာ ဖတ်ချက် { $value0 } ခု
-}
-
-ios.plural.sourcevocabulary.n801 = { $count ->
-   *[other] အပိုင်း { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့နေသည်
-    }
-
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-   *[other] အပိုင်း { $value0 } ခု မရောက်သေးပါ။ solstone အက်ပ်မှ အခြားအက်ပ်ကို ပြောင်းသုံးပြီးနောက် နောက်ကွယ်တွင် ဆက်ထပ်တူညှိရန် နှိပ်ပါ။
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-   *[other] ရပ်သွားသည်။ { $value0 } ခု စောင့်နေဆဲဖြစ်သည်။ ဤစက်တွင် ရှိနေပြီး solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ဆက်ထပ်တူညှိမည်။
-}
-
-ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-   *[other] အရာ { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့ရန် စောင့်နေဆဲဖြစ်သည်
-}
-
-ios.plural.watchelapsedduration.n23 = { $count ->
-   *[other] { $value0 } စက္ကန့်
-}
-
-ios.plural.watchelapsedduration.n27 = { $count ->
-   *[other] { $value0 } မိနစ်
-}
-
-ios.plural.watchelapsedduration.n31 = { $count ->
-   *[other] { $value0 } နာရီ
-}
-
-ios.plural.watchelapsedduration.n35 = { $count ->
-   *[other] { $value0 } မိနစ်
-}
+ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
 
 ios.portal.attemptstoreconnecttoyourjournal = သင့်ဂျာနယ်နှင့် ပြန်ချိတ်ဆက်ရန် ကြိုးစားသည်
 
-ios.presentation.dayhomeview.n2 = { $value0 } ခု { $value1 }
+ios.portal.decidepolicy = schemeClass={ $schemeClass } generation={ $generation }
 
-ios.presentation.dayhomeview.n4 = { $value0 }၊ { $value1 } ခု { $value2 }
+ios.portal.didfail = domain={ $domain } code={ $code } navigationGeneration={ $navigationGeneration } currentGeneration={ $generation }
 
-ios.presentation.dayhomeview.n5 = { $value0 }၊ { $value1 } ခု { $value2 }၊ { $value3 }
+ios.portal.didreceiveserverredirect = navigationGeneration={ $hole1 } currentGeneration={ $generation }
 
-ios.presentation.diagnosticlog.n14 = (မရှိ)
+ios.portal.didstart = generation={ $generation } previousGeneration={ $previousGeneration }
 
-ios.presentation.diagnosticlog.n18 = Wi-Fi
+ios.portal.issueprogrammaticload = schemeClass={ $schemeClass } port={ $port } generation={ $generation }
 
-ios.presentation.diagnosticlog.n19 = ဆယ်လူလာ
+ios.portal.schemeclasshostportmatchgeneration = schemeClass={ $schemeClass } hostPortMatch={ $hostPortMatch } generation={ $generation }
 
-ios.presentation.diagnosticlog.n20 = မသိရသေးပါ
-
-ios.presentation.diagnosticsview.n26 = { $value0 } · { $value1 }၊ { $value2 }
-
-ios.presentation.mobilesegmenttransferspoolmigrator.n29 = စစ်ဆေးရန်လိုသည်
-
-ios.presentation.shareimporttransferadoption.n48 = စစ်ဆေးရန်လိုသည်
-
-ios.presentation.shareimporttransferspoolmigrator.n6 = စစ်ဆေးရန်လိုသည်
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } ခု { $value1 }
-
-ios.presentation.solstoneswiftapp.n20 = စစ်ဆေးရန်လိုသည်
-
-ios.presentation.tunnelmanager.n10 = အဆင့် { $value0 } စတင်ပြီး{ $value1 }
-
-ios.presentation.tunnelmanager.n16 = အဆင့် { $value0 } ပယ်ဖျက်ပြီး
-
-ios.presentation.tunnelmanager.n36 = ချိတ်ဆက်နေသည်
-
-ios.presentation.tunnelmanager.n40 = ဂျာနယ်နှင့် ချိတ်ဆက်ထားသည်
-
-ios.presentation.tunnelmanager.n43 = ချိတ်ဆက်ရန် အချိန်ကုန်သွားသည်
-
-ios.presentation.tunnelmanager.n49 = ပြန်ချိတ်ဆက်ရန် စမ်းနေသည်
-
-ios.presentation.tunnelmanager.n66 = { $value0 }
-
-ios.presentation.tunnelmanager.n67 = { $value0 }
-
-ios.presentation.tunnelmanager.n68 = { $value0 }
-
-ios.presentation.tunnelmanager.n70 = { $value0 } စက္ကန့်
-
-ios.presentation.tunnelmanager.n71 = မရနိုင်ပါ
-
-ios.presentation.tunnelmanager.n82 = { $value0 }
-
-ios.presentation.tunnelmanager.n94 = ရီလေး ရွေးစရာက ဂျာနယ်ဘက်ကို စောင့်နေသည်
-
-ios.presentation.tunnelmanager.n96 = သင့်ဂျာနယ်ကို ချိတ်ဆက်မရပါ
-
-ios.presentation.watchhomeview.n8 = { $value0 }၊ { $value1 }
-
-ios.presentation.watchpipelinereducer.n11 = တွေ့ရှိပြီး
-
-ios.presentation.watchpipelinereducer.n12 = ပြီးဆုံးသွားသည်
-
-ios.presentation.watchpipelinereducer.n153 = { $value0 } စက္ကန့်
-
-ios.presentation.watchpipelinereducer.n157 = ကိုက်ညီသည်
-
-ios.presentation.watchpipelinereducer.n158 = အက်ပ်တွင် လုပ်ဆောင်နေဆဲဖြစ်ပြီး Apple စောင့်ဆိုင်းစာရင်းတွင် မရှိပါ
-
-ios.presentation.watchpipelinereducer.n159 = ထပ်နေသည်
-
-ios.presentation.watchpipelinereducer.n16 = မရှိပါ
-
-ios.presentation.watchpipelinereducer.n160 = အဆက်ပြတ်နေသည်
-
-ios.presentation.watchpipelinereducer.n161 = ဖတ်ယူမရပါ
-
-ios.presentation.watchpipelinereducer.n19 = မရှိပါ
-
-ios.presentation.watchpipelinereducer.n20 = မရှိပါ
-
-ios.presentation.watchpipelinereducer.n93 = ဖတ်ယူမရပါ
-
-ios.presentation.watchpipelinereducer.n94 = ဖတ်ယူမရပါ
-
-ios.presentation.watchpipelinereducer.n95 = ဖတ်ယူမရပါ
-
-ios.presentation.watchtransferspoolmigrator.n27 = စစ်ဆေးရန်လိုသည်
+ios.problemreports.appendfailure.native = kind={ $value0 }{ $slot0 }count={ $value1 }{ $slot1 }stage={ $value2 }
 
 ios.problemreports.ingest = ပြဿနာ အစီရင်ခံစာ သိမ်းမရ
 
@@ -2546,13 +1692,7 @@ ios.problemreports.supportstate.native = လတ်တလော ပြဿနာ �
 
 ios.problemreportsview.ondevicereportsoff = စက်တွင်း အစီရင်ခံစာများ ပိတ်ထားသည်
 
-ios.push.fallbackbody.native = အသိပေးချက်အသစ် ရှိသည်။
-
 ios.push.test.title = solstone
-
-ios.safari.steps.four = { $first }၊ ပြီးလျှင် { $second }၊ ထို့နောက် { $third }၊ ပြီးလျှင် { $fourth }
-
-ios.safari.steps.two = { $first }၊ ပြီးလျှင် { $second }
 
 ios.safaribrowser.paused = ခဏရပ်ထားသည်
 
@@ -2710,8 +1850,6 @@ ios.screenshots.turnonscreenshots = မျက်နှာပြင်ပုံ�
 
 ios.screenshots.waitingforajournalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ မျက်နှာပြင်ပုံများ ဤစက်တွင် စောင့်နေသည်။
 
-ios.screenshots.whatittakesin.withphotos = မျက်နှာပြင်ပုံများ ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ကိုယ်တိုင် ရိုက်ထားသည့် မျက်နှာပြင်ပုံများကို လက်ခံပြီး ဂျာနယ်က ပုံတစ်ပုံစီကို ရိုက်ခဲ့သည့် မိနစ်အတိအကျတွင် သိမ်းထားသည်။ ဓာတ်ပုံများကို မဖွင့်မချင်း အခြားဓာတ်ပုံများ မူလနေရာတွင်သာ ရှိသည်။
-
 ios.screenshots.whatsalreadyinyourjournal = ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
 ios.screenshots.whilethisisonthe = ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ရိုက်သည့် မျက်နှာပြင်ပုံများကိုသာ လက်ခံသည်။ သင့်ဂျာနယ်က ပုံတစ်ပုံစီကို ရိုက်ခဲ့သည့် မိနစ်အတိအကျတွင် သိမ်းထားသည်။
@@ -2742,11 +1880,23 @@ ios.services.watchline = watchos
 
 ios.share.adopt = အရာ ID မမှန်ပါ
 
+ios.share.adopt2 = source={ $path } reason=လွှဲယူမှု မအောင်မြင်ပါ
+
 ios.share.batchstatus.native = အရာ{ $slot0 }{ $value0 }{ $slot1 }ခု သိမ်းမရပါ။ ဘာကိုမျှ မထည့်ခဲ့ပါ။
 
 ios.share.batchstatus2.native = { $value1 } ခုအနက်{ $slot0 }{ $value0 }{ $slot1 }ခု{ $slot2 }သိမ်းပြီး
 
 ios.share.batchstatus3.native = { $value0 }{ $slot0 }ခု သိမ်းပြီး ·{ $slot1 }{ $value1 }{ $slot2 }ခု သိမ်းမရပါ
+
+ios.share.detail = source={ $path } unresolved={ $unresolved }
+
+ios.share.detail2 = source={ $self_ledgerURL_path } reason=မှတ်တမ်းစာရင်း ဖတ်မရပါ error={ $String_describing_error }
+
+ios.share.folder = တစ်ကြိမ်သာ မျှဝေရန် ဖိုင်တစ်ခုချင်း ရွေးပါ။ ဆက်တိုက် အပ်ဒိတ်များ ရရန် solstone အက်ပ်တွင် ဖိုင်တွဲများ ဖွင့်ပြီး မူရင်းဖိုင်တွဲကို ရွေးပါ။
+
+ios.share.incompletenote = ဤမှတ်စုကို ယင်း၏ ပူးတွဲဖိုင် အားလုံးနှင့်အတူ သိမ်းမရခဲ့ပါ။ Markdown အဖြစ် ထုတ်ယူပြီး ဖိုင်တွဲတစ်ခုလုံးကို မျှဝေပါ။
+
+ios.share.updatejournal = မှတ်စုကို ဤစက်တွင် သိမ်းထားသည်။ ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပြီး ထပ်စမ်းပါ။
 
 ios.share.failuremessage = ယင်းကို သိမ်းမရပါ၊ { $plainReason }။ ဘာကိုမျှ မထည့်ခဲ့ပါ။
 
@@ -2762,101 +1912,9 @@ ios.share.plainreason5 = ပံ့ပိုးမထားသည့် ဖို
 
 ios.share.plainreasontoolarge = ဤစက်မှ ထည့်သွင်းရန် ကြီးလွန်းသည်
 
-ios.sharedsources.also = ဖွင့်ထားသည့် အခြားစက်များ
-
-ios.sharedsources.heading = { $count ->
-   *[other] အခြားစက် { $count } လုံးမှ
-}
-
-ios.sharedsources.pair = { $first } · { $second }
-
-ios.sharedsources.spokenpair = { $first }၊ { $second }
-
-ios.sharedsources.spokentriple = { $first }၊ { $second }၊ { $third }
-
-ios.sharedsources.triple = { $first } · { $second } · { $third }
-
 ios.shareimportcoordinator.saved = သိမ်းပြီး
 
 ios.shelfpane.unpaired = တွဲဖြုတ်ထားသည်
-
-ios.shortcuts.audio.after = { $applicationName } အသံ ဖွင့်ထားသည်
-
-ios.shortcuts.audio.on = { $applicationName } တွင် အသံ ဖွင့်
-
-ios.shortcuts.audio.start = { $applicationName } တွင် အသံ စတင်
-
-ios.source.attention.spoken = စစ်ဆေးရန်လိုသည်။
-
-ios.source.garmin.appmissing = လက်ပတ်နာရီတွင် solstone ကို မထည့်သွင်းရသေးပါ။ Connect IQ Store မှ ထည့်သွင်းပါ။
-
-ios.source.garmin.awaitingfirstcheckin = လက်ပတ်နာရီမှ ဘာမှ မရသေးပါ။ အခြေအနေ တင်ပြရန် လက်ပတ်နာရီကို ဤ iphone အနီးတွင် ထားပြီး နာရီပေါ်တွင် solstone အက်ပ် ဖွင့်ပါ။
-
-ios.source.garmin.bluetoothdenied = solstone အတွက် Bluetooth အသုံးပြုခွင့် ပိတ်ထားသည်။ လက်ပတ်နာရီမှ အသံ ဤ iphone သို့ ပို့နိုင်ရန် "Settings" တွင် ဖွင့်ပါ။
-
-ios.source.garmin.bluetoothoff = ဤ iphone တွင် Bluetooth ပိတ်ထားသည်။ လက်ပတ်နာရီမှ အသံ ပို့နိုင်ရန် Bluetooth ကို ဖွင့်ပါ။
-
-ios.source.garmin.changewatch = Garmin လက်ပတ်နာရီ ပြောင်း
-
-ios.source.garmin.choosewatch = Garmin Connect တွင် လက်ပတ်နာရီ ရွေး
-
-ios.source.garmin.connectmissing = solstone အက်ပ်က Garmin Connect အက်ပ်မှတစ်ဆင့် Garmin လက်ပတ်နာရီကို ရှာသည်။ Garmin Connect ကို ထည့်သွင်းပြီး လက်မှတ်ထိုးဝင်ကာ ထပ်စမ်းပါ။
-
-ios.source.garmin.deviceheader = Garmin လက်ပတ်နာရီ
-
-ios.source.garmin.getconnect = Garmin Connect ရယူ
-
-ios.source.garmin.heldminutes = { $count ->
-   *[other] နောက်ဆုံး အခြေအနေ တင်ပြချိန်တွင် { $value0 } မိနစ်ခန့်
-}
-
-ios.source.garmin.heldonwatch = လက်ပတ်နာရီတွင် သိမ်းထားသည်
-
-ios.source.garmin.hop = အသံက လက်ပတ်နာရီမှ Bluetooth ဖြင့် ဤ iphone ရှိ solstone အက်ပ်သို့၊ ထိုမှ သင့်ဂျာနယ်သို့ ရောက်မည်။
-
-ios.source.garmin.justnow = ခုနက
-
-ios.source.garmin.lastcontact = နောက်ဆုံး အခြေအနေ ပို့ခဲ့ချိန်
-
-ios.source.garmin.linkstalled = လက်ပတ်နာရီနှင့် Bluetooth ချိတ်ဆက်မှု ရပ်တန့်နေသည်။ အသံ ဆက်ပို့နိုင်ရန် အက်ပ်ပြောင်းရာ မျက်နှာပြင်မှ solstone အက်ပ်ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။ ထိုအချိန်အထိ သိမ်းထားသည့် အသံ လက်ပတ်နာရီတွင် ရှိနေမည်။
-
-ios.source.garmin.norecent = လတ်တလော အခြေအနေ မတင်ပြထားပါ။ လက်ပတ်နာရီကို ဤ iphone အနီးတွင် ထားပြီး နာရီပေါ်တွင် solstone အက်ပ် ဖွင့်ပါ။ ဤ iphone ရှိ solstone အက်ပ်ကို အက်ပ်ပြောင်းရာ မျက်နှာပြင်မှ ပိတ်ထားလျှင် လက်ပတ်နာရီက အခြေအနေ တင်ပြနိုင်ရန် ဤနေရာတွင် ပြန်ဖွင့်ထားပါ။ သိမ်းထားသည့် အသံ လက်ပတ်နာရီနှင့် iphone တွင် ရှိနေမည်။
-
-ios.source.garmin.notpaired = လက်ပတ်နာရီမှ အသံ ဤ iphone သို့ ပို့နိုင်ရန် Garmin Connect တွင် Garmin လက်ပတ်နာရီကို ရွေးပါ။
-
-ios.source.garmin.notyet = မရသေးပါ
-
-ios.source.garmin.opensettings = Settings ဖွင့်
-
-ios.source.garmin.openstore = Connect IQ Store ဖွင့်
-
-ios.source.garmin.phonetooold = သိမ်းထားသည့် အရာများ ပို့နိုင်ရန် ဤ iphone တွင် solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ။
-
-ios.source.garmin.startonwatch = လက်ပတ်နာရီပေါ်ရှိ solstone အက်ပ်မှ အသံ စတင်ပါ၊ ရပ်ပါ။
-
-ios.source.garmin.status.linked = ချိတ်ဆက်ထားသည်
-
-ios.source.garmin.status.quiet = ချိတ်ဆက်မထားပါ
-
-ios.source.garmin.status.waiting = ပထမဆုံး အခြေအနေ တင်ပြမှုကို စောင့်နေသည်
-
-ios.source.garmin.tile.attention = စစ်ဆေးရန်လိုသည်
-
-ios.source.garmin.tile.ready = လက်ပတ်နာရီတွင် အသင့်ဖြစ်သည်
-
-ios.source.garmin.tile.setup = Garmin Connect တွင် လက်ပတ်နာရီ ရွေး
-
-ios.source.garmin.twowatches.body = solstone အက်ပ်က iphone တစ်လုံးလျှင် လက်ပတ်နာရီတစ်လုံးနှင့် အလုပ်လုပ်သည်။ ဤ iphone တွင် apple watch တွဲချိတ်ထားပြီးသားဖြစ်သဖြင့် Garmin လက်ပတ်နာရီကို ဤနေရာတွင် စီစဉ်သတ်မှတ်မရပါ။
-
-ios.source.garmin.twowatches.title = apple watch တွဲချိတ်ပြီးသား
-
-ios.source.garmin.unpairedjournal = သိမ်းထားသည့် လက်ပတ်နာရီမှ အသံ ပို့ရန် ဤ iphone ကို ဂျာနယ်နှင့် ချိတ်ဆက်ပါ။
-
-ios.source.garmin.waitingonphone = ဤ iphone တွင် စောင့်နေသည်
-
-ios.source.garmin.watchfull = လက်ပတ်နာရီ သိုလှောင်နေရာ ပြည့်နေသည်။ သိမ်းထားသည့် အသံ ပို့နိုင်ရန် solstone အက်ပ်ကို ဖွင့်ထားပြီး လက်ပတ်နာရီကို ဤ iphone အနီးတွင် ထားပါ။
-
-ios.source.garmin.watchtooold = သိမ်းထားသည့် အရာများ ပို့နိုင်ရန် လက်ပတ်နာရီတွင် solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ။
 
 ios.sourceintakeformatting.april = ဧပြီ
 
@@ -2934,10 +1992,6 @@ ios.sourcevocabularyswift.todayitlivesona = ယခုအခါ ကိုယ်�
 
 ios.sourcevocabularyswift.whatyousharestayson = မျှဝေသည့်အရာများ ဤစက်တွင်သာ ရှိနေပြီး ဂျာနယ် မချိတ်ဆက်မချင်း စီမံလုပ်ဆောင်ခြင်း မရှိပါ။
 
-ios.status.tunnel.running.spoken = သီးသန့်ကွန်ရက် လည်ပတ်နေသည်
-
-ios.status.tunnel.unavailable.spoken = သီးသန့်ကွန်ရက် အသုံးပြုမရ
-
 ios.statuspane.na = မသက်ဆိုင်ပါ
 
 ios.transfer.appendaudio = အသံ ထပ်ထည့်မရပါ
@@ -2969,6 +2023,8 @@ ios.transfer.classifysavesuccess3 = အကြံပြုလုပ်ဆော�
 ios.transfer.classifystartsuccess = စတင်မှု တုံ့ပြန်ချက် မမှန်ပါ
 
 ios.transfer.declaredtransferparts = အပြီးသတ် လုပ်ဆောင်ထားသည့် အရာ မရှိပါ source={ $rawValue }
+
+ios.transfer.deletebackgroundbodies = source={ $path } reason=ဖယ်ရှားမှု မအောင်မြင်ပါ
 
 ios.transfer.description = မိတ္တူ စစ်ဆေးမှု မအောင်မြင်ပါ { $lastPathComponent }
 
@@ -3010,6 +2066,8 @@ ios.transfer.diagnostic8 = မိုဘိုင်းအပိုင်း ပ�
 
 ios.transfer.diagnostic9 = မိုဘိုင်းအပိုင်း ပိုင်ရှင် အတည်ပြုမှု မအောင်မြင်ပါ segment={ $uuidString } stage=transfer-recovery
 
+ios.transfer.emitundecodableaudiodiagnostic = segment={ $uuidString } source=audio reason=audio_undecodable_container domain={ $domain } code={ $code }
+
 ios.transfer.enqueuependingsegmentintotransfer = နောက်ဆုံးရလဒ် အမှတ်အသား မရှိပါ
 
 ios.transfer.finalizeactivesegment = { $rawValue } အတွက် ရလဒ် အမှတ်အသား မရှိပါ
@@ -3024,11 +2082,19 @@ ios.transfer.importlegacyjournalevents2 = ဂျာနယ် ဒေတာအဟ�
 
 ios.transfer.init = အကန့်အသတ်ရှိ ဂဏန်း မဟုတ်သော double တန်ဖိုး
 
+ios.transfer.initialize = reason=ပိုင်ရှင် ကွဲလွဲမှု
+
 ios.transfer.manifestunreadable = ဖိုင်စာရင်း ဖတ်မရပါ
 
 ios.transfer.markendpointavailable = ဆက်လုပ်နေပြီ၊ ချိတ်ဆက်ရာလိပ်စာ အသုံးပြုနိုင်သည်
 
 ios.transfer.markendpointheld = ရပ်ထားသည်၊ ချိတ်ဆက်ရာလိပ်စာ အသုံးပြုမရပါ
+
+ios.transfer.migrate = source={ $path } reason=remove-root မအောင်မြင်ပါ
+
+ios.transfer.migrateroot = lifecycle={ $rawValue } segment={ $uuidString }
+
+ios.transfer.migrateroot2.native = tombstone={ $value0 }{ $slot0 }file={ $value1 }
 
 ios.transfer.missingsaveresult = သိမ်းဆည်းမှုရလဒ် မရှိပါ
 
@@ -3046,7 +2112,9 @@ ios.transfer.performreconcileactivesegments = မမှန်ကန်စွာ 
 
 ios.transfer.quarantineobserverresidue = အရွယ်အစား မရနိုင်ပါ
 
-ios.transfer.rate = ~{ $bytes }/စက္ကန့်
+ios.transfer.quarantineobserverresidue2 = source={ $path } reason=0-byte ဖိုင် ပယ်ဖျက်မှု မအောင်မြင်ပါ
+
+ios.transfer.quarantineobserverresidue3.native = ကျန်ရစ်သည့် အပိုင်း
 
 ios.transfer.receiptshortdetail = ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင်ကို ဖတ်မရပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
 
@@ -3065,6 +2133,8 @@ ios.transfer.receiptshortdetail7 = ဂျာနယ်၏ လက်ခံရရ�
 ios.transfer.receiptshortdetail8 = ဤအသံဖိုင်အစုမှ မပို့ခဲ့သည့် ဖိုင်တစ်ဖိုင်ကို ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဖော်ပြထားသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
 
 ios.transfer.receiptshortdetail9 = ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဖိုင်တစ်ဖိုင်တည်းကို တစ်ကြိမ်မက ဖော်ပြထားသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+
+ios.transfer.reclassifyfailedsegments = source={ $path } reason=အမျိုးအစား ပြန်ခွဲမှု မအောင်မြင်ပါ
 
 ios.transfer.recordaudiofinalized = အသံရင်းမြစ်ကို အပြီးမသတ်နိုင်ခဲ့ပါ
 
@@ -3092,13 +2162,17 @@ ios.transfer.screencaststoragelowtext = မျက်နှာပြင် ရပ
 
 ios.transfer.screencastunavailabletext = မျက်နှာပြင် အသုံးပြုမရ
 
+ios.transfer.sourcequarantinereason.native = source={ $value0 }{ $slot0 }quarantine={ $value1 }{ $slot1 }reason={ $value2 }
+
+ios.transfer.sourcereasonensurerootfailed = source={ $path } reason=ensure-root မအောင်မြင်ပါ
+
+ios.transfer.sourcereasonlistfailed = source={ $hole1 } reason=စာရင်းထုတ်မှု မအောင်မြင်ပါ
+
+ios.transfer.sourcereasonquarantinefailed = source={ $path } reason=သီးခြားခွဲထားမှု မအောင်မြင်ပါ
+
 ios.transfer.unsupportedsavepayload = သိမ်းရန် ပို့မည့် အချက်အလက်ကို မပံ့ပိုးပါ
 
 ios.tunnel.adoptjournaladdresses = ဂျာနယ်လိပ်စာများ အပ်ဒိတ်လုပ်ပြီး
-
-ios.tunnel.candidate.count = { $count ->
-   *[other] စဉ်းစားထားသည့် ရွေးစရာ { $count } ခု
-}
 
 ios.tunnel.candidatecountdetail.native = စဉ်းစားထားသည့် ရွေးစရာ { $value0 } ခု{ $slot0 }{ $value1 }
 
@@ -3119,6 +2193,10 @@ ios.tunnel.connectedthroughtherelayon = ပေါ့တ် { $localPort } မှ
 ios.tunnel.connecting = ချိတ်ဆက်နေသည်
 
 ios.tunnel.connectionfailed = ချိတ်ဆက်မှု မအောင်မြင်ပါ
+
+ios.tunnel.connectionidentitydetail.native = port={ $value0 }{ $slot0 }epoch={ $value1 }
+
+ios.tunnel.description = ချိတ်ဆက်ပြီး(port:{ $port }, { $ep })
 
 ios.tunnel.detail = ချိတ်ဆက်ရာလိပ်စာ အသုံးပြုမရပါ
 
@@ -3188,6 +2266,10 @@ ios.tunnel.ownertext3 = အကြောင်းမပြန်ပါ
 
 ios.tunnel.pathchanged = လမ်းကြောင်း ပြောင်းသွားသည်
 
+ios.tunnel.pathstatusdetail = { $interface } · { $satisfied } · expensive={ $isExpensive } · constrained={ $isConstrained }
+
+ios.tunnel.pathstatusdetail2.native = ချိတ်ဆက်နိုင်သည်
+
 ios.tunnel.phase = ပယ်ဖျက်ပြီး
 
 ios.tunnel.phase2 = မအောင်မြင်ပါ { $hole1 }
@@ -3214,9 +2296,15 @@ ios.tunnel.route = လမ်းကြောင်း တွယ်ထားသည
 
 ios.tunnel.route2 = လမ်းကြောင်း မတွယ်ထားသည့် တိုက်ရိုက်
 
+ios.tunnel.schedulereconnect = delayMs={ $hole1 } error={ $diagnosticLabel }
+
 ios.tunnel.schedulereconnect2 = ပြန်ချိတ်ဆက်ရန် စီစဉ်နေသည်
 
+ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
+
 ios.tunnel.shouldschedulereconnect2 = ရီလေး အသုံးပြုခွင့် မရှိဟု ထပ်ခါထပ်ခါ ပြန်လာသည်
+
+ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
 ios.tunnel.startlivenessprobe2 = အပ်လုဒ်လုပ်နေစဉ် စမ်းသပ်မှုတွင် ဆက်သွယ်မရပါ
 
@@ -3250,33 +2338,11 @@ ios.watch.classificationtext8 = ရင်းမြစ် { $rawValue }
 
 ios.watch.controlhint.native = solstone အက်ပ်ကို ပိတ်သည်
 
-ios.watch.count.watchabandonedcount = { $count ->
-   *[other] { $count } ခု iphone သို့ မရောက်ခဲ့ပါ
-}
-
-ios.watch.count.watchconfirmingcount = { $count ->
-   *[other] { $count } ခု iphone နှင့် အတည်ပြုနေသည်
-}
-
-ios.watch.count.watchhandedtophonecount = { $count ->
-   *[other] { $count } ခု iphone သို့ လွှဲပို့ပြီး
-}
-
-ios.watch.count.watchsavedonwatchcount = { $count ->
-   *[other] { $count } ခု လက်ပတ်နာရီတွင် သိမ်းထားသည်
-}
-
-ios.watch.count.watchsendingcount = { $count ->
-   *[other] { $count } ခု ပို့နေသည်
-}
-
 ios.watch.diagnosticevidencetext = ရနိုင်သည် · { $hole1 }
 
 ios.watch.diagnosticevidencetext2 = မလတ်ဆတ်တော့ပါ · { $hole1 }
 
 ios.watch.diagnosticsexporttext = လက်ပတ်နာရီ ဆက်ရှင်မှတ်တမ်း
-
-ios.watch.duration.join = { $hours }၊ { $minutes }
 
 ios.watch.failurereason = ပြန်စတင်ပြီးနောက် အသံ မရနိုင်ပါ
 
@@ -3573,3 +2639,1259 @@ ios.watchelapsedduration.m = { $value0 } မိနစ်
 ios.watchelapsedduration.s = { $value0 } စက္ကန့်
 
 ios.watchhomeview.turnsthesolstoneappon = solstone အက်ပ်ကို ဖွင့်သည်
+
+ios.plural.calendarvocabulary.n62 =
+    { $count ->
+       *[other] ပြက္ခဒိန် အစီအစဉ် { $value0 } ခု ထည့်သွင်း
+    }
+
+ios.plural.calendarvocabulary.n83 =
+    { $count ->
+       *[other] ပြက္ခဒိန် အပြောင်းအလဲ { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့နေသည်။
+    }
+
+ios.plural.calendarvocabulary.n87 =
+    { $count ->
+       *[other] ပြက္ခဒိန် အပြောင်းအလဲ { $value0 } ခု စစ်ဆေးရန်လိုသည်။
+    }
+
+ios.plural.calendarvocabulary.n91 =
+    { $count ->
+       *[other] ပြက္ခဒိန် { $value1 } ခုအနက် { $value0 } ခု ဖွင့်ထားသည်
+    }
+
+ios.plural.locationvocabulary.n90 =
+    { $count ->
+       *[other] အပ်ဒိတ်
+    }
+
+ios.plural.screenshotsvocabulary.n96 =
+    { $count ->
+       *[other] မျက်နှာပြင်ပုံ { $value0 } ပုံ ထည့်သွင်း
+    }
+
+ios.plural.sourceintakeformatting.n90 =
+    { $count ->
+       *[other] လွန်ခဲ့သည့် { $value0 } နာရီက
+    }
+
+ios.plural.sourceintakeformatting.n124 =
+    { $count ->
+       *[other] { $value0 } မိနစ်
+    }
+
+ios.plural.sourceintakeformatting.n127 =
+    { $count ->
+       *[other] { $value0 } နာရီ
+    }
+
+ios.plural.sourceintakeformatting.n138 =
+    { $count ->
+       *[other] { $value0 } ကီလိုမီတာ
+    }
+
+ios.plural.sourceintakeformatting.n140 =
+    { $count ->
+       *[other] { $value0 } မိုင်
+    }
+
+ios.plural.sourcevocabularyfinishsyncing.n11 =
+    { $count ->
+       *[other] အပိုင်း { $value0 } ခု မရောက်သေးပါ။ solstone အက်ပ်မှ အခြားအက်ပ်ကို ပြောင်းသုံးပြီးနောက် နောက်ကွယ်တွင် ဆက်ထပ်တူညှိရန် နှိပ်ပါ။
+    }
+
+ios.plural.sourcevocabularyfinishsyncing.n21 =
+    { $count ->
+       *[other] ရပ်သွားသည်။ { $value0 } ခု စောင့်နေဆဲဖြစ်သည်။ ဤစက်တွင် ရှိနေပြီး solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ဆက်ထပ်တူညှိမည်။
+    }
+
+ios.plural.sourcevocabularyfinishsyncing.n36 =
+    { $count ->
+       *[other] အရာ { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့ရန် စောင့်နေဆဲဖြစ်သည်
+    }
+
+ios.plural.sourcevocabulary.n710 =
+    { $count ->
+       *[other] အမှတ်တရ { $value0 } ခု
+    }
+
+ios.plural.sourcevocabulary.n737 =
+    { $count ->
+       *[other] အမှတ်တရ { $value0 } ခု
+    }
+
+ios.plural.sourcevocabulary.n769 =
+    { $count ->
+       *[other] { $value0 } ကြိမ် ကြိုးစားပြီးနောက် အပ်လုဒ် မအောင်မြင်ပါ
+    }
+
+ios.plural.sourcevocabulary.n774 =
+    { $count ->
+       *[other] သင့်ဂျာနယ်ထဲ မရောက်သေးပါ။ { $value0 } ကြိမ် ကြိုးစားခဲ့ပြီး ပြန်ချိတ်ဆက်လျှင် အလိုအလျောက် ထပ်စမ်းမည်။
+    }
+
+ios.plural.sourcevocabulary.n796 =
+    { $count ->
+       *[other] တည်နေရာ ဖတ်ချက် { $value0 } ခု
+    }
+
+ios.plural.sourcevocabulary.n801 =
+    { $count ->
+       *[other] အပိုင်း { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့နေသည်
+        }
+
+ios.plural.watchelapsedduration.n23 =
+    { $count ->
+       *[other] { $value0 } စက္ကန့်
+    }
+
+ios.plural.watchelapsedduration.n27 =
+    { $count ->
+       *[other] { $value0 } မိနစ်
+    }
+
+ios.plural.watchelapsedduration.n31 =
+    { $count ->
+       *[other] { $value0 } နာရီ
+    }
+
+ios.plural.watchelapsedduration.n35 =
+    { $count ->
+       *[other] { $value0 } မိနစ်
+    }
+
+ios.delivery.audio.attention =
+    { $count ->
+       *[other] အသံဖိုင် { $count } ဖိုင် စစ်ဆေးရန်လိုသည်။
+    }
+
+ios.delivery.audio.sending =
+    { $count ->
+       *[other] အသံဖိုင် { $count } ဖိုင် သင့်ဂျာနယ်သို့ ပို့နေဆဲဖြစ်သည်။
+    }
+
+ios.delivery.screen.attention =
+    { $count ->
+       *[other] မျက်နှာပြင် အချိန်ပိုင်း { $count } ပိုင်း စစ်ဆေးရန်လိုသည်။
+    }
+
+ios.delivery.screen.sending =
+    { $count ->
+       *[other] မျက်နှာပြင် အချိန်ပိုင်း { $count } ပိုင်း သင့်ဂျာနယ်သို့ ပို့နေဆဲဖြစ်သည်။
+    }
+
+ios.location.delivery.attention =
+    { $count ->
+       *[other] တည်နေရာ အပ်ဒိတ် { $count } ခု စစ်ဆေးရန်လိုသည်။
+    }
+
+ios.location.delivery.sending =
+    { $count ->
+       *[other] တည်နေရာ အပ်ဒိတ် { $count } ခု သင့်ဂျာနယ်သို့ ပို့နေဆဲဖြစ်သည်။
+    }
+
+ios.location.downgrade.complete = { $tier } ကို ရွေးထားသော်လည်း ios က ခွင့်မပြုရသေးပါ။ ဂျာနယ်က လစ်ဟာနေသည့်အပိုင်းများကို ပြမည်။
+
+ios.about.relative.second =
+    { $count ->
+       *[other] လွန်ခဲ့သည့် { $count } စက္ကန့်က
+    }
+
+ios.about.relative.minute =
+    { $count ->
+       *[other] လွန်ခဲ့သည့် { $count } မိနစ်က
+    }
+
+ios.about.relative.hour =
+    { $count ->
+       *[other] လွန်ခဲ့သည့် { $count } နာရီက
+    }
+
+ios.about.relative.day =
+    { $count ->
+       *[other] လွန်ခဲ့သည့် { $count } ရက်က
+    }
+
+ios.diagnostics.stuck.items =
+    { $count ->
+       *[other] { $space2 }{ $name } ရပ်တန့်နေသည်၊ { $reason }၊ { $detail } (လွန်ခဲ့သည့် { $age } က၊ အရာ { $count } ခု)
+    }
+
+ios.diagnostics.stuck.retried.items =
+    { $count ->
+       *[other] { $space2 }{ $name } ရပ်တန့်နေသည်၊ { $reason }၊ { $detail } (လွန်ခဲ့သည့် { $age } က၊ အရာ { $count } ခု)၊ { $retries } ကြိမ် ထပ်စမ်းခဲ့သည်၊ နောက်ဆုံး လွန်ခဲ့သည့် { $retryAge } က ထပ်စမ်းခဲ့သည်
+    }
+
+ios.calendar.recent.added = ထည့်ပြီး
+
+ios.calendar.recent.moved = ရွှေ့ပြီး
+
+ios.calendar.recent.changed = ပြောင်းပြီး
+
+ios.calendar.recent.removed = ဖယ်ရှားပြီး
+
+ios.calendar.recent.title = { $kind } · { $title }
+
+ios.transfer.rate = ~{ $bytes }/စက္ကန့်
+
+ios.display.diagnosticcategory.tunnel = တန်နယ်
+
+ios.display.diagnosticcategory.network = ကွန်ရက်
+
+ios.display.diagnosticcategory.upload = အပ်လုဒ်လုပ်
+
+ios.display.diagnosticcategory.journal = ဂျာနယ်
+
+ios.display.diagnosticcategory.diagnostics = အခြေအနေစစ်ဆေးချက်များ
+
+ios.display.transfersegmentrepairaudioissue.needsverification = အသံကို အတည်ပြုရန်လိုသည်
+
+ios.display.transfersegmentrepairaudioissue.missingaudio = အသံ ပျောက်နေသည် သို့မဟုတ် မသေချာပါ
+
+ios.display.transfersegmentrepairaudioissue.unreadableaudio = အသံ ဖတ်မရပါ
+
+ios.display.transfersegmentrepairaudioissue.invalidduration = ကြာချိန် မမှန်ပါ
+
+ios.display.transfersegmentrepairaudioissue.durationmismatch = အသံကြာချိန်နှင့် သိမ်းထားသည့် ကြာချိန် မကိုက်ညီပါ
+
+ios.display.transfersegmentrepairaudioissue.writefailure = ပြင်ထားသည်ကို သိမ်းမရပါ
+
+ios.intake.count.events =
+    { $count ->
+       *[other] အစီအစဉ် { $display } ခု
+    }
+
+ios.intake.count.pages =
+    { $count ->
+       *[other] စာမျက်နှာ { $display } ခု
+    }
+
+ios.intake.count.items =
+    { $count ->
+       *[other] { $display } ခု
+    }
+
+ios.intake.count.notes =
+    { $count ->
+       *[other] မှတ်စု { $display } ခု
+    }
+
+ios.intake.count.screenshots =
+    { $count ->
+       *[other] မျက်နှာပြင်ပုံ { $display } ပုံ
+    }
+
+ios.intake.date.day = { $month } { $day } ရက်
+
+ios.intake.date.year = { $year } ခုနှစ် { $month } { $day } ရက်
+
+ios.watch.duration.join = { $hours }၊ { $minutes }
+
+ios.safari.steps.two = { $first }၊ ပြီးလျှင် { $second }
+
+ios.safari.steps.four = { $first }၊ ပြီးလျှင် { $second }၊ ထို့နောက် { $third }၊ ပြီးလျှင် { $fourth }
+
+ios.shortcuts.audio.on = { $applicationName } တွင် အသံ ဖွင့်
+
+ios.shortcuts.audio.start = { $applicationName } တွင် အသံ စတင်
+
+ios.shortcuts.audio.after = { $applicationName } အသံ ဖွင့်ထားသည်
+
+ios.presentation.solstoneswiftapp.n20 = စစ်ဆေးရန်လိုသည်
+
+ios.presentation.tunnelmanager.n10 = အဆင့် { $value0 } စတင်ပြီး{ $value1 }
+
+ios.presentation.tunnelmanager.n16 = အဆင့် { $value0 } ပယ်ဖျက်ပြီး
+
+ios.presentation.tunnelmanager.n36 = ချိတ်ဆက်နေသည်
+
+ios.presentation.tunnelmanager.n40 = ဂျာနယ်နှင့် ချိတ်ဆက်ထားသည်
+
+ios.presentation.tunnelmanager.n43 = ချိတ်ဆက်ရန် အချိန်ကုန်သွားသည်
+
+ios.presentation.tunnelmanager.n49 = ပြန်ချိတ်ဆက်ရန် စမ်းနေသည်
+
+ios.presentation.tunnelmanager.n66 = { $value0 }
+
+ios.presentation.tunnelmanager.n67 = { $value0 }
+
+ios.presentation.tunnelmanager.n68 = { $value0 }
+
+ios.presentation.tunnelmanager.n70 = { $value0 } စက္ကန့်
+
+ios.presentation.tunnelmanager.n71 = မရနိုင်ပါ
+
+ios.presentation.tunnelmanager.n82 = { $value0 }
+
+ios.presentation.tunnelmanager.n94 = ရီလေး ရွေးစရာက ဂျာနယ်ဘက်ကို စောင့်နေသည်
+
+ios.presentation.tunnelmanager.n96 = သင့်ဂျာနယ်ကို ချိတ်ဆက်မရပါ
+
+ios.presentation.diagnosticsview.n26 = { $value0 } · { $value1 }၊ { $value2 }
+
+ios.presentation.diagnosticlog.n14 = (မရှိ)
+
+ios.presentation.diagnosticlog.n18 = Wi-Fi
+
+ios.presentation.diagnosticlog.n19 = ဆယ်လူလာ
+
+ios.presentation.diagnosticlog.n20 = မသိရသေးပါ
+
+ios.presentation.shareimporttransferadoption.n48 = စစ်ဆေးရန်လိုသည်
+
+ios.presentation.shareimporttransferspoolmigrator.n6 = စစ်ဆေးရန်လိုသည်
+
+ios.presentation.watchtransferspoolmigrator.n27 = စစ်ဆေးရန်လိုသည်
+
+ios.presentation.dayhomeview.n2 = { $value0 } ခု { $value1 }
+
+ios.presentation.dayhomeview.n4 = { $value0 }၊ { $value1 } ခု { $value2 }
+
+ios.presentation.dayhomeview.n5 = { $value0 }၊ { $value1 } ခု { $value2 }၊ { $value3 }
+
+ios.presentation.watchpipelinereducer.n11 = တွေ့ရှိပြီး
+
+ios.presentation.watchpipelinereducer.n12 = ပြီးဆုံးသွားသည်
+
+ios.presentation.watchpipelinereducer.n16 = မရှိပါ
+
+ios.presentation.watchpipelinereducer.n19 = မရှိပါ
+
+ios.presentation.watchpipelinereducer.n20 = မရှိပါ
+
+ios.presentation.watchpipelinereducer.n93 = ဖတ်ယူမရပါ
+
+ios.presentation.watchpipelinereducer.n94 = ဖတ်ယူမရပါ
+
+ios.presentation.watchpipelinereducer.n95 = ဖတ်ယူမရပါ
+
+ios.presentation.watchpipelinereducer.n153 = { $value0 } စက္ကန့်
+
+ios.presentation.watchpipelinereducer.n157 = ကိုက်ညီသည်
+
+ios.presentation.watchpipelinereducer.n158 = အက်ပ်တွင် လုပ်ဆောင်နေဆဲဖြစ်ပြီး Apple စောင့်ဆိုင်းစာရင်းတွင် မရှိပါ
+
+ios.presentation.watchpipelinereducer.n159 = ထပ်နေသည်
+
+ios.presentation.watchpipelinereducer.n160 = အဆက်ပြတ်နေသည်
+
+ios.presentation.watchpipelinereducer.n161 = ဖတ်ယူမရပါ
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = စမ်းသပ်စစ်ဆေးမှု မအောင်မြင်ပါ
+
+ios.presentation.mobilesegmenttransferspoolmigrator.n29 = စစ်ဆေးရန်လိုသည်
+
+ios.presentation.watchhomeview.n8 = { $value0 }၊ { $value1 }
+
+ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } ခု { $value1 }
+
+ios.diagnostics.refused.heading =
+    { $count ->
+       *[other] { $space2 }{ $source } လက်မခံသည့်အရာများ (လက်မခံခဲ့သည့် { $count } ခုထဲမှ နောက်ဆုံး { $listed } ခု):
+    }
+
+ios.diagnostics.refused.field.app = အက်ပ် { $value }
+
+ios.diagnostics.refused.field.day = ရက် { $value }
+
+ios.diagnostics.refused.field.segment = အပိုင်း { $value }
+
+ios.diagnostics.refused.field.reason = အကြောင်းရင်း { $value }
+
+ios.diagnostics.refused.repaired = { $value } မှ ပြင်ဆင်ခဲ့သည်
+
+ios.diagnostics.sync.heading = --- ရင်းမြစ်အလိုက် ထပ်တူညှိမှု အခြေအနေ ---
+
+ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=တစ်ခါမျှ မပို့ရသေး
+
+ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=လွန်ခဲ့သည့် { $last } က
+
+ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=တစ်ခါမျှ မပို့ရသေး
+
+ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=လွန်ခဲ့သည့် { $last } က
+
+ios.diagnostics.sync.recent = { $space0 }{ $name } လတ်တလော ထပ်စမ်းရာမှ အမှား၊ { $detail }၊ လွန်ခဲ့သည့် { $age } က (လတ်တလော { $count } ခု)
+
+ios.diagnostics.sync.source.audio = အသံ
+
+ios.diagnostics.sync.source.watch = လက်ပတ်နာရီ
+
+ios.diagnostics.sync.source.share = မျှဝေ
+
+ios.diagnostics.sync.source.calendar = ပြက္ခဒိန်
+
+ios.diagnostics.age.seconds = { $value } စက္ကန့်
+
+ios.diagnostics.age.minutes = { $value } မိနစ်
+
+ios.diagnostics.age.hours = { $hours } နာရီ { $minutes } မိနစ်
+
+ios.lookup.migration.choice.body.arguments = "စက်အဟောင်းအတိုင်း" က "{ $previous_device_label }" ၏ အမည်နှင့် မှတ်တမ်းကို ဆက်သုံးပြီး စက်အဟောင်း၏ ဂျာနယ် အသုံးပြုခွင့်ကို ဖယ်ရှားသည်။ "စက်အသစ်" က နှစ်လုံးလုံးကို ဆက်ထားသည်။
+
+ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label }" ကို အစားထိုးရန် အတည်ပြုပါသလား။
+
+ios.lookup.unknown.journal.row.direct.arguments = { $address } တွင် အမည်မသိ ဂျာနယ်ကို တွေ့သည်
+
+ios.lookup.unknown.journal.body.direct.arguments = { $address } မှ တစ်စုံတစ်ခုက ဤစက်ကို တုံ့ပြန်ခဲ့သည်။ ဤစက်နှင့် တွဲချိတ်ထားသည့် ဂျာနယ် မဟုတ်ပါ။ ထိုလိပ်စာကို ယခု သုံးနေသည့် အခြားစက်တစ်လုံး ဖြစ်နိုင်သည်။ သင့်ဂျာနယ်၏ အထောက်အထားကို ပြန်သတ်မှတ်ခဲ့လျှင် သင့်ဂျာနယ်လည်း ဖြစ်နိုင်သည်။ "တုံ့ပြန်ခဲ့သည့်အရာ" အောက်မှ အမှတ်အသားက ဂျာနယ်တွင် ယခု ပြထားသည့် အမှတ်အသားနှင့် ကိုက်ညီလျှင် ဤစက်ကို ပြန်တွဲချိတ်ပါ။
+
+ios.status.tunnel.running.spoken = သီးသန့်ကွန်ရက် လည်ပတ်နေသည်
+
+ios.status.tunnel.unavailable.spoken = သီးသန့်ကွန်ရက် အသုံးပြုမရ
+
+ios.frame.sourcerowview.n63 = { $value0 }။ { $value1 }
+
+ios.frame.sourcemodels.n90 = { $value0 }။ { $value1 }
+
+ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n224 = { $value0 } · { $value1 }
+
+ios.frame.screenshotssourcedetailview.n228 = { $value0 } · { $value1 }
+
+ios.frame.addmoreview.n148 = { $value0 }။ { $value1 }
+
+ios.frame.statuspane.n565 = { $value0 }၊ { $value1 }
+
+ios.frame.locationsourcedetailview.n173 = { $value0 }။ { $value1 }
+
+ios.frame.complicationviews.n154 = { $value0 }၊ { $value1 }
+
+ios.source.attention.spoken = စစ်ဆေးရန်လိုသည်။
+
+ios.frame.homesourcetile.n66 = { $value0 }။ { $value1 }
+
+ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
+
+ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
+
+ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
+
+ios.frame.unknownjournalnotice.n103 = { $value0 }၊ { $value1 }
+
+ios.frame.devicemigrationownermodel.n178 = { $value0 } · { $value1 }
+
+ios.frame.journalmarkgeneric.n44 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }
+
+ios.frame.journalmarkgeneric.n46 = { $value0 }၊ { $value1 }
+
+ios.frame.journallinkevent.n44 = { $value0 } { $value1 }၊ { $value2 }။ { $value3 }
+
+ios.frame.diagnosticlog.n197 = [{ $value0 }] [{ $value1 }] { $value2 }
+
+ios.frame.watchpipelinereducer.n622 = { $value0 } · { $value1 }
+
+ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
+
+ios.frame.watchpipelinereducer.n1213 = { $value0 }
+
+ios.frame.watchpipelinereducer.n1320 = { $value0 } ({ $value1 })
+
+ios.watch.count.watchsavedonwatchcount =
+    { $count ->
+       *[other] { $count } ခု လက်ပတ်နာရီတွင် သိမ်းထားသည်
+    }
+
+ios.watch.count.watchsendingcount =
+    { $count ->
+       *[other] { $count } ခု ပို့နေသည်
+    }
+
+ios.watch.count.watchconfirmingcount =
+    { $count ->
+       *[other] { $count } ခု iphone နှင့် အတည်ပြုနေသည်
+    }
+
+ios.watch.count.watchabandonedcount =
+    { $count ->
+       *[other] { $count } ခု iphone သို့ မရောက်ခဲ့ပါ
+    }
+
+ios.watch.count.watchhandedtophonecount =
+    { $count ->
+       *[other] { $count } ခု iphone သို့ လွှဲပို့ပြီး
+    }
+
+ios.list.comma.n2 = { $value0 }၊ { $value1 }
+
+ios.list.comma.n3 = { $value0 }၊ { $value1 }၊ { $value2 }
+
+ios.list.comma.n4 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }
+
+ios.list.comma.n5 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }၊ { $value4 }
+
+ios.list.middledot.n2 = { $value0 } · { $value1 }
+
+ios.list.middledot.n3 = { $value0 } · { $value1 } · { $value2 }
+
+ios.list.middledot.n4 = { $value0 } · { $value1 } · { $value2 } · { $value3 }
+
+ios.list.middledot.n5 = { $value0 } · { $value1 } · { $value2 } · { $value3 } · { $value4 }
+
+ios.item.spoken = { $source }။ { $payload }။ { $state }
+
+ios.diagnostics.event.detail = { $record }၊ { $detail }
+
+ios.list.semicolon.n2 = { $value0 }၊ { $value1 }
+
+ios.list.semicolon.n3 = { $value0 }၊ { $value1 }၊ { $value2 }
+
+ios.list.semicolon.n4 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }
+
+ios.list.semicolon.n5 = { $value0 }၊ { $value1 }၊ { $value2 }၊ { $value3 }၊ { $value4 }
+
+ios.diagnostics.reconnect.bucket = { $reason } { $count } ကြိမ်
+
+ios.diagnostics.repaired.summary = { $space0 }{ $count } × ပြင်ပြီး ({ $detail })
+
+ios.diagnostics.repaired.period = { $period } တွင် { $count } ခု
+
+ios.tunnel.candidate.count =
+    { $count ->
+       *[other] စဉ်းစားထားသည့် ရွေးစရာ { $count } ခု
+    }
+
+ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
+
+ios.push.fallbackbody.native = အသိပေးချက်အသစ် ရှိသည်။
+
+ios.pairing.generic.your = သင့်
+
+ios.pairing.generic.spoken = သင့်ဂျာနယ်၊ ကနဦး စီစဉ်မသတ်မှတ်ရသေးပါ
+
+ios.pairing.confirmed.generic = ဤသည်မှာ သင့်ဂျာနယ် ဖြစ်သည်
+
+ios.sharedsources.heading =
+    { $count ->
+       *[other] အခြားစက် { $count } လုံးမှ
+    }
+
+ios.sharedsources.also = ဖွင့်ထားသည့် အခြားစက်များ
+
+ios.sharedsources.pair = { $first } · { $second }
+
+ios.sharedsources.triple = { $first } · { $second } · { $third }
+
+ios.sharedsources.spokenpair = { $first }၊ { $second }
+
+ios.sharedsources.spokentriple = { $first }၊ { $second }၊ { $third }
+
+ios.app.importmoreimportsdetail = ဂျာနယ်ထဲရှိ လမ်းညွှန်များ၊ ရွေးချယ်စရာများနှင့် ထည့်သွင်းမှုမှတ်တမ်း
+
+ios.app.importtilewaiting = စောင့်နေသည်
+
+ios.app.importtilereadytoreview = ပြန်စစ်နိုင်ပြီ
+
+ios.app.importtilewaitingcount =
+    { $count ->
+       *[other] { $count } ခု စောင့်နေသည်
+    }
+
+ios.app.importtilewaitingforjournal = ဂျာနယ်ကို စောင့်နေသည်
+
+ios.app.importtilefilescount =
+    { $count ->
+       *[other] ဖိုင် { $count } ဖိုင်
+    }
+
+ios.app.importtilereadycount =
+    { $count ->
+       *[other] သင့်ဂျာနယ်ထဲ { $count } ခု အသင့်ရှိသည်
+    }
+
+ios.app.importtileitemscount =
+    { $count ->
+       *[other] အရာ { $count } ခု
+    }
+
+ios.app.importtilespoken = ထည့်သွင်းမှု၊ { $status }။ { $detail }။
+
+ios.app.importwaitingforreviewheading = ပြန်စစ်ရန် စောင့်နေသည်
+
+ios.app.importexpired = သက်တမ်းကုန်ပြီ
+
+ios.app.importreviewdetail = ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ စတင်ရန် အစမ်းကြည့်ပြီး အတည်ပြုပါ။
+
+ios.app.importreviewdetailexpiry = ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ စောင့်နေသည့် မိတ္တူကို ဂျာနယ်က မဖယ်ရှားမီ တစ်နာရီအတွင်း စစ်ဆေးပါ။
+
+ios.app.importreviewexpired = ဂျာနယ်ထဲရှိ စောင့်နေသည့် မိတ္တူ သက်တမ်းကုန်သွားသည်။ ဤစက်တွင် ဖိုင် ရှိနေဆဲဖြစ်သည်။
+
+ios.app.importreviewaction = ဂျာနယ်ထဲတွင် ပြန်စစ်
+
+ios.app.importreviewactionlabel = { $name } ကို ဂျာနယ်ထဲတွင် ပြန်စစ်
+
+ios.app.importsendagainaction = ပြန်စစ်ရန် ထပ်ပို့
+
+ios.app.importsendagainactionlabel = ပြန်စစ်ရန် { $name } ကို ထပ်ပို့
+
+ios.app.importremoveaction = ဖယ်ရှား
+
+ios.app.importremoveactionlabel = { $name } ကို ဖယ်ရှား
+
+ios.app.importtrynowactionlabel = { $name } ကို ထပ်စမ်းပါ
+
+ios.app.importholdunpaired = ဂျာနယ် မချိတ်ဆက်မချင်း ထည့်သွင်းမည့်အရာများ ဤစက်ပေါ်တွင် စောင့်နေသည်။
+
+ios.app.importholdmark = ဂျာနယ်အမှတ်အသားကို အတည်မပြုမချင်း ထည့်သွင်းမည့်အရာများ စောင့်နေသည်။
+
+ios.app.importholdrefused = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ထည့်သွင်းမည့်အရာများ ဤနေရာတွင်သာ စောင့်နေမည်။
+
+ios.app.importholdupdate = ဂျာနယ်ကို အပ်ဒိတ်မလုပ်မချင်း ထည့်သွင်းမည့်အရာများ စောင့်နေသည်။
+
+ios.app.importholdoffline = ဂျာနယ် ပြန်ချိတ်ဆက်ရန် စောင့်နေသည်။
+
+ios.app.importsendingdetail = သင့်ဂျာနယ်ထဲ ပို့နေသည်…
+
+ios.app.importwaitingdetail = ဂျာနယ်ထဲ ပို့ရန် စောင့်နေသည်
+
+ios.app.importneedsattentionfallback = သင့်ဂျာနယ်သို့ ပို့မရပါ။
+
+ios.app.importrecentempty = မရှိသေးပါ။
+
+ios.app.importrecentdetail = သင့်ဂျာနယ်ထဲတွင် ရှိသည် · { $relative }
+
+ios.app.importrecentrowlabelopen = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+
+ios.app.importrecentrowlabel = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။
+
+ios.app.importallhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
+
+ios.app.importremovetitle = { $name } ကို ဖယ်ရှားမည်လား။
+
+ios.app.importremovebodylocal = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ထို့ကြောင့် ဂျာနယ်ထဲ မရောက်ပါ။
+
+ios.app.importremovebodyreview = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်ထဲတွင် စောင့်နေသည့် မိတ္တူက စွန့်ပစ်သည်အထိ သို့မဟုတ် သက်တမ်းကုန်သည်အထိ ထိုနေရာတွင်သာ ရှိနေမည်။
+
+ios.app.importremovebodymissing = မိတ္တူ မရှိတော့သဖြင့် ဤနေရာမှသာ ရှင်းမည်။
+
+ios.app.importremovecancel = ပယ်ဖျက်
+
+ios.app.importstatuspillready =
+    { $count ->
+       *[other] { $count } ခု ပြန်စစ်နိုင်ပြီ
+    }
+
+ios.app.importstatusleadready =
+    { $count ->
+       *[other] ထည့်သွင်းမည့်အရာ { $count } ခု ပြန်စစ်နိုင်ပြီ
+    }
+
+ios.app.importstatusleadreadysubline = ပြန်စစ်ပြီး စတင်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
+
+ios.app.importstatusleadattention = ထည့်သွင်းမှုများကို စစ်ဆေးရန်လိုသည်
+
+ios.app.importstatusleadattentionsubline = အကြောင်းရင်းကို ကြည့်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
+
+ios.app.importtilechecking = ဖိုင်ကို စစ်ဆေးနေသည်
+
+ios.app.importtilepaused = ခဏရပ်ထားသည်
+
+ios.app.importtileprogress = { $total } အနက် { $sent }
+
+ios.app.importtileprogressmore =
+    { $count ->
+       *[other] { $total } အနက် { $sent } · နောက်ထပ် { $count } ခု စောင့်နေသည်
+    }
+
+ios.app.importrowprogress = { $total } အနက် { $sent } ({ $percent }%)
+
+ios.app.importrowchecking = ဖိုင်အပြည့်အစုံကို စစ်ဆေးနေသည်
+
+ios.app.importrowpaused = { $total } အနက် { $sent } တွင် ခဏရပ်ထားသည်။ သင့်ဂျာနယ် ပြန်ချိတ်ဆက်လျှင် ဤနေရာမှ ဆက်လုပ်မည်။
+
+ios.app.importrowresuming = { $total } အနက် { $sent } မှ ဆက်လုပ်နေသည်
+
+ios.app.importfaultspace = ဤ { $total } ဖိုင်အတွက် သင့်ဂျာနယ်ရှိရာတွင် နေရာ မလုံလောက်ပါ။ ထိုနေရာတွင် နေရာလွတ်အောင် လုပ်ပါ သို့မဟုတ် အခြား ထည့်သွင်းမှုများ ပြီးသည်အထိ စောင့်ပြီး ထပ်စမ်းပါ။
+
+ios.app.importfaultintegrity = ဖိုင် အပြည့်အစုံ မရောက်ခဲ့ပါ။ ပြန်ပို့ကြည့်ပါ။
+
+ios.app.importfaultexpired = မပြီးသေးသည့် ဤထည့်သွင်းမှုက စောင့်ရသည်မှာ ကြာလွန်း၍ သက်တမ်းကုန်သွားသည်။ အစမှ ပြန်စရန် ထပ်စမ်းပါ။
+
+ios.app.importfaultunreadable = ဤစက်မှ ဤဖိုင်ကို ဖတ်၍ မရတော့ပါ။ ၎င်းကို ဖယ်ရှားပြီး ဖိုင်ကို ထပ်ရွေးပါ။
+
+ios.app.importcancelaction = ပယ်ဖျက်
+
+ios.app.importcancelactionlabel = { $name } ကို ပယ်ဖျက်
+
+ios.app.importcanceltitle = { $name } ကို ပယ်ဖျက်ပါသလား။
+
+ios.app.importcancelbody = ပို့ခြင်းကို ရပ်ပြီး ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ သင့်ဂျာနယ်ကို ဆက်သွယ်၍ ရလျှင် မပြီးသေးသည့် ထည့်သွင်းမှုကိုလည်း ထိုနေရာမှ ရှင်းလင်းမည်။
+
+ios.app.importcancelconfirm = ထည့်သွင်းမှု ပယ်ဖျက်
+
+ios.app.importcancelkeep = ဆက်ပို့
+
+ios.app.importbgsystemtitle = သင့်ဂျာနယ်ထဲ ပို့နေသည်
+
+ios.app.importbgsystemsubtitle = { $filename } · { $total } အနက် { $sent }
+
+ios.app.importbgsystemchecking = { $filename } · ဖိုင် စစ်ဆေးနေသည်
+
+ios.app.importbgsystemdonetitle = ပို့ပြီး
+
+ios.app.importbgsystempausedtitle = ထည့်သွင်းမှု ခဏရပ်ထားသည်
+
+ios.app.importbgsystempausedsubtitle = { $filename } · { $total } အနက် { $sent } တွင် ခဏရပ်ထားသည်
+
+ios.app.importbgcardheadline = ဖိုင်ကြီးတစ်ဖိုင် ပို့နေသည်
+
+ios.app.importbgcardbody = အခြားနေရာသို့ ပြောင်းသုံးပြီးနောက် စနစ်က ခွင့်ပြုသရွေ့ ဤပို့ဆောင်မှုကို ဆက်လုပ်ပါ။
+
+ios.app.importbgbutton = နောက်ကွယ်တွင် ဆက်ပို့
+
+ios.app.importbginprogress = နောက်ကွယ်တွင် ပို့နေသည်။ စနစ်က ဤပို့ဆောင်မှုကို ဆက်လုပ်နေစဉ် အခြားနေရာသို့ ပြောင်းသုံးနိုင်သည်။
+
+ios.app.importbgcompleted = ပို့ပြီး။
+
+ios.app.importbgpaused = ပို့ဆောင်မှု မပြီးမီ ခဏရပ်ထားသည်။ ဖိုင်က ဤစက်တွင် ရှိနေမည်။ solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ရပ်ခဲ့သည့်နေရာမှ ဆက်ပို့မည်။
+
+ios.screenshots.whatittakesin.withphotos = မျက်နှာပြင်ပုံများ ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ကိုယ်တိုင် ရိုက်ထားသည့် မျက်နှာပြင်ပုံများကို လက်ခံပြီး ဂျာနယ်က ပုံတစ်ပုံစီကို ရိုက်ခဲ့သည့် မိနစ်အတိအကျတွင် သိမ်းထားသည်။ ဓာတ်ပုံများကို မဖွင့်မချင်း အခြားဓာတ်ပုံများ မူလနေရာတွင်သာ ရှိသည်။
+
+ios.intake.count.photos =
+    { $count ->
+       *[other] ဓာတ်ပုံ { $display } ပုံ
+    }
+
+ios.photos.label = ဓာတ်ပုံများ
+
+ios.photos.tile.steady = ဖွင့်ထားချိန်တွင် ဓာတ်ပုံစုထဲရှိ ရွေးထားသည့်ပုံများကို သင့်ဂျာနယ်ထဲ ထည့်သည်။
+
+ios.photos.tile.scanning = ဓာတ်ပုံစုကို စကင်ဖတ်နေသည်…
+
+ios.photos.tile.choose = စကင်ဖတ်ပြီး။ လက်ခံမည့်အရာများကို ရွေးရန် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
+
+ios.photos.tile.progress = { $total } ခုအနက် { $done } ခု စစ်ဆေးပြီး
+
+ios.photos.tile.paused = ခဏရပ်ထားသည်။ ဓာတ်ပုံများ ဝင်မလာပါ။
+
+ios.photos.tile.albumcheck = ဓာတ်ပုံ ထပ်တူညှိမှု ရပ်သွားသည်။ solstone အပ်ဒိတ် ရှိမရှိ စစ်ဆေးပါ။
+
+ios.photos.page.whatittakesin = ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ဓာတ်ပုံစုထဲရှိ မြင်နိုင်သည့်အရာများ၏ အသေးစိတ်ကို ဖတ်သည်။ ထို့ကြောင့် မည်သည့်ဓာတ်ပုံများက နေ့စဉ်လှုပ်ရှားမှုများနှင့် သက်ဆိုင်သည်ကို သင့်ဂျာနယ်က ရွေးနိုင်သည်။ solstone အက်ပ်က ထိုပုံများ၏ မိတ္တူအသေးများကိုသာ လက်ခံပြီး သင့်ဂျာနယ်ထဲ ထည့်သည်။ မူရင်းပုံများ ဓာတ်ပုံစုထဲတွင် ဆက်ရှိသည်။ ဝှက်ထားသည့် ပုံများကို လုံးဝ မဖတ်ပါ။ ဓာတ်ပုံစုထဲရှိ မည်သည့်အရာကိုမျှ မပြောင်းလဲပါ။
+
+ios.photos.action.turnon = ဓာတ်ပုံများ ဖွင့်
+
+ios.photos.hint.turnon = ဓာတ်ပုံများ အသုံးပြုခွင့်ကို ios ထံ တောင်းသည်။
+
+ios.photos.page.alreadygranted = solstone အက်ပ်အတွက် ဓာတ်ပုံ အသုံးပြုခွင့် ဖွင့်ပြီးသားဖြစ်သည်။
+
+ios.photos.action.scan = ဓာတ်ပုံစုကို စကင်ဖတ်
+
+ios.photos.hint.scan = ဓာတ်ပုံစု၏ အသေးစိတ်ကို စကင်ဖတ်သည်။ ပြီးလျှင် ဂျာနယ်ကို ဖွင့်ပြီး လက်ခံမည့်အရာကို ရွေးနိုင်သည်။
+
+ios.photos.page.scanning.progress = အရာ { $total } ခုအနက် { $checked } ခုကို စကင်ဖတ်နေသည်… အသေးစိတ်ကိုသာ ဖတ်ပြီး ဓာတ်ပုံ မထည့်သေးပါ။ စကင်ဖတ်ပြီးသည်အထိ solstone အက်ပ်ကို ဖွင့်ထားပါ။
+
+ios.photos.page.scanning.starting = ဓာတ်ပုံစုကို စကင်ဖတ်နေသည်… အသေးစိတ်ကိုသာ ဖတ်ပြီး ဓာတ်ပုံ မထည့်သေးပါ။ စကင်ဖတ်ပြီးသည်အထိ solstone အက်ပ်ကို ဖွင့်ထားပါ။
+
+ios.photos.page.scandone = စကင်ဖတ်ပြီး။ သင့်ဂျာနယ်ထဲတွင် မည်မျှ နောက်ပြန်ယူမည်ကို မရွေးမချင်း ဓာတ်ပုံ မဝင်လာပါ။
+
+ios.photos.action.choose = လက်ခံမည့်အရာ ရွေး
+
+ios.photos.page.progress = ဓာတ်ပုံ { $total } ပုံအနက် { $done } ပုံ စစ်ဆေးပြီး
+
+ios.photos.page.steady.widen = နောက်ဆုံးအခြေအနေ ရောက်နေသည်။ အချိန်အပိုင်းအခြား ချဲ့ရန်၊ ချန်ထားသည့်ပုံ အရေအတွက် ကြည့်ရန်၊ ခဏရပ်ရန် သို့မဟုတ် ပိတ်ရန် သင့်ဂျာနယ်ကို သုံးပါ။
+
+ios.photos.page.steady.all = နောက်ဆုံးအခြေအနေ ရောက်နေသည်။ ချန်ထားသည့်ပုံ အရေအတွက် ကြည့်ရန်၊ ခဏရပ်ရန် သို့မဟုတ် ပိတ်ရန် သင့်ဂျာနယ်ကို သုံးပါ။
+
+ios.photos.action.openjournal = သင့်ဂျာနယ်ထဲရှိ ဓာတ်ပုံများကို ဖွင့်
+
+ios.photos.page.honesty = ios က solstone အက်ပ် လည်ပတ်ချိန်တွင်သာ ဓာတ်ပုံအသစ်များ စစ်ဆေးခွင့်ပေးသည်။ ထို့ကြောင့် ရွေးထားသည့် မိတ္တူများ ဂျာနယ်ထဲ ရောက်ရန် ခဏကြာနိုင်သည်။
+
+ios.photos.fact.staysifdeleted = ဂျာနယ်ထဲတွင် ရှိပြီးသား ဓာတ်ပုံကို Photos မှ ဖျက်လိုက်လျှင် ထိုပုံက ဂျာနယ်ထဲတွင် ဆက်ရှိမည်။
+
+ios.photos.fact.keepswhatsin = ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+ios.photos.reason.unpaired = ဓာတ်ပုံစုကို စကင်ဖတ်ပြီး လက်ခံမည့်ပုံများ ရွေးရန် ဂျာနယ်ကို ဦးစွာ ချိတ်ဆက်ပါ။
+
+ios.photos.reason.limitedprompt = ios က ရွေးထားသည့် ဓာတ်ပုံများကိုသာ မျှဝေသဖြင့် solstone အက်ပ်က ဓာတ်ပုံစုကို စကင်ဖတ်မရပါ။ ဤလုပ်ဆောင်ချက် ဖွင့်ရန် ios Settings တွင် အပြည့်အဝ အသုံးပြုခွင့်ပေးပါ။
+
+ios.photos.reason.declined = solstone အက်ပ်က ဓာတ်ပုံများကို ဖတ်မရပါ။ ဤလုပ်ဆောင်ချက်ကို ဖွင့်ရန် ios Settings တွင် အပြည့်အဝ အသုံးပြုခွင့်ပေးပါ။
+
+ios.photos.reason.limitedlater = ios က ရွေးထားသည့် ဓာတ်ပုံများကိုသာ မျှဝေသဖြင့် ဓာတ်ပုံအသစ်များ လက်ခံမရပါ။ ios Settings တွင် အပြည့်အဝ အသုံးပြုခွင့်ပေးပါ။
+
+ios.photos.reason.offlater = ios Settings တွင် ဓာတ်ပုံ အသုံးပြုခွင့် ပိတ်ထားသဖြင့် အသစ် ဘာမှ မဝင်လာပါ။ ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာတွင် ကျန်မည်။
+
+ios.photos.reason.albumcheck = သင့်ဂျာနယ်က မည်သည့်ပုံများကို ကိုယ်တိုင် ရိုက်ခဲ့ကြောင်း အတည်ပြုမရပါ။ ဓာတ်ပုံများ လွတ်မသွားစေရန် ထပ်တူညှိမှု ရပ်သွားသည်။ solstone အပ်ဒိတ် ရှိမရှိ စစ်ဆေးပါ။
+
+ios.photos.reason.journaltooold = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။
+
+ios.photos.tile.checkretrying = ဓာတ်ပုံအသစ် ရှိမရှိ မစစ်ဆေးနိုင်ခဲ့ပါ။ ထပ်စမ်းမည်။
+
+ios.photos.page.checkretrying = solstone အက်ပ်က ဓာတ်ပုံအသစ် ရှိမရှိ မစစ်ဆေးနိုင်ခဲ့ပါ။ နောက်တစ်ကြိမ် စစ်ဆေးချိန်တွင် ထပ်စမ်းမည်။
+
+ios.photos.tile.checkfailed = ဓာတ်ပုံအသစ် ရှိမရှိ မစစ်ဆေးနိုင်ခဲ့ပါ။ ထပ်စမ်းရန် ဖွင့်ပါ။
+
+ios.photos.reason.checkfailed = solstone အက်ပ်က ဓာတ်ပုံအသစ် ရှိမရှိ မစစ်ဆေးနိုင်ခဲ့ပါ။ နောက်တစ်ကြိမ် စစ်ဆေးချိန်တွင် ထပ်စမ်းမည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+ios.photos.tile.scanfailed = ဓာတ်ပုံစုကို စကင်ဖတ်ခြင်း အပြီးမသတ်နိုင်ခဲ့ပါ။
+
+ios.photos.reason.scanfailed = solstone အက်ပ်က ဓာတ်ပုံစုကို စကင်ဖတ်ခြင်း အပြီးမသတ်နိုင်ခဲ့ပါ။ နောက်တစ်ကြိမ် စစ်ဆေးချိန်တွင် ထပ်စမ်းမည်။
+
+ios.photos.action.checknow = ယခု စစ်ဆေးပါ
+
+ios.app.exportbgsystemtitle = ဂျာနယ်မိတ္တူ သိမ်းနေသည်
+
+ios.app.exportbgsystemchecking = သိမ်းထားသည့် မိတ္တူကို စစ်ဆေးနေသည်
+
+ios.app.exportbgsystemdonetitle = ဂျာနယ် မိတ္တူ သိမ်းပြီး
+
+ios.app.exportbgsystempausedtitle = သိမ်းဆည်းမှု ခဏရပ်ထားသည်
+
+ios.app.exportbgsystemstoppedtitle = သိမ်းဆည်းမှု ရပ်သွားသည်
+
+ios.folders.label = ဖိုင်တွဲများ
+
+ios.folders.addfolder = ဖိုင်တွဲ ထည့်
+
+ios.folders.addfolderplus = + ဖိုင်တွဲ ထည့်
+
+ios.folders.choosefolder = ဖိုင်တွဲ ရွေး
+
+ios.folders.intro = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ရွေးထားသည့် ဖိုင်တွဲများမှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
+
+ios.folders.oneintro = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
+
+ios.folders.two = { $first }၊ { $second }
+
+ios.folders.many = ဖိုင်တွဲ { $count } ခု
+
+ios.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
+
+ios.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+
+ios.folders.pageprogress = { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+
+ios.folders.waiting = { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+
+ios.folders.waitingfolder = { $folder } · { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+
+ios.folders.unpaired = ဂျာနယ် မချိတ်ဆက်မချင်း အပြောင်းအလဲများ ဤစက်တွင် စောင့်နေသည်။
+
+ios.folders.journalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ ပြောင်းလဲမှုများ ဤစက်တွင် စောင့်နေမည်။
+
+ios.folders.finishsetup = { $folder } ကို စီစဉ်သတ်မှတ်ခြင်း အပြီးသတ်ပါ။
+
+ios.folders.pausedfolder = ဤဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ဆက်မလုပ်မချင်း ပြောင်းလဲမှုများ ဤစက်တွင် စောင့်နေမည်။
+
+ios.folders.off = ဤဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+ios.folders.stays = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+ios.folders.otheron = ရွေးထားသည့် အမျိုးအစားများထဲ မပါသော ဖိုင်များအတွက် အမျိုးအစား မသိသည့် ဖိုင်များ အပါအဝင် အမည်နှင့် အသေးစိတ်အချက်အလက်သာ ဂျာနယ်ထဲ ရောက်သည်။ ရွေးထားသည့် အမျိုးအစားများထဲရှိ ကြီးလွန်းသည့် သို့မဟုတ် ဖတ်မရသည့် ဖိုင်များလည်း အမည်နှင့် အသေးစိတ်အချက်အလက်အဖြစ်သာ ရောက်သည်။
+
+ios.folders.otheroff = ရွေးထားသည့် အမျိုးအစားများသာ ဂျာနယ်ထဲ ရောက်သည်။ ထိုဖိုင်များထဲမှ တစ်ခုခု ကြီးလွန်းလျှင် သို့မဟုတ် ဖတ်မရလျှင် အမည်နှင့် အသေးစိတ်အချက်အလက်သာ ရောက်သည်။
+
+ios.folders.needattentionmany = ဖိုင်တွဲ { $count } ခု စစ်ဆေးရန်လိုသည်
+
+ios.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသား ဖြစ်သည်။
+
+ios.folders.openfolder = { $folder } ဖွင့်
+
+ios.folders.remove = ဖိုင်တွဲ ဖယ်ရှား
+
+ios.folders.removeheading = solstone အက်ပ်မှ { $folder } ကို ဖယ်ရှားမည်လား။
+
+ios.folders.removebody = ဤဖိုင်တွဲမှ ဘာမှ ဂျာနယ်ထဲ ထပ်မရောက်တော့ပါ။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။ { $folder } ထဲတွင် ဘာမှ မပြောင်းလဲပါ။
+
+ios.folders.overlapheading = ဤဖိုင်တွဲက { $other } နှင့် ထပ်နေသည်။
+
+ios.folders.overlapbody = နှစ်နေရာစလုံးတွင်ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဤဖိုင်တွဲကိုသာ သုံးနိုင်သည်။
+
+ios.folders.overlapchoose = အခြားဖိုင်တွဲ ရွေး
+
+ios.folders.overlapoverride = ဤဖိုင်တွဲကိုသာ ဆက်သုံး
+
+ios.folders.overlapfact = { $other } နှင့် ထပ်နေသည်။
+
+ios.folders.overlapobsidian = Obsidian vault ({ $name })
+
+ios.folders.overlapfolder = { $name } ဖိုင်တွဲ
+
+ios.folders.whatcomesin = ဝင်လာမည့် အရာများ
+
+ios.folders.kind.notes = မှတ်စုများ
+
+ios.folders.kind.notes.desc = markdown နှင့် စာသား မှတ်စုများ။ တည်းဖြတ်သည့်အတိုင်း ပြောင်းလဲမှုများ ဝင်လာသည်။
+
+ios.folders.kind.documents = စာရွက်စာတမ်းများ
+
+ios.folders.kind.documents.desc = PDF ဖိုင်များနှင့် ပိုရှည်သည့် စာရွက်စာတမ်းများ။ တစ်နာရီကြာ ထပ်မသိမ်းသည့်အခါ ပြင်ဆင်ချက်များ ဝင်လာသည်။
+
+ios.folders.kind.transcripts = အသံမှ ကူးထားသည့်စာများ
+
+ios.folders.kind.transcripts.desc = စာတန်းထိုးများနှင့် သိမ်းထားသည့် အသံမှ ကူးထားသည့်စာများ။
+
+ios.folders.kind.screenshots = မျက်နှာပြင်ပုံများ
+
+ios.folders.kind.screenshots.desc = ဤဖိုင်တွဲတွင် သိမ်းထားသည့် မျက်နှာပြင်ပုံများ။
+
+ios.folders.kind.photos = ဓာတ်ပုံများ
+
+ios.folders.kind.photos.desc = ဓာတ်ပုံများနှင့် အခြားပုံများ။
+
+ios.folders.kind.other = အခြားဖိုင်များ (အမည်နှင့် အသေးစိတ်အချက်အလက်သာ)
+
+ios.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်များ၊ အသံ၊ ဗီဒီယိုနှင့် အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနှင့် ဖိုင်အသေးစိတ်အချက်အလက်များသာ ရောက်သည်။ ဖိုင်အကြောင်းအရာ မည်သည့်အခါမျှ မရောက်ပါ။
+
+ios.folders.chooseatleastone = ထည့်သွင်းရန် အနည်းဆုံး အမျိုးအစားတစ်ခု ရွေးပါ။
+
+ios.folders.kindsgoingforward = ဤအမျိုးအစားများ၏ အပြောင်းအလဲများက ယခုမှစ၍ သက်ရောက်သည်။ သင့်ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာတွင် ဆက်ရှိမည်။
+
+ios.folders.facetheading = ကဏ္ဍ (မရွေးလည်းရသည်)
+
+ios.folders.facetnone = မရှိပါ
+
+ios.folders.facethelpnone = ဤဖိုင်တွဲမှ အပိုင်းတိုင်းကို ထည့်မည့် ကဏ္ဍကို ရွေးပါ။
+
+ios.folders.facethelpsetup = ဤဖိုင်တွဲမှ အပိုင်းတိုင်း { $facet } ထဲ ရောက်မည်။
+
+ios.folders.facethelpactive = ဤဖိုင်တွဲမှ အပိုင်းအသစ်များ { $facet } ထဲ ရောက်မည်။
+
+ios.folders.facetunpaired = ကဏ္ဍ ရွေးရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။
+
+ios.folders.facetjournalupdate = ကဏ္ဍ ရွေးရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။
+
+ios.folders.facetoffline = ဂျာနယ် အော့ဖ်လိုင်းဖြစ်နေချိန် ကဏ္ဍများ မရနိုင်ပါ။
+
+ios.folders.preview = အစမ်းကြည့်
+
+ios.folders.checkingfolder = ဤဖိုင်တွဲကို စစ်ဆေးနေသည်…
+
+ios.folders.previewspan = { $items } · { $start } မှ { $end } အထိ
+
+ios.folders.previewcontentpart =
+    { $count ->
+       *[other] အကြောင်းအရာပါသည့် ဖိုင် { $display } ဖိုင် ({ $size })
+    }
+
+ios.folders.previewmetapart =
+    { $count ->
+       *[other] အခြားဖိုင် { $display } ဖိုင် (အသေးစိတ်သာ)
+    }
+
+ios.folders.previewboth = { $content } · { $meta }
+
+ios.folders.estheading = ဂျာနယ်ထဲတွင် လုပ်ဆောင်ရမည့် အလုပ်ပမာဏ ခန့်မှန်းချက်
+
+ios.folders.estsegments =
+    { $count ->
+       *[other] အပိုင်း { $display } ခုခန့်
+    }
+
+ios.folders.estdays =
+    { $count ->
+       *[other] { $display } ရက်
+    }
+
+ios.folders.estthoughts =
+    { $count ->
+       *[other] စဉ်းစားချက် { $display } ခုခန့်
+        }
+
+ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+ios.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များသည် အပိုင်းတစ်ခုတည်းတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
+
+ios.folders.estunpaired = ခန့်မှန်းချက် ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤစက်တွင် စောင့်နေမည်။
+
+ios.folders.estoffline = ဂျာနယ် အော့ဖ်လိုင်းဖြစ်နေချိန် ခန့်မှန်းချက် မရနိုင်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤစက်တွင် စောင့်နေမည်။
+
+ios.folders.cloud.heading = iCloud
+
+ios.folders.cloud.toggle = iCloud မှ ဒေါင်းလုဒ်လုပ်
+
+ios.folders.cloud.previewoff =
+    { $count ->
+       *[other] နောက်ထပ် ဖိုင် { $display } ဖိုင် iCloud တွင်သာ ရှိသည် ({ $size })
+    }
+
+ios.folders.cloud.previewon =
+    { $count ->
+       *[other] ထိုဖိုင်များထဲမှ { $display } ဖိုင်ကို iCloud မှ ဦးစွာ ဒေါင်းလုဒ်လုပ်မည် ({ $size })
+    }
+
+ios.folders.cloud.waitingoff =
+    { $count ->
+       *[other] ဖိုင် { $display } ဖိုင် iCloud တွင်သာ ရှိသဖြင့် ထည့်သွင်းမရသေးပါ။
+    }
+
+ios.folders.cloud.downloading =
+    { $count ->
+       *[other] iCloud မှ ဒေါင်းလုဒ်လုပ်ရန် ဖိုင် { $display } ဖိုင် ရှိသည်။ ဤအက်ပ် ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်သည်။
+    }
+
+ios.folders.cloud.offnote = ဤလုပ်ဆောင်ချက်ကို မဖွင့်မချင်း iCloud တွင်သာ ရှိသည့်ဖိုင်များ ဝင်မလာနိုင်ပါ။
+
+ios.folders.cloud.onnote.iphone = အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်သည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ iphone မှ ဖယ်ရှားသည်။
+
+ios.folders.cloud.onnote.ipad = အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်သည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ ipad မှ ဖယ်ရှားသည်။
+
+ios.folders.cloud.confirmtitle = iCloud မှ ဒေါင်းလုဒ်လုပ်မည်လား။
+
+ios.folders.cloud.confirmbody.iphone = ဤလုပ်ဆောင်ချက်ကို ဖွင့်လျှင် အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်မည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ iphone မှ ဖယ်ရှားမည်။ မူလဖိုင်များ iCloud တွင် မပြောင်းလဲဘဲ ရှိနေမည်။ ဖိုင်တွဲကြီးက ဒေတာ များများသုံးနိုင်သဖြင့် Wi-Fi သုံးခြင်းသည် အကောင်းဆုံးဖြစ်သည်။
+
+ios.folders.cloud.confirmbody.ipad = ဤလုပ်ဆောင်ချက်ကို ဖွင့်လျှင် အကြောင်းအရာ ထည့်သွင်းနိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်မည်။ ဖိုင်တစ်ဖိုင်စီ သင့်ဂျာနယ်ထဲ ရောက်ပြီးမှ ဒေါင်းလုဒ်မိတ္တူကို ဤ ipad မှ ဖယ်ရှားမည်။ မူလဖိုင်များ iCloud တွင် မပြောင်းလဲဘဲ ရှိနေမည်။ ဖိုင်တွဲကြီးက ဒေတာ များများသုံးနိုင်သဖြင့် Wi-Fi သုံးခြင်းသည် အကောင်းဆုံးဖြစ်သည်။
+
+ios.folders.cloud.confirmsize = ဒေါင်းလုဒ်လုပ်ရန် { $size } ခန့် ရှိသည်။
+
+ios.folders.scopenote = ဖိုင်တွဲခွဲများလည်း ပါဝင်သည်။ မပြီးသေးသည့် ဒေါင်းလုဒ်များကို ပြီးသည်အထိ စောင့်သည်။ ဝှက်ထားသည့် ဖိုင်များကို ကျော်သည်။
+
+ios.folders.nothinguntilconfirm = အတည်မပြုမချင်း ဤဖိုင်တွဲမှ ဘာမှ ဝင်မလာပါ။
+
+ios.folders.norepeat = ဂျာနယ်ထဲတွင် ရှိပြီးသားအရာများကို ထပ်မံ ထည့်သွင်းမည် မဟုတ်ပါ။
+
+ios.folders.bringinone = 1 ခု ထည့်သွင်း
+
+ios.folders.bringinmany = { $count } ခု ထည့်သွင်း
+
+ios.folders.startfromtoday = ယနေ့မှ စတင်
+
+ios.folders.previewfailed = အထဲတွင် ရှိသမျှကို ရေတွက်ရန် ဤဖိုင်တွဲကို ဖတ်မရပါ။
+
+ios.folders.bringinolder = ဖိုင်အဟောင်းများ ထည့်သွင်း
+
+ios.folders.backfillstatus = ရက်အဟောင်းများကို လတ်တလောရက်များပြီးမှ စီမံလုပ်ဆောင်သည်။ သင့်ဂျာနယ်၏ အခြေအနေစာမျက်နှာတွင် တိုးတက်မှုကို ကြည့်ပါ။
+
+ios.folders.cantreadone = ဖိုင် 1 ဖိုင် ဖတ်မရပါ။
+
+ios.folders.cantreadmany = ဖိုင် { $count } ဖိုင် ဖတ်မရပါ။
+
+ios.folders.fallbackone = ဖိုင် 1 ဖိုင်၏ အကြောင်းအရာကို ထည့်သွင်းမရသဖြင့် အသေးစိတ်သာ ဝင်လာသည်။
+
+ios.folders.fallbackmany = ဖိုင် { $count } ဖိုင်၏ အကြောင်းအရာကို ထည့်သွင်းမရသဖြင့် အသေးစိတ်သာ ဝင်လာသည်။
+
+ios.folders.refusedlocal = solstone အက်ပ်က ဤဖိုင်တွဲကို ဖွင့်မရပါ။ အခြားဖိုင်တွဲ ရွေးပါ။
+
+ios.folders.refusedprovider = ထိုသိုလှောင်ရေးအက်ပ်က solstone အက်ပ်ကို ဤဖိုင်တွဲ ဖွင့်ခွင့်မပေးပါ။ ဤစက်ပေါ်ရှိ ဖိုင်တွဲတစ်ခု ရွေးပါ။
+
+ios.folders.pickerhelper.iphone = "Files" တွင် ဖိုင်တွဲတစ်ခု ရွေးပါ။ ဤ iphone ပေါ်ရှိ ဖိုင်တွဲများက အကောင်းဆုံး အလုပ်လုပ်သည်။ အခြားအက်ပ်က အသုံးပြုခွင့် ငြင်းလျှင် solstone အက်ပ်က အသိပေးမည်။
+
+ios.folders.pickerhelper.ipad = "Files" တွင် ဖိုင်တွဲတစ်ခု ရွေးပါ။ ဤ ipad ပေါ်ရှိ ဖိုင်တွဲများက အကောင်းဆုံး အလုပ်လုပ်သည်။ အခြားအက်ပ်က အသုံးပြုခွင့် ငြင်းလျှင် solstone အက်ပ်က အသိပေးမည်။
+
+ios.folders.honesty.iphone = ဤအက်ပ် ဖွင့်ထားချိန်တွင် စစ်ဆေးသည်။ ios က နောက်ကွယ်တွင် စစ်ဆေးခွင့်လည်း ပေးနိုင်သည်။ ထို့ကြောင့် အပြောင်းအလဲများ ဂျာနယ်ထဲ ရောက်ရန် ခဏကြာနိုင်သည်။
+
+ios.folders.honesty.ipad = ဤအက်ပ် ဖွင့်ထားချိန်တွင် စစ်ဆေးသည်။ ipados က နောက်ကွယ်တွင် စစ်ဆေးခွင့်လည်း ပေးနိုင်သည်။ ထို့ကြောင့် အပြောင်းအလဲများ ဂျာနယ်ထဲ ရောက်ရန် ခဏကြာနိုင်သည်။
+
+ios.folders.attention.tile = { $folder } ကို ဖွင့်မရပါ။
+
+ios.folders.attention.reason = solstone အက်ပ်က { $folder } ကို ဖွင့်၍ မရတော့ပါ။ အပြောင်းအလဲများ ဆက်လက်လက်ခံရန် "Files" တွင် ထပ်ရွေးပါ။
+
+ios.folders.attention.action = ဖိုင်တွဲကို ရွေး
+
+ios.folders.rowsubline = { $items } · { $when }
+
+ios.source.garmin.hop = အသံက လက်ပတ်နာရီမှ Bluetooth ဖြင့် ဤ iphone ရှိ solstone အက်ပ်သို့၊ ထိုမှ သင့်ဂျာနယ်သို့ ရောက်မည်။
+
+ios.source.garmin.connectmissing = solstone အက်ပ်က Garmin Connect အက်ပ်မှတစ်ဆင့် Garmin လက်ပတ်နာရီကို ရှာသည်။ Garmin Connect ကို ထည့်သွင်းပြီး လက်မှတ်ထိုးဝင်ကာ ထပ်စမ်းပါ။
+
+ios.source.garmin.getconnect = Garmin Connect ရယူ
+
+ios.source.garmin.bluetoothdenied = solstone အတွက် Bluetooth အသုံးပြုခွင့် ပိတ်ထားသည်။ လက်ပတ်နာရီမှ အသံ ဤ iphone သို့ ပို့နိုင်ရန် "Settings" တွင် ဖွင့်ပါ။
+
+ios.source.garmin.opensettings = Settings ဖွင့်
+
+ios.source.garmin.bluetoothoff = ဤ iphone တွင် Bluetooth ပိတ်ထားသည်။ လက်ပတ်နာရီမှ အသံ ပို့နိုင်ရန် Bluetooth ကို ဖွင့်ပါ။
+
+ios.source.garmin.notpaired = လက်ပတ်နာရီမှ အသံ ဤ iphone သို့ ပို့နိုင်ရန် Garmin Connect တွင် Garmin လက်ပတ်နာရီကို ရွေးပါ။
+
+ios.source.garmin.choosewatch = Garmin Connect တွင် လက်ပတ်နာရီ ရွေး
+
+ios.source.garmin.appmissing = လက်ပတ်နာရီတွင် solstone ကို မထည့်သွင်းရသေးပါ။ Connect IQ Store မှ ထည့်သွင်းပါ။
+
+ios.source.garmin.openstore = Connect IQ Store ဖွင့်
+
+ios.source.garmin.watchtooold = သိမ်းထားသည့် အရာများ ပို့နိုင်ရန် လက်ပတ်နာရီတွင် solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ။
+
+ios.source.garmin.phonetooold = သိမ်းထားသည့် အရာများ ပို့နိုင်ရန် ဤ iphone တွင် solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ။
+
+ios.source.garmin.watchfull = လက်ပတ်နာရီ သိုလှောင်နေရာ ပြည့်နေသည်။ သိမ်းထားသည့် အသံ ပို့နိုင်ရန် solstone အက်ပ်ကို ဖွင့်ထားပြီး လက်ပတ်နာရီကို ဤ iphone အနီးတွင် ထားပါ။
+
+ios.source.garmin.linkstalled = လက်ပတ်နာရီနှင့် Bluetooth ချိတ်ဆက်မှု ရပ်တန့်နေသည်။ အသံ ဆက်ပို့နိုင်ရန် အက်ပ်ပြောင်းရာ မျက်နှာပြင်မှ solstone အက်ပ်ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။ ထိုအချိန်အထိ သိမ်းထားသည့် အသံ လက်ပတ်နာရီတွင် ရှိနေမည်။
+
+ios.source.garmin.awaitingfirstcheckin = လက်ပတ်နာရီမှ ဘာမှ မရသေးပါ။ အခြေအနေ တင်ပြရန် လက်ပတ်နာရီကို ဤ iphone အနီးတွင် ထားပြီး နာရီပေါ်တွင် solstone အက်ပ် ဖွင့်ပါ။
+
+ios.source.garmin.norecent = လတ်တလော အခြေအနေ မတင်ပြထားပါ။ လက်ပတ်နာရီကို ဤ iphone အနီးတွင် ထားပြီး နာရီပေါ်တွင် solstone အက်ပ် ဖွင့်ပါ။ ဤ iphone ရှိ solstone အက်ပ်ကို အက်ပ်ပြောင်းရာ မျက်နှာပြင်မှ ပိတ်ထားလျှင် လက်ပတ်နာရီက အခြေအနေ တင်ပြနိုင်ရန် ဤနေရာတွင် ပြန်ဖွင့်ထားပါ။ သိမ်းထားသည့် အသံ လက်ပတ်နာရီနှင့် iphone တွင် ရှိနေမည်။
+
+ios.source.garmin.unpairedjournal = သိမ်းထားသည့် လက်ပတ်နာရီမှ အသံ ပို့ရန် ဤ iphone ကို ဂျာနယ်နှင့် ချိတ်ဆက်ပါ။
+
+ios.source.garmin.twowatches.title = apple watch တွဲချိတ်ပြီးသား
+
+ios.source.garmin.twowatches.body = solstone အက်ပ်က iphone တစ်လုံးလျှင် လက်ပတ်နာရီတစ်လုံးနှင့် အလုပ်လုပ်သည်။ ဤ iphone တွင် apple watch တွဲချိတ်ထားပြီးသားဖြစ်သဖြင့် Garmin လက်ပတ်နာရီကို ဤနေရာတွင် စီစဉ်သတ်မှတ်မရပါ။
+
+ios.source.garmin.deviceheader = Garmin လက်ပတ်နာရီ
+
+ios.source.garmin.lastcontact = နောက်ဆုံး အခြေအနေ ပို့ခဲ့ချိန်
+
+ios.source.garmin.heldonwatch = လက်ပတ်နာရီတွင် သိမ်းထားသည်
+
+ios.source.garmin.waitingonphone = ဤ iphone တွင် စောင့်နေသည်
+
+ios.source.garmin.notyet = မရသေးပါ
+
+ios.source.garmin.justnow = ခုနက
+
+ios.source.garmin.startonwatch = လက်ပတ်နာရီပေါ်ရှိ solstone အက်ပ်မှ အသံ စတင်ပါ၊ ရပ်ပါ။
+
+ios.source.garmin.tile.ready = လက်ပတ်နာရီတွင် အသင့်ဖြစ်သည်
+
+ios.source.garmin.tile.setup = Garmin Connect တွင် လက်ပတ်နာရီ ရွေး
+
+ios.source.garmin.tile.attention = စစ်ဆေးရန်လိုသည်
+
+ios.source.garmin.status.linked = ချိတ်ဆက်ထားသည်
+
+ios.source.garmin.status.quiet = ချိတ်ဆက်မထားပါ
+
+ios.source.garmin.status.waiting = ပထမဆုံး အခြေအနေ တင်ပြမှုကို စောင့်နေသည်
+
+ios.source.garmin.changewatch = Garmin လက်ပတ်နာရီ ပြောင်း
+
+ios.source.garmin.heldminutes =
+    { $count ->
+       *[other] နောက်ဆုံး အခြေအနေ တင်ပြချိန်တွင် { $value0 } မိနစ်ခန့်
+    }
+
+ios.social.join.needsupdate.title = ဂျာနယ်က ဤဖိတ်ကြားချက်ကို ဖွင့်၍မရသေးပါ
+
+ios.social.join.needsupdate.body = ဤဖိတ်ကြားချက်အတွက် မျှဝေမှု ပံ့ပိုးပေးသည့် ဂျာနယ် ဗားရှင်းအသစ် လိုအပ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပြီးသည်နှင့် ထပ်စမ်းပါ။
+
+ios.social.join.notready.title = ဂျာနယ် အဆင်သင့် မဖြစ်သေးပါ
+
+ios.social.join.notready.body = ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်လည်ရယူနေဆဲ ဖြစ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ထဲတွင် အပြီးသတ်ပြီးနောက် ထပ်စမ်းပါ။
+
+ios.social.join.openjournal = ဂျာနယ် ဖွင့်
+
+ios.social.join.discard = ဖိတ်ကြားချက် ဖယ်ရှား
+
+ios.social.join.status.stillneedsupdate = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်က ဤဖိတ်ကြားချက်ကို ဖွင့်၍မရသေးပါ။
+
+ios.social.join.status.stillnotready = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်လည်ရယူနေဆဲ ဖြစ်သည်။
+
+ios.social.join.status.unreachable = ဂျာနယ်ကို ယခု စစ်ဆေးမရခဲ့ပါ။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားဆဲ ဖြစ်သည်။ ခဏကြာလျှင် ထပ်စမ်းပါ။
+
+ios.dashboard.title = ဒက်ရှ်ဘုတ် လော့ခ်
+
+ios.dashboard.heading = ဂျာနယ် ဒက်ရှ်ဘုတ်ကို လော့ခ်ချထားသည်
+
+ios.dashboard.method = { $biometric } ဖြင့် လော့ခ်ဖွင့်
+
+ios.dashboard.passcode = စက်လော့ခ်ကုဒ်ဖြင့် လော့ခ်ဖွင့်
+
+ios.dashboard.note = ဤ { $device } ပေါ်တွင် ဒက်ရှ်ဘုတ် မဖွင့်မီ { $biometric } သို့မဟုတ် { $device } စက်လော့ခ်ကုဒ်ကို သုံးသည်။ ဂျာနယ် PIN ရှိသည်ဖြစ်စေ မရှိသည်ဖြစ်စေ အလုပ်လုပ်သည်။
+
+ios.dashboard.passcodenote = ဤစက်ပေါ်တွင် ဒက်ရှ်ဘုတ် မဖွင့်မီ စက်လော့ခ်ကုဒ်ကို သုံးသည်။ ဂျာနယ် PIN ရှိသည်ဖြစ်စေ မရှိသည်ဖြစ်စေ အလုပ်လုပ်သည်။
+
+ios.dashboard.setup = စက်လော့ခ်ဖွင့်စနစ်ကို မသတ်မှတ်ရသေးပါ
+
+ios.dashboard.setupnote = ဤနေရာတွင် စက်လော့ခ်ဖွင့်စနစ် သုံးရန် Settings တွင် စက်လော့ခ်ကုဒ် သတ်မှတ်ပါ။ ဂျာနယ်ဆက်တင်များတွင်လည်း ဂျာနယ် PIN တစ်ခု သတ်မှတ်နိုင်သည်။
+
+ios.dashboard.paused = ဒက်ရှ်ဘုတ် လော့ခ်ကို ခဏရပ်ထားသည်
+
+ios.dashboard.pausednote = ဒက်ရှ်ဘုတ် လော့ခ်ကို ဖွင့်ထားသော်လည်း ဤစက်တွင် စက်လော့ခ်ကုဒ် မရှိသေးသဖြင့် ဤအက်ပ်က ဒက်ရှ်ဘုတ်ကို လော့ခ်ချ၍မရပါ။ ဂျာနယ် PIN သတ်မှတ်ထားလျှင် ယင်းက ဆက်လက် အလုပ်လုပ်မည်။ Settings တွင် စက်လော့ခ်ကုဒ် သတ်မှတ်ပါ၊ သို့မဟုတ် ဤနေရာတွင် ဒက်ရှ်ဘုတ် လော့ခ် ပိတ်ပါ။
+
+ios.dashboard.turnoff = ဒက်ရှ်ဘုတ် လော့ခ် ပိတ်
+
+ios.dashboard.reason = ဂျာနယ် ဒက်ရှ်ဘုတ်ကို လော့ခ်ဖွင့်ရန်
+
+ios.dashboard.retry = လော့ခ်ဖွင့်ခြင်း မပြီးဆုံးပါ။ ထပ်စမ်းပါ။
+
+ios.dashboard.save = ဆက်တင်ကို မသိမ်းနိုင်ခဲ့ပါ။ ထပ်စမ်းပါ။
+
+ios.dashboard.permission = ဤစက်ပေါ်ရှိ ဂျာနယ် ဒက်ရှ်ဘုတ်ကို လော့ခ်ဖွင့်ရန်။
+
+ios.home.quietfold.label =
+    { $count ->
+       *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $count })
+    }
+
+ios.home.quietfold.spoken =
+    { $count ->
+       *[other] တိတ်တဆိတ် လည်ပတ်နေသည်၊ ရင်းမြစ် { $count } ခု
+    }
+
+ios.home.quietfold.collapsed = ကျုံ့ထားသည်
+
+ios.home.quietfold.expanded = ဖြန့်ထားသည်
+
+ios.home.quietfold.hint.collapsed = ဤစက်တွင် တိတ်တဆိတ် လည်ပတ်နေသည့် ရင်းမြစ်များကို ပြသည်။
+
+ios.home.quietfold.hint.expanded = ဤစက်တွင် တိတ်တဆိတ် လည်ပတ်နေသည့် ရင်းမြစ်များကို ဝှက်သည်။
+
+ios.addmore.search.placeholder = စက်များ၊ အက်ပ်များ သို့မဟုတ် ထုတ်ယူဖိုင်များ ရှာ…
+
+ios.addmore.search.label = ရင်းမြစ်များနှင့် ထည့်သွင်းမှုများ ရှာဖွေ
+
+ios.addmore.search.clear = ရှာဖွေမှု ရှင်း
+
+ios.addmore.search.empty = "{ $query }" နှင့် ကိုက်ညီသည် မရှိပါ။
+
+ios.addmore.section.thisiphone = ဤ iphone ပေါ်တွင် ထည့်
+
+ios.addmore.section.thisipad = ဤ ipad ပေါ်တွင် ထည့်
+
+ios.addmore.section.activeiphone = ဤ iphone ပေါ်တွင် ရှိပြီးသား
+
+ios.addmore.section.activeipad = ဤ ipad ပေါ်တွင် ရှိပြီးသား
+
+ios.addmore.section.syncs = ဂျာနယ်သို့ ချိတ်ဆက်ရန်
+
+ios.addmore.section.importers = အခြားအက်ပ်မှ ထည့်သွင်းရန်
+
+ios.addmore.section.otherdevices = အခြားစက်များတွင် ရနိုင်သည်
+
+ios.addmore.import.choosefiles = ဖိုင်များ သို့မဟုတ် ထုတ်ယူဖိုင် ရွေး
+
+ios.addmore.import.choosefiles.detail = PDF များ၊ အသံ၊ ဓာတ်ပုံများ သို့မဟုတ် အက်ပ် ထုတ်ယူဖိုင်
+
+ios.addmore.import.choosefiles.hint = ဂျာနယ်ထဲသို့ ဖိုင်များ ထည့်ရန် ဖိုင်ရွေးချယ်ကိရိယာကို ဖွင့်ပေးသည်။
+
+ios.addmore.import.browseall = ဂျာနယ်ထဲရှိ ထည့်သွင်းကိရိယာ အားလုံး ကြည့်
+
+ios.addmore.import.browseall.detail = ဂျာနယ်က ထည့်သွင်းနိုင်သည့် အက်ပ်နှင့် ဖိုင်ပုံစံ အားလုံး ကြည့်ရန်
+
+ios.addmore.otherdevices.usedon = { $devices } တွင် သုံးနေသည်
+
+ios.addmore.otherdevices.unavailable = တွဲချိတ်ထားသည့် အခြားစက်များကို ယခု ဖွင့်မရခဲ့ပါ။
+
+ios.addmore.sync.hint = ဂျာနယ်ထဲတွင် { $name } ကို ဖွင့်ပေးသည်။
+
+ios.addmore.importer.hint = ဂျာနယ်ထဲတွင် { $name } ထည့်သွင်းမှုကို ဖွင့်ပေးသည်။
+
+ios.addmore.fallback.unpaired.title = ထပ်မံကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်
+
+ios.addmore.fallback.unpaired.body = ဤစက်ကို တွဲချိတ်ပြီးသည်နှင့် ဂျာနယ် ထပ်တူညှိမှုများ၊ အက်ပ် ထည့်သွင်းကိရိယာများနှင့် အခြားစက်များပေါ်ရှိ ရင်းမြစ်များ ဤနေရာတွင် ပေါ်လာမည်။
+
+ios.addmore.fallback.unpaired.action = ဂျာနယ် ချိတ်ဆက်
+
+ios.addmore.fallback.mark.body = ဂျာနယ် ထပ်တူညှိမှုများ၊ အက်ပ် ထည့်သွင်းကိရိယာများနှင့် အခြားစက်များပေါ်ရှိ ရင်းမြစ်များကို ကြည့်ရန် ဂျာနယ်အမှတ်အသားကို အတည်ပြုပါ။
+
+ios.addmore.fallback.unsupported.body = ထပ်တူညှိမှုများနှင့် ထည့်သွင်းကိရိယာများကို ဤနေရာတွင် ကြည့်ရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။ ဂျာနယ်ထဲတွင် ဆက်လက် ဖွင့်နိုင်သေးသည်။
+
+ios.addmore.fallback.offline.body = ဂျာနယ်ကို ယခု ချိတ်ဆက်မရခဲ့ပါ။ အထက်ပါ ရင်းမြစ်များ ဆက်လက် အလုပ်လုပ်နေပြီး ပြန်ချိတ်ဆက်သည့်အခါ ဂျာနယ်ကို ဖွင့်နိုင်သည်။
+
+ios.addmore.fallback.opensources = ဂျာနယ်တွင် ရင်းမြစ်များ ဖွင့်
+
+ios.addmore.fallback.openimports = ဂျာနယ်တွင် ထည့်သွင်းခြင်းများ ဖွင့်
+
+ios.addmore.catalog.loading = ဂျာနယ်ကို စစ်ဆေးနေသည်…
+
+ios.import.review.summary.days =
+    { $count ->
+       *[other] { $count } ရက်
+    }
+
+ios.import.review.summary.thoughts =
+    { $count ->
+       *[other] အတွေး { $count } ခု
+    }
+
+ios.import.review.summary.both = { $days } · { $thoughts }
+
+ios.import.review.journal.detail = ဘာမှ မထည့်မီ ပြန်စစ်ရန် ဂျာနယ်ထဲတွင် စောင့်နေသည်။
+
+ios.import.remote.uploading.title = ဂျာနယ်ထဲသို့ အပ်လုဒ်တင်နေသည်
+
+ios.import.remote.uploading.body =
+    { $count ->
+       *[other] ဂျာနယ်ထဲသို့ အပ်လုဒ် { $count } ခု ပို့နေဆဲဖြစ်သည်။
+    }
