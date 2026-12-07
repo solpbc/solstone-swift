@@ -1,0 +1,21 @@
+{
+  "description": "A pinned tile's sub-line on home when an agent made the tile. $agent is the agent's own label as the journal reports it, for example Claude; long values end in an ellipsis on the card.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "b88d35f7852f33c0e701f3cf7fe2df0a186f132ffec27e34e9902bb989e31ad8",
+  "risk": "routine",
+  "auto_merge": true
+}

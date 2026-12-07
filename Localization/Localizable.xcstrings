@@ -9439,6 +9439,116 @@
         }
       }
     },
+    "m696f732e686f6d652e74696c652e613131792e68696e74": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens this tile"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e613131792e6b696e64": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tile"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e613131792e6d6f766564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moved to %1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6d656e752e6561726c696572": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "move earlier"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6d656e752e6c61746572": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "move later"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6d656e752e756e70696e": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove from home"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6f66666c696e65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens when connected"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6f726967696e2e6167656e74": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "made by %1$@"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6f726967696e2e66696c65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "added from a file"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6f726967696e2e7265636f7264": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from @%1$@"
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e74696c652e6f726967696e2e7265636f72642e6e6f68616e646c65": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a public tile"
+          }
+        }
+      }
+    },
     "m696f732e686f6d652e756e7061697274686973646576696365": {
       "localizations": {
         "en-US": {

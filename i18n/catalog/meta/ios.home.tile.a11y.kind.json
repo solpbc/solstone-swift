@@ -1,0 +1,16 @@
+{
+  "description": "Spoken after a pinned tile's title so VoiceOver reads the title, tile, then where it came from. Never drawn.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "b1607b20ede9e90595ed160ea9444a8f75251965369018e3946544e0540f5968",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Menu and accessibility action on a home card: moves the card one place earlier on home.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "3d8aaf704a706790b7f338e15f29448dce5bc959e30b00d7715a0b1156e423ce",
+  "risk": "routine",
+  "auto_merge": true
+}
