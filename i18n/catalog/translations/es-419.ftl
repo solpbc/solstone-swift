@@ -3930,7 +3930,7 @@ ios.addmore.importer.hint = abre la importación de { $name } en tu diario.
 
 ios.addmore.fallback.unpaired.title = conecta un diario para ver más
 
-ios.addmore.fallback.unpaired.body = las sincronizaciones del diario, los importadores y las fuentes de tus otros dispositivos aparecen aquí al vincular este dispositivo.
+ios.addmore.fallback.unpaired.body = las sincronizaciones del diario, los importadores de apps y las fuentes en tus otros dispositivos aparecen aquí al vincular este dispositivo.
 
 ios.addmore.fallback.unpaired.action = conectar tu diario
 
