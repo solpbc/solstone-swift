@@ -3816,13 +3816,13 @@ ios.addmore.fallback.unsupported.body = aggiorna il tuo diario per sfogliare qui
 
 ios.addmore.import.browseall = sfoglia tutti gli importatori nel tuo diario
 
-ios.addmore.import.browseall.detail = vedi ogni app e formato che il tuo diario può importare
+ios.addmore.import.browseall.detail = vedi le app e i formati che il tuo diario può importare
 
 ios.addmore.import.choosefiles = scegli file o un'esportazione
 
 ios.addmore.import.choosefiles.detail = PDF, audio, foto o esportazione di un'app
 
-ios.addmore.import.choosefiles.hint = apre il selettore di file per portare file nel tuo diario.
+ios.addmore.import.choosefiles.hint = apre il selettore di file per portare i file nel tuo diario.
 
 ios.addmore.importer.hint = apre l'importazione di { $name } nel tuo diario.
 
@@ -3941,19 +3941,19 @@ ios.photos.page.checkretrying = l'app di solstone non ha potuto controllare se c
 
 ios.photos.reason.checkfailed = l'app di solstone non ha potuto controllare se ci sono nuove foto. riproverà al prossimo controllo. ciò che è già nel tuo diario resta.
 
-ios.photos.reason.scanfailed = l'app di solstone non ha potuto finire di analizzare la tua libreria. riproverà al prossimo controllo.
+ios.photos.reason.scanfailed = l'app di solstone non ha potuto finire di scansionare la tua libreria. riproverà al prossimo controllo.
 
 ios.photos.tile.checkfailed = non è stato possibile controllare se ci sono nuove foto. apri per riprovare.
 
-ios.photos.tile.checkretrying = non è stato possibile controllare se ci sono nuove foto. verrà fatto un nuovo tentativo.
+ios.photos.tile.checkretrying = non è stato possibile controllare se ci sono nuove foto. riproverà.
 
-ios.photos.tile.scanfailed = non è stato possibile finire di analizzare la tua libreria.
+ios.photos.tile.scanfailed = non è stato possibile finire di scansionare la tua libreria.
 
-ios.share.folder = scegli singoli file da condividere una volta. per aggiornamenti continui, apri cartelle nell'app di solstone e scegli la cartella originale.
+ios.share.folder = scegli file singoli da condividere una volta. per aggiornamenti, apri le cartelle nell'app e scegli quella originale.
 
-ios.share.incompletenote = non è stato possibile salvare questa nota con tutti i suoi allegati. esportala come Markdown e condividi l'intera cartella.
+ios.share.incompletenote = non è stato possibile salvarla con ogni allegato. esportala in Markdown e condividi la cartella intera.
 
-ios.share.updatejournal = la tua nota è salvata su questo dispositivo. aggiorna il tuo diario, poi riprova.
+ios.share.updatejournal = nota salvata su questo dispositivo. aggiorna il diario e riprova.
 
 ios.social.join.discard = scarta invito
 
