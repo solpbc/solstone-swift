@@ -83,7 +83,6 @@ private struct PhotosLibraryPage: View {
                 }
                 if let reason = view.pageReason {
                     SourceDetailReasonLine(message: reason)
-                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("photos.page.reason")
                     if view.primaryAction == .openSettings {
                         Button(SourceVocabulary.openSettings) {
