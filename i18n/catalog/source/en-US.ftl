@@ -3421,6 +3421,20 @@ ios.photos.reason.albumcheck = your journal couldn't confirm which photos you to
 
 ios.photos.reason.journaltooold = waiting for a journal update.
 
+ios.photos.tile.checkretrying = couldn't check for new photos. will try again.
+
+ios.photos.page.checkretrying = the solstone app couldn't check for new photos. it will try again on the next check.
+
+ios.photos.tile.checkfailed = couldn't check for new photos. open to try again.
+
+ios.photos.reason.checkfailed = the solstone app couldn't check for new photos. it will try again on the next check. what's already in your journal stays.
+
+ios.photos.tile.scanfailed = couldn't finish scanning your library.
+
+ios.photos.reason.scanfailed = the solstone app couldn't finish scanning your library. it will try again on the next check.
+
+ios.photos.action.checknow = check now
+
 ios.app.exportbgsystemtitle = saving journal copy
 
 ios.app.exportbgsystemchecking = checking saved copy

@@ -1,0 +1,16 @@
+{
+  "description": "Detail page status or reason line when the initial photo library metadata scan could not finish.",
+  "context": "Native app presentation. Photos source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "37a98d61385926334fac634c835c4165d4908fdcd5e75413934c7265afdd320e",
+  "risk": "routine",
+  "auto_merge": true
+}

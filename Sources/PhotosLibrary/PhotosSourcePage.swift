@@ -111,6 +111,7 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
         case scanLibrary
         case chooseInJournal
         case openSettings
+        case checkNow
     }
 
     let sourceState: SourceState
@@ -126,6 +127,23 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
     let showsOpenJournalDoor: Bool
     let showsWaitingForJournalUpdate: Bool
 
+    static func isPersistentDiscoveryFailure(
+        document: PhotosLibraryDocument,
+        now: Date = Date(),
+        failureThreshold: Int = 3,
+        ageThreshold: TimeInterval = 24 * 60 * 60
+    ) -> Bool {
+        guard document.discoveryError != nil else { return false }
+        if document.discoveryFailureCount >= failureThreshold { return true }
+        if document.pendingRecoveryScan, let next = document.nextFullRescanAllowedAt, now < next {
+            return true
+        }
+        if let since = document.discoveryErrorSince, now.timeIntervalSince(since) >= ageThreshold {
+            return true
+        }
+        return false
+    }
+
     static func resolve(
         paired: Bool,
         access: ScreenshotsAccess,
@@ -136,7 +154,10 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
         scanTotal: Int,
         journal: PhotosJournalDashboardSummary?,
         lastPromptResult: ScreenshotsAccess?,
-        locale: Locale = .current
+        locale: Locale = .current,
+        now: Date = Date(),
+        persistentErrorThreshold: Int = 3,
+        persistentErrorAgeSeconds: TimeInterval = 24 * 60 * 60
     ) -> Self {
         let everOn = document.everEnabled
         let turnedOffInJournal = journal?.state == "off"
@@ -348,8 +369,9 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
             )
         }
 
-        // 5. Scanning metadata -> setting up.
-        if isScanning || (!document.scanComplete && journal?.substate != "choose") {
+        // 5. Scanning metadata -> setting up (or honest failure if an initial scan stopped with an error).
+        let paused = document.paused || journal?.state == "paused"
+        if isScanning || (!document.scanComplete && !paused && journal?.substate != "choose") {
             if journalTooOld {
                 return Self(
                     sourceState: .readyToSetUp,
@@ -364,6 +386,28 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
                     isPaused: false,
                     showsOpenJournalDoor: false,
                     showsWaitingForJournalUpdate: true
+                )
+            }
+            if !isScanning && document.discoveryError != nil {
+                let persistent = Self.isPersistentDiscoveryFailure(
+                    document: document,
+                    now: now,
+                    failureThreshold: persistentErrorThreshold,
+                    ageThreshold: persistentErrorAgeSeconds
+                )
+                return Self(
+                    sourceState: persistent ? .needsAttention : .active,
+                    tileSubtext: PhotosVocabulary.scanFailedTile,
+                    showsTileSubtext: true,
+                    tileControl: .none,
+                    pageSubline: persistent ? nil : PhotosVocabulary.scanFailedReason,
+                    pageReason: persistent ? PhotosVocabulary.scanFailedReason : nil,
+                    primaryAction: persistent ? .checkNow : .none,
+                    showsAlreadyGrantedLine: false,
+                    showsPauseResume: false,
+                    isPaused: false,
+                    showsOpenJournalDoor: false,
+                    showsWaitingForJournalUpdate: false
                 )
             }
             let checked = max(scanChecked, journal?.scan.itemsChecked ?? document.itemsChecked)
@@ -385,12 +429,16 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
         }
 
         // 6. Scan finished, awaiting range choice in journal -> setting up.
-        let awaitingChoice: Bool = {
+        let hasNotChosenRange: Bool = {
             if let journal {
                 return journal.substate == "choose" || (journal.state == "setting_up" && journal.choice.range == nil)
             }
             return document.scanComplete && document.sentCount == 0 && !document.paused
         }()
+        let abortedPreChoiceScan = hasNotChosenRange
+            && document.discoveryError != nil
+            && (document.pendingRecoveryScan || journal?.substate == "scanning")
+        let awaitingChoice = hasNotChosenRange && !abortedPreChoiceScan
         if awaitingChoice {
             return Self(
                 sourceState: journalTooOld ? .readyToSetUp : .enrolling,
@@ -409,7 +457,6 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
         }
 
         // 7. Paused (either locally or in journal).
-        let paused = document.paused || journal?.state == "paused"
         if paused {
             return Self(
                 sourceState: .paused,
@@ -427,7 +474,15 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
             )
         }
 
-        // 8. Bringing in chosen photos -> on with progress counts.
+        let hasDiscoveryError = document.discoveryError != nil
+        let persistentFailure = Self.isPersistentDiscoveryFailure(
+            document: document,
+            now: now,
+            failureThreshold: persistentErrorThreshold,
+            ageThreshold: persistentErrorAgeSeconds
+        )
+
+        // 8. Bringing in chosen photos -> on with progress counts (and honest discovery note if failing).
         if let journal, (journal.substate == "bringing_in" && journal.progress.chosenTotal > 0) || (journal.progress.pendingAnalysis ?? 0) > 0 {
             let tile: String
             let page: String
@@ -444,6 +499,22 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
                 tile = PhotosVocabulary.progress(done: done, total: total, onPage: false, locale: locale)
                 page = PhotosVocabulary.progress(done: done, total: total, onPage: true, locale: locale)
             }
+            if hasDiscoveryError {
+                return Self(
+                    sourceState: persistentFailure ? .needsAttention : .active,
+                    tileSubtext: persistentFailure ? PhotosVocabulary.checkFailedTile : tile,
+                    showsTileSubtext: true,
+                    tileControl: persistentFailure ? .none : .toggle,
+                    pageSubline: page,
+                    pageReason: persistentFailure ? PhotosVocabulary.checkFailedReason : PhotosVocabulary.checkRetryingLine,
+                    primaryAction: persistentFailure ? .checkNow : .none,
+                    showsAlreadyGrantedLine: false,
+                    showsPauseResume: true,
+                    isPaused: false,
+                    showsOpenJournalDoor: paired && capability == .listed,
+                    showsWaitingForJournalUpdate: journalTooOld
+                )
+            }
             return Self(
                 sourceState: .active,
                 tileSubtext: tile,
@@ -452,6 +523,40 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
                 pageSubline: page,
                 pageReason: nil,
                 primaryAction: .none,
+                showsAlreadyGrantedLine: false,
+                showsPauseResume: true,
+                isPaused: false,
+                showsOpenJournalDoor: paired && capability == .listed,
+                showsWaitingForJournalUpdate: journalTooOld
+            )
+        }
+
+        // 8a. Discovery failure: never show "up to date" while checking for new photos is failing.
+        if hasDiscoveryError {
+            if abortedPreChoiceScan {
+                return Self(
+                    sourceState: persistentFailure ? .needsAttention : .active,
+                    tileSubtext: PhotosVocabulary.scanFailedTile,
+                    showsTileSubtext: true,
+                    tileControl: .none,
+                    pageSubline: persistentFailure ? nil : PhotosVocabulary.scanFailedReason,
+                    pageReason: persistentFailure ? PhotosVocabulary.scanFailedReason : nil,
+                    primaryAction: persistentFailure ? .checkNow : .none,
+                    showsAlreadyGrantedLine: false,
+                    showsPauseResume: false,
+                    isPaused: false,
+                    showsOpenJournalDoor: paired && capability == .listed,
+                    showsWaitingForJournalUpdate: journalTooOld
+                )
+            }
+            return Self(
+                sourceState: persistentFailure ? .needsAttention : .active,
+                tileSubtext: persistentFailure ? PhotosVocabulary.checkFailedTile : PhotosVocabulary.checkRetryingTile,
+                showsTileSubtext: true,
+                tileControl: persistentFailure ? .none : .toggle,
+                pageSubline: persistentFailure ? nil : PhotosVocabulary.checkRetryingLine,
+                pageReason: persistentFailure ? PhotosVocabulary.checkFailedReason : nil,
+                primaryAction: persistentFailure ? .checkNow : .none,
                 showsAlreadyGrantedLine: false,
                 showsPauseResume: true,
                 isPaused: false,
@@ -500,7 +605,7 @@ func makePhotosSource(_ source: PhotosLibraryEngine) -> Source {
         isJournalPaired: source.isPaired(),
         activeSubtext: PhotosVocabulary.tileSteady,
         subtextOverride: view.tileSubtext,
-        attention: view.pageReason.map { SourceAttention(message: $0) },
+        attention: view.sourceState == .needsAttention ? view.pageReason.map { SourceAttention(message: $0) } : nil,
         pendingStatus: .nonePending,
         showsSubtext: view.showsTileSubtext
     )

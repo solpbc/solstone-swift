@@ -74,7 +74,12 @@ nonisolated struct PhotosFullScanSummary: Equatable, Sendable {
 /// Result of querying incremental `PHPersistentChangeToken` metadata deltas.
 nonisolated enum PhotosMetadataChanges: Equatable, Sendable {
     case delta(addedOrUpdated: [PhotosScanAssetRow], removedIDs: [String], token: Data?)
-    case expired
+    case expired(reason: String)
+    case tooLarge(changedCount: Int)
+    case cancelled
+    case failed(domain: String, code: Int, summary: String)
+
+    static let expired: Self = .expired(reason: ScreenshotsChangeExpiryReason.tokenExpired.rawValue)
 }
 
 /// Result of exporting a reduced 512 px JPEG copy for one wanted asset.
@@ -294,6 +299,9 @@ nonisolated enum PhotosLibraryWire {
     static let sourceKey = "photos"
     static let capability = "photos_library"
     static let scanBatchSize = 250
+    static let maxDeltaRowsForChanges = 2_000
+    static let maxDeltaDeletedForChanges = 8_000
+    static let maxDeltaBytesForChanges = 4 * 1024 * 1024
     static let wantedBatchLimit = 20
     static let copyMaxEdge = 512
     static let copyJpegQuality: CGFloat = 0.85

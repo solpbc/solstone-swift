@@ -19,9 +19,26 @@ nonisolated enum ScreenshotsExportResult: Equatable, Sendable {
     case failed
 }
 
+nonisolated enum ScreenshotsChangeExpiryReason: String, Equatable, Sendable {
+    case missingCursor = "missing"
+    case unreadableCursor = "unreadable"
+    case tokenExpired = "expired_3105"
+    case detailsUnavailable = "details_unavailable_3210"
+    case archiveFailed = "archive_failed"
+}
+
+nonisolated struct PhotoKitChangeReadError: Equatable, Sendable {
+    let domain: String
+    let code: Int
+    let summary: String
+}
+
 nonisolated enum ScreenshotsChanges: Equatable, Sendable {
-    case expired
+    case expired(ScreenshotsChangeExpiryReason)
     case delta(inserted: [String], updated: [String], deleted: [String], token: Data)
+    case failed(PhotoKitChangeReadError)
+
+    static let expired: Self = .expired(.tokenExpired)
 }
 
 /// The photo library as this source uses it. Tests stand in for PhotoKit.

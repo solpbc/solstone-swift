@@ -1,0 +1,16 @@
+{
+  "description": "Detail page reason line when checking for new photos has failed repeatedly; reassures that photos already in the journal stay.",
+  "context": "Native app presentation. Photos source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "e4a3d7090b5b55eb03793b7bc573f8ac85fb1028325a9a8210720a011f598c77",
+  "risk": "routine",
+  "auto_merge": true
+}

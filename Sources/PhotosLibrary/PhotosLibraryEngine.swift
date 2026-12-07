@@ -20,6 +20,43 @@ nonisolated struct PhotosGrantTiming: Sendable {
     var capabilityWait: Duration = .seconds(10)
 }
 
+/// Backoff, cooldown, and clock settings for Photos metadata discovery recovery.
+/// Short values and custom clocks are for tests.
+nonisolated struct PhotosDiscoveryTiming: Sendable {
+    /// Exponential cooldown ladder (seconds) between failed automatic recovery full scans.
+    var rescanBackoffSeconds: [TimeInterval] = [300, 900, 1_800, 3_600, 14_400]
+    /// Minimum interval between *successful* automatic recovery full scans.
+    var rescanSuccessCooldownSeconds: TimeInterval = 1_800
+    /// Consecutive PhotoKit `.failed` reads before escalating once to a recovery full scan.
+    var readFailuresBeforeRescan = 3
+    /// Consecutive failed checks before escalating owner UI from `.active` to `.needsAttention`.
+    var persistentErrorThreshold = 3
+    /// Unresolved failure duration (seconds) that also escalates owner UI to `.needsAttention`.
+    var persistentErrorAgeSeconds: TimeInterval = 24 * 60 * 60
+    /// Delays between retries of a single idempotent `scan/start` or `scan/batch` POST on
+    /// transient transport disconnects (bridges brief relay reconnect + warm-up windows).
+    var batchRetryDelays: [Duration] = [.seconds(2), .seconds(4), .seconds(8), .seconds(12)]
+    /// Initial / maximum foreground retry backoff in seconds.
+    var initialRetrySeconds = 5
+    var maxRetrySeconds = 120
+    var now: @Sendable () -> Date = { Date() }
+}
+
+private nonisolated enum DiscoveryScheduleHint: Equatable, Sendable {
+    case healthy
+    case retry
+    case cooldown(Date?)
+    case stopForAlbumCheck
+    case alreadyRunning
+}
+
+private nonisolated enum PollSchedule: Equatable, Sendable {
+    case immediateCopiesRefill
+    case retry
+    case idle60s
+    case skipped
+}
+
 /// Client-side coordinator for the Photos Library source (phase 1, iPhone).
 ///
 /// Responsibilities:
@@ -48,12 +85,15 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private let allowICloudDownload: Bool
     @ObservationIgnored private let outbox: (any PhotosOutbox)?
     @ObservationIgnored private let grantTiming: PhotosGrantTiming
+    @ObservationIgnored private let discoveryTiming: PhotosDiscoveryTiming
+    @ObservationIgnored private let diagnosticLog: (@MainActor (DiagnosticSeverity, String, String?) -> Void)?
 
     private(set) var document: PhotosLibraryDocument
     private(set) var access: ScreenshotsAccess
     private(set) var capability: CapabilityState = .unknown
     private(set) var isScanning = false
     private(set) var isSyncingCopies = false
+    private(set) var isManualCheckRunning = false
     private(set) var scanChecked = 0
     private(set) var scanTotal = 0
     private(set) var journalSummary: PhotosJournalDashboardSummary?
@@ -66,6 +106,10 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private var hasPendingForeground = false
     @ObservationIgnored private var isHandlingLibraryChange = false
     @ObservationIgnored private var hasPendingLibraryChange = false
+    @ObservationIgnored private var foregroundLoopTask: Task<Void, Never>?
+    @ObservationIgnored private var changeLoopTask: Task<Void, Never>?
+    @ObservationIgnored private var activeRetrySleep: Task<Void, Never>?
+    @ObservationIgnored private var pairingEpoch: UInt64 = 0
 
     // Only one wake-up is queued. The journal remains the durable queue across launches.
     @ObservationIgnored private var nextCheck: Task<Void, Never>?
@@ -74,9 +118,12 @@ final class PhotosLibraryEngine {
     @ObservationIgnored private var sendingPauseChoice = false
     @ObservationIgnored private var moreCopiesReady = false
     @ObservationIgnored private var unavailableInPass: Set<String> = []
-    @ObservationIgnored private var retrySeconds = 5
+    @ObservationIgnored private(set) var retrySeconds = 5
+    @ObservationIgnored private(set) var lastScheduledDelay: Duration?
     @ObservationIgnored private var lastDeliveryStep = "idle"
     @ObservationIgnored private var lastPoll: Date?
+    @ObservationIgnored private var loggedFirstEmptyDelta = false
+    @ObservationIgnored private var lastLoggedCooldownAt: Date?
     /// What the paired journal said about `photos_library_ingest`, as the send queue's gate last published.
     private(set) var ingestCapability: SourceCapabilityGate.Capability = .unknown
     @ObservationIgnored private var attentionStreak = 0
@@ -85,6 +132,7 @@ final class PhotosLibraryEngine {
     // A background grant's own state. Passes whose generation is `grantGeneration` are the grant's.
     @ObservationIgnored private var grantRunning = false
     @ObservationIgnored private var grantGeneration: Int?
+    @ObservationIgnored private var grantAllowLargeRescan = true
     @ObservationIgnored private var grantSawOutbox = false
     /// Set only by a grant pass that left the journal with more to lease.
     @ObservationIgnored private var leaseMore = false
@@ -93,12 +141,35 @@ final class PhotosLibraryEngine {
     /// Photos items the send queue holds that are queued or in flight.
     @ObservationIgnored var outboxQueuedCount: () -> Int = { 0 }
 
+    /// Whether Photos needs a recovery or incomplete initial metadata scan.
+    var needsRecoveryScan: Bool {
+        self.store.document.enabled
+            && !self.store.document.paused
+            && (self.store.document.pendingRecoveryScan || !self.store.document.scanComplete)
+    }
+
+    /// Earliest date iOS should wake `BGProcessingTask` when only a cooled-down recovery scan is waiting.
+    var nextProcessingEarliestDate: Date? {
+        guard self.waitingCount == 0, self.needsRecoveryScan,
+              let next = self.store.document.nextFullRescanAllowedAt,
+              next > self.discoveryTiming.now()
+        else { return nil }
+        return next
+    }
+
     var syncDiagnostics: String? {
         guard self.document.enabled else { return nil }
         let checked = self.journalSummary?.progress.arrived.formatted(.number.grouping(.never)) ?? "unknown"
         let lastUpload = self.store.document.lastUploadAt?.ISO8601Format() ?? "none"
         let poll = self.lastPoll?.ISO8601Format() ?? "none"
-        return "photos: paused=\(self.document.paused) active=\(self.isSyncingCopies) step=\(self.lastDeliveryStep) checked=\(checked) lastPoll=\(poll) lastUpload=\(lastUpload)"
+        let cursor = self.store.document.changeToken != nil ? "present" : "absent"
+        let lastChangeCheck = self.store.document.lastChangeCheckAt?.ISO8601Format() ?? "none"
+        let lastChangeSent = self.store.document.lastChangeSentAt?.ISO8601Format() ?? "none"
+        let lastFullScan = self.store.document.lastFullScanAt?.ISO8601Format() ?? "none"
+        let rescanAfter = self.store.document.nextFullRescanAllowedAt?.ISO8601Format() ?? "none"
+        let rawError = self.store.document.discoveryError ?? "none"
+        let sanitizedError = rawError.replacingOccurrences(of: " ", with: "_")
+        return "photos: paused=\(self.document.paused) active=\(self.isSyncingCopies) step=\(self.lastDeliveryStep) checked=\(checked) lastPoll=\(poll) lastUpload=\(lastUpload) checking=\(self.isHandlingLibraryChange) cursor=\(cursor) pendingRescan=\(self.document.pendingRecoveryScan) failures=\(self.document.discoveryFailureCount) lastChangeCheck=\(lastChangeCheck) lastChangeSent=\(lastChangeSent) lastFullScan=\(lastFullScan) rescanAfter=\(rescanAfter) error=\(sanitizedError)"
     }
 
     @ObservationIgnored var isPaired: () -> Bool = { false }
@@ -112,7 +183,9 @@ final class PhotosLibraryEngine {
         deviceKind: String = "iphone",
         allowICloudDownload: Bool = true,
         outbox: (any PhotosOutbox)? = nil,
-        grantTiming: PhotosGrantTiming = PhotosGrantTiming()
+        grantTiming: PhotosGrantTiming = PhotosGrantTiming(),
+        discoveryTiming: PhotosDiscoveryTiming = PhotosDiscoveryTiming(),
+        diagnosticLog: (@MainActor (DiagnosticSeverity, String, String?) -> Void)? = nil
     ) {
         self.media = media
         self.store = store
@@ -123,11 +196,115 @@ final class PhotosLibraryEngine {
         self.allowICloudDownload = allowICloudDownload
         self.outbox = outbox
         self.grantTiming = grantTiming
+        self.discoveryTiming = discoveryTiming
+        self.diagnosticLog = diagnosticLog
+        self.retrySeconds = discoveryTiming.initialRetrySeconds
         self.document = store.document
         self.journalSummary = store.document.lastDashboard
         self.access = media.photosAccess()
         self.scanChecked = store.document.itemsChecked
         self.scanTotal = store.document.itemsTotal
+    }
+
+    private func emitDiagnostic(severity: DiagnosticSeverity = .info, message: String, detail: String? = nil) {
+        self.diagnosticLog?(severity, message, detail)
+        let suffix = detail.map { " (\($0))" } ?? ""
+        switch severity {
+        case .error:
+            photosEngineLog.error("\(message, privacy: .public)\(suffix, privacy: .public)")
+        case .info, .warning:
+            photosEngineLog.notice("\(message, privacy: .public)\(suffix, privacy: .public)")
+        }
+    }
+
+    private func compactErrorCode(_ error: any Error) -> String {
+        if let transportError = error as? PhotosLibraryTransportError {
+            switch transportError {
+            case .unpaired:
+                return self.isPaired() ? "disconnected" : "unpaired"
+            case .sendNotAdmitted:
+                return "not_admitted"
+            case .invalidURL:
+                return "invalid_url"
+            case .payloadTooLarge(let bytes, _):
+                return "payload_too_large_\(bytes)"
+            case .httpStatus(let code):
+                return "http_\(code)"
+            case .decodeFailed:
+                return "decode_failed"
+            }
+        }
+        if let urlError = error as? URLError {
+            return "url_\(urlError.errorCode)"
+        }
+        if error is CancellationError {
+            return "interrupted"
+        }
+        let nsError = error as NSError
+        return "\(nsError.domain)_\(nsError.code)".replacingOccurrences(of: " ", with: "_")
+    }
+
+    private func isTransientScanTransportError(_ error: any Error) -> Bool {
+        if error is CancellationError { return false }
+        if error is URLError { return true }
+        if let transportError = error as? PhotosLibraryTransportError {
+            switch transportError {
+            case .unpaired:
+                return self.isPaired()
+            case .httpStatus(let code):
+                return (500...599).contains(code) || code == 429 || code == 408
+            case .sendNotAdmitted, .invalidURL, .payloadTooLarge, .decodeFailed:
+                return false
+            }
+        }
+        return false
+    }
+
+    private func recordDiscoveryError(_ code: String, preserveFullScanOrigin: Bool = false, countFailure: Bool = true) {
+        let now = self.discoveryTiming.now()
+        if !(preserveFullScanOrigin && self.store.document.discoveryError?.hasPrefix("full_scan:") == true) {
+            self.store.document.discoveryError = code
+        }
+        if self.store.document.discoveryErrorSince == nil {
+            self.store.document.discoveryErrorSince = now
+        }
+        if countFailure && self.isPaired() {
+            self.store.document.discoveryFailureCount += 1
+        }
+        self.syncStore()
+    }
+
+    private func clearDiscoveryErrors(clearCooldown: Bool) {
+        self.store.document.discoveryError = nil
+        self.store.document.discoveryErrorSince = nil
+        self.store.document.discoveryFailureCount = 0
+        self.store.document.consecutiveChangeReadFailures = 0
+        self.store.document.fullRescanFailureCount = 0
+        self.store.document.pendingRecoveryScan = false
+        if clearCooldown {
+            self.store.document.nextFullRescanAllowedAt = nil
+            self.lastLoggedCooldownAt = nil
+        }
+        self.syncStore()
+    }
+
+    private func applyRescanFailureCooldown(now: Date) -> Date {
+        self.store.document.fullRescanFailureCount += 1
+        let ladder = self.discoveryTiming.rescanBackoffSeconds
+        let delay: TimeInterval
+        if ladder.isEmpty {
+            delay = 300
+        } else {
+            let index = min(max(0, self.store.document.fullRescanFailureCount - 1), ladder.count - 1)
+            delay = ladder[index]
+        }
+        let next = now.addingTimeInterval(delay)
+        self.store.document.nextFullRescanAllowedAt = next
+        return next
+    }
+
+    private func isDocumentOwned(epoch: UInt64) -> Bool {
+        epoch == self.pairingEpoch && self.isPaired() && self.store.document.enabled && self.capability != .notListed
     }
 
     private func syncStore() {
@@ -147,7 +324,10 @@ final class PhotosLibraryEngine {
             scanTotal: self.scanTotal,
             journal: self.journalSummary,
             lastPromptResult: self.lastPromptResult,
-            locale: locale
+            locale: locale,
+            now: self.discoveryTiming.now(),
+            persistentErrorThreshold: self.discoveryTiming.persistentErrorThreshold,
+            persistentErrorAgeSeconds: self.discoveryTiming.persistentErrorAgeSeconds
         )
     }
 
@@ -173,6 +353,9 @@ final class PhotosLibraryEngine {
             return self.capability
         }
         self.capability = listed ? .listed : .notListed
+        if !listed {
+            self.clearDiscoveryErrors(clearCooldown: true)
+        }
         return self.capability
     }
 
@@ -183,21 +366,17 @@ final class PhotosLibraryEngine {
             self.capability = .notListed
             self.journalSummary = nil
             self.lastError = nil
+            self.clearDiscoveryErrors(clearCooldown: true)
             return
         }
-        self.lastError = String(describing: error)
-        photosEngineLog.error("\(logMessage, privacy: .public)")
+        self.lastError = self.compactErrorCode(error)
+        photosEngineLog.error("\(logMessage, privacy: .public): \(self.lastError ?? "", privacy: .public)")
     }
 
-    /// A scan the journal answered and refused (422) carries a reason the page must show,
-    /// so read the journal's state back instead of keeping the last one.
-    private func handleScanError(_ error: any Error, logMessage: String) async {
-        self.handleTransportError(error, logMessage: logMessage)
-        if let transportError = error as? PhotosLibraryTransportError,
-           transportError == .httpStatus(422)
-        {
-            await self.refreshJournalState()
-        }
+    private func isPayloadTooLargeError(_ error: any Error) -> Bool {
+        guard let transportError = error as? PhotosLibraryTransportError else { return false }
+        if case .payloadTooLarge = transportError { return true }
+        return transportError == .httpStatus(413)
     }
 
     @discardableResult
@@ -220,17 +399,20 @@ final class PhotosLibraryEngine {
             let cap = await self.refreshCapability()
             if cap != .listed {
                 self.capability = .notListed
+                self.clearDiscoveryErrors(clearCooldown: true)
             }
             return false
         case .ok(let summary):
             self.journalSummary = summary
             if summary.state == "off" && self.store.document.enabled {
+                self.pairingEpoch &+= 1
                 self.media.setPhotosLibraryObserving(false)
                 self.store.document.enabled = false
                 self.store.document.pendingJournalPause = nil
                 self.store.document.paused = false
                 self.store.document.scanComplete = false
                 self.store.document.changeToken = nil
+                self.clearDiscoveryErrors(clearCooldown: true)
             } else if self.store.document.enabled && self.store.document.pendingJournalPause == nil {
                 let journalPaused = (summary.state == "paused")
                 if self.store.document.paused != journalPaused {
@@ -322,9 +504,12 @@ final class PhotosLibraryEngine {
         self.workGeneration += 1
         self.moreCopiesReady = false
         self.unavailableInPass.removeAll()
+        self.activeRetrySleep?.cancel()
+        self.activeRetrySleep = nil
         self.nextCheck?.cancel()
         self.nextCheck = nil
-        self.retrySeconds = 5
+        self.lastScheduledDelay = nil
+        self.retrySeconds = self.discoveryTiming.initialRetrySeconds
     }
 
     private func canDeliver(_ generation: Int) -> Bool {
@@ -333,9 +518,47 @@ final class PhotosLibraryEngine {
             && self.store.document.pendingJournalPause == nil && self.media.photosAccess() == .full
     }
 
+    private func canStartDiscoveryPass() -> Bool {
+        !Task.isCancelled
+            && (self.foregroundActive || self.grantGeneration == self.workGeneration)
+            && self.canDeliver(self.workGeneration)
+    }
+
+    private func awaitUntilFinishedOrCancelled(_ task: Task<Void, Never>?) async {
+        guard let task else { return }
+        if Task.isCancelled { return }
+        let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let waiter = Task { @MainActor in
+            await task.value
+            continuation.finish()
+        }
+        await withTaskCancellationHandler {
+            var iterator = stream.makeAsyncIterator()
+            _ = await iterator.next()
+        } onCancel: {
+            continuation.finish()
+        }
+        waiter.cancel()
+    }
+
+    private func sleepForRetry(_ delay: Duration, generation: Int) async -> Bool {
+        guard self.canDeliver(generation) else { return false }
+        self.activeRetrySleep?.cancel()
+        let sleepTask = Task<Void, Never> {
+            _ = try? await Task.sleep(for: delay)
+        }
+        self.activeRetrySleep = sleepTask
+        await self.awaitUntilFinishedOrCancelled(sleepTask)
+        if self.activeRetrySleep == sleepTask {
+            self.activeRetrySleep = nil
+        }
+        return self.canDeliver(generation)
+    }
+
     private func scheduleCheck(after delay: Duration, copiesOnly: Bool = false) {
         guard self.foregroundActive, !self.isUITestFixture, self.isPaired(), self.document.enabled else { return }
         self.nextCheck?.cancel()
+        self.lastScheduledDelay = delay
         self.nextCheck = Task { [weak self] in
             do { try await Task.sleep(for: delay) } catch { return }
             guard let self, !Task.isCancelled else { return }
@@ -350,8 +573,64 @@ final class PhotosLibraryEngine {
 
     private func scheduleRetry() {
         self.unavailableInPass.removeAll()
-        self.scheduleCheck(after: .seconds(self.retrySeconds))
-        self.retrySeconds = min(self.retrySeconds * 2, 120)
+        let delay = self.retrySeconds
+        self.scheduleCheck(after: .seconds(delay))
+        self.retrySeconds = min(max(1, delay) * 2, self.discoveryTiming.maxRetrySeconds)
+    }
+
+    private func applyForegroundSchedule(discovery: DiscoveryScheduleHint, poll: PollSchedule) {
+        guard self.foregroundActive, !self.isUITestFixture, self.isPaired(), self.document.enabled else { return }
+        switch poll {
+        case .immediateCopiesRefill:
+            self.scheduleCheck(after: .zero, copiesOnly: true)
+            return
+        case .retry:
+            self.scheduleRetry()
+            return
+        case .idle60s, .skipped:
+            break
+        }
+        switch discovery {
+        case .retry:
+            self.scheduleRetry()
+        case .stopForAlbumCheck, .cooldown, .alreadyRunning:
+            self.scheduleCheck(after: .seconds(60))
+        case .healthy:
+            if self.store.document.discoveryError == nil && !self.store.document.pendingRecoveryScan {
+                self.retrySeconds = self.discoveryTiming.initialRetrySeconds
+            }
+            self.scheduleCheck(after: .seconds(60))
+        }
+    }
+
+    /// Owner-initiated immediate check ("check now"). Waits out any unwinding loop before
+    /// clearing rescan cooldown so a failing in-flight scan cannot immediately re-impose it.
+    func checkNow() async {
+        guard !self.isManualCheckRunning, self.foregroundActive, !self.isUITestFixture,
+              self.isPaired(), self.store.document.enabled
+        else { return }
+        self.isManualCheckRunning = true
+        defer { self.isManualCheckRunning = false }
+        while !Task.isCancelled, self.foregroundActive, let task = self.foregroundLoopTask ?? self.changeLoopTask {
+            await self.awaitUntilFinishedOrCancelled(task)
+        }
+        guard !Task.isCancelled, self.foregroundActive, self.isPaired(), self.store.document.enabled else { return }
+        self.store.document.nextFullRescanAllowedAt = nil
+        self.lastLoggedCooldownAt = nil
+        self.syncStore()
+        self.nextCheck?.cancel()
+        self.nextCheck = nil
+        self.retrySeconds = self.discoveryTiming.initialRetrySeconds
+        self.emitDiagnostic(severity: .info, message: "photos manual check started")
+        if let existing = self.foregroundLoopTask {
+            self.hasPendingForeground = true
+            await self.awaitUntilFinishedOrCancelled(existing)
+        } else {
+            await self.foreground()
+        }
+        while !Task.isCancelled, self.foregroundActive, let task = self.changeLoopTask {
+            await self.awaitUntilFinishedOrCancelled(task)
+        }
     }
 
     /// iOS owns the background time budget. Expiration cancels the caller's task.
@@ -359,26 +638,37 @@ final class PhotosLibraryEngine {
     /// When the journal takes photos on its ordinary ingest route, a grant stages copies in the
     /// send queue as the foreground does, then holds the grant while the queue sends them,
     /// refilling the window while the journal has more. Otherwise it uses the copy route.
-    func backgroundRefresh() async -> Bool {
+    func backgroundRefresh(allowLargeRescan: Bool = true) async -> Bool {
         guard self.wantsBackgroundRefresh else { return true }
-        guard !self.foregroundActive, !self.isForegroundRunning else { return true }
-        // A cancelled grant can still be unwinding when iOS starts the next one.
+        guard !self.foregroundActive else { return true }
+        // Hold `grantRunning` across the unwind wait so two concurrent grants cannot overlap.
         guard !self.grantRunning else { return true }
         self.grantRunning = true
-        let generation = self.workGeneration
-        self.grantGeneration = generation
         self.grantSawOutbox = false
         self.leaseMore = false
         defer {
             self.grantRunning = false
-            if self.grantGeneration == generation { self.grantGeneration = nil }
+            self.grantGeneration = nil
+            self.grantAllowLargeRescan = true
             self.grantSawOutbox = false
             self.leaseMore = false
         }
+        while !Task.isCancelled, !self.foregroundActive,
+              let active = self.foregroundLoopTask ?? self.changeLoopTask
+        {
+            await self.awaitUntilFinishedOrCancelled(active)
+        }
+        guard !Task.isCancelled else { return false }
+        guard !self.foregroundActive, self.wantsBackgroundRefresh else { return true }
+        // Set `grantGeneration` only after unwinding foreground loops finish so an old
+        // unstructured loop cannot claim the grant's pass.
+        let generation = self.workGeneration
+        self.grantGeneration = generation
+        self.grantAllowLargeRescan = allowLargeRescan
         self.lastError = nil
         self.moreCopiesReady = false
         self.unavailableInPass.removeAll()
-        await self.runForegroundOnce()
+        await self.runForegroundOnce(inlineChanges: true)
         while self.moreCopiesReady && !self.foregroundActive && self.canDeliver(generation) {
             self.moreCopiesReady = false
             await self.pollAndDeliverWantedCopies()
@@ -465,25 +755,44 @@ final class PhotosLibraryEngine {
 
     func foreground() async {
         guard self.foregroundActive, !self.isUITestFixture else { return }
-        if self.isForegroundRunning {
+        if self.isForegroundRunning || self.foregroundLoopTask != nil {
             self.hasPendingForeground = true
             return
         }
-        self.isForegroundRunning = true
-        defer { self.isForegroundRunning = false }
-        while true {
-            self.hasPendingForeground = false
-            await self.runForegroundOnce()
-            if !self.hasPendingForeground || !self.foregroundActive || self.isUITestFixture || Task.isCancelled {
-                break
+        let loopTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.isForegroundRunning = true
+            defer {
+                self.isForegroundRunning = false
+                self.foregroundLoopTask = nil
+            }
+            while true {
+                self.hasPendingForeground = false
+                await self.runForegroundOnce(inlineChanges: false)
+                if !self.hasPendingForeground || !self.foregroundActive || self.isUITestFixture || Task.isCancelled {
+                    break
+                }
+            }
+            if self.nextCheck == nil {
+                self.scheduleCheck(after: .seconds(60))
             }
         }
-        if self.nextCheck == nil {
-            self.scheduleCheck(after: .seconds(60))
-        }
+        self.foregroundLoopTask = loopTask
+        await self.awaitUntilFinishedOrCancelled(loopTask)
     }
 
-    private func runForegroundOnce() async {
+    private func noteGenerationBumpIfForeground(_ generation: Int) -> Bool {
+        guard !Task.isCancelled else { return false }
+        if generation != self.workGeneration {
+            if self.foregroundActive {
+                self.hasPendingForeground = true
+            }
+            return false
+        }
+        return true
+    }
+
+    private func runForegroundOnce(inlineChanges: Bool = false) async {
         let generation = self.workGeneration
         self.access = self.media.photosAccess()
         guard self.isPaired() else {
@@ -492,7 +801,7 @@ final class PhotosLibraryEngine {
             return
         }
         let cap = await self.refreshCapability()
-        guard !Task.isCancelled, generation == self.workGeneration else { return }
+        guard self.noteGenerationBumpIfForeground(generation) else { return }
         guard cap == .listed else {
             if cap == .notListed {
                 self.journalSummary = nil
@@ -501,12 +810,12 @@ final class PhotosLibraryEngine {
         }
         guard await self.sendPendingPauseChoice() else {
             // A turn-off on another device supersedes an outstanding pause/resume.
-            if !Task.isCancelled, generation == self.workGeneration, self.store.document.pendingJournalPause != nil {
+            if self.noteGenerationBumpIfForeground(generation), self.store.document.pendingJournalPause != nil {
                 await self.refreshJournalState()
             }
             return
         }
-        guard !Task.isCancelled, generation == self.workGeneration else { return }
+        guard self.noteGenerationBumpIfForeground(generation) else { return }
         // Announce this photos-capable iPhone/iPad before reading dashboard state so the
         // journal makes the Photos row visible without enabling the source or creating a
         // holding area before the owner turns Photos on.
@@ -514,9 +823,9 @@ final class PhotosLibraryEngine {
         guard self.capability == .listed else { return }
         await self.refreshJournalState()
         guard self.capability == .listed else { return }
-        guard !Task.isCancelled, generation == self.workGeneration else { return }
+        guard self.noteGenerationBumpIfForeground(generation) else { return }
         self.media.setPhotosLibraryObserving(self.store.document.enabled && self.access == .full)
-        await self.syncOnce()
+        await self.syncOnce(inlineChanges: inlineChanges)
     }
 
     /// Enable the Photos Library source after confirming the paired journal supports it
@@ -545,13 +854,16 @@ final class PhotosLibraryEngine {
         self.store.document.enabled = true
         self.store.document.paused = false
         self.store.document.scanComplete = false
-        self.syncStore()
+        self.clearDiscoveryErrors(clearCooldown: true)
         self.media.setPhotosLibraryObserving(true)
-        let ok = await self.runFullMetadataScan(activate: true)
+        let hint = await self.runFullMetadataScan(activate: true, reason: "initial_enable")
+        let ok = hint == .healthy
         if ok {
             await self.refreshJournalState()
+            self.scheduleCheck(after: .seconds(5))
+        } else {
+            self.applyForegroundSchedule(discovery: hint, poll: .skipped)
         }
-        self.scheduleCheck(after: .seconds(5))
         return ok
     }
 
@@ -605,11 +917,14 @@ final class PhotosLibraryEngine {
     /// Privacy Principle 9: wipe per-journal token & counters on re-pairing while
     /// keeping the OS PhotoKit permission untouched.
     func restartFirstSetup() {
+        self.pairingEpoch &+= 1
         self.media.setPhotosLibraryObserving(false)
         self.invalidateWork()
         self.resetBreaker(reason: "new pairing")
         self.lastDeliveryStep = "idle"
         self.lastPoll = nil
+        self.loggedFirstEmptyDelta = false
+        self.lastLoggedCooldownAt = nil
         self.store.resetForNewPairing()
         self.document = self.store.document
         self.capability = .unknown
@@ -622,121 +937,340 @@ final class PhotosLibraryEngine {
         self.lastError = nil
     }
 
+    private func withTransientScanRetry(
+        generation: Int,
+        epoch: UInt64,
+        label: String,
+        operation: @escaping @Sendable () async throws -> Void
+    ) async throws {
+        let delays = self.discoveryTiming.batchRetryDelays
+        var attempt = 0
+        while true {
+            guard self.canDeliver(generation), self.isDocumentOwned(epoch: epoch) else {
+                throw CancellationError()
+            }
+            do {
+                try await operation()
+                return
+            } catch {
+                guard attempt < delays.count,
+                      self.isTransientScanTransportError(error),
+                      self.canDeliver(generation),
+                      self.isDocumentOwned(epoch: epoch)
+                else {
+                    throw error
+                }
+                let delay = delays[attempt]
+                attempt += 1
+                self.emitDiagnostic(
+                    severity: .warning,
+                    message: "photos scan request retry",
+                    detail: "op=\(label) attempt=\(attempt) error=\(self.compactErrorCode(error))"
+                )
+                guard await self.sleepForRetry(delay, generation: generation),
+                      self.isDocumentOwned(epoch: epoch)
+                else {
+                    throw CancellationError()
+                }
+            }
+        }
+    }
+
+    /// Bounded entry point for every automatic full metadata scan (`!activate`).
+    private func attemptRecoveryFullScan(reason: String, generation: Int) async -> DiscoveryScheduleHint {
+        guard !self.isScanning else { return .alreadyRunning }
+        let now = self.discoveryTiming.now()
+        let isGrant = self.grantGeneration == generation && !self.foregroundActive
+        let librarySize = max(self.store.document.itemsTotal, self.journalSummary?.scan.itemsTotal ?? 0)
+        if isGrant && !self.grantAllowLargeRescan && librarySize > PhotosLibraryWire.maxDeltaRowsForChanges {
+            self.store.document.pendingRecoveryScan = true
+            self.recordDiscoveryError("deferred:\(reason)", preserveFullScanOrigin: true, countFailure: false)
+            self.emitDiagnostic(
+                severity: .info,
+                message: "photos full scan deferred in background refresh",
+                detail: "reason=\(reason) items=\(librarySize)"
+            )
+            return .cooldown(nil)
+        }
+        if let next = self.store.document.nextFullRescanAllowedAt, now < next {
+            self.store.document.pendingRecoveryScan = true
+            if self.store.document.discoveryError == nil {
+                self.store.document.discoveryError = reason
+                self.store.document.discoveryErrorSince = self.store.document.discoveryErrorSince ?? now
+            }
+            self.syncStore()
+            if self.lastLoggedCooldownAt != next {
+                self.lastLoggedCooldownAt = next
+                self.emitDiagnostic(
+                    severity: .warning,
+                    message: "photos full scan waiting on cooldown",
+                    detail: "reason=\(reason) nextAllowed=\(next.ISO8601Format())"
+                )
+            }
+            return .cooldown(next)
+        }
+        return await self.runFullMetadataScan(activate: false, reason: reason)
+    }
+
     /// Run a complete metadata-only scan of all visible library assets (zero pixels).
-    private func runFullMetadataScan(activate: Bool = false) async -> Bool {
-        guard !self.isScanning else { return false }
+    private func runFullMetadataScan(activate: Bool = false, reason: String = "manual") async -> DiscoveryScheduleHint {
+        guard !self.isScanning else { return .alreadyRunning }
         self.isScanning = true
         defer { self.isScanning = false }
         let generation = self.workGeneration
-        guard self.isPaired() else { return false }
+        let epoch = self.pairingEpoch
+        guard self.isPaired() else { return .retry }
         let cap = await self.refreshCapability()
-        guard cap == .listed else { return false }
+        guard cap == .listed else { return .healthy }
 
         let access = self.media.photosAccess()
         guard access == .full else {
             await self.reportDeviceStatus(access: access, scanPaused: false)
-            return false
+            return .healthy
         }
 
         // An older journal treats scan/start as an explicit activation. Never restart
-        // a partial scan or an expired change token from a cached enabled flag alone.
+        // a partial scan or an expired change cursor from a cached enabled flag alone.
         if !activate {
             guard await self.refreshJournalState() else {
-                if self.canDeliver(generation) { self.lastError = "photos dashboard unavailable" }
-                return false
+                if self.canDeliver(generation), self.isDocumentOwned(epoch: epoch) {
+                    self.lastError = "dashboard_unavailable"
+                    self.recordDiscoveryError("full_scan:dashboard_unavailable", preserveFullScanOrigin: true)
+                    self.emitDiagnostic(
+                        severity: .error,
+                        message: "photos full scan failed",
+                        detail: "reason=\(reason) stage=prepare error=dashboard_unavailable"
+                    )
+                }
+                return .retry
             }
         }
-        guard self.canDeliver(generation) else { return false }
+        guard self.canDeliver(generation), self.isDocumentOwned(epoch: epoch) else { return .retry }
         self.lastError = nil
 
+        let attempt = ScanAttemptState()
         do {
             let smartAlbums = try await self.media.fetchSmartAlbumCatalog()
             let estimatedTotal = smartAlbums.first(where: { $0.subtype == 209 })?.count ?? 0
             self.scanChecked = 0
             self.scanTotal = estimatedTotal
             let deviceName = self.deviceNameProvider()
-            guard self.canDeliver(generation) else { return false }
+            guard self.canDeliver(generation), self.isDocumentOwned(epoch: epoch) else {
+                throw CancellationError()
+            }
             let scanID = UUID()
-            try await self.transport.postScanStart(
-                PhotosScanStartPayload(
+            let transport = self.transport
+            let deviceKind = self.deviceKind
+            let accessWire = PhotosLibraryWire.accessString(access)
+
+            let startScanOnJournalIfNeeded: @MainActor @Sendable (Int) async throws -> Void = { [weak self] totalHint in
+                guard let self else { throw CancellationError() }
+                attempt.enumeratedLocally = true
+                guard !attempt.scanStartedOnJournal else { return }
+                let payload = PhotosScanStartPayload(
                     scanID: scanID,
                     activate: activate,
                     deviceName: deviceName,
-                    deviceKind: self.deviceKind,
-                    accessState: PhotosLibraryWire.accessString(access),
-                    totalItems: estimatedTotal,
+                    deviceKind: deviceKind,
+                    accessState: accessWire,
+                    totalItems: totalHint,
                     smartAlbums: smartAlbums
                 )
-            )
-            let transport = self.transport
+                try await self.withTransientScanRetry(generation: generation, epoch: epoch, label: "scan_start") {
+                    try await transport.postScanStart(payload)
+                }
+                guard self.isDocumentOwned(epoch: epoch) else { throw CancellationError() }
+                attempt.scanStartedOnJournal = true
+                self.store.document.pendingRecoveryScan = true
+                self.syncStore()
+                self.emitDiagnostic(
+                    severity: .info,
+                    message: "photos full scan started",
+                    detail: "reason=\(reason) items=\(totalHint)"
+                )
+            }
+
             let summary = try await self.media.scanAllVisibleMetadata(
                 batchSize: PhotosLibraryWire.scanBatchSize
             ) { [weak self] batchIndex, rows, itemsChecked in
-                guard await self?.canDeliver(generation) == true else { throw CancellationError() }
-                try await transport.postScanBatch(
-                    PhotosScanBatchPayload(
-                        scanID: scanID,
-                        batchIndex: batchIndex,
-                        rows: rows,
-                        itemsChecked: itemsChecked
-                    )
-                )
+                guard let self else { throw CancellationError() }
+                let canContinue = await MainActor.run {
+                    self.canDeliver(generation) && self.isDocumentOwned(epoch: epoch)
+                }
+                guard canContinue else { throw CancellationError() }
                 await MainActor.run {
-                    self?.scanChecked = itemsChecked
-                    if let currentTotal = self?.scanTotal, itemsChecked > currentTotal {
-                        self?.scanTotal = itemsChecked
+                    self.scanTotal = max(self.scanTotal, itemsChecked)
+                }
+                try await startScanOnJournalIfNeeded(max(estimatedTotal, itemsChecked))
+                let batchPayload = PhotosScanBatchPayload(
+                    scanID: scanID,
+                    batchIndex: batchIndex,
+                    rows: rows,
+                    itemsChecked: itemsChecked
+                )
+                try await self.withTransientScanRetry(
+                    generation: generation,
+                    epoch: epoch,
+                    label: "scan_batch_\(batchIndex)"
+                ) {
+                    try await transport.postScanBatch(batchPayload)
+                }
+                await MainActor.run {
+                    attempt.batchesUploaded += 1
+                    self.scanChecked = itemsChecked
+                    if itemsChecked > self.scanTotal {
+                        self.scanTotal = itemsChecked
                     }
                 }
             }
-            guard self.canDeliver(generation) else { return false }
+            if !attempt.scanStartedOnJournal {
+                guard self.canDeliver(generation), self.isDocumentOwned(epoch: epoch) else {
+                    throw CancellationError()
+                }
+                try await startScanOnJournalIfNeeded(summary.totalItems)
+            }
+            guard self.canDeliver(generation), self.isDocumentOwned(epoch: epoch) else {
+                throw CancellationError()
+            }
             try await self.transport.postScanFinish(
                 PhotosScanFinishPayload(
                     scanID: scanID,
                     itemsChecked: summary.totalItems,
                     earliestItemAt: summary.earliestItemAt,
-                    accessState: PhotosLibraryWire.accessString(access),
+                    accessState: accessWire,
                     icloudWaitingCount: self.store.document.icloudWaitingCount
                 )
             )
-            guard self.canDeliver(generation) else { return false }
+            // Once the journal returned HTTP 200 for scan/finish, commit as long as the
+            // same pairing and enabled source still own this document (even if scene phase shifted).
+            guard self.isDocumentOwned(epoch: epoch) else { return .healthy }
+            let completedAt = self.discoveryTiming.now()
             self.store.document.scanComplete = true
             self.store.document.itemsChecked = summary.totalItems
             self.store.document.itemsTotal = summary.totalItems
             self.store.document.changeToken = summary.changeToken
-            self.store.document.lastScanAt = Date()
+            self.store.document.lastScanAt = completedAt
+            self.store.document.lastFullScanAt = completedAt
+            self.store.document.lastChangeCheckAt = completedAt
             self.scanChecked = summary.totalItems
             self.scanTotal = summary.totalItems
-            self.syncStore()
-            return true
+            self.clearDiscoveryErrors(clearCooldown: activate)
+            if !activate {
+                self.store.document.nextFullRescanAllowedAt = completedAt.addingTimeInterval(
+                    self.discoveryTiming.rescanSuccessCooldownSeconds
+                )
+                self.lastLoggedCooldownAt = nil
+                self.syncStore()
+            }
+            self.emitDiagnostic(
+                severity: .info,
+                message: "photos full scan finished",
+                detail: "reason=\(reason) items=\(summary.totalItems) batches=\(attempt.batchesUploaded)"
+            )
+            return .healthy
         } catch {
-            await self.handleScanError(error, logMessage: "photos library full metadata scan failed")
-            return false
+            if let transportError = error as? PhotosLibraryTransportError, transportError == .httpStatus(404) {
+                self.handleTransportError(error, logMessage: "photos library full metadata scan failed")
+                return .healthy
+            }
+            if let transportError = error as? PhotosLibraryTransportError, transportError == .httpStatus(422) {
+                await self.refreshJournalState()
+                guard self.isDocumentOwned(epoch: epoch) else { return .healthy }
+                if self.journalSummary?.isAlbumCheckHold == true {
+                    self.lastError = "album_check"
+                    if attempt.scanStartedOnJournal {
+                        self.store.document.pendingRecoveryScan = true
+                    }
+                    self.recordDiscoveryError("full_scan:album_check")
+                    self.emitDiagnostic(
+                        severity: .error,
+                        message: "photos full scan stopped by album check",
+                        detail: "reason=\(reason) error=album_check"
+                    )
+                    return .stopForAlbumCheck
+                }
+            } else if !(error is CancellationError) {
+                self.handleTransportError(error, logMessage: "photos library full metadata scan failed")
+            }
+            guard self.isDocumentOwned(epoch: epoch) else { return .healthy }
+            if error is CancellationError && !attempt.scanStartedOnJournal {
+                return .retry
+            }
+            let code = (error is CancellationError) ? "full_scan:interrupted" : "full_scan:\(self.compactErrorCode(error))"
+            if attempt.scanStartedOnJournal || attempt.enumeratedLocally {
+                if attempt.scanStartedOnJournal {
+                    self.store.document.pendingRecoveryScan = true
+                }
+                let next = self.applyRescanFailureCooldown(now: self.discoveryTiming.now())
+                self.recordDiscoveryError(code)
+                self.emitDiagnostic(
+                    severity: .error,
+                    message: "photos full scan failed",
+                    detail: "reason=\(reason) error=\(code) batches=\(attempt.batchesUploaded) nextAllowed=\(next.ISO8601Format())"
+                )
+                return .cooldown(next)
+            }
+            self.recordDiscoveryError(code)
+            self.emitDiagnostic(
+                severity: .error,
+                message: "photos full scan failed",
+                detail: "reason=\(reason) stage=prepare error=\(code)"
+            )
+            return .retry
         }
     }
 
     /// Handle an incremental PhotoKit change notification. Falls back cleanly to a
-    /// full metadata rescan if the persistent change token expired.
+    /// bounded full metadata rescan if the persistent change history expired or overflowed.
     ///
     /// Re-entrant PhotoKit notifications (such as iCloud downloads triggered while
     /// exporting copies) coalesce onto a single follow-up pass rather than firing
-    /// concurrent delta uploads against the same change token.
+    /// concurrent delta uploads against the same change cursor.
     func libraryChanged() async {
         guard self.foregroundActive else { return }
-        await self.syncLibraryChanges()
+        await self.syncLibraryChanges(inline: false)
     }
 
-    private func syncLibraryChanges() async {
-        if self.isHandlingLibraryChange {
+    private func syncLibraryChanges(inline: Bool) async {
+        if inline {
+            if self.isHandlingLibraryChange || self.changeLoopTask != nil {
+                self.hasPendingLibraryChange = true
+                return
+            }
+            await self.runLibraryChangeLoop()
+            return
+        }
+        if self.isHandlingLibraryChange || self.changeLoopTask != nil {
             self.hasPendingLibraryChange = true
             return
         }
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.changeLoopTask = nil }
+            await self.runLibraryChangeLoop()
+        }
+        self.changeLoopTask = task
+        await self.awaitUntilFinishedOrCancelled(task)
+    }
+
+    private func runLibraryChangeLoop() async {
         self.isHandlingLibraryChange = true
         defer { self.isHandlingLibraryChange = false }
-        let generation = self.workGeneration
         repeat {
             self.hasPendingLibraryChange = false
             await self.runLibraryChangedOnce()
-        } while self.hasPendingLibraryChange && self.canDeliver(generation)
+        } while self.hasPendingLibraryChange && self.canStartDiscoveryPass()
+    }
+
+    private func rearmLibraryChangeIfBumped(_ generation: Int) -> Bool {
+        guard !Task.isCancelled else { return false }
+        if generation != self.workGeneration {
+            if self.foregroundActive || self.grantGeneration == self.workGeneration {
+                self.hasPendingLibraryChange = true
+            }
+            return false
+        }
+        return self.canDeliver(generation)
     }
 
     private func runLibraryChangedOnce() async {
@@ -746,51 +1280,202 @@ final class PhotosLibraryEngine {
             await self.reportDeviceStatus(access: access, scanPaused: false)
             return
         }
-        guard self.store.document.scanComplete else {
-            _ = await self.runFullMetadataScan()
+        let generation = self.workGeneration
+        let epoch = self.pairingEpoch
+
+        let discoveryHint: DiscoveryScheduleHint
+        if !self.store.document.scanComplete {
+            discoveryHint = await self.attemptRecoveryFullScan(reason: "initial_scan", generation: generation)
+            guard self.rearmLibraryChangeIfBumped(generation) else { return }
+            if discoveryHint == .healthy {
+                let poll = await self.pollAndDeliverWantedCopiesWithSchedule(applySchedule: false)
+                guard self.rearmLibraryChangeIfBumped(generation) else { return }
+                self.applyForegroundSchedule(discovery: discoveryHint, poll: poll)
+            } else {
+                self.applyForegroundSchedule(discovery: discoveryHint, poll: .skipped)
+            }
             return
         }
 
-        let generation = self.workGeneration
-        let changes = await self.media.fetchMetadataChanges(since: self.store.document.changeToken)
-        guard self.canDeliver(generation) else { return }
-        switch changes {
-        case .expired:
-            _ = await self.runFullMetadataScan()
-        case .delta(let addedOrUpdated, let removedIDs, let nextToken):
-            if !addedOrUpdated.isEmpty || !removedIDs.isEmpty {
-                do {
-                    let smartAlbums = try? await self.media.fetchSmartAlbumCatalog()
-                    guard self.canDeliver(generation) else { return }
-                    try await self.transport.postScanChanges(
-                        PhotosScanChangesPayload(
-                            addedOrUpdated: addedOrUpdated,
-                            removedIDs: removedIDs,
-                            smartAlbums: smartAlbums,
-                            accessState: PhotosLibraryWire.accessString(access),
-                            icloudWaitingCount: self.store.document.icloudWaitingCount
-                        )
-                    )
-                    guard self.canDeliver(generation) else { return }
-                    self.store.document.changeToken = nextToken
-                    self.store.document.lastScanAt = Date()
-                    self.syncStore()
-                } catch {
-                    await self.handleScanError(error, logMessage: "photos library delta sync failed")
-                }
-            } else if let nextToken {
-                self.store.document.changeToken = nextToken
+        if self.store.document.pendingRecoveryScan {
+            // Short-circuit before reading PhotoKit when a recovery scan is already pending
+            // or waiting out cooldown, preventing periodic PhotoKit churn at large library sizes.
+            discoveryHint = await self.attemptRecoveryFullScan(reason: "incomplete_scan", generation: generation)
+        } else {
+            let changes = await self.media.fetchMetadataChanges(since: self.store.document.changeToken)
+            guard self.rearmLibraryChangeIfBumped(generation), self.isDocumentOwned(epoch: epoch) else { return }
+            switch changes {
+            case .cancelled:
+                return
+            case .expired(let reason):
+                self.store.document.consecutiveChangeReadFailures = 0
                 self.syncStore()
+                self.emitDiagnostic(
+                    severity: .warning,
+                    message: "photos change history reset",
+                    detail: "reason=\(reason)"
+                )
+                discoveryHint = await self.attemptRecoveryFullScan(reason: reason, generation: generation)
+            case .tooLarge(let changedCount):
+                self.store.document.consecutiveChangeReadFailures = 0
+                self.syncStore()
+                self.emitDiagnostic(
+                    severity: .warning,
+                    message: "photos delta exceeds change limit",
+                    detail: "changed=\(changedCount) action=full_scan"
+                )
+                discoveryHint = await self.attemptRecoveryFullScan(reason: "delta_too_large", generation: generation)
+            case .failed(let domain, let code, _):
+                self.store.document.consecutiveChangeReadFailures += 1
+                let streak = self.store.document.consecutiveChangeReadFailures
+                let errCode = "photokit:\(domain):\(code)"
+                self.lastError = errCode
+                self.recordDiscoveryError(errCode)
+                self.emitDiagnostic(
+                    severity: .error,
+                    message: "photos change check failed",
+                    detail: "domain=\(domain) code=\(code) streak=\(streak)"
+                )
+                if streak >= self.discoveryTiming.readFailuresBeforeRescan {
+                    discoveryHint = await self.attemptRecoveryFullScan(reason: "repeated_read_failure", generation: generation)
+                } else {
+                    discoveryHint = .retry
+                }
+            case .delta(let addedOrUpdated, let removedIDs, let nextToken):
+                if !addedOrUpdated.isEmpty || !removedIDs.isEmpty {
+                    self.emitDiagnostic(
+                        severity: .info,
+                        message: "photos change check",
+                        detail: "added=\(addedOrUpdated.count) removed=\(removedIDs.count)"
+                    )
+                    do {
+                        let smartAlbums = try? await self.media.fetchSmartAlbumCatalog()
+                        guard self.rearmLibraryChangeIfBumped(generation), self.isDocumentOwned(epoch: epoch) else { return }
+                        try await self.transport.postScanChanges(
+                            PhotosScanChangesPayload(
+                                addedOrUpdated: addedOrUpdated,
+                                removedIDs: removedIDs,
+                                smartAlbums: smartAlbums,
+                                accessState: PhotosLibraryWire.accessString(access),
+                                icloudWaitingCount: self.store.document.icloudWaitingCount
+                            )
+                        )
+                        guard self.isDocumentOwned(epoch: epoch) else { return }
+                        let sentAt = self.discoveryTiming.now()
+                        self.store.document.changeToken = nextToken
+                        self.store.document.lastScanAt = sentAt
+                        self.store.document.lastChangeCheckAt = sentAt
+                        self.store.document.lastChangeSentAt = sentAt
+                        self.clearDiscoveryErrors(clearCooldown: false)
+                        self.emitDiagnostic(
+                            severity: .info,
+                            message: "photos changes sent",
+                            detail: "added=\(addedOrUpdated.count) removed=\(removedIDs.count)"
+                        )
+                        discoveryHint = .healthy
+                    } catch let transportError as PhotosLibraryTransportError where transportError == .httpStatus(404) {
+                        self.handleTransportError(transportError, logMessage: "photos library delta sync failed")
+                        return
+                    } catch let transportError where self.isPayloadTooLargeError(transportError) {
+                        let code = self.compactErrorCode(transportError)
+                        self.emitDiagnostic(
+                            severity: .warning,
+                            message: "photos changes payload too large",
+                            detail: "error=\(code) action=full_scan"
+                        )
+                        discoveryHint = await self.attemptRecoveryFullScan(reason: "http_413", generation: generation)
+                    } catch let transportError as PhotosLibraryTransportError where transportError == .httpStatus(409) {
+                        self.emitDiagnostic(
+                            severity: .warning,
+                            message: "photos journal requested full scan",
+                            detail: "error=scan_restart_409 action=full_scan"
+                        )
+                        discoveryHint = await self.attemptRecoveryFullScan(reason: "scan_restart_409", generation: generation)
+                    } catch let transportError as PhotosLibraryTransportError where transportError == .httpStatus(422) {
+                        self.handleTransportError(transportError, logMessage: "photos library delta sync failed")
+                        await self.refreshJournalState()
+                        guard self.isDocumentOwned(epoch: epoch) else { return }
+                        if self.journalSummary?.isAlbumCheckHold == true {
+                            self.recordDiscoveryError("scan_changes:album_check")
+                            self.emitDiagnostic(
+                                severity: .error,
+                                message: "photos changes stopped by album check",
+                                detail: "error=album_check"
+                            )
+                            discoveryHint = .stopForAlbumCheck
+                        } else {
+                            self.recordDiscoveryError("scan_changes:http_422")
+                            self.emitDiagnostic(
+                                severity: .error,
+                                message: "photos changes send failed",
+                                detail: "error=http_422"
+                            )
+                            discoveryHint = .retry
+                        }
+                    } catch let transportError as PhotosLibraryTransportError where transportError == .httpStatus(423) {
+                        self.handleTransportError(transportError, logMessage: "photos library delta sync failed")
+                        guard self.isDocumentOwned(epoch: epoch) else { return }
+                        self.recordDiscoveryError("scan_changes:http_423", preserveFullScanOrigin: true)
+                        self.emitDiagnostic(
+                            severity: .warning,
+                            message: "photos changes send deferred: scan busy",
+                            detail: "error=http_423"
+                        )
+                        discoveryHint = .retry
+                    } catch {
+                        self.handleTransportError(error, logMessage: "photos library delta sync failed")
+                        guard self.isDocumentOwned(epoch: epoch) else { return }
+                        let code = "scan_changes:\(self.compactErrorCode(error))"
+                        self.recordDiscoveryError(code)
+                        self.emitDiagnostic(
+                            severity: .error,
+                            message: "photos changes send failed",
+                            detail: "error=\(code)"
+                        )
+                        discoveryHint = .retry
+                    }
+                } else {
+                    let hadError = self.store.document.discoveryError != nil
+                    let checkedAt = self.discoveryTiming.now()
+                    if let nextToken {
+                        self.store.document.changeToken = nextToken
+                    }
+                    self.store.document.lastChangeCheckAt = checkedAt
+                    self.store.document.consecutiveChangeReadFailures = 0
+                    if self.journalSummary?.substate == "scanning" && hadError {
+                        // Another device's scan or an unrecorded partial scan is still active on the journal;
+                        // preserve the existing error state rather than falsely claiming "up to date".
+                        self.syncStore()
+                        discoveryHint = .healthy
+                    } else {
+                        self.clearDiscoveryErrors(clearCooldown: false)
+                        if hadError || !self.loggedFirstEmptyDelta {
+                            self.loggedFirstEmptyDelta = true
+                            photosEngineLog.notice("photos change check: no new changes (recovered=\(hadError, privacy: .public))")
+                        }
+                        discoveryHint = .healthy
+                    }
+                }
             }
         }
-        guard self.canDeliver(generation) else { return }
-        await self.pollAndDeliverWantedCopies()
+        guard self.rearmLibraryChangeIfBumped(generation) else { return }
+        let pollSchedule = await self.pollAndDeliverWantedCopiesWithSchedule(applySchedule: false)
+        guard self.rearmLibraryChangeIfBumped(generation) else { return }
+        self.applyForegroundSchedule(discovery: discoveryHint, poll: pollSchedule)
     }
 
     /// Poll the journal's wanted list and deliver 512 px JPEGs (or `"gone"` / `"icloud_waiting"`).
     /// Returns the number of items handled (delivered, gone, or marked waiting).
     @discardableResult
     func pollAndDeliverWantedCopies() async -> Int {
+        await self.pollAndDeliverWantedCopiesCore(applySchedule: true).handled
+    }
+
+    private func pollAndDeliverWantedCopiesWithSchedule(applySchedule: Bool) async -> PollSchedule {
+        await self.pollAndDeliverWantedCopiesCore(applySchedule: applySchedule).schedule
+    }
+
+    private func pollAndDeliverWantedCopiesCore(applySchedule: Bool) async -> (handled: Int, schedule: PollSchedule) {
         let generation = self.workGeneration
         // A grant's pass starts with nothing more to lease. Every exit leaves it so, except the
         // two marked `leaseMore: true` below.
@@ -800,16 +1485,19 @@ final class PhotosLibraryEngine {
             self.grantPasses += 1
         }
         guard self.store.document.enabled, !self.store.document.paused, !self.isSyncingCopies else {
-            return 0 // leaseMore: false
+            return (0, .skipped) // leaseMore: false
         }
-        guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+        guard self.canDeliver(generation) else { return (0, .skipped) } // leaseMore: false
         self.isSyncingCopies = true
         self.moreCopiesReady = false
         defer { self.isSyncingCopies = false }
         let cap = await self.refreshCapability()
         guard self.canDeliver(generation), cap == .listed else {
-            if self.canDeliver(generation) { self.scheduleRetry() }
-            return 0
+            if self.canDeliver(generation) && cap != .notListed {
+                if applySchedule { self.scheduleRetry() }
+                return (0, .retry)
+            }
+            return (0, .skipped)
         }
         let access = self.media.photosAccess()
 
@@ -820,46 +1508,47 @@ final class PhotosLibraryEngine {
         var leaseLimit = PhotosLibraryWire.wantedBatchLimit
         if self.foregroundActive || grantPass, let outbox = self.outbox {
             var capability = await outbox.ingestCapability()
-            guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+            guard self.canDeliver(generation) else { return (0, .skipped) } // leaseMore: false
             if capability == .unknown && grantPass {
                 capability = await self.awaitGrantCapability(outbox, generation: generation)
-                guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+                guard self.canDeliver(generation) else { return (0, .skipped) } // leaseMore: false
             }
             switch capability {
             case .unknown:
                 if grantPass {
                     // The copy route is no fallback: the journal's route is not known.
                     photosEngineLog.notice("photos grant: no answer about the ingest route; no photos asked for")
-                    return 0 // leaseMore: false
+                    return (0, .skipped) // leaseMore: false
                 }
-                // The journal is being asked. Its answer starts the next pass.
-                self.scheduleCheck(after: .seconds(60))
-                return 0
+                // The journal is being asked. Use short retry backoff so a transient status read
+                // failure does not strand polling for a full 60 s across short relay epochs.
+                if applySchedule { self.scheduleRetry() }
+                return (0, .retry)
             case .notListed:
                 break
             case .listed:
                 guard await outbox.awaitSpoolLoaded() else {
                     photosEngineLog.notice("photos send queue not loaded in time; no photos asked for")
-                    if self.canDeliver(generation) { self.scheduleCheck(after: .seconds(60)) }
-                    return 0 // leaseMore: false
+                    if self.canDeliver(generation), applySchedule { self.scheduleCheck(after: .seconds(60)) }
+                    return (0, .idle60s) // leaseMore: false
                 }
-                guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+                guard self.canDeliver(generation) else { return (0, .skipped) } // leaseMore: false
                 if grantPass { self.grantSawOutbox = true }
                 if self.breakerTripped {
                     if !self.breakerLogged {
                         self.breakerLogged = true
                         photosEngineLog.notice("photos copies stopped; no photos asked for until the next foreground or a journal change")
                     }
-                    self.scheduleCheck(after: .seconds(60))
-                    return 0 // leaseMore: false
+                    if applySchedule { self.scheduleCheck(after: .seconds(60)) }
+                    return (0, .idle60s) // leaseMore: false
                 }
                 let depth = await outbox.depth()
-                guard self.canDeliver(generation) else { return 0 } // leaseMore: false
+                guard self.canDeliver(generation) else { return (0, .skipped) } // leaseMore: false
                 guard depth < PhotosOutboxWire.depthLimit else {
                     // The window is full: a grant asks again once it frees.
                     if grantPass { self.leaseMore = true } // leaseMore: true
-                    self.scheduleCheck(after: .seconds(60))
-                    return 0
+                    if applySchedule { self.scheduleCheck(after: .seconds(60)) }
+                    return (0, .idle60s)
                 }
                 leaseLimit = min(PhotosLibraryWire.wantedBatchLimit, PhotosOutboxWire.depthLimit - depth)
                 outboxMode = outbox
@@ -872,10 +1561,10 @@ final class PhotosLibraryEngine {
         if outboxMode == nil, let outbox = self.outbox {
             guard await outbox.awaitSpoolLoaded() else {
                 photosEngineLog.notice("photos send queue not loaded in time; no photos copied this time")
-                if self.canDeliver(generation) { self.scheduleCheck(after: .seconds(60)) }
-                return 0
+                if self.canDeliver(generation), applySchedule { self.scheduleCheck(after: .seconds(60)) }
+                return (0, .idle60s)
             }
-            guard self.canDeliver(generation) else { return 0 }
+            guard self.canDeliver(generation) else { return (0, .skipped) }
         }
 
         let previousICloudWaiting = self.store.document.icloudWaitingCount
@@ -884,37 +1573,45 @@ final class PhotosLibraryEngine {
         var deferred = 0
         let response: PhotosWantedResponse
         self.lastDeliveryStep = "wanted"
-        self.lastPoll = Date()
+        self.lastPoll = self.discoveryTiming.now()
         do {
             response = try await self.transport.fetchWanted(limit: leaseLimit)
         } catch {
             self.lastDeliveryStep = "wanted_retry"
             self.handleTransportError(error, logMessage: "photos library wanted poll failed")
-            self.scheduleRetry()
-            return 0
+            if applySchedule { self.scheduleRetry() }
+            return (0, .retry)
         }
-        guard self.canDeliver(generation) else { return 0 }
+        guard self.canDeliver(generation) else { return (0, .skipped) }
         if response.paused || response.wanted.isEmpty {
             self.unavailableInPass.removeAll()
             self.lastDeliveryStep = response.paused ? "paused" : "no_available_copies"
             await self.refreshJournalState()
-            if outboxMode == nil && !response.paused && (response.remaining > 0 || response.backpressured == true) { self.scheduleRetry() }
-            else { self.scheduleCheck(after: .seconds(60)) }
-            return 0
+            if outboxMode == nil && !response.paused && (response.remaining > 0 || response.backpressured == true) {
+                if applySchedule { self.scheduleRetry() }
+                return (0, .retry)
+            }
+            if applySchedule {
+                if self.store.document.discoveryError == nil && !self.store.document.pendingRecoveryScan {
+                    self.retrySeconds = self.discoveryTiming.initialRetrySeconds
+                }
+                self.scheduleCheck(after: .seconds(60))
+            }
+            return (0, .idle60s)
         }
         var newUnavailable: Set<String> = []
         var interrupted = false
         var reconciledReceipt = false
         var staged = 0
         for item in response.wanted {
-            guard self.canDeliver(generation) else { return handled }
+            guard self.canDeliver(generation) else { return (handled, .skipped) }
             if self.unavailableInPass.contains(item.assetID) { continue }
             // A copy already in the send queue is on its way; it is never exported again.
             if let outbox = self.outbox, await outbox.holds(assetID: item.assetID) {
                 if outboxMode == nil { newUnavailable.insert(item.assetID) }
                 continue
             }
-            guard self.canDeliver(generation) else { return handled }
+            guard self.canDeliver(generation) else { return (handled, .skipped) }
             let edge = item.maxEdge > 0 ? item.maxEdge : PhotosLibraryWire.copyMaxEdge
             self.lastDeliveryStep = "export"
             var exportResult = await self.media.exportPhotoCopy(
@@ -923,7 +1620,7 @@ final class PhotosLibraryEngine {
                 maxEdge: edge,
                 allowNetwork: false
             )
-            guard self.canDeliver(generation) else { return handled }
+            guard self.canDeliver(generation) else { return (handled, .skipped) }
             if exportResult == .icloudWaiting && self.allowICloudDownload {
                 self.lastDeliveryStep = "icloud_export"
                 exportResult = await self.media.exportPhotoCopy(
@@ -933,7 +1630,7 @@ final class PhotosLibraryEngine {
                     allowNetwork: true
                 )
             }
-            guard self.canDeliver(generation) else { return handled }
+            guard self.canDeliver(generation) else { return (handled, .skipped) }
             if let outbox = outboxMode, case .jpeg(let data) = exportResult {
                 self.lastDeliveryStep = "stage"
                 do {
@@ -949,7 +1646,7 @@ final class PhotosLibraryEngine {
                     // stops leasing rather than exporting copies it cannot keep.
                     self.noteOutboxAttention()
                 }
-                guard self.canDeliver(generation) else { return handled }
+                guard self.canDeliver(generation) else { return (handled, .skipped) }
                 continue
             }
             do {
@@ -982,10 +1679,10 @@ final class PhotosLibraryEngine {
                         receiptMode: jpeg == nil ? nil : "raw_segment"
                     )
                 )
-                guard self.canDeliver(generation) else { return handled }
+                guard self.canDeliver(generation) else { return (handled, .skipped) }
                 switch receipt {
                 case .received, .landed:
-                    let deliveredAt = Date()
+                    let deliveredAt = self.discoveryTiming.now()
                     self.store.document.sentCount += 1
                     self.store.document.lastUploadAt = deliveredAt
                     self.intake?.recordPhoto(assetID: item.assetID, now: deliveredAt)
@@ -1011,7 +1708,7 @@ final class PhotosLibraryEngine {
                     reconciledReceipt = true
                     await self.refreshJournalState()
                 }
-                guard self.canDeliver(generation) else { return handled }
+                guard self.canDeliver(generation) else { return (handled, .skipped) }
                 self.syncStore()
             } catch {
                 self.lastDeliveryStep = "upload_retry"
@@ -1020,7 +1717,7 @@ final class PhotosLibraryEngine {
                 break
             }
         }
-        guard self.canDeliver(generation) else { return handled }
+        guard self.canDeliver(generation) else { return (handled, .skipped) }
         if !interrupted { self.lastDeliveryStep = handled == 0 ? "export_retry" : "batch_complete" }
         self.store.document.icloudWaitingCount = icloudWaiting
         self.syncStore()
@@ -1028,27 +1725,30 @@ final class PhotosLibraryEngine {
             await self.reportDeviceStatus(access: access, scanPaused: false)
         }
         await self.refreshJournalState()
-        guard self.canDeliver(generation) else { return handled }
+        guard self.canDeliver(generation) else { return (handled, .skipped) }
         if let outbox = outboxMode {
             guard !interrupted else {
-                self.scheduleRetry()
-                return handled
+                if applySchedule { self.scheduleRetry() }
+                return (handled, .retry)
             }
             let depth = await outbox.depth()
-            guard self.canDeliver(generation) else { return handled }
-            self.retrySeconds = 5
+            guard self.canDeliver(generation) else { return (handled, .skipped) }
+            if self.store.document.discoveryError == nil && !self.store.document.pendingRecoveryScan {
+                self.retrySeconds = self.discoveryTiming.initialRetrySeconds
+            }
             if grantPass {
                 // leaseMore: true only when this pass staged and the journal has more.
                 self.leaseMore = staged > 0 && response.remaining > 0 && !self.breakerTripped
             }
             if staged > 0, response.remaining > 0, depth < PhotosOutboxWire.depthLimit, !self.breakerTripped {
                 self.unavailableInPass.formUnion(newUnavailable)
-                self.scheduleCheck(after: .zero, copiesOnly: true)
+                if applySchedule { self.scheduleCheck(after: .zero, copiesOnly: true) }
+                return (handled, .immediateCopiesRefill)
             } else {
                 self.unavailableInPass.removeAll()
-                self.scheduleCheck(after: .seconds(60))
+                if applySchedule { self.scheduleCheck(after: .seconds(60)) }
+                return (handled, .idle60s)
             }
-            return handled
         }
         let resolved = handled - icloudWaiting - deferred
         // A newer journal rotates unavailable photos behind untried ones. Keep
@@ -1057,27 +1757,28 @@ final class PhotosLibraryEngine {
         self.unavailableInPass.formUnion(newUnavailable)
         let canAdvance = response.remaining > 0 && (resolved > 0 || !newUnavailable.isEmpty)
         if interrupted || (!canAdvance && (resolved == 0 || resolved < response.wanted.count)) {
-            self.scheduleRetry()
+            if applySchedule { self.scheduleRetry() }
+            return (handled, .retry)
         } else {
-            self.retrySeconds = 5
+            if self.store.document.discoveryError == nil && !self.store.document.pendingRecoveryScan {
+                self.retrySeconds = self.discoveryTiming.initialRetrySeconds
+            }
             self.moreCopiesReady = canAdvance
             if !canAdvance { self.unavailableInPass.removeAll() }
-            self.scheduleCheck(after: self.moreCopiesReady ? .zero : .seconds(60), copiesOnly: self.moreCopiesReady)
+            if canAdvance {
+                if applySchedule { self.scheduleCheck(after: .zero, copiesOnly: true) }
+                return (handled, .immediateCopiesRefill)
+            }
+            if applySchedule { self.scheduleCheck(after: .seconds(60)) }
+            return (handled, .idle60s)
         }
-        return handled
     }
 
-    /// Run one foreground/background sync pass: incremental scan (or full scan if
+    /// Run one foreground/background sync pass: incremental scan (or bounded full scan if
     /// needed) followed by wanted-list polling.
-    func syncOnce() async {
+    func syncOnce(inlineChanges: Bool = false) async {
         guard self.store.document.enabled, !self.store.document.paused, self.isPaired() else { return }
-        if !self.store.document.scanComplete {
-            guard await self.runFullMetadataScan() else { return }
-        } else {
-            await self.syncLibraryChanges()
-            return
-        }
-        await self.pollAndDeliverWantedCopies()
+        await self.syncLibraryChanges(inline: inlineChanges)
     }
 
     /// Deterministic UI-test fixture hook (used only when `--ui-test` is active).
@@ -1189,6 +1890,14 @@ final class PhotosLibraryEngine {
         } catch let error as PhotosLibraryTransportError where error == .httpStatus(404) {
             self.capability = .notListed
             self.journalSummary = nil
+            self.clearDiscoveryErrors(clearCooldown: true)
         } catch {}
     }
+}
+
+@MainActor
+private final class ScanAttemptState {
+    var enumeratedLocally = false
+    var scanStartedOnJournal = false
+    var batchesUploaded = 0
 }

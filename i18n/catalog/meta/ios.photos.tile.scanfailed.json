@@ -1,0 +1,16 @@
+{
+  "description": "Home tile subtext when the initial photo library metadata scan could not finish.",
+  "context": "Native app presentation. Photos source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "6e137761b3207f8fa050995cf350d1ec476c9a27988ae4b0d1f968fff0014654",
+  "risk": "routine",
+  "auto_merge": true
+}

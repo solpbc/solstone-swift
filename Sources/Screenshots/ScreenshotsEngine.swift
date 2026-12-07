@@ -3,6 +3,9 @@
 
 import Foundation
 import Observation
+import os
+
+nonisolated private let screenshotsEngineLog = Logger(subsystem: "app.solstone.swift", category: "screenshots")
 
 /// What the screens say. Replaced as a whole so a change is visible.
 struct ScreenshotsSnapshot: Equatable {
@@ -370,6 +373,9 @@ final class ScreenshotsSourceEngine {
             let rescanned = await self.rescan(epoch: epoch)
             guard self.canApplyCatchUp(epoch: epoch) else { return }
             persistToken = rescanned
+        case .failed(let failure):
+            screenshotsEngineLog.error("screenshots change read failed: domain=\(failure.domain, privacy: .public) code=\(failure.code, privacy: .public)")
+            return
         case .delta(let inserted, let updated, let deleted, let token):
             let knownIDs = Set(self.store.document.items.map(\.localIdentifier))
             let candidateIDs = Array(Set(inserted + updated)).filter { !knownIDs.contains($0) }

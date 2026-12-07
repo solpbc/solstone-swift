@@ -24,6 +24,46 @@ nonisolated struct PhotosLibraryDocument: Codable, Equatable, Sendable {
     var sentCount = 0
     var icloudWaitingCount = 0
     var lastDashboard: PhotosJournalDashboardSummary?
+    var lastChangeCheckAt: Date?
+    var lastChangeSentAt: Date?
+    var lastFullScanAt: Date?
+    var discoveryError: String?
+    var discoveryErrorSince: Date?
+    var discoveryFailureCount = 0
+    var consecutiveChangeReadFailures = 0
+    var fullRescanFailureCount = 0
+    var nextFullRescanAllowedAt: Date?
+    var pendingRecoveryScan = false
+}
+
+nonisolated extension PhotosLibraryDocument {
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.schema = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
+        self.everEnabled = try c.decodeIfPresent(Bool.self, forKey: .everEnabled) ?? false
+        self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        self.paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? false
+        self.pendingJournalPause = try c.decodeIfPresent(Bool.self, forKey: .pendingJournalPause)
+        self.scanComplete = try c.decodeIfPresent(Bool.self, forKey: .scanComplete) ?? false
+        self.itemsChecked = try c.decodeIfPresent(Int.self, forKey: .itemsChecked) ?? 0
+        self.itemsTotal = try c.decodeIfPresent(Int.self, forKey: .itemsTotal) ?? 0
+        self.changeToken = try c.decodeIfPresent(Data.self, forKey: .changeToken)
+        self.lastScanAt = try c.decodeIfPresent(Date.self, forKey: .lastScanAt)
+        self.lastUploadAt = try c.decodeIfPresent(Date.self, forKey: .lastUploadAt)
+        self.sentCount = try c.decodeIfPresent(Int.self, forKey: .sentCount) ?? 0
+        self.icloudWaitingCount = try c.decodeIfPresent(Int.self, forKey: .icloudWaitingCount) ?? 0
+        self.lastDashboard = try c.decodeIfPresent(PhotosJournalDashboardSummary.self, forKey: .lastDashboard)
+        self.lastChangeCheckAt = try c.decodeIfPresent(Date.self, forKey: .lastChangeCheckAt)
+        self.lastChangeSentAt = try c.decodeIfPresent(Date.self, forKey: .lastChangeSentAt)
+        self.lastFullScanAt = try c.decodeIfPresent(Date.self, forKey: .lastFullScanAt)
+        self.discoveryError = try c.decodeIfPresent(String.self, forKey: .discoveryError)
+        self.discoveryErrorSince = try c.decodeIfPresent(Date.self, forKey: .discoveryErrorSince)
+        self.discoveryFailureCount = try c.decodeIfPresent(Int.self, forKey: .discoveryFailureCount) ?? 0
+        self.consecutiveChangeReadFailures = try c.decodeIfPresent(Int.self, forKey: .consecutiveChangeReadFailures) ?? 0
+        self.fullRescanFailureCount = try c.decodeIfPresent(Int.self, forKey: .fullRescanFailureCount) ?? 0
+        self.nextFullRescanAllowedAt = try c.decodeIfPresent(Date.self, forKey: .nextFullRescanAllowedAt)
+        self.pendingRecoveryScan = try c.decodeIfPresent(Bool.self, forKey: .pendingRecoveryScan) ?? false
+    }
 }
 
 @MainActor
@@ -48,13 +88,19 @@ final class PhotosLibraryStore {
     }
 
     func load() {
-        guard self.fileManager.fileExists(atPath: self.fileURL.path),
-              let data = try? Data(contentsOf: self.fileURL),
-              let decoded = try? JSONDecoder().decode(PhotosLibraryDocument.self, from: data),
-              decoded.schema == 1
-        else { return }
-        self.document = decoded
-        self.persisted = decoded
+        guard self.fileManager.fileExists(atPath: self.fileURL.path) else { return }
+        do {
+            let data = try Data(contentsOf: self.fileURL)
+            let decoded = try JSONDecoder().decode(PhotosLibraryDocument.self, from: data)
+            guard decoded.schema == 1 else {
+                photosLibraryStoreLog.error("photos library state unsupported schema: \(decoded.schema, privacy: .public)")
+                return
+            }
+            self.document = decoded
+            self.persisted = decoded
+        } catch {
+            photosLibraryStoreLog.error("photos library state decode failed")
+        }
     }
 
     func save() {

@@ -2162,6 +2162,8 @@ nonisolated enum AppStrings {
     static func ios_photolibrary_pause_resource() -> LocalizedStringResource { resource("m696f732e70686f746f6c6962726172792e7061757365") }
     static func ios_photolibrary_resume() -> String { render("m696f732e70686f746f6c6962726172792e726573756d65", []) }
     static func ios_photolibrary_resume_resource() -> LocalizedStringResource { resource("m696f732e70686f746f6c6962726172792e726573756d65") }
+    static func ios_photos_action_checknow() -> String { render("m696f732e70686f746f732e616374696f6e2e636865636b6e6f77", []) }
+    static func ios_photos_action_checknow_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e616374696f6e2e636865636b6e6f77") }
     static func ios_photos_action_choose() -> String { render("m696f732e70686f746f732e616374696f6e2e63686f6f7365", []) }
     static func ios_photos_action_choose_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e616374696f6e2e63686f6f7365") }
     static func ios_photos_action_openjournal() -> String { render("m696f732e70686f746f732e616374696f6e2e6f70656e6a6f75726e616c", []) }
@@ -2182,6 +2184,8 @@ nonisolated enum AppStrings {
     static func ios_photos_label_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e6c6162656c") }
     static func ios_photos_page_alreadygranted() -> String { render("m696f732e70686f746f732e706167652e616c72656164796772616e746564", []) }
     static func ios_photos_page_alreadygranted_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e706167652e616c72656164796772616e746564") }
+    static func ios_photos_page_checkretrying() -> String { render("m696f732e70686f746f732e706167652e636865636b7265747279696e67", []) }
+    static func ios_photos_page_checkretrying_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e706167652e636865636b7265747279696e67") }
     static func ios_photos_page_honesty() -> String { render("m696f732e70686f746f732e706167652e686f6e65737479", []) }
     static func ios_photos_page_honesty_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e706167652e686f6e65737479") }
     static func ios_photos_page_progress(_ done: String, _ total: String) -> String { render("m696f732e70686f746f732e706167652e70726f6772657373", [done, total]) }
@@ -2198,6 +2202,8 @@ nonisolated enum AppStrings {
     static func ios_photos_page_whatittakesin_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e706167652e77686174697474616b6573696e") }
     static func ios_photos_reason_albumcheck() -> String { render("m696f732e70686f746f732e726561736f6e2e616c62756d636865636b", []) }
     static func ios_photos_reason_albumcheck_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e616c62756d636865636b") }
+    static func ios_photos_reason_checkfailed() -> String { render("m696f732e70686f746f732e726561736f6e2e636865636b6661696c6564", []) }
+    static func ios_photos_reason_checkfailed_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e636865636b6661696c6564") }
     static func ios_photos_reason_declined() -> String { render("m696f732e70686f746f732e726561736f6e2e6465636c696e6564", []) }
     static func ios_photos_reason_declined_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e6465636c696e6564") }
     static func ios_photos_reason_journaltooold() -> String { render("m696f732e70686f746f732e726561736f6e2e6a6f75726e616c746f6f6f6c64", []) }
@@ -2208,15 +2214,23 @@ nonisolated enum AppStrings {
     static func ios_photos_reason_limitedprompt_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e6c696d6974656470726f6d7074") }
     static func ios_photos_reason_offlater() -> String { render("m696f732e70686f746f732e726561736f6e2e6f66666c61746572", []) }
     static func ios_photos_reason_offlater_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e6f66666c61746572") }
+    static func ios_photos_reason_scanfailed() -> String { render("m696f732e70686f746f732e726561736f6e2e7363616e6661696c6564", []) }
+    static func ios_photos_reason_scanfailed_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e7363616e6661696c6564") }
     static func ios_photos_reason_unpaired() -> String { render("m696f732e70686f746f732e726561736f6e2e756e706169726564", []) }
     static func ios_photos_reason_unpaired_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e726561736f6e2e756e706169726564") }
     static func ios_photos_tile_albumcheck() -> String { render("m696f732e70686f746f732e74696c652e616c62756d636865636b", []) }
     static func ios_photos_tile_albumcheck_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e616c62756d636865636b") }
+    static func ios_photos_tile_checkfailed() -> String { render("m696f732e70686f746f732e74696c652e636865636b6661696c6564", []) }
+    static func ios_photos_tile_checkfailed_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e636865636b6661696c6564") }
+    static func ios_photos_tile_checkretrying() -> String { render("m696f732e70686f746f732e74696c652e636865636b7265747279696e67", []) }
+    static func ios_photos_tile_checkretrying_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e636865636b7265747279696e67") }
     static func ios_photos_tile_choose() -> String { render("m696f732e70686f746f732e74696c652e63686f6f7365", []) }
     static func ios_photos_tile_choose_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e63686f6f7365") }
     static func ios_photos_tile_paused() -> String { render("m696f732e70686f746f732e74696c652e706175736564", []) }
     static func ios_photos_tile_paused_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e706175736564") }
     static func ios_photos_tile_progress(_ done: String, _ total: String) -> String { render("m696f732e70686f746f732e74696c652e70726f6772657373", [done, total]) }
+    static func ios_photos_tile_scanfailed() -> String { render("m696f732e70686f746f732e74696c652e7363616e6661696c6564", []) }
+    static func ios_photos_tile_scanfailed_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e7363616e6661696c6564") }
     static func ios_photos_tile_scanning() -> String { render("m696f732e70686f746f732e74696c652e7363616e6e696e67", []) }
     static func ios_photos_tile_scanning_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e7363616e6e696e67") }
     static func ios_photos_tile_steady() -> String { render("m696f732e70686f746f732e74696c652e737465616479", []) }

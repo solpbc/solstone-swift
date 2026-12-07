@@ -77,13 +77,7 @@ final class CalendarBackgroundRefresh {
             || self.foldersEngine?.wantsBackgroundRefresh == true
             || self.photos?.wantsRefresh() == true
         guard wants, self.ageGate.allowsActivity() else { return }
-        if self.photosProcessingRegistered, self.photos?.wantsRefresh() == true, self.photos?.hasBacklog() == true {
-            let processing = BGProcessingTaskRequest(identifier: Self.photosProcessingIdentifier)
-            processing.requiresNetworkConnectivity = true
-            do { try self.submitter(processing) } catch {
-                calendarRefreshLog.notice("photos processing not scheduled")
-            }
-        }
+        self.schedulePhotosProcessingIfNeeded()
         guard self.isRegistered else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.identifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: Self.interval)
@@ -94,10 +88,48 @@ final class CalendarBackgroundRefresh {
         }
     }
 
+    func schedulePhotosProcessingIfNeeded() {
+        guard self.ageGate.allowsActivity(),
+              self.photosProcessingRegistered,
+              let photos = self.photos,
+              photos.wantsRefresh(),
+              photos.hasBacklog()
+        else { return }
+        let processing = BGProcessingTaskRequest(identifier: Self.photosProcessingIdentifier)
+        processing.requiresNetworkConnectivity = true
+        processing.earliestBeginDate = photos.nextProcessingEarliestDate()
+        do { try self.submitter(processing) } catch {
+            calendarRefreshLog.notice("photos processing not scheduled")
+        }
+    }
+
+    func runForTesting(photosOnly: Bool = false) async -> Bool {
+        await withCheckedContinuation { continuation in
+            let box = TestTaskCompletionBox(continuation)
+            self.run(
+                onComplete: { ok in box.finish(ok) },
+                setExpiration: { _ in },
+                photosOnly: photosOnly
+            )
+        }
+    }
+
     private func run(_ handle: CalendarRefreshTaskHandle, photosOnly: Bool = false) {
+        self.run(
+            onComplete: { handle.complete(success: $0) },
+            setExpiration: { handle.setExpirationHandler($0) },
+            photosOnly: photosOnly
+        )
+    }
+
+    private func run(
+        onComplete: @escaping @MainActor (Bool) -> Void,
+        setExpiration: (@escaping @Sendable () -> Void) -> Void,
+        photosOnly: Bool = false
+    ) {
         // Stopped or held by the launch check: the sources read nothing and nothing is staged.
         guard self.ageGate.allowsActivity() else {
-            handle.complete(success: false)
+            onComplete(false)
             return
         }
         self.schedule()
@@ -107,31 +139,51 @@ final class CalendarBackgroundRefresh {
         let foldersEngine = self.foldersEngine
         let photos = self.photos
         let grant = UUID()
+        let photoSlot = PhotoTaskSlot()
         let work = Task { @MainActor in
             // The other sources keep their existing order. Photos uses the same
             // time grant alongside them rather than waiting behind a folder scan.
-            async let photoChecked = photos?.run(grant: grant) ?? true
+            let photoTask = Task { @MainActor in
+                let ok = await photos?.run(grant: grant, allowLargeRescan: photosOnly) ?? true
+                if !photosOnly {
+                    // Submit BGProcessingTask right away if this app-refresh grant discovered
+                    // a backlog or deferred a large-library recovery scan, before sibling
+                    // sources can run out the OS expiration window.
+                    self.schedulePhotosProcessingIfNeeded()
+                }
+                return ok
+            }
+            photoSlot.task = photoTask
             if photosOnly {
-                let succeeded = await photoChecked
+                let succeeded = await withTaskCancellationHandler {
+                    await photoTask.value
+                } onCancel: {
+                    photoTask.cancel()
+                }
                 await photos?.end(grant: grant)
-                handle.complete(success: succeeded && !Task.isCancelled)
+                onComplete(succeeded && !Task.isCancelled)
                 return
             }
             let calChecked = await engine.backgroundRefresh()
             let obsChecked = await obsidianEngine?.backgroundRefresh() ?? true
             let shotChecked = await screenshotsEngine?.backgroundRefresh() ?? true
             let foldersChecked = await foldersEngine?.backgroundRefresh() ?? true
-            let photosSucceeded = await photoChecked
+            let photosSucceeded = await withTaskCancellationHandler {
+                await photoTask.value
+            } onCancel: {
+                photoTask.cancel()
+            }
             // Other sources can use the same connection until the whole grant ends.
             await photos?.end(grant: grant)
             let checked = calChecked && obsChecked && shotChecked && foldersChecked && photosSucceeded
-            handle.complete(success: checked && !Task.isCancelled)
+            onComplete(checked && !Task.isCancelled)
         }
-        handle.setExpirationHandler {
+        setExpiration {
             work.cancel()
             Task { @MainActor in
+                photoSlot.task?.cancel()
                 await photos?.end(grant: grant)
-                handle.complete(success: false)
+                onComplete(false)
             }
         }
     }
@@ -142,28 +194,52 @@ final class CalendarBackgroundRefresh {
 final class PhotosRefreshOpportunity {
     let wantsRefresh: () -> Bool
     let hasBacklog: () -> Bool
+    let nextProcessingEarliestDate: () -> Date?
     let connect: () async -> Bool
-    let deliver: () async -> Bool
+    let deliver: (Bool) async -> Bool
     let release: () async -> Void
     private var activeGrant: UUID?
     var isUsingTunnel: Bool { self.activeGrant != nil }
 
-    init(wantsRefresh: @escaping () -> Bool, hasBacklog: @escaping () -> Bool = { false }, connect: @escaping () async -> Bool,
-         deliver: @escaping () async -> Bool, release: @escaping () async -> Void) {
+    init(
+        wantsRefresh: @escaping () -> Bool,
+        hasBacklog: @escaping () -> Bool = { false },
+        nextProcessingEarliestDate: @escaping () -> Date? = { nil },
+        connect: @escaping () async -> Bool,
+        deliver: @escaping () async -> Bool,
+        release: @escaping () async -> Void
+    ) {
         self.wantsRefresh = wantsRefresh
         self.hasBacklog = hasBacklog
+        self.nextProcessingEarliestDate = nextProcessingEarliestDate
         self.connect = connect
-        self.deliver = deliver
+        self.deliver = { _ in await deliver() }
         self.release = release
     }
 
-    func run(grant: UUID) async -> Bool {
+    init(
+        wantsRefresh: @escaping () -> Bool,
+        hasBacklog: @escaping () -> Bool = { false },
+        nextProcessingEarliestDate: @escaping () -> Date? = { nil },
+        connect: @escaping () async -> Bool,
+        deliverWithMode: @escaping (Bool) async -> Bool,
+        release: @escaping () async -> Void
+    ) {
+        self.wantsRefresh = wantsRefresh
+        self.hasBacklog = hasBacklog
+        self.nextProcessingEarliestDate = nextProcessingEarliestDate
+        self.connect = connect
+        self.deliver = deliverWithMode
+        self.release = release
+    }
+
+    func run(grant: UUID, allowLargeRescan: Bool = true) async -> Bool {
         guard !Task.isCancelled else { return false }
         guard self.wantsRefresh(), self.activeGrant == nil else { return true }
         self.activeGrant = grant
         var success = false
         if await self.connect(), self.activeGrant == grant, !Task.isCancelled, self.wantsRefresh() {
-            success = await self.deliver()
+            success = await self.deliver(allowLargeRescan)
         }
         return success && !Task.isCancelled
     }
@@ -192,5 +268,25 @@ private final class CalendarRefreshTaskHandle {
         guard !self.completed else { return }
         self.completed = true
         self.task.setTaskCompleted(success: success)
+    }
+}
+
+@MainActor
+private final class PhotoTaskSlot {
+    var task: Task<Bool, Never>?
+}
+
+@MainActor
+private final class TestTaskCompletionBox {
+    private var continuation: CheckedContinuation<Bool, Never>?
+
+    init(_ continuation: CheckedContinuation<Bool, Never>) {
+        self.continuation = continuation
+    }
+
+    func finish(_ value: Bool) {
+        guard let cont = self.continuation else { return }
+        self.continuation = nil
+        cont.resume(returning: value)
     }
 }

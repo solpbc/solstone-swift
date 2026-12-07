@@ -1,0 +1,16 @@
+{
+  "description": "Home tile subtext when checking for new photos has failed repeatedly and needs owner attention.",
+  "context": "Native app presentation. Photos source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "4ed5c5cfec5dc907779ac76b9c711f993eaecc7e47bd0fc92309b52a0dff3214",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -41,6 +41,7 @@ nonisolated enum PhotosLibraryTransportError: Error, Equatable {
     case unpaired
     case sendNotAdmitted
     case invalidURL
+    case payloadTooLarge(bytes: Int, limit: Int)
     case httpStatus(Int)
     case decodeFailed
 }
@@ -100,7 +101,12 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
     }
 
     func postScanChanges(_ payload: PhotosScanChangesPayload) async throws {
-        try await self.postJSON(path: "/app/devices/photos-library/scan/changes", payload: payload, timeout: .seconds(60))
+        let body = try JSONEncoder().encode(payload)
+        let limit = PhotosLibraryWire.maxDeltaBytesForChanges
+        if body.count > limit {
+            throw PhotosLibraryTransportError.payloadTooLarge(bytes: body.count, limit: limit)
+        }
+        try await self.postEncodedJSON(path: "/app/devices/photos-library/scan/changes", body: body, timeout: .seconds(60))
     }
 
     func postStatus(_ payload: PhotosDeviceStatusPayload) async throws {
@@ -167,6 +173,12 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
 
     @discardableResult
     private func postJSON<T: Encodable>(path: String, payload: T, timeout: Duration) async throws -> Data {
+        let body = try JSONEncoder().encode(payload)
+        return try await self.postEncodedJSON(path: path, body: body, timeout: timeout)
+    }
+
+    @discardableResult
+    private func postEncodedJSON(path: String, body: Data, timeout: Duration) async throws -> Data {
         guard await self.admitSend() else {
             throw PhotosLibraryTransportError.sendNotAdmitted
         }
@@ -178,7 +190,6 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
         else {
             throw PhotosLibraryTransportError.invalidURL
         }
-        let body = try JSONEncoder().encode(payload)
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeoutSeconds(timeout))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

@@ -83,6 +83,7 @@ private struct PhotosLibraryPage: View {
                 }
                 if let reason = view.pageReason {
                     SourceDetailReasonLine(message: reason)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("photos.page.reason")
                     if view.primaryAction == .openSettings {
                         Button(SourceVocabulary.openSettings) {
@@ -93,6 +94,14 @@ private struct PhotosLibraryPage: View {
                         .buttonStyle(BrandProminentButtonStyle())
                         .frame(minWidth: 44, minHeight: 44)
                         .accessibilityIdentifier("photos.openSettings")
+                    } else if view.primaryAction == .checkNow {
+                        Button(self.source.isManualCheckRunning ? SourceVocabulary.sourceStateCheckingLabel : PhotosVocabulary.checkNow) {
+                            Task { await self.source.checkNow() }
+                        }
+                        .buttonStyle(BrandProminentButtonStyle())
+                        .frame(minWidth: 44, minHeight: 44)
+                        .disabled(self.source.isManualCheckRunning)
+                        .accessibilityIdentifier("photos.checkNow")
                     }
                 }
                 if view.showsWaitingForJournalUpdate {
@@ -154,7 +163,7 @@ private struct PhotosLibraryPage: View {
             .controlSize(.large)
             .frame(maxWidth: .infinity, minHeight: 44)
             .accessibilityIdentifier("photos.chooseInJournal")
-        case .openSettings:
+        case .openSettings, .checkNow:
             EmptyView()
         }
     }

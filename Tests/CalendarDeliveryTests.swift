@@ -471,6 +471,45 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         XCTAssertEqual(requests.map(\.identifier), [CalendarBackgroundRefresh.identifier])
     }
 
+    @MainActor
+    func testAppRefreshSubmitsPhotosProcessingAfterDeferredScanAndHonorsCooldownDate() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        await rig.harness.engine.launch()
+        var requests: [BGTaskRequest] = []
+        let refresh = CalendarBackgroundRefresh(engine: rig.harness.engine, registrationStandIn: { true },
+                                                submitter: { requests.append($0) })
+        var deferred = false
+        var allowLargeValues: [Bool] = []
+        var earliestDate: Date?
+        refresh.photos = PhotosRefreshOpportunity(
+            wantsRefresh: { true },
+            hasBacklog: { deferred },
+            nextProcessingEarliestDate: { earliestDate },
+            connect: { true },
+            deliverWithMode: { allowLarge in
+                allowLargeValues.append(allowLarge)
+                deferred = true
+                return true
+            },
+            release: {}
+        )
+        refresh.register()
+        let ok = await refresh.runForTesting(photosOnly: false)
+        XCTAssertTrue(ok)
+        XCTAssertEqual(allowLargeValues, [false])
+        let processing = requests.compactMap { $0 as? BGProcessingTaskRequest }
+        XCTAssertEqual(processing.count, 1, "app refresh must submit BGProcessingTask after Photos marks deferred backlog")
+        XCTAssertNil(processing.first?.earliestBeginDate)
+
+        // Cooldown date flows to BGProcessingTaskRequest.earliestBeginDate.
+        let future = Date().addingTimeInterval(600)
+        earliestDate = future
+        requests.removeAll()
+        refresh.schedule()
+        let cooled = requests.compactMap { $0 as? BGProcessingTaskRequest }.first
+        XCTAssertEqual(cooled?.earliestBeginDate, future)
+    }
+
     /// While a launch check has stopped or held the app, it asks iOS for no background time.
     @MainActor
     func testAStoppedOrHeldLaunchCheckAsksForNoRefreshTime() async throws {

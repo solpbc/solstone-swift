@@ -136,46 +136,111 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
         )
     }
 
-    func fetchMetadataChanges(since token: Data?) async -> PhotosMetadataChanges {
-        let delta = await self.changes(since: token)
-        switch delta {
-        case .expired:
-            return .expired
-        case .delta(let inserted, let updated, let deleted, let nextToken):
-            let changedIDs = Array(Set(inserted + updated)).sorted()
-            if changedIDs.isEmpty {
-                return .delta(addedOrUpdated: [], removedIDs: deleted, token: nextToken)
-            }
-            let (rows, extraDeleted): ([PhotosScanAssetRow], [String]) = await Self.runOffMain {
-                let fetched = PHAsset.fetchAssets(
-                    withLocalIdentifiers: changedIDs,
-                    options: Self.photosMetadataFetchOptions(extended: true)
-                )
-                var visibleAssets: [PHAsset] = []
-                var hiddenOrGone = Set(changedIDs)
-                fetched.enumerateObjects { asset, _, _ in
-                    if !asset.isHidden {
-                        visibleAssets.append(asset)
-                        hiddenOrGone.remove(asset.localIdentifier)
-                    }
-                }
-                let visibleIDs = Set(visibleAssets.map(\.localIdentifier))
-                let memberships = Self.collectAlbumMemberships(visibleIDs: visibleIDs)
-                let cloudIDs = self.resolveCloudIdentifiers(for: visibleAssets.map(\.localIdentifier))
-                let formatter = ISO8601DateFormatter()
-                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    /// Returns the overflowing count if a delta exceeds wire caps for a single
+    /// incremental `/scan/changes` request (guards both row count and deletions,
+    /// including mixed deltas).
+    static func deltaOverflowCount(inserted: [String], updated: [String], deleted: [String]) -> Int? {
+        let changedCount = Set(inserted + updated).count
+        if changedCount > PhotosLibraryWire.maxDeltaRowsForChanges {
+            return changedCount
+        }
+        let deletedCount = Set(deleted).count
+        if deletedCount > PhotosLibraryWire.maxDeltaDeletedForChanges {
+            return deletedCount
+        }
+        return nil
+    }
 
-                let rows = visibleAssets.map { asset in
-                    Self.makeMetadataRow(
-                        asset,
-                        cloudID: cloudIDs[asset.localIdentifier],
-                        albums: memberships[asset.localIdentifier] ?? [],
-                        formatter: formatter
-                    )
-                }
-                return (rows, Array(hiddenOrGone))
+    /// Partition fetched assets into visible assets and hidden/gone requested IDs.
+    /// Returns `nil` when cancelled mid-enumeration so unvisited IDs are never emitted
+    /// as deletions.
+    static func filterVisibleChangedAssets<Asset>(
+        requestedIDs: [String],
+        fetched: [Asset],
+        id: (Asset) -> String,
+        isHidden: (Asset) -> Bool,
+        isCancelled: () -> Bool
+    ) -> (visible: [Asset], hiddenOrGone: [String])? {
+        var visible: [Asset] = []
+        visible.reserveCapacity(fetched.count)
+        var hiddenOrGone = Set(requestedIDs)
+        for asset in fetched {
+            if isCancelled() { return nil }
+            if !isHidden(asset) {
+                visible.append(asset)
+                hiddenOrGone.remove(id(asset))
             }
-            let allDeleted = Array(Set(deleted + extraDeleted)).sorted()
+        }
+        if isCancelled() { return nil }
+        return (visible, Array(hiddenOrGone))
+    }
+
+    @concurrent
+    func fetchMetadataChanges(since token: Data?) async -> PhotosMetadataChanges {
+        guard !Task.isCancelled else { return .cancelled }
+        let delta = await self.changes(since: token)
+        guard !Task.isCancelled else { return .cancelled }
+        switch delta {
+        case .expired(let reason):
+            return .expired(reason: reason.rawValue)
+        case .failed(let failure):
+            return .failed(domain: failure.domain, code: failure.code, summary: failure.summary)
+        case .delta(let inserted, let updated, let deleted, let nextToken):
+            if let overflow = Self.deltaOverflowCount(inserted: inserted, updated: updated, deleted: deleted) {
+                return .tooLarge(changedCount: overflow)
+            }
+            let changedIDs = Array(Set(inserted + updated)).sorted()
+            let uniqueDeleted = Array(Set(deleted)).sorted()
+            if changedIDs.isEmpty {
+                return .delta(addedOrUpdated: [], removedIDs: uniqueDeleted, token: nextToken)
+            }
+            let fetched = PHAsset.fetchAssets(
+                withLocalIdentifiers: changedIDs,
+                options: Self.photosMetadataFetchOptions(extended: true)
+            )
+            var fetchedAssets: [PHAsset] = []
+            fetchedAssets.reserveCapacity(fetched.count)
+            var stoppedForCancel = false
+            fetched.enumerateObjects { asset, _, stop in
+                if Task.isCancelled {
+                    stoppedForCancel = true
+                    stop.pointee = true
+                    return
+                }
+                fetchedAssets.append(asset)
+            }
+            guard !stoppedForCancel, !Task.isCancelled else { return .cancelled }
+            guard let partitioned = Self.filterVisibleChangedAssets(
+                requestedIDs: changedIDs,
+                fetched: fetchedAssets,
+                id: \.localIdentifier,
+                isHidden: \.isHidden,
+                isCancelled: { Task.isCancelled }
+            ) else {
+                return .cancelled
+            }
+            let visibleAssets = partitioned.visible
+            let visibleIDs = Set(visibleAssets.map(\.localIdentifier))
+            let memberships = Self.collectAlbumMemberships(visibleIDs: visibleIDs)
+            guard !Task.isCancelled else { return .cancelled }
+            let cloudIDs = self.resolveCloudIdentifiers(for: visibleAssets.map(\.localIdentifier))
+            guard !Task.isCancelled else { return .cancelled }
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+
+            var rows: [PhotosScanAssetRow] = []
+            rows.reserveCapacity(visibleAssets.count)
+            for asset in visibleAssets {
+                if Task.isCancelled { return .cancelled }
+                rows.append(Self.makeMetadataRow(
+                    asset,
+                    cloudID: cloudIDs[asset.localIdentifier],
+                    albums: memberships[asset.localIdentifier] ?? [],
+                    formatter: formatter
+                ))
+            }
+            guard !Task.isCancelled else { return .cancelled }
+            let allDeleted = Array(Set(uniqueDeleted + partitioned.hiddenOrGone)).sorted()
             return .delta(addedOrUpdated: rows, removedIDs: allDeleted, token: nextToken)
         }
     }
@@ -299,14 +364,26 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
     private static func collectAlbumMemberships(visibleIDs: Set<String>) -> [String: [PhotosAlbumRef]] {
         guard !visibleIDs.isEmpty else { return [:] }
         var memberships: [String: [PhotosAlbumRef]] = [:]
-        let albumOptions = Self.photosMetadataFetchOptions()
-        // A small incremental change must not enumerate every member of every album.
-        if visibleIDs.count <= Self.batchFetchChunkSize {
-            albumOptions.predicate = NSPredicate(format: "localIdentifier IN %@", Array(visibleIDs))
+        // Incremental deltas (up to maxDeltaRowsForChanges) query each collection in
+        // bounded localIdentifier chunks instead of enumerating every member of every album.
+        let predicateChunks: [[String]]?
+        if visibleIDs.count <= PhotosLibraryWire.maxDeltaRowsForChanges {
+            let sortedIDs = visibleIDs.sorted()
+            var chunks: [[String]] = []
+            var offset = 0
+            while offset < sortedIDs.count {
+                let end = min(offset + Self.batchFetchChunkSize, sortedIDs.count)
+                chunks.append(Array(sortedIDs[offset..<end]))
+                offset = end
+            }
+            predicateChunks = chunks
+        } else {
+            predicateChunks = nil
         }
         for type in [PHAssetCollectionType.album, .smartAlbum] {
             let collections = PHAssetCollection.fetchAssetCollections(with: type, subtype: .any, options: nil)
             for index in 0..<collections.count {
+                if Task.isCancelled { return [:] }
                 let collection = collections.object(at: index)
                 if collection.assetCollectionSubtype == .smartAlbumAllHidden { continue }
                 let ref = PhotosAlbumRef(
@@ -315,12 +392,29 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
                     subtype: collection.assetCollectionSubtype.rawValue,
                     title: collection.localizedTitle
                 )
-                let members = PHAsset.fetchAssets(in: collection, options: albumOptions)
-                for mIndex in 0..<members.count {
-                    if Task.isCancelled { return [:] }
-                    let member = members.object(at: mIndex)
-                    if !member.isHidden && visibleIDs.contains(member.localIdentifier) {
-                        memberships[member.localIdentifier, default: []].append(ref)
+                if let chunks = predicateChunks {
+                    for chunk in chunks {
+                        if Task.isCancelled { return [:] }
+                        let options = Self.photosMetadataFetchOptions()
+                        options.predicate = NSPredicate(format: "localIdentifier IN %@", chunk)
+                        let members = PHAsset.fetchAssets(in: collection, options: options)
+                        for mIndex in 0..<members.count {
+                            if Task.isCancelled { return [:] }
+                            let member = members.object(at: mIndex)
+                            if !member.isHidden && visibleIDs.contains(member.localIdentifier) {
+                                memberships[member.localIdentifier, default: []].append(ref)
+                            }
+                        }
+                    }
+                } else {
+                    let options = Self.photosMetadataFetchOptions()
+                    let members = PHAsset.fetchAssets(in: collection, options: options)
+                    for mIndex in 0..<members.count {
+                        if Task.isCancelled { return [:] }
+                        let member = members.object(at: mIndex)
+                        if !member.isHidden && visibleIDs.contains(member.localIdentifier) {
+                            memberships[member.localIdentifier, default: []].append(ref)
+                        }
                     }
                 }
             }

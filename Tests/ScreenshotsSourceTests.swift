@@ -1298,6 +1298,22 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         XCTAssertEqual(try persistedToken(), Data("tok-large-delta".utf8))
         engine.background()
         XCTAssertEqual(try persistedToken(), Data("tok-bg".utf8))
+
+        // 5. PhotoKit .failed read leaves distinct prior changeToken and lastChecked untouched (positive twin: .delta advances both).
+        let beforeFailureChecked = engine.snapshot.lastChecked
+        let beforeFailureToken = try persistedToken()
+        library.changeResult = .failed(PhotoKitChangeReadError(domain: "PHPhotosErrorDomain", code: 3301, summary: "busy"))
+        try? await Task.sleep(for: .milliseconds(20))
+        await engine.libraryChanged()
+        engine.background()
+        XCTAssertEqual(try persistedToken(), beforeFailureToken)
+        XCTAssertEqual(engine.snapshot.lastChecked, beforeFailureChecked)
+
+        library.changeResult = .delta(inserted: [], updated: [], deleted: [], token: Data("tok-after-recover".utf8))
+        await engine.libraryChanged()
+        engine.background()
+        XCTAssertEqual(try persistedToken(), Data("tok-after-recover".utf8))
+        XCTAssertNotEqual(engine.snapshot.lastChecked, beforeFailureChecked)
     }
 
     private static func pngBytes(width: Int, height: Int) -> Data {

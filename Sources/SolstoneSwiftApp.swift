@@ -396,7 +396,8 @@ struct SolstoneSwiftApp: App {
             },
             isCurrent: { endpoint in
                 await transferEndpointResolver.isCurrent(endpoint)
-            }
+            },
+            retryDelay: .seconds(10)
         )
 #else
         let photosIngestGate: SourceCapabilityGate? = nil
@@ -772,7 +773,10 @@ struct SolstoneSwiftApp: App {
             intake: sourceIntakeStore,
             deviceNameProvider: { UIDevice.current.name },
             deviceKind: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone",
-            outbox: photosOutbox
+            outbox: photosOutbox,
+            diagnosticLog: { [weak log] severity, message, detail in
+                log?.append(category: .upload, severity: severity, message: message, detail: detail)
+            }
         )
         photosLibraryEngine.outboxQueuedCount = { [weak transferStatusMirror] in
             transferStatusMirror?.sources[PhotosLibraryWire.sourceKey]?.queuedCount ?? 0
@@ -801,7 +805,8 @@ struct SolstoneSwiftApp: App {
             wantsRefresh: {
                 appConfig.journalSendConfirmed && photosLibraryEngine.wantsBackgroundRefresh
             },
-            hasBacklog: { photosLibraryEngine.waitingCount > 0 },
+            hasBacklog: { photosLibraryEngine.waitingCount > 0 || photosLibraryEngine.needsRecoveryScan },
+            nextProcessingEarliestDate: { photosLibraryEngine.nextProcessingEarliestDate },
             connect: { [weak tunnel] in
                 guard let tunnel else { return false }
                 switch tunnel.state {
@@ -810,7 +815,9 @@ struct SolstoneSwiftApp: App {
                 }
                 return await tunnel.connectForSourceRefresh()
             },
-            deliver: { await photosLibraryEngine.backgroundRefresh() },
+            deliverWithMode: { allowLargeRescan in
+                await photosLibraryEngine.backgroundRefresh(allowLargeRescan: allowLargeRescan)
+            },
             release: { [weak tunnel] in
                 let ownsConnection = photosStartedConnection
                 photosStartedConnection = false

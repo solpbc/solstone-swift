@@ -1,0 +1,16 @@
+{
+  "description": "Detail page status line when checking for new photos failed briefly and will retry on the next check.",
+  "context": "Native app presentation. Photos source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "b4baaaedef32b63b9a14df113f618d221616b78453c85bd7f6c2a04f37311d97",
+  "risk": "routine",
+  "auto_merge": true
+}

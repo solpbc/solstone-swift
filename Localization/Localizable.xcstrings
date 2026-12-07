@@ -12671,6 +12671,16 @@
         }
       }
     },
+    "m696f732e70686f746f732e616374696f6e2e636865636b6e6f77": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "check now"
+          }
+        }
+      }
+    },
     "m696f732e70686f746f732e616374696f6e2e63686f6f7365": {
       "localizations": {
         "en-US": {
@@ -12771,6 +12781,16 @@
         }
       }
     },
+    "m696f732e70686f746f732e706167652e636865636b7265747279696e67": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the solstone app couldn't check for new photos. it will try again on the next check."
+          }
+        }
+      }
+    },
     "m696f732e70686f746f732e706167652e686f6e65737479": {
       "localizations": {
         "en-US": {
@@ -12861,6 +12881,16 @@
         }
       }
     },
+    "m696f732e70686f746f732e726561736f6e2e636865636b6661696c6564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the solstone app couldn't check for new photos. it will try again on the next check. what's already in your journal stays."
+          }
+        }
+      }
+    },
     "m696f732e70686f746f732e726561736f6e2e6465636c696e6564": {
       "localizations": {
         "en-US": {
@@ -12911,6 +12941,16 @@
         }
       }
     },
+    "m696f732e70686f746f732e726561736f6e2e7363616e6661696c6564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the solstone app couldn't finish scanning your library. it will try again on the next check."
+          }
+        }
+      }
+    },
     "m696f732e70686f746f732e726561736f6e2e756e706169726564": {
       "localizations": {
         "en-US": {
@@ -12927,6 +12967,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "photo sync stopped. check for a solstone update."
+          }
+        }
+      }
+    },
+    "m696f732e70686f746f732e74696c652e636865636b6661696c6564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't check for new photos. open to try again."
+          }
+        }
+      }
+    },
+    "m696f732e70686f746f732e74696c652e636865636b7265747279696e67": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't check for new photos. will try again."
           }
         }
       }
@@ -12957,6 +13017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ of %2$@ checked"
+          }
+        }
+      }
+    },
+    "m696f732e70686f746f732e74696c652e7363616e6661696c6564": {
+      "localizations": {
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't finish scanning your library."
           }
         }
       }

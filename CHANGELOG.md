@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- on iphone and ipad, photos no longer quietly stops checking for new photos when ios hits an error reading your library, after a large number of photo changes, or when a check is interrupted. the solstone app now logs what failed in diagnostics and tries again on the next check without re-adding photos already in your journal. photos also stops saying "up to date" when a check fails, with a "check now" button if the problem keeps happening.
+
 ## [2.0.24 (180)] - 2026-12-05
 
 ### Changed

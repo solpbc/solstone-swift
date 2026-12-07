@@ -2,7 +2,10 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import os
 import Photos
+
+nonisolated private let photoKitChangesLog = Logger(subsystem: "app.solstone.swift", category: "photos-library")
 
 /// PhotoKit, scoped to the screenshot subtype. Original resource bytes only: nothing is
 /// re-encoded, and no date is written into the file. Nonisolated: PhotoKit calls the change
@@ -109,11 +112,31 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPho
         }
     }
 
+    static func classifyChangeError(_ error: NSError) -> ScreenshotsChanges {
+        if error.domain == PHPhotosErrorDomain {
+            if error.code == PHPhotosError.persistentChangeTokenExpired.rawValue {
+                return .expired(.tokenExpired)
+            }
+            if error.code == PHPhotosError.persistentChangeDetailsUnavailable.rawValue {
+                return .expired(.detailsUnavailable)
+            }
+        }
+        return .failed(PhotoKitChangeReadError(
+            domain: error.domain,
+            code: error.code,
+            summary: error.localizedDescription
+        ))
+    }
+
     func changes(since token: Data?) async -> ScreenshotsChanges {
-        guard let token else { return .expired }
+        guard let token else {
+            photoKitChangesLog.notice("photokit change history reset: reason=\(ScreenshotsChangeExpiryReason.missingCursor.rawValue, privacy: .public)")
+            return .expired(.missingCursor)
+        }
         return await Self.runOffMain {
             guard let stored = try? NSKeyedUnarchiver.unarchivedObject(ofClass: PHPersistentChangeToken.self, from: token) else {
-                return .expired
+                photoKitChangesLog.notice("photokit change history reset: reason=\(ScreenshotsChangeExpiryReason.unreadableCursor.rawValue, privacy: .public)")
+                return .expired(.unreadableCursor)
             }
             do {
                 let result = try self.library.fetchPersistentChanges(since: stored)
@@ -130,13 +153,22 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPho
                 }
                 // A later change can already exist when enumeration finishes. Only advance
                 // past the changes included in this delta.
-                guard let current = Self.archive(lastRead) else { return .expired }
+                guard let current = Self.archive(lastRead) else {
+                    photoKitChangesLog.notice("photokit change history reset: reason=\(ScreenshotsChangeExpiryReason.archiveFailed.rawValue, privacy: .public)")
+                    return .expired(.archiveFailed)
+                }
                 return .delta(inserted: inserted, updated: updated, deleted: deleted, token: current)
             } catch let error as NSError {
-                if error.domain == PHPhotosErrorDomain, error.code == PHPhotosError.persistentChangeTokenExpired.rawValue {
-                    return .expired
+                let classified = Self.classifyChangeError(error)
+                switch classified {
+                case .expired(let reason):
+                    photoKitChangesLog.notice("photokit change history reset: reason=\(reason.rawValue, privacy: .public)")
+                case .failed(let failure):
+                    photoKitChangesLog.error("photokit change read failed: domain=\(failure.domain, privacy: .public) code=\(failure.code, privacy: .public)")
+                case .delta:
+                    break
                 }
-                return .delta(inserted: [], updated: [], deleted: [], token: token)
+                return classified
             }
         }
     }
