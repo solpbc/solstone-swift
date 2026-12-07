@@ -3740,3 +3740,175 @@ ios.source.garmin.heldminutes =
         [one] చివరి చెక్-ఇన్‌లో సుమారు 1 ని
        *[other] చివరి చెక్-ఇన్‌లో సుమారు { $value0 } ని
     }
+
+ios.addmore.catalog.loading = మీ జర్నల్‌ను సరిచూస్తోంది…
+
+ios.addmore.fallback.mark.body = జర్నల్ సింక్‌లు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి మీ జర్నల్ మార్క్‌ను నిర్ధారించండి.
+
+ios.addmore.fallback.offline.body = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. పైనున్న మూలాలు ఇంకా పనిచేస్తాయి, అది మళ్ళీ కనెక్ట్ అయ్యాక మీ జర్నల్‌ను తెరవవచ్చు.
+
+ios.addmore.fallback.openimports = మీ జర్నల్‌లో ఇంపోర్ట్‌లు తెరవండి
+
+ios.addmore.fallback.opensources = మీ జర్నల్‌లో మూలాలు తెరవండి
+
+ios.addmore.fallback.unpaired.action = మీ జర్నల్‌ను కనెక్ట్ చేయండి
+
+ios.addmore.fallback.unpaired.body = ఈ పరికరం పెయిర్ అయిన తర్వాత జర్నల్ సింక్‌లు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలు ఇక్కడ కనిపిస్తాయి.
+
+ios.addmore.fallback.unpaired.title = మరిన్ని చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి
+
+ios.addmore.fallback.unsupported.body = సింక్‌లు, ఇంపోర్టర్‌లను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. వాటిని మీ జర్నల్‌లో ఇంకా తెరవవచ్చు.
+
+ios.addmore.import.browseall = మీ జర్నల్‌లో అన్ని ఇంపోర్టర్‌లను చూడండి
+
+ios.addmore.import.browseall.detail = మీ జర్నల్ తీసుకురాగల ప్రతి యాప్, ఆకృతిని చూడండి
+
+ios.addmore.import.choosefiles = ఫైళ్లు లేదా ఎక్స్‌పోర్ట్ ఎంచుకోండి
+
+ios.addmore.import.choosefiles.detail = PDFలు, ఆడియో, ఫోటోలు లేదా యాప్ ఎక్స్‌పోర్ట్
+
+ios.addmore.import.choosefiles.hint = మీ జర్నల్‌లోకి ఫైళ్లను తీసుకురావడానికి ఫైల్ పికర్‌ను తెరుస్తుంది.
+
+ios.addmore.importer.hint = మీ జర్నల్‌లో { $name } ఇంపోర్ట్‌ను తెరుస్తుంది.
+
+ios.addmore.otherdevices.unavailable = ప్రస్తుతం మీ ఇతర పెయిర్ అయిన పరికరాలను లోడ్ చేయలేకపోయింది.
+
+ios.addmore.otherdevices.usedon = { $devices } లో వాడుకలో ఉంది
+
+ios.addmore.search.clear = శోధన క్లియర్ చేయండి
+
+ios.addmore.search.empty = "{ $query }" తో ఏదీ సరిపోలడం లేదు.
+
+ios.addmore.search.label = మూలాలు, ఇంపోర్ట్‌లను వెతకండి
+
+ios.addmore.search.placeholder = పరికరాలు, యాప్‌లు లేదా ఎక్స్‌పోర్ట్‌లను వెతకండి…
+
+ios.addmore.section.activeipad = ఈ ipad లో ఇప్పటికే ఉంది
+
+ios.addmore.section.activeiphone = ఈ iphone లో ఇప్పటికే ఉంది
+
+ios.addmore.section.importers = మరో యాప్ నుండి ఇంపోర్ట్ చేయండి
+
+ios.addmore.section.otherdevices = మీ ఇతర పరికరాల్లో అందుబాటులో ఉన్నాయి
+
+ios.addmore.section.syncs = మీ జర్నల్‌కు కనెక్ట్ చేయండి
+
+ios.addmore.section.thisipad = ఈ ipad లో చేర్చండి
+
+ios.addmore.section.thisiphone = ఈ iphone లో చేర్చండి
+
+ios.addmore.sync.hint = మీ జర్నల్‌లో { $name } తెరుస్తుంది.
+
+ios.dashboard.heading = మీ జర్నల్ డాష్‌బోర్డ్ లాక్ అయి ఉంది
+
+ios.dashboard.method = { $biometric } తో అన్‌లాక్ చేయండి
+
+ios.dashboard.note = ఈ { $device } లో డాష్‌బోర్డ్ తెరిచే ముందు { $biometric } లేదా మీ { $device } పాస్‌కోడ్ వాడుతుంది. జర్నల్ PIN ఉన్నా లేకున్నా పనిచేస్తుంది.
+
+ios.dashboard.passcode = మీ పాస్‌కోడ్‌తో అన్‌లాక్ చేయండి
+
+ios.dashboard.passcodenote = ఈ పరికరంలో డాష్‌బోర్డ్ తెరిచే ముందు మీ పరికర పాస్‌కోడ్ వాడుతుంది. జర్నల్ PIN ఉన్నా లేకున్నా పనిచేస్తుంది.
+
+ios.dashboard.paused = డాష్‌బోర్డ్ లాక్ పాజ్ అయింది
+
+ios.dashboard.pausednote = డాష్‌బోర్డ్ లాక్ ఆన్‌లో ఉంది, కానీ ఈ పరికరంలో ప్రస్తుతం పాస్‌కోడ్ లేదు కాబట్టి ఈ యాప్ మీ డాష్‌బోర్డ్‌ను లాక్ చేయలేకపోతోంది. మీరు జర్నల్ PIN సెట్ చేసి ఉంటే, అది ఇంకా లాక్ చేస్తుంది. సెట్టింగ్‌లలో పాస్‌కోడ్ సెటప్ చేయండి, లేదా ఇక్కడ డాష్‌బోర్డ్ లాక్ ఆఫ్ చేయండి.
+
+ios.dashboard.permission = ఈ పరికరంలో మీ జర్నల్ డాష్‌బోర్డ్‌ను అన్‌లాక్ చేయండి.
+
+ios.dashboard.reason = మీ జర్నల్ డాష్‌బోర్డ్ అన్‌లాక్ చేయండి
+
+ios.dashboard.retry = అన్‌లాక్ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
+
+ios.dashboard.save = సెట్టింగ్ సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.
+
+ios.dashboard.setup = పరికర అన్‌లాక్ ఇంకా సెటప్ కాలేదు
+
+ios.dashboard.setupnote = ఇక్కడ పరికర అన్‌లాక్ వాడటానికి సెట్టింగ్‌లలో పాస్‌కోడ్ సెటప్ చేయండి. మీరు మీ జర్నల్ సెట్టింగ్‌లలో జర్నల్ PIN కూడా సెట్ చేయవచ్చు.
+
+ios.dashboard.title = డాష్‌బోర్డ్ లాక్
+
+ios.dashboard.turnoff = డాష్‌బోర్డ్ లాక్ ఆఫ్ చేయండి
+
+ios.home.quietfold.collapsed = కుదించి ఉంది
+
+ios.home.quietfold.expanded = విస్తరించి ఉంది
+
+ios.home.quietfold.hint.collapsed = ఈ పరికరంలో నిశ్శబ్దంగా నడుస్తున్న మూలాలను చూపుతుంది.
+
+ios.home.quietfold.hint.expanded = ఈ పరికరంలో నిశ్శబ్దంగా నడుస్తున్న మూలాలను దాస్తుంది.
+
+ios.home.quietfold.label = {
+    $count ->
+        [one] నిశ్శబ్దంగా నడుస్తోంది ({ $count })
+       *[other] నిశ్శబ్దంగా నడుస్తున్నాయి ({ $count })
+}
+
+ios.home.quietfold.spoken = {
+    $count ->
+        [one] నిశ్శబ్దంగా నడుస్తోంది, { $count } మూలం
+       *[other] నిశ్శబ్దంగా నడుస్తున్నాయి, { $count } మూలాలు
+}
+
+ios.import.remote.uploading.body = {
+    $count ->
+        [one] మీ జర్నల్‌కు { $count } అప్‌లోడ్ నడుస్తోంది.
+       *[other] మీ జర్నల్‌కు { $count } అప్‌లోడ్‌లు నడుస్తున్నాయి.
+}
+
+ios.import.remote.uploading.title = మీ జర్నల్‌కు అప్‌లోడ్ అవుతోంది
+
+ios.import.review.journal.detail = ఏదీ చేరకముందే సమీక్షించడానికి మీ జర్నల్‌లో వేచి ఉంది.
+
+ios.import.review.summary.both = { $days } · { $thoughts }
+
+ios.import.review.summary.days = {
+    $count ->
+        [one] { $count } రోజు
+       *[other] { $count } రోజులు
+}
+
+ios.import.review.summary.thoughts = {
+    $count ->
+        [one] { $count } ఆలోచన
+       *[other] { $count } ఆలోచనలు
+}
+
+ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = మీరు లింక్ చేసే Garmin వాచ్ నుండి గొంతు ఆడియోను బ్యాక్‌గ్రౌండ్‌లో సహా స్వీకరించడానికి solstone యాప్ Bluetooth వాడుతుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+
+ios.photos.action.checknow = ఇప్పుడు సరిచూడండి
+
+ios.photos.page.checkretrying = solstone యాప్ కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. తర్వాతి సరిచూపులో మళ్ళీ ప్రయత్నిస్తుంది.
+
+ios.photos.reason.checkfailed = solstone యాప్ కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. తర్వాతి సరిచూపులో మళ్ళీ ప్రయత్నిస్తుంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+ios.photos.reason.scanfailed = solstone యాప్ మీ లైబ్రరీని స్కాన్ చేయడం పూర్తి చేయలేకపోయింది. తర్వాతి సరిచూపులో మళ్ళీ ప్రయత్నిస్తుంది.
+
+ios.photos.tile.checkfailed = కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించడానికి తెరవండి.
+
+ios.photos.tile.checkretrying = కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నిస్తుంది.
+
+ios.photos.tile.scanfailed = మీ లైబ్రరీని స్కాన్ చేయడం పూర్తి చేయలేకపోయింది.
+
+ios.share.folder = ఒక్కసారి పంచుకోవడానికి విడి ఫైళ్లను ఎంచుకోండి. నిరంతర అప్‌డేట్‌ల కోసం, solstone యాప్‌లో ఫోల్డర్‌లను తెరిచి అసలు ఫోల్డర్‌ను ఎంచుకోండి.
+
+ios.share.incompletenote = అన్ని అటాచ్‌మెంట్‌లతో ఈ నోట్ సేవ్ కాలేదు. Markdownగా ఎక్స్‌పోర్ట్ చేసి మొత్తం ఫోల్డర్ పంచుకోండి.
+
+ios.share.updatejournal = మీ నోట్ ఈ పరికరంలో సేవ్ అయింది. జర్నల్ అప్‌డేట్ చేసి మళ్ళీ ప్రయత్నించండి.
+
+ios.social.join.discard = ఆహ్వానాన్ని వదలండి
+
+ios.social.join.needsupdate.body = ఈ ఆహ్వానానికి పంచుకోవడానికి మద్దతు ఇచ్చే మీ జర్నల్ కొత్త వెర్షన్ అవసరం. ఆహ్వానం ఈ పరికరంలోనే సేవ్ అయి ఉంటుంది, కాబట్టి దాన్ని మళ్ళీ పంపాల్సిన అవసరం లేదు. మీ జర్నల్ అప్‌డేట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+ios.social.join.needsupdate.title = మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది
+
+ios.social.join.notready.body = మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది. ఆహ్వానం ఈ పరికరంలోనే సేవ్ అయి ఉంటుంది, కాబట్టి దాన్ని మళ్ళీ పంపాల్సిన అవసరం లేదు. మీ జర్నల్‌లో పూర్తి చేసి, తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+ios.social.join.notready.title = మీ జర్నల్ ఇంకా సిద్ధంగా లేదు
+
+ios.social.join.openjournal = మీ జర్నల్ తెరవండి
+
+ios.social.join.status.stillneedsupdate = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
+
+ios.social.join.status.stillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
+
+ios.social.join.status.unreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
