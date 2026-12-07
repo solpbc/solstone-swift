@@ -109,11 +109,12 @@ final class WebTileOpener: WebTileOpenEnvironment {
         dismissTile()
     }
 
-    // MARK: the journal's dashboard lock, kept by the tile
+    // MARK: the dashboard lock, kept by the tile
 
-    /// With the journal's lock on, the tile closes after the lock's timeout with no input in
-    /// it (the last policy a journal page sent, else 60 seconds), on the OS locking, and on
-    /// leaving the app when that timeout is zero.
+    /// With either lock on (the journal's, or this device's unlock), the tile closes after the
+    /// lock's timeout with no input in it (the last policy a journal page sent, else 60
+    /// seconds) and on the device locking; with the journal's on, also on leaving the app when
+    /// that timeout is zero.
     private var journalLocked: Bool {
         guard let session else { return false }
         return WebTilesState.journalLockOn(session.lockRevision)
@@ -126,7 +127,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let session else { continue }
-            if idle.expired(lockRevision: session.lockRevision, policySeconds: admission.preference.journalInterval) {
+            if idle.expired(lockRevision: session.lockRevision, deviceLockOn: admission.enabled,
+                            policySeconds: admission.preference.journalInterval) {
                 flow.lockFired()
             }
         }
