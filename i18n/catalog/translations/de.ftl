@@ -2311,7 +2311,7 @@ ios.observer.message5 = Hochladen fehlgeschlagen
 
 ios.observer.migratedirectory = sidecar nicht verfügbar
 
-ios.observer.migratedirectory2 = source={ $path } reason=enqueue failed
+ios.observer.migratedirectory2 = source={ $path } reason=Einreihen fehlgeschlagen
 
 ios.observer.resolve = ungültige Adresse
 
@@ -2321,7 +2321,7 @@ ios.observer.rotate = nicht unterstütztes Audioformat
 
 ios.observer.share = teilen
 
-ios.observer.sourcereasonlistfailed = source={ $path } reason=list failed
+ios.observer.sourcereasonlistfailed = source={ $path } reason=Auflisten fehlgeschlagen
 
 ios.observer.stallwaitinglabel = wartet
 
