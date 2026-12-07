@@ -79,10 +79,21 @@ nonisolated final class LocationNoMapKitGrepTests: XCTestCase {
         XCTAssertFalse(Self.containsToken("Marker(", in: "customMarker("))
     }
 
+    /// Swift has no `new`: `new Map()` is JavaScript's built-in Map inside an embedded script
+    /// (the dormant tile host's bridge), never SwiftUI's map view.
+    func testJavaScriptConstructorIsNotANativeMapToken() {
+        for text in ["const pending = new Map();", "new Map()"] {
+            XCTAssertFalse(Self.containsToken("Map(", in: text), text)
+        }
+        for text in ["renew Map(", "new\nMap(", "newMap(); Map("] {
+            XCTAssertTrue(Self.containsToken("Map(", in: text), text)
+        }
+    }
+
     private static func makeTokenRegex(for token: String) -> NSRegularExpression {
         let pattern: String
         if token.hasSuffix("(") {
-            pattern = #"(?<![A-Za-z0-9_])"# +
+            pattern = #"(?<![A-Za-z0-9_])(?<!\bnew )"# +
                 NSRegularExpression.escapedPattern(for: String(token.dropLast())) + #"\s*\("#
         } else {
             pattern = #"(?<![A-Za-z0-9_])"# +
