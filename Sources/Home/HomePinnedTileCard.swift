@@ -44,8 +44,9 @@ struct HomePinnedTileCard: View {
                     Text(self.subline)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(self.offline ? 2 : 1)
                         .truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: self.offline)
                 }
                 .accessibilityHidden(true)
                 Spacer(minLength: 0)
@@ -147,6 +148,7 @@ struct TileGlyphChip: View {
 /// `move later` in the long-press menu and as accessibility actions, and `remove from
 /// home` on a tile card.
 struct HomeCardArranging: ViewModifier {
+    let enabled: Bool
     let key: HomeCardKey
     let canMoveEarlier: Bool
     let canMoveLater: Bool
@@ -156,51 +158,56 @@ struct HomeCardArranging: ViewModifier {
     let onTargeted: (Bool) -> Void
     let onUnpin: (() -> Void)?
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .overlay {
-                if self.isDropTarget {
-                    ShellMetrics.tileShape.stroke(Color.solOrange, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
-                        .accessibilityHidden(true)
-                }
-            }
-            .contextMenu {
-                Button {
-                    self.onMove(-1)
-                } label: {
-                    Label(AppStrings.ios_home_tile_menu_earlier(), systemImage: "arrow.up")
-                }
-                .disabled(!self.canMoveEarlier)
-                Button {
-                    self.onMove(1)
-                } label: {
-                    Label(AppStrings.ios_home_tile_menu_later(), systemImage: "arrow.down")
-                }
-                .disabled(!self.canMoveLater)
-                if let onUnpin {
-                    Button(action: onUnpin) {
-                        Label(AppStrings.ios_home_tile_menu_unpin(), systemImage: "pin.slash")
+        if self.enabled {
+            content
+                .overlay {
+                    if self.isDropTarget {
+                        ShellMetrics.tileShape.stroke(Color.solOrange, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                            .accessibilityHidden(true)
                     }
                 }
-            }
-            .accessibilityActions {
-                if self.canMoveEarlier {
-                    Button(AppStrings.ios_home_tile_menu_earlier()) { self.onMove(-1) }
+                .contextMenu {
+                    Button {
+                        self.onMove(-1)
+                    } label: {
+                        Label(AppStrings.ios_home_tile_menu_earlier(), systemImage: "arrow.up")
+                    }
+                    .disabled(!self.canMoveEarlier)
+                    Button {
+                        self.onMove(1)
+                    } label: {
+                        Label(AppStrings.ios_home_tile_menu_later(), systemImage: "arrow.down")
+                    }
+                    .disabled(!self.canMoveLater)
+                    if let onUnpin {
+                        Button(action: onUnpin) {
+                            Label(AppStrings.ios_home_tile_menu_unpin(), systemImage: "pin.slash")
+                        }
+                    }
                 }
-                if self.canMoveLater {
-                    Button(AppStrings.ios_home_tile_menu_later()) { self.onMove(1) }
+                .accessibilityActions {
+                    if self.canMoveEarlier {
+                        Button(AppStrings.ios_home_tile_menu_earlier()) { self.onMove(-1) }
+                    }
+                    if self.canMoveLater {
+                        Button(AppStrings.ios_home_tile_menu_later()) { self.onMove(1) }
+                    }
+                    if let onUnpin {
+                        Button(AppStrings.ios_home_tile_menu_unpin(), action: onUnpin)
+                    }
                 }
-                if let onUnpin {
-                    Button(AppStrings.ios_home_tile_menu_unpin(), action: onUnpin)
+                .draggable(self.key.rawValue)
+                .dropDestination(for: String.self) { items, _ in
+                    guard let raw = items.first, let dragged = HomeCardKey(rawValue: raw), dragged != self.key else { return false }
+                    self.onDrop(dragged)
+                    return true
+                } isTargeted: { targeted in
+                    self.onTargeted(targeted)
                 }
-            }
-            .draggable(self.key.rawValue)
-            .dropDestination(for: String.self) { items, _ in
-                guard let raw = items.first, let dragged = HomeCardKey(rawValue: raw), dragged != self.key else { return false }
-                self.onDrop(dragged)
-                return true
-            } isTargeted: { targeted in
-                self.onTargeted(targeted)
-            }
+        } else {
+            content
+        }
     }
 }

@@ -409,6 +409,20 @@ final class TilePinsStore {
         return record.pins
     }
 
+    /// Whether home shows pinned tiles and per-device arranging.
+    /// Off, unconfirmed, or unreachable with no stored pins keeps today's home unchanged.
+    var tilesLit: Bool {
+        guard self.isAdmitted else { return false }
+        switch self.availability {
+        case .off:
+            return false
+        case .on, .unreadable:
+            return true
+        case .unknown:
+            return !(self.record?.pins.isEmpty ?? true)
+        }
+    }
+
     /// The journal can't be reached right now: cards stay, quieter.
     var isUnreachable: Bool {
         self.availability == .unknown

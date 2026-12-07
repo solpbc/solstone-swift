@@ -67,7 +67,7 @@ final class TilesHomeUITests: XCTestCase {
         XCTAssertTrue(self.isBefore(cat, mines))
         XCTAssertTrue(self.isBefore(mines, app.buttons["dayHome.importEntry"]))
         XCTAssertTrue(self.isBefore(app.buttons["dayHome.importEntry"], app.buttons["dayHome.sourcesEntry"]))
-        self.attach(app, "t5-home-tiles-on-\(device)")
+        self.attach(app, "home-tiles-on-\(device)")
 
         // The long-press menu: move earlier, move later, remove from home.
         talk.press(forDuration: 1.2)
@@ -75,12 +75,12 @@ final class TilesHomeUITests: XCTestCase {
         XCTAssertTrue(earlier.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["move later"].exists)
         XCTAssertTrue(app.buttons["remove from home"].exists)
-        self.attach(app, "t5-home-tiles-menu-\(device)")
+        self.attach(app, "home-tiles-menu-\(device)")
         earlier.tap()
         XCTAssertTrue(talk.waitForExistence(timeout: 5))
         let moved = NSPredicate { _, _ in self.isBefore(talk, screen) }
         self.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5)
-        self.attach(app, "t5-home-tiles-moved-\(device)")
+        self.attach(app, "home-tiles-moved-\(device)")
         app.terminate()
 
         // This device keeps its order across a relaunch.
@@ -106,7 +106,7 @@ final class TilesHomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons[self.mines].exists)
         XCTAssertTrue(talk.label.contains("opens when connected"))
         XCTAssertFalse(talk.label.contains("made by Claude"))
-        self.attach(app, "t5-home-tiles-offline-\(device)")
+        self.attach(app, "home-tiles-offline-\(device)")
         app.terminate()
     }
 
@@ -122,7 +122,10 @@ final class TilesHomeUITests: XCTestCase {
             XCTAssertFalse(app.staticTexts[word].exists, word)
             XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word)).count, 0, word)
         }
-        self.attach(app, "t5-home-tiles-dark-\(device)")
+        self.attach(app, "home-tiles-dark-\(device)")
+        app.buttons["dayHome.tile.audio"].press(forDuration: 1.2)
+        XCTAssertFalse(app.buttons["move earlier"].waitForExistence(timeout: 1))
+        XCTAssertFalse(app.buttons["move later"].exists)
         app.terminate()
     }
 }

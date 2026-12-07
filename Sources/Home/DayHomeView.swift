@@ -565,10 +565,14 @@ private extension DayHomeView {
         return HomeDeckOrderStore.scope(for: identity)
     }
 
-    /// Sources on the grid and pinned tiles, in this device's order. Tiles never fold, and
-    /// they don't count toward the fold.
+    /// Sources on the grid and pinned tiles, in this device's order. While tiles are
+    /// dark, sources stay in today's order and no arranging is offered. Tiles never fold,
+    /// and they don't count toward the fold.
     func deckCards(primaryTiles: [HomeDeckItem]) -> [HomeDeckCard] {
-        HomeDeckOrder.apply(saved: self.savedOrder, sources: primaryTiles, pins: self.appConfig.tilePins.pins)
+        guard self.appConfig.tilePins.tilesLit else {
+            return primaryTiles.map(HomeDeckCard.source)
+        }
+        return HomeDeckOrder.apply(saved: self.savedOrder, sources: primaryTiles, pins: self.appConfig.tilePins.pins)
     }
 
     func saveOrder(_ keys: [HomeCardKey], moved key: HomeCardKey) {
@@ -582,10 +586,12 @@ private extension DayHomeView {
     }
 
     func deckGrid(cards: [HomeDeckCard]) -> some View {
-        LazyVGrid(columns: self.gridColumns, spacing: 12) {
+        let arranging = self.appConfig.tilePins.tilesLit
+        return LazyVGrid(columns: self.gridColumns, spacing: 12) {
             ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                 self.cardView(for: card)
                     .modifier(HomeCardArranging(
+                        enabled: arranging,
                         key: card.key,
                         canMoveEarlier: index > 0,
                         canMoveLater: index < cards.count - 1,

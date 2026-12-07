@@ -546,4 +546,42 @@ nonisolated final class TilePinsTests: XCTestCase {
         store.update(identity: link.identity, connection: nil)
         XCTAssertFalse(store.isPollingForTesting)
     }
+
+    @MainActor
+    func testTilesLitStaysDarkWhileOffOrEmptyUnknown() async throws {
+        let journal = FakeTilesJournal(status: Self.status(tiles: nil))
+        let (store, _, _, link) = try self.makeStore(journal)
+        await self.connect(store, link)
+        XCTAssertFalse(store.tilesLit)
+
+        // Unreachable with no stored pins stays dark.
+        journal.setStatus(Self.status(tiles: "\"\(Self.rev1)\""), code: 500)
+        store.update(identity: link.identity, connection: nil)
+        XCTAssertFalse(store.tilesLit)
+
+        // Tiles on with empty pins lights up arranging.
+        journal.setStatus(Self.status(tiles: "\"\(Self.rev1)\""), code: 200)
+        journal.setPins(#"{"pins_rev":"\#(Self.rev1)","items":[]}"#, rev: Self.rev1)
+        await self.connect(store, link)
+        XCTAssertTrue(store.tilesLit)
+
+        // Disconnected with empty stored pins returns to dark.
+        store.update(identity: link.identity, connection: nil)
+        XCTAssertEqual(store.availability, .unknown)
+        XCTAssertFalse(store.tilesLit)
+
+        // Unreadable (tiles_pins_rev: null) stays lit.
+        journal.setStatus(Self.status(tiles: "null"), code: 200)
+        await self.connect(store, link)
+        XCTAssertEqual(store.availability, .unreadable)
+        XCTAssertTrue(store.tilesLit)
+
+        // Disconnected with stored pins stays lit so offline cards remain reachable.
+        journal.setStatus(Self.status(tiles: "\"\(Self.rev2)\""), code: 200)
+        journal.setPins(Self.threePins, rev: Self.rev2)
+        await self.recheck(store)
+        store.update(identity: link.identity, connection: nil)
+        XCTAssertEqual(store.availability, .unknown)
+        XCTAssertTrue(store.tilesLit)
+    }
 }
