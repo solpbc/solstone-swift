@@ -1876,7 +1876,7 @@ ios.observer.message5 = caricamento non riuscito
 
 ios.observer.migratedirectory = sidecar non disponibile
 
-ios.observer.migratedirectory2 = source={ $path } reason=enqueue failed
+ios.observer.migratedirectory2 = source={ $path } reason=accodamento non riuscito
 
 ios.observer.resolve = endpoint non valido
 
@@ -1886,7 +1886,7 @@ ios.observer.rotate = formato audio non supportato
 
 ios.observer.share = condividi
 
-ios.observer.sourcereasonlistfailed = source={ $path } reason=list failed
+ios.observer.sourcereasonlistfailed = source={ $path } reason=elenco non riuscito
 
 ios.observer.stallwaitinglabel = in attesa
 
@@ -3951,7 +3951,7 @@ ios.photos.tile.scanfailed = non è stato possibile finire di scansionare la tua
 
 ios.share.folder = scegli file singoli da condividere una volta. per aggiornamenti, apri le cartelle nell'app e scegli quella originale.
 
-ios.share.incompletenote = non è stato possibile salvarla con ogni allegato. esportala in Markdown e condividi la cartella intera.
+ios.share.incompletenote = non è stato possibile salvare questa nota con tutti gli allegati. esportala in Markdown e condividi l'intera cartella.
 
 ios.share.updatejournal = nota salvata su questo dispositivo. aggiorna il diario e riprova.
 
