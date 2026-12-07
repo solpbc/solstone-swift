@@ -1892,7 +1892,7 @@ ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=账本不可读 error={ $String_describing_error }
 
-ios.share.folder = 选择单个文件进行单次分享。若要持续导入更新，在 solstone 应用中打开“文件夹”，并选择原始文件夹。
+ios.share.folder = 选择单个文件进行单次分享。若要持续更新，在 solstone 应用中打开“文件夹”，并选择原始文件夹。
 
 ios.share.incompletenote = 这条笔记未能连同全部附件一起保存。将其导出为 Markdown，然后分享整个文件夹。
 
@@ -3373,7 +3373,7 @@ ios.photos.tile.checkretrying = 未能检查新照片。稍后会再试。
 
 ios.photos.page.checkretrying = solstone 应用未能检查新照片。它会在下次检查时再试。
 
-ios.photos.tile.checkfailed = 未能检查新照片。打开以重试。
+ios.photos.tile.checkfailed = 未能检查新照片。打开后重试。
 
 ios.photos.reason.checkfailed = solstone 应用未能检查新照片。它会在下次检查时再试。你的 journal 里已有的内容会保留。
 
@@ -3701,11 +3701,11 @@ ios.source.garmin.heldminutes = { $count ->
 
 ios.social.join.needsupdate.title = 你的 journal 还无法打开这条邀请
 
-ios.social.join.needsupdate.body = 这条邀请需要支持共享功能的较新版本 journal。邀请会一直保存在这台设备上，不必让对方重新发送。更新你的 journal 后再试一次。
+ios.social.join.needsupdate.body = 这条邀请需要你的 journal 的较新版本，且该版本支持分享。邀请会一直保存在这台设备上，不必让对方重新发送。更新你的 journal 后再试一次。
 
 ios.social.join.notready.title = 你的 journal 还没准备好
 
-ios.social.join.notready.body = 你的 journal 仍在设置或恢复中。邀请会一直保存在这台设备上，不必让对方重新发送。在你的 journal 中完成后再试一次。
+ios.social.join.notready.body = 你的 journal 仍在设置或恢复中。邀请会一直保存在这台设备上，不必让对方重新发送。在你的 journal 里完成后再试一次。
 
 ios.social.join.openjournal = 打开你的 journal
 
@@ -3793,7 +3793,7 @@ ios.addmore.import.choosefiles.detail = PDF、音频、照片或应用导出文�
 
 ios.addmore.import.choosefiles.hint = 打开文件选择器，将文件导入你的 journal。
 
-ios.addmore.import.browseall = 在你的 journal 中浏览全部导入器
+ios.addmore.import.browseall = 浏览你的 journal 里的全部导入器
 
 ios.addmore.import.browseall.detail = 查看你的 journal 可以导入的所有应用和格式
 
@@ -3801,25 +3801,25 @@ ios.addmore.otherdevices.usedon = 已在 { $devices } 上使用
 
 ios.addmore.otherdevices.unavailable = 暂时无法加载你的其他已配对设备。
 
-ios.addmore.sync.hint = 在你的 journal 中打开 { $name }。
+ios.addmore.sync.hint = 在你的 journal 里打开 { $name }。
 
-ios.addmore.importer.hint = 在你的 journal 中打开 { $name } 导入。
+ios.addmore.importer.hint = 在你的 journal 里打开 { $name } 导入。
 
-ios.addmore.fallback.unpaired.title = 连接 journal 获取更多来源
+ios.addmore.fallback.unpaired.title = 连接 journal 获取更多
 
-ios.addmore.fallback.unpaired.body = 这台设备配对后，journal 同步、应用导入器和你其他设备上的来源会显示在这里。
+ios.addmore.fallback.unpaired.body = 这台设备配对后，journal 同步、应用导入器和你的其他设备上的来源会显示在这里。
 
 ios.addmore.fallback.unpaired.action = 连接你的 journal
 
-ios.addmore.fallback.mark.body = 确认你的 journal 标记后，即可查看 journal 同步、应用导入器和你其他设备上的来源。
+ios.addmore.fallback.mark.body = 确认你的 journal 标记后，即可查看 journal 同步、应用导入器和你的其他设备上的来源。
 
-ios.addmore.fallback.unsupported.body = 更新你的 journal，即可直接在这里浏览同步和导入器。你仍可以在你的 journal 中打开它们。
+ios.addmore.fallback.unsupported.body = 更新你的 journal，即可直接在这里浏览同步和导入器。你仍可以在你的 journal 里打开它们。
 
 ios.addmore.fallback.offline.body = 目前无法连上你的 journal。上方的来源仍会继续工作，等它重新连接后即可打开你的 journal。
 
-ios.addmore.fallback.opensources = 在你的 journal 中打开来源
+ios.addmore.fallback.opensources = 打开你的 journal 里的来源
 
-ios.addmore.fallback.openimports = 在你的 journal 中打开导入
+ios.addmore.fallback.openimports = 打开你的 journal 里的导入
 
 ios.addmore.catalog.loading = 正在检查你的 journal…
 
@@ -3835,11 +3835,11 @@ ios.import.review.summary.thoughts =
 
 ios.import.review.summary.both = { $days } · { $thoughts }
 
-ios.import.review.journal.detail = 正在你的 journal 中等待检查，确认前不会添加任何内容。
+ios.import.review.journal.detail = 正在你的 journal 里等待检查，检查完成前不会添加任何内容。
 
 ios.import.remote.uploading.title = 正在上传到你的 journal
 
 ios.import.remote.uploading.body =
     { $count ->
-       *[other] 正在向你的 journal 上传 { $count } 项内容。
+       *[other] 正在向你的 journal 进行 { $count } 次上传。
     }
