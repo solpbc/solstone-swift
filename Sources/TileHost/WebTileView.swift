@@ -81,7 +81,10 @@ struct WebTileBody: View {
         .onChange(of: appConfig.tilePins.dashboardLockRevision) { _, _ in opener.statusChanged() }
         .onChange(of: appConfig.tilePins.availability) { _, _ in opener.statusChanged() }
         .onChange(of: scenePhase) { _, phase in opener.scenePhaseChanged(phase) }
-        .task(id: opener.session.map(ObjectIdentifier.init)) { await opener.watchPinTimeout() }
+        .task(id: opener.session.map(ObjectIdentifier.init)) { await opener.watchIdle() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            opener.deviceLocked()
+        }
     }
 }
 

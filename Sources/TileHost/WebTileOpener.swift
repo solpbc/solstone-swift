@@ -44,8 +44,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// How long a link that launched the app waits for its connection to the journal.
     static let linkWait: Duration = .seconds(10)
 
-    /// The last touch in the tile, for the journal PIN's timeout when the PIN is the only lock.
-    @ObservationIgnored private var lastActivity = Date()
+    /// Input in the tile, for the journal lock's timeout.
+    @ObservationIgnored let idle = WebTileIdleWatch()
 
     private init() {
         flow = WebTileOpenFlow(environment: self, cache: .default())
@@ -109,32 +109,37 @@ final class WebTileOpener: WebTileOpenEnvironment {
         dismissTile()
     }
 
-    // MARK: the journal PIN as the only lock
+    // MARK: the journal's dashboard lock, kept by the tile
 
-    /// With no device unlock on, the journal's PIN is what guarded the page this tile opened
-    /// from. That page can't time out while the tile covers it, so the tile keeps the PIN's
-    /// timeout itself: idle that long, or away with a zero timeout, and it closes.
-    private var pinOnly: Bool {
-        guard !admission.enabled, let session else { return false }
+    /// With the journal's lock on, the tile closes after the lock's timeout with no input in
+    /// it (the last policy a journal page sent, else 60 seconds), on the OS locking, and on
+    /// leaving the app when that timeout is zero.
+    private var journalLocked: Bool {
+        guard let session else { return false }
         return WebTilesState.journalLockOn(session.lockRevision)
     }
 
-    private var pinTimeout: Int { admission.preference.journalInterval ?? 300 }
+    func noteActivity() { idle.input() }
 
-    func noteActivity() { lastActivity = .now }
-
-    func watchPinTimeout() async {
-        lastActivity = .now
+    func watchIdle() async {
+        idle.input()
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            guard pinOnly, pinTimeout > 0 else { continue }
-            if Date.now.timeIntervalSince(lastActivity) >= Double(pinTimeout) { flow.lockFired() }
+            guard !Task.isCancelled, let session else { continue }
+            if idle.expired(lockRevision: session.lockRevision, policySeconds: admission.preference.journalInterval) {
+                flow.lockFired()
+            }
         }
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
-        guard pinOnly, phase == .background, pinTimeout == 0 else { return }
+        guard journalLocked, phase == .background, admission.preference.journalInterval == 0 else { return }
+        flow.lockFired()
+    }
+
+    /// The device locked: with any lock on, the tile goes at once.
+    func deviceLocked() {
+        guard journalLocked || admission.enabled else { return }
         flow.lockFired()
     }
 
