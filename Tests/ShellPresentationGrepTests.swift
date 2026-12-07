@@ -123,18 +123,34 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
     }
 
     /// The journal's page reaches the app through exactly one handler: the import host, bound to
-    /// the main frame and the journal's origin. No other file installs one.
+    /// the main frame and the journal's origin. No other file installs one, except the dormant
+    /// DASL tile host: it serves verified tiles, never the journal's page, in its own web view,
+    /// binds its one handler only in a private isolated content world and its one scheme handler
+    /// only to `tile:`, and nothing else in `Sources` references it.
     func testOnlyTheImportHostInstallsAScriptMessageHandler() throws {
         let host = try Self.sourceText("Sources/Portal/JournalImportHost.swift")
         XCTAssertEqual(host.components(separatedBy: "addScriptMessageHandler(").count - 1, 1)
         XCTAssertTrue(host.contains("forMainFrameOnly: true"))
         XCTAssertTrue(host.contains("frame.isMainFrame, sender == self.origin, current == self.origin"))
         XCTAssertFalse(host.contains("URLSchemeHandler"))
-        for path in try Self.relativeSwiftFiles(under: "Sources") where path != "Sources/Portal/JournalImportHost.swift" {
+        let tileHostPath = "Sources/TileHost/SolstoneTileHost.swift"
+        let tileHost = try Self.sourceText(tileHostPath)
+        XCTAssertEqual(tileHost.components(separatedBy: "addScriptMessageHandler(").count - 1, 1)
+        XCTAssertEqual(
+            tileHost.components(separatedBy: "WKScriptMessageHandler").count,
+            tileHost.components(separatedBy: "WKScriptMessageHandlerWithReply").count
+        )
+        XCTAssertTrue(tileHost.contains("addScriptMessageHandler(self, contentWorld: contentWorld, name: bridgeName)"))
+        XCTAssertTrue(tileHost.contains("self.contentWorld = WKContentWorld.world(name: \"solstone-tile-"))
+        XCTAssertEqual(tileHost.components(separatedBy: "setURLSchemeHandler(").count - 1, 1)
+        XCTAssertTrue(tileHost.contains("config.setURLSchemeHandler(self, forURLScheme: \"tile\")"))
+        let exempt: Set<String> = ["Sources/Portal/JournalImportHost.swift", tileHostPath]
+        for path in try Self.relativeSwiftFiles(under: "Sources") where !exempt.contains(path) {
             let text = try Self.sourceText(path)
             XCTAssertFalse(text.contains("addScriptMessageHandler"), path)
             XCTAssertFalse(text.contains("WKScriptMessageHandler"), path)
             XCTAssertFalse(text.contains("setURLSchemeHandler"), path)
+            XCTAssertFalse(text.contains("SolstoneTileHost"), path)
         }
     }
 
