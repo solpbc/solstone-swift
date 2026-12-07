@@ -1225,6 +1225,19 @@ struct RootShellView: View {
                 break
             }
         }
+        if let rawTiles = arguments.first(where: { $0.hasPrefix("--ui-test-tiles=") }) {
+            switch String(rawTiles.dropFirst("--ui-test-tiles=".count)) {
+            case "on":
+                self.appConfig.tilePins.seedForUITest(availability: .on("ui-test"), pins: TilePinsDebugFixtures.pins, icons: TilePinsDebugFixtures.icons)
+            case "offline":
+                self.appConfig.tilePins.seedForUITest(availability: .unknown, pins: TilePinsDebugFixtures.pins, icons: TilePinsDebugFixtures.icons)
+            case "dark":
+                // A stored list with tiles off: nothing may be drawn.
+                self.appConfig.tilePins.seedForUITest(availability: .off, pins: TilePinsDebugFixtures.pins, icons: TilePinsDebugFixtures.icons)
+            default:
+                break
+            }
+        }
         if let raw = arguments.first(where: { $0.hasPrefix("--ui-test-open-pane=") }) {
             let pane = String(raw.dropFirst("--ui-test-open-pane=".count))
             switch pane {

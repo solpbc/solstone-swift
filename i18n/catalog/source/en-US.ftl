@@ -3823,6 +3823,28 @@ ios.home.quietfold.hint.collapsed = shows sources running quietly on this device
 
 ios.home.quietfold.hint.expanded = hides sources running quietly on this device.
 
+ios.home.tile.origin.agent = made by { $agent }
+
+ios.home.tile.origin.file = added from a file
+
+ios.home.tile.origin.record = from @{ $handle }
+
+ios.home.tile.origin.record.nohandle = a public tile
+
+ios.home.tile.offline = opens when connected
+
+ios.home.tile.menu.earlier = move earlier
+
+ios.home.tile.menu.later = move later
+
+ios.home.tile.menu.unpin = remove from home
+
+ios.home.tile.a11y.kind = tile
+
+ios.home.tile.a11y.hint = opens this tile
+
+ios.home.tile.a11y.moved = moved to { $position } of { $count }
+
 ios.addmore.search.placeholder = search devices, apps, or exports…
 
 ios.addmore.search.label = search sources and imports

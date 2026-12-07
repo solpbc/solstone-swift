@@ -81,8 +81,10 @@ struct SharedSourceLifecycle: ViewModifier {
             .onChange(of: inputs, initial: true) { _, inputs in
                 config.sharedSources.update(identity: inputs.identity, connection: inputs.link, declarations: inputs.declarations)
                 config.sourcesCatalog.update(identity: inputs.identity, connection: inputs.link)
+                config.tilePins.update(identity: inputs.identity, connection: inputs.link)
             }
             .onChange(of: phase) { _, phase in
+                config.tilePins.setSceneActive(phase == .active)
                 if phase == .active {
                     config.sharedSources.refresh(detail: false)
                     config.sourcesCatalog.refresh(force: false)

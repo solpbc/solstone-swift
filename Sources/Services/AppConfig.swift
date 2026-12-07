@@ -81,6 +81,7 @@ final class AppConfig {
     }
     let sharedSources: SharedSources
     let sourcesCatalog: SourcesCatalogStore
+    let tilePins: TilePinsStore
     let journalVersion: JournalVersionMetadata
 
     @ObservationIgnored let store: PairingCredentialStore
@@ -117,6 +118,7 @@ final class AppConfig {
         let shared = SharedSources(credentials: effectiveStore)
         self.sharedSources = shared
         self.sourcesCatalog = SourcesCatalogStore(credentials: effectiveStore, client: shared.client)
+        self.tilePins = TilePinsStore(credentials: effectiveStore, client: shared.client)
         self.store = effectiveStore
         self.confirmationStore = effectiveConfirmationStore
         self.deviceMigrationStore = effectiveStore.migrationStore
@@ -136,6 +138,7 @@ final class AppConfig {
         self.journalSendConfirmationValue = false
 
         self.sourcesCatalog.admitted = { [weak self] in self?.journalSendConfirmed == true }
+        self.tilePins.admitted = { [weak self] in self?.journalSendConfirmed == true }
 
         self.store.registerOnApplyPairing { [weak self] in
             self?.journalSendConfirmed = false
@@ -339,6 +342,7 @@ final class AppConfig {
     private func finishPairingClear() {
         self.journalSendConfirmed = false
         self.sourcesCatalog.forget()
+        self.tilePins.forget()
         self.journalVersion.clear()
         Task {
             await self.endpointCache.wipe()

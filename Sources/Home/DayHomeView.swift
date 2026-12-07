@@ -273,6 +273,9 @@ struct DayHomeView: View {
     @State private var now = Date()
     @State private var screencastStartRequest = 0
     @State private var quietFoldExpanded = false
+    /// This device's saved order for home's cards, for the journal it is paired with.
+    @State private var savedOrder: [HomeCardKey] = []
+    @State private var dropTarget: HomeCardKey?
 
     private var greetingText: String {
         greeting(forHour: Calendar.current.component(.hour, from: self.now))
@@ -301,7 +304,7 @@ struct DayHomeView: View {
                     self.statusPill
                 }
                 let partition = self.deckPartition
-                self.deckGrid(primaryTiles: partition.primaryTiles)
+                self.deckGrid(cards: self.deckCards(primaryTiles: partition.primaryTiles))
                 if !partition.quietFoldRows.isEmpty {
                     self.quietFoldCard(rows: partition.quietFoldRows)
                 }
@@ -350,6 +353,11 @@ struct DayHomeView: View {
         // each receive a clipped piece of the root host's one global SunArc scene.
         .background(SunArcContentBackground().ignoresSafeArea())
         .task { await refreshNowPeriodically { self.now = Date() } }
+        .task(id: self.orderScope) {
+            self.savedOrder = HomeDeckOrderStore().load(scope: self.orderScope)
+        }
+        .onAppear { self.appConfig.tilePins.setHomeVisible(true) }
+        .onDisappear { self.appConfig.tilePins.setHomeVisible(false) }
         .onChange(of: self.pendingJournalOpen?.dismissCount) { _, _ in
             if self.nav?.paneRoot == nil && (self.nav?.paneStack.isEmpty ?? true) {
                 self.journalPillFocused = true
@@ -546,15 +554,83 @@ private extension DayHomeView {
         HomeDeckPartition.partition(self.deckItems)
     }
 
-    func deckGrid(primaryTiles: [HomeDeckItem]) -> some View {
+    /// The pairing this device's order belongs to. Unpaired is its own scope.
+    var orderScope: String {
+        let identity = self.appConfig.isPaired && self.appConfig.journalSendConfirmed
+            ? self.appConfig.sharedSources.currentIdentity
+            : nil
+        return HomeDeckOrderStore.scope(for: identity)
+    }
+
+    /// Sources on the grid and pinned tiles, in this device's order. Tiles never fold, and
+    /// they don't count toward the fold.
+    func deckCards(primaryTiles: [HomeDeckItem]) -> [HomeDeckCard] {
+        HomeDeckOrder.apply(saved: self.savedOrder, sources: primaryTiles, pins: self.appConfig.tilePins.pins)
+    }
+
+    func saveOrder(_ keys: [HomeCardKey], moved key: HomeCardKey) {
+        self.savedOrder = keys
+        HomeDeckOrderStore().save(keys, scope: self.orderScope)
+        if let place = HomeDeckOrder.position(of: key, in: keys) {
+            AccessibilityNotification.Announcement(
+                AppStrings.ios_home_tile_a11y_moved("\(place.position)", "\(place.count)")
+            ).post()
+        }
+    }
+
+    func deckGrid(cards: [HomeDeckCard]) -> some View {
         LazyVGrid(columns: self.gridColumns, spacing: 12) {
-            ForEach(primaryTiles) { item in
-                self.tileView(for: item)
+            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                self.cardView(for: card)
+                    .modifier(HomeCardArranging(
+                        key: card.key,
+                        canMoveEarlier: index > 0,
+                        canMoveLater: index < cards.count - 1,
+                        isDropTarget: self.dropTarget == card.key,
+                        onMove: { step in
+                            guard let keys = HomeDeckOrder.moving(card.key, by: step, in: cards) else { return }
+                            self.saveOrder(keys, moved: card.key)
+                        },
+                        onDrop: { dragged in
+                            self.dropTarget = nil
+                            guard let keys = HomeDeckOrder.dropping(dragged, onto: card.key, in: cards) else { return }
+                            self.saveOrder(keys, moved: dragged)
+                        },
+                        onTargeted: { targeted in
+                            if targeted {
+                                self.dropTarget = card.key
+                            } else if self.dropTarget == card.key {
+                                self.dropTarget = nil
+                            }
+                        },
+                        onUnpin: self.unpinAction(for: card)
+                    ))
             }
             HomeImportTile()
             HomeAddMoreTile(badgeVisible: self.sourcesBadgeVisible) {
                 self.onOpenSources()
             }
+        }
+    }
+
+    @ViewBuilder
+    func cardView(for card: HomeDeckCard) -> some View {
+        switch card {
+        case .source(let item):
+            self.tileView(for: item)
+        case .tile(let pin):
+            HomePinnedTileCard(
+                pin: pin,
+                iconData: self.appConfig.tilePins.iconData(for: pin),
+                offline: self.appConfig.tilePins.isUnreachable
+            )
+        }
+    }
+
+    func unpinAction(for card: HomeDeckCard) -> (() -> Void)? {
+        guard case .tile(let pin) = card else { return nil }
+        return {
+            Task { _ = await self.appConfig.tilePins.unpin(tileID: pin.tileID) }
         }
     }
 

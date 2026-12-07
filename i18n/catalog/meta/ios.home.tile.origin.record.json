@@ -1,0 +1,21 @@
+{
+  "description": "A pinned tile's sub-line on home for a public tile whose author handle the journal confirmed. $handle arrives without the @, for example alice.example.com; long values end in an ellipsis on the card.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "dayhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "handle",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "08020c7fc2631fcd97084509dc0897b23b11f9bd9809874909d3ce5463909f81",
+  "risk": "routine",
+  "auto_merge": true
+}

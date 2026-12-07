@@ -312,6 +312,17 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         } onCancel: { session.invalidateAndCancel() }
     }
 
+    /// A tiles route: the status code is the caller's to read, and none of them is a revoked pairing.
+    func tilesRequest(_ request: URLRequest, timeout: Duration, maxBytes: Int) async throws -> (Data, Int) {
+        let session = self.sessionFactory(timeout)
+        defer { session.invalidateAndCancel() }
+        var request = request
+        request.timeoutInterval = Self.timeInterval(for: timeout)
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        let (data, response) = try await Self.fetchCappedData(for: request, in: session, maxBytes: maxBytes)
+        return (data, response.statusCode)
+    }
+
     func statusResponse(localPort: Int, timeout: Duration = .seconds(5)) async throws -> (Data, Int) {
         let generation = self.pairingGeneration()
         return try await self.statusReads.read(port: localPort, generation: generation) {
