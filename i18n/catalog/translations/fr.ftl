@@ -3828,7 +3828,7 @@ ios.social.join.notready.body = ton journal est encore en cours de configuration
 
 ios.social.join.openjournal = ouvrir ton journal
 
-ios.social.join.discard = retirer l’invitation
+ios.social.join.discard = abandonner l’invitation
 
 ios.social.join.status.stillneedsupdate = vérifié à l’instant. ton journal ne peut toujours pas ouvrir cette invitation.
 
@@ -3914,11 +3914,11 @@ ios.addmore.import.choosefiles = choisir des fichiers ou un export
 
 ios.addmore.import.choosefiles.detail = PDF, audio, photos ou export d’une app
 
-ios.addmore.import.choosefiles.hint = ouvre le sélecteur de fichiers pour ajouter des fichiers à ton journal.
+ios.addmore.import.choosefiles.hint = ouvre le sélecteur de fichiers pour importer des fichiers dans ton journal.
 
 ios.addmore.import.browseall = parcourir tous les outils d’importation dans ton journal
 
-ios.addmore.import.browseall.detail = voir chaque app et format que ton journal peut ajouter
+ios.addmore.import.browseall.detail = voir chaque app et format que ton journal peut importer
 
 ios.addmore.otherdevices.usedon = utilisée sur { $devices }
 
@@ -3930,7 +3930,7 @@ ios.addmore.importer.hint = ouvre l’importation de { $name } dans ton journal.
 
 ios.addmore.fallback.unpaired.title = connecte un journal pour aller plus loin
 
-ios.addmore.fallback.unpaired.body = les synchronisations du journal, les outils d’importation d’apps et tes autres appareils s’affichent ici une fois cet appareil associé.
+ios.addmore.fallback.unpaired.body = synchronisations du journal, outils d’importation d’apps et sources sur tes autres appareils s’affichent ici une fois cet appareil associé.
 
 ios.addmore.fallback.unpaired.action = connecter ton journal
 
