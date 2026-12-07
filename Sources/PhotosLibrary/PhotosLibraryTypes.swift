@@ -59,9 +59,60 @@ nonisolated struct PhotosScanAssetRow: Codable, Equatable, Sendable {
     let burstIdentifier: String?
     let representsBurst: Bool
     let burstSelection: UInt
+    let sourceType: String?
     let location: PhotosAssetLocation?
     let albums: [PhotosAlbumRef]
     let extended: PhotosAssetExtended?
+
+    init(
+        id: String,
+        cloudId: String?,
+        capturedAt: String?,
+        modifiedAt: String?,
+        mediaType: String,
+        width: Int?,
+        height: Int?,
+        duration: Double?,
+        favorite: Bool,
+        hidden: Bool,
+        edited: Bool,
+        screenshot: Bool,
+        livePhoto: Bool,
+        panorama: Bool,
+        hdr: Bool,
+        depth: Bool,
+        burstIdentifier: String?,
+        representsBurst: Bool,
+        burstSelection: UInt,
+        sourceType: String? = nil,
+        location: PhotosAssetLocation?,
+        albums: [PhotosAlbumRef],
+        extended: PhotosAssetExtended?
+    ) {
+        self.id = id
+        self.cloudId = cloudId
+        self.capturedAt = capturedAt
+        self.modifiedAt = modifiedAt
+        self.mediaType = mediaType
+        self.width = width
+        self.height = height
+        self.duration = duration
+        self.favorite = favorite
+        self.hidden = hidden
+        self.edited = edited
+        self.screenshot = screenshot
+        self.livePhoto = livePhoto
+        self.panorama = panorama
+        self.hdr = hdr
+        self.depth = depth
+        self.burstIdentifier = burstIdentifier
+        self.representsBurst = representsBurst
+        self.burstSelection = burstSelection
+        self.sourceType = sourceType
+        self.location = location
+        self.albums = albums
+        self.extended = extended
+    }
 }
 
 /// Summary returned after completing a full metadata-only scan.
@@ -180,6 +231,30 @@ nonisolated struct PhotosScanStartPayload: Encodable, Sendable {
     let accessState: String
     let totalItems: Int
     let smartAlbums: [PhotosSmartAlbumEntry]
+    let clientOSMajor: Int?
+    let clientPlatform: String?
+
+    init(
+        scanID: UUID?,
+        activate: Bool,
+        deviceName: String,
+        deviceKind: String,
+        accessState: String,
+        totalItems: Int,
+        smartAlbums: [PhotosSmartAlbumEntry],
+        clientOSMajor: Int? = nil,
+        clientPlatform: String? = nil
+    ) {
+        self.scanID = scanID
+        self.activate = activate
+        self.deviceName = deviceName
+        self.deviceKind = deviceKind
+        self.accessState = accessState
+        self.totalItems = totalItems
+        self.smartAlbums = smartAlbums
+        self.clientOSMajor = clientOSMajor
+        self.clientPlatform = clientPlatform
+    }
 
     enum CodingKeys: String, CodingKey {
         case scanID = "scan_id"
@@ -189,6 +264,8 @@ nonisolated struct PhotosScanStartPayload: Encodable, Sendable {
         case totalItems = "total_items"
         case activate
         case smartAlbums = "smart_albums"
+        case clientOSMajor = "client_os_major"
+        case clientPlatform = "client_platform"
     }
 }
 
@@ -231,6 +308,26 @@ nonisolated struct PhotosScanChangesPayload: Encodable, Sendable {
     let smartAlbums: [PhotosSmartAlbumEntry]?
     let accessState: String
     let icloudWaitingCount: Int
+    let clientOSMajor: Int?
+    let clientPlatform: String?
+
+    init(
+        addedOrUpdated: [PhotosScanAssetRow],
+        removedIDs: [String],
+        smartAlbums: [PhotosSmartAlbumEntry]?,
+        accessState: String,
+        icloudWaitingCount: Int,
+        clientOSMajor: Int? = nil,
+        clientPlatform: String? = nil
+    ) {
+        self.addedOrUpdated = addedOrUpdated
+        self.removedIDs = removedIDs
+        self.smartAlbums = smartAlbums
+        self.accessState = accessState
+        self.icloudWaitingCount = icloudWaitingCount
+        self.clientOSMajor = clientOSMajor
+        self.clientPlatform = clientPlatform
+    }
 
     enum CodingKeys: String, CodingKey {
         case addedOrUpdated = "added_or_updated"
@@ -238,6 +335,8 @@ nonisolated struct PhotosScanChangesPayload: Encodable, Sendable {
         case smartAlbums = "smart_albums"
         case accessState = "access_state"
         case icloudWaitingCount = "icloud_waiting_count"
+        case clientOSMajor = "client_os_major"
+        case clientPlatform = "client_platform"
     }
 }
 

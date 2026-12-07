@@ -98,6 +98,7 @@ final class PhotosDiscoveryTests: XCTestCase {
         var scanFinishes: [PhotosScanFinishPayload] = []
         var scanChanges: [PhotosScanChangesPayload] = []
         var copyUploads: [PhotosCopyUploadPayload] = []
+        var fetchWantedCallCount = 0
         var wantedQueue: [PhotosWantedResponse] = []
         var wantedError: (any Error)?
         var statusError: (any Error)?
@@ -148,6 +149,7 @@ final class PhotosDiscoveryTests: XCTestCase {
 
         func fetchWanted(limit: Int) async throws -> PhotosWantedResponse {
             try self.lock.withLock {
+                self.fetchWantedCallCount += 1
                 if let err = self.wantedError { throw err }
                 if !self.wantedQueue.isEmpty { return self.wantedQueue.removeFirst() }
                 return PhotosWantedResponse(paused: false, range: "all", wanted: [], remaining: 0)
@@ -1134,5 +1136,204 @@ final class PhotosDiscoveryTests: XCTestCase {
         XCTAssertNil(loaded180.document.changeToken)
         XCTAssertEqual(loaded180.document.pendingJournalPause, false)
         XCTAssertNil(loaded180.document.discoveryError)
+        XCTAssertNil(loaded180.document.peerDeferralUntil)
+    }
+
+    func testSourceTypeOptionSetWireEncodingAndClientFailureClassification() throws {
+        XCTAssertEqual(ScreenshotsPhotoKit.wireSourceType([]), nil)
+        XCTAssertEqual(ScreenshotsPhotoKit.wireSourceType(.typeUserLibrary), "user_library")
+        XCTAssertEqual(ScreenshotsPhotoKit.wireSourceType(.typeiTunesSynced), "itunes_synced")
+        XCTAssertEqual(ScreenshotsPhotoKit.wireSourceType(.typeCloudShared), "cloud_shared")
+        XCTAssertEqual(
+            ScreenshotsPhotoKit.wireSourceType([.typeUserLibrary, .typeCloudShared]),
+            "cloud_shared"
+        )
+        XCTAssertEqual(
+            ScreenshotsPhotoKit.wireSourceType([.typeUserLibrary, .typeiTunesSynced]),
+            "itunes_synced"
+        )
+
+        let row = PhotosScanAssetRow(
+            id: "a1",
+            cloudId: "c1",
+            capturedAt: "2026-12-07T12:00:00.000Z",
+            modifiedAt: nil,
+            mediaType: "photo",
+            width: 100,
+            height: 100,
+            duration: nil,
+            favorite: false,
+            hidden: false,
+            edited: false,
+            screenshot: false,
+            livePhoto: false,
+            panorama: false,
+            hdr: false,
+            depth: false,
+            burstIdentifier: nil,
+            representsBurst: false,
+            burstSelection: 0,
+            sourceType: "itunes_synced",
+            location: nil,
+            albums: [],
+            extended: nil
+        )
+        let rowJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any]
+        XCTAssertEqual(rowJSON?["sourceType"] as? String, "itunes_synced")
+
+        let startPayload = PhotosScanStartPayload(
+            scanID: nil,
+            activate: true,
+            deviceName: "Pad",
+            deviceKind: "ipad",
+            accessState: "authorized",
+            totalItems: 1,
+            smartAlbums: [],
+            clientOSMajor: 26,
+            clientPlatform: "ipados"
+        )
+        let startJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(startPayload)) as? [String: Any]
+        XCTAssertEqual(startJSON?["client_os_major"] as? Int, 26)
+        XCTAssertEqual(startJSON?["client_platform"] as? String, "ipados")
+
+        let changesPayload = PhotosScanChangesPayload(
+            addedOrUpdated: [row],
+            removedIDs: [],
+            smartAlbums: nil,
+            accessState: "authorized",
+            icloudWaitingCount: 0,
+            clientOSMajor: 26,
+            clientPlatform: "ios"
+        )
+        let changesJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(changesPayload)) as? [String: Any]
+        XCTAssertEqual(changesJSON?["client_os_major"] as? Int, 26)
+        XCTAssertEqual(changesJSON?["client_platform"] as? String, "ios")
+
+        XCTAssertEqual(
+            AuthenticatedPhotosLibraryClient.classifyHTTPFailure(
+                statusCode: 422,
+                data: Data(#"{"reason_code":"photos_higher_fidelity_peer_active"}"#.utf8)
+            ),
+            .higherFidelityPeerActive
+        )
+        XCTAssertEqual(
+            AuthenticatedPhotosLibraryClient.classifyHTTPFailure(
+                statusCode: 422,
+                data: Data(#"{"reason_code":"smart_album_contract_failed"}"#.utf8)
+            ),
+            .httpStatus(422)
+        )
+        XCTAssertEqual(
+            AuthenticatedPhotosLibraryClient.classifyHTTPFailure(
+                statusCode: 409,
+                data: Data(#"{"reason_code":"photos_higher_fidelity_peer_active"}"#.utf8)
+            ),
+            .httpStatus(409)
+        )
+    }
+
+    func testHigherFidelityPeerDeferralStaysActivePollsWantedAndAvoidsErrorChurn() async {
+        // Initial scan (!scanComplete) against active journal ("on"): stays green, polls wanted, skips tick-2 enumeration.
+        let clock = ClockBox()
+        let events = OSAllocatedUnfairLock<[(DiagnosticSeverity, String, String?)]>(initialState: [])
+        let media = StubMedia()
+        media.rows = [Self.makeRow(id: "p1")]
+        let transport = StubTransport()
+        transport.dashboardResult = .ok(Self.steadyDashboard(state: "on", substate: "steady"))
+        transport.onScanStart = { _ in throw PhotosLibraryTransportError.higherFidelityPeerActive }
+        let (engine, store, _) = self.makeEngine(
+            media: media,
+            transport: transport,
+            clock: clock,
+            scanComplete: false,
+            itemsTotal: 0,
+            token: nil,
+            events: events
+        )
+        // Pre-seed stale pre-update discovery error state (e.g. upgraded companion that previously hit http_422).
+        store.document.discoveryError = "full_scan:http_422"
+        store.document.discoveryErrorSince = clock.now.addingTimeInterval(-3600)
+        store.document.discoveryFailureCount = 4
+        store.document.pendingRecoveryScan = true
+        store.save()
+
+        await engine.libraryChanged()
+        XCTAssertEqual(media.scanCallCount, 1)
+        XCTAssertEqual(transport.scanStarts.count, 1)
+        XCTAssertEqual(transport.scanStarts[0].clientPlatform, "ios")
+        XCTAssertNotNil(transport.scanStarts[0].clientOSMajor)
+        XCTAssertNil(engine.document.discoveryError)
+        XCTAssertNil(engine.document.discoveryErrorSince)
+        XCTAssertEqual(engine.document.discoveryFailureCount, 0)
+        XCTAssertNil(engine.document.nextFullRescanAllowedAt)
+        XCTAssertNil(engine.lastError)
+        XCTAssertFalse(engine.document.pendingRecoveryScan)
+        XCTAssertNotNil(engine.document.peerDeferralUntil)
+        XCTAssertFalse(engine.needsRecoveryScan, "deferred companion must not request background rescan backlog")
+        XCTAssertNil(engine.nextProcessingEarliestDate)
+        XCTAssertEqual(engine.viewState().sourceState, .active)
+        XCTAssertEqual(transport.fetchWantedCallCount, 1)
+        XCTAssertEqual(engine.lastScheduledDelay, .seconds(60))
+        let recordedEvents = events.withLock { $0 }
+        XCTAssertTrue(recordedEvents.allSatisfy { $0.0 != .error })
+
+        // Tick 2 inside the deferral window (60s later): skips PhotoKit enumeration, keeps green .active, still polls wanted.
+        clock.advance(by: 60)
+        await engine.libraryChanged()
+        XCTAssertEqual(media.scanCallCount, 1, "must skip PhotoKit walk while peerDeferralUntil is active")
+        XCTAssertNil(engine.document.discoveryError)
+        XCTAssertFalse(engine.document.pendingRecoveryScan)
+        XCTAssertEqual(engine.viewState().sourceState, .active)
+        XCTAssertEqual(transport.fetchWantedCallCount, 2)
+
+        // checkNow() clears peerDeferralUntil and retries.
+        transport.onScanStart = nil
+        await engine.checkNow()
+        XCTAssertEqual(media.scanCallCount, 2)
+        XCTAssertTrue(engine.document.scanComplete)
+        XCTAssertNil(engine.document.peerDeferralUntil)
+
+        // Incremental scan/changes deferral (scanComplete == true): preserves changeToken, no error, no 5s spin, skips tick-2 fetchChanges.
+        let chEvents = OSAllocatedUnfairLock<[(DiagnosticSeverity, String, String?)]>(initialState: [])
+        let chMedia = StubMedia()
+        chMedia.changesResult = .delta(addedOrUpdated: [Self.makeRow(id: "d1")], removedIDs: [], token: Data([9]))
+        let chTransport = StubTransport()
+        chTransport.onScanChanges = { _ in throw PhotosLibraryTransportError.higherFidelityPeerActive }
+        let (chEngine, _, _) = self.makeEngine(
+            media: chMedia,
+            transport: chTransport,
+            clock: clock,
+            scanComplete: true,
+            token: Data([1]),
+            events: chEvents
+        )
+
+        await chEngine.libraryChanged()
+        XCTAssertEqual(chMedia.fetchChangesCallCount, 1)
+        XCTAssertEqual(chEngine.document.changeToken, Data([1]), "changeToken must not advance on deferral")
+        XCTAssertNil(chEngine.document.discoveryError)
+        XCTAssertNil(chEngine.lastError)
+        XCTAssertNotNil(chEngine.document.peerDeferralUntil)
+        XCTAssertEqual(chEngine.lastScheduledDelay, .seconds(60))
+        XCTAssertEqual(chTransport.fetchWantedCallCount, 1)
+        let recordedChEvents = chEvents.withLock { $0 }
+        XCTAssertTrue(recordedChEvents.allSatisfy { $0.0 != .error })
+
+        clock.advance(by: 60)
+        await chEngine.libraryChanged()
+        XCTAssertEqual(chMedia.fetchChangesCallCount, 1, "must skip PhotoKit change read while deferred")
+        XCTAssertEqual(chTransport.fetchWantedCallCount, 2)
+
+        // Turning off Photos on journal clears peerDeferralUntil.
+        chTransport.dashboardResult = .ok(Self.steadyDashboard(state: "off", substate: "off", range: nil))
+        _ = await chEngine.refreshJournalState()
+        XCTAssertNil(chEngine.document.peerDeferralUntil)
+
+        // restartFirstSetup() also clears peerDeferralUntil.
+        let (rEngine, rStore, _) = self.makeEngine(clock: clock, scanComplete: false)
+        rStore.document.peerDeferralUntil = clock.now.addingTimeInterval(600)
+        rStore.save()
+        rEngine.restartFirstSetup()
+        XCTAssertNil(rEngine.document.peerDeferralUntil)
     }
 }

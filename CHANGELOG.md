@@ -12,6 +12,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, once your journal is updated, the photos source now works on ios 26 and ipados 26 and stays ready to add copies to your journal without showing an error when your journal is already picking photos from another paired ios 27 or ipados 27 device.
 - on iphone and ipad, longer status notes on source tiles now wrap up to three lines at standard text sizes (and in full at larger accessibility text sizes) instead of cutting off after two. status notes on source pages also wrap in full without clipping.
 
 ## [2.0.25 (181)] - 2026-12-07

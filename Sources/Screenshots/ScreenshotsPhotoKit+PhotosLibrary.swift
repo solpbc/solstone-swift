@@ -444,6 +444,21 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
         return out
     }
 
+    /// Map `PHAssetSourceType` option flags to the journal wire value using
+    /// explicit precedence (`cloud_shared` > `itunes_synced` > `user_library`).
+    static func wireSourceType(_ sourceType: PHAssetSourceType) -> String? {
+        if sourceType.contains(.typeCloudShared) {
+            return "cloud_shared"
+        }
+        if sourceType.contains(.typeiTunesSynced) {
+            return "itunes_synced"
+        }
+        if sourceType.contains(.typeUserLibrary) {
+            return "user_library"
+        }
+        return nil
+    }
+
     private static func makeMetadataRow(
         _ asset: PHAsset,
         cloudID: String?,
@@ -513,6 +528,7 @@ extension ScreenshotsPhotoKit: PhotosLibraryMediaAccess {
             burstIdentifier: asset.burstIdentifier,
             representsBurst: asset.representsBurst,
             burstSelection: asset.burstSelectionTypes.rawValue,
+            sourceType: Self.wireSourceType(asset.sourceType),
             location: location,
             albums: albums,
             extended: extended

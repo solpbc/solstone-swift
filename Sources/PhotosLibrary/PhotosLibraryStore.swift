@@ -34,6 +34,7 @@ nonisolated struct PhotosLibraryDocument: Codable, Equatable, Sendable {
     var fullRescanFailureCount = 0
     var nextFullRescanAllowedAt: Date?
     var pendingRecoveryScan = false
+    var peerDeferralUntil: Date?
 }
 
 nonisolated extension PhotosLibraryDocument {
@@ -63,6 +64,7 @@ nonisolated extension PhotosLibraryDocument {
         self.fullRescanFailureCount = try c.decodeIfPresent(Int.self, forKey: .fullRescanFailureCount) ?? 0
         self.nextFullRescanAllowedAt = try c.decodeIfPresent(Date.self, forKey: .nextFullRescanAllowedAt)
         self.pendingRecoveryScan = try c.decodeIfPresent(Bool.self, forKey: .pendingRecoveryScan) ?? false
+        self.peerDeferralUntil = try c.decodeIfPresent(Date.self, forKey: .peerDeferralUntil)
     }
 }
 

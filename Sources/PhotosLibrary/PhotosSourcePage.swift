@@ -371,7 +371,8 @@ nonisolated struct PhotosLibraryViewState: Equatable, Sendable {
 
         // 5. Scanning metadata -> setting up (or honest failure if an initial scan stopped with an error).
         let paused = document.paused || journal?.state == "paused"
-        if isScanning || (!document.scanComplete && !paused && journal?.substate != "choose") {
+        let peerDeferredAndActive = document.peerDeferralUntil.map { now < $0 } == true && journal?.state == "on"
+        if isScanning || (!document.scanComplete && !paused && !peerDeferredAndActive && journal?.substate != "choose") {
             if journalTooOld {
                 return Self(
                     sourceState: .readyToSetUp,

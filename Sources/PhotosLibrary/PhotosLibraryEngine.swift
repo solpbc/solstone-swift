@@ -27,6 +27,8 @@ nonisolated struct PhotosDiscoveryTiming: Sendable {
     var rescanBackoffSeconds: [TimeInterval] = [300, 900, 1_800, 3_600, 14_400]
     /// Minimum interval between *successful* automatic recovery full scans.
     var rescanSuccessCooldownSeconds: TimeInterval = 1_800
+    /// Deferral window when another paired device owns photo selection with richer smart-album metadata.
+    var peerDeferralCooldownSeconds: TimeInterval = 6 * 60 * 60
     /// Consecutive PhotoKit `.failed` reads before escalating once to a recovery full scan.
     var readFailuresBeforeRescan = 3
     /// Consecutive failed checks before escalating owner UI from `.active` to `.needsAttention`.
@@ -46,8 +48,14 @@ private nonisolated enum DiscoveryScheduleHint: Equatable, Sendable {
     case healthy
     case retry
     case cooldown(Date?)
+    case deferredToPeer(Date)
     case stopForAlbumCheck
     case alreadyRunning
+
+    var isDeferredToPeer: Bool {
+        if case .deferredToPeer = self { return true }
+        return false
+    }
 }
 
 private nonisolated enum PollSchedule: Equatable, Sendable {
@@ -145,7 +153,35 @@ final class PhotosLibraryEngine {
     var needsRecoveryScan: Bool {
         self.store.document.enabled
             && !self.store.document.paused
+            && !self.isPeerDeferred(now: self.discoveryTiming.now())
             && (self.store.document.pendingRecoveryScan || !self.store.document.scanComplete)
+    }
+
+    private func isPeerDeferred(now: Date) -> Bool {
+        self.store.document.peerDeferralUntil.map { now < $0 } == true
+    }
+
+    private func currentClientOSMajor() -> Int? {
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        return major > 0 ? major : nil
+    }
+
+    private func currentClientPlatform() -> String {
+        self.deviceKind == "ipad" ? "ipados" : "ios"
+    }
+
+    private func recordPeerDeferral(stage: String) -> Date {
+        let until = self.discoveryTiming.now().addingTimeInterval(self.discoveryTiming.peerDeferralCooldownSeconds)
+        self.lastError = nil
+        self.clearDiscoveryErrors(clearCooldown: true)
+        self.store.document.peerDeferralUntil = until
+        self.syncStore()
+        self.emitDiagnostic(
+            severity: .info,
+            message: "photos metadata scan deferred to another paired device",
+            detail: "stage=\(stage) nextAllowed=\(until.ISO8601Format())"
+        )
+        return until
     }
 
     /// Earliest date iOS should wake `BGProcessingTask` when only a cooled-down recovery scan is waiting.
@@ -230,6 +266,8 @@ final class PhotosLibraryEngine {
                 return "payload_too_large_\(bytes)"
             case .httpStatus(let code):
                 return "http_\(code)"
+            case .higherFidelityPeerActive:
+                return "higher_fidelity_peer_active"
             case .decodeFailed:
                 return "decode_failed"
             }
@@ -253,7 +291,7 @@ final class PhotosLibraryEngine {
                 return self.isPaired()
             case .httpStatus(let code):
                 return (500...599).contains(code) || code == 429 || code == 408
-            case .sendNotAdmitted, .invalidURL, .payloadTooLarge, .decodeFailed:
+            case .sendNotAdmitted, .invalidURL, .payloadTooLarge, .higherFidelityPeerActive, .decodeFailed:
                 return false
             }
         }
@@ -283,6 +321,7 @@ final class PhotosLibraryEngine {
         self.store.document.pendingRecoveryScan = false
         if clearCooldown {
             self.store.document.nextFullRescanAllowedAt = nil
+            self.store.document.peerDeferralUntil = nil
             self.lastLoggedCooldownAt = nil
         }
         self.syncStore()
@@ -593,7 +632,7 @@ final class PhotosLibraryEngine {
         switch discovery {
         case .retry:
             self.scheduleRetry()
-        case .stopForAlbumCheck, .cooldown, .alreadyRunning:
+        case .stopForAlbumCheck, .cooldown, .deferredToPeer, .alreadyRunning:
             self.scheduleCheck(after: .seconds(60))
         case .healthy:
             if self.store.document.discoveryError == nil && !self.store.document.pendingRecoveryScan {
@@ -616,6 +655,7 @@ final class PhotosLibraryEngine {
         }
         guard !Task.isCancelled, self.foregroundActive, self.isPaired(), self.store.document.enabled else { return }
         self.store.document.nextFullRescanAllowedAt = nil
+        self.store.document.peerDeferralUntil = nil
         self.lastLoggedCooldownAt = nil
         self.syncStore()
         self.nextCheck?.cancel()
@@ -861,6 +901,8 @@ final class PhotosLibraryEngine {
         if ok {
             await self.refreshJournalState()
             self.scheduleCheck(after: .seconds(5))
+        } else if hint.isDeferredToPeer, self.journalSummary?.state == "on" {
+            self.scheduleCheck(after: .seconds(5))
         } else {
             self.applyForegroundSchedule(discovery: hint, poll: .skipped)
         }
@@ -980,6 +1022,9 @@ final class PhotosLibraryEngine {
     private func attemptRecoveryFullScan(reason: String, generation: Int) async -> DiscoveryScheduleHint {
         guard !self.isScanning else { return .alreadyRunning }
         let now = self.discoveryTiming.now()
+        if let until = self.store.document.peerDeferralUntil, now < until {
+            return .deferredToPeer(until)
+        }
         let isGrant = self.grantGeneration == generation && !self.foregroundActive
         let librarySize = max(self.store.document.itemsTotal, self.journalSummary?.scan.itemsTotal ?? 0)
         if isGrant && !self.grantAllowLargeRescan && librarySize > PhotosLibraryWire.maxDeltaRowsForChanges {
@@ -1062,6 +1107,8 @@ final class PhotosLibraryEngine {
             let transport = self.transport
             let deviceKind = self.deviceKind
             let accessWire = PhotosLibraryWire.accessString(access)
+            let clientOSMajor = self.currentClientOSMajor()
+            let clientPlatform = self.currentClientPlatform()
 
             let startScanOnJournalIfNeeded: @MainActor @Sendable (Int) async throws -> Void = { [weak self] totalHint in
                 guard let self else { throw CancellationError() }
@@ -1074,7 +1121,9 @@ final class PhotosLibraryEngine {
                     deviceKind: deviceKind,
                     accessState: accessWire,
                     totalItems: totalHint,
-                    smartAlbums: smartAlbums
+                    smartAlbums: smartAlbums,
+                    clientOSMajor: clientOSMajor,
+                    clientPlatform: clientPlatform
                 )
                 try await self.withTransientScanRetry(generation: generation, epoch: epoch, label: "scan_start") {
                     try await transport.postScanStart(payload)
@@ -1154,6 +1203,7 @@ final class PhotosLibraryEngine {
             self.store.document.lastChangeCheckAt = completedAt
             self.scanChecked = summary.totalItems
             self.scanTotal = summary.totalItems
+            self.store.document.peerDeferralUntil = nil
             self.clearDiscoveryErrors(clearCooldown: activate)
             if !activate {
                 self.store.document.nextFullRescanAllowedAt = completedAt.addingTimeInterval(
@@ -1172,6 +1222,12 @@ final class PhotosLibraryEngine {
             if let transportError = error as? PhotosLibraryTransportError, transportError == .httpStatus(404) {
                 self.handleTransportError(error, logMessage: "photos library full metadata scan failed")
                 return .healthy
+            }
+            if let transportError = error as? PhotosLibraryTransportError, transportError == .higherFidelityPeerActive {
+                await self.refreshJournalState()
+                guard self.isDocumentOwned(epoch: epoch) else { return .healthy }
+                let until = self.recordPeerDeferral(stage: "full_scan")
+                return .deferredToPeer(until)
             }
             if let transportError = error as? PhotosLibraryTransportError, transportError == .httpStatus(422) {
                 await self.refreshJournalState()
@@ -1287,7 +1343,7 @@ final class PhotosLibraryEngine {
         if !self.store.document.scanComplete {
             discoveryHint = await self.attemptRecoveryFullScan(reason: "initial_scan", generation: generation)
             guard self.rearmLibraryChangeIfBumped(generation) else { return }
-            if discoveryHint == .healthy {
+            if discoveryHint == .healthy || (discoveryHint.isDeferredToPeer && self.journalSummary?.state == "on") {
                 let poll = await self.pollAndDeliverWantedCopiesWithSchedule(applySchedule: false)
                 guard self.rearmLibraryChangeIfBumped(generation) else { return }
                 self.applyForegroundSchedule(discovery: discoveryHint, poll: poll)
@@ -1297,7 +1353,9 @@ final class PhotosLibraryEngine {
             return
         }
 
-        if self.store.document.pendingRecoveryScan {
+        if let until = self.store.document.peerDeferralUntil, self.discoveryTiming.now() < until {
+            discoveryHint = .deferredToPeer(until)
+        } else if self.store.document.pendingRecoveryScan {
             // Short-circuit before reading PhotoKit when a recovery scan is already pending
             // or waiting out cooldown, preventing periodic PhotoKit churn at large library sizes.
             discoveryHint = await self.attemptRecoveryFullScan(reason: "incomplete_scan", generation: generation)
@@ -1357,7 +1415,9 @@ final class PhotosLibraryEngine {
                                 removedIDs: removedIDs,
                                 smartAlbums: smartAlbums,
                                 accessState: PhotosLibraryWire.accessString(access),
-                                icloudWaitingCount: self.store.document.icloudWaitingCount
+                                icloudWaitingCount: self.store.document.icloudWaitingCount,
+                                clientOSMajor: self.currentClientOSMajor(),
+                                clientPlatform: self.currentClientPlatform()
                             )
                         )
                         guard self.isDocumentOwned(epoch: epoch) else { return }
@@ -1366,6 +1426,7 @@ final class PhotosLibraryEngine {
                         self.store.document.lastScanAt = sentAt
                         self.store.document.lastChangeCheckAt = sentAt
                         self.store.document.lastChangeSentAt = sentAt
+                        self.store.document.peerDeferralUntil = nil
                         self.clearDiscoveryErrors(clearCooldown: false)
                         self.emitDiagnostic(
                             severity: .info,
@@ -1391,6 +1452,11 @@ final class PhotosLibraryEngine {
                             detail: "error=scan_restart_409 action=full_scan"
                         )
                         discoveryHint = await self.attemptRecoveryFullScan(reason: "scan_restart_409", generation: generation)
+                    } catch let transportError as PhotosLibraryTransportError where transportError == .higherFidelityPeerActive {
+                        await self.refreshJournalState()
+                        guard self.isDocumentOwned(epoch: epoch) else { return }
+                        let until = self.recordPeerDeferral(stage: "scan_changes")
+                        discoveryHint = .deferredToPeer(until)
                     } catch let transportError as PhotosLibraryTransportError where transportError == .httpStatus(422) {
                         self.handleTransportError(transportError, logMessage: "photos library delta sync failed")
                         await self.refreshJournalState()

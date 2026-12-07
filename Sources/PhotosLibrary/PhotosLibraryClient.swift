@@ -43,6 +43,7 @@ nonisolated enum PhotosLibraryTransportError: Error, Equatable {
     case invalidURL
     case payloadTooLarge(bytes: Int, limit: Int)
     case httpStatus(Int)
+    case higherFidelityPeerActive
     case decodeFailed
 }
 
@@ -203,8 +204,26 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
             throw URLError(.badServerResponse)
         }
         guard (200..<300).contains(http.statusCode) else {
-            throw PhotosLibraryTransportError.httpStatus(http.statusCode)
+            throw Self.classifyHTTPFailure(statusCode: http.statusCode, data: data)
         }
         return data
+    }
+
+    nonisolated private struct ErrorEnvelope: Decodable {
+        let reasonCode: String?
+
+        enum CodingKeys: String, CodingKey {
+            case reasonCode = "reason_code"
+        }
+    }
+
+    static func classifyHTTPFailure(statusCode: Int, data: Data) -> PhotosLibraryTransportError {
+        if statusCode == 422,
+           let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data),
+           envelope.reasonCode == "photos_higher_fidelity_peer_active"
+        {
+            return .higherFidelityPeerActive
+        }
+        return .httpStatus(statusCode)
     }
 }
