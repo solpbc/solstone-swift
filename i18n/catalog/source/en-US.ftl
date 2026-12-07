@@ -3845,6 +3845,28 @@ ios.home.tile.a11y.hint = opens this tile
 
 ios.home.tile.a11y.moved = moved to { $position } of { $count }
 
+ios.webtile.bar.reload = reload
+
+ios.webtile.bar.more = more options
+
+ios.webtile.bar.back = back
+
+ios.webtile.bar.fullscreen = full screen
+
+ios.webtile.bar.exitfullscreen = exit full screen
+
+ios.webtile.menu.reload = reload tile
+
+ios.webtile.menu.manage = manage in tiles
+
+ios.webtile.offline = your journal isn't reachable right now. reconnect to open this tile.
+
+ios.webtile.closed = this tile closed. open it again from home if it's still there.
+
+ios.webtile.cantopen = this tile can't open right now. try again in a moment.
+
+ios.webtile.busy = too many tiles are open on your journal. close one you're not using, or try again later.
+
 ios.addmore.search.placeholder = search devices, apps, or exports…
 
 ios.addmore.search.label = search sources and imports

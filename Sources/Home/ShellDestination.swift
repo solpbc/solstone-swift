@@ -34,6 +34,8 @@ nonisolated enum ShellDestination: Hashable, Sendable {
     case diagnostics
     case problemReports
     case pairFlow
+    /// A Web Tile in the detail column, by its journal tile id.
+    case webTile(String)
 
     var shelfTitle: String {
         switch self {
@@ -50,7 +52,7 @@ nonisolated enum ShellDestination: Hashable, Sendable {
         case .shelfAbout:
             AppStrings.ios_home_shelftitle()
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
-             .licenses, .diagnostics, .problemReports, .pairFlow:
+             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile:
             preconditionFailure("shelfTitle is only available for shelf destinations")
         }
     }
@@ -72,7 +74,7 @@ nonisolated enum ShellDestination: Hashable, Sendable {
         case .shelfAbout:
             "sun.max"
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
-             .licenses, .diagnostics, .problemReports, .pairFlow:
+             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile:
             preconditionFailure("shelfGlyph is only available for shelf destinations")
         }
     }
@@ -92,7 +94,7 @@ nonisolated enum ShellDestination: Hashable, Sendable {
         case .shelfAbout:
             "shell.pane.shelf.about"
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
-             .licenses, .diagnostics, .problemReports, .pairFlow:
+             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile:
             preconditionFailure("shelfRowIdentifier is only available for shelf destinations")
         }
     }
@@ -229,6 +231,8 @@ struct ShellDestinationView: View {
             DiagnosticsView()
         case .problemReports:
             ProblemReportsView()
+        case .webTile:
+            WebTilePane()
         case .pairFlow:
             PairFlowView(
                 onBack: { self.dismiss() },

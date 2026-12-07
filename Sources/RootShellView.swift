@@ -180,6 +180,7 @@ struct RootShellView: View {
     /// as `shellLayers`: one chain of this length does not type-check.
     private var shellWithSheets: some View {
         self.shellLayers
+        .modifier(WebTileCoverHost())
         .sheet(isPresented: self.isJournalPresented) {
             InAppJournalView(
                 mark: self.journalMark,
@@ -245,6 +246,13 @@ struct RootShellView: View {
         // source screen opened from inside one of them finds it too. Injected lower,
         // the status sheet's audio screen could not find it and the app stopped.
         .modifier(SharedSourceLifecycle())
+        .modifier(WebTileShellHooks(
+            install: { self.installWebTileHooks() },
+            shown: { self.showWebTile() },
+            navigated: { self.webTileNavigationChanged() },
+            paneRoot: self.nav.paneRoot,
+            paneStack: self.nav.paneStack
+        ))
         .environment(self.observerSourcePauseState)
         .environment(self.journalGapVisit)
         .environment(\.openJournalSetupAction, { self.openJournalSetup() })
@@ -708,6 +716,69 @@ struct RootShellView: View {
     /// replaces the pane root; collapsed, each one keeps the phone shell's own
     /// presentation. `applyDebugSeeds()` routes through these same methods so the
     /// seed and the real opener cannot drift.
+    // MARK: Web Tiles
+
+    private func installWebTileHooks() {
+        let opener = WebTileOpener.shared
+        opener.openJournal = { path in self.openJournal(path: path) }
+        opener.showRecord = { record in
+            if opener.coverAnchor != nil {
+                opener.record = record
+            } else {
+                // iPad: the record goes over the tile in the detail stack; back returns to it.
+                self.journalInitialPath = record.journalPath
+                self.journalSocialJoinRequest = nil
+                self.journalOpenID = UUID()
+                self.nav.paneStack.append(.journal)
+            }
+        }
+    }
+
+    private static func isWebTile(_ destination: ShellDestination?) -> Bool {
+        if case .webTile = destination { true } else { false }
+    }
+
+    /// Something new to show. A phone-width shell covers the screen with it; the split shows it
+    /// in the detail column, pushed over the journal when that's where it was opened.
+    private func showWebTile() {
+        let opener = WebTileOpener.shared
+        guard let tileId = opener.tileId else { return }
+        if self.isPhoneShell {
+            if opener.coverAnchor == nil { opener.coverAnchor = opener.coverAnchors.last }
+            if opener.coverAnchor == nil {
+                // Nothing can present it yet (the shell is still coming up): try once more, then
+                // close it rather than keep a journal session nobody can see.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard opener.isShowing, opener.coverAnchor == nil else { return }
+                    if let anchor = opener.coverAnchors.last { opener.coverAnchor = anchor } else { opener.ownerClosed() }
+                }
+            }
+            return
+        }
+        opener.coverAnchor = nil
+        let destination = ShellDestination.webTile(tileId)
+        if let index = self.nav.paneStack.firstIndex(where: Self.isWebTile) {
+            self.nav.paneStack.removeSubrange((index + 1)...)
+            self.nav.paneStack[index] = destination
+        } else if Self.isWebTile(self.nav.paneRoot) {
+            self.nav.selectFromDeck(destination)
+        } else if self.isJournalOpenInNav {
+            self.nav.paneStack.append(destination)
+        } else {
+            self.nav.selectFromDeck(destination)
+        }
+    }
+
+    /// The tile left the split's navigation (back, or another pane replaced it): it closes.
+    private func webTileNavigationChanged() {
+        let opener = WebTileOpener.shared
+        guard opener.isShowing, opener.coverAnchor == nil, !self.isPhoneShell else { return }
+        if !Self.isWebTile(self.nav.paneRoot), !self.nav.paneStack.contains(where: Self.isWebTile) {
+            opener.ownerClosed()
+        }
+    }
+
     private func openJournal(path: String = "/") {
         self.journalInitialPath = path
         self.journalSocialJoinRequest = nil
@@ -1389,5 +1460,27 @@ final class AccessibilityCrossFadePreference {
         for await _ in notifications {
             self.prefersCrossFadeTransitions = UIAccessibility.prefersCrossFadeTransitions
         }
+    }
+}
+
+/// Wires the shell to the tile opener. Split out of `body`, whose chain is already as long as
+/// the type-checker takes.
+private struct WebTileShellHooks: ViewModifier {
+    let install: () -> Void
+    let shown: () -> Void
+    let navigated: () -> Void
+    let paneRoot: ShellDestination?
+    let paneStack: [ShellDestination]
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                install()
+                // A link that opened a tile before the shell was up.
+                if WebTileOpener.shared.isShowing { shown() }
+            }
+            .onChange(of: WebTileOpener.shared.shown) { _, _ in shown() }
+            .onChange(of: paneRoot) { _, _ in navigated() }
+            .onChange(of: paneStack) { _, _ in navigated() }
     }
 }

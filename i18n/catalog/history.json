@@ -38428,6 +38428,138 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.webtile.bar.back",
+      "resource": "m696f732e77656274696c652e6261722e6261636b",
+      "namespace": "ios.webtile.bar",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.bar.exitfullscreen",
+      "resource": "m696f732e77656274696c652e6261722e6578697466756c6c73637265656e",
+      "namespace": "ios.webtile.bar",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.bar.fullscreen",
+      "resource": "m696f732e77656274696c652e6261722e66756c6c73637265656e",
+      "namespace": "ios.webtile.bar",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.bar.more",
+      "resource": "m696f732e77656274696c652e6261722e6d6f7265",
+      "namespace": "ios.webtile.bar",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.bar.reload",
+      "resource": "m696f732e77656274696c652e6261722e72656c6f6164",
+      "namespace": "ios.webtile.bar",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.busy",
+      "resource": "m696f732e77656274696c652e62757379",
+      "namespace": "ios.webtile",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.cantopen",
+      "resource": "m696f732e77656274696c652e63616e746f70656e",
+      "namespace": "ios.webtile",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.closed",
+      "resource": "m696f732e77656274696c652e636c6f736564",
+      "namespace": "ios.webtile",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.menu.manage",
+      "resource": "m696f732e77656274696c652e6d656e752e6d616e616765",
+      "namespace": "ios.webtile.menu",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.menu.reload",
+      "resource": "m696f732e77656274696c652e6d656e752e72656c6f6164",
+      "namespace": "ios.webtile.menu",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.webtile.offline",
+      "resource": "m696f732e77656274696c652e6f66666c696e65",
+      "namespace": "ios.webtile",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
     }
   ]
 }

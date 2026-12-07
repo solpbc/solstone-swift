@@ -39,4 +39,19 @@ if [[ "$actual_export_sha256" != "$expected_export_sha256" ]]; then
   exit 1
 fi
 
+tile_url="https://raw.githubusercontent.com/solpbc/solstone-journal/781362f22de4404ada0281c647f0cec5d65fbfd0/contracts/journal-web-host/tile-host-contract.json"
+expected_tile_sha256="f1a7fa1de93ba253885935ac29cc6308b57cfd8f01edf5a88d73e2620094364d"
+local_tile_contract="Sources/Portal/tile-host-contract.json"
+curl --fail --location --silent --show-error "$tile_url" --output "$download"
+if ! cmp -s "$download" "$local_tile_contract"; then
+  echo "journal tile host contract assertion failed: packaged bytes differ from pinned source" >&2
+  exit 1
+fi
+
+actual_tile_sha256="$(shasum -a 256 "$download" | awk '{print $1}')"
+if [[ "$actual_tile_sha256" != "$expected_tile_sha256" ]]; then
+  echo "journal tile host contract assertion failed: expected $expected_tile_sha256, got $actual_tile_sha256" >&2
+  exit 1
+fi
+
 echo "journal host contract assertion passed"

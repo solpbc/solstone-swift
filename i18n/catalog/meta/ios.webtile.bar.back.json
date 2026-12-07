@@ -1,0 +1,16 @@
+{
+  "description": "Button at the leading edge of the bar above an open tile on iPhone. Closes the tile and returns to where the owner was.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "webtileviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "5d2259118c6fac7884fb6564d810192692bcfaaf767510446a9c4e8b4d9abbf7",
+  "risk": "routine",
+  "auto_merge": true
+}

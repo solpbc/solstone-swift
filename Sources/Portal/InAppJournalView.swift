@@ -763,6 +763,8 @@ struct InAppJournalView: View {
             NavigationStack {
                 self.paneContent
             }
+            // A tile opened from this journal's dashboard comes up over this sheet.
+            .modifier(WebTileCoverHost())
             .accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape) {
                 self.dismiss()

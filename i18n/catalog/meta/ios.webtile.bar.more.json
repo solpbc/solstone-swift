@@ -1,0 +1,16 @@
+{
+  "description": "Menu button in the bar above an open tile. Opens: reload tile, manage in tiles, remove from home.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "webtileviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "c77b3faa848e65fc635aaf76491c2cad781ed327fe737db831bdc3a17d51bb74",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -23,6 +23,8 @@ final class DashboardLockPreference {
     /// The last journal policy asked for a PIN. Kept in memory only, and cleared only by a no-PIN policy:
     /// a cancelled navigation can leave a PIN page on screen.
     var journalPinReported = false
+    /// The last journal policy's timeout, in memory only. A tile's own admission uses it.
+    var journalInterval: Int?
 
     init(directory: URL, capability: @escaping @MainActor () -> (Bool, String?) = DashboardLockPreference.deviceCapability,
          verify: @escaping Verify = DashboardLockPreference.verifyOwner) {
@@ -165,6 +167,7 @@ final class DashboardAdmission {
         self.pinEnabled = pinEnabled
         self.interval = timeoutSeconds
         preference.journalPinReported = pinEnabled
+        preference.journalInterval = timeoutSeconds
         if !pinEnabled { pinHandoffPending = false }
     }
 
@@ -180,6 +183,17 @@ final class DashboardAdmission {
         retry = false
         awaySince = nil
         pinHandoffPending = false
+        changed?()
+    }
+
+    /// A tile opened from an unlocked dashboard starts unlocked too, under the same switch.
+    func admit(from other: DashboardAdmission) {
+        guard enabled, other.admitted else { return }
+        invalidatePrompt()
+        admittedRevision = preference.revision
+        unlocked = true
+        retry = false
+        awaySince = nil
         changed?()
     }
 

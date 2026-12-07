@@ -1,0 +1,16 @@
+{
+  "description": "Shown alone in place of a tile when it can't open: the journal didn't answer in time, or the tile's files didn't check out.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "webtileopenerswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "a17445a811eaad0df41bb7f532cb9ae6d2631ee32a4eb11dc14dae0675614bba",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -44,6 +44,7 @@ nonisolated final class ShellDestinationRoutingTests: XCTestCase {
             ("case .diagnostics:", "DiagnosticsView()"),
             ("case .problemReports:", "ProblemReportsView()"),
             ("case .pairFlow:", "PairFlowView("),
+            ("case .webTile:", "WebTilePane()"),
         ]
 
         let branchCount = destinationSwitch.components(separatedBy: "\n        case ").count - 1

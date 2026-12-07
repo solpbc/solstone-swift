@@ -3303,6 +3303,28 @@ nonisolated enum AppStrings {
     static func ios_watchelapsedduration_s(_ value0: String) -> String { render("m696f732e7761746368656c61707365646475726174696f6e2e73", [value0]) }
     static func ios_watchhomeview_turnsthesolstoneappon() -> String { render("m696f732e7761746368686f6d65766965772e7475726e73746865736f6c73746f6e656170706f6e", []) }
     static func ios_watchhomeview_turnsthesolstoneappon_resource() -> LocalizedStringResource { resource("m696f732e7761746368686f6d65766965772e7475726e73746865736f6c73746f6e656170706f6e") }
+    static func ios_webtile_bar_back() -> String { render("m696f732e77656274696c652e6261722e6261636b", []) }
+    static func ios_webtile_bar_back_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6261722e6261636b") }
+    static func ios_webtile_bar_exitfullscreen() -> String { render("m696f732e77656274696c652e6261722e6578697466756c6c73637265656e", []) }
+    static func ios_webtile_bar_exitfullscreen_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6261722e6578697466756c6c73637265656e") }
+    static func ios_webtile_bar_fullscreen() -> String { render("m696f732e77656274696c652e6261722e66756c6c73637265656e", []) }
+    static func ios_webtile_bar_fullscreen_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6261722e66756c6c73637265656e") }
+    static func ios_webtile_bar_more() -> String { render("m696f732e77656274696c652e6261722e6d6f7265", []) }
+    static func ios_webtile_bar_more_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6261722e6d6f7265") }
+    static func ios_webtile_bar_reload() -> String { render("m696f732e77656274696c652e6261722e72656c6f6164", []) }
+    static func ios_webtile_bar_reload_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6261722e72656c6f6164") }
+    static func ios_webtile_busy() -> String { render("m696f732e77656274696c652e62757379", []) }
+    static func ios_webtile_busy_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e62757379") }
+    static func ios_webtile_cantopen() -> String { render("m696f732e77656274696c652e63616e746f70656e", []) }
+    static func ios_webtile_cantopen_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e63616e746f70656e") }
+    static func ios_webtile_closed() -> String { render("m696f732e77656274696c652e636c6f736564", []) }
+    static func ios_webtile_closed_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e636c6f736564") }
+    static func ios_webtile_menu_manage() -> String { render("m696f732e77656274696c652e6d656e752e6d616e616765", []) }
+    static func ios_webtile_menu_manage_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6d656e752e6d616e616765") }
+    static func ios_webtile_menu_reload() -> String { render("m696f732e77656274696c652e6d656e752e72656c6f6164", []) }
+    static func ios_webtile_menu_reload_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6d656e752e72656c6f6164") }
+    static func ios_webtile_offline() -> String { render("m696f732e77656274696c652e6f66666c696e65", []) }
+    static func ios_webtile_offline_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6f66666c696e65") }
     static func joinedComma(_ values: [String]) -> String {
         switch values.count {
         case 0: return ""

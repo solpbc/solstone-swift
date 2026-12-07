@@ -1,0 +1,16 @@
+{
+  "description": "Shown alone in place of a tile when the device can't reach the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "webtileopenerswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "7f7ee44373b9058f1806a1f417d61ae298e094869f3b91dc6db075bcd512000f",
+  "risk": "routine",
+  "auto_merge": true
+}

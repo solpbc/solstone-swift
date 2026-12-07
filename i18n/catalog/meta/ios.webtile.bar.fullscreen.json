@@ -1,0 +1,16 @@
+{
+  "description": "Button in the bar above an open tile on iPad. Hides the home column so the tile fills the screen.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "webtileviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "c5d93978d4c3240ad5a99875bf4b010036d05eaa7679e3b6a503db1a073ebb11",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Shown alone in place of a tile when the journal already has as many tiles open as it allows, across all of the owner's devices. Open tiles close on their own after a short idle time.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "webtileopenerswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "7600a58271ba7631a7e971e2c22e08496df8351ed66e73f4547e7ae2ba1dacc0",
+  "risk": "routine",
+  "auto_merge": true
+}

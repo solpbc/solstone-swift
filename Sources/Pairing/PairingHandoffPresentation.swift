@@ -79,6 +79,14 @@ extension ExternalPairLinkIntake {
             }
             return
         }
+        // A tile link runs the tile's open flow, unlock first included; it waits briefly for
+        // the connection on a cold launch. A malformed one opens nothing.
+        if url.scheme == "solstone", url.host == "tile" {
+            if case .tile(let tileId) = SolstoneDeepLink.parse(url) {
+                Task { @MainActor in await WebTileOpener.shared.open(tileId: tileId, title: "", entry: .link) }
+            }
+            return
+        }
         if pairingHandoff.stageExternalLink(url, awaitingMarkConfirmation: appConfig.awaitingMarkConfirmation) {
             return
         }
@@ -87,6 +95,8 @@ extension ExternalPairLinkIntake {
             pendingObserverCommand.command = .stopRequested
         case .journal:
             pendingJournalOpen.open()
+        case .tile:
+            break
         case nil:
             break
         }

@@ -31,6 +31,23 @@ nonisolated struct JournalImportHostContract: Decodable, Equatable, Sendable {
     }
 }
 
+/// The dashboard's tile `open`: its message tokens, from the journal's packaged contract.
+/// The bytes are pinned from the journal's repository; see `tile-host-contract.provenance.txt`.
+nonisolated struct JournalTileContract: Decodable, Equatable, Sendable {
+    let version: Int
+    let open: String
+    let result: String
+
+    static func packaged(bundle: Bundle = Bundle(for: AppDelegate.self)) -> Self? {
+        guard let url = bundle.url(forResource: "tile-host-contract", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let contract = try? JSONDecoder().decode(Self.self, from: data),
+              contract.version == 2, !contract.open.isEmpty, !contract.result.isEmpty
+        else { return nil }
+        return contract
+    }
+}
+
 /// Where a handed-off item stands, as the page hears it.
 nonisolated enum JournalImportItemState: Equatable, Sendable {
     case waiting(
@@ -545,6 +562,12 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private weak var dropView: UIView?
     private var dropInteraction: UIDropInteraction?
     var dashboard: DashboardAdmission?
+    /// The dashboard's tile `open`, offered only while the paired journal says it has tiles.
+    var tileContract: JournalTileContract? = .packaged()
+    var tilesAvailable: @MainActor () -> Bool = { WebTileOpener.shared.tilesAvailable }
+    var openTileAction: @MainActor (String, DashboardAdmission?) async -> WebTileOpenResult = { tileId, page in
+        await WebTileOpener.shared.openFromDashboard(tileId: tileId, page: page)
+    }
     private var policyDocument: String?
     private var dashboardSequence = 0
     private var navigationGeneration = 0
@@ -811,6 +834,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             dashboard.settingsPresented = true
         case "dashboardLock.lock":
             dashboard.revoke()
+            WebTileOpener.shared.dashboardLocked()
         default:
             return .failure(Refusal(message: "unsupported"))
         }
@@ -874,6 +898,11 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         }
         let type = message["type"] as? String
         switch type {
+        case "tile.covered":
+            // The dashboard covered itself (its PIN lock, on its own timer): an open tile goes
+            // too. Anything that sends it can only close a tile.
+            if self.tileContract != nil { WebTileOpener.shared.dashboardLocked() }
+            return .success("{}")
         case "host.ready":
             self.pageReady = true
             self.ensureDropInteraction()
@@ -898,10 +927,29 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             if let type, let exportHost = self.exportHost, exportHost.handles(type: type) {
                 return .success(Self.json(await exportHost.handle(message, type: type)))
             }
+            if let type, let tiles = self.tileContract, type == tiles.open {
+                return .success(Self.json(await self.openTile(message, contract: tiles)))
+            }
             var reply: [String: Any] = ["type": self.contract.unsupported]
             if let id = message["id"] as? String { reply["id"] = id }
             return .success(Self.json(reply))
         }
+    }
+
+    /// `{type: "tile.open", id, tileId}` → `{type: "tile.result", id, status, reason?}`.
+    private func openTile(_ message: [String: Any], contract tiles: JournalTileContract) async -> [String: Any] {
+        // Only while the page was told `tile.open` exists; the open flow checks again regardless.
+        guard self.tilesAvailable(), let id = message["id"] as? String, !id.isEmpty, id.utf8.count <= 128,
+              let tileId = message["tileId"] as? String, WebTileID.isValid(tileId)
+        else {
+            var reply: [String: Any] = ["type": self.contract.unsupported]
+            if let id = message["id"] as? String { reply["id"] = id }
+            return reply
+        }
+        let result = await self.openTileAction(tileId, self.dashboard)
+        var reply: [String: Any] = ["type": tiles.result, "id": id, "status": result.status]
+        if let reason = result.reason { reply["reason"] = reason }
+        return reply
     }
 
     private func pick(_ message: [String: Any]) async -> [String: Any] {
@@ -1077,6 +1125,15 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     /// Defines the capability in the journal's top document only. It reads each queued item's
     /// progress while the document is open and raises the contract's status event.
+    /// `["tile.open"]` while the paired journal's status carries `tiles`, else `[]`.
+    var tileTypesLiteral: String {
+        guard let tiles = self.tileContract, self.tilesAvailable(),
+              let data = try? JSONSerialization.data(withJSONObject: [tiles.open]),
+              let text = String(data: data, encoding: .utf8)
+        else { return "[]" }
+        return text
+    }
+
     var adapterScript: String {
         let origin = (try? JSONEncoder().encode(self.originString)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
         let authJSON = self.authHost?.contractJSON ?? "null"
@@ -1100,7 +1157,8 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
           ] : [];
           const dashboardTypes = \(self.dashboard != nil ? "['dashboardLock.policy','dashboardLock.openSettings','dashboardLock.lock']" : "[]");
           if (dashboardTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
-          const types = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...dashboardTypes]);
+          const tileTypes = \(self.tileTypesLiteral);
+          const types = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...dashboardTypes, ...tileTypes]);
           const items = {};
           let timer;
           async function update() {
@@ -1133,7 +1191,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             version:contract.version, types,
             async send(message) {
               if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
-              if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type)) return await post(message);
+              if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type) || tileTypes.includes(message.type)) return await post(message);
               if (message.type !== contract.pick) return {type:contract.unsupported, id:message.id};
               const reply = await post(message);
               for (const item of reply.items || []) items[item.item] = {id:message.id, name:item.name};
@@ -1141,6 +1199,15 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
               return reply;
             }
           })});
+          // The dashboard covers itself whenever its page is hidden or left, which isn't a lock:
+          // only a cover while the page is showing (its PIN timer, or the lock button) closes a tile.
+          let leaving = false;
+          window.addEventListener('pagehide', () => { leaving = true; }, true);
+          window.addEventListener('pageshow', () => { leaving = false; }, true);
+          window.addEventListener('sol-dashboard-locked', () => {
+            if (leaving || document.hidden) return;
+            post({type:'tile.covered'}).catch(() => {});
+          });
           window.addEventListener(contract.drop, event => {
             // A card can take the drop as its own. A drop anywhere else is a general import.
             queueMicrotask(() => {

@@ -2,25 +2,382 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import Observation
+import SwiftUI
 
-/// What happened when home asked to open a tile. Home ignores it; the tile view shows
-/// every outcome itself.
-nonisolated enum WebTileOpenResult: Equatable, Sendable {
-    case opened
-    case unsupported(reason: String)
-    case unavailable(reason: String)
-}
-
-/// The one way into a pinned tile from home: `open(tileId:manifestCid:title:)`.
-///
-/// `tileId` is the only input the view relies on; `manifestCid` and `title` are hints.
-/// Until the tile view lands this does nothing, which is harmless while tiles are dark.
+/// The one way into a tile on this device. A `home` card calls `open(tileId:manifestCid:title:)`,
+/// `solstone://tile/<id>` calls `open(tileId:title:entry:)`, and the dashboard's `tile.open`
+/// calls `openFromDashboard(tileId:page:)`. All of them run the same flow; the shell shows the
+/// result in the iPad detail column or a full-screen cover, one tile at a time.
 @MainActor
-final class WebTileOpener {
+@Observable
+final class WebTileOpener: WebTileOpenEnvironment {
     static let shared = WebTileOpener()
 
+    @ObservationIgnored private(set) var flow: WebTileOpenFlow!
+    @ObservationIgnored weak var config: AppConfig?
+
+    /// What the tile view shows: the open tile, or one line in its place.
+    private(set) var session: WebTileSession?
+    private(set) var notice: String?
+    private(set) var tileId: String?
+    private(set) var title = ""
+    private(set) var origin: String?
+    /// Bumped whenever something new is shown, so the shell brings the tile view forward.
+    private(set) var shown = 0
+    /// Shown as a full-screen cover (iPhone, or the iPad shell at phone width), and from which
+    /// presentation anchor. Nil while the iPad detail column shows it.
+    var coverAnchor: UUID?
+    @ObservationIgnored var coverAnchors: [UUID] = []
+    /// A record the tile asked to open, shown over the tile in the cover.
+    var record: WebTileRecordPath?
+
+    /// The tile's own unlock: the same switch, cover and timing as a journal view's. Each
+    /// journal view keeps its own; this one belongs to the tile.
+    let admission = DashboardAdmission()
+
+    /// The shell's hooks: open the journal at a path, and show a record the tile asked for.
+    @ObservationIgnored var openJournal: ((String) -> Void)?
+    @ObservationIgnored var showRecord: ((WebTileRecordPath) -> Void)?
+    @ObservationIgnored private weak var page: DashboardAdmission?
+
+    /// How long a link that launched the app waits for its connection to the journal.
+    static let linkWait: Duration = .seconds(10)
+
+    /// The last touch in the tile, for the journal PIN's timeout when the PIN is the only lock.
+    @ObservationIgnored private var lastActivity = Date()
+
+    private init() {
+        flow = WebTileOpenFlow(environment: self, cache: .default())
+        admission.changed = { [weak self] in self?.admissionChanged() }
+        admission.screenLocked = { [weak self] in self?.flow.lockFired() }
+    }
+
+    var isShowing: Bool { tileId != nil }
+
+    /// `home` cards: `tileId` is the only input relied on; `manifestCid` and `title` are hints.
     @discardableResult
     func open(tileId: String, manifestCid: String, title: String) async -> WebTileOpenResult {
-        .unavailable(reason: "not_available")
+        await open(tileId: tileId, title: title, entry: .card)
+    }
+
+    @discardableResult
+    func open(tileId: String, title: String, entry: WebTileEntry) async -> WebTileOpenResult {
+        await flow.open(tileId: tileId, title: title, entry: entry)
+    }
+
+    /// The dashboard's `open`. `page` is that journal view's own admission: with the device
+    /// unlock on, the tile opens only from an unlocked page, and starts unlocked with it.
+    func openFromDashboard(tileId: String, page: DashboardAdmission?) async -> WebTileOpenResult {
+        self.page = page
+        defer { self.page = nil }
+        return await flow.open(tileId: tileId, title: "", entry: .dashboard)
+    }
+
+    /// Whether the dashboard may be told `tile.open` exists: the paired journal says it has tiles.
+    var tilesAvailable: Bool {
+        guard let pins = config?.tilePins else { return false }
+        switch pins.availability {
+        case .on, .unreadable: return true
+        case .off, .unknown: return false
+        }
+    }
+
+    // MARK: locks and the owner's controls
+
+    private func admissionChanged() {
+        guard admission.enabled, !admission.admitted, !admission.prompting else { return }
+        flow.lockFired()
+    }
+
+    /// The journal's lock button, or the dashboard covering itself (its PIN timer).
+    func dashboardLocked() {
+        admission.revoke()
+        flow.lockFired()
+    }
+
+    /// Unpaired, or paired with another journal: close the tile and empty the package cache.
+    func forgetJournal() {
+        flow.lockFired()
+        let cache = WebTileBlobCache.default()
+        Task.detached { cache?.wipe() }
+    }
+
+    /// The owner closed the tile: back, swiping the cover away, or another pane replacing it.
+    func ownerClosed() {
+        flow.close(.owner)
+        dismissTile()
+    }
+
+    // MARK: the journal PIN as the only lock
+
+    /// With no device unlock on, the journal's PIN is what guarded the page this tile opened
+    /// from. That page can't time out while the tile covers it, so the tile keeps the PIN's
+    /// timeout itself: idle that long, or away with a zero timeout, and it closes.
+    private var pinOnly: Bool {
+        guard !admission.enabled, let session else { return false }
+        return WebTilesState.journalLockOn(session.lockRevision)
+    }
+
+    private var pinTimeout: Int { admission.preference.journalInterval ?? 300 }
+
+    func noteActivity() { lastActivity = .now }
+
+    func watchPinTimeout() async {
+        lastActivity = .now
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            guard pinOnly, pinTimeout > 0 else { continue }
+            if Date.now.timeIntervalSince(lastActivity) >= Double(pinTimeout) { flow.lockFired() }
+        }
+    }
+
+    func scenePhaseChanged(_ phase: ScenePhase) {
+        guard pinOnly, phase == .background, pinTimeout == 0 else { return }
+        flow.lockFired()
+    }
+
+    func reload() {
+        guard let tileId, WebTileID.isValid(tileId) else { return }
+        let title = self.title
+        Task { await open(tileId: tileId, title: title, entry: .card) }
+    }
+
+    func manage() {
+        let covered = coverAnchor != nil
+        ownerClosed()
+        guard covered else { openJournal?("/app/tiles/"); return }
+        // Let the cover finish leaving before the journal sheet comes up.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            self.openJournal?("/app/tiles/")
+        }
+    }
+
+    func unpin() {
+        guard let tileId, WebTileID.isValid(tileId), let pins = config?.tilePins else { return }
+        Task { _ = await pins.unpin(tileID: tileId) }
+    }
+
+    /// T5's poll saw a new status while a tile is open.
+    func statusChanged() {
+        guard let pins = config?.tilePins else { return }
+        switch pins.availability {
+        case .on, .unreadable: flow.lockRevisionChanged(to: pins.dashboardLockRevision)
+        case .off: if pins.answered { flow.tilesOff() }
+        case .unknown: break
+        }
+    }
+
+    // MARK: WebTileOpenEnvironment
+
+    func transport() -> (any WebTileTransport)? {
+        guard let pins = config?.tilePins, let route = pins.tileRoute else { return nil }
+        return WebTileClient(client: pins.client, port: route.port)
+    }
+
+    func pairingIdentity() -> String? {
+        config?.tilePins.tileRoute?.identity
+    }
+
+    func refreshStatus() async {
+        await config?.tilePins.checkNow()
+    }
+
+    func tilesState(entry: WebTileEntry) async -> WebTilesState {
+        guard let pins = config?.tilePins else { return .offline }
+        if entry == .link, pins.tileRoute == nil {
+            let clock = ContinuousClock()
+            let deadline = clock.now.advanced(by: Self.linkWait)
+            while pins.tileRoute == nil, clock.now < deadline, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+        // Until a status read answers, `off` only means "not known yet": ask once.
+        if !pins.answered, pins.tileRoute != nil { await pins.checkNow() }
+        guard pins.answered else { return .offline }
+        switch pins.availability {
+        case .on, .unreadable: return .on(lockRevision: pins.dashboardLockRevision)
+        case .off: return .off
+        case .unknown: return .offline
+        }
+    }
+
+    func admit(entry: WebTileEntry, journalLockOn: Bool) async -> WebTileAdmission {
+        admission.preference.refresh()
+        admission.interval = admission.preference.journalInterval ?? 300
+        if entry == .dashboard {
+            guard admission.enabled else { return .admitted }
+            // The page's own admission stands in front of its `open`; a covered page can't ask.
+            guard let page, page.admitted else { return .refused }
+            admission.admit(from: page)
+            return admission.admitted ? .admitted : .refused
+        }
+        if admission.enabled {
+            if !admission.admitted { await admission.unlock() }
+            return admission.admitted ? .admitted : .refused
+        }
+        if journalLockOn {
+            // No device unlock is on: the journal's PIN page is the lock.
+            manage()
+            return .handedToJournal
+        }
+        return .admitted
+    }
+
+    private struct DescriptorOrigin: Decodable { let origin: TilePinOrigin? }
+
+    func origin(tileId: String, descriptor: Data) -> String? {
+        if let pin = config?.tilePins.pins.first(where: { $0.tileID == tileId }) {
+            return HomePinnedTileCard.originLine(pin.origin)
+        }
+        // Not pinned: where the journal says the package came from. The name in the bar is the
+        // tile author's; this line isn't.
+        guard let origin = (try? JSONDecoder().decode(DescriptorOrigin.self, from: descriptor))?.origin else { return nil }
+        return HomePinnedTileCard.originLine(origin)
+    }
+
+    func present(_ session: WebTileSession) {
+        self.session = session
+        notice = nil
+        tileId = session.tileId
+        title = session.descriptor.title
+        origin = session.origin
+        shown += 1
+    }
+
+    func present(notice: WebTileNotice, tileId: String, title: String) {
+        session = nil
+        // Nothing is open any more: the next tile asks for the unlock again.
+        admission.revoke()
+        self.notice = switch notice {
+        case .offline: AppStrings.ios_webtile_offline()
+        case .closed: AppStrings.ios_webtile_closed()
+        case .busy: AppStrings.ios_webtile_busy()
+        case .cantOpen: AppStrings.ios_webtile_cantopen()
+        }
+        self.tileId = tileId
+        self.title = title
+        origin = nil
+        shown += 1
+    }
+
+    func dismissTile() {
+        // The tile's unlock lasts only as long as the tile: the next one asks again.
+        admission.revoke()
+        session = nil
+        notice = nil
+        tileId = nil
+        record = nil
+        coverAnchor = nil
+    }
+
+    func openRecord(_ record: WebTileRecordPath) {
+        if let showRecord { showRecord(record) } else { self.record = record }
+    }
+
+    func tileOpenChanged(_ open: Bool) {
+        config?.tilePins.setTileOpen(open)
+    }
+}
+
+extension WebTileRecordPath: Identifiable {
+    var id: String { journalPath }
+
+    /// The path, query and fragment as the journal view takes them.
+    var journalPath: String {
+        path + (query.map { "?" + $0 } ?? "") + (fragment.map { "#" + $0 } ?? "")
+    }
+}
+
+/// The tile routes on the paired journal over the loopback tunnel, through the app's capped,
+/// ephemeral per-call client: no URL cache, no stored cookies, nothing kept on the device.
+@MainActor
+final class WebTileClient: WebTileTransport {
+    static let maxDescriptorBytes = 512 * 1024
+    static let maxBlobBytes = 8 * 1024 * 1024
+    /// A `tile_reply` is at most 64 KiB; the relay wrapper adds a little.
+    static let maxDataReplyBytes = 80 * 1024
+    static let maxControlBytes = 64 * 1024
+
+    let client: AuthenticatedHomeClient
+    let port: Int
+
+    init(client: AuthenticatedHomeClient, port: Int) {
+        self.client = client
+        self.port = port
+    }
+
+    private func request(_ path: String, method: String, body: Data? = nil) throws -> URLRequest {
+        guard (1...65535).contains(port),
+              let url = URL(string: "http://127.0.0.1:\(port)\(path)"), url.host == "127.0.0.1"
+        else { throw URLError(.badURL) }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.httpMethod = method
+        request.httpShouldHandleCookies = false
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+        }
+        return request
+    }
+
+    /// At most this many tile requests in flight at once, as on the Mac, so one tile can't
+    /// crowd the tunnel the rest of the app shares.
+    static let maxInFlight = 2
+    private var inFlight = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    private func acquire() async {
+        if inFlight < Self.maxInFlight {
+            inFlight += 1
+            return
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    private func release() {
+        if waiting.isEmpty { inFlight -= 1 } else { waiting.removeFirst().resume() }
+    }
+
+    private func run(_ request: URLRequest, maxBytes: Int, timeout: Duration = .seconds(30)) async throws -> WebTileHTTPReply {
+        await acquire()
+        defer { release() }
+        try Task.checkCancellation()
+        do {
+            let (data, status) = try await client.tilesRequest(request, timeout: timeout, maxBytes: maxBytes)
+            return WebTileHTTPReply(status: status, body: data)
+        } catch let error as URLError where error.code == .timedOut {
+            throw WebTileTimeout()
+        }
+    }
+
+    func package(tileId: String) async throws -> WebTileHTTPReply {
+        guard WebTileID.isValid(tileId) else { throw URLError(.badURL) }
+        return try await run(request("/app/tiles/api/tiles/\(tileId)/package", method: "GET"), maxBytes: Self.maxDescriptorBytes)
+    }
+
+    func blob(cid: String) async throws -> Data {
+        guard cid.utf8.allSatisfy({ (48...57).contains($0) || (97...122).contains($0) }), (2...128).contains(cid.utf8.count)
+        else { throw URLError(.badURL) }
+        let reply = try await run(request("/app/tiles/api/blobs/\(cid)", method: "GET"), maxBytes: Self.maxBlobBytes, timeout: .seconds(60))
+        guard reply.status == 200 else { throw WebTileFailure.from(status: reply.status, body: reply.body) }
+        return reply.body
+    }
+
+    func openSession(tileId: String) async throws -> WebTileHTTPReply {
+        let body = try JSONSerialization.data(withJSONObject: ["tile_id": tileId])
+        return try await run(request("/app/tiles/api/sessions/open", method: "POST", body: body), maxBytes: Self.maxControlBytes)
+    }
+
+    func data(sessionId: String, body: Data) async throws -> WebTileHTTPReply {
+        try await run(request("/app/tiles/api/sessions/\(sessionId)/data", method: "POST", body: body), maxBytes: Self.maxDataReplyBytes)
+    }
+
+    func closeSession(sessionId: String) async {
+        guard let request = try? request("/app/tiles/api/sessions/\(sessionId)/close", method: "POST", body: Data("{}".utf8)) else { return }
+        _ = try? await run(request, maxBytes: Self.maxControlBytes, timeout: .seconds(5))
     }
 }

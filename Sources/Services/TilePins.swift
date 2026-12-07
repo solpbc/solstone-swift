@@ -382,6 +382,9 @@ final class TilePinsStore {
     private var connection: SharedSources.Connection?
     private var homeVisible = false
     private var tileOpen = false
+    /// A status read has answered for the current connection. Until then `.off` only means
+    /// "not known yet", and the tile view asks once itself.
+    private(set) var answered = false
     private var sceneActive = true
     private var generation = 0
     @ObservationIgnored private var pollTask: Task<Void, Never>?
@@ -480,6 +483,20 @@ final class TilePinsStore {
         self.schedulePolling()
     }
 
+    /// The tile view's read: one status check now, waited for. No poller.
+    func checkNow() async {
+        // A read already under way may have started before what the caller needs to see.
+        if let running = self.checkTask { await running.value }
+        self.check()
+        await self.checkTask?.value
+    }
+
+    /// The loopback port and pairing the tile view talks through, while they're current.
+    var tileRoute: (port: Int, identity: String)? {
+        guard let link = self.connection, self.isCurrent(link) else { return nil }
+        return (link.port, Self.scope(for: link.identity))
+    }
+
     /// One status read now, sharing the app's status request.
     func check() {
         guard !self.debugLocked,
@@ -525,6 +542,7 @@ final class TilePinsStore {
         self.clearStored()
         self.availability = .off
         self.dashboardLockRevision = nil
+        WebTileOpener.shared.forgetJournal()
     }
 
     // MARK: internals
@@ -579,6 +597,7 @@ final class TilePinsStore {
     }
 
     private func stopTasks() {
+        self.answered = false
         self.generation &+= 1
         self.pollTask?.cancel()
         self.pollTask = nil
@@ -617,6 +636,7 @@ final class TilePinsStore {
             return
         }
         self.dashboardLockRevision = reading.dashboardLockRevision
+        self.answered = true
         switch reading.availability {
         case .off, .unknown:
             // The first `off` clears what this device kept, so nothing stays behind.
