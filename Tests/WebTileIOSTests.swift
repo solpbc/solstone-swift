@@ -51,9 +51,9 @@ struct WebTileIOSTests {
         let host = try host()
         host.tilesAvailable = { false }
         #expect(host.tileTypesLiteral == "[]")
-        #expect(host.adapterScript.contains("sol-dashboard-locked"))
-        // A cover while the page is hidden or being left isn't a lock, and isn't forwarded.
-        #expect(host.adapterScript.contains("if (leaving || document.hidden) return;"))
+        // Only the journal's real-lock event closes a tile; its every-cover event doesn't.
+        #expect(host.adapterScript.contains("'sol-dashboard-lock-engaged'"))
+        #expect(!host.adapterScript.contains("sol-dashboard-locked"))
         host.tilesAvailable = { true }
         #expect(host.tileTypesLiteral == #"["tile.open"]"#)
         #expect(host.adapterScript.contains(#"const tileTypes = ["tile.open"];"#))
