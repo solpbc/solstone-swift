@@ -258,4 +258,194 @@ nonisolated final class JournalSendJournalTests: XCTestCase {
             .connectionLost
         )
     }
+
+    func testMountedOverlayPreservesLoadedDocumentAcrossTransientReconnects() {
+        let transientStatuses: [ConnectionSyncStatus] = [
+            .connecting, .reconnecting, .waitingForHome,
+            .connectedIdle, .connectedWaiting, .connectedTransferring,
+        ]
+        for status in transientStatuses {
+            XCTAssertEqual(
+                InAppJournalPresentation.mountedOverlay(
+                    connected: false,
+                    loadState: .loaded,
+                    connectionStatus: status,
+                    asksToPairAgain: false
+                ),
+                .none,
+                "loaded document must stay uncovered during transient \(status)"
+            )
+        }
+
+        // Sustained offline or unreachable states still surface the waiting surface.
+        for sustained in [ConnectionSyncStatus.offline, .unreachable] {
+            XCTAssertEqual(
+                InAppJournalPresentation.mountedOverlay(
+                    connected: false,
+                    loadState: .loaded,
+                    connectionStatus: sustained,
+                    asksToPairAgain: false
+                ),
+                .waiting,
+                "sustained \(sustained) must show waiting surface"
+            )
+        }
+
+        // Cold loads and errored/terminated documents still wait while disconnected.
+        XCTAssertEqual(
+            InAppJournalPresentation.mountedOverlay(
+                connected: false,
+                loadState: .loading,
+                connectionStatus: .connecting,
+                asksToPairAgain: false
+            ),
+            .waiting
+        )
+        XCTAssertEqual(
+            InAppJournalPresentation.mountedOverlay(
+                connected: false,
+                loadState: .error(message: "failed"),
+                connectionStatus: .connecting,
+                asksToPairAgain: false
+            ),
+            .waiting
+        )
+
+        // Terminal pairing refusal always covers the pane, regardless of load state or connection.
+        for connected in [false, true] {
+            for loadState in [
+                JournalWebPresentation.LoadState.loading,
+                .loaded,
+                .error(message: "failed"),
+            ] {
+                XCTAssertEqual(
+                    InAppJournalPresentation.mountedOverlay(
+                        connected: connected,
+                        loadState: loadState,
+                        connectionStatus: .connecting,
+                        asksToPairAgain: true
+                    ),
+                    .waiting
+                )
+            }
+        }
+
+        // Connected + non-revoked preserves normal loading, loaded, and error states.
+        XCTAssertEqual(
+            InAppJournalPresentation.mountedOverlay(
+                connected: true,
+                loadState: .loading,
+                connectionStatus: .connectedIdle,
+                asksToPairAgain: false
+            ),
+            .loading
+        )
+        XCTAssertEqual(
+            InAppJournalPresentation.mountedOverlay(
+                connected: true,
+                loadState: .loaded,
+                connectionStatus: .connectedIdle,
+                asksToPairAgain: false
+            ),
+            .none
+        )
+        XCTAssertEqual(
+            InAppJournalPresentation.mountedOverlay(
+                connected: true,
+                loadState: .error(message: "failed"),
+                connectionStatus: .connectedIdle,
+                asksToPairAgain: false
+            ),
+            .error(message: "failed")
+        )
+    }
+
+    func testWaitingForDashboardHandshakeTracksUncoveredMountedWebView() {
+        XCTAssertTrue(
+            InAppJournalPresentation.waitingForDashboardHandshake(hasWebMount: true, overlay: .none)
+        )
+        XCTAssertTrue(
+            InAppJournalPresentation.waitingForDashboardHandshake(hasWebMount: true, overlay: .loading)
+        )
+        XCTAssertFalse(
+            InAppJournalPresentation.waitingForDashboardHandshake(hasWebMount: true, overlay: .waiting)
+        )
+        XCTAssertFalse(
+            InAppJournalPresentation.waitingForDashboardHandshake(hasWebMount: true, overlay: .error(message: "failed"))
+        )
+        XCTAssertFalse(
+            InAppJournalPresentation.waitingForDashboardHandshake(hasWebMount: false, overlay: .none)
+        )
+        XCTAssertFalse(
+            InAppJournalPresentation.waitingForDashboardHandshake(hasWebMount: false, overlay: .loading)
+        )
+    }
+
+    func testRetryPreservedURLKeepsSameOriginHistoryOnlyOnSameEntryRetry() throws {
+        let entry = try XCTUnwrap(URL(string: "http://127.0.0.1:7071/"))
+        let current = try XCTUnwrap(URL(string: "http://127.0.0.1:7071/app/thinking/?tab=a#byo-setup"))
+        let otherPort = try XCTUnwrap(URL(string: "http://127.0.0.1:7072/app/thinking/"))
+        let otherEntry = try XCTUnwrap(URL(string: "http://127.0.0.1:7071/app/import/"))
+        let userinfo = try XCTUnwrap(URL(string: "http://user@127.0.0.1:7071/app/thinking/"))
+
+        // Retry with same entry URL and navigationToken keeps the same-origin committed page.
+        XCTAssertEqual(
+            JournalWebView.Coordinator.retryPreservedURL(
+                entryURL: entry,
+                previousLoad: (url: entry, reloadToken: 0, navigationToken: 1),
+                reloadToken: 1,
+                navigationToken: 1,
+                currentHistoryURL: current
+            ),
+            current
+        )
+        // Initial load (no previous load) uses the entry URL.
+        XCTAssertNil(
+            JournalWebView.Coordinator.retryPreservedURL(
+                entryURL: entry,
+                previousLoad: nil,
+                reloadToken: 0,
+                navigationToken: 1,
+                currentHistoryURL: current
+            )
+        )
+        // Explicit entry URL or navigationToken change navigates to the requested URL.
+        XCTAssertNil(
+            JournalWebView.Coordinator.retryPreservedURL(
+                entryURL: otherEntry,
+                previousLoad: (url: entry, reloadToken: 0, navigationToken: 1),
+                reloadToken: 1,
+                navigationToken: 1,
+                currentHistoryURL: current
+            )
+        )
+        XCTAssertNil(
+            JournalWebView.Coordinator.retryPreservedURL(
+                entryURL: entry,
+                previousLoad: (url: entry, reloadToken: 0, navigationToken: 1),
+                reloadToken: 1,
+                navigationToken: 2,
+                currentHistoryURL: current
+            )
+        )
+        // Foreign/other-port or userinfo history URLs are rejected.
+        XCTAssertNil(
+            JournalWebView.Coordinator.retryPreservedURL(
+                entryURL: entry,
+                previousLoad: (url: entry, reloadToken: 0, navigationToken: 1),
+                reloadToken: 1,
+                navigationToken: 1,
+                currentHistoryURL: otherPort
+            )
+        )
+        XCTAssertNil(
+            JournalWebView.Coordinator.retryPreservedURL(
+                entryURL: entry,
+                previousLoad: (url: entry, reloadToken: 0, navigationToken: 1),
+                reloadToken: 1,
+                navigationToken: 1,
+                currentHistoryURL: userinfo
+            )
+        )
+    }
 }

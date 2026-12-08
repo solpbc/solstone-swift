@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- on iphone and ipad, switching away from the solstone app and coming back no longer blanks your already-open journal behind a connecting screen while your connection wakes back up, and if the page needs to reload after a brief drop it keeps your place.
+
 ## [2.0.26 (182)] - 2026-12-08
 
 ### Added

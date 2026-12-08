@@ -165,9 +165,18 @@ struct JournalWebView: UIViewRepresentable {
                     || self.latestLoad?.reloadToken != reloadToken
                     || self.latestLoad?.navigationToken != navigationToken
             else { return }
-            let previousReloadToken = self.latestLoad?.reloadToken
+            let previousLoad = self.latestLoad
+            let previousReloadToken = previousLoad?.reloadToken
             self.latestLoad = (url, reloadToken, navigationToken)
-            let targetURL = resumeURL ?? url
+            let targetURL = resumeURL
+                ?? Self.retryPreservedURL(
+                    entryURL: url,
+                    previousLoad: previousLoad,
+                    reloadToken: reloadToken,
+                    navigationToken: navigationToken,
+                    currentHistoryURL: webView.backForwardList.currentItem?.url
+                )
+                ?? url
             let cookieStore = webView.configuration.websiteDataStore.httpCookieStore
             Task { @MainActor [weak self, weak webView] in
                 if targetURL.host == "127.0.0.1", let cookie = LoopbackCapability.process.httpCookie() {
@@ -216,6 +225,26 @@ struct JournalWebView: UIViewRepresentable {
                     navigationToken: navigationToken
                 )
             }
+        }
+
+        nonisolated static func retryPreservedURL(
+            entryURL: URL,
+            previousLoad: (url: URL, reloadToken: Int, navigationToken: Int)?,
+            reloadToken: Int,
+            navigationToken: Int,
+            currentHistoryURL: URL?
+        ) -> URL? {
+            guard let previousLoad,
+                  previousLoad.url == entryURL,
+                  previousLoad.navigationToken == navigationToken,
+                  previousLoad.reloadToken != reloadToken,
+                  let currentHistoryURL,
+                  let entryOrigin = JournalWebNavigationPolicy.authority(for: entryURL),
+                  JournalWebNavigationPolicy.authority(for: currentHistoryURL) == entryOrigin,
+                  currentHistoryURL.user == nil,
+                  currentHistoryURL.password == nil
+            else { return nil }
+            return currentHistoryURL
         }
 
         private nonisolated static func sameDocumentFragmentScript(
@@ -588,6 +617,57 @@ nonisolated enum InAppJournalPresentation {
         return .keepCurrent
     }
 
+    enum MountedOverlay: Equatable, Sendable {
+        case none
+        case loading
+        case waiting
+        case error(message: String)
+    }
+
+    static func mountedOverlay(
+        connected: Bool,
+        loadState: JournalWebPresentation.LoadState,
+        connectionStatus: ConnectionSyncStatus,
+        asksToPairAgain: Bool
+    ) -> MountedOverlay {
+        if asksToPairAgain {
+            return .waiting
+        }
+        if connected {
+            switch loadState {
+            case .loading:
+                return .loading
+            case .loaded:
+                return .none
+            case .error(let message):
+                return .error(message: message)
+            }
+        }
+        // Keep an already-loaded document visible and interactive across brief reconnects
+        // (for example switching to Safari and back while the tunnel wakes up). Cold loads,
+        // failed or terminated pages, and sustained offline/unreachable states still wait.
+        if loadState == .loaded,
+           connectionStatus != .offline,
+           connectionStatus != .unreachable
+        {
+            return .none
+        }
+        return .waiting
+    }
+
+    static func waitingForDashboardHandshake(
+        hasWebMount: Bool,
+        overlay: MountedOverlay
+    ) -> Bool {
+        guard hasWebMount else { return false }
+        switch overlay {
+        case .none, .loading:
+            return true
+        case .waiting, .error:
+            return false
+        }
+    }
+
     enum Content: Equatable, Sendable {
         case web
         case awaitingMarkConfirmation
@@ -775,10 +855,26 @@ struct InAppJournalView: View {
         }
     }
 
+    private var isShowingMountedWeb: Bool {
+        self.appConfig.isPaired
+            && self.appConfig.journalSendConfirmed
+            && self.webMount != nil
+    }
+
+    private var mountedOverlay: InAppJournalPresentation.MountedOverlay {
+        InAppJournalPresentation.mountedOverlay(
+            connected: self.activeWebMount != nil,
+            loadState: self.loadState,
+            connectionStatus: self.connectionSyncModel.status,
+            asksToPairAgain: self.tunnelManager.state.asksToPairAgain
+        )
+    }
+
     private var waitingForDashboardHandshake: Bool {
-        guard activeWebMount != nil else { return false }
-        if case .error = loadState { return false }
-        return true
+        InAppJournalPresentation.waitingForDashboardHandshake(
+            hasWebMount: self.isShowingMountedWeb,
+            overlay: self.mountedOverlay
+        )
     }
 
     private var paneContent: some View {
@@ -970,7 +1066,7 @@ struct InAppJournalView: View {
                 self.heldSocialJoinCard(kind: kind, isChecking: isChecking, notice: notice)
             case .loadWeb:
                 if let mount = self.webMount {
-                    let connected = self.activeWebMount != nil
+                    let overlay = self.mountedOverlay
                     ZStack {
                         JournalWebView(
                             url: mount.url,
@@ -1005,13 +1101,9 @@ struct InAppJournalView: View {
                             "\(JournalWebView.webViewIdentity(for: mount.url, journalInstanceID: self.appConfig.deviceID))|"
                                 + "\(mount.ownerID?.uuidString ?? "")"
                         )
-                        .allowsHitTesting(connected)
-                        .accessibilityHidden(!connected)
-                        if connected {
-                            self.stateOverlay
-                        } else {
-                            self.waitingView
-                        }
+                        .allowsHitTesting(overlay != .waiting)
+                        .accessibilityHidden(overlay == .waiting)
+                        self.overlayView(for: overlay)
                     }
                 } else {
                     self.waitingView
@@ -1243,14 +1335,16 @@ struct InAppJournalView: View {
     }
 
     @ViewBuilder
-    private var stateOverlay: some View {
-        switch self.loadState {
+    private func overlayView(for overlay: InAppJournalPresentation.MountedOverlay) -> some View {
+        switch overlay {
+        case .none:
+            EmptyView()
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.deckGround.opacity(0.75))
-        case .loaded:
-            EmptyView()
+        case .waiting:
+            self.waitingView
         case .error(let message):
             self.errorView(message: message)
         }

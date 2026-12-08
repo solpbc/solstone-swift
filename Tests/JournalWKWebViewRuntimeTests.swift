@@ -159,6 +159,244 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         XCTAssertEqual(timeOrigin ?? -1, initial.timeOrigin, accuracy: 0.001)
     }
 
+    func testLoadedPaneStaysVisibleAndInteractiveAcrossBriefReconnectWithNegativeTwins() async throws {
+        let address = "/app/thinking/#byo-setup"
+        let fixture = try LoopbackJournalFixture(reportDocument: true, pushAddress: address)
+        let port = try await fixture.start()
+        defer { fixture.stop() }
+
+        let confirmation = JournalSendConfirmationStore.memory()
+        let credentials = PairingCredentialStore(
+            confirmationStore: confirmation,
+            loadPairing: { nil },
+            savePairing: { _ in },
+            deletePairing: {}
+        )
+        let appConfig = AppConfig(confirmationStore: confirmation, store: credentials)
+        appConfig.seedUITestPairing(deviceID: "journal-brief-reconnect-visibility-test")
+
+        let tunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
+        tunnel.forceConnected(port: Int(port), via: .lan)
+        let log = DiagnosticLog()
+        let syncModel = ConnectionSyncModel(clock: SystemObserverClock()) {
+            ConnectionSyncInputs(
+                tunnelState: tunnel.state, reconnectCountdown: nil, isNetworkSatisfied: true,
+                confirmedTransferCount: 0, recentBytesPerSecond: 0, backlogPending: 0, backlogFailed: 0
+            )
+        }
+        let pane = InAppJournalView(presentation: .detail)
+            .environment(appConfig)
+            .environment(tunnel)
+            .environment(PairFlowRouter())
+            .environment(log)
+            .environment(syncModel)
+            .environment(ConnectionStallMonitor(
+                store: InMemoryConnectionStallStore(),
+                clock: SystemConnectionStallClock(),
+                credentials: credentials
+            ))
+        let controller = UIHostingController(rootView: pane)
+        let window = Self.makeHostWindow(for: controller)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        let initial = try await self.waitForDocumentReport(from: fixture)
+        XCTAssertEqual(initial.address, address)
+        let originalWebView = try XCTUnwrap(
+            Self.findWKWebView(in: controller.view) ?? Self.findWKWebView(in: window)
+        )
+        _ = try await originalWebView.evaluateJavaScript("window.sessionStorage.setItem('pairing_code', 'A85BF5BM')")
+
+        // Transient reconnect: tunnel drops into .connecting (as on returning from Safari).
+        tunnel.state = .connecting
+        syncModel.refreshNow()
+        XCTAssertNil(tunnel.activeConnection)
+        XCTAssertEqual(syncModel.status, .connecting)
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return Self.hitTestResolvesInto(originalWebView, in: window)
+                && Self.isAccessibleInHierarchy(originalWebView, root: controller.view)
+        }
+        XCTAssertTrue(
+            Self.hitTestResolvesInto(originalWebView, in: window),
+            "loaded WKWebView must remain uncovered and interactive during transient reconnect"
+        )
+        XCTAssertTrue(
+            Self.isAccessibleInHierarchy(originalWebView, root: controller.view),
+            "loaded WKWebView must remain accessible during transient reconnect"
+        )
+
+        // Negative twin 1: terminal pairing refusal must cover the loaded WebView immediately.
+        tunnel.state = .error(.refusalsExhausted)
+        syncModel.refreshNow()
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return !Self.hitTestResolvesInto(originalWebView, in: window)
+        }
+        XCTAssertFalse(
+            Self.hitTestResolvesInto(originalWebView, in: window),
+            "asksToPairAgain must cover the mounted WebView behind the waiting overlay"
+        )
+
+        // Negative twin 2: sustained offline state must cover the loaded WebView behind waitingView.
+        tunnel.state = .connecting
+        syncModel.refreshNow()
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return Self.hitTestResolvesInto(originalWebView, in: window)
+        }
+        tunnel.forceDisconnectedForUITest()
+        syncModel.refreshNow()
+        XCTAssertEqual(syncModel.status, .offline)
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return !Self.hitTestResolvesInto(originalWebView, in: window)
+        }
+        XCTAssertFalse(
+            Self.hitTestResolvesInto(originalWebView, in: window),
+            "sustained offline must cover the mounted WebView behind the waiting overlay"
+        )
+
+        // Returning to transient .connecting and reconnecting on the same port keeps the exact DOM.
+        tunnel.state = .connecting
+        syncModel.refreshNow()
+        tunnel.forceConnected(port: Int(port), via: .lan)
+        syncModel.refreshNow()
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return Self.hitTestResolvesInto(originalWebView, in: window)
+        }
+        let currentWebView = try XCTUnwrap(
+            Self.findWKWebView(in: controller.view) ?? Self.findWKWebView(in: window)
+        )
+        XCTAssertTrue(currentWebView === originalWebView)
+        XCTAssertEqual(fixture.requestedPaths.filter { $0 == "/" }.count, 1)
+        let code = try await currentWebView.evaluateJavaScript("window.sessionStorage.getItem('pairing_code')") as? String
+        XCTAssertEqual(code, "A85BF5BM")
+        let timeOrigin = try await currentWebView.evaluateJavaScript("performance.timeOrigin") as? Double
+        XCTAssertEqual(timeOrigin ?? -1, initial.timeOrigin, accuracy: 0.001)
+
+        // Negative twin 3: cold-opening a fresh pane while disconnected must show waitingView.
+        let coldTunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
+        coldTunnel.state = .connecting
+        let coldSync = ConnectionSyncModel(clock: SystemObserverClock()) {
+            ConnectionSyncInputs(
+                tunnelState: coldTunnel.state, reconnectCountdown: nil, isNetworkSatisfied: true,
+                confirmedTransferCount: 0, recentBytesPerSecond: 0, backlogPending: 0, backlogFailed: 0
+            )
+        }
+        let coldPane = InAppJournalView(presentation: .detail)
+            .environment(appConfig)
+            .environment(coldTunnel)
+            .environment(PairFlowRouter())
+            .environment(DiagnosticLog())
+            .environment(coldSync)
+            .environment(ConnectionStallMonitor(
+                store: InMemoryConnectionStallStore(),
+                clock: SystemConnectionStallClock(),
+                credentials: credentials
+            ))
+        let coldController = UIHostingController(rootView: coldPane)
+        let coldWindow = Self.makeHostWindow(for: coldController)
+        defer {
+            coldWindow.isHidden = true
+            coldWindow.rootViewController = nil
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        coldWindow.layoutIfNeeded()
+        XCTAssertNil(Self.findWKWebView(in: coldController.view), "cold disconnected pane must not mount an uncovered WebView")
+    }
+
+    func testProcessTerminationWhileDisconnectedShowsWaitingAndReloadsCurrentPageOnReconnect() async throws {
+        let address = "/app/recovered/?tab=notes#byo-setup"
+        let fixture = try LoopbackJournalFixture(reportDocument: true, pushAddress: address)
+        let port = try await fixture.start()
+        defer { fixture.stop() }
+
+        let confirmation = JournalSendConfirmationStore.memory()
+        let credentials = PairingCredentialStore(
+            confirmationStore: confirmation,
+            loadPairing: { nil },
+            savePairing: { _ in },
+            deletePairing: {}
+        )
+        let appConfig = AppConfig(confirmationStore: confirmation, store: credentials)
+        appConfig.seedUITestPairing(deviceID: "journal-termination-reconnect-test")
+
+        let tunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
+        tunnel.forceConnected(port: Int(port), via: .lan)
+        let log = DiagnosticLog()
+        let syncModel = ConnectionSyncModel(clock: SystemObserverClock()) {
+            ConnectionSyncInputs(
+                tunnelState: tunnel.state, reconnectCountdown: nil, isNetworkSatisfied: true,
+                confirmedTransferCount: 0, recentBytesPerSecond: 0, backlogPending: 0, backlogFailed: 0
+            )
+        }
+        let pane = InAppJournalView(presentation: .detail)
+            .environment(appConfig)
+            .environment(tunnel)
+            .environment(PairFlowRouter())
+            .environment(log)
+            .environment(syncModel)
+            .environment(ConnectionStallMonitor(
+                store: InMemoryConnectionStallStore(),
+                clock: SystemConnectionStallClock(),
+                credentials: credentials
+            ))
+        let controller = UIHostingController(rootView: pane)
+        let window = Self.makeHostWindow(for: controller)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        let initial = try await self.waitForDocumentReport(from: fixture)
+        XCTAssertEqual(initial.address, address)
+        XCTAssertEqual(initial.title, "journal-ready")
+        let originalWebView = try XCTUnwrap(
+            Self.findWKWebView(in: controller.view) ?? Self.findWKWebView(in: window)
+        )
+
+        // Brief disconnect keeps the loaded page visible, then WebKit kills the content process.
+        tunnel.state = .connecting
+        syncModel.refreshNow()
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return Self.hitTestResolvesInto(originalWebView, in: window)
+        }
+
+        originalWebView.navigationDelegate?.webViewWebContentProcessDidTerminate?(originalWebView)
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return !Self.hitTestResolvesInto(originalWebView, in: window)
+        }
+        XCTAssertFalse(
+            Self.hitTestResolvesInto(originalWebView, in: window),
+            "process termination while disconnected must cover the dead WebView behind waitingView"
+        )
+
+        // Same-port reconnect retries automatically and reloads the committed same-origin address.
+        tunnel.forceConnected(port: Int(port), via: .lan)
+        syncModel.refreshNow()
+        try await self.waitUntil(timeout: .seconds(10)) {
+            fixture.documentReport?.title == "journal-recovered"
+        }
+        let recovered = try XCTUnwrap(fixture.documentReport)
+        XCTAssertEqual(recovered.address, address)
+        XCTAssertEqual(recovered.title, "journal-recovered")
+        XCTAssertTrue(fixture.requestedPaths.contains("/app/recovered/"))
+
+        // Unconfirming mark still tears down the mounted WebView cleanly.
+        appConfig.journalSendConfirmed = false
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return Self.findWKWebView(in: controller.view) == nil
+        }
+        XCTAssertTrue(log.events.contains { $0.message == "teardown" })
+    }
+
     func testOpenPaneRecoversWhenSamePortReturnsAfterTransientLoadFailure() async throws {
         let probe = try LoopbackJournalFixture()
         let port = try await probe.start()
@@ -223,6 +461,48 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         tunnel.forceConnected(port: Int(port), via: .lan)
         let report = try await self.waitForDocumentReport(from: recovered)
         XCTAssertEqual(report.title, "journal-ready")
+    }
+
+    private static func makeHostWindow(for controller: UIViewController) -> UIWindow {
+        let window: UIWindow
+        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            window = UIWindow(windowScene: scene)
+        } else {
+            window = UIWindow(frame: CGRect(x: 0, y: 0, width: 820, height: 1180))
+        }
+        window.frame = CGRect(x: 0, y: 0, width: 820, height: 1180)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.loadViewIfNeeded()
+        controller.view.frame = window.bounds
+        window.layoutIfNeeded()
+        return window
+    }
+
+    private static func hitTestResolvesInto(_ webView: WKWebView, in window: UIWindow) -> Bool {
+        let center = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
+        guard let hit = window.hitTest(center, with: nil) else { return false }
+        return hit.isDescendant(of: webView)
+    }
+
+    private static func isAccessibleInHierarchy(_ view: UIView, root: UIView) -> Bool {
+        var cursor: UIView? = view
+        while let current = cursor {
+            if current.accessibilityElementsHidden { return false }
+            if current === root { break }
+            cursor = current.superview
+        }
+        return true
+    }
+
+    private func waitUntil(
+        timeout: Duration = .seconds(5),
+        condition: @MainActor () -> Bool
+    ) async throws {
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        while !condition(), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     private static func findWKWebView(in view: UIView) -> WKWebView? {
