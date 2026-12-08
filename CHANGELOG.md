@@ -6,13 +6,15 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.26 (182)] - 2026-12-08
+
 ### Added
 
 - the solstone app on iphone, ipad, and apple watch (including its Safari extension and notifications) now follows your device's language across nine additional languages: Latin American Spanish, German, Italian, French, Thai, Hindi, Telugu, Burmese, and Simplified Chinese. for Burmese, the extension's description in Safari stays in English while its popup and settings show Burmese. anything not yet translated stays in English.
 
 ### Fixed
 
-- on iphone and ipad, once your journal is updated, the photos source now works on ios 26 and ipados 26 and stays ready to add copies to your journal without showing an error when your journal is already picking photos from another paired ios 27 or ipados 27 device.
+- on iphone and ipad, with your journal on 2.0.104 or later, the photos source now works on ios 26 and ipados 26 and stays ready to add copies to your journal without showing an error when your journal is already picking photos from another paired ios 27 or ipados 27 device.
 - on iphone and ipad, longer status notes on source tiles now wrap up to three lines at standard text sizes (and in full at larger accessibility text sizes) instead of cutting off after two. status notes on source pages also wrap in full without clipping.
 
 ## [2.0.25 (181)] - 2026-12-07
