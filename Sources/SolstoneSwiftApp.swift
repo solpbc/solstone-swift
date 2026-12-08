@@ -4,6 +4,7 @@
 import AppIntents
 import UIKit
 import Security
+import SolstonePhotosCore
 import SwiftUI
 import SPLTunnel
 import os
@@ -788,7 +789,7 @@ struct SolstoneSwiftApp: App {
                     wake: { await transferEngine.kick() },
                     publish: { capability in
                         Task { @MainActor in
-                            photosLibraryEngine.noteIngestCapability(capability)
+                            photosLibraryEngine.noteIngestCapability(capability.photosIngestCapability)
                         }
                     },
                     journalChanged: {

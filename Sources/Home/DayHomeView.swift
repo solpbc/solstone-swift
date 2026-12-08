@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import AVFoundation
+import SolstonePhotosCore
 import SwiftUI
 
 nonisolated func greeting(forHour hour: Int) -> String {

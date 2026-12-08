@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import SolstonePhotosCore
 import SwiftUI
 import UIKit
 
@@ -73,7 +74,7 @@ private struct PhotosLibraryPage: View {
     private func stateBlock(_ view: PhotosLibraryViewState) -> some View {
         SourceDetailBlock(title: LocationVocabulary.stateBlockTitle) {
             VStack(alignment: .leading, spacing: 12) {
-                SourceDetailVerdictLine(state: view.sourceState)
+                SourceDetailVerdictLine(state: view.sourceState.appSourceState)
                 if let subline = view.pageSubline {
                     Text(subline)
                         .font(.subheadline)

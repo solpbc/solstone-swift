@@ -2,39 +2,40 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import os
 import Photos
+import SolstonePhotoKit
+import SolstonePhotosCore
 
-nonisolated private let photoKitChangesLog = Logger(subsystem: "app.solstone.swift", category: "photos-library")
-
-/// PhotoKit, scoped to the screenshot subtype. Original resource bytes only: nothing is
-/// re-encoded, and no date is written into the file. Nonisolated: PhotoKit calls the change
-/// observer and the resource handlers on its own queues.
-nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPhotoLibraryChangeObserver, @unchecked Sendable {
+/// PhotoKit adapter for the Screenshots source and shared `PHPhotoLibrary` bridge to
+/// `SolstonePhotoKit.PhotoKitLibrary` so Screenshots and Photos Library share one
+/// authorization check, persistent change-history reader, and observer registration.
+nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PhotosLibraryMediaAccess, @unchecked Sendable {
     let library: PHPhotoLibrary
+    let photoKit: PhotoKitLibrary
     private let lock = NSLock()
     private var onChange: (@Sendable () -> Void)?
-    private var extraOnChange: [@Sendable () -> Void] = []
-    private var screenshotsObserving = false
-    private var photosLibraryObserving = false
-    private var registered = false
 
-    static let batchFetchChunkSize = 500
+    static let batchFetchChunkSize = PhotoKitLibrary.batchFetchChunkSize
 
     init(library: PHPhotoLibrary = .shared()) {
         self.library = library
+        self.photoKit = PhotoKitLibrary(library: library, loggerSubsystem: "app.solstone.swift")
+        super.init()
+        self.photoKit.addOnChange { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            let primary = self.onChange
+            self.lock.unlock()
+            primary?()
+        }
     }
 
     static func runOffMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
-        await Task.detached(priority: .utility) {
-            work()
-        }.value
+        await PhotoKitLibrary.runOffMain(work)
     }
 
     static func runOffMainThrowing<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
-        try await Task.detached(priority: .utility) {
-            try work()
-        }.value
+        try await PhotoKitLibrary.runOffMainThrowing(work)
     }
 
     /// Filter non-screenshots before invoking expensive per-asset resource extraction.
@@ -59,18 +60,15 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPho
     }
 
     func addPhotosLibraryOnChange(_ listener: @escaping @Sendable () -> Void) {
-        self.lock.lock()
-        self.extraOnChange.append(listener)
-        self.lock.unlock()
+        self.photoKit.addPhotosLibraryOnChange(listener)
     }
 
     func access() -> ScreenshotsAccess {
-        Self.map(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+        self.photoKit.access()
     }
 
     func requestAccess() async -> ScreenshotsAccess {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-        return Self.map(status)
+        await self.photoKit.requestAccess()
     }
 
     func screenshots(onOrAfter start: Date) async throws -> [ScreenshotsAsset] {
@@ -113,74 +111,57 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPho
     }
 
     static func classifyChangeError(_ error: NSError) -> ScreenshotsChanges {
-        if error.domain == PHPhotosErrorDomain {
-            if error.code == PHPhotosError.persistentChangeTokenExpired.rawValue {
-                return .expired(.tokenExpired)
-            }
-            if error.code == PHPhotosError.persistentChangeDetailsUnavailable.rawValue {
-                return .expired(.detailsUnavailable)
-            }
-        }
-        return .failed(PhotoKitChangeReadError(
-            domain: error.domain,
-            code: error.code,
-            summary: error.localizedDescription
-        ))
+        PhotoKitLibrary.classifyChangeError(error)
+    }
+
+    static func deltaOverflowCount(inserted: [String], updated: [String], deleted: [String]) -> Int? {
+        PhotoKitLibrary.deltaOverflowCount(inserted: inserted, updated: updated, deleted: deleted)
+    }
+
+    static func filterVisibleChangedAssets<Asset>(
+        requestedIDs: [String],
+        fetched: [Asset],
+        id: (Asset) -> String,
+        isHidden: (Asset) -> Bool,
+        isCancelled: () -> Bool
+    ) -> (visible: [Asset], hiddenOrGone: [String])? {
+        PhotoKitLibrary.filterVisibleChangedAssets(
+            requestedIDs: requestedIDs,
+            fetched: fetched,
+            id: id,
+            isHidden: isHidden,
+            isCancelled: isCancelled
+        )
+    }
+
+    static func resolveWantedAsset<Asset>(
+        localIdentifier: String,
+        cloudID: String?,
+        find: (String) -> Asset?,
+        mapCloudID: (String) -> String?
+    ) -> Asset? {
+        PhotoKitLibrary.resolveWantedAsset(
+            localIdentifier: localIdentifier,
+            cloudID: cloudID,
+            find: find,
+            mapCloudID: mapCloudID
+        )
+    }
+
+    static func wireSourceType(_ sourceType: PHAssetSourceType) -> String? {
+        PhotoKitLibrary.wireSourceType(sourceType)
     }
 
     func changes(since token: Data?) async -> ScreenshotsChanges {
-        guard let token else {
-            photoKitChangesLog.notice("photokit change history reset: reason=\(ScreenshotsChangeExpiryReason.missingCursor.rawValue, privacy: .public)")
-            return .expired(.missingCursor)
-        }
-        return await Self.runOffMain {
-            guard let stored = try? NSKeyedUnarchiver.unarchivedObject(ofClass: PHPersistentChangeToken.self, from: token) else {
-                photoKitChangesLog.notice("photokit change history reset: reason=\(ScreenshotsChangeExpiryReason.unreadableCursor.rawValue, privacy: .public)")
-                return .expired(.unreadableCursor)
-            }
-            do {
-                let result = try self.library.fetchPersistentChanges(since: stored)
-                var inserted: [String] = []
-                var updated: [String] = []
-                var deleted: [String] = []
-                var lastRead = stored
-                for change in result {
-                    let details = try change.changeDetails(for: .asset)
-                    inserted.append(contentsOf: details.insertedLocalIdentifiers)
-                    updated.append(contentsOf: details.updatedLocalIdentifiers)
-                    deleted.append(contentsOf: details.deletedLocalIdentifiers)
-                    lastRead = change.changeToken
-                }
-                // A later change can already exist when enumeration finishes. Only advance
-                // past the changes included in this delta.
-                guard let current = Self.archive(lastRead) else {
-                    photoKitChangesLog.notice("photokit change history reset: reason=\(ScreenshotsChangeExpiryReason.archiveFailed.rawValue, privacy: .public)")
-                    return .expired(.archiveFailed)
-                }
-                return .delta(inserted: inserted, updated: updated, deleted: deleted, token: current)
-            } catch let error as NSError {
-                let classified = Self.classifyChangeError(error)
-                switch classified {
-                case .expired(let reason):
-                    photoKitChangesLog.notice("photokit change history reset: reason=\(reason.rawValue, privacy: .public)")
-                case .failed(let failure):
-                    photoKitChangesLog.error("photokit change read failed: domain=\(failure.domain, privacy: .public) code=\(failure.code, privacy: .public)")
-                case .delta:
-                    break
-                }
-                return classified
-            }
-        }
+        await self.photoKit.changes(since: token)
     }
 
     func currentToken() -> Data? {
-        Self.archive(self.library.currentChangeToken)
+        self.photoKit.currentToken()
     }
 
     func currentTokenAsync() async -> Data? {
-        await Self.runOffMain {
-            Self.archive(self.library.currentChangeToken)
-        }
+        await self.photoKit.currentTokenAsync()
     }
 
     func export(localIdentifier: String) async -> ScreenshotsExportResult {
@@ -211,49 +192,71 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPho
     }
 
     func setObserving(_ on: Bool) {
-        self.lock.lock()
-        self.screenshotsObserving = on
-        let shouldRegister = self.screenshotsObserving || self.photosLibraryObserving
-        let changed = shouldRegister != self.registered
-        if changed {
-            self.registered = shouldRegister
-        }
-        self.lock.unlock()
-        guard changed else { return }
-        if shouldRegister {
-            self.library.register(self)
-        } else {
-            self.library.unregisterChangeObserver(self)
-        }
+        self.photoKit.setObserving(on, channel: "screenshots")
+    }
+
+    // MARK: - PhotosLibraryMediaAccess
+
+    func photosAccess() -> PhotosAccessState {
+        self.photoKit.photosAccess()
+    }
+
+    func requestPhotosAccess() async -> PhotosAccessState {
+        await self.photoKit.requestPhotosAccess()
+    }
+
+    func fetchSmartAlbumCatalog() async throws -> [PhotosSmartAlbumEntry] {
+        try await self.photoKit.fetchSmartAlbumCatalog()
+    }
+
+    func scanAllVisibleMetadata(
+        batchSize: Int,
+        onBatch: @escaping @concurrent @Sendable (Int, [PhotosScanAssetRow], Int) async throws -> Void
+    ) async throws -> PhotosFullScanSummary {
+        try await self.photoKit.scanAllVisibleMetadata(batchSize: batchSize, onBatch: onBatch)
+    }
+
+    func fetchMetadataChanges(since token: Data?) async -> PhotosMetadataChanges {
+        await self.photoKit.fetchMetadataChanges(since: token)
+    }
+
+    func currentPhotosChangeToken() async -> Data? {
+        await self.photoKit.currentPhotosChangeToken()
+    }
+
+    func exportPhotoCopy(
+        localIdentifier: String,
+        cloudID: String?,
+        maxEdge: Int,
+        allowNetwork: Bool
+    ) async -> PhotosCopyExportResult {
+        await self.photoKit.exportPhotoCopy(
+            localIdentifier: localIdentifier,
+            cloudID: cloudID,
+            maxEdge: maxEdge,
+            allowNetwork: allowNetwork
+        )
     }
 
     func setPhotosLibraryObserving(_ on: Bool) {
-        self.lock.lock()
-        self.photosLibraryObserving = on
-        let shouldRegister = self.screenshotsObserving || self.photosLibraryObserving
-        let changed = shouldRegister != self.registered
-        if changed {
-            self.registered = shouldRegister
-        }
-        self.lock.unlock()
-        guard changed else { return }
-        if shouldRegister {
-            self.library.register(self)
-        } else {
-            self.library.unregisterChangeObserver(self)
-        }
+        self.photoKit.setPhotosLibraryObserving(on)
     }
 
-    func photoLibraryDidChange(_ changeInstance: PHChange) {
-        self.lock.lock()
-        let primary = self.onChange
-        let extras = self.extraOnChange
-        self.lock.unlock()
-        primary?()
-        for listener in extras {
-            listener()
-        }
+    func libraryAvailability() -> PhotosLibraryAvailabilityState {
+        self.photoKit.libraryAvailability()
     }
+
+    func addPhotosLibraryAvailabilityOnChange(
+        _ listener: @escaping @Sendable (PhotosLibraryAvailabilityState) -> Void
+    ) {
+        self.photoKit.addPhotosLibraryAvailabilityOnChange(listener)
+    }
+
+    func originalUnmodifiedBytesSHA256(localIdentifier: String, cloudID: String?) async -> String? {
+        await self.photoKit.originalUnmodifiedBytesSHA256(localIdentifier: localIdentifier, cloudID: cloudID)
+    }
+
+    // MARK: - Screenshots queries
 
     static func fetchOptions(onOrAfter start: Date?) -> PHFetchOptions {
         let options = PHFetchOptions()
@@ -300,21 +303,6 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, PHPho
             pixelWidth: asset.pixelWidth,
             pixelHeight: asset.pixelHeight
         )
-    }
-
-    private static func map(_ status: PHAuthorizationStatus) -> ScreenshotsAccess {
-        switch status {
-        case .notDetermined: .notDetermined
-        case .restricted: .restricted
-        case .denied: .denied
-        case .authorized: .full
-        case .limited: .limited
-        @unknown default: .denied
-        }
-    }
-
-    private static func archive(_ token: PHPersistentChangeToken) -> Data? {
-        try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true)
     }
 }
 

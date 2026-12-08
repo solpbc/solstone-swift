@@ -4,6 +4,7 @@
 import Foundation
 import CryptoKit
 import os
+import SolstonePhotosCore
 
 actor SafariBrowserSourceGate: TransferSourceGate {
     let calendar: CalendarCapabilityGate

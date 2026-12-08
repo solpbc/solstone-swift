@@ -2,50 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-
-nonisolated enum PhotosDashboardFetchResult: Equatable, Sendable {
-    case ok(PhotosJournalDashboardSummary)
-    case notFound
-    case failed
-}
-
-/// Client-initiated channel to the paired journal's `/app/devices/photos-library/*` routes.
-nonisolated protocol PhotosLibraryTransport: Sendable {
-    func checkCapability() async -> Bool?
-    func postScanStart(_ payload: PhotosScanStartPayload) async throws
-    func postScanBatch(_ payload: PhotosScanBatchPayload) async throws
-    func postScanFinish(_ payload: PhotosScanFinishPayload) async throws
-    func postScanChanges(_ payload: PhotosScanChangesPayload) async throws
-    func postStatus(_ payload: PhotosDeviceStatusPayload) async throws
-    func fetchWanted(limit: Int) async throws -> PhotosWantedResponse
-    func postCopy(_ payload: PhotosCopyUploadPayload) async throws -> PhotosCopyReceipt
-    func fetchDashboardState() async -> PhotosJournalDashboardSummary?
-    func fetchDashboardStateResult() async -> PhotosDashboardFetchResult
-    func postPause() async throws
-    func postResume() async throws
-}
-
-nonisolated extension PhotosLibraryTransport {
-    func fetchDashboardState() async -> PhotosJournalDashboardSummary? { nil }
-    func fetchDashboardStateResult() async -> PhotosDashboardFetchResult {
-        if let summary = await self.fetchDashboardState() {
-            return .ok(summary)
-        }
-        return .failed
-    }
-    func postPause() async throws {}
-    func postResume() async throws {}
-}
-
-nonisolated enum PhotosLibraryTransportError: Error, Equatable {
-    case unpaired
-    case sendNotAdmitted
-    case invalidURL
-    case payloadTooLarge(bytes: Int, limit: Int)
-    case httpStatus(Int)
-    case higherFidelityPeerActive
-    case decodeFailed
-}
+import SolstonePhotosCore
 
 /// Concrete transport over the app's existing authenticated loopback door
 /// (`AuthenticatedHomeClient`), honoring Privacy Principle 8 (`admitSend`).
@@ -209,21 +166,7 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
         return data
     }
 
-    nonisolated private struct ErrorEnvelope: Decodable {
-        let reasonCode: String?
-
-        enum CodingKeys: String, CodingKey {
-            case reasonCode = "reason_code"
-        }
-    }
-
     static func classifyHTTPFailure(statusCode: Int, data: Data) -> PhotosLibraryTransportError {
-        if statusCode == 422,
-           let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data),
-           envelope.reasonCode == "photos_higher_fidelity_peer_active"
-        {
-            return .higherFidelityPeerActive
-        }
-        return .httpStatus(statusCode)
+        PhotosLibraryTransportError.classifyHTTPFailure(statusCode: statusCode, data: data)
     }
 }

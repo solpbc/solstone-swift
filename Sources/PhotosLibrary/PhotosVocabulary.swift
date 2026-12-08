@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstonePhotosCore
 
 /// Owner copy for the Photos Library source on iPhone.
 /// Shared permission/control strings reuse `ScreenshotsVocabulary` and `SourceVocabulary`.
@@ -65,5 +66,50 @@ nonisolated enum PhotosVocabulary {
 
     static func steadyLine(canWiden: Bool) -> String {
         canWiden ? self.steadyCanWiden : self.steadyAll
+    }
+
+    static let shared: any PhotosLibraryVocabulary = IOSPhotosLibraryVocabulary()
+}
+
+private nonisolated struct IOSPhotosLibraryVocabulary: PhotosLibraryVocabulary {
+    var tileSteady: String { PhotosVocabulary.tileSteady }
+    var tileScanning: String { PhotosVocabulary.tileScanning }
+    var tileChoose: String { PhotosVocabulary.tileChoose }
+    var tilePaused: String { PhotosVocabulary.tilePaused }
+    var scanFinished: String { PhotosVocabulary.scanFinished }
+    var unpairedReason: String { PhotosVocabulary.unpairedReason }
+    var limitedAtPrompt: String { PhotosVocabulary.limitedAtPrompt }
+    var declinedAtPrompt: String { PhotosVocabulary.declinedAtPrompt }
+    var restricted: String { PhotosVocabulary.restricted }
+    var limitedTile: String { PhotosVocabulary.limitedTile }
+    var limitedLater: String { PhotosVocabulary.limitedLater }
+    var accessOffTile: String { PhotosVocabulary.accessOffTile }
+    var accessOffLater: String { PhotosVocabulary.accessOffLater }
+    var albumCheckTile: String { PhotosVocabulary.albumCheckTile }
+    var albumCheckReason: String { PhotosVocabulary.albumCheckReason }
+    var checkRetryingTile: String { PhotosVocabulary.checkRetryingTile }
+    var checkRetryingLine: String { PhotosVocabulary.checkRetryingLine }
+    var checkFailedTile: String { PhotosVocabulary.checkFailedTile }
+    var checkFailedReason: String { PhotosVocabulary.checkFailedReason }
+    var scanFailedTile: String { PhotosVocabulary.scanFailedTile }
+    var scanFailedReason: String { PhotosVocabulary.scanFailedReason }
+
+    func scanningProgress(checked: Int, total: Int, locale: Locale) -> String {
+        PhotosVocabulary.scanningProgress(checked: checked, total: total, locale: locale)
+    }
+
+    func progress(done: Int, total: Int, onPage: Bool, locale: Locale) -> String {
+        PhotosVocabulary.progress(done: done, total: total, onPage: onPage, locale: locale)
+    }
+
+    func transferProgress(transferred: Int, total: Int, locale: Locale) -> String {
+        AppStrings.ios_app_importtileprogress(
+            SourceIntakeFormat.grouped(transferred, locale: locale),
+            SourceIntakeFormat.grouped(total, locale: locale)
+        )
+    }
+
+    func steadyLine(canWiden: Bool) -> String {
+        PhotosVocabulary.steadyLine(canWiden: canWiden)
     }
 }

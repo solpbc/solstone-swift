@@ -3,6 +3,7 @@
 
 import Foundation
 import os
+import SolstonePhotosCore
 
 nonisolated private let transferLog = Logger(subsystem: "app.solstone.swift", category: "transfer")
 nonisolated private let transferStatusCoalescingDelay: Duration = .milliseconds(250)

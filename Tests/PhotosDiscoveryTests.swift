@@ -4,6 +4,7 @@
 import Foundation
 import os
 import Photos
+import SolstonePhotosCore
 import XCTest
 @testable import solstone_swift
 
@@ -51,7 +52,7 @@ final class PhotosDiscoveryTests: XCTestCase {
 
         func scanAllVisibleMetadata(
             batchSize: Int,
-            onBatch: @escaping @Sendable (Int, [PhotosScanAssetRow], Int) async throws -> Void
+            onBatch: @escaping @concurrent @Sendable (Int, [PhotosScanAssetRow], Int) async throws -> Void
         ) async throws -> PhotosFullScanSummary {
             let (rows, token) = self.lock.withLock { () -> ([PhotosScanAssetRow], Data?) in
                 self.scanCallCount += 1
@@ -163,8 +164,8 @@ final class PhotosDiscoveryTests: XCTestCase {
     }
 
     private nonisolated final class StubOutbox: PhotosOutbox, @unchecked Sendable {
-        private let lock = OSAllocatedUnfairLock<SourceCapabilityGate.Capability>(initialState: .unknown)
-        var capability: SourceCapabilityGate.Capability {
+        private let lock = OSAllocatedUnfairLock<PhotosIngestCapability>(initialState: .unknown)
+        var capability: PhotosIngestCapability {
             get { self.lock.withLock { $0 } }
             set { self.lock.withLock { $0 = newValue } }
         }
@@ -172,7 +173,7 @@ final class PhotosDiscoveryTests: XCTestCase {
         func depth() async -> Int { 0 }
         func holds(assetID: String) async -> Bool { false }
         func stage(_ copy: PhotosOutboxCopy) async throws {}
-        func ingestCapability() async -> SourceCapabilityGate.Capability { self.capability }
+        func ingestCapability() async -> PhotosIngestCapability { self.capability }
         func kick() async {}
         func sendProgress() async -> PhotosSendProgress {
             PhotosSendProgress(settled: 0, inFlight: 0, photosWaiting: 0, endpointHeld: false, retryDueIn: nil)
@@ -296,7 +297,7 @@ final class PhotosDiscoveryTests: XCTestCase {
         itemsTotal: Int = 2,
         token: Data? = Data([1]),
         batchRetryDelays: [Duration] = [.milliseconds(1), .milliseconds(1), .milliseconds(1)],
-        events: OSAllocatedUnfairLock<[(DiagnosticSeverity, String, String?)]>? = nil
+        events: OSAllocatedUnfairLock<[(PhotosDiagnosticSeverity, String, String?)]>? = nil
     ) -> (PhotosLibraryEngine, PhotosLibraryStore, URL) {
         let url = self.tempStoreURL()
         let store = PhotosLibraryStore(fileURL: url)
@@ -321,7 +322,7 @@ final class PhotosDiscoveryTests: XCTestCase {
             maxRetrySeconds: 120,
             now: { clock.now }
         )
-        let logClosure: (@MainActor (DiagnosticSeverity, String, String?) -> Void)?
+        let logClosure: (@MainActor (PhotosDiagnosticSeverity, String, String?) -> Void)?
         if let events {
             logClosure = { severity, message, detail in
                 events.withLock { $0.append((severity, message, detail)) }
@@ -418,7 +419,7 @@ final class PhotosDiscoveryTests: XCTestCase {
         media.rows = [Self.makeRow(id: "a1")]
         media.changesResult = .expired(reason: ScreenshotsChangeExpiryReason.detailsUnavailable.rawValue)
         let transport = StubTransport()
-        let events = OSAllocatedUnfairLock<[(DiagnosticSeverity, String, String?)]>(initialState: [])
+        let events = OSAllocatedUnfairLock<[(PhotosDiagnosticSeverity, String, String?)]>(initialState: [])
 
         let (engine, _, _) = self.makeEngine(media: media, transport: transport, clock: clock, scanComplete: false, token: nil, events: events)
         let enabled = await engine.enableAndScan()
@@ -946,7 +947,7 @@ final class PhotosDiscoveryTests: XCTestCase {
     // AC11: Populated syncDiagnostics and emitted DiagnosticLog events carry every required key and survive DiagnosticLog.redact intact.
     func testSyncDiagnosticsAndEventsAreCompleteAndRedactionSafe() async {
         let clock = ClockBox()
-        let events = OSAllocatedUnfairLock<[(DiagnosticSeverity, String, String?)]>(initialState: [])
+        let events = OSAllocatedUnfairLock<[(PhotosDiagnosticSeverity, String, String?)]>(initialState: [])
         let media = StubMedia()
         media.rows = [Self.makeRow(id: "d1")]
         media.changesResult = .delta(addedOrUpdated: [Self.makeRow(id: "d1")], removedIDs: [], token: Data([2]))
@@ -1235,7 +1236,7 @@ final class PhotosDiscoveryTests: XCTestCase {
     func testHigherFidelityPeerDeferralStaysActivePollsWantedAndAvoidsErrorChurn() async {
         // Initial scan (!scanComplete) against active journal ("on"): stays green, polls wanted, skips tick-2 enumeration.
         let clock = ClockBox()
-        let events = OSAllocatedUnfairLock<[(DiagnosticSeverity, String, String?)]>(initialState: [])
+        let events = OSAllocatedUnfairLock<[(PhotosDiagnosticSeverity, String, String?)]>(initialState: [])
         let media = StubMedia()
         media.rows = [Self.makeRow(id: "p1")]
         let transport = StubTransport()
@@ -1294,7 +1295,7 @@ final class PhotosDiscoveryTests: XCTestCase {
         XCTAssertNil(engine.document.peerDeferralUntil)
 
         // Incremental scan/changes deferral (scanComplete == true): preserves changeToken, no error, no 5s spin, skips tick-2 fetchChanges.
-        let chEvents = OSAllocatedUnfairLock<[(DiagnosticSeverity, String, String?)]>(initialState: [])
+        let chEvents = OSAllocatedUnfairLock<[(PhotosDiagnosticSeverity, String, String?)]>(initialState: [])
         let chMedia = StubMedia()
         chMedia.changesResult = .delta(addedOrUpdated: [Self.makeRow(id: "d1")], removedIDs: [], token: Data([9]))
         let chTransport = StubTransport()

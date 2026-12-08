@@ -49,6 +49,9 @@ packages:
   spl-swift:
     url: https://github.com/solpbc/spl-swift.git
     exactVersion: "0.10.6"
+  solstone-photos-swift:
+    url: https://github.com/solpbc/solstone-photos-swift.git
+    exactVersion: "0.1.0"
 
 targets:
   solstone-swift:
@@ -157,6 +160,10 @@ targets:
         product: SPLTunnel
       - package: spl-swift
         product: SPLMark
+      - package: solstone-photos-swift
+        product: SolstonePhotosCore
+      - package: solstone-photos-swift
+        product: SolstonePhotoKit
       - package: SwiftCrypto
         product: Crypto
       - target: SolstoneNotificationService
@@ -579,6 +586,10 @@ targets:
         product: SPLTunnel
       - package: spl-swift
         product: SPLMark
+      - package: solstone-photos-swift
+        product: SolstonePhotosCore
+      - package: solstone-photos-swift
+        product: SolstonePhotoKit
       - package: SwiftCrypto
         product: Crypto
     settings:

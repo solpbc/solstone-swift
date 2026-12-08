@@ -7,6 +7,7 @@ import Foundation
 import ImageIO
 import os
 import Photos
+import SolstonePhotosCore
 import SwiftUI
 import XCTest
 
@@ -966,8 +967,8 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             ("func screenshots(onOrAfter", "Self.runOffMainThrowing"),
             ("func asset(localIdentifier", "Self.runOffMain"),
             ("func assets(localIdentifiers", "Self.runOffMain"),
-            ("func changes(since", "Self.runOffMain"),
-            ("func currentTokenAsync()", "Self.runOffMain"),
+            ("func changes(since", "self.photoKit.changes(since:"),
+            ("func currentTokenAsync()", "self.photoKit.currentTokenAsync()"),
             ("func export(localIdentifier", "Task.detached(priority: .utility)"),
         ]
         for (signature, marker) in methodOffMainMarkers {

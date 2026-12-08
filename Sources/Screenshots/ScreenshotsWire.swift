@@ -4,6 +4,7 @@
 import CryptoKit
 import Foundation
 import ImageIO
+import SolstonePhotosCore
 
 /// How far back the owner chose. The instants match the calendar source.
 nonisolated enum ScreenshotsSpan: String, Codable, CaseIterable, Equatable, Sendable {
@@ -29,13 +30,7 @@ nonisolated enum ScreenshotsSpan: String, Codable, CaseIterable, Equatable, Send
 }
 
 /// What Photos said about access. Full is the only grant this source uses.
-nonisolated enum ScreenshotsAccess: String, Codable, Equatable, Sendable {
-    case notDetermined
-    case restricted
-    case denied
-    case limited
-    case full
-}
+typealias ScreenshotsAccess = PhotosAccessState
 
 nonisolated enum ScreenshotsPhase: String, Codable, Equatable, Sendable {
     case pending

@@ -4,6 +4,7 @@
 @testable import solstone_swift
 import Foundation
 import os
+import SolstonePhotosCore
 import XCTest
 
 /// Library photo copies travel through the send queue as an ordinary source once the journal
@@ -1415,7 +1416,7 @@ nonisolated final class PhotosLeaseTransport: PhotosLibraryTransport, @unchecked
 /// A send queue the test sets: what it holds, how deep it is, and what the journal said.
 nonisolated final class FakePhotosOutbox: PhotosOutbox, @unchecked Sendable {
     struct State {
-        var capability: SourceCapabilityGate.Capability = .listed
+        var capability: PhotosIngestCapability = .listed
         var loaded = true
         var depth = 0
         var held: Set<String> = []
@@ -1424,7 +1425,7 @@ nonisolated final class FakePhotosOutbox: PhotosOutbox, @unchecked Sendable {
         var stageFails = false
         var depthDelay: Duration = .zero
         /// Answers to the next capability asks, before `capability` applies.
-        var capabilitySequence: [SourceCapabilityGate.Capability] = []
+        var capabilitySequence: [PhotosIngestCapability] = []
         var settled = 0
         var inFlight = 0
         var endpointHeld = false
@@ -1460,7 +1461,7 @@ nonisolated final class FakePhotosOutbox: PhotosOutbox, @unchecked Sendable {
         }
     }
 
-    func ingestCapability() async -> SourceCapabilityGate.Capability {
+    func ingestCapability() async -> PhotosIngestCapability {
         self.lock.withLock {
             $0.capabilityAsks += 1
             if !$0.capabilitySequence.isEmpty { return $0.capabilitySequence.removeFirst() }

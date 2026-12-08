@@ -3,6 +3,7 @@
 
 import Foundation
 import Photos
+import SolstonePhotosCore
 import UIKit
 import XCTest
 @testable import solstone_swift
@@ -30,7 +31,7 @@ final class PhotosLibraryTests: XCTestCase {
 
         func scanAllVisibleMetadata(
             batchSize: Int,
-            onBatch: @escaping @Sendable (Int, [PhotosScanAssetRow], Int) async throws -> Void
+            onBatch: @escaping @concurrent @Sendable (Int, [PhotosScanAssetRow], Int) async throws -> Void
         ) async throws -> PhotosFullScanSummary {
             let currentRows = self.lock.withLock { self.rows }
             let step = max(1, batchSize)
