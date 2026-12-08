@@ -155,16 +155,39 @@ nonisolated struct TransferScreenshotMeta: Codable, Equatable, Sendable {
 }
 
 /// `meta.photo` on one library photo copy. Absent for every other source, and then the key is
-/// not on the wire. `cloudID` is sent only when the library has one.
+/// not on the wire. `cloudID` is sent only when the library has one; `senderOriginalSHA256` is
+/// sent only when an unmodified original digest was already accessible on device.
 nonisolated struct TransferPhotoMeta: Codable, Equatable, Sendable {
     var v: Int
     var assetID: String
     var cloudID: String?
+    var senderOriginalSHA256: String?
+
+    init(
+        v: Int,
+        assetID: String,
+        cloudID: String?,
+        senderOriginalSHA256: String? = nil
+    ) {
+        self.v = v
+        self.assetID = assetID
+        self.cloudID = cloudID
+        self.senderOriginalSHA256 = senderOriginalSHA256
+    }
 
     enum CodingKeys: String, CodingKey {
         case v
         case assetID = "asset_id"
         case cloudID = "cloud_id"
+        case senderOriginalSHA256 = "sender_original_sha256"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.v = try container.decode(Int.self, forKey: .v)
+        self.assetID = try container.decode(String.self, forKey: .assetID)
+        self.cloudID = try container.decodeIfPresent(String.self, forKey: .cloudID)
+        self.senderOriginalSHA256 = try container.decodeIfPresent(String.self, forKey: .senderOriginalSHA256)
     }
 }
 

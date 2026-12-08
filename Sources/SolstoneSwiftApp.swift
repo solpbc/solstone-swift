@@ -897,7 +897,9 @@ struct SolstoneSwiftApp: App {
                     bookmarkDataIsStale: &stale
                 ) else { return nil }
                 return (url.standardizedFileURL.path, vault.folderName)
-            }
+            },
+            deviceNameProvider: { UIDevice.current.name },
+            deviceKind: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
         )
         let foldersSourceHandle = FoldersSourceHandle(source: foldersEngine)
         foldersEngine.isPairedProvider = { [weak appConfig] in

@@ -3,6 +3,9 @@
 
 import CryptoKit
 import Foundation
+import SolstonePhotosCore
+
+typealias RecognizedExportHint = PhotoRecognizedExportHint
 
 nonisolated enum FolderConstants {
     /// Maximum bytes of a file whose content is eligible for device ingest (64 MiB).
@@ -28,6 +31,8 @@ nonisolated enum FolderConstants {
     static let wireSource = "folder"
     /// Capability name advertised in `/api/system/status`.
     static let capability = "folder"
+    /// Capability name advertised in `/api/system/status` for shared folder-photo selection.
+    static let folderPhotosCapability = "folder_photos"
     /// Backoff schedule for transient delivery failures.
     static let retryMs: [Int64] = [30_000, 120_000, 600_000, 1_800_000]
     /// Most iCloud downloads one check makes for one folder; the next check carries on.
@@ -567,8 +572,158 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     var cloudRequested: [String]? = nil
     /// Files from the most recent check that are only in iCloud and would come in once downloaded.
     var cloudWaiting: Int? = nil
+    /// True when this folder uses the shared journal-guided photo selection path.
+    /// Defaults to `true` on brand-new folders when `folder_photos` is listed, `false` on pre-upgrade folders.
+    var photoPathOptedIn: Bool = false
+    /// True once a historical photo range wider than `"none"` has been confirmed on the journal.
+    var photoHistoryOptedIn: Bool = false
+    /// Forward-only opt-in to keep supported original photo files (up to 64 MiB); default `false`.
+    var keepOriginals: Bool = false
+    /// Safe default `.mixed`; owner may choose `.personalPhotoCollection`.
+    var photoInterpretation: FolderPhotoInterpretation = .mixed
 
     var downloadsFromCloudOn: Bool { self.downloadsFromCloud == true }
+    var sharedPhotoPathActive: Bool { self.photoPathOptedIn && self.kinds.photos }
+
+    mutating func downgradePendingPhotoContentToMetadataOnly() {
+        for i in self.pending.indices where self.pending[i].kind == .photo && self.pending[i].delivery == .content {
+            self.pending[i].delivery = .metadataOnly
+            self.pending[i].contentHash = nil
+            self.pending[i].notePayload = nil
+        }
+    }
+
+    init(
+        id: String,
+        name: String,
+        displayLabel: String,
+        bookmarkData: Data?,
+        canonicalPath: String,
+        isCloudProvider: Bool = false,
+        mode: FolderMode = .settingUp,
+        pausedBeforeSetup: Bool? = nil,
+        returning: Bool = false,
+        kinds: FolderKinds = .allOn,
+        facet: FolderFacet? = nil,
+        overlap: FolderOverlapTarget? = nil,
+        spanFromMs: Int64? = nil,
+        files: [String: FolderTrackedFile] = [:],
+        pending: [FolderPendingEvent] = [],
+        backfillTotal: Int = 0,
+        backfillDone: Int = 0,
+        itemsTakenIn: Int = 0,
+        lastTakenInMs: Int64? = nil,
+        lastCheckedMs: Int64? = nil,
+        fallbackToDetails: Int = 0,
+        cantRead: Int = 0,
+        attention: FolderAttention? = nil,
+        downloadsFromCloud: Bool? = nil,
+        cloudRequested: [String]? = nil,
+        cloudWaiting: Int? = nil,
+        photoPathOptedIn: Bool = false,
+        photoHistoryOptedIn: Bool = false,
+        keepOriginals: Bool = false,
+        photoInterpretation: FolderPhotoInterpretation = .mixed
+    ) {
+        self.id = id
+        self.name = name
+        self.displayLabel = displayLabel
+        self.bookmarkData = bookmarkData
+        self.canonicalPath = canonicalPath
+        self.isCloudProvider = isCloudProvider
+        self.mode = mode
+        self.pausedBeforeSetup = pausedBeforeSetup
+        self.returning = returning
+        self.kinds = kinds
+        self.facet = facet
+        self.overlap = overlap
+        self.spanFromMs = spanFromMs
+        self.files = files
+        self.pending = pending
+        self.backfillTotal = backfillTotal
+        self.backfillDone = backfillDone
+        self.itemsTakenIn = itemsTakenIn
+        self.lastTakenInMs = lastTakenInMs
+        self.lastCheckedMs = lastCheckedMs
+        self.fallbackToDetails = fallbackToDetails
+        self.cantRead = cantRead
+        self.attention = attention
+        self.downloadsFromCloud = downloadsFromCloud
+        self.cloudRequested = cloudRequested
+        self.cloudWaiting = cloudWaiting
+        self.photoPathOptedIn = photoPathOptedIn
+        self.photoHistoryOptedIn = photoHistoryOptedIn
+        self.keepOriginals = keepOriginals
+        self.photoInterpretation = photoInterpretation
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case displayLabel
+        case bookmarkData
+        case canonicalPath
+        case isCloudProvider
+        case mode
+        case pausedBeforeSetup
+        case returning
+        case kinds
+        case facet
+        case overlap
+        case spanFromMs
+        case files
+        case pending
+        case backfillTotal
+        case backfillDone
+        case itemsTakenIn
+        case lastTakenInMs
+        case lastCheckedMs
+        case fallbackToDetails
+        case cantRead
+        case attention
+        case downloadsFromCloud
+        case cloudRequested
+        case cloudWaiting
+        case photoPathOptedIn
+        case photoHistoryOptedIn
+        case keepOriginals
+        case photoInterpretation
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.name = try c.decode(String.self, forKey: .name)
+        self.displayLabel = try c.decode(String.self, forKey: .displayLabel)
+        self.bookmarkData = try c.decodeIfPresent(Data.self, forKey: .bookmarkData)
+        self.canonicalPath = try c.decode(String.self, forKey: .canonicalPath)
+        self.isCloudProvider = try c.decodeIfPresent(Bool.self, forKey: .isCloudProvider) ?? false
+        self.mode = try c.decodeIfPresent(FolderMode.self, forKey: .mode) ?? .settingUp
+        self.pausedBeforeSetup = try c.decodeIfPresent(Bool.self, forKey: .pausedBeforeSetup)
+        self.returning = try c.decodeIfPresent(Bool.self, forKey: .returning) ?? false
+        self.kinds = try c.decodeIfPresent(FolderKinds.self, forKey: .kinds) ?? .allOn
+        self.facet = try c.decodeIfPresent(FolderFacet.self, forKey: .facet)
+        self.overlap = try c.decodeIfPresent(FolderOverlapTarget.self, forKey: .overlap)
+        self.spanFromMs = try c.decodeIfPresent(Int64.self, forKey: .spanFromMs)
+        self.files = try c.decodeIfPresent([String: FolderTrackedFile].self, forKey: .files) ?? [:]
+        self.pending = try c.decodeIfPresent([FolderPendingEvent].self, forKey: .pending) ?? []
+        self.backfillTotal = try c.decodeIfPresent(Int.self, forKey: .backfillTotal) ?? 0
+        self.backfillDone = try c.decodeIfPresent(Int.self, forKey: .backfillDone) ?? 0
+        self.itemsTakenIn = try c.decodeIfPresent(Int.self, forKey: .itemsTakenIn) ?? 0
+        self.lastTakenInMs = try c.decodeIfPresent(Int64.self, forKey: .lastTakenInMs)
+        self.lastCheckedMs = try c.decodeIfPresent(Int64.self, forKey: .lastCheckedMs)
+        self.fallbackToDetails = try c.decodeIfPresent(Int.self, forKey: .fallbackToDetails) ?? 0
+        self.cantRead = try c.decodeIfPresent(Int.self, forKey: .cantRead) ?? 0
+        self.attention = try c.decodeIfPresent(FolderAttention.self, forKey: .attention)
+        self.downloadsFromCloud = try c.decodeIfPresent(Bool.self, forKey: .downloadsFromCloud)
+        self.cloudRequested = try c.decodeIfPresent([String].self, forKey: .cloudRequested)
+        self.cloudWaiting = try c.decodeIfPresent(Int.self, forKey: .cloudWaiting)
+        // Backwards-compatible defaults for pre-upgrade ledger.json files:
+        self.photoPathOptedIn = try c.decodeIfPresent(Bool.self, forKey: .photoPathOptedIn) ?? false
+        self.photoHistoryOptedIn = try c.decodeIfPresent(Bool.self, forKey: .photoHistoryOptedIn) ?? false
+        self.keepOriginals = try c.decodeIfPresent(Bool.self, forKey: .keepOriginals) ?? false
+        self.photoInterpretation = try c.decodeIfPresent(FolderPhotoInterpretation.self, forKey: .photoInterpretation) ?? .mixed
+    }
 }
 
 /// On-disk ledger under Application Support/Folders/ledger.json. Zero journal identity.
@@ -577,6 +732,31 @@ nonisolated struct FolderLedger: Codable, Equatable, Sendable {
 
     var v: Int = FolderLedger.currentVersion
     var folders: [FolderRecord] = []
+    /// Folder IDs awaiting durable `POST .../folder/photos/configure { turn_off: true }` flush.
+    var pendingPhotoTurnOffs: Set<String> = []
+
+    init(
+        v: Int = FolderLedger.currentVersion,
+        folders: [FolderRecord] = [],
+        pendingPhotoTurnOffs: Set<String> = []
+    ) {
+        self.v = v
+        self.folders = folders
+        self.pendingPhotoTurnOffs = pendingPhotoTurnOffs
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case v
+        case folders
+        case pendingPhotoTurnOffs
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.v = try c.decode(Int.self, forKey: .v)
+        self.folders = try c.decodeIfPresent([FolderRecord].self, forKey: .folders) ?? []
+        self.pendingPhotoTurnOffs = try c.decodeIfPresent(Set<String>.self, forKey: .pendingPhotoTurnOffs) ?? []
+    }
 }
 
 /// One content file included in a staged five-minute segment delivery.

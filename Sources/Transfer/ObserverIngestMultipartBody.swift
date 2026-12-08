@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstonePhotosCore
 
 nonisolated struct ObserverIngestMultipartPart: Equatable, Sendable {
     var filename: String
@@ -143,6 +144,11 @@ nonisolated enum ObserverIngestMultipartBody {
             var fields: [String: Any] = ["asset_id": photo.assetID, "v": photo.v]
             if let cloudID = photo.cloudID {
                 fields["cloud_id"] = cloudID
+            }
+            if let senderOriginalSHA256 = photo.senderOriginalSHA256,
+               FolderPhotoWire.isSHA256Hex(senderOriginalSHA256)
+            {
+                fields["sender_original_sha256"] = senderOriginalSHA256
             }
             metaObject["photo"] = fields
         }

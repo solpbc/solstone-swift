@@ -1247,9 +1247,17 @@ nonisolated struct TransferSpool: Sendable {
         }
         // A rewritten segment name is compared by the name it was stored under, so a producer's
         // copy that still carries the old name is still the same item. Applied to both sides.
-        if var ingest = normalized.observerIngest, let original = ingest.segmentRepairedFrom {
-            ingest.segment = original
-            ingest.segmentRepairedFrom = nil
+        if var ingest = normalized.observerIngest {
+            if let original = ingest.segmentRepairedFrom {
+                ingest.segment = original
+                ingest.segmentRepairedFrom = nil
+            }
+            // Optional unmodified original digest added post-upgrade must not conflict with a
+            // pre-upgrade spooled manifest for the same asset.
+            if var photo = ingest.photo {
+                photo.senderOriginalSHA256 = nil
+                ingest.photo = photo
+            }
             normalized.observerIngest = ingest
         }
         return normalized

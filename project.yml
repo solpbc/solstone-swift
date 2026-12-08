@@ -51,7 +51,7 @@ packages:
     exactVersion: "0.10.6"
   solstone-photos-swift:
     url: https://github.com/solpbc/solstone-photos-swift.git
-    exactVersion: "0.1.0"
+    exactVersion: "0.2.3"
 
 targets:
   solstone-swift:

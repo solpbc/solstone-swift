@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CryptoKit
 import Darwin
 import Foundation
+import SolstonePhotosCore
 
 /// One regular file discovered during a recursive folder walk.
 nonisolated struct FolderWalkedFile: Equatable, Sendable {
@@ -74,6 +76,157 @@ nonisolated protocol FolderFileSystem: Sendable {
     func fetchFromCloud(bookmarkData: Data?, fallbackPath: String, relPath: String, timeout: TimeInterval) -> Bool
     /// Remove the local copy of a file this app downloaded, if it is still exactly what was read.
     func releaseCloudDownload(bookmarkData: Data?, fallbackPath: String, relPath: String, sizeBytes: UInt64, mtimeMs: Int64)
+    /// Non-hydrating stat of one photo candidate inside the folder root.
+    func statPhotoFile(bookmarkData: Data?, fallbackPath: String, relPath: String) -> FolderPhotoFileStat
+    /// Bounded (`<= 256 KiB`) non-hydrating header + optional exact `.xmp` sidecar inspection.
+    func inspectPhotoHeader(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        sidecarPath: String?,
+        sidecarState: PhotoSidecarPairingState
+    ) -> (outcome: FolderPhotoEdgeMetadataResult, bytesRead: UInt64)
+    /// On-demand `preview_512` generation for a journal-selected photo (hydrating from iCloud ONLY when `allowRemote == true`).
+    func preparePhotoPreview512(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        maxEdge: Int,
+        maxBytes: UInt64,
+        allowRemote: Bool,
+        timeout: TimeInterval
+    ) -> Result<FolderPhotoPreparedPayload, FolderPhotoPrepareFailure>
+    /// On-demand original byte read (`<= maxBytes`) for a journal-selected photo with `keep_originals` authorized.
+    func readPhotoOriginal(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        maxBytes: UInt64,
+        allowRemote: Bool,
+        timeout: TimeInterval
+    ) -> Result<FolderPhotoPreparedPayload, FolderPhotoPrepareFailure>
+}
+
+nonisolated extension FolderFileSystem {
+    func statPhotoFile(bookmarkData: Data?, fallbackPath: String, relPath: String) -> FolderPhotoFileStat {
+        let local = self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: true)
+        if !local {
+            let existsAnywhere = self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: false)
+            if !existsAnywhere { return .missing }
+            if let walk = try? self.walk(bookmarkData: bookmarkData, fallbackPath: fallbackPath, isCloudProvider: true),
+               let hit = walk.files.first(where: { $0.relPath == relPath })
+            {
+                let ino = hit.identity.flatMap { id -> FolderPhotoInode? in
+                    guard let d = id.device, let i = id.inode else { return nil }
+                    return FolderPhotoInode(device: d, inode: i)
+                }
+                return .present(inode: ino, sizeBytes: hit.sizeBytes, mtimeMs: hit.mtimeMs, resident: false, isPlaceholder: true)
+            }
+            return .present(inode: nil, sizeBytes: 0, mtimeMs: 0, resident: false, isPlaceholder: true)
+        }
+        guard let meta = self.fileMetadata(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath) else {
+            return .missing
+        }
+        return .present(inode: nil, sizeBytes: meta.sizeBytes, mtimeMs: meta.modifiedMs, resident: true, isPlaceholder: false)
+    }
+
+    func inspectPhotoHeader(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        sidecarPath: String?,
+        sidecarState: PhotoSidecarPairingState
+    ) -> (outcome: FolderPhotoEdgeMetadataResult, bytesRead: UInt64) {
+        guard self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: true) else {
+            let existsAnywhere = self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: false)
+            return (existsAnywhere ? .cloudOnly : .unavailable, 0)
+        }
+        guard let data = try? self.readFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, maxBytes: FolderConstants.maxContentBytes) else {
+            return (.unavailable, 0)
+        }
+        guard var extracted = FolderPhotoMetadataExtractor.inspectStillHeader(data: data) else {
+            return (.notSupportedStill, UInt64(min(data.count, Int(FolderPhotoMetadataConstants.maxHeaderReadBytes))))
+        }
+        var totalRead = extracted.headerBytesRead
+        if sidecarState == .unique, let sidecarPath,
+           let xmp = try? self.readFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: sidecarPath, maxBytes: FolderPhotoMetadataConstants.maxSidecarBytes)
+        {
+            totalRead += UInt64(xmp.count)
+            FolderPhotoMetadataExtractor.mergeSidecarXMP(into: &extracted, sidecarState: .unique, sidecarData: xmp)
+        }
+        return (.extracted(extracted), totalRead)
+    }
+
+    func preparePhotoPreview512(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        maxEdge: Int,
+        maxBytes: UInt64,
+        allowRemote: Bool,
+        timeout: TimeInterval
+    ) -> Result<FolderPhotoPreparedPayload, FolderPhotoPrepareFailure> {
+        var downloaded = false
+        if !self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: true) {
+            guard self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: false) else {
+                return .failure(.missing)
+            }
+            guard allowRemote else { return .failure(.cloudWaiting) }
+            guard self.fetchFromCloud(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, timeout: timeout) else {
+                return .failure(.cloudWaiting)
+            }
+            downloaded = true
+        }
+        guard let raw = try? self.readFile(
+            bookmarkData: bookmarkData,
+            fallbackPath: fallbackPath,
+            relPath: relPath,
+            maxBytes: max(FolderConstants.maxContentBytes * 2, 128 * 1024 * 1024)
+        ) else {
+            return .failure(.unavailable)
+        }
+        let origSHA = PhotosHashing.sha256Hex(raw)
+        switch FolderPhotoPreviewEncoder.encodePreview512(data: raw, maxEdge: maxEdge, maxBytes: maxBytes) {
+        case .success(let jpeg):
+            return .success(FolderPhotoPreparedPayload(bytes: jpeg, originalSHA256: origSHA, downloadedFromCloud: downloaded))
+        case .failure(.exceedsMaxBytes):
+            return .failure(.exceedsMaxBytes)
+        case .failure(.unsupportedOrInvalidImage):
+            return .failure(.decodeFailed)
+        }
+    }
+
+    func readPhotoOriginal(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        maxBytes: UInt64,
+        allowRemote: Bool,
+        timeout: TimeInterval
+    ) -> Result<FolderPhotoPreparedPayload, FolderPhotoPrepareFailure> {
+        var downloaded = false
+        if !self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: true) {
+            guard self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: false) else {
+                return .failure(.missing)
+            }
+            guard allowRemote else { return .failure(.cloudWaiting) }
+            guard self.fetchFromCloud(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, timeout: timeout) else {
+                return .failure(.cloudWaiting)
+            }
+            downloaded = true
+        }
+        guard let raw = try? self.readFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, maxBytes: maxBytes) else {
+            return .failure(.unavailable)
+        }
+        guard UInt64(raw.count) <= maxBytes else {
+            return .failure(.exceedsMaxBytes)
+        }
+        return .success(FolderPhotoPreparedPayload(
+            bytes: raw,
+            originalSHA256: PhotosHashing.sha256Hex(raw),
+            downloadedFromCloud: downloaded
+        ))
+    }
 }
 
 /// Live iOS/iPadOS filesystem adapter using security-scoped bookmarks,
@@ -232,8 +385,10 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     // is dataless too, and must still be walked.
                     let fileType = statBuf.st_mode & S_IFMT
                     if fileType == S_IFDIR {
-                        // A package (a Pages document, an app) is one item to its owner, not a folder of parts.
-                        if (try? entryURL.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true {
+                        // A package (a Pages document, an app, or a photo library package) is skipped.
+                        if FolderPhotoMetadataConstants.isPhotoLibraryPackageDirectory(name)
+                            || (try? entryURL.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
+                        {
                             continue
                         }
                         let canonDir = Self.canonicalPath(of: entryURL)
@@ -304,7 +459,9 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         FolderSupportedList.default.acceptedImageExtensions.contains($0)
                             || FolderSupportedList.default.convertibleImageExtensions.contains($0)
                     } ?? false
-                    let isScreenshot = isImageExt ? FoldersImageSupport.isScreenshotImage(at: entryURL) : false
+                    let isScreenshot = isImageExt
+                        ? Self.isScreenshotStillBounded(at: entryURL, root: canonicalRoot)
+                        : false
 
                     outcome.files.append(FolderWalkedFile(
                         relPath: relPath,
@@ -748,6 +905,384 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             data.removeSubrange(readCount..<size)
         }
         return data
+    }
+
+    // MARK: - Bounded Non-Hydrating Photo Helpers (`FolderPhotoEdgeIOS`)
+
+    private static func isScreenshotStillBounded(at url: URL, root: String) -> Bool {
+        guard let (extracted, _) = Self.inspectStillHeaderNonHydrating(at: url, under: root) else {
+            return false
+        }
+        return extracted.hasScreenshotMark
+    }
+
+    private static func inspectStillHeaderNonHydrating(
+        at url: URL,
+        under root: String
+    ) -> (ExtractedFolderPhotoMetadata, UInt64)? {
+        var lstatBuf = stat()
+        guard lstat(url.path, &lstatBuf) == 0,
+              (lstatBuf.st_flags & Self.sfDataless) == 0,
+              (lstatBuf.st_mode & S_IFMT) != S_IFLNK
+        else { return nil }
+        guard let resolved = realpath(url.path, nil) else { return nil }
+        defer { free(resolved) }
+        guard Self.isPath(String(cString: resolved), confinedUnder: root) else { return nil }
+
+        let fd = open(resolved, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+
+        var st = stat()
+        guard fstat(fd, &st) == 0,
+              (st.st_mode & S_IFMT) == S_IFREG,
+              (st.st_flags & Self.sfDataless) == 0,
+              st.st_size > 0
+        else { return nil }
+
+        let reader = POSIXFDSeekableReader(fd: fd, fileLength: UInt64(st.st_size))
+        guard let extracted = try? FolderPhotoMetadataExtractor.inspectStillHeader(reader: reader) else {
+            return nil
+        }
+        return (extracted, extracted.headerBytesRead)
+    }
+
+    func statPhotoFile(bookmarkData: Data?, fallbackPath: String, relPath: String) -> FolderPhotoFileStat {
+        guard FoldersClassifier.isValidRelativePath(relPath) else { return .unavailable }
+        do {
+            return try self.withResolvedRoot(
+                bookmarkData: bookmarkData,
+                fallbackPath: fallbackPath,
+                isCloudProvider: false
+            ) { accessible, _ -> FolderPhotoFileStat in
+                var isDir: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: accessible.path, isDirectory: &isDir),
+                      isDir.boolValue
+                else { return .unmounted }
+                let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
+                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else {
+                    return .unavailable
+                }
+                var st = stat()
+                guard lstat(fileURL.path, &st) == 0 else {
+                    return errno == ENOENT ? .missing : .unavailable
+                }
+                if (st.st_mode & S_IFMT) == S_IFLNK {
+                    return .unavailable
+                }
+                guard (st.st_mode & S_IFMT) == S_IFREG else {
+                    return .unavailable
+                }
+                let isPlaceholder = (st.st_flags & Self.sfDataless) != 0
+                let ino = FolderPhotoInode(
+                    device: UInt64(bitPattern: Int64(st.st_dev)),
+                    inode: UInt64(st.st_ino)
+                )
+                return .present(
+                    inode: ino,
+                    sizeBytes: UInt64(max(0, st.st_size)),
+                    mtimeMs: Self.statMtimeMs(st, fallback: nil),
+                    resident: !isPlaceholder,
+                    isPlaceholder: isPlaceholder
+                )
+            }
+        } catch let err as FolderWalkError {
+            switch err {
+            case .missing, .bookmarkInvalid, .refusedProvider, .refusedLocal:
+                return .unmounted
+            case .cancelled:
+                return .unavailable
+            }
+        } catch {
+            return .unmounted
+        }
+    }
+
+    func inspectPhotoHeader(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        sidecarPath: String?,
+        sidecarState: PhotoSidecarPairingState
+    ) -> (outcome: FolderPhotoEdgeMetadataResult, bytesRead: UInt64) {
+        guard FoldersClassifier.isValidRelativePath(relPath) else { return (.unavailable, 0) }
+        do {
+            return try self.withResolvedRoot(
+                bookmarkData: bookmarkData,
+                fallbackPath: fallbackPath,
+                isCloudProvider: false
+            ) { accessible, _ in
+                let canonicalRoot = Self.canonicalPath(of: accessible)
+                let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
+                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else {
+                    return (.unavailable, 0)
+                }
+                var lstatBuf = stat()
+                guard lstat(fileURL.path, &lstatBuf) == 0 else {
+                    return (.unavailable, 0)
+                }
+                if (lstatBuf.st_flags & Self.sfDataless) != 0 {
+                    return (.cloudOnly, 0)
+                }
+                if (lstatBuf.st_mode & S_IFMT) != S_IFREG {
+                    return (.unavailable, 0)
+                }
+                guard let resolved = realpath(fileURL.path, nil) else { return (.unavailable, 0) }
+                defer { free(resolved) }
+                guard Self.isPath(String(cString: resolved), confinedUnder: canonicalRoot) else {
+                    return (.unavailable, 0)
+                }
+                let fd = open(resolved, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+                guard fd >= 0 else { return (.unavailable, 0) }
+                defer { close(fd) }
+
+                var st = stat()
+                guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else {
+                    return (.unavailable, 0)
+                }
+                if (st.st_flags & Self.sfDataless) != 0 {
+                    return (.cloudOnly, 0)
+                }
+                guard st.st_size > 0 else { return (.notSupportedStill, 0) }
+
+                let reader = POSIXFDSeekableReader(fd: fd, fileLength: UInt64(st.st_size))
+                guard var extracted = try? FolderPhotoMetadataExtractor.inspectStillHeader(reader: reader) else {
+                    return (.notSupportedStill, min(UInt64(st.st_size), FolderPhotoMetadataConstants.maxHeaderReadBytes))
+                }
+                var totalRead = extracted.headerBytesRead
+                if sidecarState == .unique, let sidecarPath, FoldersClassifier.isValidRelativePath(sidecarPath) {
+                    let sidecarURL = accessible.appendingPathComponent(sidecarPath, isDirectory: false)
+                    if Self.isParentConfined(fileURL: sidecarURL, underRoot: accessible),
+                       let xmp = Self.readLocalNonHydrating(
+                        at: sidecarURL,
+                        under: canonicalRoot,
+                        maxBytes: FolderPhotoMetadataConstants.maxSidecarBytes
+                       )
+                    {
+                        totalRead += UInt64(xmp.count)
+                        FolderPhotoMetadataExtractor.mergeSidecarXMP(into: &extracted, sidecarState: .unique, sidecarData: xmp)
+                    }
+                }
+                return (.extracted(extracted), totalRead)
+            }
+        } catch {
+            return (.unavailable, 0)
+        }
+    }
+
+    func preparePhotoPreview512(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        maxEdge: Int,
+        maxBytes: UInt64,
+        allowRemote: Bool,
+        timeout: TimeInterval
+    ) -> Result<FolderPhotoPreparedPayload, FolderPhotoPrepareFailure> {
+        guard FoldersClassifier.isValidRelativePath(relPath) else { return .failure(.unavailable) }
+        var downloaded = false
+        switch self.statPhotoFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath) {
+        case .unmounted:
+            return .failure(.unmounted)
+        case .missing:
+            return .failure(.missing)
+        case .unavailable:
+            return .failure(.unavailable)
+        case .present(_, _, _, _, let isPlaceholder):
+            if isPlaceholder {
+                guard allowRemote else { return .failure(.cloudWaiting) }
+                guard self.fetchFromCloud(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, timeout: timeout) else {
+                    return .failure(.cloudWaiting)
+                }
+                downloaded = true
+            }
+        }
+
+        do {
+            return try self.withResolvedRoot(
+                bookmarkData: bookmarkData,
+                fallbackPath: fallbackPath,
+                isCloudProvider: false
+            ) { accessible, _ in
+                let canonicalRoot = Self.canonicalPath(of: accessible)
+                let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
+                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else {
+                    return .failure(.unavailable)
+                }
+                var lstatBuf = stat()
+                guard lstat(fileURL.path, &lstatBuf) == 0 else {
+                    return errno == ENOENT ? .failure(.missing) : .failure(.unavailable)
+                }
+                if (lstatBuf.st_flags & Self.sfDataless) != 0 { return .failure(.cloudWaiting) }
+                guard (lstatBuf.st_mode & S_IFMT) == S_IFREG else { return .failure(.unavailable) }
+                guard let resolvedPtr = realpath(fileURL.path, nil) else { return .failure(.unavailable) }
+                defer { free(resolvedPtr) }
+                let resolvedPath = String(cString: resolvedPtr)
+                guard Self.isPath(resolvedPath, confinedUnder: canonicalRoot) else { return .failure(.unavailable) }
+
+                let fd = open(resolvedPath, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+                guard fd >= 0 else { return .failure(.unavailable) }
+                defer { close(fd) }
+
+                var beforeSt = stat()
+                guard fstat(fd, &beforeSt) == 0, (beforeSt.st_mode & S_IFMT) == S_IFREG else {
+                    return .failure(.unavailable)
+                }
+                if (beforeSt.st_flags & Self.sfDataless) != 0 { return .failure(.cloudWaiting) }
+
+                // Stream original bytes through SHA-256 without loading huge files into RAM.
+                var hasher = SHA256()
+                var buf = [UInt8](repeating: 0, count: 65_536)
+                while true {
+                    let n = read(fd, &buf, buf.count)
+                    if n > 0 {
+                        hasher.update(data: buf[0..<n])
+                    } else if n == 0 {
+                        break
+                    } else if errno == EINTR {
+                        continue
+                    } else {
+                        return .failure(.unavailable)
+                    }
+                }
+                let origSHA = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+
+                let encoded = FolderPhotoPreviewEncoder.encodePreview512(
+                    fileURL: URL(fileURLWithPath: resolvedPath),
+                    maxEdge: maxEdge,
+                    maxBytes: maxBytes
+                )
+                var afterSt = stat()
+                var pathSt = stat()
+                guard fstat(fd, &afterSt) == 0,
+                      lstat(resolvedPath, &pathSt) == 0,
+                      pathSt.st_dev == beforeSt.st_dev,
+                      pathSt.st_ino == beforeSt.st_ino,
+                      afterSt.st_size == beforeSt.st_size,
+                      afterSt.st_mtimespec.tv_sec == beforeSt.st_mtimespec.tv_sec,
+                      afterSt.st_mtimespec.tv_nsec == beforeSt.st_mtimespec.tv_nsec,
+                      afterSt.st_nlink > 0
+                else {
+                    return .failure(.unavailable)
+                }
+                switch encoded {
+                case .success(let jpeg):
+                    return .success(FolderPhotoPreparedPayload(
+                        bytes: jpeg,
+                        originalSHA256: origSHA,
+                        downloadedFromCloud: downloaded
+                    ))
+                case .failure(.exceedsMaxBytes):
+                    if downloaded {
+                        self.releaseCloudDownload(
+                            bookmarkData: bookmarkData,
+                            fallbackPath: fallbackPath,
+                            relPath: relPath,
+                            sizeBytes: UInt64(max(0, beforeSt.st_size)),
+                            mtimeMs: Self.statMtimeMs(beforeSt, fallback: nil)
+                        )
+                    }
+                    return .failure(.exceedsMaxBytes)
+                case .failure(.unsupportedOrInvalidImage):
+                    if downloaded {
+                        self.releaseCloudDownload(
+                            bookmarkData: bookmarkData,
+                            fallbackPath: fallbackPath,
+                            relPath: relPath,
+                            sizeBytes: UInt64(max(0, beforeSt.st_size)),
+                            mtimeMs: Self.statMtimeMs(beforeSt, fallback: nil)
+                        )
+                    }
+                    return .failure(.decodeFailed)
+                }
+            }
+        } catch {
+            return .failure(.unmounted)
+        }
+    }
+
+    func readPhotoOriginal(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        relPath: String,
+        maxBytes: UInt64,
+        allowRemote: Bool,
+        timeout: TimeInterval
+    ) -> Result<FolderPhotoPreparedPayload, FolderPhotoPrepareFailure> {
+        guard FoldersClassifier.isValidRelativePath(relPath) else { return .failure(.unavailable) }
+        var downloaded = false
+        switch self.statPhotoFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath) {
+        case .unmounted:
+            return .failure(.unmounted)
+        case .missing:
+            return .failure(.missing)
+        case .unavailable:
+            return .failure(.unavailable)
+        case .present(_, let sizeBytes, _, _, let isPlaceholder):
+            if sizeBytes > maxBytes { return .failure(.exceedsMaxBytes) }
+            if isPlaceholder {
+                guard allowRemote else { return .failure(.cloudWaiting) }
+                guard self.fetchFromCloud(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, timeout: timeout) else {
+                    return .failure(.cloudWaiting)
+                }
+                downloaded = true
+            }
+        }
+        do {
+            return try self.withResolvedRoot(
+                bookmarkData: bookmarkData,
+                fallbackPath: fallbackPath,
+                isCloudProvider: false
+            ) { accessible, _ in
+                let canonicalRoot = Self.canonicalPath(of: accessible)
+                let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
+                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else {
+                    return .failure(.unavailable)
+                }
+                guard let data = Self.readLocalNonHydrating(at: fileURL, under: canonicalRoot, maxBytes: maxBytes) else {
+                    return .failure(.unavailable)
+                }
+                return .success(FolderPhotoPreparedPayload(
+                    bytes: data,
+                    originalSHA256: PhotosHashing.sha256Hex(data),
+                    downloadedFromCloud: downloaded
+                ))
+            }
+        } catch {
+            return .failure(.unmounted)
+        }
+    }
+}
+
+private nonisolated struct POSIXFDSeekableReader: FolderPhotoSeekableReader {
+    let fd: Int32
+    let fileLength: UInt64
+
+    func read(at offset: UInt64, length: Int) throws -> Data {
+        guard length > 0, offset < self.fileLength, offset <= UInt64(Int64.max) else { return Data() }
+        let toRead = Int(min(UInt64(length), self.fileLength - offset))
+        guard UInt64(toRead) <= UInt64(Int64.max) - offset else { return Data() }
+        var out = Data(count: toRead)
+        var filled = 0
+        while filled < toRead {
+            let n = out.withUnsafeMutableBytes { raw -> Int in
+                guard let base = raw.baseAddress else { return -1 }
+                return pread(self.fd, base.advanced(by: filled), toRead - filled, off_t(offset) + off_t(filled))
+            }
+            if n > 0 {
+                filled += n
+            } else if n == 0 {
+                break
+            } else if errno == EINTR {
+                continue
+            } else {
+                throw CocoaError(.fileReadUnknown)
+            }
+        }
+        if filled < out.count {
+            out.removeSubrange(filled..<out.count)
+        }
+        return out
     }
 }
 

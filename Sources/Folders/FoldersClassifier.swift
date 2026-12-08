@@ -140,13 +140,17 @@ nonisolated enum FoldersClassifier {
     }
 
     /// Deterministic sorting table matching the protocol-v3 contract.
+    /// When `sharedPhotoPath == true`, photos are routed through `/folder/photos/*` and only send
+    /// copy-day `.metadataOnly` folder activity in `source = "folder"` (never full photo bytes),
+    /// even when `kinds.other == false && kinds.photos == true`.
     static func classifyFile(
         extensionLower: String?,
         sizeBytes: UInt64,
         isScreenshot: Bool,
         noteBytes: Data?,
         kinds: FolderKinds,
-        supported: FolderSupportedList
+        supported: FolderSupportedList,
+        sharedPhotoPath: Bool = false
     ) -> (FolderFileKind, FolderDeliveryMode) {
         let ext = extensionLower?.lowercased() ?? ""
         let isImage = supported.acceptedImageExtensions.contains(ext)
@@ -176,7 +180,9 @@ nonisolated enum FoldersClassifier {
 
         let withinSize = sizeBytes <= supported.maxContentBytes
         let delivery: FolderDeliveryMode
-        if fileKind == .other {
+        if fileKind == .photo && sharedPhotoPath {
+            delivery = (kinds.photos || kinds.other) ? .metadataOnly : .ignore
+        } else if fileKind == .other {
             delivery = kinds.other ? .metadataOnly : .ignore
         } else if kinds.isEnabled(for: fileKind) {
             delivery = withinSize ? .content : .metadataOnly
@@ -191,17 +197,23 @@ nonisolated enum FoldersClassifier {
     /// Whether a file whose bytes are not on this device could come in as content once downloaded.
     /// Decided from name and size alone, so nothing is downloaded that the folder would only ever
     /// describe: a kind the owner didn't tick, a type the journal can't read, or a file over the part limit.
+    /// When `sharedPhotoPath == true`, cloud-only still images are NEVER proactively downloaded on
+    /// folder walk (even when `kinds.screenshots == true`), because journal selection must precede
+    /// any cloud hydration.
     static func couldBeContent(
         extensionLower: String?,
         sizeBytes: UInt64,
         kinds: FolderKinds,
-        supported: FolderSupportedList
+        supported: FolderSupportedList,
+        sharedPhotoPath: Bool = false
     ) -> Bool {
         guard sizeBytes <= supported.maxContentBytes else { return false }
         let ext = extensionLower?.lowercased() ?? ""
         var possible: [FolderFileKind] = []
         if supported.acceptedImageExtensions.contains(ext) || supported.convertibleImageExtensions.contains(ext) {
-            possible += [.screenshot, .photo]
+            if !sharedPhotoPath {
+                possible += [.screenshot, .photo]
+            }
         }
         if supported.transcriptExtensions.contains(ext) {
             possible.append(.transcript)
@@ -216,7 +228,13 @@ nonisolated enum FoldersClassifier {
     }
 
     /// Best guess at the kind a not-yet-downloaded file will turn out to be, for preview counts.
-    static func expectedCloudKind(extensionLower: String?, sizeBytes: UInt64, kinds: FolderKinds, supported: FolderSupportedList) -> FolderFileKind {
+    static func expectedCloudKind(
+        extensionLower: String?,
+        sizeBytes: UInt64,
+        kinds: FolderKinds,
+        supported: FolderSupportedList,
+        sharedPhotoPath: Bool = false
+    ) -> FolderFileKind {
         let ext = extensionLower?.lowercased() ?? ""
         if supported.acceptedImageExtensions.contains(ext) || supported.convertibleImageExtensions.contains(ext) {
             return kinds.photos || !kinds.screenshots ? .photo : .screenshot
@@ -227,7 +245,8 @@ nonisolated enum FoldersClassifier {
             isScreenshot: false,
             noteBytes: nil,
             kinds: kinds,
-            supported: supported
+            supported: supported,
+            sharedPhotoPath: sharedPhotoPath
         )
         return kind
     }

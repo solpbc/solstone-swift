@@ -60,7 +60,12 @@ nonisolated extension PhotosOutboxWire {
                 ingestProtocolVersion: 3,
                 tz: timeZone.identifier,
                 utcOffsetSeconds: placement.offsetSeconds,
-                photo: TransferPhotoMeta(v: 1, assetID: copy.assetID, cloudID: copy.cloudID)
+                photo: TransferPhotoMeta(
+                    v: 1,
+                    assetID: copy.assetID,
+                    cloudID: copy.cloudID,
+                    senderOriginalSHA256: copy.senderOriginalSHA256
+                )
             ),
             appVersion: AppVersion.shortVersion
         )

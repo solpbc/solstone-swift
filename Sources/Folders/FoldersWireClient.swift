@@ -2,11 +2,32 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstonePhotosCore
 import SPLTunnel
+
+/// Result of calling one `/app/devices/ingest/folder/photos/*` route.
+nonisolated enum FolderPhotoHTTPResult<T: Sendable>: Sendable {
+    case ok(T)
+    case folderPhotosDisabled
+    case scanRestartRequired
+    case scanBusy(retryAfterMs: Int64)
+    case retryable(statusCode: Int?, retryAfterMs: Int64?)
+    case permanentFailure(statusCode: Int, reasonCode: String?)
+}
+
+/// Result of uploading selected photo pixels via `POST /app/devices/ingest` (`source = "photos"`).
+nonisolated enum FolderPhotoPixelUploadResult: Sendable {
+    case ack(PhotoPixelReceiptAck)
+    case folderPhotosDisabled
+    case scanRestartRequired
+    case retryable(statusCode: Int?, retryAfterMs: Int64?)
+    case permanentFailure(statusCode: Int, reasonCode: String?)
+}
 
 /// Journal operations required by the folder source engine (protocol v3).
 nonisolated protocol FoldersTransport: Sendable {
     func checkCapability() async -> Bool?
+    func checkCapabilities() async -> (folder: Bool?, folderPhotos: Bool?)
     func fetchFacets() async -> (FolderFacetsAvailability, [FolderFacet])
     func fetchSupported() async -> FolderSupportedList?
     func fetchEstimate(folderID: String, items: [FolderEstimateItem]) async -> FolderBackfillEstimate?
@@ -16,6 +37,72 @@ nonisolated protocol FoldersTransport: Sendable {
         canSend: @escaping @Sendable () async -> Bool,
         readContent: @escaping @Sendable (FolderStagedContentFile) -> Data?
     ) async -> FolderDeliveryOutcome
+
+    // MARK: - Shared Folder-Photo Routes (`/app/devices/ingest/folder/photos/*`)
+
+    func postFolderPhotoScanStart(_ request: FolderPhotoScanStartRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanStartResponse>
+    func postFolderPhotoScanBatch(_ request: FolderPhotoScanBatchRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanBatchResponse>
+    func postFolderPhotoScanFinish(_ request: FolderPhotoScanFinishRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanFinishResponse>
+    func postFolderPhotoScanChanges(_ request: FolderPhotoScanChangesRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanChangesResponse>
+    func postFolderPhotoConfigure(_ request: FolderPhotoConfigureRequest) async -> FolderPhotoHTTPResult<PhotoCollectionStatus>
+    func fetchFolderPhotoWanted(folderID: String, limit: Int) async -> FolderPhotoHTTPResult<FolderPhotoWantedResponse>
+    func postFolderPhotoNonCopy(_ request: PhotoNonCopyReport) async -> FolderPhotoHTTPResult<FolderPhotoNonCopyResponse>
+    func fetchFolderPhotoStatus(folderID: String) async -> FolderPhotoHTTPResult<FolderPhotoStatusResponse>
+    func uploadFolderPhotoPixels(
+        filename: String,
+        bytes: Data,
+        metaPhoto: MetaPhotoUpload,
+        capturedAt: String?,
+        canSend: @escaping @Sendable () async -> Bool
+    ) async -> FolderPhotoPixelUploadResult
+}
+
+nonisolated extension FoldersTransport {
+    func checkCapabilities() async -> (folder: Bool?, folderPhotos: Bool?) {
+        (await self.checkCapability(), nil)
+    }
+
+    func postFolderPhotoScanStart(_ request: FolderPhotoScanStartRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanStartResponse> {
+        .folderPhotosDisabled
+    }
+
+    func postFolderPhotoScanBatch(_ request: FolderPhotoScanBatchRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanBatchResponse> {
+        .folderPhotosDisabled
+    }
+
+    func postFolderPhotoScanFinish(_ request: FolderPhotoScanFinishRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanFinishResponse> {
+        .folderPhotosDisabled
+    }
+
+    func postFolderPhotoScanChanges(_ request: FolderPhotoScanChangesRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanChangesResponse> {
+        .folderPhotosDisabled
+    }
+
+    func postFolderPhotoConfigure(_ request: FolderPhotoConfigureRequest) async -> FolderPhotoHTTPResult<PhotoCollectionStatus> {
+        .folderPhotosDisabled
+    }
+
+    func fetchFolderPhotoWanted(folderID: String, limit: Int) async -> FolderPhotoHTTPResult<FolderPhotoWantedResponse> {
+        .folderPhotosDisabled
+    }
+
+    func postFolderPhotoNonCopy(_ request: PhotoNonCopyReport) async -> FolderPhotoHTTPResult<FolderPhotoNonCopyResponse> {
+        .folderPhotosDisabled
+    }
+
+    func fetchFolderPhotoStatus(folderID: String) async -> FolderPhotoHTTPResult<FolderPhotoStatusResponse> {
+        .folderPhotosDisabled
+    }
+
+    func uploadFolderPhotoPixels(
+        filename: String,
+        bytes: Data,
+        metaPhoto: MetaPhotoUpload,
+        capturedAt: String?,
+        canSend: @escaping @Sendable () async -> Bool
+    ) async -> FolderPhotoPixelUploadResult {
+        .folderPhotosDisabled
+    }
 }
 
 /// Pure protocol-v3 wire parsing & multipart payload builder for the folder source.
@@ -187,6 +274,15 @@ nonisolated enum FoldersWire {
         if statusCode == 200 {
             guard let json, let status = json["status"] as? String else {
                 return .hold
+            }
+            // Enforce strict MetadataAck validation whenever present on `source = "folder"` replies:
+            // a metadata_activity ACK with `releases_pending_pixels == true` must be rejected.
+            if json["metadata_ack"] != nil {
+                do {
+                    _ = try FolderPhotoIngestAckParser.parseMetadataAck(from: body)
+                } catch {
+                    return .hold
+                }
             }
             if status == "ok" || status == "duplicate" {
                 if !refusedPaths.isEmpty {
@@ -471,15 +567,22 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
     }
 
     func checkCapability() async -> Bool? {
+        await self.checkCapabilities().folder
+    }
+
+    func checkCapabilities() async -> (folder: Bool?, folderPhotos: Bool?) {
         guard await self.admitSend(),
               let port = await self.localPortProvider()
-        else { return nil }
+        else { return (nil, nil) }
         let report = await self.homeClient.fetchStatusReport(localPort: port)
         switch report {
         case .failed:
-            return nil
+            return (nil, nil)
         case .read:
-            return report.lists(FolderConstants.capability)
+            return (
+                report.lists(FolderConstants.capability),
+                report.lists(FolderConstants.folderPhotosCapability)
+            )
         }
     }
 
@@ -577,9 +680,244 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         return FoldersWire.classifyUploadReply(statusCode: code, body: data)
     }
 
+    // MARK: - Shared Folder-Photo Routes
+
+    func postFolderPhotoScanStart(_ request: FolderPhotoScanStartRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanStartResponse> {
+        await self.postFolderPhotoJSON(path: FolderPhotoWire.scanStartPath, payload: request, timeout: .seconds(30))
+    }
+
+    func postFolderPhotoScanBatch(_ request: FolderPhotoScanBatchRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanBatchResponse> {
+        await self.postFolderPhotoJSON(path: FolderPhotoWire.scanBatchPath, payload: request, timeout: .seconds(60))
+    }
+
+    func postFolderPhotoScanFinish(_ request: FolderPhotoScanFinishRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanFinishResponse> {
+        await self.postFolderPhotoJSON(path: FolderPhotoWire.scanFinishPath, payload: request, timeout: .seconds(30))
+    }
+
+    func postFolderPhotoScanChanges(_ request: FolderPhotoScanChangesRequest) async -> FolderPhotoHTTPResult<FolderPhotoScanChangesResponse> {
+        await self.postFolderPhotoJSON(path: FolderPhotoWire.scanChangesPath, payload: request, timeout: .seconds(60))
+    }
+
+    func postFolderPhotoConfigure(_ request: FolderPhotoConfigureRequest) async -> FolderPhotoHTTPResult<PhotoCollectionStatus> {
+        await self.postFolderPhotoJSON(path: FolderPhotoWire.configurePath, payload: request, timeout: .seconds(30))
+    }
+
+    func fetchFolderPhotoWanted(folderID: String, limit: Int) async -> FolderPhotoHTTPResult<FolderPhotoWantedResponse> {
+        var components = URLComponents()
+        components.path = FolderPhotoWire.wantedPath
+        components.queryItems = [
+            URLQueryItem(name: "folder_id", value: folderID),
+            URLQueryItem(name: "limit", value: String(max(1, min(limit, 50)))),
+        ]
+        guard let path = components.string else { return .permanentFailure(statusCode: 400, reasonCode: "invalid_query") }
+        return await self.getFolderPhotoJSON(path: path, timeout: .seconds(30))
+    }
+
+    func postFolderPhotoNonCopy(_ request: PhotoNonCopyReport) async -> FolderPhotoHTTPResult<FolderPhotoNonCopyResponse> {
+        await self.postFolderPhotoJSON(path: FolderPhotoWire.nonCopyPath, payload: request, timeout: .seconds(30))
+    }
+
+    func fetchFolderPhotoStatus(folderID: String) async -> FolderPhotoHTTPResult<FolderPhotoStatusResponse> {
+        var components = URLComponents()
+        components.path = FolderPhotoWire.statusPath
+        components.queryItems = [URLQueryItem(name: "folder_id", value: folderID)]
+        guard let path = components.string else { return .permanentFailure(statusCode: 400, reasonCode: "invalid_query") }
+        return await self.getFolderPhotoJSON(path: path, timeout: .seconds(20))
+    }
+
+    func uploadFolderPhotoPixels(
+        filename: String,
+        bytes: Data,
+        metaPhoto: MetaPhotoUpload,
+        capturedAt: String?,
+        canSend: @escaping @Sendable () async -> Bool
+    ) async -> FolderPhotoPixelUploadResult {
+        guard await self.admitSend(),
+              let port = await self.localPortProvider()
+        else { return .retryable(statusCode: nil, retryAfterMs: nil) }
+        let capturedGen = await self.pairingGeneration()
+        guard await canSend(), await self.admitSend(),
+              await self.pairingGeneration() == capturedGen
+        else { return .retryable(statusCode: nil, retryAfterMs: nil) }
+
+        let boundary = "SolstoneFolderPhoto-\(UUID().uuidString)"
+        let body: Data
+        do {
+            body = try Self.buildFolderPhotoMultipartBody(
+                filename: filename,
+                bytes: bytes,
+                metaPhoto: metaPhoto,
+                capturedAt: capturedAt,
+                boundary: boundary
+            )
+        } catch {
+            return .permanentFailure(statusCode: 400, reasonCode: "encode_failed")
+        }
+
+        guard let (data, code, retryAfter) = await self.postV3Raw(
+            localPort: port,
+            path: FolderPhotoWire.ingestPath,
+            contentType: "multipart/form-data; boundary=\(boundary)",
+            body: body,
+            timeout: .seconds(120)
+        ) else {
+            return .retryable(statusCode: nil, retryAfterMs: nil)
+        }
+        guard await self.pairingGeneration() == capturedGen else {
+            return .retryable(statusCode: nil, retryAfterMs: nil)
+        }
+
+        // Preserve non-2xx JSON body so `409` / `400` / `200` `pixel_receipt_ack` always parses!
+        if let ack = try? FolderPhotoIngestAckParser.parsePixelReceiptAck(from: data) {
+            return .ack(ack)
+        }
+        struct EmptyAck: Decodable, Sendable {}
+        switch FolderPhotoHTTPClassifier.classify(statusCode: code, body: data, retryAfterHeader: retryAfter, as: EmptyAck.self) {
+        case .ok:
+            return .retryable(statusCode: code, retryAfterMs: nil)
+        case .disabled:
+            return .folderPhotosDisabled
+        case .scanRestart:
+            return .scanRestartRequired
+        case .busy(let seconds):
+            let ms = Int64(((seconds ?? 15.0) * 1_000.0).rounded())
+            return .retryable(statusCode: code, retryAfterMs: max(1_000, ms))
+        case .transient:
+            return .retryable(statusCode: code, retryAfterMs: nil)
+        case .rejected(let statusCode, let reason):
+            return .permanentFailure(statusCode: statusCode, reasonCode: reason)
+        }
+    }
+
+    static func buildFolderPhotoMultipartBody(
+        filename: String,
+        bytes: Data,
+        metaPhoto: MetaPhotoUpload,
+        capturedAt: String?,
+        boundary: String,
+        now: Date = Date(),
+        timeZone: TimeZone = .current
+    ) throws -> Data {
+        let created = PhotosOutboxWire.createdAt(capturedAt: capturedAt, now: now)
+        let placement = ScreenshotsWire.placement(of: created, timeZone: timeZone)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let photoJSONData = try encoder.encode(metaPhoto)
+        let photoJSONObj = try JSONSerialization.jsonObject(with: photoJSONData)
+
+        let metaObj: [String: Any] = [
+            "platform": "ios",
+            "started_at": ISO8601DateFormatter().string(from: created),
+            "duration_s": 1,
+            "sources": [FolderPhotoWire.photosIngestSource],
+            "tz": timeZone.identifier,
+            "utc_offset_seconds": placement.offsetSeconds,
+            "photo": photoJSONObj,
+        ]
+        let envelope: [String: Any] = [
+            "day": placement.day,
+            "segment": placement.segment,
+            "source": FolderPhotoWire.photosIngestSource,
+            "files": [["submitted": filename]],
+            "meta": metaObj,
+        ]
+        let envelopeData = try JSONSerialization.data(withJSONObject: envelope, options: [.sortedKeys, .withoutEscapingSlashes])
+        let contentType = FolderPhotoWire.mimeType(forSubmittedFilename: filename)
+
+        var body = Data()
+        body.append(ObserverIngestMultipartBody.multipartField(
+            named: "envelope",
+            value: String(decoding: envelopeData, as: UTF8.self),
+            boundary: boundary
+        ))
+        body.append(Data("--\(boundary)\r\n".utf8))
+        body.append(Data("Content-Disposition: form-data; name=\"\(ObserverServerURL.filesFieldName)\"; filename=\"\(filename)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(contentType)\r\n\r\n".utf8))
+        body.append(bytes)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        return body
+    }
+
+    private func getFolderPhotoJSON<Response: Decodable & Sendable>(
+        path: String,
+        timeout: Duration
+    ) async -> FolderPhotoHTTPResult<Response> {
+        guard await self.admitSend(),
+              let port = await self.localPortProvider()
+        else { return .retryable(statusCode: nil, retryAfterMs: nil) }
+        let capturedGen = await self.pairingGeneration()
+        guard let (data, code, retryAfter) = await self.getV3Raw(localPort: port, path: path, timeout: timeout) else {
+            return .retryable(statusCode: nil, retryAfterMs: nil)
+        }
+        guard await self.pairingGeneration() == capturedGen else {
+            return .retryable(statusCode: nil, retryAfterMs: nil)
+        }
+        return Self.decodeFolderPhotoHTTPResult(statusCode: code, data: data, retryAfter: retryAfter)
+    }
+
+    private func postFolderPhotoJSON<Request: Encodable, Response: Decodable & Sendable>(
+        path: String,
+        payload: Request,
+        timeout: Duration
+    ) async -> FolderPhotoHTTPResult<Response> {
+        guard await self.admitSend(),
+              let port = await self.localPortProvider()
+        else { return .retryable(statusCode: nil, retryAfterMs: nil) }
+        let capturedGen = await self.pairingGeneration()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        guard let body = try? encoder.encode(payload) else {
+            return .permanentFailure(statusCode: 400, reasonCode: "encode_failed")
+        }
+        guard let (data, code, retryAfter) = await self.postV3Raw(
+            localPort: port,
+            path: path,
+            contentType: "application/json",
+            body: body,
+            timeout: timeout
+        ) else {
+            return .retryable(statusCode: nil, retryAfterMs: nil)
+        }
+        guard await self.pairingGeneration() == capturedGen else {
+            return .retryable(statusCode: nil, retryAfterMs: nil)
+        }
+        return Self.decodeFolderPhotoHTTPResult(statusCode: code, data: data, retryAfter: retryAfter)
+    }
+
+    private static func decodeFolderPhotoHTTPResult<Response: Decodable & Sendable>(
+        statusCode: Int,
+        data: Data,
+        retryAfter: String?
+    ) -> FolderPhotoHTTPResult<Response> {
+        switch FolderPhotoHTTPClassifier.classify(
+            statusCode: statusCode,
+            body: data,
+            retryAfterHeader: retryAfter,
+            as: Response.self
+        ) {
+        case .ok(let value):
+            return .ok(value)
+        case .disabled:
+            return .folderPhotosDisabled
+        case .scanRestart:
+            return .scanRestartRequired
+        case .busy(let seconds):
+            let ms = Int64(((seconds ?? 15.0) * 1_000.0).rounded())
+            return .scanBusy(retryAfterMs: max(1_000, ms))
+        case .transient:
+            return .retryable(statusCode: statusCode, retryAfterMs: nil)
+        case .rejected(let code, let reason):
+            return .permanentFailure(statusCode: code, reasonCode: reason)
+        }
+    }
+
     // MARK: - HTTP helpers
 
     private func getV3(localPort: Int, path: String, timeout: Duration) async -> (Data, Int)? {
+        await self.getV3Raw(localPort: localPort, path: path, timeout: timeout).map { ($0.0, $0.1) }
+    }
+
+    private func getV3Raw(localPort: Int, path: String, timeout: Duration) async -> (Data, Int, String?)? {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)\(path)")
         else { return nil }
@@ -594,7 +932,7 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { return nil }
-            return (data, http.statusCode)
+            return (data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
         } catch {
             return nil
         }
@@ -607,6 +945,22 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         body: Data,
         timeout: Duration
     ) async -> (Data, Int)? {
+        await self.postV3Raw(
+            localPort: localPort,
+            path: path,
+            contentType: contentType,
+            body: body,
+            timeout: timeout
+        ).map { ($0.0, $0.1) }
+    }
+
+    private func postV3Raw(
+        localPort: Int,
+        path: String,
+        contentType: String,
+        body: Data,
+        timeout: Duration
+    ) async -> (Data, Int, String?)? {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)\(path)")
         else { return nil }
@@ -623,7 +977,7 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { return nil }
-            return (data, http.statusCode)
+            return (data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
         } catch {
             return nil
         }
