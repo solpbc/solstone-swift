@@ -23,11 +23,16 @@ rm -rf vendor/safari-extension vendor/browser-contract
 mkdir -p vendor
 cp -R "$STAGE" vendor/safari-extension
 # This app's copy starts on the normal logo: iPhone and iPad never repaint the toolbar.
+# Its name is the literal brand name: App Store Connect does not resolve a __MSG_ name and
+# rejects the upload when the raw field is over 40 characters (ITMS-90849). The name is never
+# translated, so every locale still shows "solstone".
 node --input-type=module -e "
 import { iosSafariManifest } from '$SRC/scripts/verify-package.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 const path = 'vendor/safari-extension/manifest.json';
-writeFileSync(path, JSON.stringify(iosSafariManifest(JSON.parse(readFileSync(path, 'utf8'))), null, 2) + '\\n');
+const manifest = iosSafariManifest(JSON.parse(readFileSync(path, 'utf8')));
+manifest.name = 'solstone';
+writeFileSync(path, JSON.stringify(manifest, null, 2) + '\\n');
 "
 mkdir -p vendor/browser-contract/contracts/native-browser vendor/browser-contract/crates/native-browser-frame/src
 for f in authority.json envelope.schema.json browser.schema.json manifest.json; do
