@@ -578,10 +578,10 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         switch report {
         case .failed:
             return (nil, nil)
-        case .read:
+        case .read(_, let capabilities):
             return (
                 report.lists(FolderConstants.capability),
-                report.lists(FolderConstants.folderPhotosCapability)
+                FolderPhotoWire.supportsCapability(capabilities ?? [])
             )
         }
     }
@@ -851,14 +851,20 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         let rawReply: (Data, Int, String?)?
         switch spec.method {
         case "GET":
-            rawReply = await self.getV3Raw(localPort: port, path: spec.path, timeout: timeout)
+            rawReply = await self.getV3Raw(
+                localPort: port,
+                path: spec.path,
+                timeout: timeout,
+                additionalHeaders: spec.headers
+            )
         case "POST":
             rawReply = await self.postV3Raw(
                 localPort: port,
                 path: spec.path,
                 contentType: spec.contentType ?? "application/json",
                 body: spec.body ?? Data(),
-                timeout: timeout
+                timeout: timeout,
+                additionalHeaders: spec.headers
             )
         default:
             return .permanentFailure(statusCode: 400, reasonCode: "unsupported_method")
@@ -905,7 +911,12 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         await self.getV3Raw(localPort: localPort, path: path, timeout: timeout).map { ($0.0, $0.1) }
     }
 
-    private func getV3Raw(localPort: Int, path: String, timeout: Duration) async -> (Data, Int, String?)? {
+    private func getV3Raw(
+        localPort: Int,
+        path: String,
+        timeout: Duration,
+        additionalHeaders: [String: String] = [:]
+    ) async -> (Data, Int, String?)? {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)\(path)")
         else { return nil }
@@ -913,6 +924,9 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         request.httpMethod = "GET"
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         request.setValue(ObserverServerURL.ingestProtocolVersion, forHTTPHeaderField: ObserverServerURL.protocolVersionHeaderName)
+        for (header, value) in additionalHeaders {
+            request.setValue(value, forHTTPHeaderField: header)
+        }
         request.attachLoopbackCapability()
 
         let session = self.sessionFactory(timeout)
@@ -947,7 +961,8 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         path: String,
         contentType: String,
         body: Data,
-        timeout: Duration
+        timeout: Duration,
+        additionalHeaders: [String: String] = [:]
     ) async -> (Data, Int, String?)? {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)\(path)")
@@ -957,6 +972,9 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         request.setValue(ObserverServerURL.ingestProtocolVersion, forHTTPHeaderField: ObserverServerURL.protocolVersionHeaderName)
+        for (header, value) in additionalHeaders {
+            request.setValue(value, forHTTPHeaderField: header)
+        }
         request.httpBody = body
         request.attachLoopbackCapability()
 

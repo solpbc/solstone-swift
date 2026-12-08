@@ -192,9 +192,13 @@ final class FoldersEngine {
                     return (tracked.relPath, ino)
                 }
                 state.optInExistingFolder(existing: existing)
+                state.markExplicitActivation()
                 self.store.ledger.folders[idx].photoHistoryOptedIn = false
             } else {
                 state.prepareNewFolderSetup()
+                if isConfigured {
+                    state.markExplicitActivation()
+                }
                 self.store.ledger.folders[idx].photoHistoryOptedIn = false
             }
             self.photoStates[id] = state
@@ -226,7 +230,7 @@ final class FoldersEngine {
         if self.store.ledger.folders[idx].photoPathOptedIn,
            var state = self.ensurePhotoStateLoaded(folderID: id)
         {
-            state.configDirty = true
+            state.markPostSetupInterpretationDirty()
             self.photoStates[id] = state
             self.store.savePhotoSyncState(state, folderID: id)
         }
@@ -246,7 +250,7 @@ final class FoldersEngine {
         if self.store.ledger.folders[idx].photoPathOptedIn,
            var state = self.ensurePhotoStateLoaded(folderID: id)
         {
-            state.configDirty = true
+            state.markPostSetupKeepOriginalsDirty()
             self.photoStates[id] = state
             self.store.savePhotoSyncState(state, folderID: id)
         }
@@ -651,9 +655,7 @@ final class FoldersEngine {
             self.bumpPhotoStateEpoch(for: folderID)
             self.store.ledger.pendingPhotoTurnOffs.remove(folderID)
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
-                state.configDirty = true
-                state.needsFullScan = true
-                state.needsWalkBeforeFullScan = true
+                state.requestExplicitReenable()
                 self.photoStates[folderID] = state
                 self.store.savePhotoSyncState(state, folderID: folderID)
             }
@@ -669,11 +671,12 @@ final class FoldersEngine {
 
     func setFacet(folderID: String, facet: FolderFacet?) {
         guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
+        guard self.store.ledger.folders[idx].facet != facet else { return }
         self.store.ledger.folders[idx].facet = facet
         if self.store.ledger.folders[idx].sharedPhotoPathActive {
             self.bumpPhotoConfigGen(for: folderID)
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
-                state.configDirty = true
+                state.markPostSetupFacetDirty()
                 self.photoStates[folderID] = state
                 self.store.savePhotoSyncState(state, folderID: folderID)
             }
@@ -694,7 +697,7 @@ final class FoldersEngine {
         if self.store.ledger.folders[idx].sharedPhotoPathActive {
             self.bumpPhotoConfigGen(for: folderID)
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
-                state.configDirty = true
+                state.markPausedDirty()
                 self.photoStates[folderID] = state
                 self.store.savePhotoSyncState(state, folderID: folderID)
             }
@@ -712,7 +715,7 @@ final class FoldersEngine {
         if self.store.ledger.folders[idx].sharedPhotoPathActive {
             self.bumpPhotoConfigGen(for: folderID)
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
-                state.configDirty = true
+                state.markPausedDirty()
                 self.photoStates[folderID] = state
                 self.store.savePhotoSyncState(state, folderID: folderID)
             }
@@ -750,9 +753,7 @@ final class FoldersEngine {
             self.bumpPhotoStateEpoch(for: folderID)
             self.store.ledger.pendingPhotoTurnOffs.remove(folderID)
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
-                state.configDirty = true
-                state.needsFullScan = true
-                state.needsWalkBeforeFullScan = true
+                state.requestExplicitReenable()
                 self.photoStates[folderID] = state
                 self.store.savePhotoSyncState(state, folderID: folderID)
             }
@@ -2658,14 +2659,18 @@ final class FoldersEngine {
         var next = state
         if let status {
             next.hydrateStatus(status)
+        }
+        guard self.store.savePhotoSyncState(next, folderID: folderID) else {
+            return false
+        }
+        self.photoStates[folderID] = next
+        if let status {
             let opted = status.isPhotoHistoryOptedIn
             if self.store.ledger.folders[idx].photoHistoryOptedIn != opted {
                 self.store.ledger.folders[idx].photoHistoryOptedIn = opted
                 self.store.save()
             }
         }
-        self.photoStates[folderID] = next
-        self.store.savePhotoSyncState(next, folderID: folderID)
         self.bump()
         return true
     }

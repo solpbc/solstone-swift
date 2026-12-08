@@ -31,8 +31,10 @@ nonisolated enum FolderConstants {
     static let wireSource = "folder"
     /// Capability name advertised in `/api/system/status`.
     static let capability = "folder"
-    /// Capability name advertised in `/api/system/status` for shared folder-photo selection.
-    static let folderPhotosCapability = "folder_photos"
+    /// Legacy capability name advertised in `/api/system/status` for shared folder-photo selection.
+    static let folderPhotosCapability = PhotoCollectionContract.folderPhotosCapability
+    /// Current capability name advertised in `/api/system/status` for shared folder-photo selection.
+    static let folderPhotosV2Capability = PhotoCollectionContract.folderPhotosV2Capability
     /// Backoff schedule for transient delivery failures.
     static let retryMs: [Int64] = [30_000, 120_000, 600_000, 1_800_000]
     /// Most iCloud downloads one check makes for one folder; the next check carries on.

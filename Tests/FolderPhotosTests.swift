@@ -45,6 +45,9 @@ private nonisolated final class FolderPhotosStubTransport: FoldersTransport, @un
     var statusResultOverride: FolderPhotoHTTPResult<FolderPhotoStatusResponse>?
     var pixelUploadResultOverride: FolderPhotoPixelUploadResult?
     var ownerActionWhileWanted: (@Sendable () async -> Void)?
+    var journalTurnedOff = false
+    var dropNextScanStartReply = false
+    var journalPaused = false
 
     private func defaultStatus(folderID: String) -> PhotoCollectionStatus {
         if let override = self.statusOverride { return override }
@@ -93,6 +96,16 @@ private nonisolated final class FolderPhotosStubTransport: FoldersTransport, @un
         self.lock.withLock {
             self.scanStarts.append(request)
             if let override = self.scanStartResultOverride { return override }
+            if self.journalTurnedOff {
+                if !request.activate {
+                    return .permanentFailure(statusCode: 400, reasonCode: "photo collection is turned off")
+                }
+                self.journalTurnedOff = false
+            }
+            if self.dropNextScanStartReply {
+                self.dropNextScanStartReply = false
+                return .retryable(statusCode: nil, retryAfterMs: nil)
+            }
             return .ok(FolderPhotoScanStartResponse(
                 ok: true,
                 collection: .folder(deviceCID: self.deviceCID, folderID: request.folderID)
@@ -150,6 +163,17 @@ private nonisolated final class FolderPhotosStubTransport: FoldersTransport, @un
             await hook()
         }
         return self.lock.withLock {
+            if self.journalTurnedOff {
+                return .permanentFailure(statusCode: 400, reasonCode: "photo collection is turned off")
+            }
+            if self.journalPaused {
+                return .ok(FolderPhotoWantedResponse(
+                    collection: .folder(deviceCID: self.deviceCID, folderID: folderID),
+                    backpressured: false,
+                    paused: true,
+                    wanted: []
+                ))
+            }
             if !self.wantedQueue.isEmpty {
                 return .ok(self.wantedQueue.removeFirst())
             }
@@ -175,6 +199,17 @@ private nonisolated final class FolderPhotosStubTransport: FoldersTransport, @un
     func fetchFolderPhotoStatus(folderID: String) async -> FolderPhotoHTTPResult<FolderPhotoStatusResponse> {
         self.lock.withLock {
             if let override = self.statusResultOverride { return override }
+            if self.journalTurnedOff {
+                return .ok(FolderPhotoStatusResponse(
+                    ok: true,
+                    status: PhotoCollectionStatus(
+                        collection: .folder(deviceCID: self.deviceCID, folderID: folderID),
+                        state: "off",
+                        substate: "turned_off",
+                        upgradeState: .sharedPhotoPathActive
+                    )
+                ))
+            }
             return .ok(FolderPhotoStatusResponse(ok: true, status: self.defaultStatus(folderID: folderID)))
         }
     }
@@ -620,9 +655,17 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(queued.delivery, .metadataOnly)
         XCTAssertNil(queued.contentHash)
 
-        // Bootstrap sent 0 candidates + configure(range: "none"), and old.jpg stays held out!
+        // Bootstrap sent 0 candidates + conditional configure(initial_range: "none") without range/paused/keep_originals;
+        // old.jpg stays held out!
         XCTAssertEqual(transport.scanStarts.first?.totalItems, 0)
-        XCTAssertEqual(transport.configures.first?.range, .newOnly)
+        XCTAssertNil(transport.scanStarts.first?.keepOriginals, "scan/start must omit keep_originals so H is never overwritten")
+        XCTAssertEqual(transport.configures.count, 1)
+        XCTAssertEqual(transport.configures.first?.initialRange, .newOnly)
+        XCTAssertNil(transport.configures.first?.range)
+        XCTAssertNil(transport.configures.first?.widenRange)
+        XCTAssertNil(transport.configures.first?.paused)
+        XCTAssertNil(transport.configures.first?.keepOriginals)
+        XCTAssertNil(transport.configures.first?.interpretation)
         XCTAssertTrue(engine.hasHeldOutPhotoHistory(for: fid))
         XCTAssertFalse(engine.olderPhotoHistoryScanned(for: fid))
         XCTAssertEqual(transport.uploadedPixels.count, 0)
@@ -647,9 +690,65 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertTrue(engine.olderPhotoHistoryScanned(for: fid))
         XCTAssertEqual(engine.folder(id: fid)?.photoHistoryOptedIn, false)
         XCTAssertEqual(transport.scanBatches.last?.candidates.map(\.relativePath), ["old.jpg"])
+        XCTAssertNil(transport.scanStarts.last?.keepOriginals)
+        XCTAssertEqual(transport.configures.count, 1, "post-bootstrap scanOlderPhotoHistory must stay scan-only with zero extra configure")
         XCTAssertNil(transport.configures.last?.range, "scanOlderPhotoHistory after bootstrap must not commit a range")
         XCTAssertNil(transport.configures.last?.widenRange)
         XCTAssertEqual(transport.uploadedPixels.count, 0)
+
+        // Explicit single-field edits emit ONLY the edited field and omit all unrelated fields so H settings stay intact.
+        engine.setKeepOriginals(id: fid, enabled: true)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 2)
+        XCTAssertEqual(transport.configures.last?.keepOriginals, true)
+        XCTAssertNil(transport.configures.last?.interpretation)
+        XCTAssertNil(transport.configures.last?.paused)
+        XCTAssertNil(transport.configures.last?.initialRange)
+        XCTAssertNil(transport.configures.last?.range)
+
+        engine.setPhotoInterpretation(id: fid, interpretation: .personalPhotoCollection)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 3)
+        XCTAssertEqual(transport.configures.last?.interpretation, .personalPhotoCollection)
+        XCTAssertNil(transport.configures.last?.keepOriginals)
+        XCTAssertNil(transport.configures.last?.paused)
+
+        engine.pause(folderID: fid)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 4)
+        XCTAssertEqual(transport.configures.last?.paused, true)
+        XCTAssertNil(transport.configures.last?.keepOriginals)
+        XCTAssertNil(transport.configures.last?.interpretation)
+
+        await engine.resume(folderID: fid)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 5)
+        XCTAssertEqual(transport.configures.last?.paused, false)
+        XCTAssertNil(transport.configures.last?.keepOriginals)
+        XCTAssertNil(transport.configures.last?.interpretation)
+
+        // Older pre-15.10.0 journal fallback: substate=="choose" with held-out history leaves explicit review open.
+        let olderChooseStatus = PhotoCollectionStatus(
+            collection: .folder(deviceCID: "cid-ios-test", folderID: fid),
+            state: "setting_up",
+            substate: "choose",
+            upgradeState: .sharedPhotoPathActive,
+            counts: PhotoCollectionCounts(),
+            historyEstimates: [:]
+        )
+        let olderChoosePolicy = FolderPhotoControlsPolicy(
+            folderID: fid,
+            folderPhotosCapabilityListed: true,
+            isSetup: false,
+            kindsPhotosEnabled: true,
+            photoPathOptedIn: true,
+            photoHistoryOptedIn: false,
+            hasHeldOutPhotoHistory: true,
+            olderPhotoHistoryScanned: false,
+            photoStatus: FolderPhotoStatusSummary(status: olderChooseStatus)
+        )
+        XCTAssertTrue(olderChoosePolicy.showsChooseInitialRangeInJournal)
+        XCTAssertTrue(olderChoosePolicy.showsScanOlderPhotosAction)
 
         let policyZero = engine.controlsPolicy(for: try XCTUnwrap(engine.folder(id: fid)), isSetup: false)
         XCTAssertFalse(policyZero.showsActiveCounts)
@@ -1156,6 +1255,7 @@ final class FolderPhotosTests: XCTestCase {
             let method: String
             let url: URL
             let protocolVersion: String?
+            let folderPhotosHeader: String?
             let contentType: String?
             let body: Data
         }
@@ -1194,6 +1294,7 @@ final class FolderPhotosTests: XCTestCase {
                 method: self.request.httpMethod ?? "",
                 url: self.request.url ?? URL(string: "http://127.0.0.1")!,
                 protocolVersion: self.request.value(forHTTPHeaderField: "X-Solstone-Protocol-Version"),
+                folderPhotosHeader: self.request.value(forHTTPHeaderField: FolderPhotoWire.headerName),
                 contentType: self.request.value(forHTTPHeaderField: "Content-Type"),
                 body: body
             )
@@ -1260,6 +1361,7 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(statusReq.url.path, FolderPhotoWire.statusPath)
         XCTAssertNil(statusReq.url.query)
         XCTAssertEqual(statusReq.protocolVersion, "3")
+        XCTAssertEqual(statusReq.folderPhotosHeader, "2")
         XCTAssertEqual(statusReq.contentType, "application/json")
         let reqBody = try JSONDecoder().decode(FolderPhotoStatusRequest.self, from: statusReq.body)
         XCTAssertEqual(reqBody.folderID, "photos-wire-test")
@@ -1284,5 +1386,447 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(wantedReq.url.path, FolderPhotoWire.wantedPath)
         XCTAssertEqual(wantedReq.url.query, "folder_id=photos-wire-test&limit=12")
         XCTAssertEqual(wantedReq.protocolVersion, "3")
+        XCTAssertEqual(wantedReq.folderPhotosHeader, "2")
+
+        // Verify actual serialized JSON wire bodies for scan/start and configure through AuthenticatedFoldersClient:
+        // 1. scan/start omits keep_originals (never clobbers H).
+        let startReply = """
+        {"ok": true, "collection": {"kind": "folder", "device_cid": "sha256:ios", "folder_id": "photos-wire-test"}}
+        """
+        FolderPhotoWireCaptureProtocol.reset(replyJSON: startReply)
+        var st = FolderPhotoSyncState()
+        st.optInExistingFolder(existing: [(relPath: "old.jpg", inode: nil)])
+        let full = try XCTUnwrap(st.buildFullScan(
+            folderID: "photos-wire-test", scanID: "s-1", displayName: "Photos",
+            deviceName: "iPhone", deviceKind: "iphone", interpretation: .mixed, keepOriginals: false, facet: nil
+        ))
+        _ = await client.postFolderPhotoScanStart(full.start)
+        let startReq = try XCTUnwrap(FolderPhotoWireCaptureProtocol.snapshot().first)
+        XCTAssertEqual(startReq.folderPhotosHeader, "2")
+        let startJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: startReq.body) as? [String: Any])
+        XCTAssertNil(startJSON["keep_originals"])
+        XCTAssertNil(startJSON["paused"])
+
+        // 2. Automatic bootstrap configure serializes strictly initial_range="none" and omits range/paused/keep_originals/interpretation.
+        let cfgReply = """
+        {
+          "contract_version": 1,
+          "collection": {"kind": "folder", "device_cid": "sha256:ios", "folder_id": "photos-wire-test"},
+          "state": "paused",
+          "substate": "steady",
+          "keep_originals": true,
+          "counts": {"scanned_total": 0, "selected": 0, "received": 0, "pending_analysis": 0, "in_journal": 0, "waiting_on_device": 0, "available": 0, "left_out": 0, "undated": 0, "unavailable": 0, "selected_originals": 0, "moved_to_trash_by_owner": 0},
+          "upgrade_state": "shared_photo_path_active"
+        }
+        """
+        FolderPhotoWireCaptureProtocol.reset(replyJSON: cfgReply)
+        st.markFullScanFinished(sentRevisions: full.sentRevisions, status: decodedStatus.status)
+        let autoCfg = try XCTUnwrap(st.buildConfigure(
+            folderID: "photos-wire-test", displayName: "Photos",
+            interpretation: .mixed, keepOriginals: false, paused: false, facet: nil
+        ))
+        _ = await client.postFolderPhotoConfigure(autoCfg)
+        let cfgReq = try XCTUnwrap(FolderPhotoWireCaptureProtocol.snapshot().first)
+        XCTAssertEqual(cfgReq.folderPhotosHeader, "2")
+        let cfgJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: cfgReq.body) as? [String: Any])
+        XCTAssertEqual(cfgJSON["initial_range"] as? String, "none")
+        XCTAssertNil(cfgJSON["range"])
+        XCTAssertNil(cfgJSON["widen_range"])
+        XCTAssertNil(cfgJSON["paused"])
+        XCTAssertNil(cfgJSON["keep_originals"])
+        XCTAssertNil(cfgJSON["interpretation"])
+        XCTAssertNil(cfgJSON["display_name"])
+        XCTAssertNil(cfgJSON["facet"])
+
+        // 3. Explicit single-field keep_originals edit serializes ONLY keep_originals and omits unrelated keys.
+        FolderPhotoWireCaptureProtocol.reset(replyJSON: cfgReply)
+        st.markConfigured(status: decodedStatus.status, sentRequest: autoCfg)
+        st.markKeepOriginalsDirty()
+        let koCfg = try XCTUnwrap(st.buildConfigure(
+            folderID: "photos-wire-test", displayName: "Photos",
+            interpretation: .mixed, keepOriginals: true, paused: false, facet: nil
+        ))
+        _ = await client.postFolderPhotoConfigure(koCfg)
+        let koReq = try XCTUnwrap(FolderPhotoWireCaptureProtocol.snapshot().first)
+        let koJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: koReq.body) as? [String: Any])
+        XCTAssertEqual(koJSON["keep_originals"] as? Bool, true)
+        XCTAssertNil(koJSON["interpretation"])
+        XCTAssertNil(koJSON["paused"])
+        XCTAssertNil(koJSON["initial_range"])
+        XCTAssertNil(koJSON["range"])
+    }
+
+    func testTurnOffTombstoneSurvivesRoutineQueuedRestartedFullScanAndResumesOnExplicitReenable() async throws {
+        let root = try self.makeTempDir("ios-turnoff-tombstone")
+        let folderDir = root.appendingPathComponent("Photos", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+        let imgURL = folderDir.appendingPathComponent("IMG_001.jpg")
+        try self.makeJPEG().write(to: imgURL)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSince1970: 1_796_699_700)],
+            ofItemAtPath: imgURL.path
+        )
+
+        let storeURL = root.appendingPathComponent("store/ledger.json")
+        let store = FoldersStore(fileURL: storeURL)
+        let transport = FolderPhotosStubTransport()
+        let clock = FolderPhotosStubClock(ms: 1_796_700_000_000)
+        let engine = FoldersEngine(store: store, transport: transport, clock: clock)
+        engine.isPairedProvider = { true }
+        await engine.refreshJournalMetadata()
+
+        // 1. Initial brand-new folder setup uses `activate: false` (succeeds for new collections without
+        //    ever clearing a tombstone).
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let fid = try XCTUnwrap(picked)
+        _ = await engine.confirmFolder(folderID: fid, range: .everything)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.scanStarts.map(\.activate), [false])
+        let cid = try XCTUnwrap(transport.scanBatches.first?.candidates.first?.candidateID)
+
+        // 2. H turns off the collection while a routine full rescan (`scanOlderPhotoHistory`) is queued.
+        transport.journalTurnedOff = true
+        transport.wantedQueue = [
+            FolderPhotoWantedResponse(
+                collection: .folder(deviceCID: "cid-ios-test", folderID: fid),
+                wanted: [
+                    PhotoWantedContractItem(
+                        candidateID: cid,
+                        capturedAt: "2026-07-14T10:00:00Z",
+                        reasonKind: "initial_range",
+                        deliveryMode: "preview_512",
+                        maxEdge: 512,
+                        maxBytes: 262_144,
+                        selectionRevision: "srev-1",
+                        wantedRevision: "w-ios-tomb-1",
+                        canReportGone: true
+                    ),
+                ]
+            ),
+        ]
+        engine.scanOlderPhotoHistory(id: fid)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.scanStarts.map(\.activate), [false, false])
+        XCTAssertTrue(transport.journalTurnedOff, "Queued routine full scan on iOS must leave journal turn_off tombstone intact")
+        XCTAssertTrue(transport.uploadedPixels.isEmpty, "Turned-off collection on iOS must upload 0 pixels")
+        XCTAssertEqual(engine.photoStatus(for: fid)?.state, "off")
+
+        // App restart reloading persisted state from disk: routine rescan STILL sends `activate: false`
+        // and leaves tombstone intact with 0 pixels.
+        let restartedStore = FoldersStore(fileURL: storeURL)
+        let restartedEngine = FoldersEngine(store: restartedStore, transport: transport, clock: clock)
+        restartedEngine.isPairedProvider = { true }
+        await restartedEngine.refreshJournalMetadata()
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.scanStarts.map(\.activate), [false, false, false])
+        XCTAssertTrue(transport.journalTurnedOff, "Restarted full scan on iOS must leave journal turn_off tombstone intact")
+        XCTAssertTrue(transport.uploadedPixels.isEmpty)
+        XCTAssertEqual(restartedEngine.photoStatus(for: fid)?.state, "off")
+
+        // Ordinary repoint (`rechooseFolder`) MUST NOT set re-enable (`activate: false`, leaves tombstone intact)!
+        let repointedDir = root.appendingPathComponent("PhotosMoved", isDirectory: true)
+        try FileManager.default.createDirectory(at: repointedDir, withIntermediateDirectories: true)
+        let movedImg = repointedDir.appendingPathComponent("IMG_001.jpg")
+        try self.makeJPEG().write(to: movedImg)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSince1970: 1_796_699_700)],
+            ofItemAtPath: movedImg.path
+        )
+        let rechosen = await restartedEngine.rechooseFolder(folderID: fid, url: repointedDir)
+        XCTAssertTrue(rechosen)
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.scanStarts.last?.activate, false, "Ordinary repoint on iOS must send activate: false")
+        XCTAssertTrue(transport.journalTurnedOff, "Ordinary repoint on iOS must leave journal turn_off tombstone intact")
+        XCTAssertTrue(transport.uploadedPixels.isEmpty)
+
+        // 3. Explicit re-enable with start accepted + reply lost + H off + retry MUST NOT resurrect!
+        var kindsWithoutPhotos = FolderKinds.allOn
+        kindsWithoutPhotos.photos = false
+        restartedEngine.setKinds(folderID: fid, kinds: kindsWithoutPhotos)
+        transport.dropNextScanStartReply = true
+        restartedEngine.setKinds(folderID: fid, kinds: .allOn)
+        await restartedEngine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.scanStarts.last?.activate, true, "Explicit re-enable first attempt on iOS sends activate: true")
+        XCTAssertFalse(transport.journalTurnedOff, "Journal accepted start before reply was lost")
+        let startsBeforeLostRetry = transport.scanStarts.count
+        transport.journalTurnedOff = true
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.scanStarts.count, startsBeforeLostRetry, "Lost-reply retry seeing status=off on iOS must send 0 scan/start")
+        XCTAssertTrue(transport.journalTurnedOff, "Lost-reply retry on iOS must NOT resurrect H turn_off tombstone")
+        XCTAssertTrue(transport.uploadedPixels.isEmpty)
+
+        // 4. Normal explicit device re-enable (Photos kind off -> on) sends `activate: true`,
+        //    deletes tombstone, then transient upload retains wanted lease across H folder pause
+        //    (`paused: true, wanted: []` -> 0 reads/uploads) and delivers once H resumes!
+        transport.wantedQueue.removeAll()
+        restartedEngine.setKinds(folderID: fid, kinds: kindsWithoutPhotos)
+        restartedEngine.setKinds(folderID: fid, kinds: .allOn)
+        await restartedEngine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.scanStarts.last?.activate, true, "Explicit device re-enable on iOS must send activate: true")
+        XCTAssertFalse(transport.journalTurnedOff, "Explicit device re-enable on iOS must clear journal tombstone")
+        let resumedCID = try XCTUnwrap(transport.scanBatches.last?.candidates.first?.candidateID)
+
+        // Lease resumedCID, fail transiently -> lease retained in pendingWanted.
+        transport.pixelUploadResultOverride = .retryable(statusCode: 503, retryAfterMs: nil)
+        transport.wantedQueue = [
+            FolderPhotoWantedResponse(
+                collection: .folder(deviceCID: "cid-ios-test", folderID: fid),
+                wanted: [
+                    PhotoWantedContractItem(
+                        candidateID: resumedCID,
+                        capturedAt: "2026-07-14T10:00:00Z",
+                        reasonKind: "initial_range",
+                        deliveryMode: "preview_512",
+                        maxEdge: 512,
+                        maxBytes: 262_144,
+                        selectionRevision: "srev-2",
+                        wantedRevision: "w-pause-ios-1",
+                        canReportGone: true
+                    ),
+                ]
+            ),
+        ]
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.uploadedPixels.count, 1)
+        let fullReadsBeforePause = restartedEngine.photoIOCounters.snapshot().fullReads
+
+        // H pauses folder -> /wanted returns `paused: true, wanted: []`:
+        // Retained lease MUST NOT be prepared/read/uploaded on this pass, and MUST stay queued for resume!
+        transport.pixelUploadResultOverride = nil
+        transport.journalPaused = true
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(restartedEngine.photoIOCounters.snapshot().fullReads, fullReadsBeforePause, "Paused folder on iOS must NOT prepare/read retained wanted lease")
+        XCTAssertEqual(transport.uploadedPixels.count, 1, "Paused folder on iOS must NOT send retained wanted lease")
+
+        // H resumes folder (`paused: false, wanted: []`) -> retained lease now uploads and settles!
+        transport.journalPaused = false
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.uploadedPixels.count, 2, "Resumed folder on iOS must deliver retained wanted lease")
+    }
+
+    func testFailedSpendOfSavedActivationSendsZeroScanStartThenRecovers() async throws {
+        let root = try self.makeTempDir("ios-failed-spend-activation")
+        let storeURL = root.appendingPathComponent("store/ledger.json")
+        let store = FoldersStore(fileURL: storeURL)
+        let photosStateDir = store.photosDirectoryURL
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: photosStateDir.path)
+        }
+        let folderDir = root.appendingPathComponent("Photos", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+        let imgURL = folderDir.appendingPathComponent("IMG_001.jpg")
+        try self.makeJPEG().write(to: imgURL)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSince1970: 1_796_699_700)],
+            ofItemAtPath: imgURL.path
+        )
+
+        let transport = FolderPhotosStubTransport()
+        let clock = FolderPhotosStubClock(ms: 1_796_700_000_000)
+        var pairedNow = true
+        let engine = FoldersEngine(store: store, transport: transport, clock: clock)
+        engine.isPairedProvider = { pairedNow }
+        await engine.refreshJournalMetadata()
+
+        // 1. Initial setup completes (items populated and unchanged on disk).
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let fid = try XCTUnwrap(picked)
+        _ = await engine.confirmFolder(folderID: fid, range: .everything)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.scanStarts.count, 1)
+        let stateFile = store.photoSyncStateURL(for: fid)
+
+        // 2. H turns off; owner explicitly re-enables while unpaired so `pendingActivate = true`
+        //    is ALREADY durably saved on disk (`needsWalkBeforeFullScan == false`, `items` unchanged
+        //    so Step 1 walk has `changed == false` and the runner hits Step 2's pre-send spend directly).
+        transport.journalTurnedOff = true
+        pairedNow = false
+        engine.setPhotoPath(id: fid, enabled: true, includeHistory: true)
+        await engine.awaitPhotoSyncTasks()
+        let savedBeforeSpend = FolderPhotoSyncState.fromJSONData(try Data(contentsOf: stateFile))
+        XCTAssertTrue(savedBeforeSpend.pendingActivate)
+        XCTAssertFalse(savedBeforeSpend.needsWalkBeforeFullScan)
+
+        // 3. Make `store/photos` read-only (`0o500`) so `savePhotoSyncState` fails during the pre-send
+        //    spend of `pendingActivate = false`.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: photosStateDir.path)
+        pairedNow = true
+        let startsBeforeFailedSpend = transport.scanStarts.count
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+
+        // Failed durable spend MUST send ZERO `scan/start`, leave tombstone untouched, AND keep
+        // `pendingActivate == true` in BOTH in-memory cache and on-disk state.
+        XCTAssertEqual(transport.scanStarts.count, startsBeforeFailedSpend, "Failed spend of saved activation on iOS must send 0 scan/start")
+        XCTAssertTrue(transport.journalTurnedOff, "Failed spend on iOS must not touch journal tombstone")
+        let diskAfterFail = FolderPhotoSyncState.fromJSONData(try Data(contentsOf: stateFile))
+        XCTAssertTrue(diskAfterFail.pendingActivate)
+
+        // 4. Restore directory writable (`0o700`) -> next sync spends durably, sends `activate: true`,
+        //    clears tombstone, and recovers cleanly!
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: photosStateDir.path)
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.scanStarts.count, startsBeforeFailedSpend + 1)
+        XCTAssertEqual(transport.scanStarts.last?.activate, true)
+        XCTAssertFalse(transport.journalTurnedOff, "Recovery after writable disk on iOS must clear tombstone")
+        let diskAfterRecover = FolderPhotoSyncState.fromJSONData(try Data(contentsOf: stateFile))
+        XCTAssertFalse(diskAfterRecover.pendingActivate)
+        XCTAssertTrue(diskAfterRecover.scanCompleted)
+    }
+
+    func testAuthenticatedFoldersClientAcceptsOldOnlyNewOnlyOrBothCapabilityMarkersAndRejectsNeither() async {
+        let cases: [(label: String, statusJSON: String, expectedFolder: Bool, expectedPhotos: Bool)] = [
+            ("old-only", #"{"capabilities":["folder","folder_photos"]}"#, true, true),
+            ("new-only", #"{"capabilities":["folder","folder_photos_v2"]}"#, true, true),
+            ("both", #"{"capabilities":["folder","folder_photos","folder_photos_v2"]}"#, true, true),
+            ("neither", #"{"capabilities":["folder","photos_library_ingest"]}"#, true, false),
+            ("missing-capabilities", #"{"version":{"current":"2.0.0"}}"#, false, false),
+        ]
+
+        for entry in cases {
+            FolderPhotoWireCaptureProtocol.reset(replyJSON: entry.statusJSON)
+            let sessionFactory: @Sendable (Duration) -> URLSession = { _ in
+                let config = URLSessionConfiguration.ephemeral
+                config.protocolClasses = [FolderPhotoWireCaptureProtocol.self]
+                return URLSession(configuration: config)
+            }
+            let homeClient = AuthenticatedHomeClient(sessionFactory: sessionFactory)
+            let client = AuthenticatedFoldersClient(
+                homeClient: homeClient,
+                localPortProvider: { 19999 },
+                isPairedProvider: { true },
+                admitSend: { true },
+                pairingGeneration: { 1 },
+                sessionFactory: sessionFactory
+            )
+
+            let caps = await client.checkCapabilities()
+            XCTAssertEqual(caps.folder, entry.expectedFolder, "Unexpected folder capability for \(entry.label)")
+            XCTAssertEqual(caps.folderPhotos, entry.expectedPhotos, "Unexpected folderPhotos capability for \(entry.label)")
+            let captured = FolderPhotoWireCaptureProtocol.snapshot()
+            XCTAssertEqual(captured.first?.url.path, "/api/system/status", "Expected /api/system/status request for \(entry.label)")
+            XCTAssertNil(captured.first?.folderPhotosHeader, "Status check must not send X-Solstone-Folder-Photos")
+
+            if entry.label == "new-only" {
+                // Capture actual `X-Solstone-Folder-Photos: 2` header on scoped `/folder/photos/*` calls
+                // alongside the v2-only capability case, and verify ordinary folder & multipart photo
+                // ingest requests omit it.
+                FolderPhotoWireCaptureProtocol.reset(replyJSON: "{}")
+                _ = await client.fetchFacets()
+                _ = await client.fetchFolderPhotoStatus(folderID: "f-v2")
+                _ = await client.fetchFolderPhotoWanted(folderID: "f-v2", limit: 5)
+                _ = await client.uploadFolderPhotoPixels(
+                    filename: "library_photo.jpg",
+                    bytes: Data([0xFF, 0xD8, 0xFF, 0xD9]),
+                    metaPhoto: MetaPhotoUpload(
+                        assetID: "cand-1",
+                        collection: .folder(deviceCID: "sha256:ios", folderID: "f-v2"),
+                        wantedRevision: "w-1",
+                        deliveryMode: .preview512,
+                        renditionKind: .preview
+                    ),
+                    capturedAt: nil,
+                    canSend: { true }
+                )
+                let scoped = FolderPhotoWireCaptureProtocol.snapshot()
+                let facetsCall = scoped.first(where: { $0.url.path == "/app/devices/ingest/folder/facets" })
+                XCTAssertNotNil(facetsCall)
+                XCTAssertNil(facetsCall?.folderPhotosHeader, "Ordinary folder route must not send X-Solstone-Folder-Photos")
+                let statusCall = scoped.first(where: { $0.url.path == FolderPhotoWire.statusPath })
+                XCTAssertEqual(statusCall?.folderPhotosHeader, "2")
+                let wantedCall = scoped.first(where: { $0.url.path == FolderPhotoWire.wantedPath })
+                XCTAssertEqual(wantedCall?.folderPhotosHeader, "2")
+                let multipartCall = scoped.first(where: { $0.url.path == FolderPhotoWire.ingestPath })
+                XCTAssertNotNil(multipartCall)
+                XCTAssertNil(multipartCall?.folderPhotosHeader, "Multipart /app/devices/ingest must not send X-Solstone-Folder-Photos")
+            }
+        }
+    }
+
+    func testNondefaultInitialOriginalsAndFacetNeverReplayAfterLostScanStartOnIOS() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ios-pf-nondef-\(UUID().uuidString)", isDirectory: true)
+        let folderDir = root.appendingPathComponent("Studio", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let imgURL = folderDir.appendingPathComponent("IMG_001.jpg")
+        try self.makeJPEG().write(to: imgURL)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSince1970: 1_796_699_700)],
+            ofItemAtPath: imgURL.path
+        )
+
+        let store = FoldersStore(fileURL: root.appendingPathComponent("store/ledger.json"))
+        let transport = FolderPhotosStubTransport()
+        let clock = FolderPhotosStubClock(ms: 1_796_700_000_000)
+        var pairedNow = true
+        let engine = FoldersEngine(store: store, transport: transport, clock: clock)
+        engine.isPairedProvider = { pairedNow }
+        await engine.refreshJournalMetadata()
+
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let fid = try XCTUnwrap(picked)
+        // Choose nondefault initial settings BEFORE confirming / before first scan.
+        engine.setKeepOriginals(id: fid, enabled: true)
+        engine.setFacet(folderID: fid, facet: FolderFacet(name: "work", title: "Work"))
+        engine.setPhotoInterpretation(id: fid, interpretation: .personalPhotoCollection)
+        let preState = FolderPhotoSyncState.fromJSONData(try Data(contentsOf: store.photoSyncStateURL(for: fid)))
+        XCTAssertFalse(preState.hasDirtyConfigFields, "Pre-setup edits on iOS must not mark configure dirty")
+
+        pairedNow = false
+        _ = await engine.confirmFolder(folderID: fid, range: .everything)
+        await engine.awaitPhotoSyncTasks()
+
+        pairedNow = true
+        transport.dropNextScanStartReply = true
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.scanStarts.count, 1)
+        XCTAssertEqual(transport.scanStarts[0].keepOriginals, true)
+        XCTAssertEqual(transport.scanStarts[0].facet, "work")
+        XCTAssertEqual(transport.scanStarts[0].interpretation, .personalPhotoCollection)
+        XCTAssertTrue(transport.configures.isEmpty)
+
+        // Retry after lost scan/start reply omits all initial fields and emits 0 automatic configures.
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.scanStarts.count, 2)
+        XCTAssertNil(transport.scanStarts[1].keepOriginals)
+        XCTAssertNil(transport.scanStarts[1].facet)
+        XCTAssertNil(transport.scanStarts[1].interpretation)
+        XCTAssertNil(transport.scanStarts[1].displayName)
+        XCTAssertTrue(transport.configures.isEmpty, "New-folder initial setup on iOS must not send automatic configure")
+
+        // Post-setup explicit toggle sends ONLY keep_originals via configure (omits unchanged facet).
+        engine.setKeepOriginals(id: fid, enabled: false)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 1)
+        XCTAssertEqual(transport.configures[0].keepOriginals, false)
+        XCTAssertNil(transport.configures[0].facet)
+        XCTAssertFalse(transport.configures[0].clearFacet)
+        XCTAssertNil(transport.configures[0].interpretation)
+        XCTAssertNil(transport.configures[0].paused)
+        let unchangedFacetJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(try FolderPhotoWire.configureRequest(transport.configures[0]).body)) as? [String: Any])
+        XCTAssertNil(unchangedFacetJSON["facet"], "Unchanged facet on iOS must omit `facet` key in JSON")
+
+        // Deliberate named->none facet clear (`work -> nil`) serializes explicit `"facet": null` (NSNull).
+        engine.setFacet(folderID: fid, facet: nil)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 2)
+        XCTAssertNil(transport.configures[1].facet)
+        XCTAssertTrue(transport.configures[1].clearFacet)
+        let clearFacetJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(try FolderPhotoWire.configureRequest(transport.configures[1]).body)) as? [String: Any])
+        XCTAssertTrue(clearFacetJSON["facet"] is NSNull, "Deliberate work->none facet clear on iOS must emit JSON null (NSNull)")
+        XCTAssertNil(clearFacetJSON["keep_originals"])
+        XCTAssertNil(clearFacetJSON["interpretation"])
+        XCTAssertNil(clearFacetJSON["paused"])
+
+        // No-op nil->nil setFacet emits 0 configures; subsequent unrelated edit omits `facet`.
+        engine.setFacet(folderID: fid, facet: nil)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 2)
+        engine.setKeepOriginals(id: fid, enabled: true)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(transport.configures.count, 3)
+        let postClearJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(try FolderPhotoWire.configureRequest(transport.configures[2]).body)) as? [String: Any])
+        XCTAssertNil(postClearJSON["facet"], "Unchanged nil facet on iOS must omit `facet` key after clear")
     }
 }
