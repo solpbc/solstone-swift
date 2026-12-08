@@ -11,6 +11,9 @@ final class FoldersSourceHandle {
 
     init(source: FoldersEngine) {
         self.source = source
+#if DEBUG
+        FoldersEngine.uiTestPhotoStateHandler = FoldersPhotoUITestFixtures.apply
+#endif
     }
 }
 

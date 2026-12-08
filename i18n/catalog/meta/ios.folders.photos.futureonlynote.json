@@ -1,0 +1,16 @@
+{
+  "description": "Caption under the opt-in switch when on for an existing folder with held-out older photos.",
+  "context": "Native app presentation. Folder source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "5c19dbd907be0a5446272b5b88055a93a57cead676fc7fb8bc128ec12e7062c9",
+  "risk": "routine",
+  "auto_merge": true
+}

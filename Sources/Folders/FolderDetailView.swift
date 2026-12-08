@@ -1,16 +1,174 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import SolstonePhotosCore
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+
+/// Pure view-presentation model for the folder photo-selection block on iOS and iPadOS.
+/// Uses the shared `FolderPhotoControlsPolicy` and `FolderPhotoWire` route builder.
+nonisolated struct FolderPhotoDetailPresentation: Equatable, Sendable {
+    enum PrimaryStatus: Equatable, Sendable {
+        case scanning
+        case scanPaused
+        case choose
+        case paused
+        case counts(inJournal: Int, selected: Int)
+        case inJournalOnly(Int)
+        case olderScanned
+        case waitingNew
+        case noneYet
+    }
+
+    enum ExportNotice: Equatable, Sendable {
+        case googleTakeout
+        case generic
+    }
+
+    enum JournalAction: Equatable, Sendable {
+        case none
+        case chooseInitial(path: String)
+        case chooseOlder(prominent: Bool, path: String)
+        case openInJournal(path: String)
+
+        var path: String? {
+            switch self {
+            case .none: nil
+            case .chooseInitial(let path), .chooseOlder(_, let path), .openInJournal(let path): path
+            }
+        }
+
+        var isProminent: Bool {
+            switch self {
+            case .chooseInitial: true
+            case .chooseOlder(let prominent, _): prominent
+            case .openInJournal, .none: false
+            }
+        }
+    }
+
+    let isVisible: Bool
+    let showsOptInSwitch: Bool
+    let showsSetupIntro: Bool
+    let showsControls: Bool
+    let showsScanOlderAction: Bool
+    let showsStatus: Bool
+    let primaryStatus: PrimaryStatus?
+    let waitingOnDevice: Int
+    let unavailable: Int
+    let selectedOriginals: Int
+    let undated: Int
+    let exportNotice: ExportNotice?
+    let journalAction: JournalAction
+
+    init(
+        folder: FolderRecord,
+        folderPhotosCapabilityListed: Bool?,
+        isPaired: Bool,
+        hasHeldOutPhotoHistory: Bool,
+        olderPhotoHistoryScanned: Bool,
+        recognizedExport: PhotoRecognizedExportHint?,
+        photoStatus: FolderPhotoStatusSummary?
+    ) {
+        let isSetup = folder.mode == .settingUp
+        let policy = FolderPhotoControlsPolicy(
+            folderID: folder.id,
+            folderPhotosCapabilityListed: folderPhotosCapabilityListed,
+            isSetup: isSetup,
+            kindsPhotosEnabled: folder.kinds.photos,
+            photoPathOptedIn: folder.photoPathOptedIn,
+            photoHistoryOptedIn: folder.photoHistoryOptedIn,
+            hasHeldOutPhotoHistory: hasHeldOutPhotoHistory,
+            olderPhotoHistoryScanned: olderPhotoHistoryScanned,
+            photoStatus: photoStatus
+        )
+
+        let wideningUnopted = isSetup && folder.returning && !folder.photoPathOptedIn
+        let visible = policy.showsSharedPhotoControls && folder.mode != .off && !wideningUnopted
+        let showOptIn = visible && !isSetup
+        let showSetupIntro = visible && isSetup && !folder.returning
+        let showControls = visible && policy.showsInterpretationAndOriginals
+        let showScanOlder = visible
+            && policy.showsScanOlderPhotosAction
+            && folder.mode == .on
+            && folder.attention == nil
+
+        let showStatus = visible && !isSetup && folder.photoPathOptedIn && photoStatus != nil
+
+        let primary: PrimaryStatus?
+        if showStatus, let status = photoStatus {
+            let counts = status.counts
+            if status.state == "setting_up" && status.substate == "scanning" {
+                primary = .scanning
+            } else if status.state == "setting_up" && status.substate == "scan_paused" {
+                primary = .scanPaused
+            } else if policy.showsChooseInitialRangeInJournal {
+                primary = .choose
+            } else if status.state == "paused" {
+                primary = .paused
+            } else if counts.selected > 0 {
+                primary = .counts(inJournal: counts.inJournal, selected: counts.selected)
+            } else if counts.inJournal > 0 {
+                primary = .inJournalOnly(counts.inJournal)
+            } else if policy.showsOlderPhotosScannedPrompt {
+                primary = .olderScanned
+            } else if hasHeldOutPhotoHistory || !folder.photoHistoryOptedIn {
+                primary = .waitingNew
+            } else {
+                primary = .noneYet
+            }
+        } else {
+            primary = nil
+        }
+
+        let exportHint = recognizedExport ?? photoStatus?.recognizedExport
+        let notice: ExportNotice?
+        if visible && showControls, let exportHint {
+            notice = exportHint.kind == "google_takeout" ? .googleTakeout : .generic
+        } else {
+            notice = nil
+        }
+
+        let action: JournalAction
+        if visible && isPaired && !isSetup && folder.photoPathOptedIn {
+            if policy.showsChooseInitialRangeInJournal {
+                action = .chooseInitial(path: policy.journalHistoryReviewPath)
+            } else if policy.showsOlderPhotosScannedPrompt {
+                action = .chooseOlder(prominent: !policy.showsActiveCounts, path: policy.journalHistoryReviewPath)
+            } else if policy.showsOpenInJournalAction {
+                action = .openInJournal(path: policy.journalDetailPath)
+            } else {
+                action = .none
+            }
+        } else {
+            action = .none
+        }
+
+        self.isVisible = visible
+        self.showsOptInSwitch = showOptIn
+        self.showsSetupIntro = showSetupIntro
+        self.showsControls = showControls
+        self.showsScanOlderAction = showScanOlder
+        self.showsStatus = showStatus
+        self.primaryStatus = primary
+        self.waitingOnDevice = showStatus ? max(0, photoStatus?.counts.waitingOnDevice ?? 0) : 0
+        self.unavailable = showStatus ? max(0, photoStatus?.counts.unavailable ?? 0) : 0
+        self.selectedOriginals = showStatus ? max(0, photoStatus?.counts.selectedOriginals ?? 0) : 0
+        self.undated = showStatus ? max(0, photoStatus?.counts.undated ?? 0) : 0
+        self.exportNotice = notice
+        self.journalAction = action
+    }
+}
 
 /// Single configured folder setup and steady-state detail view (`‹ folders`).
 struct FolderDetailView: View {
     let folderID: String
 
     @Environment(FoldersSourceHandle.self) private var handle
+    @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedRange: FolderBackfillRange = .last30Days
@@ -49,6 +207,15 @@ struct FolderDetailView: View {
     private func content(folder: FolderRecord, engine: FoldersEngine) -> some View {
         let state = FoldersEngine.stateForFolder(folder)
         let showsChooser = folder.mode == .settingUp || self.showingOlderChooser
+        let photoPresentation = FolderPhotoDetailPresentation(
+            folder: folder,
+            folderPhotosCapabilityListed: engine.folderPhotosCapabilityListed,
+            isPaired: engine.isPaired,
+            hasHeldOutPhotoHistory: engine.hasHeldOutPhotoHistory(for: folder.id),
+            olderPhotoHistoryScanned: engine.olderPhotoHistoryScanned(for: folder.id),
+            recognizedExport: engine.recognizedExport(for: folder.id),
+            photoStatus: engine.photoStatus(for: folder.id)
+        )
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -56,10 +223,16 @@ struct FolderDetailView: View {
 
                 if showsChooser {
                     self.kindsBlock(folder: folder, engine: engine, isSetup: folder.mode == .settingUp)
+                    if photoPresentation.isVisible {
+                        self.photoSelectionBlock(folder: folder, engine: engine, presentation: photoPresentation)
+                    }
                     self.facetBlock(folder: folder, engine: engine, isSetup: folder.mode == .settingUp)
                     self.rangeAndPreviewBlock(folder: folder, engine: engine)
                 } else {
                     self.kindsBlock(folder: folder, engine: engine, isSetup: false)
+                    if photoPresentation.isVisible {
+                        self.photoSelectionBlock(folder: folder, engine: engine, presentation: photoPresentation)
+                    }
                     self.facetBlock(folder: folder, engine: engine, isSetup: false)
                 }
 
@@ -381,6 +554,280 @@ struct FolderDetailView: View {
                 }
             }
         )
+    }
+
+    // MARK: - Folder Photo Selection Block
+
+    private func photoSelectionBlock(
+        folder: FolderRecord,
+        engine: FoldersEngine,
+        presentation: FolderPhotoDetailPresentation
+    ) -> some View {
+        SourceDetailBlock(
+            title: FoldersVocabulary.photosHeading,
+            titleIdentifier: "folders.detail.photos.section"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if presentation.showsOptInSwitch {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(FoldersVocabulary.photosUseSelection, isOn: Binding(
+                            get: { folder.photoPathOptedIn },
+                            set: { next in
+                                engine.setPhotoPath(id: folder.id, enabled: next, includeHistory: false)
+                            }
+                        ))
+                        .tint(.solOrange)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("folders.detail.photos.optIn")
+
+                        Text(self.photoOptInCaption(folder: folder, engine: engine))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if presentation.showsSetupIntro {
+                    Text(FoldersVocabulary.photosSetupIntro)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if presentation.showsControls {
+                    Text(FoldersVocabulary.photosUseSelectionOn)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if presentation.showsControls {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(FoldersVocabulary.photosInterpretation)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        self.photoInterpretationRow(
+                            title: FoldersVocabulary.photosMixed,
+                            option: .mixed,
+                            selected: folder.photoInterpretation,
+                            identifier: "folders.detail.photos.interpretation.mixed"
+                        ) {
+                            engine.setPhotoInterpretation(id: folder.id, interpretation: .mixed)
+                        }
+
+                        self.photoInterpretationRow(
+                            title: FoldersVocabulary.photosPersonal,
+                            option: .personalPhotoCollection,
+                            selected: folder.photoInterpretation,
+                            identifier: "folders.detail.photos.interpretation.personal"
+                        ) {
+                            engine.setPhotoInterpretation(id: folder.id, interpretation: .personalPhotoCollection)
+                        }
+
+                        Text(FoldersVocabulary.photosInterpretationNote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(FoldersVocabulary.photosKeepOriginals, isOn: Binding(
+                            get: { folder.keepOriginals },
+                            set: { next in
+                                engine.setKeepOriginals(id: folder.id, enabled: next)
+                            }
+                        ))
+                        .tint(.solOrange)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("folders.detail.photos.keepOriginals")
+
+                        Text(FoldersVocabulary.photosKeepOriginalsNote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if presentation.showsStatus, let primary = presentation.primaryStatus {
+                    self.photoStatusCard(primary: primary, presentation: presentation)
+                }
+
+                if let notice = presentation.exportNotice {
+                    Text(notice == .googleTakeout
+                         ? FoldersVocabulary.photosExportTakeout
+                         : FoldersVocabulary.photosExportGeneric)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("folders.detail.photos.exportNotice")
+                }
+
+                if presentation.showsScanOlderAction {
+                    Button {
+                        engine.scanOlderPhotoHistory(id: folder.id)
+                    } label: {
+                        self.photoActionButtonLabel(FoldersVocabulary.photosScanOlder)
+                    }
+                    .buttonStyle(BrandQuietButtonStyle())
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("folders.detail.photos.scanOlder")
+                }
+
+                self.photoJournalActionButton(presentation.journalAction)
+            }
+        }
+    }
+
+    private func photoInterpretationRow(
+        title: String,
+        option: FolderPhotoInterpretation,
+        selected: FolderPhotoInterpretation,
+        identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        let isSelected = selected == option
+        return Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(isSelected ? Color.solOrangeAdaptive : .secondary)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func photoOptInCaption(folder: FolderRecord, engine: FoldersEngine) -> String {
+        if !folder.photoPathOptedIn {
+            return FoldersVocabulary.photosUseSelectionOff
+        }
+        if engine.hasHeldOutPhotoHistory(for: folder.id) {
+            return FoldersVocabulary.photosFutureOnlyNote
+        }
+        return FoldersVocabulary.photosUseSelectionOn
+    }
+
+    private func photoStatusCard(
+        primary: FolderPhotoDetailPresentation.PrimaryStatus,
+        presentation: FolderPhotoDetailPresentation
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(self.photoPrimaryStatusText(primary))
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if presentation.waitingOnDevice > 0 {
+                Text(FoldersVocabulary.photosStatusWaiting(presentation.waitingOnDevice, isPad: self.isPad))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if presentation.unavailable > 0 {
+                Text(FoldersVocabulary.photosStatusUnavailable(presentation.unavailable))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if presentation.selectedOriginals > 0 {
+                Text(FoldersVocabulary.photosStatusOriginals(presentation.selectedOriginals))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if presentation.undated > 0 {
+                Text(FoldersVocabulary.photosStatusUndated(presentation.undated))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.deckGround, in: ShellMetrics.cardShape)
+        .overlay {
+            ShellMetrics.cardShape.stroke(Color.deckHairline, lineWidth: 0.5)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("folders.detail.photos.status")
+    }
+
+    private func photoPrimaryStatusText(_ status: FolderPhotoDetailPresentation.PrimaryStatus) -> String {
+        switch status {
+        case .scanning: FoldersVocabulary.photosStatusScanning
+        case .scanPaused: FoldersVocabulary.photosStatusScanPaused
+        case .choose: FoldersVocabulary.photosStatusChoose
+        case .paused: FoldersVocabulary.photosStatusPaused
+        case .counts(let inJournal, let selected):
+            FoldersVocabulary.photosStatusCounts(inJournal: inJournal, selected: selected)
+        case .inJournalOnly(let count): FoldersVocabulary.photosStatusInJournal(count)
+        case .olderScanned: FoldersVocabulary.photosStatusOlderScanned
+        case .waitingNew: FoldersVocabulary.photosStatusWaitingNew
+        case .noneYet: FoldersVocabulary.photosStatusNone
+        }
+    }
+
+    private func photoActionButtonLabel(_ title: String) -> some View {
+        Text(title)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, self.dynamicTypeSize.isAccessibilitySize ? 16 : 0)
+            .padding(.vertical, self.dynamicTypeSize.isAccessibilitySize ? 4 : 0)
+    }
+
+    @ViewBuilder
+    private func photoJournalActionButton(_ action: FolderPhotoDetailPresentation.JournalAction) -> some View {
+        switch action {
+        case .none:
+            EmptyView()
+        case .chooseInitial(let path):
+            Button {
+                self.pendingJournalOpen?.open(path: path)
+            } label: {
+                self.photoActionButtonLabel(FoldersVocabulary.photosChooseInJournal)
+            }
+            .buttonStyle(BrandProminentButtonStyle())
+            .controlSize(.large)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .accessibilityIdentifier("folders.detail.photos.openJournal")
+        case .chooseOlder(let prominent, let path):
+            if prominent {
+                Button {
+                    self.pendingJournalOpen?.open(path: path)
+                } label: {
+                    self.photoActionButtonLabel(FoldersVocabulary.photosChooseOlderInJournal)
+                }
+                .buttonStyle(BrandProminentButtonStyle())
+                .controlSize(.large)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("folders.detail.photos.openJournal")
+            } else {
+                Button {
+                    self.pendingJournalOpen?.open(path: path)
+                } label: {
+                    self.photoActionButtonLabel(FoldersVocabulary.photosChooseOlderInJournal)
+                }
+                .buttonStyle(BrandQuietButtonStyle())
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("folders.detail.photos.openJournal")
+            }
+        case .openInJournal(let path):
+            Button {
+                self.pendingJournalOpen?.open(path: path)
+            } label: {
+                self.photoActionButtonLabel(FoldersVocabulary.photosOpenJournal)
+            }
+            .buttonStyle(BrandQuietButtonStyle())
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .accessibilityIdentifier("folders.detail.photos.openJournal")
+        }
     }
 
     // MARK: - Facet Block

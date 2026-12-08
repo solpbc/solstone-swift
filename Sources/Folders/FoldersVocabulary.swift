@@ -218,6 +218,59 @@ nonisolated enum FoldersVocabulary {
         AppStrings.ios_folders_rowsubline(items, when)
     }
 
+    // Folder photo selection
+    static var photosHeading: String { AppStrings.ios_folders_photos_heading() }
+    static var photosSetupIntro: String { AppStrings.ios_folders_photos_setupintro() }
+    static var photosUseSelection: String { AppStrings.ios_folders_photos_useselection() }
+    static var photosUseSelectionOff: String { AppStrings.ios_folders_photos_useselectionoff() }
+    static var photosFutureOnlyNote: String { AppStrings.ios_folders_photos_futureonlynote() }
+    static var photosUseSelectionOn: String { AppStrings.ios_folders_photos_useselectionon() }
+    static var photosInterpretation: String { AppStrings.ios_folders_photos_interpretation() }
+    static var photosMixed: String { AppStrings.ios_folders_photos_mixed() }
+    static var photosPersonal: String { AppStrings.ios_folders_photos_personal() }
+    static var photosInterpretationNote: String { AppStrings.ios_folders_photos_interpretationnote() }
+    static var photosKeepOriginals: String { AppStrings.ios_folders_photos_keeporiginals() }
+    static var photosKeepOriginalsNote: String { AppStrings.ios_folders_photos_keeporiginalsnote() }
+    static var photosScanOlder: String { AppStrings.ios_folders_photos_scanolder() }
+    static var photosStatusScanning: String { AppStrings.ios_folders_photos_statusscanning() }
+    static var photosStatusScanPaused: String { AppStrings.ios_folders_photos_statusscanpaused() }
+    static var photosStatusChoose: String { AppStrings.ios_folders_photos_statuschoose() }
+    static var photosStatusOlderScanned: String { AppStrings.ios_folders_photos_statusolderscanned() }
+    static var photosStatusPaused: String { AppStrings.ios_folders_photos_statuspaused() }
+    static var photosStatusWaitingNew: String { AppStrings.ios_folders_photos_statuswaitingnew() }
+    static var photosStatusNone: String { AppStrings.ios_folders_photos_statusnone() }
+    static var photosExportTakeout: String { AppStrings.ios_folders_photos_exporttakeout() }
+    static var photosExportGeneric: String { AppStrings.ios_folders_photos_exportgeneric() }
+    static var photosChooseInJournal: String { AppStrings.ios_folders_photos_chooseinjournal() }
+    static var photosChooseOlderInJournal: String { AppStrings.ios_folders_photos_chooseolderinjournal() }
+    static var photosOpenJournal: String { AppStrings.ios_folders_photos_openjournal() }
+
+    static func photosStatusCounts(inJournal: Int, selected: Int) -> String {
+        AppStrings.ios_folders_photos_statuscounts(selected, Self.grouped(inJournal), Self.grouped(selected))
+    }
+
+    static func photosStatusInJournal(_ count: Int) -> String {
+        AppStrings.ios_folders_photos_statusinjournal(count, Self.grouped(count))
+    }
+
+    static func photosStatusWaiting(_ count: Int, isPad: Bool) -> String {
+        isPad
+            ? AppStrings.ios_folders_photos_statuswaiting_ipad(count, Self.grouped(count))
+            : AppStrings.ios_folders_photos_statuswaiting_iphone(count, Self.grouped(count))
+    }
+
+    static func photosStatusUnavailable(_ count: Int) -> String {
+        AppStrings.ios_folders_photos_statusunavailable(count, Self.grouped(count))
+    }
+
+    static func photosStatusOriginals(_ count: Int) -> String {
+        AppStrings.ios_folders_photos_statusoriginals(count, Self.grouped(count))
+    }
+
+    static func photosStatusUndated(_ count: Int) -> String {
+        AppStrings.ios_folders_photos_statusundated(count, Self.grouped(count))
+    }
+
     static func formattedByteSize(_ bytes: UInt64) -> String {
         let formatter = ByteCountFormatter()
         formatter.allowedUnits = [.useKB, .useMB, .useGB]
