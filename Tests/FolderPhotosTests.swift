@@ -1010,4 +1010,279 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertTrue(transport.uploadedPixels.isEmpty, "Stopping folder during preview preparation must upload 0 pixels")
         XCTAssertFalse(FileManager.default.fileExists(atPath: stateFile.path), "Stopping folder during preview preparation must not recreate deleted state")
     }
+
+    func testCloudFileBecomingLocalBeforeFetchNeverEvictsForPreviewOrOriginal() async throws {
+        let root = try self.makeTempDir("ios-already-local-no-evict")
+        let folderDir = root.appendingPathComponent("Trips", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+
+        let previewFile = folderDir.appendingPathComponent("already_local_preview.jpg")
+        let originalFile = folderDir.appendingPathComponent("already_local_original.jpg")
+        let corruptFile = folderDir.appendingPathComponent("already_local_corrupt.jpg")
+        let jpegBytes = try self.makeJPEG(width: 120, height: 90, dateTimeOriginal: "2026:07:14 10:00:00")
+        try jpegBytes.write(to: previewFile)
+        try jpegBytes.write(to: originalFile)
+        try Data("not-a-valid-jpeg-payload".utf8).write(to: corruptFile)
+
+        // Track every releaseCloudDownload invocation through the real LiveFolderFileSystem.
+        final class ReleaseRecorder: @unchecked Sendable {
+            private let lock = NSLock()
+            var released: [String] = []
+            func record(_ relPath: String) { self.lock.withLock { self.released.append(relPath) } }
+        }
+        let recorder = ReleaseRecorder()
+
+        // Simulate the exact race where initial statPhotoFile saw a cloud placeholder,
+        // then the file became resident on disk BEFORE LiveFolderFileSystem.fetchFromCloudResult ran.
+        let racingFS = LiveFolderFileSystem(
+            statPhotoOverride: { _, fallbackPath, relPath in
+                let fullURL = URL(fileURLWithPath: fallbackPath).appendingPathComponent(relPath)
+                let attrs = try? FileManager.default.attributesOfItem(atPath: fullURL.path)
+                let size = (attrs?[.size] as? NSNumber)?.uint64Value ?? 0
+                let mtime = Int64(((attrs?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0) * 1000)
+                return .present(inode: nil, sizeBytes: size, mtimeMs: mtime, resident: false, isPlaceholder: true)
+            },
+            onReleaseCloudDownload: { relPath in
+                recorder.record(relPath)
+            }
+        )
+
+        // 1. Direct LiveFolderFileSystem proof: fetchFromCloudResult distinguishes .alreadyLocal
+        //    so preview_512, readPhotoOriginal, and decode failure all report downloadedFromCloud == false
+        //    and trigger ZERO evictions.
+        XCTAssertEqual(
+            racingFS.fetchFromCloudResult(bookmarkData: nil, fallbackPath: folderDir.path, relPath: "already_local_preview.jpg", timeout: 5),
+            .alreadyLocal
+        )
+        let previewRes = racingFS.preparePhotoPreview512(
+            bookmarkData: nil,
+            fallbackPath: folderDir.path,
+            relPath: "already_local_preview.jpg",
+            maxEdge: 512,
+            maxBytes: 262_144,
+            allowRemote: true,
+            timeout: 5
+        )
+        guard case .success(let previewPayload) = previewRes else {
+            return XCTFail("Expected preview_512 success, got \(previewRes)")
+        }
+        XCTAssertFalse(previewPayload.downloadedFromCloud, "File already resident before fetch must NOT mark downloadedFromCloud")
+        XCTAssertEqual(previewPayload.originalSHA256, PhotosHashing.sha256Hex(jpegBytes))
+
+        let originalRes = racingFS.readPhotoOriginal(
+            bookmarkData: nil,
+            fallbackPath: folderDir.path,
+            relPath: "already_local_original.jpg",
+            maxBytes: 10_000_000,
+            allowRemote: true,
+            timeout: 5
+        )
+        guard case .success(let originalPayload) = originalRes else {
+            return XCTFail("Expected readPhotoOriginal success, got \(originalRes)")
+        }
+        XCTAssertFalse(originalPayload.downloadedFromCloud, "Original already resident before fetch must NOT mark downloadedFromCloud")
+        XCTAssertEqual(originalPayload.bytes, jpegBytes)
+        XCTAssertEqual(originalPayload.originalSHA256, PhotosHashing.sha256Hex(jpegBytes))
+
+        let corruptRes = racingFS.preparePhotoPreview512(
+            bookmarkData: nil,
+            fallbackPath: folderDir.path,
+            relPath: "already_local_corrupt.jpg",
+            maxEdge: 512,
+            maxBytes: 262_144,
+            allowRemote: true,
+            timeout: 5
+        )
+        XCTAssertEqual(corruptRes, .failure(.decodeFailed))
+        XCTAssertTrue(recorder.released.isEmpty, "Decode failure on an alreadyLocal file must NOT evict it")
+
+        // 2. Full FoldersEngine + FolderPhotoSyncRunner end-to-end proof for both preview_512 and original:
+        //    uploads succeed, ACK lands, and ZERO evictions occur.
+        try? FileManager.default.removeItem(at: corruptFile)
+        let store = FoldersStore(fileURL: root.appendingPathComponent("store/ledger.json"))
+        let transport = FolderPhotosStubTransport()
+        let clock = FolderPhotosStubClock(ms: 1_796_700_000_000)
+        let engine = FoldersEngine(store: store, fileSystem: racingFS, transport: transport, clock: clock)
+        engine.isPairedProvider = { true }
+        await engine.refreshJournalMetadata()
+        let pickedID = await engine.handlePickedFolder(url: folderDir)
+        let fid = try XCTUnwrap(pickedID)
+        await engine.setDownloadsFromCloud(folderID: fid, on: true)
+        _ = await engine.confirmFolder(folderID: fid, range: .everything)
+        let batchCandidates = transport.scanBatches.flatMap(\.candidates)
+        let previewCID = try XCTUnwrap(batchCandidates.first(where: { $0.relativePath == "already_local_preview.jpg" })?.candidateID)
+        let originalCID = try XCTUnwrap(batchCandidates.first(where: { $0.relativePath == "already_local_original.jpg" })?.candidateID)
+
+        transport.wantedQueue = [
+            FolderPhotoWantedResponse(
+                collection: .folder(deviceCID: "cid-ios-test", folderID: fid),
+                wanted: [
+                    PhotoWantedContractItem(
+                        candidateID: previewCID,
+                        capturedAt: "2026-07-14T10:00:00Z",
+                        reasonKind: "initial_range",
+                        deliveryMode: "preview_512",
+                        maxEdge: 512,
+                        maxBytes: 262_144,
+                        selectionRevision: "srev-1",
+                        wantedRevision: "w-prev-local",
+                        canReportGone: true
+                    ),
+                    PhotoWantedContractItem(
+                        candidateID: originalCID,
+                        capturedAt: "2026-07-14T10:00:00Z",
+                        reasonKind: "initial_range",
+                        deliveryMode: "original",
+                        maxBytes: 10_000_000,
+                        selectionRevision: "srev-1",
+                        wantedRevision: "w-orig-local",
+                        canReportGone: true
+                    ),
+                ]
+            ),
+        ]
+
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: true)
+        await engine.awaitPhotoSyncTasks()
+        // Wait briefly so any stray detached eviction task would have fired.
+        try await Task.sleep(for: .milliseconds(100))
+
+        XCTAssertEqual(transport.uploadedPixels.count, 2, "Both preview_512 and original must upload")
+        XCTAssertTrue(recorder.released.isEmpty, "Zero evictions allowed when file became local before fetchFromCloudResult")
+    }
+
+    private nonisolated final class FolderPhotoWireCaptureProtocol: URLProtocol, @unchecked Sendable {
+        struct Captured: Sendable {
+            let method: String
+            let url: URL
+            let protocolVersion: String?
+            let contentType: String?
+            let body: Data
+        }
+
+        private static let lock = NSLock()
+        nonisolated(unsafe) private static var captured: [Captured] = []
+        nonisolated(unsafe) private static var replyBody: Data = Data()
+
+        static func reset(replyJSON: String) {
+            self.lock.withLock {
+                self.captured = []
+                self.replyBody = Data(replyJSON.utf8)
+            }
+        }
+
+        static func snapshot() -> [Captured] {
+            self.lock.withLock { self.captured }
+        }
+
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            var body = self.request.httpBody ?? Data()
+            if body.isEmpty, let stream = self.request.httpBodyStream {
+                stream.open()
+                var buffer = [UInt8](repeating: 0, count: 4096)
+                while stream.hasBytesAvailable {
+                    let n = stream.read(&buffer, maxLength: buffer.count)
+                    if n <= 0 { break }
+                    body.append(buffer, count: n)
+                }
+                stream.close()
+            }
+            let record = Captured(
+                method: self.request.httpMethod ?? "",
+                url: self.request.url ?? URL(string: "http://127.0.0.1")!,
+                protocolVersion: self.request.value(forHTTPHeaderField: "X-Solstone-Protocol-Version"),
+                contentType: self.request.value(forHTTPHeaderField: "Content-Type"),
+                body: body
+            )
+            let data = Self.lock.withLock { () -> Data in
+                Self.captured.append(record)
+                return Self.replyBody
+            }
+            let response = HTTPURLResponse(
+                url: record.url,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            self.client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            self.client?.urlProtocol(self, didLoad: data)
+            self.client?.urlProtocolDidFinishLoading(self)
+        }
+
+        override func stopLoading() {}
+    }
+
+    func testAuthenticatedFoldersClientUsesPostForPhotoStatusAndGetForWanted() async throws {
+        let statusReply = """
+        {
+          "ok": true,
+          "status": {
+            "contract_version": 1,
+            "collection": {"kind": "folder", "device_cid": "sha256:ios", "folder_id": "photos-wire-test"},
+            "display_name": "Photos",
+            "state": "setting_up",
+            "substate": "choose",
+            "keep_originals": false,
+            "counts": {
+              "scanned_total": 1, "selected": 0, "received": 0, "pending_analysis": 0,
+              "in_journal": 0, "waiting_on_device": 0, "available": 1, "left_out": 0,
+              "undated": 0, "unavailable": 0, "selected_originals": 0, "moved_to_trash_by_owner": 0
+            },
+            "upgrade_state": "shared_photo_path_active"
+          }
+        }
+        """
+        FolderPhotoWireCaptureProtocol.reset(replyJSON: statusReply)
+        let client = AuthenticatedFoldersClient(
+            localPortProvider: { 19999 },
+            isPairedProvider: { true },
+            admitSend: { true },
+            pairingGeneration: { 1 },
+            sessionFactory: { _ in
+                let cfg = URLSessionConfiguration.ephemeral
+                cfg.protocolClasses = [FolderPhotoWireCaptureProtocol.self]
+                return URLSession(configuration: cfg)
+            }
+        )
+
+        let statusResult = await client.fetchFolderPhotoStatus(folderID: "photos-wire-test")
+        guard case .ok(let decodedStatus) = statusResult else {
+            return XCTFail("Expected .ok status response, got \(statusResult)")
+        }
+        XCTAssertEqual(decodedStatus.status.substate, "choose")
+        XCTAssertEqual(decodedStatus.status.collection, .folder(deviceCID: "sha256:ios", folderID: "photos-wire-test"))
+
+        let statusReq = try XCTUnwrap(FolderPhotoWireCaptureProtocol.snapshot().first)
+        XCTAssertEqual(statusReq.method, "POST")
+        XCTAssertEqual(statusReq.url.path, FolderPhotoWire.statusPath)
+        XCTAssertNil(statusReq.url.query)
+        XCTAssertEqual(statusReq.protocolVersion, "3")
+        XCTAssertEqual(statusReq.contentType, "application/json")
+        let reqBody = try JSONDecoder().decode(FolderPhotoStatusRequest.self, from: statusReq.body)
+        XCTAssertEqual(reqBody.folderID, "photos-wire-test")
+
+        let wantedReply = """
+        {
+          "collection": {"kind": "folder", "device_cid": "sha256:ios", "folder_id": "photos-wire-test"},
+          "backpressured": false,
+          "paused": false,
+          "remaining": 0,
+          "wanted": []
+        }
+        """
+        FolderPhotoWireCaptureProtocol.reset(replyJSON: wantedReply)
+        let wantedResult = await client.fetchFolderPhotoWanted(folderID: "photos-wire-test", limit: 12)
+        guard case .ok(let decodedWanted) = wantedResult else {
+            return XCTFail("Expected .ok wanted response, got \(wantedResult)")
+        }
+        XCTAssertTrue(decodedWanted.wanted.isEmpty)
+        let wantedReq = try XCTUnwrap(FolderPhotoWireCaptureProtocol.snapshot().first)
+        XCTAssertEqual(wantedReq.method, "GET")
+        XCTAssertEqual(wantedReq.url.path, FolderPhotoWire.wantedPath)
+        XCTAssertEqual(wantedReq.url.query, "folder_id=photos-wire-test&limit=12")
+        XCTAssertEqual(wantedReq.protocolVersion, "3")
+    }
 }
