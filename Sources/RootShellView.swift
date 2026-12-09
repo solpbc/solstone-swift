@@ -74,6 +74,7 @@ struct RootShellView: View {
     @State private var journalInitialPath: String = "/"
     @State private var journalSocialJoinRequest: PendingSocialJoinState.OpenRequest?
     @State private var journalOpenID = UUID()
+    @State private var deferredJournalOpenTask: Task<Void, Never>?
     /// Owned by the shell so moving the journal between the phone sheet and the split
     /// detail pane (on fold, unfold, or rotation) resumes on the same journal page.
     @State private var journalReconnectLocation = JournalWebReconnectLocation()
@@ -780,6 +781,8 @@ struct RootShellView: View {
     }
 
     private func openJournal(path: String = "/") {
+        self.deferredJournalOpenTask?.cancel()
+        self.deferredJournalOpenTask = nil
         self.journalInitialPath = path
         self.journalSocialJoinRequest = nil
         self.journalOpenID = UUID()
@@ -804,6 +807,8 @@ struct RootShellView: View {
     }
 
     private func openSocialJoin(_ request: PendingSocialJoinState.OpenRequest) {
+        self.deferredJournalOpenTask?.cancel()
+        self.deferredJournalOpenTask = nil
         self.journalInitialPath = "/"
         self.journalSocialJoinRequest = request
         self.journalOpenID = request.id
@@ -880,7 +885,60 @@ struct RootShellView: View {
             return
         }
         guard let request = self.pendingJournalOpen.consume(pairingPresented: self.journalOpenBlockedByPairing) else { return }
-        self.openJournal(path: request.path)
+        self.deferredJournalOpenTask?.cancel()
+        self.deferredJournalOpenTask = nil
+
+        let opener = WebTileOpener.shared
+        let action = JournalForegroundRouting.decide(
+            path: request.path,
+            preserveIfVisible: request.preserveIfVisible,
+            isPhoneShell: self.isPhoneShell,
+            presentedPaneIsJournal: self.presentedPane == .journal,
+            presentedPaneIsNil: self.presentedPane == nil,
+            showingSources: self.showingSources,
+            showingJournalLives: self.showingJournalLives,
+            paneRoot: self.nav.paneRoot,
+            paneStack: self.nav.paneStack,
+            resolvedPaneRoot: self.nav.resolvedPaneRoot(isPaired: self.appConfig.isPaired),
+            hasSocialJoinRequest: self.journalSocialJoinRequest != nil,
+            phoneWebTileShowing: self.isPhoneShell && opener.isShowing,
+            phoneWebTileCoverAnchored: self.isPhoneShell && opener.coverAnchor != nil
+        )
+        switch action {
+        case .preserveCurrent(let dismissCover):
+            if dismissCover {
+                opener.ownerClosed()
+            }
+        case .popToMountedJournalRoot:
+            self.nav.paneStack.removeAll()
+        case .openNow(let path, let dismissCover):
+            if dismissCover {
+                opener.ownerClosed()
+            }
+            self.openJournal(path: path)
+        case .dismissPhoneCoverThenDeferOpen(let path):
+            opener.ownerClosed()
+            let preserve = request.preserveIfVisible
+            self.deferredJournalOpenTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(450))
+                let outcome = JournalForegroundRouting.resolveDeferredOpen(
+                    path: path,
+                    isCancelled: Task.isCancelled,
+                    hasPendingJournalRequest: self.pendingJournalOpen.request != nil,
+                    hasPendingSocialJoin: self.pendingSocialJoin.pendingOpen != nil,
+                    pairingBlocked: self.journalOpenBlockedByPairing
+                )
+                self.deferredJournalOpenTask = nil
+                switch outcome {
+                case .cancelled, .superseded:
+                    break
+                case .requeueForPairing:
+                    self.pendingJournalOpen.open(path: path, preserveIfVisible: preserve)
+                case .openNow(let deferredPath):
+                    self.openJournal(path: deferredPath)
+                }
+            }
+        }
     }
 
     private var journalOpenBlockedByPairing: Bool {

@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- opening a link from your browser to return to the solstone app on iphone or ipad now opens your journal even when the link ends with a slash, and keeps your current page when your journal is already open instead of sending you back to the start.
 - on iphone and ipad, switching away from the solstone app and coming back no longer blanks your already-open journal behind a connecting screen while your connection wakes back up, and if the page needs to reload after a brief drop it keeps your place.
 
 ## [2.0.26 (182)] - 2026-12-08

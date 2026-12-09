@@ -94,7 +94,7 @@ extension ExternalPairLinkIntake {
         case .observerStop:
             pendingObserverCommand.command = .stopRequested
         case .journal:
-            pendingJournalOpen.open()
+            pendingJournalOpen.open(preserveIfVisible: true)
         case .tile:
             break
         case nil:

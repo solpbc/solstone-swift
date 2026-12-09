@@ -161,6 +161,53 @@ final class ExternalPairLinkStagingTests: XCTestCase {
         XCTAssertEqual(SolstoneDeepLink.parse(stopURL), .observerStop)
     }
 
+    func testJournalRootDeepLinkIntakePreservesVisibleAndIgnoresMalformedWithoutTouchingPairing() throws {
+        let (_, appConfig, defaults, suiteName) = self.makeIsolatedEnvironment()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        for raw in ["solstone://journal", "solstone://journal/", "SOLSTONE://JOURNAL", "SolStone://Journal/"] {
+            let pending = PendingJournalOpenState()
+            let handoff = PairingHandoffState()
+            ExternalPairLinkIntake.handle(
+                url: try XCTUnwrap(URL(string: raw)),
+                pairingHandoff: handoff,
+                appConfig: appConfig,
+                pendingJournalOpen: pending
+            )
+            let request = try XCTUnwrap(pending.request, "expected pending open for \(raw)")
+            XCTAssertEqual(request.path, "/")
+            XCTAssertTrue(request.preserveIfVisible)
+            XCTAssertFalse(pending.showsInvalidLinkNotice)
+            XCTAssertNil(handoff.stagedDraft)
+            XCTAssertNil(handoff.pairURL)
+            XCTAssertNil(handoff.pairURLError)
+        }
+
+        for malformed in [
+            "solstone://journal/open",
+            "solstone://journal?x=1",
+            "solstone://journal#frag",
+            "solstone://user@journal",
+            "solstone://user:pass@journal",
+            "solstone://pair@journal",
+            "solstone://journal:443",
+        ] {
+            let pending = PendingJournalOpenState()
+            let handoff = PairingHandoffState()
+            ExternalPairLinkIntake.handle(
+                url: try XCTUnwrap(URL(string: malformed)),
+                pairingHandoff: handoff,
+                appConfig: appConfig,
+                pendingJournalOpen: pending
+            )
+            XCTAssertNil(pending.request, "expected no open for \(malformed)")
+            XCTAssertFalse(pending.showsInvalidLinkNotice, "expected no invalid alert for \(malformed)")
+            XCTAssertNil(handoff.stagedDraft)
+            XCTAssertNil(handoff.pairURL)
+            XCTAssertNil(handoff.pairURLError)
+        }
+    }
+
     func testPercentEncodedAliasShowsErrorWithoutStoringDraft() {
         let handoff = PairingHandoffState()
         let badAlias = URL(string: "solstone://pair#%30" + UniversalLinkRouterTests.canonicalBlob.dropFirst())!
