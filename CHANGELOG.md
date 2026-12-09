@@ -6,10 +6,16 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.27 (183)] - 2026-12-09
+
+### Added
+
+- on iphone and ipad, with your journal on 2.0.105 or later, a folder you add to the solstone app can now let your journal choose which of its photos come in. the app scans photo details first, and no photos come in until you choose in your journal how far back to go. chosen photos come in as small copies by default, and you can choose to keep original files for photos chosen from then on.
+
 ### Fixed
 
 - opening a link from your browser to return to the solstone app on iphone or ipad now opens your journal even when the link ends with a slash, and keeps your current page when your journal is already open instead of sending you back to the start.
-- on iphone and ipad, switching away from the solstone app and coming back no longer blanks your already-open journal behind a connecting screen while your connection wakes back up, and if the page needs to reload after a brief drop it keeps your place.
+- on iphone and ipad, switching away from the solstone app and coming back no longer blanks your already-open journal behind a connecting screen while your connection wakes back up, and if the page needs to reload after a brief drop it comes back to the page you were on.
 
 ## [2.0.26 (182)] - 2026-12-08
 
