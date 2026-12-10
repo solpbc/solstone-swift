@@ -1811,6 +1811,81 @@ final class MobileSegmentUploader {
         )
     }
 
+    nonisolated static let failedSegmentExportLimit = 20
+
+    /// The failed segments the owner sees as needing attention, newest first, with what each
+    /// recorded about why: the move's `failure.json`, then each source's own resolution. Ids are
+    /// cut to the 8 characters the journal-event rows print, so the two can be read together.
+    func failedSegmentDiagnostics() async -> [String] {
+        guard self.storageDisabledReason == nil else { return [] }
+        let rootURL = self.store.rootURL
+        return await Task.detached(priority: .userInitiated) {
+            Self.failedSegmentLines(rootURL: rootURL, limit: Self.failedSegmentExportLimit)
+        }.value
+    }
+
+    nonisolated static func failedSegmentLines(rootURL: URL, limit: Int) -> [String] {
+        let fileManager = FileManager()
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let failedDir = rootURL.appendingPathComponent(MobileSegmentLifecycle.failed.rawValue, isDirectory: true)
+        let uploadedTombstonesDir = rootURL
+            .appendingPathComponent("tombstones", isDirectory: true)
+            .appendingPathComponent("uploaded", isDirectory: true)
+        guard let entries = try? fileManager.contentsOfDirectory(
+            at: failedDir,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else { return [] }
+
+        struct Row {
+            let id: String
+            let startedAt: Date?
+            let line: String
+        }
+        let formatter = ISO8601DateFormatter()
+        var rows: [Row] = []
+        for directory in entries where (try? directory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            guard let segmentID = UUID(uuidString: directory.lastPathComponent) else { continue }
+            let tombstone = uploadedTombstonesDir.appendingPathComponent("\(segmentID.uuidString).json", isDirectory: false)
+            guard !fileManager.fileExists(atPath: tombstone.path) else { continue }
+
+            let id = String(segmentID.uuidString.prefix(8))
+            var parts = ["failed segment \(id)"]
+            let manifest = (try? Data(contentsOf: directory.appendingPathComponent("manifest.json", isDirectory: false)))
+                .flatMap { try? decoder.decode(MobileSegmentManifest.self, from: $0) }
+            if let startedAt = manifest?.startedAt {
+                parts.append("started=\(formatter.string(from: startedAt))")
+            }
+            if let failure = (try? Data(contentsOf: directory.appendingPathComponent("failure.json", isDirectory: false)))
+                .flatMap({ try? decoder.decode(MobileSegmentFailureSidecar.self, from: $0) }) {
+                parts.append("stage=\(failure.stage) reason=\"\(JournalEventStore.exportMessage(failure.reason))\" attempts=\(failure.attemptCount)")
+                if let status = failure.httpStatus { parts.append("http=\(status)") }
+                if let transport = failure.transportError {
+                    parts.append("transport=\"\(JournalEventStore.exportMessage(transport))\"")
+                }
+            } else {
+                parts.append("no failure record")
+            }
+            if let manifest {
+                for source in manifest.declaredSources {
+                    let resolution = manifest.resolution(for: source)
+                    var facet = "\(source.rawValue)=\(resolution.state.rawValue)"
+                    if let reason = resolution.reason { facet += " (\(JournalEventStore.exportMessage(reason)))" }
+                    if let stage = resolution.stage { facet += " stage=\(stage)" }
+                    parts.append(facet)
+                }
+            }
+            rows.append(Row(id: id, startedAt: manifest?.startedAt, line: parts.joined(separator: " ")))
+        }
+        rows.sort { ($0.startedAt ?? .distantPast, $0.id) > ($1.startedAt ?? .distantPast, $1.id) }
+        var lines = rows.prefix(limit).map(\.line)
+        if rows.count > limit {
+            lines.append("failed segments: \(limit) of \(rows.count) listed")
+        }
+        return lines
+    }
+
     nonisolated static func scanStoreCounts(rootURL: URL) -> MobileSegmentStoreCounts {
         let fileManager = FileManager()
         let decoder = JSONDecoder()

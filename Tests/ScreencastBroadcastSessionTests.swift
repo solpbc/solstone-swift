@@ -490,6 +490,33 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         XCTAssertNotNil(state.finishedError)
     }
 
+    func testAWriterFailureAtStopNamesItsCauseInTheDiagnosticsExport() throws {
+        let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
+        let writer = TestBroadcastWriter()
+        writer.finishOutcome = .writerFailure("writer_status_3 AVFoundationErrorDomain -11800 < NSOSStatusErrorDomain -12780")
+        let state = TestSessionState()
+
+        let session = ScreencastBroadcastSession(
+            rootURL: self.tempDir,
+            writer: writer,
+            clock: { clock.now() },
+            availableBytes: { _ in state.availableBytes },
+            postChanged: {},
+            finishWithError: { state.finishedError = $0 }
+        )
+
+        session.broadcastStarted(sessionID: UUID())
+        clock.advance(by: 2.1)
+        session.tick()
+        clock.advance(by: 30)
+        session.broadcastFinished()
+
+        let export = JournalEventStore(rootURL: JournalEventStore.directory(inAppGroupRoot: self.tempDir))
+            .diagnosticSection(now: clock.now())
+        XCTAssertTrue(export.contains("screencast writer_failure"), export)
+        XCTAssertTrue(export.contains("message=\"writer_status_3 AVFoundationErrorDomain -11800 < NSOSStatusErrorDomain -12780\""), export)
+    }
+
     func testForwardClockRotatesOnceIntoWindowContainingNow() throws {
         let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
         let writer = TestBroadcastWriter()

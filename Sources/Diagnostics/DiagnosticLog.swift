@@ -13,7 +13,9 @@ final class DiagnosticLog {
     nonisolated private static let exportFileName = "solstone-diagnostics.txt"
 
     private(set) var events: [DiagnosticEvent] = []
-    @ObservationIgnored var photosSyncDiagnostics: (() -> String?)?
+    /// Each source's own account of what it is doing and, when it needs attention, why. Asked
+    /// when the owner copies or shares the report; a source with nothing to say returns no lines.
+    @ObservationIgnored var sourceDiagnostics: [@MainActor () async -> [String]] = []
     private let capacity: Int
     private let protectedFloor: Int
     private let defaults: UserDefaults?
@@ -109,7 +111,11 @@ final class DiagnosticLog {
     /// The report as copy and share give it: main-actor state is read here, then the journal-event
     /// section, redaction and composition run off the main actor.
     func report(tunnel: TunnelManager, syncState: [String], now: Date) async -> String {
-        let head = self.reportHead(tunnel: tunnel, syncState: syncState, now: now)
+        var sourceLines: [String] = []
+        for provider in self.sourceDiagnostics {
+            sourceLines.append(contentsOf: await provider())
+        }
+        let head = self.reportHead(tunnel: tunnel, syncState: syncState, sourceLines: sourceLines, now: now)
         let store = self.journalEvents
         let composer = self.reportComposer
         return await Task.detached { composer(head, store, now) }.value
@@ -121,12 +127,12 @@ final class DiagnosticLog {
         return await Task.detached { DiagnosticLog.writeExport(report) }.value
     }
 
-    /// The same report, composed synchronously on the calling actor. Tests use it; the app's copy and
-    /// share go through `report`, which keeps the journal-event read off the main actor.
+    /// The same report, composed synchronously on the calling actor, without the sources block
+    /// (its providers are async). Tests use it; the app's copy and share go through `report`.
     func snapshot(tunnel: TunnelManager, syncState: [String] = []) -> String {
         let now = Date()
         return Self.composeReport(
-            head: self.reportHead(tunnel: tunnel, syncState: syncState, now: now),
+            head: self.reportHead(tunnel: tunnel, syncState: syncState, sourceLines: [], now: now),
             journalEvents: self.journalEvents,
             now: now
         )
@@ -141,7 +147,7 @@ final class DiagnosticLog {
         return Self.redact(lines.joined(separator: "\n"))
     }
 
-    private func reportHead(tunnel: TunnelManager, syncState: [String], now: Date) -> [String] {
+    private func reportHead(tunnel: TunnelManager, syncState: [String], sourceLines: [String], now: Date) -> [String] {
         // Pinned like the segment writers: the phone's own clock preferences (a forced 12-hour
         // clock, a non-Gregorian calendar) otherwise rewrite this fixed format.
         let formatter = DateFormatter()
@@ -182,7 +188,10 @@ final class DiagnosticLog {
         let iosVersion = UIDevice.current.systemVersion
         lines.append(AppStrings.ios_diagnostics_reporthead2("\(version)", "\(build)", "\(iosVersion)"))
 
-        if let photos = self.photosSyncDiagnostics?() { lines.append(photos) }
+        if !sourceLines.isEmpty {
+            lines.append("--- sources ---")
+            lines.append(contentsOf: sourceLines)
+        }
         if !syncState.isEmpty {
             lines.append(contentsOf: syncState)
         }

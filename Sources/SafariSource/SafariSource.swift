@@ -152,6 +152,8 @@ nonisolated enum SafariSetUpChoice: String, Sendable {
 }
 
 /// The Safari source as the app shows it, read from the store the extension writes.
+nonisolated private let safariSourceLog = Logger(subsystem: "app.solstone.swift", category: "safari")
+
 @MainActor
 @Observable
 final class SafariSourceModel {
@@ -167,6 +169,8 @@ final class SafariSourceModel {
     @ObservationIgnored private let readExtensionOn: () async -> Bool?
     @ObservationIgnored private let openSettings: () async -> Bool
     @ObservationIgnored private var loadGeneration: UInt64 = 0
+    /// The system's error code from the last failed store read, nil once a read succeeds.
+    @ObservationIgnored private(set) var lastLoadError: String?
 
     init(load: (() throws -> SafariBrowserSnapshot)? = nil,
          loadAsync: (@Sendable () async throws -> SafariBrowserSnapshot)? = nil,
@@ -206,12 +210,13 @@ final class SafariSourceModel {
 
     func refresh() {
         self.loadGeneration &+= 1
-        let next: SafariBrowserSnapshot?
+        let result: Result<SafariBrowserSnapshot, any Error>
         if let syncLoad = self.syncLoad {
-            next = try? syncLoad()
+            result = Result { try syncLoad() }
         } else {
-            next = try? SafariBrowserStore().snapshot()
+            result = Result { try SafariBrowserStore().snapshot() }
         }
+        let next = self.adopt(result)
         if next != self.snapshot { self.snapshot = next }
         if !self.hasLoaded { self.hasLoaded = true }
     }
@@ -219,25 +224,50 @@ final class SafariSourceModel {
     func refreshAsync() async {
         self.loadGeneration &+= 1
         let generation = self.loadGeneration
-        let next: SafariBrowserSnapshot?
+        let result: Result<SafariBrowserSnapshot, any Error>
         if let asyncLoad = self.asyncLoad {
-            next = try? await asyncLoad()
+            do { result = .success(try await asyncLoad()) } catch { result = .failure(error) }
         } else if let syncLoad = self.syncLoad {
-            next = try? syncLoad()
+            result = Result { try syncLoad() }
         } else {
-            next = await Self.loadSnapshotOffMain()
+            result = await Self.loadSnapshotOffMain()
         }
         guard generation == self.loadGeneration else { return }
+        let next = self.adopt(result)
         if next != self.snapshot { self.snapshot = next }
         if !self.hasLoaded { self.hasLoaded = true }
     }
 
     nonisolated static func loadSnapshotOffMain(
         read: @escaping @Sendable () throws -> SafariBrowserSnapshot = { try SafariBrowserStore().snapshot() }
-    ) async -> SafariBrowserSnapshot? {
+    ) async -> Result<SafariBrowserSnapshot, any Error> {
         await Task.detached(priority: .userInitiated) {
-            try? read()
+            Result { try read() }
         }.value
+    }
+
+    /// Keeps the read's error code for the diagnostics export, and logs a new one.
+    private func adopt(_ result: Result<SafariBrowserSnapshot, any Error>) -> SafariBrowserSnapshot? {
+        switch result {
+        case .success(let snapshot):
+            self.lastLoadError = nil
+            return snapshot
+        case .failure(let error):
+            let code = DiagnosticErrorCode.describe(error)
+            if code != self.lastLoadError {
+                safariSourceLog.error("browser store unreadable: \(code, privacy: .public)")
+            }
+            self.lastLoadError = code
+            return nil
+        }
+    }
+
+    /// What the export says when the source needs attention.
+    var diagnosticLines: [String] {
+        SourceDiagnosticLines.safari(
+            attention: SafariSourceStatus(snapshot: self.snapshot, extensionOn: self.extensionOn, hasLoaded: self.hasLoaded).attention,
+            lastLoadError: self.lastLoadError
+        )
     }
 
     /// Whether the extension has ever answered.

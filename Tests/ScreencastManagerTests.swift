@@ -123,6 +123,15 @@ final class ScreencastManagerTests: XCTestCase {
         await manager.reconcileScreencast(reason: .foreground)
 
         XCTAssertEqual(manager.state, .needsAttention(.finalizeFailed))
+
+        // The extension wrote no reason, and the export says so rather than nothing.
+        let events = JournalEventStore(rootURL: JournalEventStore.directory(inAppGroupRoot: self.tempDirectory))
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !events.diagnosticSection(now: clock.now()).contains("screencast failed_without_diagnostic"),
+              ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(events.diagnosticSection(now: clock.now()).contains("screencast failed_without_diagnostic"))
     }
 
     @MainActor

@@ -817,6 +817,12 @@ final class ScreencastManager {
             self.persistProcessed(runtime: runtime, handoff: handoff)
         } catch {
             screencastLog.error("screencast reconcile failed: \(String(describing: error), privacy: .public)")
+            self.recordScreencastEvent(
+                root: root,
+                segmentID: filesystem.segmentID,
+                reason: "reconcile_failed",
+                message: DiagnosticErrorCode.describe(error)
+            )
             self.persistAttention(.finalizeFailed)
             self.state = .needsAttention(.finalizeFailed)
         }
@@ -1032,11 +1038,42 @@ extension ScreencastManager {
                 self.state = .active(sessionID: runtime.sessionID, segmentID: segmentID, startedAt: runtime.startedAt)
             case .surfaceAttention(let reason):
                 let attention = screencastAttention(for: reason)
+                if diagnostic == nil, self.state != .needsAttention(attention) {
+                    // The extension stopped without writing why: say so, rather than nothing.
+                    self.recordScreencastEvent(
+                        root: root,
+                        segmentID: runtime?.currentSegmentID,
+                        reason: "failed_without_diagnostic",
+                        message: nil
+                    )
+                }
                 self.persistAttention(attention)
                 self.clearStarting()
                 self.state = .needsAttention(attention)
             case .noOp:
                 break
+            }
+        }
+    }
+
+    /// A screen fault the app found, for the diagnostics export. Off the main actor, like the
+    /// other sources' records.
+    private func recordScreencastEvent(root: URL, segmentID: UUID?, reason: String, message: String?) {
+        let events = JournalEventStore(rootURL: JournalEventStore.directory(inAppGroupRoot: root))
+        let now = self.clock.now()
+        Task.detached {
+            do {
+                try events.recordDiagnostic(
+                    segmentID: segmentID,
+                    source: .screencast,
+                    reason: reason,
+                    captureAt: nil,
+                    now: now,
+                    detail: message.map { JournalEventDetail(message: $0) }
+                )
+            } catch {
+                Logger(subsystem: "app.solstone.swift", category: "screencast")
+                    .error("screencast event not recorded reason=\(reason, privacy: .public)")
             }
         }
     }

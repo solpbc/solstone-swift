@@ -178,7 +178,7 @@ final class SafariSourceStatusTests: XCTestCase {
             ranOffMain.set(!Thread.isMainThread)
             return SafariBrowserSnapshot(confirmed: true, heldBytes: 0, queuedBytes: 0, lastAccepted: Date(), lastContact: Date(), full: false)
         }
-        XCTAssertNotNil(offMainSnap)
+        XCTAssertNotNil(try? offMainSnap.get())
         XCTAssertTrue(ranOffMain.get())
         XCTAssertTrue(Thread.isMainThread)
 

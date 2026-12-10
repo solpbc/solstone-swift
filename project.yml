@@ -342,6 +342,7 @@ targets:
       - path: Sources/MobileSegment/ScreencastMicProbe.swift
       - path: Sources/JournalEvents/ISOBMFFBoxWalk.swift
       - path: Sources/JournalEvents/JournalEventStore.swift
+      - path: Sources/Diagnostics/DiagnosticErrorCode.swift
     entitlements:
       path: SolstoneBroadcastExtension/SolstoneBroadcastExtension.entitlements
       properties:

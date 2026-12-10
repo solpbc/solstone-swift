@@ -568,6 +568,31 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         try? MobileSegmentScreencastJSONStore.write(record, to: url)
     }
 
+    /// Says why the broadcast stopped where the owner's diagnostics export and the system log can show it.
+    /// The diagnostic files are the reconcile handshake and never reach either. Runs after that
+    /// handshake is written, so the event store's prune never delays the owner's state.
+    private func recordStop(_ diagnostic: MobileSegmentScreencastDiagnostic) {
+        screencastSessionLog.error(
+            "screencast stopped: reason=\(diagnostic.reason.rawValue, privacy: .public) message=\(diagnostic.message, privacy: .public) accepted_frames=\(diagnostic.acceptedFrameCount, privacy: .public) dropped_frames=\(diagnostic.droppedFrameCount, privacy: .public)"
+        )
+        do {
+            try JournalEventStore(rootURL: JournalEventStore.directory(inAppGroupRoot: self.rootURL)).recordDiagnostic(
+                segmentID: diagnostic.segmentID,
+                source: .screencast,
+                reason: diagnostic.reason.rawValue,
+                captureAt: diagnostic.startedAt,
+                now: diagnostic.createdAt,
+                detail: JournalEventDetail(
+                    message: diagnostic.message,
+                    acceptedFrames: diagnostic.acceptedFrameCount,
+                    droppedFrames: diagnostic.droppedFrameCount
+                )
+            )
+        } catch {
+            screencastSessionLog.error("screencast stop not recorded: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     private func failWithStorageLow(sessionID: UUID, now: Date) {
         self.shouldDropSamples = true
         self.isBroadcastActive = false
@@ -590,6 +615,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         try? MobileSegmentScreencastJSONStore.write(diagnostic, to: runtimeDiagnosticURL)
         self.writeRuntime(state: .failed, sessionID: sessionID, segmentID: self.currentHandoff?.segmentID, revision: self.currentHandoff?.revision, now: now)
         self.postChangedHook()
+        self.recordStop(diagnostic)
 
         let error = MobileSegmentScreencastStopPolicy.stopError(for: .storageLow)
         self.finishWithErrorHook(error)
@@ -632,6 +658,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         try? MobileSegmentScreencastJSONStore.write(diagnostic, to: runtimeDiagnosticURL)
         self.writeRuntime(state: .failed, sessionID: sessionID, segmentID: segmentID, revision: revision, now: now)
         self.postChangedHook()
+        self.recordStop(diagnostic)
 
         if MobileSegmentScreencastStopPolicy.shouldErrorExit(for: reason) {
             let error = MobileSegmentScreencastStopPolicy.stopError(for: reason)

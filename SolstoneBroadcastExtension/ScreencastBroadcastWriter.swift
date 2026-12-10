@@ -32,6 +32,9 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
     private var inFlightFrameCount = 0
     private(set) var acceptedFrameCount = 0
     private(set) var droppedFrameCount = 0
+    /// Why the writer could not be set up, for a stop that finds no writer.
+    private var configureError: String?
+    private var loggedAppendFailure = false
 
     init(fileManager: FileManager = .default) {
         self.fileManager = fileManager
@@ -72,6 +75,8 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
         self.acceptedFrameCount = 0
         self.droppedFrameCount = 0
         self.sessionStarted = false
+        self.configureError = nil
+        self.loggedAppendFailure = false
         try self.writeLiveness(now: now, force: true)
     }
 
@@ -113,7 +118,9 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
                     sourceFormatHint: CMSampleBufferGetFormatDescription(sampleBuffer)
                 )
             } catch {
-                screencastWriterLog.error("writer configure failed: \(String(describing: error), privacy: .public)")
+                let code = DiagnosticErrorCode.describe(error)
+                self.configureError = code
+                screencastWriterLog.error("writer configure failed: \(code, privacy: .public)")
                 return
             }
         }
@@ -124,7 +131,7 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
 
         if !self.sessionStarted {
             guard writer.startWriting() else {
-                screencastWriterLog.error("writer startWriting failed: \(writer.error?.localizedDescription ?? "unknown", privacy: .public)")
+                screencastWriterLog.error("writer startWriting failed: \(DiagnosticErrorCode.describe(writer.error), privacy: .public)")
                 return
             }
             writer.startSession(atSourceTime: pts)
@@ -139,6 +146,11 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
             self.lastAcceptedPTSSeconds = ptsSeconds
             self.acceptedFrameCount += 1
             try? self.writeLiveness(now: now)
+        } else if !self.loggedAppendFailure {
+            self.loggedAppendFailure = true
+            screencastWriterLog.error(
+                "writer append failed: status=\(writer.status.rawValue, privacy: .public) error=\(DiagnosticErrorCode.describe(writer.error), privacy: .public)"
+            )
         }
     }
 
@@ -164,10 +176,13 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
               let finalURL,
               let rootURL,
               let handoff else {
-            return .writerFailure("writer_not_open")
+            return .writerFailure(Self.failureMessage("writer_not_open", code: self.configureError))
         }
         guard writer.status == .writing else {
-            return .writerFailure("writer_status_\(writer.status.rawValue)")
+            return .writerFailure(Self.failureMessage(
+                "writer_status_\(writer.status.rawValue)",
+                code: writer.error.map { DiagnosticErrorCode.describe($0) }
+            ))
         }
 
         videoInput.markAsFinished()
@@ -179,7 +194,10 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
             return .finalizeTimeout
         }
         guard writer.status == .completed else {
-            return .writerFailure(writer.error?.localizedDescription ?? "finish_failed")
+            return .writerFailure(Self.failureMessage(
+                "finish_status_\(writer.status.rawValue)",
+                code: writer.error.map { DiagnosticErrorCode.describe($0) }
+            ))
         }
 
         do {
@@ -204,8 +222,14 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
                 finalExists: self.fileManager.fileExists(atPath: finalURL.path)
             )
         } catch {
-            return .filesystemHandoffFailure(String(describing: error))
+            return .filesystemHandoffFailure(DiagnosticErrorCode.describe(error))
         }
+    }
+
+    /// What a stop says: the writer's state, then the system's error code when there is one.
+    static func failureMessage(_ state: String, code: String?) -> String {
+        guard let code else { return state }
+        return "\(state) \(code)"
     }
 
     func writeLiveness(now: Date, force: Bool = false) throws {

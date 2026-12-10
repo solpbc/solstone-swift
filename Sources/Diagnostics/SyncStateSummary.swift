@@ -104,7 +104,24 @@ func syncStateSummaryLines(
             detail: calendar.syncStateDetail()
         ))
     }
+    // Every other source on the shared spool (obsidian, browser, screenshots, photos, …), by its key.
+    let named: Set<String> = [mobileSegment.sourceKey, watch.sourceKey, share.sourceKey, CalendarTransfer.sourceKey]
+    for key in unnamedSpoolSourceKeys(Array(mobileSegment.mirror.sources.keys), named: named) {
+        guard let status = mobileSegment.mirror.sources[key] else { continue }
+        rows.append(await SourceSyncStateLine(
+            name: key, pending: status.queuedCount, inFlight: status.inFlightCount,
+            attention: status.attentionCount, delivered: status.deliveredCount,
+            lastUploadAt: status.lastDeliveredAt, recentError: TransferRecentError.evaluate(status, now: now),
+            detail: SourceSyncStateDetail.build(from: mobileSegment.transferEngine, sourceKey: key)
+        ))
+    }
     return syncStateSummaryLines(rows: rows, now: now)
+}
+
+/// Spool source keys the sync block has no named row for, in a stable order. Compared by key, never
+/// by row name: the named rows are labelled "audio" and "watch" while their keys differ.
+nonisolated func unnamedSpoolSourceKeys(_ keys: [String], named: Set<String>) -> [String] {
+    keys.filter { !named.contains($0) }.sorted()
 }
 
 /// The "sync state by source" block, one entry per source with anything to report.

@@ -831,7 +831,6 @@ struct SolstoneSwiftApp: App {
                 await tunnel.disconnect()
             }
         )
-        log.photosSyncDiagnostics = { [weak photosLibraryEngine] in photosLibraryEngine?.syncDiagnostics }
         let photosLibrarySourceHandle = PhotosLibrarySourceHandle(source: photosLibraryEngine)
         photosLibraryEngine.isPaired = { [weak appConfig] in
             appConfig?.isPaired ?? false
@@ -995,6 +994,20 @@ struct SolstoneSwiftApp: App {
             diagnosticLog: log,
             clock: observerClock
         )
+        log.sourceDiagnostics = [
+            { [weak photosLibraryEngine] in
+                SourceDiagnosticLines.photos(
+                    syncDiagnostics: photosLibraryEngine?.syncDiagnostics,
+                    lastError: photosLibraryEngine?.lastError
+                )
+            },
+            { [weak observerManager] in observerManager.map { SourceDiagnosticLines.audio($0.state) } ?? [] },
+            { [weak locationManager] in locationManager.map { SourceDiagnosticLines.location($0.state) } ?? [] },
+            { [weak obsidianSource] in obsidianSource?.diagnosticLines ?? [] },
+            { [weak foldersEngine] in foldersEngine?.diagnosticLines ?? [] },
+            { [weak safariSource] in safariSource?.diagnosticLines ?? [] },
+            { [weak mobileSegmentUploader] in await mobileSegmentUploader?.failedSegmentDiagnostics() ?? [] },
+        ]
         AppDependencyManager.shared.add(dependency: observerManager)
         AppDependencyManager.shared.add(dependency: observerManager as any ObserverSessionControlling)
         ObserverManagerDependencyRegistrationWitness.recordRegistration(of: observerManager)

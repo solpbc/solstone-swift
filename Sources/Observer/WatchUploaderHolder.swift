@@ -9,7 +9,7 @@ import Observation
 final class WatchUploaderHolder {
     let transferEngine: TransferEngine
     private let mirror: TransferStatusMirror
-    private let sourceKey: String
+    let sourceKey: String
     var removeStaging: (@MainActor @Sendable (UUID) -> Void)?
 
     init(

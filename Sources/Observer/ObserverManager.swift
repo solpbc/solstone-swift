@@ -71,6 +71,9 @@ final class ObserverManager {
     var state: ObserverState = .idle {
         didSet {
             self.notifySustainingBackgroundIfNeeded()
+            if case .error(let error) = self.state, oldValue != self.state {
+                managerLog.error("observer: needs attention: \(String(describing: error), privacy: .public)")
+            }
         }
     }
     private var microphoneHoldOpen = false
@@ -466,7 +469,7 @@ private extension ObserverManager {
                 )
                 self.rearmWatchdog()
             } catch {
-                managerLog.error("observer: engine restart failed")
+                managerLog.error("observer: engine restart failed: \(String(describing: error), privacy: .public)")
                 self.noteObserverDiagnostic(
                     reason: "observer_configuration_change",
                     detail: JournalEventDetail(configurationRestartFailures: 1)
@@ -541,7 +544,7 @@ private extension ObserverManager {
                             detail: JournalEventDetail(configurationRestartFailures: 1)
                         )
                     }
-                    managerLog.error("observer: resume after interruption failed")
+                    managerLog.error("observer: resume after interruption failed: \(String(describing: error), privacy: .public)")
                     await self.endCaptureForInterruption(error: error)
                 }
             } else {

@@ -114,6 +114,25 @@ final class JournalGapDiagnosticsTests: XCTestCase {
         XCTAssertFalse(text.contains("count="))
     }
 
+    func testARepeatedFaultKeepsItsLatestMessageAndFrameCounts() throws {
+        for (message, frames) in [("first\nline", 10), ("second", 20)] {
+            try self.events.recordDiagnostic(
+                segmentID: nil,
+                source: .screencast,
+                reason: "finalize_timeout",
+                captureAt: nil,
+                now: self.now,
+                detail: JournalEventDetail(message: message, acceptedFrames: frames, droppedFrames: 1)
+            )
+        }
+        let text = self.events.diagnosticSection(now: self.now)
+        XCTAssertTrue(text.contains("count=2"), text)
+        XCTAssertTrue(text.contains("accepted_frames=20"), text)
+        XCTAssertTrue(text.contains("dropped_frames=1"), text)
+        XCTAssertTrue(text.contains("message=\"second\""), text)
+        XCTAssertFalse(text.contains("first line"), text)
+    }
+
     func testCollapsedObserverFaultExportsCountTimesAndDetail() throws {
         let first = self.now.addingTimeInterval(-120)
         let last = self.now

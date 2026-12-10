@@ -46,7 +46,13 @@ nonisolated enum LocationRecovery: Sendable, Equatable {
 final class LocationManager {
     static let alwaysAuthorizationResolutionInterval: Duration = .seconds(10)
 
-    var state: LocationState = .idle
+    var state: LocationState = .idle {
+        didSet {
+            if case .error(let error) = self.state, oldValue != self.state {
+                locationLog.error("location: needs attention: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
     var tier: LocationTier
     private(set) var sunArcPresentationCoordinate: SunArcCoordinate?
 

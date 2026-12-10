@@ -2,8 +2,11 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import os
 import Observation
 import SolstonePhotosCore
+
+nonisolated private let foldersEngineLog = Logger(subsystem: "app.solstone.swift", category: "folders")
 
 /// Pending inline prompt shown on the folders list when picking a folder triggers
 /// an overlap warning, already-added notice, or OS/provider refusal.
@@ -84,6 +87,17 @@ final class FoldersEngine {
     private var cloudFetchPausedUntil = Date.distantPast
     /// Files whose download failed, keyed `<folder id>/<relative path>`, set aside until the date.
     private var cloudFileSetAside: [String: Date] = [:]
+    /// The last walk's error code per folder id, nil once a walk succeeds. For the diagnostics export.
+    @ObservationIgnored private var walkErrors: [String: String] = [:]
+
+    /// What the export says about each folder that needs attention. Folder ids, never names.
+    var diagnosticLines: [String] {
+        SourceDiagnosticLines.folders(
+            self.store.ledger.folders.compactMap { folder in
+                folder.attention.map { (id: folder.id, attention: $0, lastCheckedMs: folder.lastCheckedMs, walkError: self.walkErrors[folder.id]) }
+            }
+        )
+    }
     /// Pause after a failed iCloud download; overridable in tests.
     var cloudFetchBackoffSeconds: TimeInterval = FolderConstants.cloudDownloadBackoffSeconds
     /// The check started right after confirming a folder with iCloud files to download (awaitable in tests).
@@ -1465,6 +1479,10 @@ final class FoldersEngine {
                 cloudSkipPaths: skip
             )
         }.value
+        self.walkErrors[folderID] = result.walkError
+        if let walkError = result.walkError {
+            foldersEngineLog.error("folder walk failed: \(walkError, privacy: .public)")
+        }
         if result.cloudFailed {
             self.cloudFetchPausedUntil = Date().addingTimeInterval(self.cloudFetchBackoffSeconds)
         }
@@ -1512,7 +1530,7 @@ final class FoldersEngine {
         fileSystem: any FolderFileSystem,
         cloudFetchBudget: TimeInterval,
         cloudSkipPaths: Set<String> = []
-    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?) {
+    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?, walkError: String?) {
         var folder = input
         let nowStamp = clock.now()
         let nowMs = nowStamp.ms
@@ -1540,13 +1558,13 @@ final class FoldersEngine {
             case .refusedLocal:
                 folder.attention = .unreadable
             case .cancelled:
-                return (nowMs, folder, 0, false, false, nil)
+                return (nowMs, folder, 0, false, false, nil, nil)
             }
-            return (nowMs, folder, 0, true, false, nil)
+            return (nowMs, folder, 0, true, false, nil, "\(error)")
         } catch {
             folder.lastCheckedMs = nowMs
             folder.attention = .unreadable
-            return (nowMs, folder, 0, true, false, nil)
+            return (nowMs, folder, 0, true, false, nil, DiagnosticErrorCode.describe(error))
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
@@ -2023,7 +2041,7 @@ final class FoldersEngine {
             changed = true
         }
 
-        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath)
+        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath, nil)
     }
 
     /// Decide which iCloud-only files the folder still needs and, when the owner chose to download

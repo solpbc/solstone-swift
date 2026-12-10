@@ -61,11 +61,18 @@ nonisolated struct JournalEventDetail: Codable, Sendable, Equatable {
     var interruptionDuration: TimeInterval?
     var configurationRestartSuccesses: Int?
     var configurationRestartFailures: Int?
+    /// What the failing call itself said (an error's description, a writer status). The latest wins.
+    var message: String?
+    var acceptedFrames: Int?
+    var droppedFrames: Int?
 
     enum CodingKeys: String, CodingKey {
         case interruptionDuration = "interruption_duration"
         case configurationRestartSuccesses = "configuration_restart_successes"
         case configurationRestartFailures = "configuration_restart_failures"
+        case message
+        case acceptedFrames = "accepted_frames"
+        case droppedFrames = "dropped_frames"
     }
 
     func merging(_ incoming: JournalEventDetail?) -> JournalEventDetail {
@@ -79,6 +86,15 @@ nonisolated struct JournalEventDetail: Codable, Sendable, Equatable {
         }
         if let count = incoming.configurationRestartFailures {
             detail.configurationRestartFailures = (detail.configurationRestartFailures ?? 0) + count
+        }
+        if let message = incoming.message {
+            detail.message = message
+        }
+        if let frames = incoming.acceptedFrames {
+            detail.acceptedFrames = frames
+        }
+        if let frames = incoming.droppedFrames {
+            detail.droppedFrames = frames
         }
         return detail
     }
@@ -1002,8 +1018,29 @@ nonisolated struct JournalEventStore: Sendable {
         if let failures = record.detail?.configurationRestartFailures {
             parts.append("configuration_restart_failures=\(failures)")
         }
+        if let frames = record.detail?.acceptedFrames {
+            parts.append("accepted_frames=\(frames)")
+        }
+        if let frames = record.detail?.droppedFrames {
+            parts.append("dropped_frames=\(frames)")
+        }
+        if let message = record.detail?.message, !message.isEmpty {
+            parts.append("message=\"\(Self.exportMessage(message))\"")
+        }
         parts.append(self.isSeen(id: record.id) ? "seen" : "unseen")
         return parts.joined(separator: " ")
+    }
+
+    static let exportMessageLimit = 200
+
+    /// One line, no quotes of its own, bounded.
+    static func exportMessage(_ message: String) -> String {
+        let flat = message
+            .replacingOccurrences(of: "\r", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\"", with: "'")
+        guard flat.count > Self.exportMessageLimit else { return flat }
+        return String(flat.prefix(Self.exportMessageLimit)) + "…"
     }
 
     private func importLine() -> String {

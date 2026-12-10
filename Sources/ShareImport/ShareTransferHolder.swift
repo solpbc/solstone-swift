@@ -123,7 +123,7 @@ final class ShareTransferHolder {
     let transferEngine: TransferEngine
     let store: ShareImportStore
     private let mirror: TransferStatusMirror
-    private let sourceKey: String
+    let sourceKey: String
     private(set) var activeItems: [ShareImportActiveItem] = []
     private var reconcilePairingRefused = false
     @ObservationIgnored private var isReconciling = false

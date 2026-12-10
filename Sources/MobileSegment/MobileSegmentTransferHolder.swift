@@ -15,9 +15,9 @@ private struct MobileSegmentFacetTransferCounts: Equatable, Sendable {
 @Observable
 final class MobileSegmentTransferHolder {
     let transferEngine: TransferEngine
-    private let mirror: TransferStatusMirror
+    let mirror: TransferStatusMirror
     private let uploader: MobileSegmentUploader
-    private let sourceKey: String
+    let sourceKey: String
     private var facetTransferCounts: [MobileSegmentSource: MobileSegmentFacetTransferCounts] = [:]
     @ObservationIgnored
     private var facetSummaryRefreshTask: Task<Void, Never>?

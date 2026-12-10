@@ -95,9 +95,17 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     private var isResolvingBookmark = false
     private var lastScanEndedAt: Date?
     private var lastScanDuration: TimeInterval = 0
-    var incompleteScanOccurred = false
+    var incompleteScanOccurred = false {
+        didSet { if !self.incompleteScanOccurred { self.incompleteScanError = nil } }
+    }
     private var accessLostOccurred = false
-    private var persistenceFailed = false
+    private var persistenceFailed = false {
+        didSet { if !self.persistenceFailed { self.persistenceError = nil } }
+    }
+    /// The system's error code behind `incompleteScan` and `privateSaveFault`, for the diagnostics
+    /// export. Cleared with the flag it explains.
+    private(set) var incompleteScanError: String?
+    private(set) var persistenceError: String?
 
     /// TimeZone and clock provider
     var timeZone: TimeZone = .autoupdatingCurrent
@@ -286,10 +294,25 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         Task { await self.scanIfPossible() }
     }
 
+    private func notePersistenceFailure(_ error: any Error) {
+        self.persistenceFailed = true
+        self.persistenceError = DiagnosticErrorCode.describe(error)
+        obsidianEngineLog.error("obsidian private save failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+    }
+
+    /// What the export says about the vault when it needs attention.
+    var diagnosticLines: [String] {
+        SourceDiagnosticLines.obsidian(
+            attention: self.status.attention,
+            incompleteScanError: self.incompleteScanError,
+            persistenceError: self.persistenceError
+        )
+    }
+
     private func saveControlState() {
         do { try self.store.save(); self.persistenceFailed = false }
         catch {
-            self.persistenceFailed = true
+            self.notePersistenceFailure(error)
             self.currentWalk?.cancel()
             self.currentPacking?.cancel()
             self.activeLoop?.cancel(); self.activeLoop = nil
@@ -355,7 +378,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         do { try self.store.save(); return true }
         catch {
             self.store.document.vaults[vaultID] = previous
-            self.persistenceFailed = true; self.refreshStatus()
+            self.notePersistenceFailure(error); self.refreshStatus()
             return false
         }
     }
@@ -413,6 +436,8 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
                 self.accessLostOccurred = true
             } else {
                 self.incompleteScanOccurred = true
+                self.incompleteScanError = DiagnosticErrorCode.describe(error)
+                obsidianEngineLog.error("obsidian walk incomplete: \(DiagnosticErrorCode.describe(error), privacy: .public)")
             }
             return
         }
@@ -470,7 +495,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
                 let writer = Task.detached(priority: .utility) { try ObsidianStore.prepare(candidate, rootURL: root) }
                 prepared = try await withTaskCancellationHandler { try await writer.value } onCancel: { writer.cancel() }
             } catch is CancellationError { return false }
-            catch { self.persistenceFailed = true; self.refreshStatus(); return false }
+            catch { self.notePersistenceFailure(error); self.refreshStatus(); return false }
             defer { try? FileManager.default.removeItem(at: prepared.temporaryURL) }
             self.testAfterPreparingCheckpoint?()
             guard !Task.isCancelled, !self.persistenceFailed,
@@ -482,7 +507,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             // its fresh fields and prepare again rather than overwriting it.
             guard self.store.revision == revision else { continue }
             do { try self.store.commitPrepared(prepared); return true }
-            catch { self.persistenceFailed = true; self.refreshStatus(); return false }
+            catch { self.notePersistenceFailure(error); self.refreshStatus(); return false }
         }
         return false
     }
@@ -498,13 +523,13 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             vault.unappliedIntakeOps.removeFirst(applied)
             self.store.document.vaults[vaultID] = vault
             do { try self.store.save() }
-            catch { self.store.document.vaults[vaultID] = previous; self.persistenceFailed = true }
+            catch { self.store.document.vaults[vaultID] = previous; self.notePersistenceFailure(error) }
         }
     }
 
     func recordDelivered(manifest: TransferManifest, successKind: TransferSuccessKind) async {
         do { try await self.commitDelivered(manifest: manifest, successKind: successKind) }
-        catch { self.persistenceFailed = true; self.refreshStatus() }
+        catch { self.notePersistenceFailure(error); self.refreshStatus() }
     }
 
     func commitDelivered(manifest: TransferManifest, successKind: TransferSuccessKind) async throws {
@@ -554,7 +579,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             vault = fresh
         } catch is CancellationError { return }
         catch {
-            self.persistenceFailed = true; self.refreshStatus()
+            self.notePersistenceFailure(error); self.refreshStatus()
             return
         }
 
