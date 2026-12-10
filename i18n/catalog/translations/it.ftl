@@ -3972,3 +3972,102 @@ ios.social.join.status.stillneedsupdate = controllato proprio ora. il tuo diario
 ios.social.join.status.stillnotready = controllato proprio ora. il tuo diario è ancora in fase di configurazione iniziale o ripristino.
 
 ios.social.join.status.unreachable = non è stato possibile controllare il tuo diario ora. l'invito è ancora salvato su questo dispositivo. riprova tra poco.
+
+ios.folders.photos.chooseinjournal = scegli cosa importare
+
+ios.folders.photos.chooseolderinjournal = scegli foto meno recenti nel tuo diario
+
+ios.folders.photos.exportgeneric = questa sembra un'esportazione di foto. apri il tuo diario per i dettagli.
+
+ios.folders.photos.exporttakeout = questa sembra un'esportazione di Google Takeout. apri il tuo diario per i dettagli.
+
+ios.folders.photos.futureonlynote = vale per le nuove foto aggiunte d'ora in poi. le foto meno recenti restano come sono, a meno che tu non le analizzi per sceglierle nel tuo diario.
+
+ios.folders.photos.heading = foto in questa cartella
+
+ios.folders.photos.interpretation = che tipo di cartella è
+
+ios.folders.photos.interpretationnote = le raccolte personali di foto permettono al tuo diario di scegliere tra le foto con data in questa cartella. le cartelle miste escludono le foto a meno che non abbiano, oltre a una data, una valutazione positiva, una didascalia o parole chiave, oppure che tu le includa nel tuo diario.
+
+ios.folders.photos.keeporiginals = conserva i file originali delle foto
+
+ios.folders.photos.keeporiginalsnote = per impostazione predefinita entrano piccole copie delle foto scelte. attivando questa opzione vengono conservati i file originali (fino a 64 MB nei formati supportati) per le nuove foto scelte d'ora in poi. le foto già nel tuo diario restano come sono.
+
+ios.folders.photos.mixed = cartella mista
+
+ios.folders.photos.openjournal = apri nel tuo diario
+
+ios.folders.photos.personal = raccolta personale di foto
+
+ios.folders.photos.scanolder = analizza le foto meno recenti
+
+ios.folders.photos.setupintro = l'app di solstone analizza prima i dettagli delle foto così il tuo diario può contare cosa c'è qui. nessuna foto arriva finché non scegli nel tuo diario fino a quando risalire.
+
+ios.folders.photos.statuschoose = scansione completata. apri il tuo diario per vedere i conteggi e scegliere cosa importare.
+
+ios.folders.photos.statuscounts =
+    { $selected ->
+        [one] { $inJournal } su { $selectedDisplay } foto scelta nel tuo diario
+        [many] { $inJournal } su { $selectedDisplay } di foto scelte nel tuo diario
+       *[other] { $inJournal } su { $selectedDisplay } foto scelte nel tuo diario
+    }
+
+ios.folders.photos.statusinjournal =
+    { $count ->
+        [one] { $display } foto nel tuo diario
+        [many] { $display } di foto nel tuo diario
+       *[other] { $display } foto nel tuo diario
+    }
+
+ios.folders.photos.statusnone = ancora nessuna foto scelta.
+
+ios.folders.photos.statusolderscanned = foto meno recenti analizzate. apri il tuo diario per vedere i conteggi e scegliere fino a quando risalire.
+
+ios.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } file originale scelto
+        [many] { $display } di file originali scelti
+       *[other] { $display } file originali scelti
+    }
+
+ios.folders.photos.statuspaused = la selezione delle foto è in pausa. non stanno arrivando foto.
+
+ios.folders.photos.statusscanning = scansione dei dettagli delle foto in corso… nessuna foto arriva durante la scansione.
+
+ios.folders.photos.statusscanpaused = scansione delle foto in pausa. tieni aperta l'app di solstone per completare la scansione dei dettagli.
+
+ios.folders.photos.statusunavailable =
+    { $count ->
+        [one] { $display } foto non disponibile
+        [many] { $display } di foto non disponibili
+       *[other] { $display } foto non disponibili
+    }
+
+ios.folders.photos.statusundated =
+    { $count ->
+        [one] { $display } foto senza data di scatto. rivedila nel tuo diario.
+        [many] { $display } di foto senza data di scatto. rivedile nel tuo diario.
+       *[other] { $display } foto senza data di scatto. rivedile nel tuo diario.
+    }
+
+ios.folders.photos.statuswaiting.ipad =
+    { $count ->
+        [one] { $display } foto in attesa su questo ipad
+        [many] { $display } di foto in attesa su questo ipad
+       *[other] { $display } foto in attesa su questo ipad
+    }
+
+ios.folders.photos.statuswaiting.iphone =
+    { $count ->
+        [one] { $display } foto in attesa su questo iphone
+        [many] { $display } di foto in attesa su questo iphone
+       *[other] { $display } foto in attesa su questo iphone
+    }
+
+ios.folders.photos.statuswaitingnew = in attesa di nuove foto.
+
+ios.folders.photos.useselection = scegli le foto con il tuo diario
+
+ios.folders.photos.useselectionoff = le foto esistenti restano come sono. attivare questa opzione vale solo per le nuove foto aggiunte d'ora in poi.
+
+ios.folders.photos.useselectionon = l'app di solstone legge i dettagli delle foto così il tuo diario può scegliere quali foto importare prima che l'app legga i file completi.

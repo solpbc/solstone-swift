@@ -3843,3 +3843,88 @@ ios.import.remote.uploading.body =
     { $count ->
        *[other] 正在向你的 journal 进行 { $count } 次上传。
     }
+
+ios.folders.photos.chooseinjournal = 选择要导入的内容
+
+ios.folders.photos.chooseolderinjournal = 在你的 journal 里选择较早的照片
+
+ios.folders.photos.exportgeneric = 这看起来像是照片导出内容。打开你的 journal 查看详细信息。
+
+ios.folders.photos.exporttakeout = 这看起来像是 Google Takeout 导出内容。打开你的 journal 查看详细信息。
+
+ios.folders.photos.futureonlynote = 适用于此后新添加的照片。较早的照片保持原样，除非你扫描并在 journal 里选择。
+
+ios.folders.photos.heading = 此文件夹中的照片
+
+ios.folders.photos.interpretation = 此文件夹的类型
+
+ios.folders.photos.interpretationnote = 设为个人照片合集后，你的 journal 可从此文件夹中带日期的照片里选择。混合文件夹会排除照片，除非照片带有日期且有正面评分、说明文字或关键词，或者你在 journal 里将其纳入。
+
+ios.folders.photos.keeporiginals = 保留原始照片文件
+
+ios.folders.photos.keeporiginalsnote = 默认导入所选照片的小尺寸副本。打开后，此后新选中的照片会保留原始文件（支持的格式，最大 64 MB）。你的 journal 里已有的照片保持原样。
+
+ios.folders.photos.mixed = 混合文件夹
+
+ios.folders.photos.openjournal = 在你的 journal 里打开
+
+ios.folders.photos.personal = 个人照片合集
+
+ios.folders.photos.scanolder = 扫描较早的照片
+
+ios.folders.photos.setupintro = solstone 应用会先扫描照片详细信息，方便你的 journal 统计这里的内容。在你到 journal 里选择回溯范围之前，不会有照片进来。
+
+ios.folders.photos.statuschoose = 扫描完成。打开你的 journal 查看数量并选择要导入的内容。
+
+ios.folders.photos.statuscounts =
+    { $selected ->
+       *[other] 所选 { $selectedDisplay } 张照片中已有 { $inJournal } 张在你的 journal 里
+    }
+
+ios.folders.photos.statusinjournal =
+    { $count ->
+       *[other] 你的 journal 里有 { $display } 张照片
+    }
+
+ios.folders.photos.statusnone = 还没有选中的照片。
+
+ios.folders.photos.statusolderscanned = 较早的照片已扫描。打开你的 journal 查看数量并选择回溯范围。
+
+ios.folders.photos.statusoriginals =
+    { $count ->
+       *[other] 已选 { $display } 个原始文件
+    }
+
+ios.folders.photos.statuspaused = 照片选择已暂停。不会有照片进来。
+
+ios.folders.photos.statusscanning = 正在扫描照片详细信息…扫描期间不会有照片进来。
+
+ios.folders.photos.statusscanpaused = 照片扫描已暂停。保持 solstone 应用打开，继续完成详细信息扫描。
+
+ios.folders.photos.statusunavailable =
+    { $count ->
+       *[other] { $display } 张照片不可用
+    }
+
+ios.folders.photos.statusundated =
+    { $count ->
+       *[other] { $display } 张照片没有拍摄日期。在你的 journal 里检查。
+    }
+
+ios.folders.photos.statuswaiting.ipad =
+    { $count ->
+       *[other] 这台 ipad 上有 { $display } 张照片等待处理
+    }
+
+ios.folders.photos.statuswaiting.iphone =
+    { $count ->
+       *[other] 这台 iphone 上有 { $display } 张照片等待处理
+    }
+
+ios.folders.photos.statuswaitingnew = 等待新照片。
+
+ios.folders.photos.useselection = 用你的 journal 选择照片
+
+ios.folders.photos.useselectionoff = 现有照片保持原样。打开此选项后，仅适用于此后新添加的照片。
+
+ios.folders.photos.useselectionon = solstone 应用会先读取照片详细信息，让你的 journal 在应用读取完整文件之前选择要导入哪些照片。

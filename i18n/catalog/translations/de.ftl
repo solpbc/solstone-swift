@@ -3907,3 +3907,95 @@ ios.watchelapsedduration.m = { $value0 } min
 ios.watchelapsedduration.s = { $value0 } s
 
 ios.watchhomeview.turnsthesolstoneappon = schaltet die solstone-App ein
+
+ios.folders.photos.chooseinjournal = wählen, was hereinkommt
+
+ios.folders.photos.chooseolderinjournal = ältere Fotos in deinem Journal wählen
+
+ios.folders.photos.exportgeneric = das sieht nach einem Fotoexport aus. öffne dein Journal für Details.
+
+ios.folders.photos.exporttakeout = das sieht nach einem Google Takeout-Export aus. öffne dein Journal für Details.
+
+ios.folders.photos.futureonlynote = gilt für neue Fotos ab jetzt. ältere Fotos bleiben, wie sie sind, außer du prüfst sie, um sie in deinem Journal auszuwählen.
+
+ios.folders.photos.heading = Fotos in diesem Ordner
+
+ios.folders.photos.interpretation = was für ein Ordner das ist
+
+ios.folders.photos.interpretationnote = bei persönlichen Fotosammlungen wählt dein Journal aus datierten Fotos in diesem Ordner. bei gemischten Ordnern werden Fotos ausgelassen, außer sie haben ein Datum und eine positive Bewertung, Bildunterschrift oder Stichwörter, oder du beziehst sie in deinem Journal ein.
+
+ios.folders.photos.keeporiginals = Original-Fotodateien behalten
+
+ios.folders.photos.keeporiginalsnote = standardmäßig kommen kleine Kopien ausgewählter Fotos herein. wenn du das einschaltest, bleiben ab jetzt bei neu ausgewählten Fotos die Originaldateien erhalten (bis 64 MB in unterstützten Formaten). Fotos, die schon in deinem Journal sind, bleiben, wie sie sind.
+
+ios.folders.photos.mixed = gemischter Ordner
+
+ios.folders.photos.openjournal = in deinem Journal öffnen
+
+ios.folders.photos.personal = persönliche Fotosammlung
+
+ios.folders.photos.scanolder = ältere Fotos prüfen
+
+ios.folders.photos.setupintro = die solstone-App prüft zuerst Fotodetails, damit dein Journal zählen kann, was hier liegt. es kommen keine Fotos herein, bis du in deinem Journal wählst, wie weit zurück.
+
+ios.folders.photos.statuschoose = Prüfung fertig. öffne dein Journal, um die Anzahl zu sehen und zu wählen, was hereinkommt.
+
+ios.folders.photos.statuscounts =
+    { $selected ->
+        [one] { $inJournal } von { $selectedDisplay } ausgewähltem Foto in deinem Journal
+       *[other] { $inJournal } von { $selectedDisplay } ausgewählten Fotos in deinem Journal
+    }
+
+ios.folders.photos.statusinjournal =
+    { $count ->
+        [one] { $display } Foto in deinem Journal
+       *[other] { $display } Fotos in deinem Journal
+    }
+
+ios.folders.photos.statusnone = noch keine Fotos ausgewählt.
+
+ios.folders.photos.statusolderscanned = ältere Fotos geprüft. öffne dein Journal, um die Anzahl zu sehen und zu wählen, wie weit zurück.
+
+ios.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } Originaldatei ausgewählt
+       *[other] { $display } Originaldateien ausgewählt
+    }
+
+ios.folders.photos.statuspaused = Fotoauswahl ist pausiert. es kommen keine Fotos herein.
+
+ios.folders.photos.statusscanning = Fotodetails werden geprüft… während der Prüfung kommen keine Fotos herein.
+
+ios.folders.photos.statusscanpaused = Fotoprüfung pausiert. lass die solstone-App offen, um die Prüfung der Details abzuschließen.
+
+ios.folders.photos.statusunavailable =
+    { $count ->
+        [one] { $display } Foto nicht verfügbar
+       *[other] { $display } Fotos nicht verfügbar
+    }
+
+ios.folders.photos.statusundated =
+    { $count ->
+        [one] { $display } Foto ohne Aufnahmedatum. in deinem Journal prüfen.
+       *[other] { $display } Fotos ohne Aufnahmedatum. in deinem Journal prüfen.
+    }
+
+ios.folders.photos.statuswaiting.ipad =
+    { $count ->
+        [one] { $display } Foto wartet auf diesem iPad
+       *[other] { $display } Fotos warten auf diesem iPad
+    }
+
+ios.folders.photos.statuswaiting.iphone =
+    { $count ->
+        [one] { $display } Foto wartet auf diesem iPhone
+       *[other] { $display } Fotos warten auf diesem iPhone
+    }
+
+ios.folders.photos.statuswaitingnew = wartet auf neue Fotos.
+
+ios.folders.photos.useselection = Fotos mit deinem Journal wählen
+
+ios.folders.photos.useselectionoff = vorhandene Fotos bleiben, wie sie sind. das Einschalten gilt nur für neue Fotos ab jetzt.
+
+ios.folders.photos.useselectionon = die solstone-App liest Fotodetails, damit dein Journal wählen kann, welche Fotos hereinkommen, bevor die App ganze Dateien liest.

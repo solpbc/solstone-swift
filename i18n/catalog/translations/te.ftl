@@ -3912,3 +3912,95 @@ ios.social.join.status.stillneedsupdate = ఇప్పుడే సరిచూ�
 ios.social.join.status.stillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
 
 ios.social.join.status.unreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+
+ios.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచుకోండి
+
+ios.folders.photos.chooseolderinjournal = మీ జర్నల్‌లో పాత ఫోటోలను ఎంచుకోండి
+
+ios.folders.photos.exportgeneric = ఇది ఫోటో ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+
+ios.folders.photos.exporttakeout = ఇది Google Takeout ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+
+ios.folders.photos.futureonlynote = ఇకపై చేరే కొత్త ఫోటోలకు వర్తిస్తుంది. మీరు స్కాన్ చేసి మీ జర్నల్‌లో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
+
+ios.folders.photos.heading = ఈ ఫోల్డర్‌లోని ఫోటోలు
+
+ios.folders.photos.interpretation = ఇది ఎలాంటి ఫోల్డర్
+
+ios.folders.photos.interpretationnote = వ్యక్తిగత ఫోటో సేకరణలలో ఈ ఫోల్డర్‌లోని తేదీ ఉన్న ఫోటోల నుండి మీ జర్నల్ ఎంచుకోగలదు. ఫోటోలకు తేదీతో పాటు సానుకూల రేటింగ్, క్యాప్షన్ లేదా కీవర్డ్‌లు ఉంటే తప్ప, లేదా మీరు వాటిని మీ జర్నల్‌లో చేర్చితే తప్ప, మిశ్రమ ఫోల్డర్‌లు వాటిని మినహాయిస్తాయి.
+
+ios.folders.photos.keeporiginals = అసలు ఫోటో ఫైల్‌లను ఉంచండి
+
+ios.folders.photos.keeporiginalsnote = ఎంచుకున్న ఫోటోల చిన్న కాపీలు డిఫాల్ట్‌గా వస్తాయి. దీన్ని ఆన్ చేస్తే ఇకపై కొత్తగా ఎంచుకునే ఫోటోల అసలు ఫైల్‌లు (మద్దతు ఉన్న ఫార్మాట్‌లలో 64 MB వరకు) ఉంచుతుంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్న ఫోటోలు అలాగే ఉంటాయి.
+
+ios.folders.photos.mixed = మిశ్రమ ఫోల్డర్
+
+ios.folders.photos.openjournal = మీ జర్నల్‌లో తెరవండి
+
+ios.folders.photos.personal = వ్యక్తిగత ఫోటో సేకరణ
+
+ios.folders.photos.scanolder = పాత ఫోటోలను స్కాన్ చేయండి
+
+ios.folders.photos.setupintro = ఇక్కడ ఏమున్నాయో మీ జర్నల్ లెక్కించడానికి solstone యాప్ ముందు ఫోటో వివరాలను స్కాన్ చేస్తుంది. మీరు మీ జర్నల్‌లో ఎంత వెనక్కి వెళ్ళాలో ఎంచుకునే వరకు ఫోటోలేవీ రావు.
+
+ios.folders.photos.statuschoose = స్కాన్ పూర్తయింది. సంఖ్యలు చూసి ఏవి రావాలో ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+ios.folders.photos.statuscounts =
+    { $selected ->
+        [one] ఎంచుకున్న { $selectedDisplay } ఫోటోలో { $inJournal } మీ జర్నల్‌లో
+       *[other] ఎంచుకున్న { $selectedDisplay } ఫోటోలలో { $inJournal } మీ జర్నల్‌లో
+    }
+
+ios.folders.photos.statusinjournal =
+    { $count ->
+        [one] మీ జర్నల్‌లో { $display } ఫోటో
+       *[other] మీ జర్నల్‌లో { $display } ఫోటోలు
+    }
+
+ios.folders.photos.statusnone = ఇంకా ఫోటోలేవీ ఎంచుకోలేదు.
+
+ios.folders.photos.statusolderscanned = పాత ఫోటోల స్కాన్ పూర్తయింది. సంఖ్యలు చూసి ఎంత వెనక్కి వెళ్ళాలో ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+ios.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } అసలు ఫైల్ ఎంచుకున్నారు
+       *[other] { $display } అసలు ఫైల్‌లు ఎంచుకున్నారు
+    }
+
+ios.folders.photos.statuspaused = ఫోటో ఎంపిక పాజ్ అయి ఉంది. ఫోటోలేవీ రావడం లేదు.
+
+ios.folders.photos.statusscanning = ఫోటో వివరాలు స్కాన్ చేస్తోంది… స్కాన్ జరుగుతున్నప్పుడు ఫోటోలేవీ రావు.
+
+ios.folders.photos.statusscanpaused = ఫోటో స్కాన్ పాజ్ అయి ఉంది. వివరాల స్కాన్ పూర్తి చేయడానికి solstone యాప్‌ను తెరిచి ఉంచండి.
+
+ios.folders.photos.statusunavailable =
+    { $count ->
+        [one] { $display } ఫోటో అందుబాటులో లేదు
+       *[other] { $display } ఫోటోలు అందుబాటులో లేవు
+    }
+
+ios.folders.photos.statusundated =
+    { $count ->
+        [one] తీసిన తేదీ లేని { $display } ఫోటో. మీ జర్నల్‌లో సమీక్షించండి.
+       *[other] తీసిన తేదీ లేని { $display } ఫోటోలు. మీ జర్నల్‌లో సమీక్షించండి.
+    }
+
+ios.folders.photos.statuswaiting.ipad =
+    { $count ->
+        [one] ఈ ipadలో { $display } ఫోటో వేచి ఉంది
+       *[other] ఈ ipadలో { $display } ఫోటోలు వేచి ఉన్నాయి
+    }
+
+ios.folders.photos.statuswaiting.iphone =
+    { $count ->
+        [one] ఈ iphoneలో { $display } ఫోటో వేచి ఉంది
+       *[other] ఈ iphoneలో { $display } ఫోటోలు వేచి ఉన్నాయి
+    }
+
+ios.folders.photos.statuswaitingnew = కొత్త ఫోటోల కోసం వేచి ఉంది.
+
+ios.folders.photos.useselection = మీ జర్నల్‌తో ఫోటోలను ఎంచుకోండి
+
+ios.folders.photos.useselectionoff = ఇప్పటికే ఉన్న ఫోటోలు అలాగే ఉంటాయి. దీన్ని ఆన్ చేయడం ఇకపై చేరే కొత్త ఫోటోలకు మాత్రమే వర్తిస్తుంది.
+
+ios.folders.photos.useselectionon = యాప్ పూర్తి ఫైల్‌లను చదివే ముందు ఏ ఫోటోలు తీసుకురావాలో మీ జర్నల్ ఎంచుకోగలిగేలా solstone యాప్ ఫోటో వివరాలను చదువుతుంది.
