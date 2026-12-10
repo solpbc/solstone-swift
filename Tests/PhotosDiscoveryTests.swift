@@ -987,7 +987,8 @@ final class PhotosDiscoveryTests: XCTestCase {
         doc.discoveryErrorSince = baseNow
         doc.discoveryFailureCount = 1
 
-        // Transient failure: calm .active, toggle stays on, never "up to date", Source.attention == nil.
+        // Below escalation: calm .active, toggle stays on, the home tile keeps its steady line, and the page
+        // still never says "up to date". Source.attention == nil.
         let transient = PhotosLibraryViewState.resolve(
             paired: true, access: .full, capability: .listed, document: doc,
             isScanning: false, scanChecked: 2, scanTotal: 2,
@@ -995,7 +996,7 @@ final class PhotosDiscoveryTests: XCTestCase {
         )
         XCTAssertEqual(transient.sourceState, .active)
         XCTAssertEqual(transient.tileControl, .toggle)
-        XCTAssertEqual(transient.tileSubtext, PhotosVocabulary.checkRetryingTile)
+        XCTAssertEqual(transient.tileSubtext, PhotosVocabulary.tileSteady)
         XCTAssertEqual(transient.pageSubline, PhotosVocabulary.checkRetryingLine)
         XCTAssertNotEqual(transient.pageSubline, PhotosVocabulary.steadyAll)
         XCTAssertNotEqual(transient.pageSubline, PhotosVocabulary.steadyCanWiden)
@@ -1014,7 +1015,8 @@ final class PhotosDiscoveryTests: XCTestCase {
         XCTAssertEqual(persistent.pageReason, PhotosVocabulary.checkFailedReason)
         XCTAssertEqual(persistent.primaryAction, .checkNow)
 
-        // Persistent via 24h age even when count == 1 (observed through engine.viewState via discoveryTiming.now).
+        // Persistent once checks have kept failing for 24h, even when count == 1: the span runs from the
+        // first failure to the latest one, so elapsed time alone with no failed check does not escalate.
         let clock = ClockBox()
         clock.now = baseNow
         let (ageEngine, ageStore, _) = self.makeEngine(clock: clock)
@@ -1025,6 +1027,10 @@ final class PhotosDiscoveryTests: XCTestCase {
         await ageEngine.refreshJournalState()
         XCTAssertEqual(makePhotosSource(ageEngine).attention, nil)
         clock.advance(by: 86_401)
+        XCTAssertEqual(ageEngine.viewState().sourceState, .active)
+        ageStore.document.discoveryErrorLastAt = baseNow.addingTimeInterval(86_401)
+        ageStore.save()
+        await ageEngine.refreshJournalState()
         XCTAssertEqual(ageEngine.viewState().sourceState, .needsAttention)
         XCTAssertNotNil(makePhotosSource(ageEngine).attention)
 
