@@ -12,6 +12,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, when a lot has changed in your photo library since the solstone app last checked, it now catches up in steps instead of checking your whole library again. a photo you delete and then restore before the next check is no longer left out.
 - on iphone and ipad, the photos source no longer says it needs attention when a check fails only because the connection to your journal dropped, the check was interrupted, or your journal was busy. the solstone app tries again on its own, and photos shows "needs attention" only when checks have kept failing for a day or a problem the app can't fix on its own keeps coming back.
 - on iphone and ipad, the screen page no longer shows the same reason twice when screen needs attention.
 
