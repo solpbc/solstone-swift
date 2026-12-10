@@ -10,6 +10,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - on iphone and ipad, when audio, location, screen, Obsidian, a folder or Safari needs attention, the diagnostics you copy or share now say why, without naming any of your files or folders. that includes why screen video could not be saved, and each stretch on your iphone or ipad that needs attention.
 
+## [2.0.28 (184)] - 2026-12-10
+
+### Fixed
+
+- on iphone and ipad, the "photos in this folder" settings and status for a folder you add to the solstone app now show in your device's language across the nine languages the app supports beyond English, instead of staying in English.
+
 ## [2.0.27 (183)] - 2026-12-09
 
 ### Added
