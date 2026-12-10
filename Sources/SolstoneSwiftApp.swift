@@ -802,33 +802,15 @@ struct SolstoneSwiftApp: App {
         }
         // A cold launch can be a background refresh with no active scene.
         photosLibraryEngine.setForegroundActive(false)
-        var photosStartedConnection = false
-        calendarBackgroundRefresh.photos = PhotosRefreshOpportunity(
+        calendarBackgroundRefresh.photos = PhotosRefreshOpportunity.make(
+            tunnel: tunnel,
             wantsRefresh: {
                 appConfig.journalSendConfirmed && photosLibraryEngine.wantsBackgroundRefresh
             },
             hasBacklog: { photosLibraryEngine.waitingCount > 0 || photosLibraryEngine.needsRecoveryScan },
             nextProcessingEarliestDate: { photosLibraryEngine.nextProcessingEarliestDate },
-            connect: { [weak tunnel] in
-                guard let tunnel else { return false }
-                switch tunnel.state {
-                case .connecting, .connected: photosStartedConnection = false
-                case .disconnected, .waitingForHome, .error: photosStartedConnection = true
-                }
-                return await tunnel.connectForSourceRefresh()
-            },
             deliverWithMode: { allowLargeRescan in
                 await photosLibraryEngine.backgroundRefresh(allowLargeRescan: allowLargeRescan)
-            },
-            release: { [weak tunnel] in
-                let ownsConnection = photosStartedConnection
-                photosStartedConnection = false
-                guard ownsConnection, let tunnel, UIApplication.shared.applicationState == .background,
-                      !tunnel.isBackgroundSustained() else { return }
-                tunnel.cancelConnect()
-                tunnel.cancelReconnect()
-                tunnel.stopNetworkMonitoring()
-                await tunnel.disconnect()
             }
         )
         let photosLibrarySourceHandle = PhotosLibrarySourceHandle(source: photosLibraryEngine)
@@ -1270,9 +1252,8 @@ struct SolstoneSwiftApp: App {
         if ageSignal.presentation == .stopped || ageSignal.presentation == .held {
             ageSignal.onBlocked()
         }
-        tunnel.isBackgroundSustained = { [weak calendarBackgroundRefresh, weak locationManager, weak finishSyncing, weak importBackgroundUpload, weak exportBackgroundDownload, weak observerManager] in
-            isBackgroundTunnelSustained(
-                locationSustaining: locationManager?.isSustainingBackground ?? false,
+        let backgroundAutoReconnectAllowed: @MainActor () -> Bool = { [weak calendarBackgroundRefresh, weak finishSyncing, weak importBackgroundUpload, weak exportBackgroundDownload, weak observerManager] in
+            isBackgroundAutoReconnectPermitted(
                 finishSyncingActive: finishSyncing?.isSustainingBackground ?? false,
                 importUploadActive: importBackgroundUpload?.isSustainingBackground ?? false,
                 observerAudioSustaining: observerManager?.isSustainingBackground ?? false,
@@ -1280,6 +1261,7 @@ struct SolstoneSwiftApp: App {
                 photosRefreshActive: calendarBackgroundRefresh?.photos?.isUsingTunnel == true
             )
         }
+        tunnel.isBackgroundAutoReconnectAllowed = backgroundAutoReconnectAllowed
         let observerBackgroundTunnelCoordinator = ObserverBackgroundTunnelCoordinator(
             tunnelManager: tunnel,
             transferEndpointResolver: transferEndpointResolver,
@@ -1343,6 +1325,7 @@ struct SolstoneSwiftApp: App {
                     photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
                 )
             },
+            isBackgroundAutoReconnectAllowed: backgroundAutoReconnectAllowed,
             totals: {
                 sendableUploadTotals(
                     mobileSegment: mobileSegmentTransferHolder,
@@ -1686,11 +1669,11 @@ struct SolstoneSwiftApp: App {
                         markConfirmed: self.appConfig.journalSendConfirmed
                     )
 #if SOLSTONE_PHOTOS_LIBRARY
-                    if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                    if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
                         await self.photosLibraryEngine.foreground()
                     }
 #endif
-                    if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                    if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
                         await self.foldersEngine.foreground()
                     }
                 }
@@ -1753,11 +1736,11 @@ struct SolstoneSwiftApp: App {
                     newTransport: endpoint == .remote ? "relay" : "local"
                 )
 #if SOLSTONE_PHOTOS_LIBRARY
-                if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
                     Task { await self.photosLibraryEngine.foreground() }
                 }
 #endif
-                if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
                     self.foldersEngine.clearRetryBackoff()
                     Task { await self.foldersEngine.foreground() }
                 }

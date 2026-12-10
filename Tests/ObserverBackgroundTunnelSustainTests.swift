@@ -276,9 +276,13 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         _ = await rig.observerManager.stopSession()
         rig.tunnelManager.receiveScenePhase(.background)
 
-        // 2. Complete and expire while Location Always is sustaining.
+        // 2. .balanced + Always does NOT claim background sustain; .full + Always(full) does.
         rig.locationProvider.capability = .always(accuracy: .full)
         await rig.locationManager.start(tier: .balanced)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertFalse(rig.locationManager.isSustainingBackground)
+
+        await rig.locationManager.changeTier(.full)
         for _ in 0..<20 { await Task.yield() }
         XCTAssertTrue(rig.locationManager.isSustainingBackground)
         XCTAssertFalse(rig.observerManager.isSustainingBackground)
@@ -333,7 +337,7 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         let manualManager = self.makeStandaloneTunnelManager(
             transport: manualTransport,
             pathSource: manualPathSource,
-            isBackgroundSustained: { manualSustaining.value }
+            isBackgroundAutoReconnectAllowed: { manualSustaining.value }
         )
         manualManager.receiveScenePhase(.active)
         let initialManualConnect = Task { @MainActor in
@@ -369,7 +373,7 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         let netManager = self.makeStandaloneTunnelManager(
             transport: netTransport,
             pathSource: netPathSource,
-            isBackgroundSustained: { netSustaining.value }
+            isBackgroundAutoReconnectAllowed: { netSustaining.value }
         )
         netManager.receiveScenePhase(.active)
         netManager.startNetworkMonitoring()
@@ -830,6 +834,12 @@ private extension ObserverBackgroundTunnelSustainTests {
                     observerAudioSustaining: observerManager.isSustainingBackground
                 )
             },
+            isBackgroundAutoReconnectAllowed: {
+                isBackgroundAutoReconnectPermitted(
+                    finishSyncingActive: false,
+                    observerAudioSustaining: observerManager.isSustainingBackground
+                )
+            },
             totals: {
                 sendableUploadTotals(
                     mobileSegment: mobileSegmentTransferHolder,
@@ -906,7 +916,7 @@ private extension ObserverBackgroundTunnelSustainTests {
     func makeStandaloneTunnelManager(
         transport: MockCFTunnelTransport,
         pathSource: SustainMockPathSource,
-        isBackgroundSustained: @escaping @MainActor () -> Bool
+        isBackgroundAutoReconnectAllowed: @escaping @MainActor () -> Bool
     ) -> TunnelManager {
         let pairing = Self.fixturePairing()
         let tempFile = FileManager.default.temporaryDirectory
@@ -923,7 +933,7 @@ private extension ObserverBackgroundTunnelSustainTests {
                 silentFailureLimit: 2,
                 activeInboundFailureLimit: 6
             ),
-            isBackgroundSustained: isBackgroundSustained,
+            isBackgroundAutoReconnectAllowed: isBackgroundAutoReconnectAllowed,
             automaticallyReconnectOnCredentialReplacement: false,
             ageGate: AgeSignalGate(isEnabled: false, store: AgeSignalStore(suiteName: "standalone.\(UUID().uuidString)"))
         )

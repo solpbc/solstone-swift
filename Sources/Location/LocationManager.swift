@@ -131,11 +131,14 @@ final class LocationManager {
         self.lastCapability
     }
 
+    /// True only when active continuous live location updates (`.full` with `Always` + full accuracy)
+    /// hold a live location assertion on background entry. `.balanced` (`[.visits, .significantChanges]`)
+    /// relies on iOS waking the app on events rather than preventing suspension, so it must not claim
+    /// background tunnel sustain.
     var isSustainingBackground: Bool {
         guard case .active = self.state else { return false }
-        guard self.tier.requiredAuthorization == .always else { return false }
-        if case .always = self.effectiveCapability() { return true }
-        return false
+        guard self.tier.modes.contains(.liveUpdates) else { return false }
+        return self.tier.isSatisfied(by: self.effectiveCapability())
     }
 
     var recoveryActions: [LocationRecovery] {

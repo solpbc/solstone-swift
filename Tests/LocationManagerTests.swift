@@ -96,14 +96,72 @@ nonisolated final class LocationManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testIsSustainingBackgroundTrueWhenAlwaysGrantedAndActive() async {
-        self.provider.capability = .always(accuracy: .reduced)
-        let manager = self.makeManager()
-
-        await manager.start(tier: .balanced)
+    func testIsSustainingBackgroundOnlyTrueForActiveFullTierWithFullAlways() async {
+        // .light never sustains background regardless of authorization.
+        self.provider.capability = .whenInUse(accuracy: .full)
+        let lightManager = self.makeManager()
+        await lightManager.start(tier: .light)
         await self.yieldToMainActor()
+        XCTAssertFalse(lightManager.isSustainingBackground)
+        await lightManager.stop()
 
-        XCTAssertTrue(manager.isSustainingBackground)
+        self.provider.capability = .always(accuracy: .full)
+        let lightAlwaysManager = self.makeManager()
+        await lightAlwaysManager.start(tier: .light)
+        await self.yieldToMainActor()
+        XCTAssertFalse(lightAlwaysManager.isSustainingBackground)
+        await lightAlwaysManager.stop()
+
+        // .balanced never sustains background even with Always + full accuracy,
+        // while keeping beginBackgroundSustain and [.visits, .significantChanges] active.
+        self.provider.beginBackgroundSustainCallCount = 0
+        self.provider.capability = .always(accuracy: .reduced)
+        let balancedReduced = self.makeManager()
+        await balancedReduced.start(tier: .balanced)
+        await self.yieldToMainActor()
+        XCTAssertFalse(balancedReduced.isSustainingBackground)
+        XCTAssertEqual(self.provider.beginBackgroundSustainCallCount, 1)
+        XCTAssertEqual(self.provider.currentStartedModes, [.visits, .significantChanges])
+        await balancedReduced.stop()
+
+        self.provider.beginBackgroundSustainCallCount = 0
+        self.provider.capability = .always(accuracy: .full)
+        let balancedFull = self.makeManager()
+        await balancedFull.start(tier: .balanced)
+        await self.yieldToMainActor()
+        XCTAssertFalse(balancedFull.isSustainingBackground)
+        XCTAssertEqual(self.provider.beginBackgroundSustainCallCount, 1)
+        XCTAssertEqual(self.provider.currentStartedModes, [.visits, .significantChanges])
+        await balancedFull.stop()
+
+        // .full sustains only when active with .always(accuracy: .full).
+        self.provider.capability = .always(accuracy: .full)
+        let fullManager = self.makeManager()
+        await fullManager.start(tier: .full)
+        await self.yieldToMainActor()
+        XCTAssertTrue(fullManager.isSustainingBackground)
+
+        // Switching down to .balanced flips isSustainingBackground to false.
+        await fullManager.changeTier(.balanced)
+        await self.yieldToMainActor()
+        XCTAssertFalse(fullManager.isSustainingBackground)
+
+        // Switching back to .full restores sustain; dropping accuracy to .reduced turns it off.
+        await fullManager.changeTier(.full)
+        await self.yieldToMainActor()
+        XCTAssertTrue(fullManager.isSustainingBackground)
+
+        self.provider.emitAuthorization(.always(accuracy: .reduced))
+        await self.yieldToMainActor()
+        XCTAssertFalse(fullManager.isSustainingBackground)
+
+        // Restoring full accuracy turns it back on; stop() clears it.
+        self.provider.emitAuthorization(.always(accuracy: .full))
+        await self.yieldToMainActor()
+        XCTAssertTrue(fullManager.isSustainingBackground)
+
+        await fullManager.stop()
+        XCTAssertFalse(fullManager.isSustainingBackground)
     }
 
     @MainActor
@@ -179,13 +237,13 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testIsSustainingBackgroundFalseWhenAlwaysRevokedWhileActive() async {
-        self.provider.capability = .always(accuracy: .reduced)
+        self.provider.capability = .always(accuracy: .full)
         let manager = self.makeManager()
-        await manager.start(tier: .balanced)
+        await manager.start(tier: .full)
         await self.yieldToMainActor()
         XCTAssertTrue(manager.isSustainingBackground)
 
-        self.provider.emitAuthorization(.whenInUse(accuracy: .reduced))
+        self.provider.emitAuthorization(.whenInUse(accuracy: .full))
         await self.yieldToMainActor()
 
         guard case .active = manager.state else {

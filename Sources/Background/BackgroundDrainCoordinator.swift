@@ -95,6 +95,23 @@ nonisolated func isBackgroundTunnelSustained(
     locationSustaining || finishSyncingActive || importUploadActive || observerAudioSustaining || exportDownloadActive || photosRefreshActive
 }
 
+/// Returns whether a non-suspendable background activity is active and allowed to trigger
+/// automatic tunnel reconnects in the background.
+///
+/// Location updates (even `.full` live updates) are deliberately excluded: iOS auto-pauses
+/// `CLLocationUpdate.liveUpdates` once stationary and suspends the process, so brief
+/// `locationd` wakes must not auto-reconnect a dead relay tunnel only to be killed again
+/// when the 10-second assertion expires.
+nonisolated func isBackgroundAutoReconnectPermitted(
+    finishSyncingActive: Bool,
+    importUploadActive: Bool = false,
+    observerAudioSustaining: Bool = false,
+    exportDownloadActive: Bool = false,
+    photosRefreshActive: Bool = false
+) -> Bool {
+    finishSyncingActive || importUploadActive || observerAudioSustaining || exportDownloadActive || photosRefreshActive
+}
+
 @MainActor
 final class BackgroundDrainCoordinator {
     private let totals: () -> (failed: Int, pending: Int)

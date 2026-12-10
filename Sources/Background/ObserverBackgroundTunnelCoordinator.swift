@@ -17,6 +17,7 @@ final class ObserverBackgroundTunnelCoordinator {
     private let allowsActivity: () -> Bool
     private let isObserverSustaining: () -> Bool
     private let isAnyBackgroundSustaining: () -> Bool
+    private let isBackgroundAutoReconnectAllowed: () -> Bool
     private let totals: () -> (failed: Int, pending: Int)
     private let inFlight: () -> Int
     private let backoff: () -> TransferBackoffStatus
@@ -46,6 +47,7 @@ final class ObserverBackgroundTunnelCoordinator {
         allowsActivity: @escaping () -> Bool = { true },
         isObserverSustaining: @escaping () -> Bool,
         isAnyBackgroundSustaining: @escaping () -> Bool,
+        isBackgroundAutoReconnectAllowed: @escaping () -> Bool,
         totals: @escaping () -> (failed: Int, pending: Int),
         inFlight: @escaping () -> Int,
         backoff: @escaping () -> TransferBackoffStatus,
@@ -68,6 +70,7 @@ final class ObserverBackgroundTunnelCoordinator {
         self.allowsActivity = allowsActivity
         self.isObserverSustaining = isObserverSustaining
         self.isAnyBackgroundSustaining = isAnyBackgroundSustaining
+        self.isBackgroundAutoReconnectAllowed = isBackgroundAutoReconnectAllowed
         self.totals = totals
         self.inFlight = inFlight
         self.backoff = backoff
@@ -94,8 +97,8 @@ final class ObserverBackgroundTunnelCoordinator {
     }
 
     func install(on observerManager: ObserverManager) {
-        self.tunnelManager.isBackgroundSustained = { [weak self] in
-            self?.isAnyBackgroundSustaining() ?? false
+        self.tunnelManager.isBackgroundAutoReconnectAllowed = { [weak self] in
+            self?.isBackgroundAutoReconnectAllowed() ?? false
         }
         self.tunnelManager.onStateChanged = { [weak self] newState in
             self?.handleTunnelStateChanged(newState)

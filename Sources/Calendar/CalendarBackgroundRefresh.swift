@@ -249,6 +249,42 @@ final class PhotosRefreshOpportunity {
         self.activeGrant = nil
         await self.release()
     }
+
+    static func make(
+        tunnel: TunnelManager,
+        wantsRefresh: @escaping () -> Bool,
+        hasBacklog: @escaping () -> Bool = { false },
+        nextProcessingEarliestDate: @escaping () -> Date? = { nil },
+        deliverWithMode: @escaping (Bool) async -> Bool,
+        isInBackground: @escaping @MainActor () -> Bool = {
+            ObserverBackgroundTunnelCoordinator.applicationScenePhase() == .background
+        }
+    ) -> PhotosRefreshOpportunity {
+        var ownsConnection = false
+        return PhotosRefreshOpportunity(
+            wantsRefresh: wantsRefresh,
+            hasBacklog: hasBacklog,
+            nextProcessingEarliestDate: nextProcessingEarliestDate,
+            connect: { [weak tunnel] in
+                ownsConnection = false
+                guard let tunnel else { return false }
+                return await tunnel.connectForSourceRefresh(onStartDial: {
+                    ownsConnection = true
+                })
+            },
+            deliverWithMode: deliverWithMode,
+            release: { [weak tunnel] in
+                let owned = ownsConnection
+                ownsConnection = false
+                guard owned, let tunnel, isInBackground(),
+                      !tunnel.isBackgroundAutoReconnectAllowed() else { return }
+                tunnel.cancelConnect()
+                tunnel.cancelReconnect()
+                tunnel.stopNetworkMonitoring()
+                await tunnel.disconnect()
+            }
+        )
+    }
 }
 
 @MainActor

@@ -333,7 +333,9 @@ final class TunnelManager {
     @ObservationIgnored private var reconnectBackoff: ReconnectBackoff
     @ObservationIgnored private let healthyProbeInterval: Duration
     @ObservationIgnored let backgroundProbeInterval: Duration
-    @ObservationIgnored var isBackgroundSustained: @MainActor () -> Bool
+    @ObservationIgnored var isBackgroundAutoReconnectAllowed: @MainActor () -> Bool
+    @ObservationIgnored private let fallbackScenePhase: @MainActor () -> TunnelScenePhase
+    @ObservationIgnored private var lastAppliedTransportInBackground = false
     @ObservationIgnored private var livenessProbeEpoch: UInt64?
     /// The last probe's answer, so an unchanged healthy answer is not logged every few seconds.
     @ObservationIgnored private var lastProbeAlive: Bool?
@@ -413,7 +415,8 @@ final class TunnelManager {
         // why: in the background nothing shows the connection, so a healthy line is probed
         // every 18 s to stay inside the journal's 30 s active window; a failed probe keeps the watchdog's cadence.
         backgroundProbeInterval: Duration = .seconds(18),
-        isBackgroundSustained: @escaping @MainActor () -> Bool = { false },
+        isBackgroundAutoReconnectAllowed: @escaping @MainActor () -> Bool = { false },
+        fallbackScenePhase: @escaping @MainActor () -> TunnelScenePhase = { ObserverBackgroundTunnelCoordinator.applicationScenePhase() },
         random: @escaping @Sendable (ClosedRange<Double>) -> Double = { Double.random(in: $0) },
         activeLocalTransferCountProvider: @escaping @Sendable @MainActor () -> Int = { 0 },
         diagnosticLog: DiagnosticLog? = nil,
@@ -449,7 +452,8 @@ final class TunnelManager {
         self.clock = clock
         self.healthyProbeInterval = probeWatchdogPolicy.healthyInterval
         self.backgroundProbeInterval = backgroundProbeInterval
-        self.isBackgroundSustained = isBackgroundSustained
+        self.isBackgroundAutoReconnectAllowed = isBackgroundAutoReconnectAllowed
+        self.fallbackScenePhase = fallbackScenePhase
         self.probeWatchdog = ProbeWatchdog(policy: probeWatchdogPolicy, random: random)
         // why: spl-swift prescribes the reconnect table; the app only schedules the chosen step.
         self.reconnectBackoff = ReconnectBackoff(schedule: .default, random: random)
@@ -527,24 +531,34 @@ final class TunnelManager {
         self.currentTelemetryEpoch = nil
     }
 
+    private var effectiveScenePhase: TunnelScenePhase {
+        self.hasReceivedScenePhase ? self.scenePhase : self.fallbackScenePhase()
+    }
+
     func receiveScenePhase(_ phase: TunnelScenePhase) {
-        let prior = self.scenePhase
+        let priorSceneWasBackground = self.hasReceivedScenePhase && self.scenePhase == .background
+        let priorActive = self.hasReceivedScenePhase && self.scenePhase == .active
+        let wasTransportInBackground = self.lastAppliedTransportInBackground
         self.hasReceivedScenePhase = true
         self.scenePhase = phase
-        if prior == .background, phase != .background {
+        let inBackground = phase == .background
+        if !inBackground, priorSceneWasBackground || wasTransportInBackground {
             self.resumeForegroundProbe()
         }
-        if (prior == .background) != (phase == .background) {
+        if inBackground != self.lastAppliedTransportInBackground {
+            self.lastAppliedTransportInBackground = inBackground
             // Read the phase when this runs, so a quick round trip cannot leave a stale cadence.
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                await self.transport.setInBackground(self.scenePhase == .background)
+                let desired = self.effectiveScenePhase == .background
+                self.lastAppliedTransportInBackground = desired
+                await self.transport.setInBackground(desired)
             }
         }
         guard self.brokerWaitEpisode != nil else { return }
         switch phase {
         case .active:
-            guard prior != .active else { return }
+            guard !priorActive || self.brokerWaitEpisode?.pausedBecauseInactive == true else { return }
             self.brokerWaitEpisode?.pausedBecauseInactive = false
             guard self.brokerWaitEpisode != nil else { return }
             Task { @MainActor [weak self] in
@@ -562,7 +576,7 @@ final class TunnelManager {
                 startedAt: self.clock.monotonicNow(),
                 reraceCount: 0,
                 nextCadenceDeadline: nil,
-                pausedBecauseInactive: self.scenePhase != .active
+                pausedBecauseInactive: self.effectiveScenePhase != .active
             )
         }
         self.armBrokerWaitCadence()
@@ -937,19 +951,64 @@ final class TunnelManager {
         )
     }
 
-    /// Join an in-progress dial or try once during an iOS-granted source refresh.
-    func connectForSourceRefresh() async -> Bool {
+    /// Join an in-progress dial, verify an already-connected tunnel is still alive,
+    /// or try once during an iOS-granted source refresh.
+    ///
+    /// `onStartDial` fires synchronously before tearing down a dead connection or
+    /// starting a fresh dial so callers can record ownership even if the refresh
+    /// expires mid-flight or the dial fails.
+    func connectForSourceRefresh(onStartDial: (() -> Void)? = nil) async -> Bool {
         guard !Task.isCancelled, self.store.hasActiveOwner, self.ageGate.allowsActivity() else { return false }
-        if let connectTask {
-            await connectTask.value
-        } else {
-            switch self.state {
-            case .error(let error) where !error.isRetryable:
+        switch self.state {
+        case .waitingForHome:
+            onStartDial?()
+            await self.retryNow()
+        case .connecting:
+            if let connectTask = self.connectTask {
+                await connectTask.value
+            }
+            return !Task.isCancelled && self.activeConnection != nil
+        case .error(let error) where !error.isRetryable:
+            return false
+        case .disconnected, .error:
+            if let connectTask = self.connectTask {
+                await connectTask.value
+            }
+            guard !Task.isCancelled else { return false }
+            if case .error(let error) = self.state, !error.isRetryable {
                 return false
-            case .disconnected, .error, .waitingForHome:
+            }
+            if !self.state.isConnected {
+                onStartDial?()
                 await self.retryNow()
-            case .connected, .connecting:
-                break
+            }
+        case .connected:
+            guard let attemptEpoch = self.activeAttemptEpoch else { return false }
+            let probe = await self.probeConnection()
+            guard !Task.isCancelled else { return false }
+            if probe?.alive == true && self.activeConnection != nil {
+                return true
+            }
+            if !self.isCurrentAttempt(attemptEpoch), self.activeConnection != nil {
+                return true
+            }
+            if case .connecting = self.state, let connectTask = self.connectTask {
+                await connectTask.value
+            } else {
+                if self.isCurrentAttempt(attemptEpoch), case .connected = self.state {
+                    onStartDial?()
+                    await self.forceReconnect(reason: .probeFailed, epoch: attemptEpoch, scheduleRetry: false)
+                }
+                guard !Task.isCancelled else { return false }
+                if case .error(let error) = self.state, !error.isRetryable {
+                    return false
+                }
+                if case .connecting = self.state, let connectTask = self.connectTask {
+                    await connectTask.value
+                } else if !self.state.isConnected {
+                    onStartDial?()
+                    await self.retryNow()
+                }
             }
         }
         return !Task.isCancelled && self.activeConnection != nil
@@ -1001,6 +1060,12 @@ final class TunnelManager {
                 }
             }
             do {
+                let inBackground = self.effectiveScenePhase == .background
+                if inBackground != self.lastAppliedTransportInBackground {
+                    self.lastAppliedTransportInBackground = inBackground
+                    await self.transport.setInBackground(inBackground)
+                    guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
+                }
                 if let pairing = snap.pairing, let migrationCoordinator = self.migrationCoordinator {
                     let expectedPath = self.currentPathStatus.map(self.pathMeaningfulSignature)
                     do {
@@ -1479,12 +1544,12 @@ final class TunnelManager {
     }
 
     private func canRedriveWaitingForHome(for reason: RedriveTrigger) -> Bool {
-        if self.scenePhase == .active {
+        if self.effectiveScenePhase == .active {
             return true
         }
         switch reason {
         case .manual, .networkChanged:
-            return self.isBackgroundSustained()
+            return self.isBackgroundAutoReconnectAllowed()
         case .foreground, .cadence:
             return false
         }
@@ -1582,7 +1647,7 @@ final class TunnelManager {
     }
 
     private func armBrokerWaitCadence() {
-        guard self.scenePhase == .active,
+        guard self.effectiveScenePhase == .active,
               self.brokerWaitEpisode?.pausedBecauseInactive == false,
               self.brokerWaitCadenceTask == nil
         else { return }
@@ -1591,7 +1656,7 @@ final class TunnelManager {
         self.brokerWaitCadenceTask = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.clock.sleep(for: brokerWaitCadence)
-            guard !Task.isCancelled, self.scenePhase == .active else { return }
+            guard !Task.isCancelled, self.effectiveScenePhase == .active else { return }
             self.brokerWaitCadenceTask = nil
             await self.redriveFromWaitingForHome(reason: .cadence)
         }
@@ -1644,7 +1709,7 @@ final class TunnelManager {
                     inboundAdvanced: inboundAdvanced,
                     activeLocalTransfers: activeLocalTransfers
                 )
-                nextProbeInterval = self.scenePhase == .background && verdict.health == .healthy
+                nextProbeInterval = self.effectiveScenePhase == .background && verdict.health == .healthy
                     ? self.backgroundProbeInterval
                     : verdict.nextInterval
 
@@ -1679,22 +1744,52 @@ final class TunnelManager {
         self.startLivenessProbe(epoch: epoch, firstProbeAfter: .zero)
     }
 
-    private func forceReconnect(reason: ReconnectReason, epoch: UInt64? = nil, detailSuffix: String? = nil) async {
+    private func forceReconnect(
+        reason: ReconnectReason,
+        epoch: UInt64? = nil,
+        detailSuffix: String? = nil,
+        scheduleRetry: Bool = true
+    ) async {
         if let epoch {
             guard self.isCurrentAttempt(epoch) else { return }
         }
         guard case .connected = self.state else { return }
+        let effectiveEpoch = epoch ?? self.activeAttemptEpoch
         let active = self.activeConnection
-        self.pendingReconnectReason = reason.bucket
-#if DEBUG && targetEnvironment(simulator)
-        self.integrationGateLastReconnectReasonBucket = reason.bucket
-#endif
         let tunnelError = reason.tunnelError
-        log.error("[solstone-swift] forcing reconnect: \(reason.logLabel, privacy: .public)")
         var detail = "\(reason.logLabel) \(self.connectionIdentityDetail(port: active?.port, epoch: active?.epoch))"
         if let detailSuffix {
             detail += " \(detailSuffix)"
         }
+        if self.effectiveScenePhase == .background && !self.isBackgroundAutoReconnectAllowed() && tunnelError.isRetryable {
+            log.info("[solstone-swift] background quiesce: \(reason.logLabel, privacy: .public)")
+            self.diagnosticLog?.append(
+                category: .tunnel,
+                message: AppStrings.ios_tunnel_disconnected(),
+                detail: "background quiesce: \(detail)"
+            )
+            self.cancelConnectWatchdog()
+            self.cancelReconnect()
+            self.clearBrokerWaitEpisode()
+            self.stopLivenessProbe()
+            self.stopNetworkMonitoring()
+            self.connectTask?.cancel()
+            self.connectTask = nil
+            self.state = .disconnected
+            self.lastHeardAt = nil
+            self.consecutiveKeepaliveFailures = 0
+            self.consecutiveNotEntitled = 0
+            self.pendingReconnectReason = nil
+            self.connectionStages = []
+            self.retireAttempt()
+            await self.transport.disconnect()
+            return
+        }
+        self.pendingReconnectReason = reason.bucket
+#if DEBUG && targetEnvironment(simulator)
+        self.integrationGateLastReconnectReasonBucket = reason.bucket
+#endif
+        log.error("[solstone-swift] forcing reconnect: \(reason.logLabel, privacy: .public)")
         self.diagnosticLog?.append(
             category: .tunnel,
             severity: .warning,
@@ -1709,7 +1804,9 @@ final class TunnelManager {
         self.state = .error(tunnelError)
         self.lastHeardAt = nil
         await self.transport.disconnect()
-        self.scheduleReconnect(for: tunnelError, epoch: epoch)
+        if let effectiveEpoch, !self.isCurrentAttempt(effectiveEpoch) { return }
+        guard scheduleRetry else { return }
+        self.scheduleReconnect(for: tunnelError, epoch: effectiveEpoch)
     }
 
     var isNetworkMonitoring: Bool {
@@ -1737,6 +1834,7 @@ final class TunnelManager {
                         detail: detail
                     )
                 }
+                let allowBackgroundAutoReconnect = self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed()
                 switch self.state {
                 case .connected:
                     if status.isSatisfied,
@@ -1748,7 +1846,7 @@ final class TunnelManager {
                     if status.isSatisfied {
                         self.consecutiveNotEntitled = 0
                     }
-                    if status.isSatisfied, rearmsReconnect {
+                    if status.isSatisfied, rearmsReconnect, allowBackgroundAutoReconnect {
                         if self.pendingReconnectReason == nil {
                             self.pendingReconnectReason = .pathRestore
 #if DEBUG && targetEnvironment(simulator)
@@ -1758,7 +1856,7 @@ final class TunnelManager {
                         self.scheduleReconnect(for: error, advancingBackoff: self.retryTask == nil)
                     }
                 case .disconnected:
-                    if status.isSatisfied, rearmsReconnect {
+                    if status.isSatisfied, rearmsReconnect, allowBackgroundAutoReconnect {
                         self.scheduleReconnect(for: .muxTeardown, advancingBackoff: self.retryTask == nil)
                     }
                 case .connecting, .error:
@@ -1873,7 +1971,7 @@ final class TunnelManager {
     func diagnosticSnapshotLines() -> [String] {
         let now = self.clock.monotonicNow()
         var lines = [AppStrings.ios_tunnel_lines_native(AppStrings.ios_presentation_tunnelmanager_n68("\(self.journalFingerprint ?? "unavailable")"))]
-        lines.append(AppStrings.ios_tunnel_diagnosticsnapshotlines8("\(self.scenePhase.rawValue)"))
+        lines.append(AppStrings.ios_tunnel_diagnosticsnapshotlines8("\(self.effectiveScenePhase.rawValue)"))
         if let episode = self.brokerWaitEpisode {
             let age = max(episode.startedAt.duration(to: now).components.seconds, 0)
             let next: String
@@ -1977,6 +2075,11 @@ final class TunnelManager {
     /// timer that is already pending (`advancingBackoff: false`) keeps the delay it earned.
     private func scheduleReconnect(for error: TunnelError, epoch: UInt64? = nil, advancingBackoff: Bool = true) {
         guard error.isRetryable, self.isNetworkSatisfied != false else { return }
+        if let epoch, !self.isCurrentAttempt(epoch) { return }
+        guard self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else {
+            self.cancelReconnect()
+            return
+        }
         let scheduledEpoch = epoch ?? self.activeAttemptEpoch
         self.cancelReconnect()
         let delay: Duration
@@ -2017,6 +2120,7 @@ final class TunnelManager {
             self.retryTask = nil
             if let scheduledEpoch, !self.isCurrentAttempt(scheduledEpoch) { return }
             self.reconnectCountdown = nil
+            guard self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else { return }
             await self.connect()
         }
     }
