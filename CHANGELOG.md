@@ -13,6 +13,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Fixed
 
 - on iphone and ipad, the photos source no longer says it needs attention when a check fails only because the connection to your journal dropped, the check was interrupted, or your journal was busy. the solstone app tries again on its own, and photos shows "needs attention" only when checks have kept failing for a day or a problem the app can't fix on its own keeps coming back.
+- on iphone and ipad, the screen page no longer shows the same reason twice when screen needs attention.
 
 ## [2.0.28 (184)] - 2026-12-10
 

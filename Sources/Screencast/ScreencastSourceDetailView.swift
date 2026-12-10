@@ -56,9 +56,11 @@ private extension ScreencastSourceDetailView {
             SourceDetailVerdictLine(state: source.state)
             SourceDetailReasonLine(message: source.attention?.message)
 
-            Text(self.statusText)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if let statusText = self.statusText {
+                Text(statusText)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
 
             Button(buttonTitle) {
                 self.screencastStartRequest += 1
@@ -108,7 +110,8 @@ private extension ScreencastSourceDetailView {
             .foregroundStyle(.secondary)
     }
 
-    var statusText: String {
+    /// Nil while the reason line above already says it.
+    var statusText: String? {
         switch self.screencastManager.state {
         case .off:
             if let systemEndedAt = self.screencastManager.systemEndedAt,
@@ -121,10 +124,8 @@ private extension ScreencastSourceDetailView {
             SourceVocabulary.screencastStartingText
         case .active:
             SourceVocabulary.screencastActiveText
-        case .needsAttention(let attention):
-            screencastAttentionMessage(attention)
-        case .unavailable:
-            SourceVocabulary.screencastUnavailableText
+        case .needsAttention, .unavailable:
+            nil
         }
     }
 }
