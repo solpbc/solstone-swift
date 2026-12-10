@@ -6,6 +6,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.28 (184)] - 2026-12-10
+
+### Fixed
+
+- on iphone and ipad, the "photos in this folder" settings and status for a folder you add to the solstone app now show in your device's language across the nine languages the app supports beyond English, instead of staying in English.
+
 ## [2.0.27 (183)] - 2026-12-09
 
 ### Added
