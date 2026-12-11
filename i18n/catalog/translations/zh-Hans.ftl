@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = 会尝试你的 journal 交给这部手机的�
 
 ios.app.stalltryinglabel = 正在尝试…
 
-ios.app.standingsyncfootnote.native = solstone 应用打开时会同步，定位打开时也会在后台继续。
+ios.app.standingsyncfootnote.native = solstone 应用打开时会同步到你的 journal，切到后台后只要可以就会继续同步。
 
 ios.app.start = 开始
 
@@ -1961,8 +1961,6 @@ ios.sourcevocabulary.on = 已开启。
 ios.sourcevocabulary.repair = 重新配对
 
 ios.sourcevocabularyconnectionprobe.checked = 已检查{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone 应用打开时会同步到你的 journal。切到后台后，只要 ios 允许，同步就会继续。打开定位后，后台同步可以持续更久。
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = 添加你在这里选择的文件，或从系统的“共享”面板发送的文件。你的 journal 会判断文件类型。
 

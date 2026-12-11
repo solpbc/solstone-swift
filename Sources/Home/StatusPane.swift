@@ -392,7 +392,6 @@ struct StatusPane: View {
     @Environment(FoldersSourceHandle.self) private var foldersSourceHandle: FoldersSourceHandle?
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
     @Environment(SafariSourceModel.self) private var safariSource: SafariSourceModel?
-    @Environment(LocationManager.self) private var locationManager
     @Environment(SourceIntakeModel.self) private var sourceIntake: SourceIntakeModel?
     @WatchPipelineInputReader private var watchPipelineInputs
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -988,7 +987,7 @@ struct StatusPane: View {
                         }
                         .accessibilityIdentifier("shell.pane.status.transferRate")
                         if self.leadModel.showsStandingSyncFootnote {
-                            Text(SourceVocabulary.standingSyncFootnote(sustaining: self.locationManager.isSustainingBackground))
+                            Text(SourceVocabulary.standingSyncFootnote)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .accessibilityIdentifier("shell.pane.status.syncFootnote")

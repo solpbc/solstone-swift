@@ -746,7 +746,7 @@ ios.app.stalltrieseveryaddress = ลองทุกที่อยู่ที�
 
 ios.app.stalltryinglabel = กำลังลอง…
 
-ios.app.standingsyncfootnote.native = ซิงก์ขณะเปิดแอป solstone และซิงก์ต่อในเบื้องหลังขณะเปิดใช้ตำแหน่ง
+ios.app.standingsyncfootnote.native = แอป solstone ซิงก์ไปยัง journal ของคุณขณะที่เปิดอยู่ และซิงก์ต่อในเบื้องหลังเมื่อทำได้
 
 ios.app.start = เริ่ม
 
@@ -3118,8 +3118,6 @@ ios.sourcevocabulary.on = เปิดอยู่
 ios.sourcevocabulary.repair = จับคู่อีกครั้ง
 
 ios.sourcevocabularyconnectionprobe.checked = ตรวจสอบแล้ว{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = แอป solstone ซิงก์ไปยัง journal ของคุณขณะที่เปิดอยู่ และซิงก์ในเบื้องหลังต่อเท่าที่ ios อนุญาต เมื่อเปิดใช้ตำแหน่ง จะซิงก์ต่อได้นานขึ้น
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = เพิ่มไฟล์ที่คุณเลือกที่นี่หรือส่งจากเมนูแชร์ journal ของคุณจะระบุว่าเป็นไฟล์อะไร
 

@@ -32,9 +32,5 @@ extension SourceVocabulary {
         AppStrings.ios_plural_sourcevocabularyfinishsyncing_n36(remaining, "\(remaining)")
     }
 
-    nonisolated static func standingSyncFootnote(sustaining: Bool) -> String {
-        sustaining
-            ? AppStrings.ios_app_standingsyncfootnote_native()
-            : AppStrings.ios_sourcevocabularyfinishsyncing_thesolstoneappsyncstoyourjournalwhileitsopena()
-    }
+    nonisolated static let standingSyncFootnote = AppStrings.ios_app_standingsyncfootnote_native()
 }

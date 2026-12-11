@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = మీ జర్నల్ ఈ ఫోన్‌�
 
 ios.app.stalltryinglabel = ప్రయత్నిస్తోంది…
 
-ios.app.standingsyncfootnote.native = solstone యాప్ తెరిచి ఉన్నప్పుడు సింక్ అవుతుంది, లొకేషన్ ఆన్‌లో ఉన్నప్పుడు బ్యాక్‌గ్రౌండ్‌లో కొనసాగుతుంది.
+ios.app.standingsyncfootnote.native = solstone యాప్ తెరిచి ఉన్నప్పుడు మీ జర్నల్‌కు సింక్ అవుతుంది, వీలైనప్పుడు బ్యాక్‌గ్రౌండ్‌లోనూ కొనసాగుతుంది.
 
 ios.app.start = స్టార్ట్ చేయండి
 
@@ -1953,8 +1953,6 @@ ios.sourcevocabulary.on = ఆన్.
 ios.sourcevocabulary.repair = మళ్ళీ పెయిరింగ్ చేయండి
 
 ios.sourcevocabularyconnectionprobe.checked = సరిచూడబడింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone యాప్ తెరిచి ఉన్నప్పుడు మీ జర్నల్‌కు సింక్ అవుతుంది. ios అనుమతించినంతసేపు బ్యాక్‌గ్రౌండ్‌లోనూ సింక్ కొనసాగుతుంది. లొకేషన్ ఆన్‌లో ఉంటే ఇంకా ఎక్కువసేపు కొనసాగుతుంది.
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = మీరు ఇక్కడ ఎంచుకున్న లేదా షేర్ షీట్ నుండి పంపిన ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏమిటో మీ జర్నల్ తేల్చుతుంది.
 

@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = आपके जर्नल ने इस फ�
 
 ios.app.stalltryinglabel = कोशिश जारी है…
 
-ios.app.standingsyncfootnote.native = solstone ऐप खुला होने पर सिंक होता है। डिवाइस का स्थान पता करना चालू रहने पर सिंक बैकग्राउंड में भी जारी रहता है।
+ios.app.standingsyncfootnote.native = solstone ऐप खुला होने पर आपके जर्नल में सिंक करता है और जब हो सके तो बैकग्राउंड में भी जारी रखता है।
 
 ios.app.start = शुरू करें
 
@@ -1961,8 +1961,6 @@ ios.sourcevocabulary.on = चालू।
 ios.sourcevocabulary.repair = फिर जोड़ी बनाएँ
 
 ios.sourcevocabularyconnectionprobe.checked = जाँच हुई{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone ऐप खुला होने पर आपके जर्नल में सिंक करता है और iOS की अनुमति रहने तक बैकग्राउंड में भी जारी रखता है। डिवाइस का स्थान चालू होने पर यह ज़्यादा देर तक चलता है।
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = आप यहाँ जो भी फ़ाइल चुनें या साझा करने के मेनू से भेजें, उसे जोड़ता है। आपका जर्नल पता लगाता है कि वह क्या है।
 

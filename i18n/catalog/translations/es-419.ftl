@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = intenta cada dirección que tu diario le dio a 
 
 ios.app.stalltryinglabel = intentando…
 
-ios.app.standingsyncfootnote.native = se sincroniza mientras la app de solstone está abierta, y sigue en segundo plano mientras la ubicación está activada.
+ios.app.standingsyncfootnote.native = la app de solstone se sincroniza con tu diario mientras está abierta, y sigue en segundo plano cuando puede.
 
 ios.app.start = iniciar
 
@@ -1961,8 +1961,6 @@ ios.sourcevocabulary.on = activado.
 ios.sourcevocabulary.repair = volver a vincular
 
 ios.sourcevocabularyconnectionprobe.checked = revisado{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = la app de solstone se sincroniza con tu diario mientras está abierta. en segundo plano, sigue sincronizándose mientras ios lo permita. con la ubicación activada, dura más.
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = agrega cualquier archivo que elijas aquí o envíes desde el menú para compartir. tu diario identifica qué es.
 

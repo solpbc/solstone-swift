@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = ဂျာနယ်က ဤဖုန်းကိ�
 
 ios.app.stalltryinglabel = ကြိုးစားနေသည်…
 
-ios.app.standingsyncfootnote.native = solstone အက်ပ် ဖွင့်ထားချိန်တွင် ထပ်တူညှိပြီး တည်နေရာ ဖွင့်ထားချိန်တွင် နောက်ကွယ်၌ ဆက်လုပ်သည်။
+ios.app.standingsyncfootnote.native = solstone အက်ပ်က ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်ထဲ ပို့ပြီး တတ်နိုင်သည့်အခါ နောက်ကွယ်တွင် ဆက်လုပ်သည်။
 
 ios.app.start = စတင်
 
@@ -1961,8 +1961,6 @@ ios.sourcevocabulary.on = ဖွင့်ထားသည်။
 ios.sourcevocabulary.repair = ပြန်တွဲချိတ်
 
 ios.sourcevocabularyconnectionprobe.checked = စစ်ဆေးပြီး{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = solstone အက်ပ်က ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်ထဲ ပို့ပြီး ios က ခွင့်ပြုသရွေ့ နောက်ကွယ်တွင် ဆက်လုပ်သည်။ တည်နေရာ ဖွင့်ထားလျှင် ပိုကြာကြာ ဆက်လုပ်သည်။
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = ဤနေရာတွင် ရွေးလိုက်သည့် သို့မဟုတ် မျှဝေရာအကွက်မှ ပို့သည့် ဖိုင်တိုင်းကို ထည့်သည်။ သင့်ဂျာနယ်က ဖိုင်အမျိုးအစားကို ခွဲခြားသည်။
 

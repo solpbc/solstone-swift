@@ -1,6 +1,6 @@
 {
-  "description": "syncs while the solstone app is open, and keeps going in the background while location is on.",
-  "context": "Shown by Sources/SourceVocabulary+FinishSyncing.swift. Arguments preserve the existing presentation values.",
+  "description": "the solstone app syncs to your journal while it's open, and keeps going in the background when it can.",
+  "context": "Footnote in the journal status pane (Sources/Home/StatusPane.swift, via Sources/SourceVocabulary+FinishSyncing.swift) explaining when the app syncs to the owner's journal.",
   "surfaces": [
     "native-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "39c6b11dc9a4354ca09a90860ecbfa33a91c479b7a7c5c0d5afd3dfb6e5452ea",
+  "source_revision": "3d3b58935381cf3eeb48edc89df9cae656dce6d9b2a282916edb2587f740537c",
   "risk": "routine",
   "auto_merge": true
 }

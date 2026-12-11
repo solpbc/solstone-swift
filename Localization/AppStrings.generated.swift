@@ -2789,8 +2789,6 @@ nonisolated enum AppStrings {
     static func ios_sourcevocabulary_repair() -> String { render("m696f732e736f75726365766f636162756c6172792e726570616972", []) }
     static func ios_sourcevocabulary_repair_resource() -> LocalizedStringResource { resource("m696f732e736f75726365766f636162756c6172792e726570616972") }
     static func ios_sourcevocabularyconnectionprobe_checked(_ value0: String, _ value1: String) -> String { render("m696f732e736f75726365766f636162756c617279636f6e6e656374696f6e70726f62652e636865636b6564", [value0, value1]) }
-    static func ios_sourcevocabularyfinishsyncing_thesolstoneappsyncstoyourjournalwhileitsopena() -> String { render("m696f732e736f75726365766f636162756c61727966696e69736873796e63696e672e746865736f6c73746f6e6561707073796e6373746f796f75726a6f75726e616c7768696c656974736f70656e61", []) }
-    static func ios_sourcevocabularyfinishsyncing_thesolstoneappsyncstoyourjournalwhileitsopena_resource() -> LocalizedStringResource { resource("m696f732e736f75726365766f636162756c61727966696e69736873796e63696e672e746865736f6c73746f6e6561707073796e6373746f796f75726a6f75726e616c7768696c656974736f70656e61") }
     static func ios_sourcevocabularyswift_addspdfsaudioandtext() -> String { render("m696f732e736f75726365766f636162756c61727973776966742e6164647370646673617564696f616e6474657874", []) }
     static func ios_sourcevocabularyswift_addspdfsaudioandtext_resource() -> LocalizedStringResource { resource("m696f732e736f75726365766f636162756c61727973776966742e6164647370646673617564696f616e6474657874") }
     static func ios_sourcevocabularyswift_beforeiosasks() -> String { render("m696f732e736f75726365766f636162756c61727973776966742e6265666f7265696f7361736b73", []) }

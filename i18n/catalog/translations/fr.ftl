@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = essaie toutes les adresses que ton journal a do
 
 ios.app.stalltryinglabel = tentative en cours…
 
-ios.app.standingsyncfootnote.native = la synchronisation avance tant que l’app solstone est ouverte et continue en arrière-plan si la localisation est active.
+ios.app.standingsyncfootnote.native = l’app solstone se synchronise avec ton journal quand elle est ouverte et continue en arrière-plan quand elle le peut.
 
 ios.app.start = démarrer
 
@@ -1961,8 +1961,6 @@ ios.sourcevocabulary.on = activé.
 ios.sourcevocabulary.repair = associer de nouveau
 
 ios.sourcevocabularyconnectionprobe.checked = vérification{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = l’app solstone se synchronise avec ton journal quand elle est ouverte et continue en arrière-plan tant qu’ios le permet. si la localisation est active, cela dure plus longtemps.
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = ajoute tout fichier que tu choisis ici ou envoies depuis le menu de partage. ton journal détermine de quel type de fichier il s’agit.
 

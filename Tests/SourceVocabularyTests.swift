@@ -30,14 +30,10 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.journalLivesAction(isPaired: true), "re-pair")
     }
 
-    func testStandingSyncFootnoteCopyReflectsSustainingState() {
+    func testStandingSyncFootnoteCopy() {
         XCTAssertEqual(
-            SourceVocabulary.standingSyncFootnote(sustaining: true),
-            "syncs while the solstone app is open, and keeps going in the background while location is on."
-        )
-        XCTAssertEqual(
-            SourceVocabulary.standingSyncFootnote(sustaining: false),
-            "the solstone app syncs to your journal while it's open, and keeps going in the background for as long as ios allows. with location on, that lasts longer."
+            SourceVocabulary.standingSyncFootnote,
+            "the solstone app syncs to your journal while it's open, and keeps going in the background when it can."
         )
     }
 
@@ -859,8 +855,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.watchPresenceLastHeard(relative: "1m ago"),
             SourceVocabulary.watchTodayHandedLine(2),
             SourceVocabulary.watchSteadyDetailsSummary(watchWaiting: 2, phoneWaiting: 3),
-            SourceVocabulary.standingSyncFootnote(sustaining: true),
-            SourceVocabulary.standingSyncFootnote(sustaining: false),
+            SourceVocabulary.standingSyncFootnote,
             LocationVocabulary.activeSubtext(isJournalPaired: false),
             LocationVocabulary.preEnrollmentValue(isJournalPaired: false),
         ]
@@ -886,8 +881,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.offSubtext(isJournalPaired: true),
             SourceVocabulary.enrollingSubtext(isJournalPaired: false),
             SourceVocabulary.enrollingSubtext(isJournalPaired: true),
-            SourceVocabulary.standingSyncFootnote(sustaining: true),
-            SourceVocabulary.standingSyncFootnote(sustaining: false),
+            SourceVocabulary.standingSyncFootnote,
             SourceVocabulary.dayLocalityNoJournal,
             SourceVocabulary.journalLivesOwnBody,
             SourceVocabulary.journalSetupLead,

@@ -501,7 +501,7 @@ ios.app.stalltrieseveryaddress = tries every address your journal gave this phon
 
 ios.app.stalltryinglabel = trying…
 
-ios.app.standingsyncfootnote.native = syncs while the solstone app is open, and keeps going in the background while location is on.
+ios.app.standingsyncfootnote.native = the solstone app syncs to your journal while it's open, and keeps going in the background when it can.
 
 ios.app.start = start
 
@@ -1965,8 +1965,6 @@ ios.sourcevocabulary.on = on.
 ios.sourcevocabulary.repair = re-pair
 
 ios.sourcevocabularyconnectionprobe.checked = checked{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
-
-ios.sourcevocabularyfinishsyncing.thesolstoneappsyncstoyourjournalwhileitsopena = the solstone app syncs to your journal while it's open, and keeps going in the background for as long as ios allows. with location on, that lasts longer.
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = adds any file you choose here or send from the share sheet. your journal works out what it is.
 
