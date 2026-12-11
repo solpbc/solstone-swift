@@ -576,6 +576,8 @@ ios.app.watchcomplicationunknownheadline = solstone యాప్ చెక్-�
 
 ios.app.watchcomplicationunknowninline = చెక్-ఇన్ కాలేదు
 
+ios.app.watchcontrolstarting = స్టార్ట్ అవుతోంది…
+
 ios.app.watchdetailnone = ఏదీ లేదు
 
 ios.app.watchdiagnosticsactivebackloglabel = యాక్టివ్ బ్యాక్‌లాగ్
@@ -779,6 +781,8 @@ ios.app.watchsharediagnosticshint = వాచ్ డయాగ్నస్టి�
 ios.app.watchsharediagnosticslabel = డయాగ్నస్టిక్స్ పంచుకోండి
 
 ios.app.watchsourcedisplayname = వాచ్
+
+ios.app.watchstartleftbeforemicrophone = చాలా త్వరగా బయటకు వచ్చేశారు. "స్టార్ట్ చేయండి" నొక్కండి, మణికట్టుపై తట్టే స్పర్శ కోసం వేచి ఉండండి
 
 ios.app.watchstatusasof = { $relative } నాటి వాచ్ స్థితి
 
@@ -2549,6 +2553,8 @@ ios.watch.sessionhistoryrows7 = చివరి సరిచూపులో త�
 ios.watch.sessionhistoryrows8 = ఫలితం
 
 ios.watch.sessionhistoryrows9 = పర్సిస్టెన్స్ గమనిక
+
+ios.watch.sessionhistorystarttiming = స్టార్ట్ సమయాలు
 
 ios.watch.setupstepaccessibilitylabel.native = మొత్తం{ $slot0 }{ $value1 }{ $slot1 }దశల్లో{ $slot2 }{ $value0 }వ దశ,{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 

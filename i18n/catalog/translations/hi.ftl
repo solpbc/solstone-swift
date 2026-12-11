@@ -576,6 +576,8 @@ ios.app.watchcomplicationunknownheadline = solstone ऐप से संपर�
 
 ios.app.watchcomplicationunknowninline = संपर्क नहीं हुआ
 
+ios.app.watchcontrolstarting = शुरू हो रहा है…
+
 ios.app.watchdetailnone = कोई नहीं
 
 ios.app.watchdiagnosticsactivebackloglabel = सक्रिय लंबित आइटम
@@ -779,6 +781,8 @@ ios.app.watchsharediagnosticshint = घड़ी के डायग्नोस
 ios.app.watchsharediagnosticslabel = डायग्नोस्टिक्स साझा करें
 
 ios.app.watchsourcedisplayname = घड़ी
+
+ios.app.watchstartleftbeforemicrophone = बहुत जल्दी बाहर आ गए। "शुरू करें" पर टैप करें, कलाई पर हल्की थपक का इंतज़ार करें
 
 ios.app.watchstatusasof = { $relative } की घड़ी की स्थिति
 
@@ -2557,6 +2561,8 @@ ios.watch.sessionhistoryrows7 = आखिरी जाँच में कम �
 ios.watch.sessionhistoryrows8 = नतीजा
 
 ios.watch.sessionhistoryrows9 = डेटा सहेजने के बारे में सूचना
+
+ios.watch.sessionhistorystarttiming = शुरू होने की अवधि
 
 ios.watch.setupstepaccessibilitylabel.native = { $value1 }{ $slot0 }में से{ $slot1 }चरण{ $slot2 }{ $value0 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 

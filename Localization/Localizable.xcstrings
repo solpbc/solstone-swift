@@ -28090,7 +28090,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "wird gestartet…"
           }
         },
         "en-US": {
@@ -28102,49 +28102,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "iniciando…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "démarrage…"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "शुरू हो रहा है…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "avvio…"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "စတင်နေသည်…"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "స్టార్ట్ అవుతోంది…"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "กำลังเริ่ม…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "starting…"
+            "value": "正在启动…"
           }
         }
       }
@@ -34682,7 +34682,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "zu früh weg. tippe auf starten, warte aufs Klopfen am Handgelenk"
           }
         },
         "en-US": {
@@ -34694,49 +34694,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "saliste muy pronto. toca iniciar, espera el toque en la muñeca"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "tu as quitté trop tôt. appuie sur démarrer, attends le tapotement au poignet"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "बहुत जल्दी बाहर आ गए। \"शुरू करें\" पर टैप करें, कलाई पर हल्की थपक का इंतज़ार करें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "hai lasciato l'app troppo presto. tocca avvia, aspetta il colpetto sul polso"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "စောလွန်းစွာ ထွက်သွားသည်။ \"စတင်\" ကို နှိပ်ပြီး လက်ကောက်ဝတ်ပေါ်ရှိ တို့ထိမှုကို စောင့်ပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "చాలా త్వరగా బయటకు వచ్చేశారు. \"స్టార్ట్ చేయండి\" నొక్కండి, మణికట్టుపై తట్టే స్పర్శ కోసం వేచి ఉండండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "ออกเร็วเกินไป แตะ \"เริ่ม\" แล้วรอแรงเคาะที่ข้อมือ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "left too soon. tap start, wait for the wrist tap"
+            "value": "离开太早。轻点“开始”，等待手腕轻敲"
           }
         }
       }
@@ -135466,7 +135466,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "Startzeiten"
           }
         },
         "en-US": {
@@ -135478,49 +135478,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "tiempos de inicio"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "temps de démarrage"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "शुरू होने की अवधि"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "tempi di avvio"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "စတင်မှု ကြာချိန်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "స్టార్ట్ సమయాలు"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "เวลาที่ใช้เริ่ม"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "start timing"
+            "value": "启动耗时"
           }
         }
       }

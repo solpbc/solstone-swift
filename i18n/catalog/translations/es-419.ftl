@@ -576,6 +576,8 @@ ios.app.watchcomplicationunknownheadline = todavía no hay señal de la app de s
 
 ios.app.watchcomplicationunknowninline = todavía sin señal
 
+ios.app.watchcontrolstarting = iniciando…
+
 ios.app.watchdetailnone = nada
 
 ios.app.watchdiagnosticsactivebackloglabel = cola activa
@@ -779,6 +781,8 @@ ios.app.watchsharediagnosticshint = comparte el diagnóstico del reloj.
 ios.app.watchsharediagnosticslabel = compartir diagnóstico
 
 ios.app.watchsourcedisplayname = reloj
+
+ios.app.watchstartleftbeforemicrophone = saliste muy pronto. toca iniciar, espera el toque en la muñeca
 
 ios.app.watchstatusasof = estado del reloj de { $relative }
 
@@ -2557,6 +2561,8 @@ ios.watch.sessionhistoryrows7 = bajo consumo en la última revisión
 ios.watch.sessionhistoryrows8 = resultado
 
 ios.watch.sessionhistoryrows9 = aviso de persistencia
+
+ios.watch.sessionhistorystarttiming = tiempos de inicio
 
 ios.watch.setupstepaccessibilitylabel.native = paso{ $slot0 }{ $value0 }{ $slot1 }de{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 

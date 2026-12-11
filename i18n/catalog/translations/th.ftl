@@ -822,6 +822,8 @@ ios.app.watchcomplicationunknownheadline = แอป solstone ยังไม่
 
 ios.app.watchcomplicationunknowninline = ยังไม่ได้ติดต่อมา
 
+ios.app.watchcontrolstarting = กำลังเริ่ม…
+
 ios.app.watchdetailnone = ไม่มี
 
 ios.app.watchdiagnosticsactivebackloglabel = รายการค้างที่ยังทำงาน
@@ -1025,6 +1027,8 @@ ios.app.watchsharediagnosticshint = แชร์ข้อมูลการว�
 ios.app.watchsharediagnosticslabel = แชร์ข้อมูลการวินิจฉัย
 
 ios.app.watchsourcedisplayname = นาฬิกา
+
+ios.app.watchstartleftbeforemicrophone = ออกเร็วเกินไป แตะ "เริ่ม" แล้วรอแรงเคาะที่ข้อมือ
 
 ios.app.watchstatusasof = สถานะนาฬิกา ณ { $relative }
 
@@ -3746,6 +3750,8 @@ ios.watch.sessionhistoryrows7 = โหมดประหยัดพลังง
 ios.watch.sessionhistoryrows8 = ผลลัพธ์
 
 ios.watch.sessionhistoryrows9 = ข้อสังเกตเกี่ยวกับการเก็บข้อมูล
+
+ios.watch.sessionhistorystarttiming = เวลาที่ใช้เริ่ม
 
 ios.watch.setupstepaccessibilitylabel.native = ขั้นตอน{ $slot0 }{ $value0 }{ $slot1 }จาก{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 

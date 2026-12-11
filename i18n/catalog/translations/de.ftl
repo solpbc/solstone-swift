@@ -834,6 +834,8 @@ ios.app.watchcomplicationunknownheadline = die solstone-App hat sich nicht gemel
 
 ios.app.watchcomplicationunknowninline = hat sich nicht gemeldet
 
+ios.app.watchcontrolstarting = wird gestartet…
+
 ios.app.watchdetailnone = nichts
 
 ios.app.watchdiagnosticsactivebackloglabel = aktiver Rückstand
@@ -1037,6 +1039,8 @@ ios.app.watchsharediagnosticshint = teilt die Uhrdiagnose.
 ios.app.watchsharediagnosticslabel = Diagnose teilen
 
 ios.app.watchsourcedisplayname = Uhr
+
+ios.app.watchstartleftbeforemicrophone = zu früh weg. tippe auf starten, warte aufs Klopfen am Handgelenk
 
 ios.app.watchstatusasof = Status der Uhr, Stand { $relative }
 
@@ -3825,6 +3829,8 @@ ios.watch.sessionhistoryrows7 = Energiesparmodus bei der letzten Prüfung
 ios.watch.sessionhistoryrows8 = Ergebnis
 
 ios.watch.sessionhistoryrows9 = Persistenzhinweis
+
+ios.watch.sessionhistorystarttiming = Startzeiten
 
 ios.watch.setupstepaccessibilitylabel.native = Schritt{ $slot0 }{ $value0 }{ $slot1 }von{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 

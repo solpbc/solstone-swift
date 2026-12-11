@@ -576,6 +576,8 @@ ios.app.watchcomplicationunknownheadline = solstone 应用还没有状态上报
 
 ios.app.watchcomplicationunknowninline = 还没有状态上报
 
+ios.app.watchcontrolstarting = 正在启动…
+
 ios.app.watchdetailnone = 无
 
 ios.app.watchdiagnosticsactivebackloglabel = 待处理项
@@ -779,6 +781,8 @@ ios.app.watchsharediagnosticshint = 分享手表诊断。
 ios.app.watchsharediagnosticslabel = 分享诊断
 
 ios.app.watchsourcedisplayname = 手表
+
+ios.app.watchstartleftbeforemicrophone = 离开太早。轻点“开始”，等待手腕轻敲
 
 ios.app.watchstatusasof = 手表状态截至 { $relative }
 
@@ -2557,6 +2561,8 @@ ios.watch.sessionhistoryrows7 = 上次检查时的低电量模式
 ios.watch.sessionhistoryrows8 = 结果
 
 ios.watch.sessionhistoryrows9 = 持久化提示
+
+ios.watch.sessionhistorystarttiming = 启动耗时
 
 ios.watch.setupstepaccessibilitylabel.native = 第{ $slot0 }{ $value0 }{ $slot1 }步，共{ $slot2 }{ $value1 }，{ $slot3 }{ $value2 }，{ $slot4 }{ $value3 }
 

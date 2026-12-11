@@ -576,6 +576,8 @@ ios.app.watchcomplicationunknownheadline = l’app solstone n’a pas donné sig
 
 ios.app.watchcomplicationunknowninline = pas de signe de vie
 
+ios.app.watchcontrolstarting = démarrage…
+
 ios.app.watchdetailnone = aucun
 
 ios.app.watchdiagnosticsactivebackloglabel = éléments actifs en attente
@@ -779,6 +781,8 @@ ios.app.watchsharediagnosticshint = partage les diagnostics de la montre.
 ios.app.watchsharediagnosticslabel = partager les diagnostics
 
 ios.app.watchsourcedisplayname = montre
+
+ios.app.watchstartleftbeforemicrophone = tu as quitté trop tôt. appuie sur démarrer, attends le tapotement au poignet
 
 ios.app.watchstatusasof = état de la montre relevé { $relative }
 
@@ -2557,6 +2561,8 @@ ios.watch.sessionhistoryrows7 = mode économie d’énergie à la dernière vér
 ios.watch.sessionhistoryrows8 = résultat
 
 ios.watch.sessionhistoryrows9 = avertissement de persistance
+
+ios.watch.sessionhistorystarttiming = temps de démarrage
 
 ios.watch.setupstepaccessibilitylabel.native = étape{ $slot0 }{ $value0 }{ $slot1 }sur{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 

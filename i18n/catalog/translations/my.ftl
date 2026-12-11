@@ -576,6 +576,8 @@ ios.app.watchcomplicationunknownheadline = solstone အက်ပ်က အခြ
 
 ios.app.watchcomplicationunknowninline = အခြေအနေ မတင်ပြရသေးပါ
 
+ios.app.watchcontrolstarting = စတင်နေသည်…
+
 ios.app.watchdetailnone = မရှိပါ
 
 ios.app.watchdiagnosticsactivebackloglabel = ဆောင်ရွက်နေဆဲ လက်ကျန်
@@ -779,6 +781,8 @@ ios.app.watchsharediagnosticshint = လက်ပတ်နာရီ အခြေ�
 ios.app.watchsharediagnosticslabel = အခြေအနေစစ်ဆေးချက်များ မျှဝေ
 
 ios.app.watchsourcedisplayname = လက်ပတ်နာရီ
+
+ios.app.watchstartleftbeforemicrophone = စောလွန်းစွာ ထွက်သွားသည်။ "စတင်" ကို နှိပ်ပြီး လက်ကောက်ဝတ်ပေါ်ရှိ တို့ထိမှုကို စောင့်ပါ
 
 ios.app.watchstatusasof = { $relative } အထိ လက်ပတ်နာရီ အခြေအနေ
 
@@ -2557,6 +2561,8 @@ ios.watch.sessionhistoryrows7 = နောက်ဆုံး စစ်ဆေး�
 ios.watch.sessionhistoryrows8 = ရလဒ်
 
 ios.watch.sessionhistoryrows9 = ဆက်သိမ်းခြင်းဆိုင်ရာ အကြံပြုချက်
+
+ios.watch.sessionhistorystarttiming = စတင်မှု ကြာချိန်
 
 ios.watch.setupstepaccessibilitylabel.native = အဆင့်{ $slot0 }{ $value1 } ဆင့်အနက်{ $slot1 }အဆင့်{ $slot2 }{ $value0 }၊{ $slot3 }{ $value2 }၊{ $slot4 }{ $value3 }
 
