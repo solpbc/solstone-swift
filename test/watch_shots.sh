@@ -4,7 +4,7 @@
 #
 # Capture simulator screenshots of the Apple Watch app across watch face states.
 #
-#   SHOTS_PINS='off on-1h12m'          only these face states (default: all six)
+#   SHOTS_PINS='off on-1h12m'          only these face states (default: all seven)
 #   SHOTS_SCENES='1300:--ui-test-sun-arc-denver-0923=13:00|1941-wrist-down:--ui-test-sun-arc-denver-0923=19:41 --watch-face-wrist-down'
 #                                       '|'-separated "stem:launch args" scenes per state
 #                                       (default: midday, midday scrolled to the details, night, midday wrist-down)
@@ -64,6 +64,7 @@ PINS=(
   "on-10s:--watch-face-on-10s"
   "on-1h12m:--watch-face-on-1h12m"
   "needs-attention:--watch-face-needs-attention"
+  "left-too-soon:--watch-face-left-too-soon"
 )
 
 IFS='|' read -r -a SCENES <<< "${SHOTS_SCENES:-midday:--ui-test-sun-arc-denver-midday|midday-scrolled:--ui-test-sun-arc-denver-midday --watch-face-scrolled|night:--ui-test-sun-arc-denver-night|midday-wrist-down:--ui-test-sun-arc-denver-midday --watch-face-wrist-down}"
