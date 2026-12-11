@@ -1439,63 +1439,97 @@ actor WatchCaptureStorageActor {
 
     func incrementLifetimeSessionCounter() async throws -> WatchCaptureSessionHistoryCounter? {
         try await self.withTransaction(transactionClass: .captureSafety) {
-            let url = self.withSynchronousActorWork(.sessionHistory) {
-                self.paths.sessionHistoryCounterURL()
-            }
-            if await self.fileWriter.fileExists(at: url) {
-                guard let data = try? await self.fileWriter.readData(from: url) else {
-                    return nil
-                }
-                let updated: WatchCaptureSessionHistoryCounter? = self.withSynchronousActorWork(.sessionHistory) {
-                    guard let current = try? self.sessionDecoder.decode(WatchCaptureSessionHistoryCounter.self, from: data) else {
-                        return nil
-                    }
-                    return WatchCaptureSessionHistoryCounter(
-                        epoch: current.epoch,
-                        lifetimeSessionsStarted: current.lifetimeSessionsStarted + 1
-                    )
-                }
-                guard let updated else { return nil }
-                let encoded = try self.withSynchronousActorWork(.sessionHistory) {
-                    try self.sessionEncoder.encode(updated)
-                }
-                try await self.fileWriter.atomicReplaceFile(at: url, with: encoded)
-                return updated
-            }
-            let counter = self.withSynchronousActorWork(.sessionHistory) {
-                WatchCaptureSessionHistoryCounter(epoch: UUID().uuidString, lifetimeSessionsStarted: 1)
-            }
-            let encoded = try self.withSynchronousActorWork(.sessionHistory) {
-                try self.sessionEncoder.encode(counter)
-            }
-            try await self.fileWriter.atomicReplaceFile(at: url, with: encoded)
-            return counter
+            try await self.incrementLifetimeSessionCounterInner()
         }
     }
 
-    func revertLifetimeSessionCounterIncrement(
-        _ incremented: WatchCaptureSessionHistoryCounter
-    ) async throws {
-        try await self.withTransaction(transactionClass: .captureSafety) {
-            guard let current = await self.readSessionHistoryCounterInner(boundary: .sessionHistory),
-                  current.epoch == incremented.epoch,
-                  current.lifetimeSessionsStarted == incremented.lifetimeSessionsStarted,
-                  current.lifetimeSessionsStarted > 0
-            else { return }
-            let reverted = self.withSynchronousActorWork(.sessionHistory) {
-                WatchCaptureSessionHistoryCounter(
+    /// Mints an owner session's durable identity in one capture-safety transaction: the
+    /// lifetime counter and the session's first history row persist together, or neither does.
+    /// An unreadable counter writes no row; a row that fails to write reverts the counter.
+    func mintSession(
+        _ entry: WatchCaptureSessionHistoryEntry,
+        asOf: Date
+    ) async -> WatchCaptureSessionMintResult {
+        await self.withTransaction(transactionClass: .captureSafety) {
+            let incremented: WatchCaptureSessionHistoryCounter
+            do {
+                guard let counter = try await self.incrementLifetimeSessionCounterInner() else {
+                    return .counterUnreadable
+                }
+                incremented = counter
+            } catch {
+                return .counterWriteFailed(String(describing: error))
+            }
+            do {
+                try await self.upsertSessionHistoryInner(entry, asOf: asOf, boundary: .sessionHistory)
+            } catch {
+                let historyFailure = String(describing: error)
+                do {
+                    try await self.revertLifetimeSessionCounterIncrementInner(incremented)
+                } catch {
+                    return .historyWriteFailed(historyFailure, counterRevertFailure: String(describing: error))
+                }
+                return .historyWriteFailed(historyFailure, counterRevertFailure: nil)
+            }
+            return .minted
+        }
+    }
+
+    private func incrementLifetimeSessionCounterInner() async throws -> WatchCaptureSessionHistoryCounter? {
+        let url = self.withSynchronousActorWork(.sessionHistory) {
+            self.paths.sessionHistoryCounterURL()
+        }
+        if await self.fileWriter.fileExists(at: url) {
+            guard let data = try? await self.fileWriter.readData(from: url) else {
+                return nil
+            }
+            let updated: WatchCaptureSessionHistoryCounter? = self.withSynchronousActorWork(.sessionHistory) {
+                guard let current = try? self.sessionDecoder.decode(WatchCaptureSessionHistoryCounter.self, from: data) else {
+                    return nil
+                }
+                return WatchCaptureSessionHistoryCounter(
                     epoch: current.epoch,
-                    lifetimeSessionsStarted: current.lifetimeSessionsStarted - 1
+                    lifetimeSessionsStarted: current.lifetimeSessionsStarted + 1
                 )
             }
-            let data = try self.withSynchronousActorWork(.sessionHistory) {
-                try self.sessionEncoder.encode(reverted)
+            guard let updated else { return nil }
+            let encoded = try self.withSynchronousActorWork(.sessionHistory) {
+                try self.sessionEncoder.encode(updated)
             }
-            try await self.fileWriter.atomicReplaceFile(
-                at: self.paths.sessionHistoryCounterURL(),
-                with: data
+            try await self.fileWriter.atomicReplaceFile(at: url, with: encoded)
+            return updated
+        }
+        let counter = self.withSynchronousActorWork(.sessionHistory) {
+            WatchCaptureSessionHistoryCounter(epoch: UUID().uuidString, lifetimeSessionsStarted: 1)
+        }
+        let encoded = try self.withSynchronousActorWork(.sessionHistory) {
+            try self.sessionEncoder.encode(counter)
+        }
+        try await self.fileWriter.atomicReplaceFile(at: url, with: encoded)
+        return counter
+    }
+
+    private func revertLifetimeSessionCounterIncrementInner(
+        _ incremented: WatchCaptureSessionHistoryCounter
+    ) async throws {
+        guard let current = await self.readSessionHistoryCounterInner(boundary: .sessionHistory),
+              current.epoch == incremented.epoch,
+              current.lifetimeSessionsStarted == incremented.lifetimeSessionsStarted,
+              current.lifetimeSessionsStarted > 0
+        else { return }
+        let reverted = self.withSynchronousActorWork(.sessionHistory) {
+            WatchCaptureSessionHistoryCounter(
+                epoch: current.epoch,
+                lifetimeSessionsStarted: current.lifetimeSessionsStarted - 1
             )
         }
+        let data = try self.withSynchronousActorWork(.sessionHistory) {
+            try self.sessionEncoder.encode(reverted)
+        }
+        try await self.fileWriter.atomicReplaceFile(
+            at: self.paths.sessionHistoryCounterURL(),
+            with: data
+        )
     }
 
     func openLocationLogHeader(at url: URL) async throws {

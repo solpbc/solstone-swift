@@ -739,6 +739,7 @@ extension WatchPipelineReducer {
             WatchDiagnosticsExportRow(label: AppStrings.ios_watch_sessionhistoryrows5(), value: self.optionalDateWithAgeText(entry.lastVerifiedAudioAt, now: now)),
             WatchDiagnosticsExportRow(label: AppStrings.ios_watch_sessionhistoryrows8(), value: "\(entry.terminalReason?.rawValue ?? SourceVocabulary.watchDiagnosticsNotProvided) / \(entry.terminalDisposition?.rawValue ?? SourceVocabulary.watchDiagnosticsNotProvided)"),
             WatchDiagnosticsExportRow(label: AppStrings.ios_watch_sessionhistoryrows12(), value: entry.startRefusalReason?.rawValue ?? AppStrings.ios_presentation_watchpipelinereducer_n16()),
+            WatchDiagnosticsExportRow(label: AppStrings.ios_watch_sessionhistorystarttiming(), value: entry.startTiming?.exportText ?? SourceVocabulary.watchDiagnosticsNotProvided),
             WatchDiagnosticsExportRow(label: AppStrings.ios_watch_sessionhistoryrows2(), value: "\(self.optionalPercentText(entry.batteryLevelAtEnd)) / \(entry.batteryStateAtEnd ?? SourceVocabulary.watchDiagnosticsNotProvided)"),
             WatchDiagnosticsExportRow(label: AppStrings.ios_watch_sessionhistoryrows7(), value: self.optionalBooleanText(entry.lowPowerModeEnabledAtEnd)),
             WatchDiagnosticsExportRow(label: AppStrings.ios_watch_sessionhistoryrows13(), value: entry.thermalStateAtEnd ?? SourceVocabulary.watchDiagnosticsNotProvided),

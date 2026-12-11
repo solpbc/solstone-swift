@@ -71,6 +71,24 @@ final class WatchPhoneSessionHistoryStoreTests: XCTestCase {
         XCTAssertEqual(entry.terminalReason, .audioClockStalled)
     }
 
+    func testFullerStartTimingWinsInBothArrivalOrders() throws {
+        let partial = WatchCaptureStartTiming(executorBeganMs: 5, sessionMintedMs: 40)
+        let full = WatchCaptureStartTiming(
+            executorBeganMs: 5, sessionMintedMs: 40, audioSessionActiveMs: 90,
+            manifestWrittenMs: 120, recordingMs: 130, runningMs: 200
+        )
+        for order in [[partial, full], [full, partial]] {
+            let store = self.store()
+            for timing in order {
+                var entry = self.entry("one", complete: false, reason: nil)
+                entry.startTiming = timing
+                _ = store.merge(diagnostics: self.diagnostics([entry]), status: nil)
+            }
+            let merged = try XCTUnwrap(store.readSnapshot(asOf: self.now).value?.entries.first)
+            XCTAssertEqual(merged.startTiming, full)
+        }
+    }
+
     func testRelaunchAndPureSnapshotAgeAccounting() throws {
         let fileURL = self.fileURL("relaunch")
         let old = self.entry(

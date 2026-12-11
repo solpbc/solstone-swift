@@ -8,6 +8,76 @@ nonisolated struct WatchCaptureLivenessEvidence: Codable, Equatable, Sendable {
     let zeroAudioCurrentTimeObservationCount: Int?
 }
 
+/// How long an owner start took to reach each step, in milliseconds from the instant the
+/// start was admitted, on a monotonic clock. A step the start never reached stays nil.
+nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
+    var executorBeganMs: Int?
+    var sessionMintedMs: Int?
+    var audioSessionActiveMs: Int?
+    var manifestWrittenMs: Int?
+    var recordingMs: Int?
+    var runningMs: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case executorBeganMs = "q"
+        case sessionMintedMs = "m"
+        case audioSessionActiveMs = "a"
+        case manifestWrittenMs = "s"
+        case recordingMs = "r"
+        case runningMs = "l"
+    }
+
+    init(
+        executorBeganMs: Int? = nil,
+        sessionMintedMs: Int? = nil,
+        audioSessionActiveMs: Int? = nil,
+        manifestWrittenMs: Int? = nil,
+        recordingMs: Int? = nil,
+        runningMs: Int? = nil
+    ) {
+        self.executorBeganMs = executorBeganMs
+        self.sessionMintedMs = sessionMintedMs
+        self.audioSessionActiveMs = audioSessionActiveMs
+        self.manifestWrittenMs = manifestWrittenMs
+        self.recordingMs = recordingMs
+        self.runningMs = runningMs
+    }
+
+    /// The number of steps reached; the fuller of two timings for one session has more.
+    var reachedStepCount: Int {
+        [self.executorBeganMs, self.sessionMintedMs, self.audioSessionActiveMs,
+         self.manifestWrittenMs, self.recordingMs, self.runningMs].compactMap { $0 }.count
+    }
+
+    /// The more complete of two timings for one session; on a tie, the first.
+    static func fuller(_ lhs: WatchCaptureStartTiming?, _ rhs: WatchCaptureStartTiming?) -> WatchCaptureStartTiming? {
+        guard let lhs else { return rhs }
+        guard let rhs else { return lhs }
+        return rhs.reachedStepCount > lhs.reachedStepCount ? rhs : lhs
+    }
+
+    /// One technical line for the diagnostics export, steps in the order the start takes them.
+    var exportText: String {
+        let steps: [(String, Int?)] = [
+            ("queued", self.executorBeganMs),
+            ("minted", self.sessionMintedMs),
+            ("audio", self.audioSessionActiveMs),
+            ("manifest", self.manifestWrittenMs),
+            ("recording", self.recordingMs),
+            ("running", self.runningMs),
+        ]
+        return steps.compactMap { name, value in value.map { "\(name)=\($0)ms" } }.joined(separator: " ")
+    }
+}
+
+/// The outcome of minting an owner session's counter and first history row together.
+nonisolated enum WatchCaptureSessionMintResult: Equatable, Sendable {
+    case minted
+    case counterUnreadable
+    case counterWriteFailed(String)
+    case historyWriteFailed(String, counterRevertFailure: String?)
+}
+
 nonisolated struct WatchCaptureSessionHistoryEntry: Codable, Equatable, Sendable {
     let sessionID: String
     let startedAt: Date
@@ -30,6 +100,7 @@ nonisolated struct WatchCaptureSessionHistoryEntry: Codable, Equatable, Sendable
     var lastObservedAt: Date? = nil
     var locationAdvisory: WatchCaptureLocationAdvisory?
     var persistenceAdvisory: WatchCapturePersistenceAdvisory?
+    var startTiming: WatchCaptureStartTiming? = nil
 
     enum CodingKeys: String, CodingKey {
         case sessionID = "id"
@@ -53,6 +124,7 @@ nonisolated struct WatchCaptureSessionHistoryEntry: Codable, Equatable, Sendable
         case lastObservedAt = "oa"
         case locationAdvisory = "lo"
         case persistenceAdvisory = "pe"
+        case startTiming = "st"
     }
 
     init(
@@ -76,7 +148,8 @@ nonisolated struct WatchCaptureSessionHistoryEntry: Codable, Equatable, Sendable
         zeroAudioCurrentTimeObservationCount: Int?,
         lastObservedAt: Date? = nil,
         locationAdvisory: WatchCaptureLocationAdvisory?,
-        persistenceAdvisory: WatchCapturePersistenceAdvisory?
+        persistenceAdvisory: WatchCapturePersistenceAdvisory?,
+        startTiming: WatchCaptureStartTiming? = nil
     ) {
         self.sessionID = sessionID
         self.startedAt = startedAt
@@ -99,6 +172,7 @@ nonisolated struct WatchCaptureSessionHistoryEntry: Codable, Equatable, Sendable
         self.lastObservedAt = lastObservedAt
         self.locationAdvisory = locationAdvisory
         self.persistenceAdvisory = persistenceAdvisory
+        self.startTiming = startTiming
     }
 
     init(from decoder: any Decoder) throws {
@@ -108,7 +182,9 @@ nonisolated struct WatchCaptureSessionHistoryEntry: Codable, Equatable, Sendable
         self.terminalAt = try container.decodeIfPresent(Date.self, forKey: .terminalAt)
         self.terminalReason = try container.decodeIfPresent(WatchCaptureTerminalReason.self, forKey: .terminalReason)
         self.terminalDisposition = try container.decodeIfPresent(WatchCaptureTerminalDisposition.self, forKey: .terminalDisposition)
-        self.startRefusalReason = try container.decodeIfPresent(WatchCaptureStartRefusalReason.self, forKey: .startRefusalReason)
+        // A refusal reason from a newer watch build reads as absent rather than failing the row.
+        let startRefusalRawValue = try container.decodeIfPresent(String.self, forKey: .startRefusalReason)
+        self.startRefusalReason = startRefusalRawValue.flatMap(WatchCaptureStartRefusalReason.init(rawValue:))
         let settingsRouteRawValue = try container.decodeIfPresent(String.self, forKey: .settingsRoute)
         self.settingsRoute = settingsRouteRawValue.flatMap(WatchCaptureSettingsRoute.init(rawValue:))
         self.audioArmed = try container.decode(Bool.self, forKey: .audioArmed)
@@ -125,6 +201,7 @@ nonisolated struct WatchCaptureSessionHistoryEntry: Codable, Equatable, Sendable
         self.lastObservedAt = try container.decodeIfPresent(Date.self, forKey: .lastObservedAt)
         self.locationAdvisory = try container.decodeIfPresent(WatchCaptureLocationAdvisory.self, forKey: .locationAdvisory)
         self.persistenceAdvisory = try container.decodeIfPresent(WatchCapturePersistenceAdvisory.self, forKey: .persistenceAdvisory)
+        self.startTiming = try container.decodeIfPresent(WatchCaptureStartTiming.self, forKey: .startTiming)
     }
 
     var isComplete: Bool {

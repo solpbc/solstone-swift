@@ -264,6 +264,8 @@ nonisolated enum WatchCaptureStartRefusalReason: String, Codable, Equatable, Sen
     case microphonePermissionDenied = "microphone-permission-denied"
     case microphonePermissionNotDetermined = "microphone-permission-not-determined"
     case audioArmFailed = "audio-arm-failed"
+    /// The watch app left the foreground before the microphone started, so the start was cancelled.
+    case ownerLeftBeforeMicrophone = "owner-left-before-microphone"
 }
 
 nonisolated enum WatchCaptureTerminalReason: String, Codable, Equatable, Sendable, CaseIterable {
@@ -636,5 +638,16 @@ nonisolated enum WatchCaptureFailureMapper {
             return .diskFull
         }
         return .unavailable(reason: SourceVocabulary.watchGenericUnavailable)
+    }
+}
+
+/// Seconds on a clock that never jumps with wall-clock changes and keeps counting while the
+/// device sleeps, for measuring how long a start takes.
+nonisolated enum WatchCaptureMonotonicClock {
+    private static let origin = ContinuousClock.now
+
+    @Sendable static func seconds() -> Double {
+        let components = (ContinuousClock.now - origin).components
+        return Double(components.seconds) + Double(components.attoseconds) / 1e18
     }
 }

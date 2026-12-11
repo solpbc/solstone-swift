@@ -268,6 +268,7 @@ nonisolated enum SourceVocabulary {
     static let watchHeadlineStopping = AppStrings.ios_app_watchheadlinestopping()
     static let watchPanelRunning = AppStrings.ios_app_watchpanelrunning()
     static let watchMicrophoneUnavailable = AppStrings.ios_app_watchmicrophoneunavailable()
+    static let watchStartOwnerLeftBeforeMicrophone = AppStrings.ios_app_watchstartleftbeforemicrophone()
     static let watchAudioStoppedItself = AppStrings.ios_app_audiostoppeditself()
     static let watchAudioCouldNotBeSaved = AppStrings.ios_app_audiocouldnotbesaved()
     static let watchStatusSaveFailed = AppStrings.ios_app_watchstatussavefailed()

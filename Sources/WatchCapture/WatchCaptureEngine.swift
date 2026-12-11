@@ -47,6 +47,8 @@ final class WatchCaptureEngine {
     var onPublishStatus: (@MainActor (WatchStatusContext) -> Void)?
     var onDiagnosticsEnvelopeRequested: (@MainActor (Date) -> Data?)?
     var onDiagnosticsRefreshRequested: (@MainActor () -> Void)?
+    /// Fires once when an owner start commits a running session: the microphone is live.
+    var onOwnerStartBecameLive: (@MainActor () -> Void)?
 
     private let audioRecorder: any WatchAudioRecording
     private let audioSession: any WatchAudioSessionControlling
@@ -59,6 +61,7 @@ final class WatchCaptureEngine {
     private let audioSessionNotificationHandoff: WatchAudioSessionNotificationHandoff
     private let environmentProvider: any WatchRelayDiagnosticsEnvironmentProviding
     private let signposter: any WatchSignposting
+    private let monotonicSeconds: @Sendable () -> Double
     let lifecycleSerializer: WatchCaptureLifecycleSerializer
 
     private var activeSegment: ActiveSegment?
@@ -116,6 +119,21 @@ final class WatchCaptureEngine {
     private var executingLifecycleIntent: WatchCaptureLifecycleSerializer.Intent?
     var ownerSourceToken: WatchCaptureSourceToken?
     private var terminalClaimedSessionIDs: Set<String> = []
+    /// Monotonic instant the pending owner start was admitted; start timing counts from it.
+    private var startTimingOrigin: Double?
+    private var startTiming: WatchCaptureStartTiming?
+    /// The session the start timing belongs to, so no other session's row ever carries it.
+    private var startTimingSessionID: String?
+    /// The owner left before the microphone started and the start was cancelled. Every status
+    /// write on the way down honours it; the next accepted start clears it.
+    private var ownerLeftBeforeMicrophone = false
+    /// The cancelled start was the one executing, so its own session's row says why.
+    private var ownerLeftEndsExecutingSession = false
+    /// The pending owner start has opened the microphone; leaving no longer cancels it.
+    private var ownerStartReachedMicrophone = false
+    /// This start asked for a system permission prompt, which can take the app out of the
+    /// foreground; leaving then is not the owner leaving.
+    private var ownerStartPresentedSystemPrompt = false
 
     init(
         audioRecorder: any WatchAudioRecording,
@@ -130,9 +148,11 @@ final class WatchCaptureEngine {
         signposter: any WatchSignposting = WatchSignpost.live,
         audioSessionNotificationHandoff: @escaping WatchAudioSessionNotificationHandoff = { operation in
             Task { @MainActor in operation() }
-        }
+        },
+        monotonicSeconds: @escaping @Sendable () -> Double = WatchCaptureMonotonicClock.seconds
     ) {
         self.audioRecorder = audioRecorder
+        self.monotonicSeconds = monotonicSeconds
         self.audioSession = audioSession
         self.locationProvider = locationProvider
         self.paths = paths
@@ -224,7 +244,55 @@ final class WatchCaptureEngine {
     }
 
     func stop() {
+        self.submitStop()
+    }
+
+    /// A stop removes any start queued behind it. When it coalesces with a stop already
+    /// queued, admission does not run, so the start it removed is resolved here.
+    private func submitStop() {
         self.lifecycleSerializer.submit(.stop)
+        guard self.admittedStartPending, !self.lifecycleSerializer.hasPendingStart else { return }
+        self.resolveRemovedQueuedStart()
+    }
+
+    private func resolveRemovedQueuedStart() {
+        self.presentationAdmissionGeneration &+= 1
+        self.admittedStartPending = false
+        self.status = self.ownerLeftBeforeMicrophone ? Self.ownerLeftBeforeMicrophoneStatus : .off
+        self.notifyPresentationChanged()
+    }
+
+    /// An owner start is accepted and has not yet resolved to running or ended. An executing
+    /// start with a stop queued behind it is already cancelled, so it no longer counts.
+    var isOwnerStartPending: Bool {
+        self.admittedStartPending || self.isExecutingStartCurrent
+    }
+
+    private var isExecutingStartCurrent: Bool {
+        self.executingLifecycleIntent == .start && !self.lifecycleSerializer.hasPendingStop
+    }
+
+    /// The watch app left the foreground. A start that has not reached the microphone cannot
+    /// begin recording from the background, so it is cancelled and says why, rather than
+    /// surfacing later as a microphone failure. Returns whether a start was cancelled.
+    @discardableResult
+    func cancelOwnerStartBecauseOwnerLeft() -> Bool {
+        let cancelsQueuedStart = self.admittedStartPending
+        let cancelsExecutingStart = !cancelsQueuedStart
+            && self.isExecutingStartCurrent
+            && !self.ownerStartPresentedSystemPrompt
+            && !self.ownerStartReachedMicrophone
+        guard cancelsQueuedStart || cancelsExecutingStart else { return false }
+        self.ownerLeftBeforeMicrophone = true
+        if cancelsExecutingStart {
+            self.ownerLeftEndsExecutingSession = true
+            if self.currentSessionID != nil {
+                // Minted: the superseded start ends this session; its row says why.
+                self.startRefusalReason = .ownerLeftBeforeMicrophone
+            }
+        }
+        self.submitStop()
+        return true
     }
 
     func resumeInterruptedAudioIfNeeded() {
@@ -396,7 +464,7 @@ final class WatchCaptureEngine {
 
     private func startInner(generation: Int) async {
         self.clearTransientStateForStart()
-        guard await self.mintSessionIdentity(startedAt: self.clock.now()) else {
+        guard await self.mintSessionIdentity(startedAt: self.clock.now(), attributeStartTiming: true) else {
             self.status = .needsAttention(.unavailable(reason: SourceVocabulary.watchStatusSaveFailed))
             self.notifyPresentationChanged()
             return
@@ -406,6 +474,7 @@ final class WatchCaptureEngine {
         let ownerSource = WatchCaptureSourceToken(sessionID: currentSessionID)
         self.ownerSourceToken = ownerSource
 
+        self.markStartStep(\.sessionMintedMs)
         guard await self.prepareAudioForOwnerStart(generation: generation) else {
             if self.isLifecycleGenerationCurrent(generation) {
                 await self.publishStatus(.idle, envelopeAttachment: .attach)
@@ -417,6 +486,10 @@ final class WatchCaptureEngine {
             return
         }
 
+        self.markStartStep(\.audioSessionActiveMs)
+        if self.locationProvider.authorizationStatus == .notDetermined {
+            self.ownerStartPresentedSystemPrompt = true
+        }
         self.locationArmed = self.armLocation()
         if self.locationArmed {
             do {
@@ -515,24 +588,35 @@ final class WatchCaptureEngine {
     ) -> WatchCaptureLifecycleSerializer.AdmissionDecision {
         switch intent {
         case .start:
+            // A start reaches admission while starting or running only when a stop is queued
+            // ahead of it, so it will run once that stop and the stop's teardown finish.
+            let runsAfterQueuedStop: Bool
             switch self.lifecycleState {
-            case .idle, .reconciling:
+            case .idle, .reconciling, .stopping:
+                runsAfterQueuedStop = true
+            case .starting, .running:
+                runsAfterQueuedStop = self.lifecycleSerializer.hasPendingStop
+            }
+            if runsAfterQueuedStop {
                 self.presentationAdmissionGeneration &+= 1
                 self.admittedStartPending = true
+                self.startTimingOrigin = self.monotonicSeconds()
+                self.startTiming = WatchCaptureStartTiming()
+                self.startTimingSessionID = nil
+                self.ownerLeftBeforeMicrophone = false
+                self.ownerLeftEndsExecutingSession = false
+                self.ownerStartReachedMicrophone = false
+                self.ownerStartPresentedSystemPrompt = false
                 self.status = .enrolling
                 self.notifyPresentationChanged()
-            case .starting, .running, .stopping:
-                break
             }
         case .stop:
             if self.executingIntentCanBeSupersededByStop {
                 self.lifecycleGeneration &+= 1
             }
             if self.admittedStartPending {
-                self.presentationAdmissionGeneration &+= 1
-                self.admittedStartPending = false
-                self.status = .off
-                self.notifyPresentationChanged()
+                // Still queued: the start never ran, so there is no session to end.
+                self.resolveRemovedQueuedStart()
             }
         case .reconcile, .rollover, .audioInterruptionBegan, .resumeInterruptedAudio, .terminal:
             break
@@ -567,6 +651,7 @@ final class WatchCaptureEngine {
             self.admittedStartPending = false
             guard case .idle = self.lifecycleState else { return }
             self.lifecycleState = .starting
+            self.markStartStep(\.executorBeganMs)
             guard !self.captureSafetyReadinessFailed else {
                 self.status = .needsAttention(.unavailable(reason: SourceVocabulary.watchStatusSaveFailed))
                 self.notifyPresentationChanged()
@@ -583,6 +668,14 @@ final class WatchCaptureEngine {
             }
             if let sessionID = self.currentSessionID, self.activeSegment != nil {
                 self.lifecycleState = .running(sessionID: sessionID)
+                self.markStartStep(\.runningMs)
+                self.onOwnerStartBecameLive?()
+                // After the microphone, so recording the timing costs the start nothing.
+                _ = await self.upsertSessionHistory(
+                    liveness: nil,
+                    environment: nil,
+                    transactionClass: .captureSafety
+                )
             } else {
                 self.lifecycleState = .idle
             }
@@ -671,10 +764,16 @@ final class WatchCaptureEngine {
     private func continueLifecycleOperation(_ generation: Int) async -> Bool {
         guard !self.isLifecycleGenerationCurrent(generation) else { return true }
         guard self.currentSessionID != nil else {
-            self.status = .off
+            if !self.admittedStartPending {
+                self.status = self.ownerLeftBeforeMicrophone ? Self.ownerLeftBeforeMicrophoneStatus : .off
+            }
             await self.publishStatus(.idle, envelopeAttachment: .attach)
             self.notifyPresentationChanged()
             return false
+        }
+        if self.ownerLeftEndsExecutingSession, self.executingLifecycleIntent == .start {
+            // The terminal row also says why: the owner left before the microphone.
+            self.startRefusalReason = .ownerLeftBeforeMicrophone
         }
         await self.terminalize(
             reason: .ownerStopped,
@@ -808,6 +907,7 @@ extension WatchCaptureEngine {
             await self.refuseStart(.microphonePermissionDenied, error: .permissionDenied, settingsRoute: .microphone)
             return false
         case .notDetermined:
+            self.ownerStartPresentedSystemPrompt = true
             let requested = await self.audioRecorder.requestPermission()
             guard await self.continueLifecycleOperation(generation) else { return false }
             guard requested == .granted else {
@@ -1005,6 +1105,7 @@ extension WatchCaptureEngine {
         }
         guard await self.continueOpeningLifecycleOperation(generation) else { return false }
         self.openingSegmentHasPersistedManifest = true
+        self.markStartStep(\.manifestWrittenMs)
 
         if self.audioArmed {
             let audioURL = self.paths.audioURL(directory: directory)
@@ -1020,6 +1121,10 @@ extension WatchCaptureEngine {
                 )
                 self.lastAudioCurrentTime = self.audioRecorder.currentTime
                 self.zeroAudioCurrentTimeObservationCount = 0
+                self.markStartStep(\.recordingMs)
+                if self.lifecycleState == .starting {
+                    self.ownerStartReachedMicrophone = true
+                }
             } catch {
                 self.currentAudioEnrollment = nil
                 watchCaptureLog.error("watch audio start failed: \(String(describing: error), privacy: .public)")
@@ -1997,46 +2102,63 @@ extension WatchCaptureEngine {
         self.signposter.end(handoff, fields: WatchSignpostFields(trigger: trigger, result: .completed))
     }
 
+    /// A session is live only when its lifetime count and first history row both persist;
+    /// the storage actor writes them together in one transaction, before the microphone.
     @discardableResult
-    func mintSessionIdentity(startedAt: Date) async -> Bool {
+    func mintSessionIdentity(startedAt: Date, attributeStartTiming: Bool = false) async -> Bool {
         guard self.currentSessionID == nil, self.sessionStartedAt == nil else {
             return self.currentSessionID != nil && self.sessionStartedAt != nil
         }
         let sessionID = UUID().uuidString
-        let incremented: WatchCaptureSessionHistoryCounter
-        do {
-            guard let counter = try await self.storageActor.incrementLifetimeSessionCounter() else {
-                watchCaptureLog.error("watch session counter unreadable")
-                self.persistenceAdvisory = .sessionRecordWriteFailed
-                return false
-            }
-            incremented = counter
-        } catch {
-            watchCaptureLog.error("watch session counter write failed: \(String(describing: error), privacy: .public)")
-            self.persistenceAdvisory = .sessionRecordWriteFailed
-            return false
+        if attributeStartTiming {
+            self.startTimingSessionID = sessionID
         }
-        // A session is live only when its lifetime count and history identity both persist.
-        guard await self.upsertSessionHistory(
-            sessionID: sessionID,
-            startedAt: startedAt,
+        // The id is new, so there is no prior row to read and merge.
+        let entry = self.sessionHistoryEntry(
+            id: sessionID,
+            start: startedAt,
+            prior: nil,
+            record: nil,
             terminalAt: nil,
             liveness: nil,
-            environment: nil,
-            transactionClass: .captureSafety
-        ) else {
-            do {
-                try await self.storageActor.revertLifetimeSessionCounterIncrement(incremented)
-            } catch {
-                watchCaptureLog.error("watch session counter rollback failed: \(String(describing: error), privacy: .public)")
+            environment: nil
+        )
+        switch await self.storageActor.mintSession(entry, asOf: self.clock.now()) {
+        case .minted:
+            self.currentSessionID = sessionID
+            self.sessionStartedAt = startedAt
+            return true
+        case .counterUnreadable:
+            watchCaptureLog.error("watch session counter unreadable")
+        case let .counterWriteFailed(error):
+            watchCaptureLog.error("watch session counter write failed: \(error, privacy: .public)")
+        case let .historyWriteFailed(error, counterRevertFailure):
+            watchCaptureLog.error("watch session history write failed: \(error, privacy: .public)")
+            if let counterRevertFailure {
+                watchCaptureLog.error("watch session counter rollback failed: \(counterRevertFailure, privacy: .public)")
             }
-            self.persistenceAdvisory = .sessionRecordWriteFailed
-            return false
         }
-        self.currentSessionID = sessionID
-        self.sessionStartedAt = startedAt
-        return true
+        if self.startTimingSessionID == sessionID {
+            self.startTimingSessionID = nil
+        }
+        self.persistenceAdvisory = .sessionRecordWriteFailed
+        return false
     }
+
+    /// Records how far into the pending owner start a step was reached, once per step.
+    func markStartStep(_ step: WritableKeyPath<WatchCaptureStartTiming, Int?>) {
+        guard let origin = self.startTimingOrigin,
+              self.startTiming != nil,
+              self.startTiming?[keyPath: step] == nil,
+              self.lifecycleState == .starting || step == \.runningMs
+        else { return }
+        let elapsed = max(0, self.monotonicSeconds() - origin)
+        self.startTiming?[keyPath: step] = Int((elapsed * 1000).rounded())
+    }
+
+    static let ownerLeftBeforeMicrophoneStatus = WatchCaptureRuntimeStatus.needsAttention(
+        .unavailable(reason: SourceVocabulary.watchStartOwnerLeftBeforeMicrophone)
+    )
 
     @discardableResult
     func beginStatusSession(startedAt: Date) async -> Bool {
@@ -2107,6 +2229,38 @@ extension WatchCaptureEngine {
             asOf: self.clock.now(),
             transactionClass: transactionClass
         )
+        let entry = self.sessionHistoryEntry(
+            id: id,
+            start: start,
+            prior: prior,
+            record: record,
+            terminalAt: terminalAt,
+            liveness: liveness,
+            environment: environment
+        )
+        do {
+            try await self.storageActor.upsertSessionHistory(
+                entry,
+                asOf: self.clock.now(),
+                transactionClass: transactionClass
+            )
+            return true
+        } catch {
+            watchCaptureLog.error("watch session history write failed: \(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
+
+    /// The history row for `id` from the engine's current state over its prior row.
+    func sessionHistoryEntry(
+        id: String,
+        start: Date,
+        prior: WatchCaptureSessionHistoryEntry?,
+        record: WatchCaptureSessionRecord?,
+        terminalAt: Date?,
+        liveness: WatchCaptureLivenessEvidence?,
+        environment: WatchRelayDiagnosticsEnvironmentSnapshot?
+    ) -> WatchCaptureSessionHistoryEntry {
         let terminalSnapshotExists = prior?.terminalAt != nil
         let batteryLevelAtEnd: Double?
         let batteryStateAtEnd: String?
@@ -2126,7 +2280,7 @@ extension WatchCaptureEngine {
             thermalStateAtEnd = prior?.thermalStateAtEnd
             lastObservedAt = prior?.lastObservedAt
         }
-        let entry = WatchCaptureSessionHistoryEntry(
+        return WatchCaptureSessionHistoryEntry(
             sessionID: id,
             startedAt: start,
             terminalAt: record?.terminalAt ?? terminalAt ?? prior?.terminalAt,
@@ -2147,19 +2301,12 @@ extension WatchCaptureEngine {
             zeroAudioCurrentTimeObservationCount: liveness?.zeroAudioCurrentTimeObservationCount ?? (terminalSnapshotExists ? prior?.zeroAudioCurrentTimeObservationCount : self.zeroAudioCurrentTimeObservationCount),
             lastObservedAt: lastObservedAt,
             locationAdvisory: self.locationAdvisory ?? prior?.locationAdvisory,
-            persistenceAdvisory: self.persistenceAdvisory ?? prior?.persistenceAdvisory
-        )
-        do {
-            try await self.storageActor.upsertSessionHistory(
-                entry,
-                asOf: self.clock.now(),
-                transactionClass: transactionClass
+            persistenceAdvisory: self.persistenceAdvisory ?? prior?.persistenceAdvisory,
+            startTiming: WatchCaptureStartTiming.fuller(
+                self.startTimingSessionID == id ? self.startTiming : nil,
+                prior?.startTiming
             )
-            return true
-        } catch {
-            watchCaptureLog.error("watch session history write failed: \(String(describing: error), privacy: .public)")
-            return false
-        }
+        )
     }
 
     func reopenFailureTerminalReason() -> WatchCaptureTerminalReason {
@@ -2275,7 +2422,7 @@ extension WatchCaptureEngine {
             self.persistenceAdvisory = .sessionRecordUnreadable
             self.terminalReason = .processExitedWhileActive
             self.terminalDisposition = .inferredStoppedItself
-            if !self.admittedStartPending {
+            if !self.admittedStartPending, !self.ownerLeftBeforeMicrophone {
                 self.status = .needsAttention(
                     WatchCaptureTerminalReason.processExitedWhileActive.observerError(disposition: .inferredStoppedItself)
                 )
@@ -2344,7 +2491,7 @@ extension WatchCaptureEngine {
             self.persistenceAdvisory = .sessionRecordWriteFailed
             self.terminalReason = .processExitedWhileActive
             self.terminalDisposition = .inferredStoppedItself
-            if !self.admittedStartPending {
+            if !self.admittedStartPending, !self.ownerLeftBeforeMicrophone {
                 self.status = .needsAttention(
                     WatchCaptureTerminalReason.processExitedWhileActive.observerError(disposition: .inferredStoppedItself)
                 )
@@ -2357,7 +2504,8 @@ extension WatchCaptureEngine {
         // the app, until they start a new session. No "already told them once" gate.
         self.terminalReason = reason
         self.terminalDisposition = disposition
-        if !self.admittedStartPending {
+        // An owner who just left before the microphone sees why, not the older session's end.
+        if !self.admittedStartPending, !self.ownerLeftBeforeMicrophone {
             if disposition == .ownerStopped {
                 self.status = .off
             } else {
@@ -2490,11 +2638,14 @@ extension WatchCaptureEngine {
             self.setSettingsRouteIfVacant(.microphone)
         }
 
-        switch disposition {
-        case .ownerStopped:
-            self.status = .off
-        case .detectedStoppedItself, .inferredStoppedItself:
-            self.status = .needsAttention(reason.observerError(disposition: disposition))
+        // A start accepted behind this stop keeps saying starting.
+        if !self.admittedStartPending {
+            switch disposition {
+            case .ownerStopped:
+                self.status = self.ownerLeftBeforeMicrophone ? Self.ownerLeftBeforeMicrophoneStatus : .off
+            case .detectedStoppedItself, .inferredStoppedItself:
+                self.status = .needsAttention(reason.observerError(disposition: disposition))
+            }
         }
         await self.publishStatus(.idle, envelopeAttachment: .attach)
         self.notifyPresentationChanged()

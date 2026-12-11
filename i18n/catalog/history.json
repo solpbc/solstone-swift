@@ -6526,6 +6526,18 @@
       "selector": null
     },
     {
+      "id": "ios.app.watchcontrolstarting",
+      "resource": "m696f732e6170702e7761746368636f6e74726f6c7374617274696e67",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.watchdetailnone",
       "resource": "m696f732e6170702e776174636864657461696c6e6f6e65",
       "namespace": "ios.app",
@@ -7852,6 +7864,18 @@
     {
       "id": "ios.app.watchsourcedisplayname",
       "resource": "m696f732e6170702e7761746368736f75726365646973706c61796e616d65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.watchstartleftbeforemicrophone",
+      "resource": "m696f732e6170702e776174636873746172746c6566746265666f72656d6963726f70686f6e65",
       "namespace": "ios.app",
       "owner": "ios",
       "tombstone": false,
@@ -37783,6 +37807,18 @@
     {
       "id": "ios.watch.sessionhistoryrows9",
       "resource": "m696f732e77617463682e73657373696f6e686973746f7279726f777339",
+      "namespace": "ios.watch",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.watch.sessionhistorystarttiming",
+      "resource": "m696f732e77617463682e73657373696f6e686973746f7279737461727474696d696e67",
       "namespace": "ios.watch",
       "owner": "ios",
       "tombstone": false,

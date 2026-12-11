@@ -62,6 +62,15 @@ enum WatchFaceDebugScene {
                 )
                 return (presentation, true)
 
+            case "--watch-face-left-too-soon":
+                let presentation = WatchCaptureOwnerPresentation(
+                    status: WatchCaptureEngine.ownerLeftBeforeMicrophoneStatus,
+                    queuedCount: 0,
+                    isSessionRunning: false,
+                    sessionStartedAt: nil
+                )
+                return (presentation, true)
+
             default:
                 continue
             }

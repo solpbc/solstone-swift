@@ -71,8 +71,13 @@ struct WatchHomeView: View {
                 .padding(.bottom, 2)
         }
         .onChange(of: self.scenePhase) { _, newPhase in
-            if newPhase == .active {
+            switch newPhase {
+            case .active:
                 self.captureModel.handleOwnerVisibleRaise()
+            case .background:
+                self.captureModel.handleOwnerLeft()
+            default:
+                break
             }
         }
     }
@@ -240,9 +245,10 @@ private extension WatchHomeView {
     /// The one control, in the bottom bar: prominent glass tinted orange to start, plain glass to stop.
     @ViewBuilder
     var controlButton: some View {
-        let style = watchHomeControlStyle(isRunning: self.captureModel.isRunning)
+        let state = self.captureModel.controlState
+        let style = watchHomeControlStyle(state)
         let button = Button {
-            if self.captureModel.isRunning {
+            if state.tapStops {
                 self.captureModel.stop()
             } else {
                 self.captureModel.start()

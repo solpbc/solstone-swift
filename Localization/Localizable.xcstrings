@@ -28085,6 +28085,70 @@
         }
       }
     },
+    "m696f732e6170702e7761746368636f6e74726f6c7374617274696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starting…"
+          }
+        }
+      }
+    },
     "m696f732e6170702e776174636864657461696c6e6f6e65": {
       "localizations": {
         "de": {
@@ -34609,6 +34673,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "手表"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e776174636873746172746c6566746265666f72656d6963726f70686f6e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left too soon. tap start, wait for the wrist tap"
           }
         }
       }
@@ -135329,6 +135457,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "持久化提示"
+          }
+        }
+      }
+    },
+    "m696f732e77617463682e73657373696f6e686973746f7279737461727474696d696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start timing"
           }
         }
       }
