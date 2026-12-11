@@ -1,0 +1,16 @@
+{
+  "description": "starting…",
+  "context": "the solstone app on the watch, speaking to the owner. the label on the one control while a start is in progress and the microphone is not yet on; tapping it cancels the start. lowercase, with the ellipsis.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 12,
+  "source_revision": "86c0e85e91f9bea3f24b68537ab8e16a899d2a345a59321e4be8261bad6145d1",
+  "risk": "routine",
+  "auto_merge": true
+}

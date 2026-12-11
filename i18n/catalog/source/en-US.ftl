@@ -577,6 +577,8 @@ ios.app.watchcomplicationunknownheadline = the solstone app hasn't checked in
 
 ios.app.watchcomplicationunknowninline = hasn't checked in
 
+ios.app.watchcontrolstarting = starting…
+
 ios.app.watchdetailnone = none
 
 ios.app.watchdiagnosticsactivebackloglabel = active backlog
@@ -780,6 +782,8 @@ ios.app.watchsharediagnosticshint = shares watch diagnostics.
 ios.app.watchsharediagnosticslabel = share diagnostics
 
 ios.app.watchsourcedisplayname = watch
+
+ios.app.watchstartleftbeforemicrophone = left too soon. start again and wait for the tap
 
 ios.app.watchstatusasof = watch status as of { $relative }
 
@@ -2563,6 +2567,8 @@ ios.watch.sessionhistoryrows7 = low power at last check
 ios.watch.sessionhistoryrows8 = outcome
 
 ios.watch.sessionhistoryrows9 = persistence advisory
+
+ios.watch.sessionhistorystarttiming = start timing
 
 ios.watch.setupstepaccessibilitylabel.native = step{ $slot0 }{ $value0 }{ $slot1 }of{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 

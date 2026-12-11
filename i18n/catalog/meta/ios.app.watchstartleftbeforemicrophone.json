@@ -1,0 +1,16 @@
+{
+  "description": "left too soon. start again and wait for the tap",
+  "context": "the solstone app on the watch, speaking to the owner. shown when the owner left the watch app before the microphone came on, so nothing was recorded. \"the tap\" is the wrist tap the watch gives when the microphone comes on.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "ae5075ebcddd00828e05e5421b4f40ae1e5580d7d5e8617db5bbeb53374aa50d",
+  "risk": "routine",
+  "auto_merge": true
+}

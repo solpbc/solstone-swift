@@ -91,6 +91,14 @@ final class WatchCaptureLifecycleSerializer {
         }
     }
 
+    var hasPendingStart: Bool {
+        self.pending.contains(where: \.isStart)
+    }
+
+    var hasPendingStop: Bool {
+        self.pending.contains(where: \.isStop)
+    }
+
     var isSettled: Bool {
         !self.isBusy
     }

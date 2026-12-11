@@ -777,6 +777,8 @@ nonisolated enum AppStrings {
     static func ios_app_watchcomplicationunknownheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e7761746368636f6d706c69636174696f6e756e6b6e6f776e686561646c696e65") }
     static func ios_app_watchcomplicationunknowninline() -> String { render("m696f732e6170702e7761746368636f6d706c69636174696f6e756e6b6e6f776e696e6c696e65", []) }
     static func ios_app_watchcomplicationunknowninline_resource() -> LocalizedStringResource { resource("m696f732e6170702e7761746368636f6d706c69636174696f6e756e6b6e6f776e696e6c696e65") }
+    static func ios_app_watchcontrolstarting() -> String { render("m696f732e6170702e7761746368636f6e74726f6c7374617274696e67", []) }
+    static func ios_app_watchcontrolstarting_resource() -> LocalizedStringResource { resource("m696f732e6170702e7761746368636f6e74726f6c7374617274696e67") }
     static func ios_app_watchdetailnone() -> String { render("m696f732e6170702e776174636864657461696c6e6f6e65", []) }
     static func ios_app_watchdetailnone_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636864657461696c6e6f6e65") }
     static func ios_app_watchdiagnosticsactivebackloglabel() -> String { render("m696f732e6170702e7761746368646961676e6f73746963736163746976656261636b6c6f676c6162656c", []) }
@@ -978,6 +980,8 @@ nonisolated enum AppStrings {
     static func ios_app_watchsharediagnosticslabel_resource() -> LocalizedStringResource { resource("m696f732e6170702e77617463687368617265646961676e6f73746963736c6162656c") }
     static func ios_app_watchsourcedisplayname() -> String { render("m696f732e6170702e7761746368736f75726365646973706c61796e616d65", []) }
     static func ios_app_watchsourcedisplayname_resource() -> LocalizedStringResource { resource("m696f732e6170702e7761746368736f75726365646973706c61796e616d65") }
+    static func ios_app_watchstartleftbeforemicrophone() -> String { render("m696f732e6170702e776174636873746172746c6566746265666f72656d6963726f70686f6e65", []) }
+    static func ios_app_watchstartleftbeforemicrophone_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636873746172746c6566746265666f72656d6963726f70686f6e65") }
     static func ios_app_watchstatusasof(_ relative: String) -> String { render("m696f732e6170702e776174636873746174757361736f66", [relative]) }
     static func ios_app_watchstatusaudiooutcomelabel() -> String { render("m696f732e6170702e7761746368737461747573617564696f6f7574636f6d656c6162656c", []) }
     static func ios_app_watchstatusaudiooutcomelabel_resource() -> LocalizedStringResource { resource("m696f732e6170702e7761746368737461747573617564696f6f7574636f6d656c6162656c") }
@@ -3288,6 +3292,8 @@ nonisolated enum AppStrings {
     static func ios_watch_sessionhistoryrows8_resource() -> LocalizedStringResource { resource("m696f732e77617463682e73657373696f6e686973746f7279726f777338") }
     static func ios_watch_sessionhistoryrows9() -> String { render("m696f732e77617463682e73657373696f6e686973746f7279726f777339", []) }
     static func ios_watch_sessionhistoryrows9_resource() -> LocalizedStringResource { resource("m696f732e77617463682e73657373696f6e686973746f7279726f777339") }
+    static func ios_watch_sessionhistorystarttiming() -> String { render("m696f732e77617463682e73657373696f6e686973746f7279737461727474696d696e67", []) }
+    static func ios_watch_sessionhistorystarttiming_resource() -> LocalizedStringResource { resource("m696f732e77617463682e73657373696f6e686973746f7279737461727474696d696e67") }
     static func ios_watch_setupstepaccessibilitylabel_native(_ value0: String, _ value1: String, _ value2: String, _ value3: String) -> String { render("m696f732e77617463682e7365747570737465706163636573736962696c6974796c6162656c2e6e6174697665", [value0, value1, value2, value3]) }
     static func ios_watch_staleprogresstext(_ hole1: String) -> String { render("m696f732e77617463682e7374616c6570726f677265737374657874", [hole1]) }
     static func ios_watch_start() -> String { render("m696f732e77617463682e7374617274", []) }

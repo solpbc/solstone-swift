@@ -125,6 +125,31 @@ final class WatchCaptureSessionHistoryStoreTests: XCTestCase {
         XCTAssertFalse(json.contains("lastObservedAt"))
     }
 
+    func testStartTimingRoundTripsAndAnUnknownRefusalReasonReadsAsAbsent() throws {
+        var entry = self.entry(1, at: Date(timeIntervalSince1970: 1_800_000_000))
+        entry.startTiming = WatchCaptureStartTiming(executorBeganMs: 3, recordingMs: 410)
+        let encoder = WatchRelayDiagnosticsEnvelope.makeEncoder()
+        let decoder = WatchRelayDiagnosticsEnvelope.makeDecoder()
+        let decoded = try decoder.decode(WatchCaptureSessionHistoryEntry.self, from: encoder.encode(entry))
+        XCTAssertEqual(decoded.startTiming, entry.startTiming)
+
+        let json = """
+        {
+            "id": "future-session",
+            "sa": "2026-07-27T00:00:00Z",
+            "sr": "a-refusal-reason-no-build-has-ever-written",
+            "aa": false,
+            "as": false,
+            "la": false,
+            "sp": 0
+        }
+        """
+        let future = try decoder.decode(WatchCaptureSessionHistoryEntry.self, from: XCTUnwrap(json.data(using: .utf8)))
+        XCTAssertEqual(future.sessionID, "future-session")
+        XCTAssertNil(future.startRefusalReason)
+        XCTAssertNil(future.startTiming)
+    }
+
     func testHistoryEntryBackwardDecodeWithoutLastObservedAt() throws {
         let jsonWithoutOA = """
         {

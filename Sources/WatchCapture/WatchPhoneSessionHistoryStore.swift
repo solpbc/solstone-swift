@@ -385,6 +385,7 @@ private extension WatchPhoneSessionHistoryStore {
         if existing.lastObservedAt == nil { existing.lastObservedAt = incoming.lastObservedAt }
         if existing.locationAdvisory == nil { existing.locationAdvisory = incoming.locationAdvisory }
         if existing.persistenceAdvisory == nil { existing.persistenceAdvisory = incoming.persistenceAdvisory }
+        existing.startTiming = WatchCaptureStartTiming.fuller(existing.startTiming, incoming.startTiming)
     }
 
     func updateCounters(payload: WatchRelayDiagnosticsPayload, status: WatchStatusContext?) -> Bool {

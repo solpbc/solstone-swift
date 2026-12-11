@@ -4,6 +4,7 @@
 import Foundation
 import Observation
 import os
+import WatchKit
 import WidgetKit
 
 private let watchCaptureModelLog = Logger(subsystem: "app.solstone.swift", category: "watch-capture")
@@ -99,6 +100,9 @@ final class WatchCaptureModel {
             // not invalidate relevance would leave the system ranking us on a window that has
             // already moved. Both call sites must do both; a grep test holds that.
             WidgetCenter.shared.invalidateRelevance(ofKind: WatchComplicationSnapshot.widgetKind)
+        },
+        playMicrophoneLiveHaptic: @escaping @MainActor () -> Void = {
+            WKInterfaceDevice.current().play(.start)
         }
     ) {
         self.storageActor = storageActor
@@ -165,6 +169,8 @@ final class WatchCaptureModel {
         engine.onDiagnosticsRefreshRequested = { [weak self] in
             self?.enqueueDiagnosticsRefresh()
         }
+        // One tap on the wrist when the microphone is on, so the owner knows it is safe to leave.
+        engine.onOwnerStartBecameLive = playMicrophoneLiveHaptic
         relaySender.onStateChanged = { [weak self] in
             self?.enqueueRelayStateRefresh()
         }
@@ -221,6 +227,15 @@ final class WatchCaptureModel {
         }
     }
 
+    /// What the one control offers. A start that has not reached the microphone says so, and a
+    /// tap on it cancels the start, the same as stop.
+    var controlState: WatchHomeControlState {
+        watchHomeControlState(
+            status: self.presentation.status,
+            isSessionRunning: self.presentation.isSessionRunning
+        )
+    }
+
     func start() {
         self.engine?.start()
         if let engine = self.engine {
@@ -251,6 +266,24 @@ final class WatchCaptureModel {
             guard let self else { return }
             self.enqueueDiagnosticsRefresh(force: true)
             await self.engine?.republishCurrentStatus(envelopeAttachment: .attach)
+        }
+    }
+
+    /// The watch app left the foreground. A start that has not reached the microphone is
+    /// cancelled and says why; the app gets a moment to record that before it is suspended.
+    func handleOwnerLeft() {
+        guard let engine = self.engine, engine.cancelOwnerStartBecauseOwnerLeft() else { return }
+        let finished = DispatchSemaphore(value: 0)
+        ProcessInfo.processInfo.performExpiringActivity(withReason: "finish cancelling a start") { expired in
+            if expired {
+                finished.signal()
+            } else {
+                _ = finished.wait(timeout: .now() + 5)
+            }
+        }
+        Task { @MainActor in
+            await engine.settled()
+            finished.signal()
         }
     }
 
