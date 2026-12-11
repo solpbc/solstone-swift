@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = ဂျာနယ်က ဤဖုန်းကိ�
 
 ios.app.stalltryinglabel = ကြိုးစားနေသည်…
 
-ios.app.standingsyncfootnote.native = solstone အက်ပ်က ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်ထဲ ပို့ပြီး တတ်နိုင်သည့်အခါ နောက်ကွယ်တွင် ဆက်လုပ်သည်။
+ios.app.standingsyncfootnote.native = သင်မျှဝေသည့်အရာများသည် solstone အက်ပ် ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်ထဲ ရောက်ပြီး ios က ခွင့်ပြုသည့်အခါ နောက်ကွယ်တွင်လည်း ရောက်သည်။
 
 ios.app.start = စတင်
 

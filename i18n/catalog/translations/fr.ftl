@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = essaie toutes les adresses que ton journal a do
 
 ios.app.stalltryinglabel = tentative en cours…
 
-ios.app.standingsyncfootnote.native = l’app solstone se synchronise avec ton journal quand elle est ouverte et continue en arrière-plan quand elle le peut.
+ios.app.standingsyncfootnote.native = ce que tu partages va dans ton journal pendant que l’app solstone est ouverte, et en arrière-plan quand ios le permet.
 
 ios.app.start = démarrer
 

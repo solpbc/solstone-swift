@@ -758,7 +758,7 @@ ios.app.stalltrieseveryaddress = probiert jede Adresse, die dein Journal diesem 
 
 ios.app.stalltryinglabel = wird versucht…
 
-ios.app.standingsyncfootnote.native = die solstone-App gleicht mit deinem Journal ab, solange sie offen ist, und macht im Hintergrund weiter, wenn sie kann.
+ios.app.standingsyncfootnote.native = was du teilst, gelangt in dein Journal, solange die solstone-App offen ist, und im Hintergrund, wenn iOS es zulässt.
 
 ios.app.start = starten
 

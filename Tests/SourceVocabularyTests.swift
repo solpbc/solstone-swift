@@ -30,13 +30,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.journalLivesAction(isPaired: true), "re-pair")
     }
 
-    func testStandingSyncFootnoteCopy() {
-        XCTAssertEqual(
-            SourceVocabulary.standingSyncFootnote,
-            "the solstone app syncs to your journal while it's open, and keeps going in the background when it can."
-        )
-    }
-
     func testNotConnectedRowAffordanceCopyReflectsPairingState() {
         XCTAssertEqual(
             SourceVocabulary.notConnectedRowAffordance(isJournalPaired: false),

@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = మీ జర్నల్ ఈ ఫోన్‌�
 
 ios.app.stalltryinglabel = ప్రయత్నిస్తోంది…
 
-ios.app.standingsyncfootnote.native = solstone యాప్ తెరిచి ఉన్నప్పుడు మీ జర్నల్‌కు సింక్ అవుతుంది, వీలైనప్పుడు బ్యాక్‌గ్రౌండ్‌లోనూ కొనసాగుతుంది.
+ios.app.standingsyncfootnote.native = మీరు పంచుకున్నది solstone యాప్ తెరిచి ఉన్నప్పుడు మీ జర్నల్‌లోకి వెళుతుంది, ios అనుమతించినప్పుడు బ్యాక్‌గ్రౌండ్‌లోనూ వెళుతుంది.
 
 ios.app.start = స్టార్ట్ చేయండి
 

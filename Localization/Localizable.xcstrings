@@ -25658,61 +25658,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App gleicht mit deinem Journal ab, solange sie offen ist, und macht im Hintergrund weiter, wenn sie kann."
+            "value": "was du teilst, gelangt in dein Journal, solange die solstone-App offen ist, und im Hintergrund, wenn iOS es zulässt."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app syncs to your journal while it's open, and keeps going in the background when it can."
+            "value": "what you share goes into your journal while the solstone app is open, and in the background when ios allows."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la app de solstone se sincroniza con tu diario mientras está abierta, y sigue en segundo plano cuando puede."
+            "value": "lo que compartes va a tu diario mientras la app de solstone está abierta, y en segundo plano cuando ios lo permite."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone se synchronise avec ton journal quand elle est ouverte et continue en arrière-plan quand elle le peut."
+            "value": "ce que tu partages va dans ton journal pendant que l’app solstone est ouverte, et en arrière-plan quand ios le permet."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप खुला होने पर आपके जर्नल में सिंक करता है और जब हो सके तो बैकग्राउंड में भी जारी रखता है।"
+            "value": "आप जो साझा करते हैं, वह solstone ऐप खुला होने पर आपके जर्नल में जाता है, और iOS की अनुमति मिलने पर बैकग्राउंड में भी।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone si sincronizza con il tuo diario mentre è aperta e continua in secondo piano quando può."
+            "value": "ciò che condividi va nel tuo diario mentre l'app di solstone è aperta, e in secondo piano quando ios lo consente."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အက်ပ်က ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်ထဲ ပို့ပြီး တတ်နိုင်သည့်အခါ နောက်ကွယ်တွင် ဆက်လုပ်သည်။"
+            "value": "သင်မျှဝေသည့်အရာများသည် solstone အက်ပ် ဖွင့်ထားချိန်တွင် သင့်ဂျာနယ်ထဲ ရောက်ပြီး ios က ခွင့်ပြုသည့်အခါ နောက်ကွယ်တွင်လည်း ရောက်သည်။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone యాప్ తెరిచి ఉన్నప్పుడు మీ జర్నల్‌కు సింక్ అవుతుంది, వీలైనప్పుడు బ్యాక్‌గ్రౌండ్‌లోనూ కొనసాగుతుంది."
+            "value": "మీరు పంచుకున్నది solstone యాప్ తెరిచి ఉన్నప్పుడు మీ జర్నల్‌లోకి వెళుతుంది, ios అనుమతించినప్పుడు బ్యాక్‌గ్రౌండ్‌లోనూ వెళుతుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แอป solstone ซิงก์ไปยัง journal ของคุณขณะที่เปิดอยู่ และซิงก์ต่อในเบื้องหลังเมื่อทำได้"
+            "value": "สิ่งที่คุณแชร์จะเข้า journal ของคุณขณะที่แอป solstone เปิดอยู่ และในเบื้องหลังเมื่อ ios อนุญาต"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用打开时会同步到你的 journal，切到后台后只要可以就会继续同步。"
+            "value": "你分享的内容会在 solstone 应用打开时进入你的 journal，在 ios 允许时也会在后台进入。"
           }
         }
       }

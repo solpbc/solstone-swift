@@ -1,6 +1,6 @@
 {
-  "description": "the solstone app syncs to your journal while it's open, and keeps going in the background when it can.",
-  "context": "Footnote in the journal status pane (Sources/Home/StatusPane.swift, via Sources/SourceVocabulary+FinishSyncing.swift) explaining when the app syncs to the owner's journal.",
+  "description": "what you share goes into your journal while the solstone app is open, and in the background when ios allows.",
+  "context": "Footnote in the journal status pane (Sources/Home/StatusPane.swift, via Sources/SourceVocabulary+FinishSyncing.swift) explaining when what the owner shares goes into their journal.",
   "surfaces": [
     "native-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "3d3b58935381cf3eeb48edc89df9cae656dce6d9b2a282916edb2587f740537c",
+  "source_revision": "670e862c532cc47573b3418accde2b33649fbd6be2536a7ed827c119894a6da6",
   "risk": "routine",
   "auto_merge": true
 }

@@ -746,7 +746,7 @@ ios.app.stalltrieseveryaddress = ลองทุกที่อยู่ที�
 
 ios.app.stalltryinglabel = กำลังลอง…
 
-ios.app.standingsyncfootnote.native = แอป solstone ซิงก์ไปยัง journal ของคุณขณะที่เปิดอยู่ และซิงก์ต่อในเบื้องหลังเมื่อทำได้
+ios.app.standingsyncfootnote.native = สิ่งที่คุณแชร์จะเข้า journal ของคุณขณะที่แอป solstone เปิดอยู่ และในเบื้องหลังเมื่อ ios อนุญาต
 
 ios.app.start = เริ่ม
 

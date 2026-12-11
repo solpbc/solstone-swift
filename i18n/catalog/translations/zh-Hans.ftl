@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = 会尝试你的 journal 交给这部手机的�
 
 ios.app.stalltryinglabel = 正在尝试…
 
-ios.app.standingsyncfootnote.native = solstone 应用打开时会同步到你的 journal，切到后台后只要可以就会继续同步。
+ios.app.standingsyncfootnote.native = 你分享的内容会在 solstone 应用打开时进入你的 journal，在 ios 允许时也会在后台进入。
 
 ios.app.start = 开始
 

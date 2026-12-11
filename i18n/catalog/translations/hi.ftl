@@ -500,7 +500,7 @@ ios.app.stalltrieseveryaddress = आपके जर्नल ने इस फ�
 
 ios.app.stalltryinglabel = कोशिश जारी है…
 
-ios.app.standingsyncfootnote.native = solstone ऐप खुला होने पर आपके जर्नल में सिंक करता है और जब हो सके तो बैकग्राउंड में भी जारी रखता है।
+ios.app.standingsyncfootnote.native = आप जो साझा करते हैं, वह solstone ऐप खुला होने पर आपके जर्नल में जाता है, और iOS की अनुमति मिलने पर बैकग्राउंड में भी।
 
 ios.app.start = शुरू करें
 
