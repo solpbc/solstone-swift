@@ -6,6 +6,14 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- on iphone and ipad, the diagnostics you copy or share now include what screen sharing was last doing: whether ios shows the screen as being shared, and when the solstone app's screen sharing last checked in and how much memory it was using.
+
+### Fixed
+
+- on iphone and ipad, screen no longer stays on "setting up" after you start sharing. if ios hasn't started sharing within about 20 seconds, screen reads off; if sharing started and then stopped before the solstone app caught up, screen says sharing ended. a share that ios starts later is still picked up.
+
 ## [2.0.29 (185)] - 2026-12-11
 
 ### Added

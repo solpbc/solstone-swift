@@ -179,6 +179,15 @@ struct SolstoneSwiftApp: App {
         return !Self.isIntegrationMode && !Self.isUITest && !Self.isUnitTest
     }
 
+    /// Whether the system is capturing this device's screen right now: true under the red
+    /// status-bar pill, including when the broadcast extension behind it is no longer running.
+    @MainActor
+    private static func screenIsCaptured() -> Bool? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard !scenes.isEmpty else { return nil }
+        return scenes.contains { $0.traitCollection.sceneCaptureState == .active }
+    }
+
     private static func screencastScenePhase(_ phase: ScenePhase) -> ScreencastScenePhase {
         switch phase {
         case .active:
@@ -989,6 +998,9 @@ struct SolstoneSwiftApp: App {
             { [weak foldersEngine] in foldersEngine?.diagnosticLines ?? [] },
             { [weak safariSource] in safariSource?.diagnosticLines ?? [] },
             { [weak mobileSegmentUploader] in await mobileSegmentUploader?.failedSegmentDiagnostics() ?? [] },
+            { [weak screencastManager] in
+                screencastManager?.diagnosticLines(captured: Self.screenIsCaptured()) ?? []
+            },
         ]
         AppDependencyManager.shared.add(dependency: observerManager)
         AppDependencyManager.shared.add(dependency: observerManager as any ObserverSessionControlling)

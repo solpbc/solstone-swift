@@ -43,6 +43,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private(set) var schedulePeriodSeconds: Int = 300
     private(set) var isBroadcastActive: Bool = false
     private(set) var shouldDropSamples: Bool = false
+    private var lastHeartbeatAt: Date?
 
     init(
         rootURL: URL,
@@ -75,6 +76,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         self.isBroadcastActive = true
 
         self.writeRuntime(state: .broadcastStarted, sessionID: sessionID, segmentID: nil, revision: nil, now: now)
+        self.writeHeartbeat(now: now)
         self.postChangedHook()
 
         if let free = self.availableBytes(self.rootURL), free < MobileSegmentScreencastStoragePolicy.minimumFreeBytes {
@@ -140,6 +142,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         guard self.isBroadcastActive, !self.shouldDropSamples, let sessionID = self.sessionID else { return }
         let now = self.clock()
         let nowMs = MobileSegmentScreencastIdentity.nowMs(from: now)
+        self.writeHeartbeat(now: now)
 
         if self.isWaitingForHandoff {
             if let stored = self.readHandoff(), stored.sessionID == sessionID {
@@ -541,6 +544,25 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             relativePath: MobileSegmentScreencastPaths.handoffRelativePath()
         )
         return try? MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastHandoffRecord.self, from: url)
+    }
+
+    /// At most once per liveness interval; the timer's tick keeps it going while no window is open.
+    private func writeHeartbeat(now: Date) {
+        guard let sessionID = self.sessionID, let launchedAt = self.broadcastStartedAt else { return }
+        if let last = self.lastHeartbeatAt,
+           now.timeIntervalSince(last) < MobileSegmentScreencastLivenessPolicy.livenessRefreshIntervalSeconds {
+            return
+        }
+        self.lastHeartbeatAt = now
+        let heartbeat = MobileSegmentScreencastHeartbeat(
+            sessionID: sessionID,
+            launchedAt: launchedAt,
+            lastSeenAt: now,
+            footprintBytes: MobileSegmentScreencastProcessMemory.footprintBytes(),
+            availableBytes: MobileSegmentScreencastProcessMemory.availableBytes()
+        )
+        let url = MobileSegmentScreencastPaths.url(root: self.rootURL, relativePath: MobileSegmentScreencastPaths.heartbeatRelativePath())
+        try? MobileSegmentScreencastJSONStore.write(heartbeat, to: url)
     }
 
     private func writeRuntime(
