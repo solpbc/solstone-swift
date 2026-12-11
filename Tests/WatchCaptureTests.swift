@@ -2950,7 +2950,9 @@ final class WatchCaptureTests: XCTestCase {
             WatchCaptureStorageActor.historyFileName,
             isDirectory: false
         )
-        historyMerge.failAtomicReplace(at: mergedHistoryURL, ordinal: 2)
+        // Fail the stop's first history write, whatever the start wrote before it.
+        let mergedStartWrites = historyMerge.atomicReplaceURLs.filter { $0 == mergedHistoryURL }.count
+        historyMerge.failAtomicReplace(at: mergedHistoryURL, ordinal: mergedStartWrites + 1)
         merged.engine.stop(); await merged.engine.settled()
         let mergedTerminalValue = try await merged.storageActor.readSessionRecord(transactionClass: .captureSafety)
         let mergedTerminal = try XCTUnwrap(mergedTerminalValue)
@@ -2972,8 +2974,9 @@ final class WatchCaptureTests: XCTestCase {
             WatchCaptureStorageActor.historyFileName,
             isDirectory: false
         )
-        historyOnly.failAtomicReplace(at: secondHistoryURL, ordinal: 2)
-        historyOnly.failAtomicReplace(at: secondHistoryURL, ordinal: 3)
+        let secondStartWrites = historyOnly.atomicReplaceURLs.filter { $0 == secondHistoryURL }.count
+        historyOnly.failAtomicReplace(at: secondHistoryURL, ordinal: secondStartWrites + 1)
+        historyOnly.failAtomicReplace(at: secondHistoryURL, ordinal: secondStartWrites + 2)
         second.engine.stop(); await second.engine.settled()
 
         let terminalValue = try await second.storageActor.readSessionRecord(transactionClass: .captureSafety)

@@ -303,7 +303,8 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
 
         XCTAssertTrue(engineSource.contains("func reconcileOnLaunch() {\n        self.lifecycleSerializer.submit(.reconcile)"))
         XCTAssertTrue(engineSource.contains("func start() {\n        self.lifecycleSerializer.submit(.start)"))
-        XCTAssertTrue(engineSource.contains("func stop() {\n        self.lifecycleSerializer.submit(.stop)"))
+        XCTAssertTrue(engineSource.contains("func stop() {\n        self.submitStop()"))
+        XCTAssertTrue(engineSource.contains("private func submitStop() {\n        self.lifecycleSerializer.submit(.stop)"))
         XCTAssertFalse(engineSource.contains("reconcileOnLaunchInner"))
         XCTAssertTrue(engineSource.contains("private func reconcileCaptureSafetyReadiness"))
         XCTAssertTrue(engineSource.contains("private func startReconcileMaintenance"))
