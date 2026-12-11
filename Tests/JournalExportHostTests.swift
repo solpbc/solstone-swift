@@ -1023,7 +1023,8 @@ final class JournalExportHostTests: XCTestCase {
             await picker.present(over: rootVC)
         }
         var presented: UIDocumentPickerViewController?
-        for _ in 0..<40 {
+        // Up to 10 s: a loaded CI simulator can take over a second to present the picker.
+        for _ in 0..<400 {
             if let vc = rootVC.presentedViewController as? UIDocumentPickerViewController {
                 presented = vc
                 break
@@ -1044,7 +1045,7 @@ final class JournalExportHostTests: XCTestCase {
             await picker2.present(over: rootVC)
         }
         var presented2: UIDocumentPickerViewController?
-        for _ in 0..<40 {
+        for _ in 0..<400 {
             if let vc = rootVC.presentedViewController as? UIDocumentPickerViewController {
                 presented2 = vc
                 break
