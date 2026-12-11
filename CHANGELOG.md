@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Added
 
+- on iphone and ipad, the diagnostics you copy or share now include what screen sharing was last doing: whether ios shows the screen as being shared, and when the solstone app's screen sharing last checked in and how much memory it was using.
 - on iphone, the watch diagnostics you copy or share now show how long each step of starting audio on your watch took.
 
 ### Changed
@@ -16,6 +17,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, screen no longer stays on "setting up" after you start sharing. if ios hasn't started sharing within about 20 seconds, screen reads off; if sharing started and then stopped before the solstone app caught up, screen says sharing ended. a share that ios starts later is still picked up.
 - on apple watch, if you leave the solstone app before the microphone is on, it no longer says "microphone unavailable" when you come back. it tells you that you left too soon, so you know to tap start and wait for the wrist tap.
 
 ## [2.0.29 (185)] - 2026-12-11

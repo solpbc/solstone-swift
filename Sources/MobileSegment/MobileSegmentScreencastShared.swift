@@ -3,7 +3,9 @@
 
 import CoreGraphics
 import CryptoKit
+import Darwin
 import Foundation
+import os
 
 nonisolated enum MobileSegmentScreencastPaths {
     static let mobileSegmentDirectoryName = "MobileSegment"
@@ -53,6 +55,10 @@ nonisolated enum MobileSegmentScreencastPaths {
 
     static func runtimeRelativePath() -> String {
         "\(Self.mobileSegmentDirectoryName)/screencast/runtime/current.json"
+    }
+
+    static func heartbeatRelativePath() -> String {
+        "\(Self.mobileSegmentDirectoryName)/screencast/runtime/heartbeat.json"
     }
 
     static func runtimeDiagnosticRelativePath(sessionID: UUID) -> String {
@@ -400,6 +406,56 @@ nonisolated enum MobileSegmentScreencastRuntimeState: String, Codable, Sendable 
     case finishing
     case finalized
     case failed
+}
+
+/// The extension's own pulse, one per broadcast session, written from launch on and kept beside
+/// the runtime record so it outlives the windows the uploader moves or removes. iOS ends a
+/// broadcast extension at its memory limit without a callback, and the red pill then names
+/// "(null)": the last footprint and headroom here are how that death is told from another.
+nonisolated struct MobileSegmentScreencastHeartbeat: Codable, Equatable, Sendable {
+    let schemaVersion: Int
+    let sessionID: UUID
+    let launchedAt: Date
+    let lastSeenAt: Date
+    let footprintBytes: Int64?
+    let availableBytes: Int64?
+
+    init(
+        schemaVersion: Int = 1,
+        sessionID: UUID,
+        launchedAt: Date,
+        lastSeenAt: Date,
+        footprintBytes: Int64?,
+        availableBytes: Int64?
+    ) {
+        self.schemaVersion = schemaVersion
+        self.sessionID = sessionID
+        self.launchedAt = launchedAt
+        self.lastSeenAt = lastSeenAt
+        self.footprintBytes = footprintBytes
+        self.availableBytes = availableBytes
+    }
+}
+
+nonisolated enum MobileSegmentScreencastProcessMemory {
+    /// This process's physical footprint, the figure iOS holds an extension's memory limit to.
+    static func footprintBytes() -> Int64? {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        return Int64(info.phys_footprint)
+    }
+
+    /// How much more this process may take before the system ends it.
+    static func availableBytes() -> Int64? {
+        let available = os_proc_available_memory()
+        return available > 0 ? Int64(available) : nil
+    }
 }
 
 nonisolated struct MobileSegmentScreencastSegmentLiveness: Codable, Equatable, Sendable {

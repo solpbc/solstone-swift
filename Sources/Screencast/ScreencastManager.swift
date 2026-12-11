@@ -717,6 +717,15 @@ final class ScreencastManager {
     }
 
     func reconcileScreencast(reason: ScreencastReconcileReason) async {
+        // The timeout speaks only for the attempt whose timer fired: the owner may open the
+        // picker again while this pass is suspended.
+        let timedOutDeadline: Date? = if reason == .startingTimeout, case .starting(_, let deadline) = self.state { deadline } else { nil }
+        await self.reconcileScreencastOnce(reason: reason, timedOutDeadline: timedOutDeadline)
+        // After every path through the pass, its early returns included.
+        self.resolveExpiredStarting(timedOutDeadline: timedOutDeadline, trigger: reason)
+    }
+
+    private func reconcileScreencastOnce(reason: ScreencastReconcileReason, timedOutDeadline: Date?) async {
         let root: URL
         do {
             root = try self.rootURLProvider()
@@ -738,9 +747,10 @@ final class ScreencastManager {
         let runtime = self.readRuntime(root: root)
         if reason == .startingTimeout || reason == .foreground,
            runtime == nil,
-           case .starting = self.state {
-            self.cancelStarting()
-            self.syncWatchdog()
+           case .starting(_, let deadline) = self.state {
+            // Nothing from the extension at all. Back in the app, the sheet is gone, so this
+            // attempt is over now; at the timeout, only if it is still this attempt.
+            self.resolveExpiredStarting(timedOutDeadline: reason == .foreground ? deadline : timedOutDeadline, trigger: reason)
             return
         }
 
@@ -831,6 +841,61 @@ final class ScreencastManager {
 }
 
 extension ScreencastManager {
+    /// "Setting up" lasts until its deadline and no longer. Past it (or when the timeout itself
+    /// fires, whatever the wall clock says), nothing more is coming from this attempt: the owner
+    /// dismissed the sheet, or the extension never wrote a start, or it wrote one and stopped
+    /// before the app took it up. Screen reads off, with the ended line only for that last case,
+    /// and the export says which it was.
+    func resolveExpiredStarting(timedOutDeadline: Date? = nil, trigger: ScreencastReconcileReason? = nil) {
+        guard case .starting(let attemptStartedAt, let deadline) = self.state else { return }
+        let now = self.clock.now()
+        guard timedOutDeadline == deadline || now >= deadline else { return }
+
+        let root = try? self.rootURLProvider()
+        let runtime = root.flatMap { self.readRuntime(root: $0) }
+        let heartbeat = root.flatMap { self.readHeartbeat(root: $0) }.flatMap { $0.sessionID == runtime?.sessionID ? $0 : nil }
+        // Only a session the extension launched after this attempt opened the sheet belongs to it.
+        // Its heartbeat carries the launch time. A runtime record alone carries its current window's
+        // start, which is the launch only for the first window; a session the app never took up
+        // rarely gets past it.
+        let thisAttempt = runtime.flatMap { runtime in
+            let launchedAt = heartbeat?.launchedAt ?? runtime.startedAt
+            return launchedAt >= attemptStartedAt.addingTimeInterval(-Self.attemptSkewSeconds) ? runtime : nil
+        }
+
+        var reason = "start_timed_out"
+        var detail = runtime.map { "runtime=\($0.state.rawValue) runtimeSeen=\(Self.age($0.lastSeenAt, now)) thisAttempt=\(thisAttempt != nil)" } ?? "runtime=none"
+        if let trigger { detail += " trigger=\(trigger.rawValue)" }
+        if let root, let runtime = thisAttempt {
+            let scan = self.performScanActiveLiveness(
+                root: root,
+                sessionID: runtime.sessionID,
+                candidateSegmentIDs: Set([runtime.currentSegmentID].compactMap { $0 })
+            )
+            let heartbeatFresh = heartbeat.map { MobileSegmentScreencastLivenessPolicy.isFresh(lastSeenAt: $0.lastSeenAt, now: now) } ?? false
+            // Still alive: the next reconcile takes it up, so leave it to that.
+            if case .observed(_, _, true) = scan { return }
+            if heartbeatFresh { return }
+            let unfinished = runtime.state == .broadcastStarted || runtime.state == .writerOpen || runtime.state == .finishing
+            if unfinished, isDeadShapedDisk(runtime: runtime, diagnostic: nil, scanResult: scan, now: now) {
+                reason = "ended_before_adopted"
+                if let heartbeat { detail += " " + Self.heartbeatSummary(heartbeat, now: now) }
+                self.persistSystemEnded(at: now)
+            }
+        }
+        screencastLog.info("screencast starting resolved reason=\(reason, privacy: .public) \(detail, privacy: .public)")
+        if let root {
+            self.recordScreencastEvent(root: root, segmentID: thisAttempt?.currentSegmentID, reason: reason, message: detail)
+        }
+        self.clearStarting()
+        self.state = .off
+        self.syncWatchdog()
+    }
+
+    /// A broadcast's start is stamped by the extension's clock and the attempt's by the app's;
+    /// both are this device's, so a little slack covers rounding, not drift.
+    nonisolated static let attemptSkewSeconds: TimeInterval = 2
+
     func restoreStartingState() {
         guard let deadline = self.defaults?.object(forKey: Key.startingDeadline) as? Date else { return }
         let now = self.clock.now()
@@ -841,8 +906,13 @@ extension ScreencastManager {
             )
             self.startStartingTimeoutTask(until: deadline)
         } else {
-            self.defaults?.removeObject(forKey: Key.startingDeadline)
-            self.state = .off
+            // The app ended while setting up and its deadline passed meanwhile: settle it now, so
+            // a session that began and died in between is still told, not lost to the relaunch.
+            self.state = .starting(
+                startedAt: deadline.addingTimeInterval(-Self.startingTimeoutSeconds),
+                deadline: deadline
+            )
+            self.resolveExpiredStarting()
         }
     }
 
@@ -870,6 +940,11 @@ extension ScreencastManager {
     func readRuntime(root: URL) -> MobileSegmentScreencastRuntimeRecord? {
         let url = MobileSegmentScreencastPaths.url(root: root, relativePath: MobileSegmentScreencastPaths.runtimeRelativePath())
         return try? MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastRuntimeRecord.self, from: url)
+    }
+
+    func readHeartbeat(root: URL) -> MobileSegmentScreencastHeartbeat? {
+        let url = MobileSegmentScreencastPaths.url(root: root, relativePath: MobileSegmentScreencastPaths.heartbeatRelativePath())
+        return try? MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastHeartbeat.self, from: url)
     }
 
     func readHandoff(root: URL) -> MobileSegmentScreencastHandoffRecord? {
@@ -1170,6 +1245,73 @@ extension ScreencastManager {
     func persistAttention(_ attention: ScreencastAttention) {
         self.defaults?.set(attention.rawValue, forKey: Key.lastAttentionReason)
         self.defaults?.set(self.clock.now(), forKey: Key.lastAttentionAt)
+    }
+}
+
+extension ScreencastManager {
+    /// The screen block of the diagnostics export. Unlike the other sources it prints whenever a
+    /// broadcast session is on disk, not only on attention: an extension that died reads as fine
+    /// from the app, and the export is the one place its last heartbeat can show. `captured` is
+    /// the system's capture state, read by the caller: true under any screen capture (the red
+    /// pill, Control Center recording, mirroring), so it says capture is on, not whose it is.
+    func diagnosticLines(captured: Bool?) -> [String] {
+        let now = self.clock.now()
+        let root = try? self.rootURLProvider()
+        let runtime = root.flatMap { self.readRuntime(root: $0) }
+        guard runtime != nil || self.state != .off || self.isEnrolled else { return [] }
+
+        var head = "screen: state=\(Self.diagnosticLabel(self.state, now: now))"
+        head += " enrolled=\(self.isEnrolled)"
+        if let captured { head += " captured=\(captured)" }
+        if let ended = self.systemEndedAt { head += " systemEnded=\(Self.age(ended, now))" }
+        if let reason = self.defaults?.string(forKey: Key.lastAttentionReason) {
+            let at = (self.defaults?.object(forKey: Key.lastAttentionAt) as? Date).map { " \(Self.age($0, now))" } ?? ""
+            head += " lastAttention=\(reason)\(at)"
+        }
+        var lines = [head]
+
+        guard let root, let runtime else { return lines }
+        let lastSessionID = self.defaults?.string(forKey: Key.lastSessionID).flatMap(UUID.init)
+        var line = "screen runtime: state=\(runtime.state.rawValue)"
+        line += " session=\(runtime.sessionID.uuidString.prefix(8))"
+        line += " lastSession=\(runtime.sessionID == lastSessionID)"
+        line += " started=\(Self.age(runtime.startedAt, now))"
+        line += " runtimeSeen=\(Self.age(runtime.lastSeenAt, now))"
+        if let segmentID = runtime.currentSegmentID { line += " segment=\(segmentID.uuidString.prefix(8))" }
+        line += " frames=\(runtime.acceptedFrameCount)/\(runtime.droppedFrameCount)"
+        if let heartbeat = self.readHeartbeat(root: root), heartbeat.sessionID == runtime.sessionID {
+            line += " " + Self.heartbeatSummary(heartbeat, now: now)
+        } else {
+            line += " heartbeat=none"
+        }
+        let handoff = self.readHandoff(root: root)
+        if let diagnostic = self.readDiagnostic(root: root, runtime: runtime, handoff: handoff) {
+            line += " diagnostic=\(diagnostic.reason.rawValue)"
+        }
+        lines.append(line)
+        return lines
+    }
+
+    nonisolated static func diagnosticLabel(_ state: State, now: Date) -> String {
+        switch state {
+        case .off: "off"
+        case .starting(_, let deadline):
+            deadline > now ? "starting(deadline in \(Int(deadline.timeIntervalSince(now)))s)" : "starting(deadline passed \(Int(now.timeIntervalSince(deadline)))s ago)"
+        case .active(let sessionID, _, _): "active(\(sessionID.uuidString.prefix(8)))"
+        case .needsAttention(let attention): "needsAttention(\(attention.rawValue))"
+        case .unavailable(let reason): "unavailable(\(reason.rawValue))"
+        }
+    }
+
+    nonisolated static func age(_ date: Date, _ now: Date) -> String {
+        "\(Int(now.timeIntervalSince(date)))s ago"
+    }
+
+    nonisolated static func heartbeatSummary(_ heartbeat: MobileSegmentScreencastHeartbeat, now: Date) -> String {
+        var text = "heartbeat=\(Self.age(heartbeat.lastSeenAt, now)) alive=\(Int(heartbeat.lastSeenAt.timeIntervalSince(heartbeat.launchedAt)))s"
+        if let bytes = heartbeat.footprintBytes { text += String(format: " footprint=%.1fMB", Double(bytes) / 1_048_576) }
+        if let bytes = heartbeat.availableBytes { text += String(format: " headroom=%.1fMB", Double(bytes) / 1_048_576) }
+        return text
     }
 }
 
