@@ -24506,61 +24506,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "tippe im eingeblendeten Dialog auf \"Übertragung stoppen\", um die Bildschirmfreigabe zu beenden."
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "to stop sharing your screen, tap \"Stop Broadcast\" in the sheet that comes up."
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "para dejar de compartir tu pantalla, toca \"Detener transmisión\" en el panel del sistema que se abre."
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "pour arrêter de partager ton écran, appuie sur \"Arrêter la diffusion\" dans le panneau qui s’ouvre."
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अपनी स्क्रीन साझा करना रोकने के लिए खुलने वाले पैनल में \"Stop Broadcast\" पर टैप करें।"
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "per smettere di condividere lo schermo, tocca \"Interrompi trasmissione\" nel foglio che si apre."
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "မျက်နှာပြင် မျှဝေမှုရပ်ရန် ပေါ်လာသည့်အကွက်တွင် \"Stop Broadcast\" ကို နှိပ်ပါ။"
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ స్క్రీన్ పంచుకోవడం ఆపడానికి, షీట్‌లో \"బ్రాడ్‌కాస్ట్‌ను ఆపివేయండి\" నొక్కండి."
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หากต้องการหยุดแชร์หน้าจอ ให้แตะ \"หยุดการถ่ายทอด\" ในแผงที่เปิดขึ้น"
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要停止分享屏幕，在弹出的面板中轻点“停止直播”。"
+            "value": "to stop sharing your screen, tap the stop button in the sheet that comes up."
           }
         }
       }
@@ -24570,61 +24570,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "was auf deinem Bildschirm zu sehen ist, gelangt in dein Journal. tippe im eingeblendeten Dialog auf \"Übertragung starten\". das System beendet die Bildschirmfreigabe, wenn sich dieses Gerät sperrt."
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "what's on your screen goes into your journal. tap \"Start Broadcast\" in the sheet that comes up. the system ends screen sharing when this device locks."
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "lo que ves en tu pantalla va a tu diario. toca \"Comenzar transmisión\" en el panel del sistema que se abre. al bloquearse este dispositivo, el sistema deja de compartir la pantalla."
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ce qui s’affiche à l’écran va dans ton journal. appuie sur \"Lancer la diffusion\" dans le panneau qui s’ouvre. le système arrête le partage quand cet appareil se verrouille."
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपकी स्क्रीन पर जो है, वह आपके जर्नल में जाता है। खुलने वाले पैनल में \"Start Broadcast\" पर टैप करें। इस डिवाइस के लॉक होने पर सिस्टम स्क्रीन साझा करना बंद कर देता है।"
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ciò che appare sullo schermo va nel tuo diario. tocca \"Avvia trasmissione\" nel foglio che si apre. il sistema interrompe la condivisione quando questo dispositivo si blocca."
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "မျက်နှာပြင်ပေါ်ရှိ အရာများ သင့်ဂျာနယ်ထဲ ရောက်မည်။ ပေါ်လာသည့်အကွက်တွင် \"Start Broadcast\" ကို နှိပ်ပါ။ ဤစက် လော့ခ်ကျလျှင် စနစ်က မျက်နှာပြင် မျှဝေမှုကို ရပ်သည်။"
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ స్క్రీన్‌పై ఉన్నది మీ జర్నల్‌లోకి వెళ్తుంది. షీట్‌లో \"బ్రాడ్‌కాస్ట్‌ను ప్రారంభించండి\" నొక్కండి. ఈ పరికరం లాక్ అయితే సిస్టమ్ స్క్రీన్ పంచుకోవడాన్ని ఆపుతుంది."
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "สิ่งที่อยู่บนหน้าจอจะเข้า journal ของคุณ แตะ \"เริ่มการถ่ายทอด\" ในแผงที่เปิดขึ้น ระบบจะหยุดแชร์หน้าจอเมื่ออุปกรณ์นี้ล็อก"
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "屏幕上的内容会进入你的 journal。在弹出的面板中轻点“开始直播”。这台设备锁定时，系统会结束屏幕分享。"
+            "value": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
           }
         }
       }

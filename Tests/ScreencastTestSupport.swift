@@ -78,6 +78,7 @@ final class FakeScreencastUploader: ScreencastFacetResolving {
     var finalizedEndedAtBySegmentID: [UUID: Date] = [:]
     var noArtifacts: [(segmentID: UUID, reason: String)] = []
     var failures: [(segmentID: UUID, reason: String)] = []
+    var recordFailedError: (any Error)?
     var resolutions: [UUID: MobileSegmentSourceResolution] = [:]
 
     init(callLog: ScreencastCallLog = ScreencastCallLog()) {
@@ -117,6 +118,7 @@ final class FakeScreencastUploader: ScreencastFacetResolving {
         reason: String
     ) throws {
         self.callLog.append("recordFailed")
+        if let recordFailedError { throw recordFailedError }
         self.failures.append((segmentID, reason))
     }
 

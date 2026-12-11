@@ -465,9 +465,9 @@ ios.app.screencastdeliverytitle = delivery
 
 ios.app.screencastopensystemsheet = open system sheet
 
-ios.app.screencastprimerbodyactive = to stop sharing your screen, tap "Stop Broadcast" in the sheet that comes up.
+ios.app.screencastprimerbodyactive = to stop sharing your screen, tap the stop button in the sheet that comes up.
 
-ios.app.screencastprimerbodyoff = what's on your screen goes into your journal. tap "Start Broadcast" in the sheet that comes up. the system ends screen sharing when this device locks.
+ios.app.screencastprimerbodyoff = what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks.
 
 ios.app.screencastreadytext = screen is ready
 

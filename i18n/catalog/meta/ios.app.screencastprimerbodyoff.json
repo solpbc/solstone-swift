@@ -1,5 +1,5 @@
 {
-  "description": "what's on your screen goes into your journal. tap \"Start Broadcast\" in the sheet that comes up. the system ends screen sharing when this device locks.",
+  "description": "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "sourcevocabularyswift"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 150,
-  "source_revision": "f1ea1667501ca278b29af04c13762a417cae21646d0b415ede124336415189e4",
+  "source_revision": "f809270fb8950f7a1515cff06ed0e50b7c6f4fc9a5359589d6a8f1bf8295ead5",
   "risk": "routine",
   "auto_merge": true
 }

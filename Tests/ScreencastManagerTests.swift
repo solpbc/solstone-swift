@@ -405,6 +405,29 @@ final class ScreencastManagerTests: XCTestCase {
         await manager.reconcileScreencast(reason: .darwinNotification)
 
         XCTAssertEqual(manager.state, .needsAttention(.storageLow))
+        // A window that failed for lack of space is a failed window, its loss recorded,
+        // never a window that simply had nothing in it.
+        XCTAssertEqual(uploader.failures.map(\.segmentID), [ScreencastFixtures.segmentID])
+        XCTAssertEqual(uploader.failures.first?.reason, "storage_low")
+        XCTAssertTrue(uploader.noArtifacts.isEmpty)
+    }
+
+    @MainActor
+    func testStorageLowSurvivesTheRecordFailingOnAFullDisk() async throws {
+        let log = ScreencastCallLog()
+        let engine = FakeScreencastEngine(sources: [.screencast], callLog: log)
+        let uploader = FakeScreencastUploader(callLog: log)
+        uploader.recordFailedError = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+        let manager = self.makeManager(engine: engine, uploader: uploader)
+
+        let diagnostic = ScreencastFixtures.diagnostic(reason: .storageLow, segmentID: ScreencastFixtures.segmentID)
+        try self.write(diagnostic, relativePath: MobileSegmentScreencastPaths.screenDiagnosticRelativePath(segmentID: ScreencastFixtures.segmentID))
+        try self.write(ScreencastFixtures.runtime(state: .failed, segmentID: ScreencastFixtures.segmentID), relativePath: MobileSegmentScreencastPaths.runtimeRelativePath())
+        try self.write(ScreencastFixtures.handoff(), relativePath: MobileSegmentScreencastPaths.handoffRelativePath())
+
+        await manager.reconcileScreencast(reason: .darwinNotification)
+
+        XCTAssertEqual(manager.state, .needsAttention(.storageLow))
     }
 }
 

@@ -957,7 +957,6 @@ final class MobileSegmentScreencastAudioPromotionTests: XCTestCase {
             writer: TestBroadcastWriter(),
             audioWriter: ScreencastBroadcastAudioWriter(),
             clock: { sessionClock.now() },
-            availableBytes: { _ in 100_000_000 },
             postChanged: {},
             finishWithError: { _ in }
         )

@@ -365,8 +365,7 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         let session = ScreencastBroadcastSession(
             rootURL: self.tempDirectory,
             writer: HeartbeatTestWriter(),
-            clock: { start },
-            availableBytes: { _ in nil }
+            clock: { start }
         )
         session.broadcastStarted(sessionID: sessionID)
 

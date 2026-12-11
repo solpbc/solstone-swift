@@ -21393,7 +21393,7 @@
     },
     {
       "id": "ios.app.screencastprimerbodyactive",
-      "source": "c85af1ba80f6cdf4fe0ebd6880949ec175bdb634df7ae8f8d1c8b853d6e6762c",
+      "source": "e9e87284745593c72379c5f6e19617919833051a1967dc3a594448b73131b39c",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -21455,7 +21455,7 @@
     },
     {
       "id": "ios.app.screencastprimerbodyoff",
-      "source": "f1ea1667501ca278b29af04c13762a417cae21646d0b415ede124336415189e4",
+      "source": "f809270fb8950f7a1515cff06ed0e50b7c6f4fc9a5359589d6a8f1bf8295ead5",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [

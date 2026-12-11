@@ -1,5 +1,5 @@
 {
-  "description": "to stop sharing your screen, tap \"Stop Broadcast\" in the sheet that comes up.",
+  "description": "to stop sharing your screen, tap the stop button in the sheet that comes up.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "sourcevocabularyswift"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 77,
-  "source_revision": "c85af1ba80f6cdf4fe0ebd6880949ec175bdb634df7ae8f8d1c8b853d6e6762c",
+  "source_revision": "e9e87284745593c72379c5f6e19617919833051a1967dc3a594448b73131b39c",
   "risk": "routine",
   "auto_merge": true
 }

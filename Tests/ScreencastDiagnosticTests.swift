@@ -20,7 +20,7 @@ nonisolated final class ScreencastDiagnosticTests: XCTestCase {
         )
         XCTAssertEqual(
             screencastDiagnosticResolution(for: .storageLow, hasSegment: true),
-            .noArtifact(reason: "storage_low")
+            .failedToFinalize(reason: "storage_low")
         )
         XCTAssertEqual(
             screencastDiagnosticResolution(for: .storageLow, hasSegment: false),

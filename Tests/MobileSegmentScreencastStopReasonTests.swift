@@ -16,10 +16,53 @@ nonisolated final class MobileSegmentScreencastStopReasonTests: XCTestCase {
         )
     }
 
-    func testMinimumFreeBytesFloor() {
+    func testOutOfSpaceIsReadFromTheErrorAndWhatItWraps() {
+        let diskFull = NSError(domain: "AVFoundationErrorDomain", code: -11807)
+        let cocoaFull = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+        let posixFull = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+        let wrapped = NSError(domain: "AVFoundationErrorDomain", code: -11800, userInfo: [NSUnderlyingErrorKey: posixFull])
+        XCTAssertTrue(MobileSegmentScreencastStoragePolicy.isOutOfSpace(diskFull))
+        XCTAssertTrue(MobileSegmentScreencastStoragePolicy.isOutOfSpace(cocoaFull))
+        XCTAssertTrue(MobileSegmentScreencastStoragePolicy.isOutOfSpace(posixFull))
+        XCTAssertTrue(MobileSegmentScreencastStoragePolicy.isOutOfSpace(wrapped))
+
+        let unknown = NSError(domain: "AVFoundationErrorDomain", code: -11800, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSOSStatusErrorDomain, code: -12780)])
+        XCTAssertFalse(MobileSegmentScreencastStoragePolicy.isOutOfSpace(unknown))
+        XCTAssertFalse(MobileSegmentScreencastStoragePolicy.isOutOfSpace(nil))
+    }
+
+    func testAFullDiskIsTheStorageReasonAndAnyOtherFailureIsNot() {
+        let diskFull = NSError(domain: "AVFoundationErrorDomain", code: -11807)
+        let other = NSError(domain: "AVFoundationErrorDomain", code: -11800)
         XCTAssertEqual(
-            MobileSegmentScreencastStoragePolicy.minimumFreeBytes,
-            1_000_000_000
+            ScreencastBroadcastWriterOutcome.writerStopped("finish_status_3", error: diskFull),
+            .storageFull("finish_status_3 AVFoundationErrorDomain -11807")
+        )
+        XCTAssertEqual(
+            ScreencastBroadcastWriterOutcome.writerStopped("finish_status_3", error: other),
+            .writerFailure("finish_status_3 AVFoundationErrorDomain -11800")
+        )
+        XCTAssertEqual(ScreencastBroadcastWriterOutcome.writerStopped("writer_status_0", error: nil), .writerFailure("writer_status_0"))
+        XCTAssertEqual(
+            ScreencastBroadcastWriterOutcome.handoffFailed(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)),
+            .storageFull("NSCocoaErrorDomain 640")
+        )
+        XCTAssertEqual(
+            ScreencastBroadcastWriterOutcome.handoffFailed(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)),
+            .filesystemHandoffFailure("NSCocoaErrorDomain 513")
+        )
+        XCTAssertEqual(ScreencastBroadcastWriterOutcome.storageFull("x").diagnosticReason, .storageLow)
+    }
+
+    func testAWindowWhoseWriterCouldNotStartOnAFullDiskStopsInsteadOfRepeating() {
+        XCTAssertEqual(
+            ScreencastBroadcastWriterOutcome.noFrames(configureFailure: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))),
+            .storageFull("writer_not_open NSPOSIXErrorDomain 28")
+        )
+        XCTAssertEqual(ScreencastBroadcastWriterOutcome.noFrames(configureFailure: nil), .noVideo)
+        XCTAssertEqual(
+            ScreencastBroadcastWriterOutcome.noFrames(configureFailure: NSError(domain: "AVFoundationErrorDomain", code: -11800)),
+            .noVideo
         )
     }
 

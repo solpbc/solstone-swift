@@ -263,15 +263,11 @@ nonisolated func deriveScreencastReconcileActions(input: ScreencastReconcileInpu
         if let terminalDiagnostic {
             switch screencastDiagnosticResolution(for: terminalDiagnostic.reason, hasSegment: true) {
             case .noArtifact(let reason):
-                var actions = terminalActions(
+                return terminalActions(
                     primary: .recordNoArtifact(segmentID: segmentID, reason: reason),
                     engineSources: input.engineSources,
                     boundaryAt: input.now
                 )
-                if terminalDiagnostic.reason == .storageLow {
-                    actions.append(.surfaceAttention(.storageLow))
-                }
-                return actions
             case .failedToFinalize(let reason):
                 var actions = terminalActions(
                     primary: .recordFailed(segmentID: segmentID, reason: reason),
@@ -341,11 +337,10 @@ nonisolated func screencastDiagnosticResolution(
     hasSegment: Bool
 ) -> ScreencastDiagnosticResolution {
     switch reason {
-    case .storageLow:
-        hasSegment ? .noArtifact(reason: reason.rawValue) : .runtimeAttention(reason)
     case .noVideo:
         hasSegment ? .noArtifact(reason: reason.rawValue) : .runtimeAttention(reason)
-    case .finalizeTimeout, .writerFailure, .filesystemHandoffFailure:
+    // Storage is only ever a failed write now, so its window resolves as the writer failure it is.
+    case .storageLow, .finalizeTimeout, .writerFailure, .filesystemHandoffFailure:
         hasSegment ? .failedToFinalize(reason: reason.rawValue) : .runtimeAttention(reason)
     case .appGroupUnavailable:
         .runtimeAttention(reason)
@@ -833,8 +828,10 @@ final class ScreencastManager {
                 reason: "reconcile_failed",
                 message: DiagnosticErrorCode.describe(error)
             )
-            self.persistAttention(.finalizeFailed)
-            self.state = .needsAttention(.finalizeFailed)
+            // On a full disk this record is the write most likely to fail; say so, not "couldn't be saved".
+            let attention: ScreencastAttention = MobileSegmentScreencastStoragePolicy.isOutOfSpace(error) ? .storageLow : .finalizeFailed
+            self.persistAttention(attention)
+            self.state = .needsAttention(attention)
         }
         self.syncWatchdog()
     }

@@ -30,15 +30,15 @@ import XCTest
         XCTAssertEqual(SourceVocabulary.screencastSystemEndedSubtext, "screen sharing ended")
         XCTAssertEqual(
             SourceVocabulary.screencastPrimerBody,
-            "what's on your screen goes into your journal. tap \"Start Broadcast\" in the sheet that comes up. the system ends screen sharing when this device locks."
+            "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
         )
         XCTAssertEqual(
             SourceVocabulary.screencastPrimerBodyActive,
-            "to stop sharing your screen, tap \"Stop Broadcast\" in the sheet that comes up."
+            "to stop sharing your screen, tap the stop button in the sheet that comes up."
         )
         XCTAssertEqual(
             SourceVocabulary.screencastPrimerBodyOff,
-            "what's on your screen goes into your journal. tap \"Start Broadcast\" in the sheet that comes up. the system ends screen sharing when this device locks."
+            "what's on your screen goes into your journal. tap the start button in the sheet that comes up. the system ends screen sharing when this device locks."
         )
     }
 

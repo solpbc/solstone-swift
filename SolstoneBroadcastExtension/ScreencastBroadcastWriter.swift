@@ -34,6 +34,7 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
     private(set) var droppedFrameCount = 0
     /// Why the writer could not be set up, for a stop that finds no writer.
     private var configureError: String?
+    private var configureFailure: (any Error)?
     private var loggedAppendFailure = false
 
     init(fileManager: FileManager = .default) {
@@ -76,6 +77,7 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
         self.droppedFrameCount = 0
         self.sessionStarted = false
         self.configureError = nil
+        self.configureFailure = nil
         self.loggedAppendFailure = false
         try self.writeLiveness(now: now, force: true)
     }
@@ -117,9 +119,13 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
                     orientation: orientation,
                     sourceFormatHint: CMSampleBufferGetFormatDescription(sampleBuffer)
                 )
+                // An earlier frame's failed setup no longer speaks for this writer.
+                self.configureError = nil
+                self.configureFailure = nil
             } catch {
                 let code = DiagnosticErrorCode.describe(error)
                 self.configureError = code
+                self.configureFailure = error
                 screencastWriterLog.error("writer configure failed: \(code, privacy: .public)")
                 return
             }
@@ -130,8 +136,13 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
         else { return }
 
         if !self.sessionStarted {
+            // A writer that could not start stays failed for this window: keep why, and do not
+            // call it again, so the window's finish can say what stopped it.
+            guard self.configureFailure == nil else { return }
             guard writer.startWriting() else {
                 screencastWriterLog.error("writer startWriting failed: \(DiagnosticErrorCode.describe(writer.error), privacy: .public)")
+                self.configureError = writer.error.map { DiagnosticErrorCode.describe($0) } ?? "start_writing_failed"
+                self.configureFailure = writer.error ?? NSError(domain: MobileSegmentScreencastStopPolicy.errorDomain, code: 101)
                 return
             }
             writer.startSession(atSourceTime: pts)
@@ -168,7 +179,7 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
                     fileManager: self.fileManager
                 )
             }
-            return .noVideo
+            return .noFrames(configureFailure: self.configureFailure)
         }
         guard let writer,
               let videoInput,
@@ -179,10 +190,10 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
             return .writerFailure(Self.failureMessage("writer_not_open", code: self.configureError))
         }
         guard writer.status == .writing else {
-            return .writerFailure(Self.failureMessage(
+            return .writerStopped(
                 "writer_status_\(writer.status.rawValue)",
-                code: writer.error.map { DiagnosticErrorCode.describe($0) }
-            ))
+                error: writer.error
+            )
         }
 
         videoInput.markAsFinished()
@@ -194,10 +205,10 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
             return .finalizeTimeout
         }
         guard writer.status == .completed else {
-            return .writerFailure(Self.failureMessage(
+            return .writerStopped(
                 "finish_status_\(writer.status.rawValue)",
-                code: writer.error.map { DiagnosticErrorCode.describe($0) }
-            ))
+                error: writer.error
+            )
         }
 
         do {
@@ -222,7 +233,7 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
                 finalExists: self.fileManager.fileExists(atPath: finalURL.path)
             )
         } catch {
-            return .filesystemHandoffFailure(DiagnosticErrorCode.describe(error))
+            return .handoffFailed(error)
         }
     }
 

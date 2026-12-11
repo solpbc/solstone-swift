@@ -41,10 +41,6 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
                     writer: self.writer,
                     audioWriter: self.audioWriter,
                     clock: { Date() },
-                    availableBytes: { url in
-                        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-                        return values?.volumeAvailableCapacityForImportantUsage
-                    },
                     postChanged: {
                         Self.postChanged()
                     },

@@ -24,12 +24,17 @@ private final class TestBroadcastWriter: ScreencastBroadcastWriting, @unchecked 
     var droppedFrameCount: Int = 0
     var writtenLivenessCount: Int = 0
     var shouldFailLiveness: Bool = false
+    var livenessError: NSError?
+    var openError: NSError?
     var onFinish: (@Sendable () -> Void)?
     var tracker: SessionTestEventTracker?
     var finishOutcome: ScreencastBroadcastWriterOutcome?
     var openCount = 0
 
     func open(rootURL: URL, handoff: MobileSegmentScreencastHandoffRecord, now: Date) throws {
+        if let openError = self.openError {
+            throw openError
+        }
         self.isOpen = true
         self.openedHandoff = handoff
         self.openCount += 1
@@ -52,6 +57,9 @@ private final class TestBroadcastWriter: ScreencastBroadcastWriting, @unchecked 
     }
 
     func writeLiveness(now: Date, force: Bool) throws {
+        if let livenessError = self.livenessError {
+            throw livenessError
+        }
         if self.shouldFailLiveness {
             throw NSError(domain: "test", code: -1, userInfo: nil)
         }
@@ -119,7 +127,6 @@ private final class TestSessionClock: @unchecked Sendable {
 
 private final class TestSessionState: @unchecked Sendable {
     var finishedError: NSError?
-    var availableBytes: Int64 = MobileSegmentScreencastStoragePolicy.minimumFreeBytes + 10_000_000
 }
 
 nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
@@ -148,7 +155,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -176,55 +182,18 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         XCTAssertNil(sidecar.endedAt)
     }
 
-    func testStorageLowGatingOnStart() throws {
+    /// Free space is never read up front (the extension's sandbox denies it); a window that fails
+    /// for lack of space stops the share with the storage sentence.
+    func testFullDiskAtPeriodBoundaryStopsWithTheStorageSentence() throws {
         let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
         let writer = TestBroadcastWriter()
         let state = TestSessionState()
-        state.availableBytes = MobileSegmentScreencastStoragePolicy.minimumFreeBytes - 1
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
-            postChanged: {},
-            finishWithError: { state.finishedError = $0 }
-        )
-
-        session.broadcastStarted(sessionID: sessionID)
-        XCTAssertNotNil(state.finishedError)
-        XCTAssertEqual(state.finishedError?.domain, "app.solstone.swift.screencast")
-        XCTAssertEqual(state.finishedError?.userInfo[NSLocalizedDescriptionKey] as? String, "screen stopped. this device is low on storage.")
-        XCTAssertFalse(writer.isOpen)
-
-        let runtimeURL = MobileSegmentScreencastPaths.url(
-            root: self.tempDir,
-            relativePath: MobileSegmentScreencastPaths.runtimeRelativePath()
-        )
-        XCTAssertTrue(FileManager.default.fileExists(atPath: runtimeURL.path))
-
-        let diagURL = MobileSegmentScreencastPaths.url(
-            root: self.tempDir,
-            relativePath: MobileSegmentScreencastPaths.runtimeDiagnosticRelativePath(sessionID: sessionID)
-        )
-        XCTAssertTrue(FileManager.default.fileExists(atPath: diagURL.path))
-        let diag = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastDiagnostic.self, from: diagURL)
-        XCTAssertEqual(diag.reason, .storageLow)
-    }
-
-    func testStorageLowGatingAtPeriodBoundary() throws {
-        let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
-        let writer = TestBroadcastWriter()
-        let state = TestSessionState()
-        state.availableBytes = MobileSegmentScreencastStoragePolicy.minimumFreeBytes + 100
-        let sessionID = UUID()
-
-        let session = ScreencastBroadcastSession(
-            rootURL: self.tempDir,
-            writer: writer,
-            clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -233,21 +202,77 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         clock.advance(by: 2.1)
         session.tick()
         XCTAssertNil(state.finishedError)
+        XCTAssertTrue(writer.isOpen)
 
-        // Drop storage below minimum during window 0
-        state.availableBytes = MobileSegmentScreencastStoragePolicy.minimumFreeBytes - 1
-        // Intermediate tick: storage is not checked on normal 2s tick
-        clock.advance(by: 10.0)
+        writer.finishOutcome = .storageFull("finish_status_3 AVFoundationErrorDomain -11807")
+        clock.advance(by: 305.0)
+        session.tick()
+
+        XCTAssertEqual(state.finishedError?.domain, "app.solstone.swift.screencast")
+        XCTAssertEqual(state.finishedError?.userInfo[NSLocalizedDescriptionKey] as? String, "screen stopped. this device is low on storage.")
+        XCTAssertFalse(writer.isOpen)
+
+        let diagURL = MobileSegmentScreencastPaths.url(
+            root: self.tempDir,
+            relativePath: MobileSegmentScreencastPaths.runtimeDiagnosticRelativePath(sessionID: sessionID)
+        )
+        let diag = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastDiagnostic.self, from: diagURL)
+        XCTAssertEqual(diag.reason, .storageLow)
+        XCTAssertEqual(diag.message, "finish_status_3 AVFoundationErrorDomain -11807")
+    }
+
+    /// A window that cannot open on a full disk is the storage stop, not a writer failure.
+    func testFullDiskOpeningTheFirstWindowStopsWithTheStorageSentence() throws {
+        let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
+        let writer = TestBroadcastWriter()
+        writer.openError = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+        let state = TestSessionState()
+        let sessionID = UUID()
+
+        let session = ScreencastBroadcastSession(
+            rootURL: self.tempDir,
+            writer: writer,
+            clock: { clock.now() },
+            postChanged: {},
+            finishWithError: { state.finishedError = $0 }
+        )
+        session.broadcastStarted(sessionID: sessionID)
+        clock.advance(by: 2.1)
+        session.tick()
+
+        XCTAssertEqual(state.finishedError?.userInfo[NSLocalizedDescriptionKey] as? String, "screen stopped. this device is low on storage.")
+    }
+
+    /// On a full disk the small status writes usually fail first: that too is the storage stop.
+    func testFullDiskOnTheLivenessWriteStopsWithTheStorageSentence() throws {
+        let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
+        let writer = TestBroadcastWriter()
+        let state = TestSessionState()
+        let sessionID = UUID()
+
+        let session = ScreencastBroadcastSession(
+            rootURL: self.tempDir,
+            writer: writer,
+            clock: { clock.now() },
+            postChanged: {},
+            finishWithError: { state.finishedError = $0 }
+        )
+        session.broadcastStarted(sessionID: sessionID)
+        clock.advance(by: 2.1)
         session.tick()
         XCTAssertNil(state.finishedError)
 
-        // Advance past 300s to reach period boundary
-        clock.advance(by: 295.0)
+        writer.livenessError = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+        clock.advance(by: 2.1)
         session.tick()
 
-        XCTAssertNotNil(state.finishedError)
         XCTAssertEqual(state.finishedError?.userInfo[NSLocalizedDescriptionKey] as? String, "screen stopped. this device is low on storage.")
-        XCTAssertFalse(writer.isOpen)
+        let diagURL = MobileSegmentScreencastPaths.url(
+            root: self.tempDir,
+            relativePath: MobileSegmentScreencastPaths.runtimeDiagnosticRelativePath(sessionID: sessionID)
+        )
+        let diag = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastDiagnostic.self, from: diagURL)
+        XCTAssertEqual(diag.reason, .storageLow)
     }
 
     func testStaticScreenThreePeriodsNoSamplesRegression() throws {
@@ -260,7 +285,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -368,7 +392,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -446,7 +469,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -476,7 +498,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -500,7 +521,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -527,7 +547,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -555,7 +574,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -587,7 +605,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -655,7 +672,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -715,7 +731,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -796,7 +811,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -826,7 +840,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -929,7 +942,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1040,7 +1052,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             rootURL: self.tempDir,
             writer: writer,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1079,7 +1090,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: audioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1144,7 +1154,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
                 writer: writer,
                 audioWriter: audioWriter,
                 clock: { clock.now() },
-                availableBytes: { _ in state.availableBytes },
                 postChanged: {},
                 finishWithError: { state.finishedError = $0 }
             )
@@ -1191,8 +1200,8 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
                 // Path 3: broadcastFinished
                 session.broadcastFinished()
             case 3:
-                // Path 4: rotate storage low
-                state.availableBytes = MobileSegmentScreencastStoragePolicy.minimumFreeBytes - 100
+                // Path 4: rotate on a full disk
+                writer.finishOutcome = .storageFull("disk_full")
                 clock.advance(by: 305)
                 session.tick()
             case 4:
@@ -1220,7 +1229,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: audioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1258,7 +1266,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: audioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1301,7 +1308,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: audioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1338,7 +1344,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: audioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1370,7 +1375,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer2,
             audioWriter: audioWriter2,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1396,7 +1400,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: realAudioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1437,7 +1440,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: audioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )
@@ -1508,7 +1510,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer: writer,
             audioWriter: realAudioWriter,
             clock: { clock.now() },
-            availableBytes: { _ in state.availableBytes },
             postChanged: {},
             finishWithError: { state.finishedError = $0 }
         )

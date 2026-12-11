@@ -545,6 +545,8 @@ nonisolated enum ScreencastBroadcastWriterOutcome: Equatable, Sendable {
     case finalizeTimeout
     case writerFailure(String)
     case filesystemHandoffFailure(String)
+    /// The window could not be written or moved because this device ran out of space.
+    case storageFull(String)
     case keptBoth
 
     var diagnosticReason: MobileSegmentScreencastDiagnosticReason? {
@@ -559,7 +561,31 @@ nonisolated enum ScreencastBroadcastWriterOutcome: Equatable, Sendable {
             .writerFailure
         case .filesystemHandoffFailure:
             .filesystemHandoffFailure
+        case .storageFull:
+            .storageLow
         }
+    }
+
+    /// A writer that stopped for lack of space says so; any other stop is a writer failure.
+    /// The message is the writer's state, then the system's error code when there is one.
+    static func writerStopped(_ state: String, error: (any Error)?) -> ScreencastBroadcastWriterOutcome {
+        let message = error.map { "\(state) \(DiagnosticErrorCode.describe($0))" } ?? state
+        return MobileSegmentScreencastStoragePolicy.isOutOfSpace(error) ? .storageFull(message) : .writerFailure(message)
+    }
+
+    /// A window that ended with no frames. When the writer could not even start for lack of
+    /// space, that is the full disk speaking, and it stops screen rather than repeating each window.
+    static func noFrames(configureFailure: (any Error)?) -> ScreencastBroadcastWriterOutcome {
+        guard let configureFailure, MobileSegmentScreencastStoragePolicy.isOutOfSpace(configureFailure) else {
+            return .noVideo
+        }
+        return .storageFull("writer_not_open \(DiagnosticErrorCode.describe(configureFailure))")
+    }
+
+    /// Moving the finished window into place failed: for lack of space, or otherwise.
+    static func handoffFailed(_ error: any Error) -> ScreencastBroadcastWriterOutcome {
+        let code = DiagnosticErrorCode.describe(error)
+        return MobileSegmentScreencastStoragePolicy.isOutOfSpace(error) ? .storageFull(code) : .filesystemHandoffFailure(code)
     }
 
     /// Completed only when the window's bytes are at the final file and the part is gone.
@@ -610,11 +636,36 @@ nonisolated enum MobileSegmentScreencastStopPolicy {
 }
 
 nonisolated enum MobileSegmentScreencastStoragePolicy {
-    /// Refuse to open a new 5-minute screen window when important-usage
-    /// capacity is below 1 GB. A window can write tens of MB of HEVC plus
-    /// audio/location siblings; 1 GB leaves the OS, journal drain, and a
-    /// handful of future windows room to finish without filling the volume.
-    static let minimumFreeBytes: Int64 = 1_000_000_000
+    /// `AVError.diskFull`, spelled out so this file stays free of AVFoundation.
+    static let avFoundationErrorDomain = "AVFoundationErrorDomain"
+    static let avErrorDiskFull = -11807
+
+    /// A failed write's reason: storage when the device is out of space, else the caller's own.
+    static func reason(
+        for error: any Error,
+        otherwise reason: MobileSegmentScreencastDiagnosticReason
+    ) -> MobileSegmentScreencastDiagnosticReason {
+        self.isOutOfSpace(error) ? .storageLow : reason
+    }
+
+    /// Whether a write failed because the device is out of space. The broadcast extension's
+    /// sandbox denies reading free space, so screen learns of a full disk only from the failure.
+    static func isOutOfSpace(_ error: (any Error)?) -> Bool {
+        var current = error.map { $0 as NSError }
+        var depth = 0
+        while let error = current, depth < DiagnosticErrorCode.maxDepth {
+            switch (error.domain, error.code) {
+            case (Self.avFoundationErrorDomain, Self.avErrorDiskFull),
+                 (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError),
+                 (NSPOSIXErrorDomain, Int(ENOSPC)):
+                return true
+            default:
+                current = error.userInfo[NSUnderlyingErrorKey] as? NSError
+                depth += 1
+            }
+        }
+        return false
+    }
 }
 
 nonisolated enum MobileSegmentScreencastFramePolicy {

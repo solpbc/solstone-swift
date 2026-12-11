@@ -24,7 +24,6 @@ nonisolated protocol ScreencastBroadcastAudioWriting: AnyObject, Sendable {
 
 nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private let clock: @Sendable () -> Date
-    private let availableBytes: @Sendable (URL) -> Int64?
     private let rootURL: URL
     private let writer: any ScreencastBroadcastWriting
     private let audioWriter: any ScreencastBroadcastAudioWriting
@@ -50,10 +49,6 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         writer: any ScreencastBroadcastWriting,
         audioWriter: any ScreencastBroadcastAudioWriting = ScreencastBroadcastAudioWriter(),
         clock: @escaping @Sendable () -> Date = { Date() },
-        availableBytes: @escaping @Sendable (URL) -> Int64? = { url in
-            let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-            return values?.volumeAvailableCapacityForImportantUsage
-        },
         postChanged: @escaping @Sendable () -> Void = {},
         finishWithError: @escaping @Sendable (NSError) -> Void = { _ in }
     ) {
@@ -61,7 +56,6 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         self.writer = writer
         self.audioWriter = audioWriter
         self.clock = clock
-        self.availableBytes = availableBytes
         self.postChangedHook = postChanged
         self.finishWithErrorHook = finishWithError
     }
@@ -78,11 +72,6 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         self.writeRuntime(state: .broadcastStarted, sessionID: sessionID, segmentID: nil, revision: nil, now: now)
         self.writeHeartbeat(now: now)
         self.postChangedHook()
-
-        if let free = self.availableBytes(self.rootURL), free < MobileSegmentScreencastStoragePolicy.minimumFreeBytes {
-            self.failWithStorageLow(sessionID: sessionID, now: now)
-            return
-        }
 
         if let handoff = self.readHandoff(), handoff.sessionID == sessionID {
             self.isWaitingForHandoff = false
@@ -164,8 +153,8 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             self.closeCurrentSidecar(now: now)
             _ = self.finishAudioThenScreen(now: now)
             self.failWithDiagnostic(
-                reason: .appGroupUnavailable,
-                message: "heartbeat_liveness_write_failed",
+                reason: MobileSegmentScreencastStoragePolicy.reason(for: error, otherwise: .appGroupUnavailable),
+                message: "heartbeat_liveness_write_failed \(DiagnosticErrorCode.describe(error))",
                 sessionID: sessionID,
                 segmentID: self.currentHandoff?.segmentID,
                 revision: self.currentHandoff?.revision,
@@ -228,7 +217,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
                 } catch {
                     screencastSessionLog.error("failed to open superseding window: \(String(describing: error), privacy: .public)")
                     self.failWithDiagnostic(
-                        reason: .writerFailure,
+                        reason: MobileSegmentScreencastStoragePolicy.reason(for: error, otherwise: .writerFailure),
                         message: String(describing: error),
                         sessionID: sessionID,
                         segmentID: liveSegmentID,
@@ -315,6 +304,15 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
                 revision: self.currentHandoff?.revision,
                 now: now
             )
+        case .storageFull(let msg):
+            self.failWithDiagnostic(
+                reason: .storageLow,
+                message: msg,
+                sessionID: sessionID,
+                segmentID: self.currentHandoff?.segmentID,
+                revision: self.currentHandoff?.revision,
+                now: now
+            )
         }
 
         self.postChangedHook()
@@ -368,7 +366,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         } catch {
             screencastSessionLog.error("failed to open initial window: \(String(describing: error), privacy: .public)")
             self.failWithDiagnostic(
-                reason: .writerFailure,
+                reason: MobileSegmentScreencastStoragePolicy.reason(for: error, otherwise: .writerFailure),
                 message: String(describing: error),
                 sessionID: handoff.sessionID,
                 segmentID: liveSegmentID,
@@ -380,14 +378,6 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
 
     private func rotate(toWindowIndex: Int, now: Date) {
         guard let sessionID = self.sessionID else { return }
-
-        // Storage check at boundary before opening next window
-        if let free = self.availableBytes(self.rootURL), free < MobileSegmentScreencastStoragePolicy.minimumFreeBytes {
-            self.closeCurrentSidecar(now: now)
-            _ = self.finishAudioThenScreen(now: now)
-            self.failWithStorageLow(sessionID: sessionID, now: now)
-            return
-        }
 
         self.closeCurrentSidecar(now: now)
         let outcome = self.finishAudioThenScreen(now: now)
@@ -417,6 +407,16 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         case .filesystemHandoffFailure(let msg):
             self.failWithDiagnostic(
                 reason: .filesystemHandoffFailure,
+                message: msg,
+                sessionID: sessionID,
+                segmentID: self.currentHandoff?.segmentID,
+                revision: self.currentHandoff?.revision,
+                now: now
+            )
+            return
+        case .storageFull(let msg):
+            self.failWithDiagnostic(
+                reason: .storageLow,
                 message: msg,
                 sessionID: sessionID,
                 segmentID: self.currentHandoff?.segmentID,
@@ -462,7 +462,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         } catch {
             screencastSessionLog.error("failed to open rotated window: \(String(describing: error), privacy: .public)")
             self.failWithDiagnostic(
-                reason: .writerFailure,
+                reason: MobileSegmentScreencastStoragePolicy.reason(for: error, otherwise: .writerFailure),
                 message: String(describing: error),
                 sessionID: sessionID,
                 segmentID: nextSegmentID,
@@ -613,34 +613,6 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         } catch {
             screencastSessionLog.error("screencast stop not recorded: \(String(describing: error), privacy: .public)")
         }
-    }
-
-    private func failWithStorageLow(sessionID: UUID, now: Date) {
-        self.shouldDropSamples = true
-        self.isBroadcastActive = false
-        let diagnostic = MobileSegmentScreencastDiagnostic(
-            sessionID: sessionID,
-            segmentID: self.currentHandoff?.segmentID,
-            handoffRevision: self.currentHandoff?.revision,
-            reason: .storageLow,
-            message: "storage_low",
-            startedAt: self.currentHandoff?.startedAt ?? now,
-            endedAt: now,
-            acceptedFrameCount: self.writer.acceptedFrameCount,
-            droppedFrameCount: self.writer.droppedFrameCount,
-            createdAt: now
-        )
-        let runtimeDiagnosticURL = MobileSegmentScreencastPaths.url(
-            root: self.rootURL,
-            relativePath: MobileSegmentScreencastPaths.runtimeDiagnosticRelativePath(sessionID: sessionID)
-        )
-        try? MobileSegmentScreencastJSONStore.write(diagnostic, to: runtimeDiagnosticURL)
-        self.writeRuntime(state: .failed, sessionID: sessionID, segmentID: self.currentHandoff?.segmentID, revision: self.currentHandoff?.revision, now: now)
-        self.postChangedHook()
-        self.recordStop(diagnostic)
-
-        let error = MobileSegmentScreencastStopPolicy.stopError(for: .storageLow)
-        self.finishWithErrorHook(error)
     }
 
     private func failWithDiagnostic(
