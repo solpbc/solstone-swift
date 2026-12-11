@@ -6,6 +6,18 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- on iphone, the watch diagnostics you copy or share now show how long each step of starting audio on your watch took.
+
+### Changed
+
+- on apple watch, after you tap start, the button now says "starting…" until the microphone is on, and your watch taps your wrist once when it is. tapping "starting…" cancels.
+
+### Fixed
+
+- on apple watch, if you leave the solstone app before the microphone is on, it no longer says "microphone unavailable" when you come back. it tells you that you left too soon, so you know to tap start and wait for the wrist tap.
+
 ## [2.0.29 (185)] - 2026-12-11
 
 ### Added

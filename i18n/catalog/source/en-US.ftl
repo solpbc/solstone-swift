@@ -783,7 +783,7 @@ ios.app.watchsharediagnosticslabel = share diagnostics
 
 ios.app.watchsourcedisplayname = watch
 
-ios.app.watchstartleftbeforemicrophone = left too soon. start again and wait for the tap
+ios.app.watchstartleftbeforemicrophone = left too soon. tap start, wait for the wrist tap
 
 ios.app.watchstatusasof = watch status as of { $relative }
 
