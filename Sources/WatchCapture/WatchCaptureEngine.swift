@@ -127,6 +127,10 @@ final class WatchCaptureEngine {
     /// The owner left before the microphone started and the start was cancelled. Every status
     /// write on the way down honours it; the next accepted start clears it.
     private var ownerLeftBeforeMicrophone = false
+    /// The cancelled start was the one executing, so its own session's row says why.
+    private var ownerLeftEndsExecutingSession = false
+    /// The pending owner start has opened the microphone; leaving no longer cancels it.
+    private var ownerStartReachedMicrophone = false
     /// This start asked for a system permission prompt, which can take the app out of the
     /// foreground; leaving then is not the owner leaving.
     private var ownerStartPresentedSystemPrompt = false
@@ -258,9 +262,14 @@ final class WatchCaptureEngine {
         self.notifyPresentationChanged()
     }
 
-    /// An owner start is accepted and has not yet resolved to running or ended.
+    /// An owner start is accepted and has not yet resolved to running or ended. An executing
+    /// start with a stop queued behind it is already cancelled, so it no longer counts.
     var isOwnerStartPending: Bool {
-        self.admittedStartPending || self.executingLifecycleIntent == .start
+        self.admittedStartPending || self.isExecutingStartCurrent
+    }
+
+    private var isExecutingStartCurrent: Bool {
+        self.executingLifecycleIntent == .start && !self.lifecycleSerializer.hasPendingStop
     }
 
     /// The watch app left the foreground. A start that has not reached the microphone cannot
@@ -268,14 +277,19 @@ final class WatchCaptureEngine {
     /// surfacing later as a microphone failure. Returns whether a start was cancelled.
     @discardableResult
     func cancelOwnerStartBecauseOwnerLeft() -> Bool {
-        guard self.isOwnerStartPending,
-              !self.ownerStartPresentedSystemPrompt,
-              !self.audioRecorder.isRecording
-        else { return false }
+        let cancelsQueuedStart = self.admittedStartPending
+        let cancelsExecutingStart = !cancelsQueuedStart
+            && self.isExecutingStartCurrent
+            && !self.ownerStartPresentedSystemPrompt
+            && !self.ownerStartReachedMicrophone
+        guard cancelsQueuedStart || cancelsExecutingStart else { return false }
         self.ownerLeftBeforeMicrophone = true
-        if self.executingLifecycleIntent == .start, self.currentSessionID != nil {
-            // Minted: the superseded start ends this session; its row says why.
-            self.startRefusalReason = .ownerLeftBeforeMicrophone
+        if cancelsExecutingStart {
+            self.ownerLeftEndsExecutingSession = true
+            if self.currentSessionID != nil {
+                // Minted: the superseded start ends this session; its row says why.
+                self.startRefusalReason = .ownerLeftBeforeMicrophone
+            }
         }
         self.submitStop()
         return true
@@ -590,6 +604,8 @@ final class WatchCaptureEngine {
                 self.startTiming = WatchCaptureStartTiming()
                 self.startTimingSessionID = nil
                 self.ownerLeftBeforeMicrophone = false
+                self.ownerLeftEndsExecutingSession = false
+                self.ownerStartReachedMicrophone = false
                 self.ownerStartPresentedSystemPrompt = false
                 self.status = .enrolling
                 self.notifyPresentationChanged()
@@ -755,7 +771,7 @@ final class WatchCaptureEngine {
             self.notifyPresentationChanged()
             return false
         }
-        if self.ownerLeftBeforeMicrophone, self.executingLifecycleIntent == .start {
+        if self.ownerLeftEndsExecutingSession, self.executingLifecycleIntent == .start {
             // The terminal row also says why: the owner left before the microphone.
             self.startRefusalReason = .ownerLeftBeforeMicrophone
         }
@@ -1106,6 +1122,9 @@ extension WatchCaptureEngine {
                 self.lastAudioCurrentTime = self.audioRecorder.currentTime
                 self.zeroAudioCurrentTimeObservationCount = 0
                 self.markStartStep(\.recordingMs)
+                if self.lifecycleState == .starting {
+                    self.ownerStartReachedMicrophone = true
+                }
             } catch {
                 self.currentAudioEnrollment = nil
                 watchCaptureLog.error("watch audio start failed: \(String(describing: error), privacy: .public)")

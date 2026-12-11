@@ -72,7 +72,7 @@ nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
 
 /// The outcome of minting an owner session's counter and first history row together.
 nonisolated enum WatchCaptureSessionMintResult: Equatable, Sendable {
-    case minted(WatchCaptureSessionHistoryCounter)
+    case minted
     case counterUnreadable
     case counterWriteFailed(String)
     case historyWriteFailed(String, counterRevertFailure: String?)

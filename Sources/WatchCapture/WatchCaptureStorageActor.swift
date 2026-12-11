@@ -1443,14 +1443,6 @@ actor WatchCaptureStorageActor {
         }
     }
 
-    func revertLifetimeSessionCounterIncrement(
-        _ incremented: WatchCaptureSessionHistoryCounter
-    ) async throws {
-        try await self.withTransaction(transactionClass: .captureSafety) {
-            try await self.revertLifetimeSessionCounterIncrementInner(incremented)
-        }
-    }
-
     /// Mints an owner session's durable identity in one capture-safety transaction: the
     /// lifetime counter and the session's first history row persist together, or neither does.
     /// An unreadable counter writes no row; a row that fails to write reverts the counter.
@@ -1479,7 +1471,7 @@ actor WatchCaptureStorageActor {
                 }
                 return .historyWriteFailed(historyFailure, counterRevertFailure: nil)
             }
-            return .minted(incremented)
+            return .minted
         }
     }
 

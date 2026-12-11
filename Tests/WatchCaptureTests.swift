@@ -4886,8 +4886,9 @@ final class WatchCaptureTests: XCTestCase {
             harness.engine.ownerPresentation.status,
             .needsAttention(.unavailable(reason: SourceVocabulary.watchStatusSaveFailed))
         )
-        let counter = await harness.storageActor.readSessionHistoryCounter()
-        XCTAssertEqual(counter?.lifetimeSessionsStarted ?? 0, 0)
+        let counterValue = await harness.storageActor.readSessionHistoryCounter()
+        let counter = try XCTUnwrap(counterValue)
+        XCTAssertEqual(counter.lifetimeSessionsStarted, 0)
         let rows = try await self.historyRows(in: harness)
         XCTAssertTrue(rows.isEmpty)
         XCTAssertTrue(harness.recorder.startURLs.isEmpty)
@@ -4962,11 +4963,24 @@ final class WatchCaptureTests: XCTestCase {
     }
 
     func testLeavingCancelsNothingOnceRecordingOrWhileAPermissionPromptIsUp() async throws {
-        let running = try self.makeHarness(locationAuthorization: .denied)
-        running.engine.start(); await running.engine.settled()
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let running = try self.makeHarness(locationAuthorization: .denied, fileWriter: writer)
+        var live = 0
+        running.engine.onOwnerStartBecameLive = { live += 1 }
+        let recordGate = WatchCaptureHoldGate()
+        writer.atomicReplaceGateURL = running.storage.paths.sessionRecordURL()
+        writer.atomicReplaceGate = recordGate
+        running.engine.start()
+        await self.waitForGate(recordGate)
+        XCTAssertTrue(running.recorder.isRecording)
+        XCTAssertTrue(running.engine.isOwnerStartPending)
         XCTAssertFalse(running.engine.cancelOwnerStartBecauseOwnerLeft())
+        writer.atomicReplaceGateURL = nil
+        writer.atomicReplaceGate = nil
+        await recordGate.release()
         await running.engine.settled()
         XCTAssertTrue(running.engine.ownerPresentation.isSessionRunning)
+        XCTAssertEqual(live, 1)
 
         let prompting = try self.makeHarness(microphonePermission: .notDetermined, locationAuthorization: .denied)
         let gate = WatchCaptureHoldGate()
@@ -5154,6 +5168,56 @@ final class WatchCaptureTests: XCTestCase {
         XCTAssertEqual(rows.first?.terminalReason, .ownerStopped)
         XCTAssertNil(rows.first?.startRefusalReason)
         XCTAssertEqual(harness.engine.ownerPresentation.status, .off)
+    }
+
+    func testLeavingAfterTappingStartingDoesNotRelabelTheCancel() async throws {
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let harness = try self.makeHarness(locationAuthorization: .denied, fileWriter: writer)
+        let gate = WatchCaptureHoldGate()
+        writer.writeDataGateURL = harness.storage.manifestURL(directory: self.initialDirectory(in: harness))
+        writer.writeDataGateOrdinal = 1
+        writer.writeDataGate = gate
+
+        harness.engine.start()
+        await self.waitForGate(gate)
+        harness.engine.stop()
+        XCTAssertFalse(harness.engine.isOwnerStartPending)
+        XCTAssertFalse(harness.engine.cancelOwnerStartBecauseOwnerLeft())
+        writer.writeDataGateURL = nil
+        writer.writeDataGateOrdinal = nil
+        writer.writeDataGate = nil
+        await gate.release()
+        await harness.engine.settled()
+
+        XCTAssertEqual(harness.engine.ownerPresentation.status, .off)
+        let rows = try await self.historyRows(in: harness)
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertNil(rows.first?.startRefusalReason)
+    }
+
+    func testLeavingWhileTheMintIsInFlightStillSaysWhyOnTheMintedSession() async throws {
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let harness = try self.makeHarness(locationAuthorization: .denied, fileWriter: writer)
+        let gate = WatchCaptureHoldGate()
+        writer.atomicReplaceGateURL = harness.storage.paths.sessionHistoryURL()
+        writer.atomicReplaceGate = gate
+
+        harness.engine.start()
+        await self.waitForGate(gate)
+        XCTAssertTrue(harness.engine.cancelOwnerStartBecauseOwnerLeft())
+        writer.atomicReplaceGateURL = nil
+        writer.atomicReplaceGate = nil
+        await gate.release()
+        await harness.engine.settled()
+
+        XCTAssertEqual(harness.engine.ownerPresentation.status, WatchCaptureEngine.ownerLeftBeforeMicrophoneStatus)
+        let rows = try await self.historyRows(in: harness)
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?.startRefusalReason, .ownerLeftBeforeMicrophone)
+        XCTAssertEqual(rows.first?.terminalReason, .ownerStopped)
+        let counter = await harness.storageActor.readSessionHistoryCounter()
+        XCTAssertEqual(counter?.lifetimeSessionsStarted, 1)
+        XCTAssertTrue(harness.recorder.startURLs.isEmpty)
     }
 
     func testMicrophoneLiveSignalStaysSilentWhenTheStartIsCancelledAfterRecordingBegan() async throws {
