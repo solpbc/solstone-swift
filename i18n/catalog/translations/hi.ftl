@@ -782,7 +782,7 @@ ios.app.watchsharediagnosticslabel = डायग्नोस्टिक्स 
 
 ios.app.watchsourcedisplayname = घड़ी
 
-ios.app.watchstartleftbeforemicrophone = बहुत जल्दी बाहर आ गए। "शुरू करें" पर टैप करें, कलाई पर हल्की थपक का इंतज़ार करें
+ios.app.watchstartleftbeforemicrophone = बहुत जल्दी बाहर आ गए। "शुरू करें" पर टैप करें, कलाई पर हल्की थपकी का इंतज़ार करें
 
 ios.app.watchstatusasof = { $relative } की घड़ी की स्थिति
 

@@ -712,7 +712,7 @@ ios.app.watchcomplicationunknownheadline = nessun contatto dall'app di solstone
 
 ios.app.watchcomplicationunknowninline = nessun contatto
 
-ios.app.watchcontrolstarting = avvio…
+ios.app.watchcontrolstarting = avvio in corso…
 
 ios.app.watchdetailnone = nessuno
 
