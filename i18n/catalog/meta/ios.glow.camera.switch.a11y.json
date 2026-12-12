@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, accessible action on camera preview.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "88b9fbb3e7a9bf29674e02da42afa69ffb868ceb4aba19c899ba33e34dec6bf1",
+  "risk": "routine",
+  "auto_merge": true
+}

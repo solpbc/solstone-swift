@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, notice on Home if sealed scene fails to start (sensors stay off).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 104,
+  "source_revision": "1a4f14884f8e5bc079233fac55509c5f49e6870cffc4f1056281148e23b395ae",
+  "risk": "routine",
+  "auto_merge": true
+}

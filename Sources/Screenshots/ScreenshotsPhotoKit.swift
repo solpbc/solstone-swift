@@ -293,7 +293,7 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, Photo
     }
 
     private static func makeAsset(_ asset: PHAsset) -> ScreenshotsAsset? {
-        guard let created = asset.creationDate else { return nil }
+        guard let created = asset.creationDate, !GlowIsolation.hidesScreenshot(created) else { return nil }
         let resources = PHAssetResource.assetResources(for: asset)
         let resource = resources.first(where: { $0.type == .fullSizePhoto }) ?? resources.first(where: { $0.type == .photo })
         return ScreenshotsAsset(

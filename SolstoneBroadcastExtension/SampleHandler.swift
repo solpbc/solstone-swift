@@ -110,6 +110,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
         _ sampleBuffer: CMSampleBuffer,
         with sampleBufferType: RPSampleBufferType
     ) {
+        guard !GlowIsolation.hidesSample(sampleBuffer) else { return }
         let kind = Self.sampleKind(from: sampleBufferType)
         #if DEBUG
         self.micProbe.record(sampleBuffer, kind: kind)

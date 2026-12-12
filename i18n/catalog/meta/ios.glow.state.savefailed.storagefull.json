@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, notice on Home/Status strictly when disk is full at close.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 186,
+  "source_revision": "15638e3e40f5018cf4b7e491d276c67a7287fe348ae05b2182c7b4b2ea505e3a",
+  "risk": "routine",
+  "auto_merge": true
+}

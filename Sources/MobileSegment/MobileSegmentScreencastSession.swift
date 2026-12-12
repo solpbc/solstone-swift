@@ -96,7 +96,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         }
 
         self.tick()
-        guard !self.shouldDropSamples else { return }
+        guard !GlowIsolation.hidesSample(sampleBuffer), !self.shouldDropSamples else { return }
 
         let now = self.clock()
         switch kind {

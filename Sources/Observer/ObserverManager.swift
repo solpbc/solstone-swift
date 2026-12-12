@@ -197,7 +197,32 @@ final class ObserverManager {
         }
     }
 
+    @ObservationIgnored private var glowHolding = false
+    @ObservationIgnored private var resumeAfterGlow: ObserverMode?
+
+    func holdForGlow() async -> Bool {
+        guard !self.glowHolding, self.state != .starting, self.state != .stopping else { return false }
+        self.glowHolding = true
+        if case .active(let session) = self.state {
+            self.resumeAfterGlow = session.mode
+            guard await self.stopCapture(endReason: .owner) == .stopped else {
+                await self.releaseGlow()
+                return false
+            }
+        }
+        return true
+    }
+
+    func releaseGlow() async {
+        guard self.glowHolding else { return }
+        self.glowHolding = false
+        let mode = self.resumeAfterGlow
+        self.resumeAfterGlow = nil
+        if let mode { _ = await self.startSession(mode: mode) }
+    }
+
     func startSession(mode: ObserverMode) async -> ObserverStartOutcome {
+        guard !self.glowHolding else { return .refused(.cancelled) }
         // Covers every way in: the app, a shortcut, a control, the live activity.
         guard self.ageGate.allowsActivity() else { return .refused(.cancelled) }
         switch self.state {
@@ -317,6 +342,7 @@ final class ObserverManager {
     }
 
     func stopSession() async -> ObserverStopOutcome {
+        self.resumeAfterGlow = nil
         if self.state == .microphoneTaken {
             self.resetRuntime()
             self.state = .idle

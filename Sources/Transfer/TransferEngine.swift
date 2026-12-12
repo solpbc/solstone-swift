@@ -85,6 +85,7 @@ nonisolated struct TransferImportReviewCandidate: Equatable, Sendable {
 nonisolated enum DefaultTransferBodyBuilder {
     static func build(item: TransferStoredItem, spool: TransferSpool) throws -> TransferBodyPayload {
         switch item.manifest.endpoint.destinationKind {
+        case .glow: throw TransferBodyBuildError.saveRequestUnsupported
         case .observerIngest:
             guard let ingest = item.manifest.observerIngest else {
                 throw TransferBodyBuildError.missingObserverMetadata
@@ -1556,6 +1557,10 @@ actor TransferEngine {
                 let sourceIndex = (start + offset) % sources.count
                 let source = sources[sourceIndex]
                 guard let item = grouped[source]?.sorted(by: self.itemSort).first else { continue }
+                if item.manifest.sourceKey == "glow" || item.manifest.endpoint.destinationKind == .glow {
+                    guard GlowFeature.enabled, item.manifest.sourceKey == "glow",
+                          item.manifest.endpoint.destinationKind == .glow else { continue }
+                }
                 if let missing = self.spool.validatePayloads(for: item) {
                     self.moveToAttention(item: item, reason: .missingPayload(missing), detail: missing)
                     continue
@@ -1605,6 +1610,10 @@ actor TransferEngine {
         )
         self.scheduleStatusUpdate(summary: "dispatching")
 
+        if item.manifest.endpoint.destinationKind == .glow {
+            Task { await self.dispatchGlow(item, pairing: pairing) }
+            return
+        }
         let phase = self.phase(for: item.manifest)
         do {
             try self.preflightBody(item: item, phase: phase)
@@ -1783,6 +1792,15 @@ actor TransferEngine {
         }
 
         var outcome = TransferHTTPClassifier.classify(result: result, endpointPhase: phase, itemID: itemID)
+        if item.manifest.endpoint.destinationKind == .glow {
+            if item.manifest.meta == .string("received") {
+                outcome = .terminalSuccess(.delivered(serverPath: nil, serverTimestamp: nil))
+            } else if let code = result.statusCode, [400, 409, 413, 422].contains(code) {
+                outcome = .terminalAttention(.httpClientError(statusCode: code, detail: nil))
+            } else {
+                outcome = .transientRetry(.httpServerError(statusCode: result.statusCode ?? 503))
+            }
+        }
         if item.manifest.sourceKey == "obsidian" || item.manifest.sourceKey == ScreenshotsWire.sourceKey
             || item.manifest.sourceKey == PhotosLibraryWire.sourceKey
         {
@@ -1813,7 +1831,7 @@ actor TransferEngine {
         switch outcome {
         case .terminalSuccess(let successKind):
             // `segment_removed` carries no receipt; the answer itself confirms the segment.
-            if phase == .observerIngest, successKind != .removedInJournal {
+            if phase == .observerIngest, item.manifest.endpoint.destinationKind != .glow, successKind != .removedInJournal {
                 let receiptOutcome = await self.verifyObserverIngestReceipt(item: item, data: result.data)
                 guard await self.endpointResolver.isCurrent(endpoint) else {
                     self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
@@ -2340,7 +2358,7 @@ actor TransferEngine {
 
     private func phase(for manifest: TransferManifest) -> TransferEndpointPhase {
         switch manifest.endpoint.destinationKind {
-        case .observerIngest:
+        case .glow, .observerIngest:
             return .observerIngest
         case .saveThenStart:
             if manifest.saveThenStart?.phase == .startPending {
@@ -2829,5 +2847,69 @@ extension TransferEngine {
 
     func shortDetail(for reason: TransferAttentionReason) -> String {
         reason.ownerSafeDetail
+    }
+}
+
+extension TransferEngine {
+    // One bounded request per dispatch. Progress belongs to this particular pairing.
+    private func dispatchGlow(_ item: TransferStoredItem, pairing: String?) async {
+        let id = item.manifest.itemID
+        let parts = item.manifest.payloadParts
+        guard GlowFeature.enabled, item.manifest.sourceKey == "glow",
+              case .available(let endpoint) = await self.endpointResolver.resolve(item.manifest.endpoint),
+              let owner = endpoint.dispatchOwner, let port = endpoint.port else {
+            self.clearInFlight(itemID: id, sourceKey: item.manifest.sourceKey)
+            self.scheduleWork()
+            return
+        }
+        var result = TransferHTTPResult(statusCode: nil, issue: .cancelled)
+        do {
+            if item.manifest.meta != .string("received") {
+                let report = await AuthenticatedHomeClient().fetchStatusReport(localPort: port)
+                guard report.lists("glow"), !self.paused, self.inFlight.contains(id),
+                      await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
+                let key = owner.ownerID.uuidString + "/" + (owner.journalInstanceID ?? owner.credentialCID)
+                var index = 0
+                if case .object(let progress) = item.manifest.meta,
+                   progress["pairing"] == .string(key), case .int(let next) = progress["next"] {
+                    index = next
+                }
+                guard parts.count >= 2, parts.indices.contains(index) else { throw URLError(.cannotDecodeRawData) }
+                let finish = index == parts.count - 1
+                let part = parts[index]
+                let body = try self.spool.payloadData(for: part, in: item)
+                let digest = GlowWire.digest(body)
+                guard body.count <= GlowWire.maxBody, digest == part.contentHash,
+                      part.filename == (finish ? "finish.json" : "part-\(index).json") else {
+                    throw URLError(.cannotDecodeRawData)
+                }
+                result = await self.transport.sendRawRequest(
+                    method: "POST", path: GlowWire.root + (finish ? "/finish" : "/part"),
+                    headers: ["X-Solstone-Protocol-Version": "3", "Content-Type": "application/json"],
+                    body: body, endpoint: endpoint
+                )
+                guard await self.endpointResolver.isCurrent(endpoint), self.inFlight.contains(id),
+                      var manifest = self.queuedItems[id]?.manifest else { throw CancellationError() }
+                let receipt = GlowWire.received(result, id: id, index: finish ? nil : index, digest: digest)
+                let refusal = try? JSONDecoder().decode([String: JSONValue].self, from: result.data)
+                let reason = refusal?["reason_code"] ?? refusal?["error"]
+                let reset = result.statusCode == 409 && reason == .string("glow_incomplete")
+                if receipt || reset {
+                    manifest.meta = finish && receipt ? .string("received") :
+                        .object(["pairing": .string(key), "next": .int(reset ? 0 : index + 1)])
+                    self.queuedItems[id] = try self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL)
+                    if !finish && receipt {
+                        self.attemptCountByItemID[id] = 0
+                        self.clearInFlight(itemID: id, sourceKey: manifest.sourceKey)
+                        self.scheduleWork()
+                        return
+                    }
+                }
+                if reset || reason == .string("glow_ahead") { result.statusCode = 503 }
+            }
+        } catch {
+            result = TransferHTTPResult(statusCode: nil, issue: .cancelled)
+        }
+        await self.handleCompletion(itemID: id, result: result, phase: .observerIngest, endpoint: endpoint, pairing: pairing)
     }
 }

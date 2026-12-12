@@ -464,6 +464,7 @@ struct SolstoneSwiftApp: App {
             appBuild: Self.refusalAppBuild,
             journalVersion: appConfig.journalVersion.version
         )
+        if GlowFeature.enabled { appConfig.glowSession = GlowSession(engine: transferEngine) }
         let transferEnqueuer = ObserverAudioTransferEnqueuer(engine: transferEngine)
         let calendarTransferHolder = CalendarTransferHolder(transferEngine: transferEngine, mirror: transferStatusMirror)
         Task {

@@ -441,6 +441,10 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     let ext = FoldersClassifier.extensionLower(for: name)
 
                     if (statBuf.st_flags & Self.sfDataless) != 0 {
+                        if GlowFeature.enabled, let ext,
+                           FolderSupportedList.default.acceptedImageExtensions.contains(ext)
+                            || FolderSupportedList.default.convertibleImageExtensions.contains(ext) || ext == "pdf",
+                           Self.inGlow(Self.statBirthMs(statBuf), mtimeMs) { continue }
                         // Only in iCloud. Its name, size and dates are real; its bytes stay untouched.
                         outcome.placeholdersSkipped += 1
                         outcome.files.append(FolderWalkedFile(
@@ -493,6 +497,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         ? Self.isScreenshotStillBounded(at: entryURL, root: canonicalRoot)
                         : false
 
+                    if GlowFeature.enabled, isScreenshot || ext == "pdf", Self.inGlow(createdMs, localMtimeMs) { continue }
                     outcome.files.append(FolderWalkedFile(
                         relPath: relPath,
                         identity: identity,
@@ -693,6 +698,12 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             relativeTo: nil,
             bookmarkDataIsStale: &stale
         )
+    }
+
+    private static func inGlow(_ created: Int64?, _ modified: Int64) -> Bool {
+        [created, modified].compactMap { $0 }.contains {
+            GlowIsolation.hidesScreenshot(Date(timeIntervalSince1970: Double($0) / 1000))
+        }
     }
 
     private static func statBirthMs(_ st: stat) -> Int64? {

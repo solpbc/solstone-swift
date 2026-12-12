@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, bullet 2 (single-concurrent-camera devices).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 196,
+  "source_revision": "a8d1493029212d0e58c92ea8877e0a7b2158c48f403513b7904555eea8959e0d",
+  "risk": "routine",
+  "auto_merge": true
+}

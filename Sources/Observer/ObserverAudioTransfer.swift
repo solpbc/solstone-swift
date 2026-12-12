@@ -28,7 +28,7 @@ actor LoopbackTransferEndpointResolver: TransferEndpointResolver {
     }
 
     func resolve(_ descriptor: TransferEndpointDescriptor) async -> TransferEndpointResolution {
-        guard descriptor.destinationKind == .observerIngest || descriptor.destinationKind == .saveThenStart else {
+        guard descriptor.destinationKind == .observerIngest || descriptor.destinationKind == .saveThenStart || descriptor.destinationKind == .glow else {
             return .unavailable(AppStrings.ios_observer_resolve2())
         }
         guard let port = self.activeLocalPort else {

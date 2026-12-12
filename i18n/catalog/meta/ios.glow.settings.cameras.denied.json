@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, status when OS camera permission off.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "dde2a9fd28aa101845988318d5d88fa2bfd3a97ca03f3a3d73db0d697547a60a",
+  "risk": "routine",
+  "auto_merge": true
+}

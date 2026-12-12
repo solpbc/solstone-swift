@@ -317,6 +317,7 @@ struct DayHomeView: View {
             // renders as a hard-cornered rectangle, which is what shipped.
             .containerShape(.rect(cornerRadius: ShellMetrics.containerRadius))
         }
+        .modifier(GlowEntry())
         // On the page, not the tile: a tile in the lazy grid can leave the screen
         // (a pushed source page) and take a sheet presented from it along.
         .screencastStartFlow(request: self.screencastStartRequest)

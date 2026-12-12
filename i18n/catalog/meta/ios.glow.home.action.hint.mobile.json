@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, accessibility hint on phones and tablets (cameras + voice + typing).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 150,
+  "source_revision": "2e39ada06acf7f9faa5c29f12e7ac60ab6c7f06329e4b4a6aba68e20b0e682e6",
+  "risk": "routine",
+  "auto_merge": true
+}

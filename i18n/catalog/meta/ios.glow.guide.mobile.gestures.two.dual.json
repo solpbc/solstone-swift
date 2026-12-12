@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, bullet 2 (dual-camera devices).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 196,
+  "source_revision": "6161c703774f3f87f57e81bf32e121427cc3c51c850f32ce6e286d481e1aaccd",
+  "risk": "routine",
+  "auto_merge": true
+}

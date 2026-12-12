@@ -1,0 +1,476 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+import AVFoundation
+import SwiftUI
+import UIKit
+
+final class GlowCameraPane: UIView {
+    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+    var preview: AVCaptureVideoPreviewLayer { self.layer as! AVCaptureVideoPreviewLayer }
+}
+
+final class GlowController: UIViewController, UITextViewDelegate {
+    let stage = GlowStage()
+    let bubble = UIView(), editor = UITextView(), gestures = GlowTouchSurface()
+    let rearPane = GlowCameraPane(), frontPane = GlowCameraPane()
+    private let cover = UIView()
+    private var guide: UIHostingController<GlowGuide>?
+    private var draftAnchor: CGPoint?
+    private var hovering = false
+    private var alternateLens = false
+    private var slidePosition: CGFloat = 1
+    private var finished = false
+    private var requesting = false
+    private var started = false
+    private var appeared = false
+    private var revision: UUID?
+    private var capture: GlowCapture?
+    private let id = UUID()
+    private let session: GlowSession
+    private let library: GlowLibrary
+    private let observer: ObserverManager
+    private let dismissAction: () -> Void
+    private var notice: UIHostingController<GlowNotice>?
+    var settings = GlowPreferences.load()
+    var glowing = false, typing = false
+    var backAvailable = false, faceAvailable = false
+    var pill: PillGeometry {
+        PillGeometry(area: view.safeAreaLayoutGuide.layoutFrame.insetBy(dx: 12, dy: 12))
+    }
+
+    init(session: GlowSession, library: GlowLibrary, observer: ObserverManager, dismiss: @escaping () -> Void) {
+        self.session = session
+        self.library = library
+        self.observer = observer
+        self.dismissAction = dismiss
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func save() { self.settings.save() }
+    override var prefersStatusBarHidden: Bool { true }
+    override var prefersHomeIndicatorAutoHidden: Bool { self.glowing && !self.typing }
+    override var keyCommands: [UIKeyCommand]? {
+        [UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(end)),
+         UIKeyCommand(input: "w", modifierFlags: .command, action: #selector(end))]
+    }
+    override func accessibilityPerformEscape() -> Bool { self.end(); return true }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.view.backgroundColor = .clear
+        self.stage.isUserInteractionEnabled = false
+        self.view.addSubview(self.stage)
+        self.view.addSubview(self.editor)
+        self.view.addSubview(self.bubble)
+        self.bubble.clipsToBounds = true
+        self.bubble.layer.borderColor = UIColor.white.withAlphaComponent(0.8).cgColor
+        for pane in [self.rearPane, self.frontPane] {
+            pane.clipsToBounds = true
+            pane.preview.videoGravity = .resizeAspectFill
+            self.bubble.addSubview(pane)
+        }
+        self.bubble.backgroundColor = UIColor(white: 0.05, alpha: 1)
+        self.editor.textAlignment = .center
+        self.editor.backgroundColor = .clear
+        self.editor.font = .systemFont(ofSize: 27)
+        self.editor.textColor = .white
+        self.editor.tintColor = .white
+        self.editor.autocorrectionType = .no
+        self.editor.spellCheckingType = .no
+        self.editor.smartQuotesType = .no
+        self.editor.smartDashesType = .no
+        self.editor.writingToolsBehavior = .none
+        self.editor.inlinePredictionType = .no
+        self.editor.delegate = self
+        self.editor.accessibilityLabel = AppStrings.ios_glow_editor_placeholder_a11y()
+        self.editor.isHidden = true
+        self.bubble.isHidden = true
+        self.view.addSubview(self.gestures)
+        self.gestures.owner = self
+        self.gestures.isMultipleTouchEnabled = true
+        self.gestures.accessibilityIdentifier = "glow.surface"
+        self.view.addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
+        self.cover.backgroundColor = .systemBackground
+        self.view.addSubview(self.cover)
+        self.stage.onFailure = { [weak self] in
+            self?.session.issue = AppStrings.ios_glow_state_openfailed()
+            self?.end()
+        }
+        self.stage.onCover = { [weak self] in self?.cover.isHidden = false }
+        self.stage.onVisible = { [weak self] in self?.reveal() }
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)),
+                                               name: AVAudioSession.interruptionNotification, object: nil)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !self.appeared else { return }
+        self.appeared = true
+        guard let scene = self.view.window?.windowScene else { self.end(); return }
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(inactive), name: UIScene.willDeactivateNotification, object: scene)
+        center.addObserver(self, selector: #selector(end), name: UIScene.didEnterBackgroundNotification, object: scene)
+        center.addObserver(self, selector: #selector(active), name: UIScene.didActivateNotification, object: scene)
+        Task {
+            guard await self.session.acquire(self.id, observer: self.observer) else { self.end(); return }
+            guard !self.finished, scene.activationState == .foregroundActive else {
+                self.session.finish(self.id, capture: nil)
+                self.end()
+                return
+            }
+            self.refresh()
+        }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        self.end()
+        super.viewWillDisappear(animated)
+    }
+
+    func refresh() {
+        guard !self.finished, self.appeared, self.revision != self.library.revision else { return }
+        guard let bundle = self.library.bundle else { self.end(); return }
+        self.revision = self.library.revision
+        self.updateState()
+        self.stage.show(self.settings.scene ?? .stars, bundle: bundle)
+    }
+
+    private func reveal() {
+        guard !self.finished else { return }
+        self.cover.isHidden = true
+        if self.started { return }
+        if self.library.guideSeen { self.request(); return }
+        guard self.guide == nil else { return }
+        let guide = UIHostingController(rootView: GlowGuide { [weak self] in
+            guard let self else { return }
+            self.library.guideSeen = true
+            self.guide?.view.removeFromSuperview()
+            self.guide?.removeFromParent()
+            self.guide = nil
+            self.request()
+        })
+        self.addChild(guide)
+        guide.view.backgroundColor = .clear
+        guide.view.frame = self.view.bounds
+        guide.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        self.view.addSubview(guide.view)
+        guide.didMove(toParent: self)
+        self.guide = guide
+        let swipe = UISwipeGestureRecognizer(target: self, action: #selector(end))
+        swipe.direction = .up
+        guide.view.addGestureRecognizer(swipe)
+    }
+
+    private func request() {
+        guard !self.requesting, !self.finished else { return }
+        self.requesting = true
+        Task {
+            if AVAudioApplication.shared.recordPermission == .undetermined {
+                _ = await AVAudioApplication.requestRecordPermission()
+            }
+            guard !self.finished else { return }
+            if !self.settings.bubbleMuted && AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+                _ = await AVCaptureDevice.requestAccess(for: .video)
+            }
+            self.requesting = false
+            self.active()
+        }
+    }
+
+    @objc private func active() {
+        guard !self.started, !self.finished, !self.requesting, self.guide == nil, self.library.guideSeen,
+              self.revision != nil, self.cover.isHidden, self.view.window?.windowScene?.activationState == .foregroundActive,
+              self.presentedViewController == nil else { return }
+        self.started = true
+        self.glowing = true
+        self.bubble.isHidden = false
+        let capture = GlowCapture(
+            rear: self.rearPane.preview, front: self.frontPane.preview, microphone: self.settings.microphone,
+            level: { [weak self] rms in self?.meter(rms) },
+            available: { [weak self] rear, front, alternate in
+                guard let self, self.glowing else { return }
+                self.backAvailable = rear
+                self.faceAvailable = front
+                self.alternateLens = alternate
+                self.layoutFeeds()
+            },
+            failure: { [weak self] in
+                self?.session.issue = AppStrings.ios_glow_state_savefailed_generic()
+                self?.end()
+            }
+        )
+        self.capture = capture
+        capture.start(front: self.settings.cameras.primaryFront, split: self.settings.cameras.split, muted: self.settings.bubbleMuted)
+        self.stage.send(.lifecycle(.active))
+        self.layoutFeeds()
+        if AVAudioApplication.shared.recordPermission != .granted { self.type(true); self.micDenied() }
+        self.accessibility()
+    }
+
+    private func meter(_ rms: Float) {
+        guard self.glowing, !self.typing else { return }
+        let signal = max(0, (20 * log10(rms * self.settings.voiceSensitivity) + 56) / 38)
+        let level = signal <= 0.65 ? signal : 1 - 0.35 * exp(-(signal - 0.65) / 0.35)
+        self.stage.send(.voice(level))
+    }
+
+    @objc private func interrupted(_ note: Notification) {
+        if self.started, (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue {
+            self.end()
+        }
+    }
+
+    @objc private func inactive() {
+        if !self.requesting { self.end() }
+    }
+
+    @objc func end() {
+        guard !self.finished else { return }
+        self.finished = true
+        self.glowing = false
+        self.capture?.stopAccepting()
+        self.cover.isHidden = false
+        self.view.bringSubviewToFront(self.cover)
+        self.editor.resignFirstResponder()
+        self.editor.text = ""
+        self.editor.undoManager?.removeAllActions()
+        self.stage.close()
+        self.session.finish(self.id, capture: self.capture)
+        self.capture = nil
+        self.dismissAction()
+    }
+
+    func pointer(_ point: CGPoint, active: Bool, isTouch: Bool = true) {
+        self.stage.send(.pointer(point, active: active, tap: false, touch: isTouch))
+    }
+
+    func slide(to progress: CGFloat) {
+        self.slidePosition = min(1, max(0, progress))
+        if !UIAccessibility.isReduceMotionEnabled {
+            self.view.transform = CGAffineTransform(translationX: 0, y: (self.slidePosition - 1) * self.view.bounds.height)
+        }
+    }
+
+    func finishSlide(entering: Bool, velocity: CGFloat, cancelled: Bool) {
+        if !cancelled && (self.slidePosition < 0.75 || velocity < -420) { self.end() }
+        else { UIView.animate(withDuration: 0.18) { self.slide(to: 1) } }
+    }
+
+    private func updateState() {
+        self.stage.send(.state(typing: self.typing, pill: self.bubble.isHidden ? nil : self.bubble.frame,
+                               safe: self.view.safeAreaInsets, keyboard: self.typing ? self.view.keyboardLayoutGuide.layoutFrame.height : 0,
+                               voice: self.settings.voiceBrightness, keys: self.settings.keyboardBrightness,
+                               reduced: UIAccessibility.isReduceMotionEnabled))
+    }
+
+    private func sendEdit(_ edit: GlowSignal.Edit) {
+        let caret = self.editor.selectedTextRange.map { self.editor.convert(self.editor.caretRect(for: $0.end), to: self.view) }
+        self.stage.send(.typing(edit, caret: edit == .clear ? nil : caret,
+                                zone: edit == .clear ? .zero : self.editor.frame, hasText: edit != .clear && self.editor.hasText))
+    }
+
+    private func micDenied() {
+        let cameras = AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+        self.showNotice(!cameras ? AppStrings.ios_glow_state_bothdenied() :
+            (self.settings.bubbleMuted ? AppStrings.ios_glow_state_micdenied_desktop() : AppStrings.ios_glow_state_micdenied_mobile()))
+    }
+
+    private func showNotice(_ message: String) {
+        self.clearNotice()
+        let notice = UIHostingController(rootView: GlowNotice(message: message))
+        self.addChild(notice)
+        notice.view.backgroundColor = .clear
+        notice.view.frame = CGRect(x: 16, y: self.view.safeAreaInsets.top, width: self.view.bounds.width - 32, height: 100)
+        self.view.addSubview(notice.view)
+        notice.didMove(toParent: self)
+        self.notice = notice
+        Task { [weak self, weak notice] in
+            try? await Task.sleep(for: .seconds(6))
+            if self?.notice === notice { self?.clearNotice() }
+        }
+    }
+
+    private func clearNotice() {
+        self.notice?.view.removeFromSuperview()
+        self.notice?.removeFromParent()
+        self.notice = nil
+    }
+
+    private func accessibility() {
+        let toggle = self.typing ? AppStrings.ios_glow_mode_voice_a11y() : AppStrings.ios_glow_mode_type_a11y()
+        let camera = self.settings.bubbleMuted ? AppStrings.ios_glow_camera_reopen_a11y() : AppStrings.ios_glow_camera_close_a11y()
+        let swap = self.backAvailable && self.faceAvailable ? AppStrings.ios_glow_camera_split_a11y() : AppStrings.ios_glow_camera_switch_a11y()
+        self.gestures.isAccessibilityElement = true
+        self.gestures.accessibilityLabel = AppStrings.ios_glow_settings_title()
+        self.gestures.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: AppStrings.ios_glow_close_a11y()) { [weak self] _ in self?.end(); return true },
+            UIAccessibilityCustomAction(name: toggle) { [weak self] _ in
+                guard let self else { return false }
+                self.type(!self.typing)
+                return true
+            },
+            UIAccessibilityCustomAction(name: swap) { [weak self] _ in self?.tapCamera(topHalf: true); return true },
+            UIAccessibilityCustomAction(name: camera) { [weak self] _ in
+                guard let self else { return false }
+                self.settings.bubbleMuted.toggle()
+                self.syncFeeds()
+                self.save()
+                return true
+            }
+        ]
+    }
+
+    @objc private func hovered(_ gesture: UIHoverGestureRecognizer) {
+        let active = gesture.state == .began || gesture.state == .changed
+        hover(at:active ? gesture.location(in:view) : nil)
+    }
+    func hover(at point: CGPoint?) {
+        guard let point, glowing, guide == nil,
+              view.bounds.contains(point), !bubble.frame.contains(point) else {
+            clearHover()
+            return
+        }
+        hovering = true
+        pointer(point,active:true,isTouch:false)
+    }
+    func clearHover() {
+        guard hovering else { return }
+        hovering = false
+        pointer(.zero,active:false,isTouch:false)
+    }
+
+    func placeCaret(at point: CGPoint) {
+        guard glowing else { return }
+        if !editor.hasText {
+            draftAnchor = CGPoint(x:point.x/max(1,view.bounds.width),y:point.y/max(1,view.bounds.height))
+        }
+        if !typing { type(true) }
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        if editor.hasText, let position = editor.closestPosition(to:editor.convert(point,from:view)) {
+            editor.selectedTextRange = editor.textRange(from:position,to:position)
+        }
+        if !editor.isFirstResponder { editor.becomeFirstResponder() }
+        sendEdit(.caret)
+    }
+
+    func type(_ enabled: Bool) {
+        guard glowing else { return }
+        if !enabled && AVAudioApplication.shared.recordPermission != .granted { micDenied(); return }
+        typing = enabled
+        capture?.edit(editor.text, typing: typing)
+        editor.isHidden = !enabled
+        accessibility()
+        updateState()
+        if enabled { editor.becomeFirstResponder() } else { editor.resignFirstResponder() }
+        if !enabled { sendEdit(.clear) }
+        view.setNeedsLayout()
+    }
+    func textViewDidChange(_ textView: UITextView) {
+        view.setNeedsLayout()
+        guard glowing, typing else { return }
+        view.layoutIfNeeded()
+        clearNotice()
+        capture?.edit(textView.text, typing: true)
+        sendEdit(textView.hasText ? .key : .clear)
+    }
+    func textViewDidChangeSelection(_ textView: UITextView) {
+        if glowing && typing { sendEdit(.caret) }
+    }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        if glowing && typing && scrollView === editor { sendEdit(.caret) }
+    }
+    @objc private func keyboardChanged() { view.setNeedsLayout() }
+    func resizePill(to width: CGFloat) {
+        guard !settings.bubbleMuted else { return }
+        if width < pill.minimum*0.79 {
+            settings.bubbleMuted = true; settings.bubbleWidth = pill.minimum; syncFeeds()
+        } else { settings.bubbleWidth = min(pill.maximum,max(pill.minimum,width)); layoutFeeds() }
+    }
+    var displayedCameras: PillCameras {
+        if faceAvailable != backAvailable { return faceAvailable ? .front : .rear }
+        return settings.cameras
+    }
+    func tapCamera(topHalf: Bool) {
+        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+            showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
+            return
+        }
+        guard !settings.bubbleMuted, backAvailable || faceAvailable, alternateLens else { return }
+        let previous = displayedCameras
+        let dual = backAvailable && faceAvailable
+        let next = previous.tapping(topHalf:topHalf,supportsDual:dual)
+        layoutFeeds()
+        settings.cameraLayout = next
+        updateCapture()
+        updateState()
+        guard dual else { return }
+        let height = bubble.bounds.height
+        let cut: CGFloat = next.split ? height/2 : (topHalf ? height : 0)
+        UIView.animate(withDuration:UIAccessibility.isReduceMotionEnabled ? 0 : 0.22,delay:0,
+                       options:[.beginFromCurrentState,.allowUserInteraction,.curveEaseOut]) {
+            self.arrangeCameras(topIsFront:previous.primaryFront,cut:cut)
+        }
+    }
+    func syncFeeds() {
+        updateCapture()
+        layoutFeeds()
+    }
+    private func updateCapture() {
+        capture?.cameras(front: settings.cameras.primaryFront, split: settings.cameras.split, muted: settings.bubbleMuted)
+        accessibility()
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        cover.frame = view.bounds
+        for v in [stage,gestures] { v.frame = view.bounds }
+        let b = view.bounds, safe = view.safeAreaInsets
+        let keyboard = view.keyboardLayoutGuide.layoutFrame
+        let inset = gestures.band + 4
+        var top = max(inset,safe.top + 12), bottom = b.height-max(safe.bottom,inset)
+        if typing && keyboard.intersects(CGRect(x:b.midX-max(44,min(540,b.width-2*inset))/2,y:top,width:max(44,min(540,b.width-2*inset)),height:bottom-top)) {
+            if keyboard.minY-top >= bottom-keyboard.maxY { bottom = keyboard.minY } else { top = keyboard.maxY }
+        }
+        layoutFeeds()
+        let limit = max(44,min(540,b.width-2*inset)), available = max(44,bottom-top)
+        let desired = editor.sizeThatFits(CGSize(width:limit,height:.greatestFiniteMagnitude))
+        // Grow the centered line from its tap, moving inward as it fills.
+        let ink = editor.attributedText?.boundingRect(with:CGSize(width:limit,height:.greatestFiniteMagnitude),
+            options:[.usesLineFragmentOrigin,.usesFontLeading],context:nil) ?? .zero
+        let width = min(limit,max(56,ceil(ink.width)+2*editor.textContainer.lineFragmentPadding+4))
+        let h = min(available,max(54,ceil(desired.height)))
+        let targetX = draftAnchor.map { $0.x*b.width } ?? b.midX
+        let targetY = draftAnchor.map { $0.y*b.height } ?? top+available/2
+        let x = min(b.width-inset-width,max(inset,targetX-width/2))
+        var y = min(top+available-h,max(top,targetY-24))
+        let obstacle = bubble.frame.insetBy(dx:-8,dy:-8)
+        if CGRect(x:x,y:y,width:width,height:h).intersects(obstacle) {
+            if obstacle.maxY+h <= bottom { y = obstacle.maxY }
+            else if obstacle.minY-h >= top { y = obstacle.minY-h }
+        }
+        editor.frame = CGRect(x:x,y:y,width:width,height:h)
+        if glowing && typing { sendEdit(.caret) }
+    }
+    func layoutFeeds() {
+        let available = backAvailable || faceAvailable
+        let closed = settings.bubbleMuted || !available
+        bubble.frame = pill.frame(width:settings.bubbleWidth,muted:closed,location:settings.location)
+        bubble.layer.cornerRadius = bubble.bounds.width/2
+        bubble.layer.borderWidth = closed ? 0 : 2.5
+        let layout = displayedCameras
+        arrangeCameras(topIsFront:layout.primaryFront,cut:layout.split ? bubble.bounds.midY : bubble.bounds.height)
+        frontPane.isHidden = closed || !faceAvailable
+        rearPane.isHidden = closed || !backAvailable
+        updateState()
+    }
+    private func arrangeCameras(topIsFront: Bool, cut: CGFloat) {
+        let b = bubble.bounds
+        let top = CGRect(x:0,y:0,width:b.width,height:cut)
+        let bottom = CGRect(x:0,y:cut,width:b.width,height:b.height-cut)
+        frontPane.frame = topIsFront ? top : bottom
+        rearPane.frame = topIsFront ? bottom : top
+    }
+}
