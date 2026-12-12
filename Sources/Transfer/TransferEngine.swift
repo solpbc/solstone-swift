@@ -1055,7 +1055,8 @@ actor TransferEngine {
                 guard let attention = item.manifest.attention,
                       attention.isReadyToReview,
                       attention.savedInstanceID == instanceID,
-                      let importID = ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp)
+                      let importID = ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp),
+                      item.manifest.saveThenStart?.savedTimestamp.map({ $0 == importID }) ?? true
                 else {
                     return nil
                 }
@@ -1177,7 +1178,8 @@ actor TransferEngine {
               let attention = item.manifest.attention,
               attention.isReadyToReview,
               attention.savedInstanceID == expectedInstanceID,
-              ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp) == expectedImportID
+              ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp) == expectedImportID,
+              item.manifest.saveThenStart?.savedTimestamp.map({ $0 == expectedImportID }) ?? true
         else {
             return nil
         }
@@ -1288,13 +1290,14 @@ actor TransferEngine {
             self.firstAttemptAtByItemID.removeValue(forKey: itemID)
             transferLog.notice("transfer item dropped \(itemID.uuidString, privacy: .public)")
         }
-        if let uploadID = resumableToAbort?.uploadID,
+        if let resumableToAbort, let uploadID = resumableToAbort.uploadID,
            ResumableUploadIDValidator.isValid(uploadID),
            let endpointToAbort
         {
             self.launchBestEffortResumableDelete(
+                itemID: itemID, total: resumableToAbort.totalBytes,
                 uploadID: uploadID,
-                expectedInstanceID: resumableToAbort?.uploadInstanceID,
+                expectedInstanceID: resumableToAbort.uploadInstanceID,
                 endpointDescriptor: endpointToAbort
             )
         }
@@ -1739,7 +1742,7 @@ actor TransferEngine {
             return
         }
 
-        var outcome = TransferHTTPClassifier.classify(result: result, endpointPhase: phase)
+        var outcome = TransferHTTPClassifier.classify(result: result, endpointPhase: phase, itemID: itemID)
         if item.manifest.sourceKey == "obsidian" || item.manifest.sourceKey == ScreenshotsWire.sourceKey
             || item.manifest.sourceKey == PhotosLibraryWire.sourceKey
         {
@@ -1992,10 +1995,12 @@ actor TransferEngine {
             var saveState = state
             saveState.savedInstanceID = endpoint.dispatchOwner?.journalInstanceID ?? state.savedInstanceID
             manifest.saveThenStart = saveState
-            self.spool.removeBodyCache(for: item)
-            if let updated = try? self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL) {
-                self.queuedItems[itemID] = updated
+            guard let updated = try? self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL) else {
+                self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: .transport("save receipt write failed"))
+                return
             }
+            self.queuedItems[itemID] = updated
+            self.spool.removeBodyCache(for: item)
             self.emit(
                 item: item,
                 previousState: .dispatching,

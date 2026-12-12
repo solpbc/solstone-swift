@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstoneMobile
 
 nonisolated enum TransferReasonCodes {
     static let invalidOperationForState = "invalid_operation_for_state"
@@ -263,16 +264,6 @@ nonisolated enum TransferHTTPClassifier {
         }
     }
 
-    private struct StartResponse: Decodable {
-        let status: String?
-        let taskID: String?
-
-        enum CodingKeys: String, CodingKey {
-            case status
-            case taskID = "task_id"
-        }
-    }
-
     /// The journal's refusal envelope: `error` is its own owner-safe sentence, `reason_code` and
     /// `detail` are for machines.
     ///
@@ -298,11 +289,6 @@ nonisolated enum TransferHTTPClassifier {
         }
     }
 
-    /// The journal refuses a second save of content it already imported. That content is in the
-    /// journal, so the item is delivered. The same reason code also covers a client item id
-    /// reused for *different* content, which is a real conflict, so the detail decides.
-    private static let contentAlreadyImportedDetail = "content already imported"
-
     /// Longest journal reason code kept on a record. Every code the journal defines is far
     /// shorter; the bound only stops an unexpected body from growing the record.
     static let journalReasonCodeMaxLength = 64
@@ -324,7 +310,7 @@ nonisolated enum TransferHTTPClassifier {
         }
     }
 
-    static func classify(result: TransferHTTPResult, endpointPhase: TransferEndpointPhase) -> TransferOutcome {
+    static func classify(result: TransferHTTPResult, endpointPhase: TransferEndpointPhase, itemID: UUID? = nil) -> TransferOutcome {
         if let issue = result.issue {
             switch issue {
             case .timeout:
@@ -346,9 +332,9 @@ nonisolated enum TransferHTTPClassifier {
             case .observerIngest:
                 return self.classifyObserverIngestSuccess(statusCode: statusCode, data: result.data)
             case .save:
-                return self.classifySaveSuccess(data: result.data)
+                return self.classifySaveSuccessData(result.data, itemID: itemID, http: statusCode)
             case .start(let saveResult):
-                return self.classifyStartSuccess(data: result.data, saveResult: saveResult)
+                return self.classifyStartSuccess(data: result.data, http: statusCode, saveResult: saveResult)
             }
         }
 
@@ -356,7 +342,7 @@ nonisolated enum TransferHTTPClassifier {
 
         if statusCode == 400,
            case .start(let saveResult) = endpointPhase,
-           refusal?.reasonCode == TransferReasonCodes.invalidOperationForState
+           ImportReply.proof(result.data, .start, statusCode) == .duplicate
         {
             return .terminalSuccess(.alreadyStartedOrComplete(
                 serverPath: saveResult?.savedPath,
@@ -366,8 +352,7 @@ nonisolated enum TransferHTTPClassifier {
 
         if statusCode == 400,
            endpointPhase == .save,
-           refusal?.reasonCode == TransferReasonCodes.invalidOperationForState,
-           refusal?.detail?.hasPrefix(Self.contentAlreadyImportedDetail) == true
+           ImportReply.proof(result.data, .save, statusCode) == .duplicate
         {
             return .terminalSuccess(.alreadyStartedOrComplete(serverPath: nil, serverTimestamp: nil))
         }
@@ -380,7 +365,8 @@ nonisolated enum TransferHTTPClassifier {
             let resolvedImportID = ShareImportID.validated(refusal?.importID)
                 ?? ShareImportID.validated(saveResult?.savedTimestamp)
             let sentence = refusal?.error.flatMap { $0.isEmpty ? nil : $0 }
-            if ShareImportID.isConfirmationRequiredKind(kind), let kind, let importID = resolvedImportID {
+            if ImportReply.proof(result.data, .start, statusCode, expected: saveResult?.savedTimestamp) == .review,
+               let kind, let importID = ShareImportID.validated(saveResult?.savedTimestamp) {
                 let detail = kind == "body_confirmation_required"
                     ? AppStrings.ios_app_importreviewdetailexpiry()
                     : AppStrings.ios_app_importreviewdetail()
@@ -481,43 +467,38 @@ nonisolated enum TransferHTTPClassifier {
 
     /// Classifies a `200 OK` save/commit response payload carrying `recommended_action`, `path`,
     /// `timestamp`, and optional `source`.
-    static func classifySaveSuccessData(_ data: Data) -> TransferOutcome {
-        self.classifySaveSuccess(data: data)
-    }
-
-    private static func classifySaveSuccess(data: Data) -> TransferOutcome {
-        guard let response = try? JSONDecoder().decode(SaveResponse.self, from: data) else {
+    static func classifySaveSuccessData(_ data: Data, itemID: UUID?, http: Int = 200) -> TransferOutcome {
+        guard let response = try? JSONDecoder().decode(SaveResponse.self, from: data),
+              let object = ImportReply.object(data),
+              ImportReply.proof(object, .save, http) == .staged,
+              let replay = ImportReply.boolean(object["replay"]),
+              let itemID, let client = object["client_item_id"] as? String,
+              !client.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !replay || client == itemID.uuidString.lowercased(),
+              response.recommendedAction == TransferRecommendedAction.start.rawValue,
+              let path = response.path, !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let timestamp = ShareImportID.validated(response.timestamp),
+              object["import_id"] == nil || object["import_id"] as? String == timestamp
+        else {
             return .terminalAttention(.decodeFailed(AppStrings.ios_transfer_classifysavesuccess()))
         }
-
-        // The old background-session path guarded against a `client_item_id` echo mismatch in the SAVE response and failed the item terminally (ImportQueue.swift:1101-1105). That guard is intentionally not carried over: `client_item_id` is the server's idempotency key, so a mismatched echo cannot cause a duplicate import, and the local re-check only ever converted a benign server quirk into owner-visible failure.
-        switch response.recommendedAction {
-        case TransferRecommendedAction.start.rawValue:
-            guard let path = response.path, let timestamp = response.timestamp else {
-                return .terminalAttention(.decodeFailed(AppStrings.ios_transfer_classifysavesuccess2()))
-            }
-            return .continueWithStart(TransferSaveThenStartState(
-                phase: .startPending,
-                savedPath: path,
-                savedTimestamp: timestamp,
-                recommendedAction: TransferRecommendedAction.start.rawValue,
-                serverSource: response.source
-            ))
-        case TransferRecommendedAction.doNotStart.rawValue:
-            return .terminalSuccess(.delivered(serverPath: response.path, serverTimestamp: response.timestamp))
-        default:
-            return .terminalAttention(.decodeFailed(AppStrings.ios_transfer_classifysavesuccess3()))
-        }
+        return .continueWithStart(TransferSaveThenStartState(
+            phase: .startPending,
+            savedPath: path,
+            savedTimestamp: timestamp,
+            recommendedAction: TransferRecommendedAction.start.rawValue,
+            serverSource: response.source
+        ))
     }
 
     private static func classifyStartSuccess(
-        data: Data,
+        data: Data, http: Int,
         saveResult: TransferSaveThenStartState?
     ) -> TransferOutcome {
-        guard let response = try? JSONDecoder().decode(StartResponse.self, from: data),
-              response.status == "ok",
-              let taskID = response.taskID,
-              !taskID.isEmpty
+        guard let object = ImportReply.object(data),
+              ImportReply.proof(object, .start, http, expected: saveResult?.savedTimestamp) == .started,
+              let taskID = object["task_id"] as? String,
+              !taskID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {
             return .terminalAttention(.decodeFailed(AppStrings.ios_transfer_classifystartsuccess()))
         }
@@ -527,4 +508,46 @@ nonisolated enum TransferHTTPClassifier {
         ))
     }
 
+}
+
+nonisolated enum ImportReply {
+    static func object(_ data: Data) -> [String: Any]? {
+        try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
+    static func boolean(_ value: Any?) -> Bool? {
+        guard let n = value as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return nil }
+        return n.boolValue
+    }
+
+    static func integer(_ value: Any?) -> Int64? {
+        guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
+              !["f", "d"].contains(String(cString: n.objCType)) else { return nil }
+        return Int64(n.stringValue)
+    }
+
+    static func proof(_ data: Data, _ step: ImportRules.Step, _ http: Int, expected: String? = nil) -> ImportRules.Proof {
+        guard let object = object(data) else { return .other }
+        return proof(object, step, http, expected: expected)
+    }
+
+    static func proof(_ object: [String: Any], _ step: ImportRules.Step, _ http: Int, expected: String? = nil) -> ImportRules.Proof {
+        let id: ImportRules.Identity
+        if let value = object["import_id"] {
+            if value is NSNull {
+                id = .null
+            } else if let valid = ShareImportID.validated(value as? String) {
+                id = valid == expected ? .matching : .other
+            } else {
+                id = .invalid
+            }
+        } else {
+            id = .missing
+        }
+        for key in ["status", "reason_code", "kind"] where object[key] != nil && !(object[key] is String) {
+            return .other
+        }
+        return ImportRules.answer(step, http: http, id: id, status: object["status"] as? String ?? "",
+                                  reason: object["reason_code"] as? String ?? "", kind: object["kind"] as? String ?? "")
+    }
 }

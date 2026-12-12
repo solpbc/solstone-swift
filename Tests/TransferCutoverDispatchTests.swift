@@ -102,8 +102,8 @@ nonisolated final class TransferCutoverDispatchTests: XCTestCase {
         TransferURLProtocol.handler = { request, _ in
             Thread.sleep(forTimeInterval: 0.01)
             return (
-                transferTestResponse(for: request, statusCode: 200),
-                Data(#"{"recommended_action":"do_not_start","path":"/imports/share","timestamp":"2026-07-09T00:00:00Z"}"#.utf8)
+                transferTestResponse(for: request, statusCode: 400),
+                Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8)
             )
         }
         let harness = makeTransferCutoverHarness(

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstoneMobile
 import os
 import SPLTunnel
 
@@ -581,22 +582,16 @@ nonisolated enum ImportReconciliationAction: Equatable, Sendable {
 }
 
 nonisolated enum ImportReconciliationClassifier {
-    static let confirmedStatuses: Set<String> = [
-        "running",
-        "success",
-        "failed",
-        "unconfirmed",
-        "noted",
-        "unavailable",
-    ]
-
-    static func parsePayload(data: Data) -> ImportStatusPollPayload? {
-        guard let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return nil
-        }
-        let status = parsed["status"] as? String
+    static func parsePayload(data: Data, expected: String) -> ImportStatusPollPayload? {
+        guard let parsed = ImportReply.object(data),
+              parsed["timestamp"] as? String == expected,
+              parsed["import_id"] == nil || parsed["import_id"] as? String == expected,
+              let status = parsed["status"] as? String else { return nil }
         let savedStart = parsed["saved_start"] as? [String: Any]
-        let savedStartActive = savedStart?["active"] as? Bool
+        let savedStartActive = ImportReply.boolean(savedStart?["active"])
+        guard parsed["saved_start"] == nil || savedStart != nil,
+              savedStart?["active"] == nil || savedStartActive != nil,
+              savedStart?["state"] == nil || savedStart?["state"] is String else { return nil }
         let savedStartState = savedStart?["state"] as? String
         return ImportStatusPollPayload(
             status: status,
@@ -608,10 +603,9 @@ nonisolated enum ImportReconciliationClassifier {
     static func classify(_ result: ImportStatusFetchResult) -> ImportReconciliationAction {
         switch result {
         case .ok(let payload):
-            if let status = payload.status, Self.confirmedStatuses.contains(status) {
-                return .confirmed
-            }
-            if payload.savedStartActive == true || payload.savedStartState == "consumed" {
+            if ImportRules.answer(.inspect, http: 200, id: .matching, status: payload.status ?? "",
+                                  reason: payload.savedStartActive == true ? "true" : "",
+                                  kind: payload.savedStartState ?? "") == .started {
                 return .confirmed
             }
             if payload.status == "pending",
@@ -749,7 +743,7 @@ extension AuthenticatedHomeClient {
             let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
             switch httpResponse.statusCode {
             case 200:
-                guard let payload = ImportReconciliationClassifier.parsePayload(data: data) else {
+                guard let payload = ImportReconciliationClassifier.parsePayload(data: data, expected: validID) else {
                     return .transientOrUnexpected(200)
                 }
                 return .ok(payload)
