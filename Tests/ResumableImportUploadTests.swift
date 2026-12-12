@@ -187,6 +187,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         let itemID = Self.uuid(4)
         let payload = Self.deterministicData(count: 150 * 1024, seed: 4)
         let saveCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let startCount = OSAllocatedUnfairLock<Int>(initialState: 0)
         let createCount = OSAllocatedUnfairLock<Int>(initialState: 0)
 
         TransferURLProtocol.handler = { request, _ in
@@ -201,6 +202,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                     Data(#"{"status":"staged","client_item_id":"prior","replay":false,"recommended_action":"start","path":"/imports/fallback","timestamp":"20261125_120000"}"#.utf8)
                 )
             case ("POST", ImporterServerURL.startPath):
+                startCount.withLock { $0 += 1 }
                 return (Self.response(for: request, statusCode: 200),
                         Data(#"{"status":"ok","task_id":"fallback","import_id":"20261125_120000"}"#.utf8))
             default:
@@ -228,6 +230,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
 
         XCTAssertEqual(createCount.withLock { $0 }, 1)
         XCTAssertEqual(saveCount.withLock { $0 }, 1)
+        XCTAssertEqual(startCount.withLock { $0 }, 1)
         let marked = await stubProbe.markedUnsupportedCount
         XCTAssertEqual(marked, 1)
         await engine.pause()
