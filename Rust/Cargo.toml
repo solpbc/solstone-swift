@@ -1,0 +1,16 @@
+[package]
+name = "solstone-mobile"
+version = "0.1.0"
+publish = false
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+solstone-core-structured-exports = { version = "0.1.0", path = "../vendor/solstone-core-structured-exports" }
+
+[profile.release]
+opt-level = "s"
+debug = "line-tables-only"

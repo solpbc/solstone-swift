@@ -445,7 +445,7 @@ final class FolderPhotosTests: XCTestCase {
             kinds: photosOnlyKinds,
             supported: .default,
             sharedPhotoPath: true
-        )
+        )!
         XCTAssertEqual(kind, .photo)
         XCTAssertEqual(delivery, .metadataOnly, "Shared photo path must keep copy-day metadata activity even when kinds.other == false")
 

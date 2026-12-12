@@ -249,7 +249,7 @@ final class FoldersTests: XCTestCase {
                 noteBytes: bytes,
                 kinds: kinds,
                 supported: supported
-            )
+            )!
             XCTAssertEqual(kind, expectedKind)
             XCTAssertEqual(delivery, expectedDelivery)
         }
@@ -324,6 +324,37 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(engine.folder(id: id)?.files["interview.tsv"]?.kind, .transcript)
     }
 
+    func testOnlyOrdinaryDocumentLeavesFolderWhenTranscriptsAreOff() async throws {
+        let root = try self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appendingPathComponent("Exports", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let data = Data("id\tname\n0\tHi".utf8)
+        var rules = FolderSupportedList.default
+        rules.transcriptExtensions.insert("tsv")
+        rules.documentExtensions.insert("tsv")
+        let now: Int64 = 1_795_700_000_000
+        try self.writeFile(folder.appendingPathComponent("table.tsv"), data: data, mtimeMs: now - 600_000)
+        for (name, start) in [("valid", "0"), ("damaged", "x")] {
+            try self.writeFile(folder.appendingPathComponent("\(name).tsv"),
+                               data: Data(" start\tend\ttext \n\(start)\t1\tHi".utf8), mtimeMs: now - 600_000)
+        }
+        let transport = StubFoldersTransport()
+        transport.supported = rules
+        let engine = FoldersEngine(store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+                                   transport: transport, clock: StubFolderClock(ms: now))
+        engine.isPairedProvider = { true }
+        let selected = await engine.handlePickedFolder(url: folder)
+        let id = try XCTUnwrap(selected)
+        await engine.refreshJournalMetadata()
+        engine.setKinds(folderID: id, kinds: FolderKinds(notes: false, transcripts: false, other: false))
+        let confirmed = await engine.confirmFolder(folderID: id, range: .everything)
+        XCTAssertTrue(confirmed)
+        let files = transport.recordedUploads().flatMap(\.contentFiles)
+        XCTAssertEqual(files.map(\.relPath), ["table.tsv"])
+        XCTAssertEqual(files.first?.contentHash, folderSHA256Hex(data))
+    }
+
     func testStructuredAndLongMarkdownPromoteToDocument() {
         let supported = FolderSupportedList.default
         var structured = "# Chapter One\n\n## Section A\n\n"
@@ -389,6 +420,41 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(FolderBackfillRange.lastYear.startMs(nowMs: leap, timeZone: tz), try ms("2023-02-28T07:00:00Z"))
     }
 
+    private func checkStructuredDelivery(_ list: FolderSupportedList) throws {
+        let header = "start\tend\ttext\n0\t1\t"
+        let html = #"<div class="page_body chat_page"><div class="history"><div class="message default"><div class="text">"#
+        let csv = "Speaker,Start Time,End Time,Sentence\nA,00:01,00:03,"
+        let examples: [(String, String, FolderFileKind)] = [
+            ("tsv", " start\tend\ttext \n0\t1\tHi", .transcript),
+            ("tsv", header + String(repeating: "a", count: 8168), .transcript),
+            ("tsv", header + String(repeating: "a", count: 8169), .other),
+            ("tsv", header + "   ", .other),
+            ("tsv", "start\tend\ttext\nx\t1\tHi", .other),
+            ("tsv", "start\tend\ttext\n0\t2592001000\tHi", .other),
+            ("tsv", "id\tname\n0\tHi", .document),
+            ("csv", csv + "Hi", .transcript),
+            ("csv", csv + "\"open", .other),
+            ("csv", "a,b\n1,2", .document),
+            ("html", html + "Hi</div></div></div></div>", .transcript),
+            ("html", html, .other),
+            ("html", "<p>Hi</p>", .document)
+        ]
+        for (ext, text, expected) in examples {
+            for transcripts in [false, true] {
+                for other in [false, true] {
+                    let kinds = FolderKinds(documents: !transcripts, transcripts: transcripts, other: other)
+                    let (kind, delivery) = try XCTUnwrap(FoldersClassifier.classifyFile(
+                        extensionLower: ext, sizeBytes: UInt64(text.utf8.count), isScreenshot: false,
+                        noteBytes: Data(text.utf8), kinds: kinds, supported: list
+                    ))
+                    XCTAssertEqual(kind, expected, ext)
+                    let enabled = expected == .transcript ? transcripts : expected == .document && !transcripts
+                    XCTAssertEqual(delivery, enabled ? .content : (other ? .metadataOnly : .ignore), ext)
+                }
+            }
+        }
+    }
+
     // MARK: - Protocol-v3 Wire Conformance
 
     func testParsesSupportedFacetsAndEstimatePayloads() throws {
@@ -404,7 +470,7 @@ final class FoldersTests: XCTestCase {
           "kinds": {
             "notes": { "extensions": ["md", "markdown", "txt", "log"], "mode": "first_sight_and_net_change" },
             "documents": {
-              "extensions": ["pdf", "md", "markdown", "txt", "log"],
+              "extensions": ["pdf", "md", "markdown", "txt", "log", "csv", "tsv", "html"],
               "mode": "each_revision",
               "thresholds": {
                 "structured_prose_min_words": 1500,
@@ -412,7 +478,7 @@ final class FoldersTests: XCTestCase {
                 "long_prose_min_words": 5000
               }
             },
-            "transcripts": { "extensions": ["vtt", "srt", "txt"], "mode": "each_revision" },
+            "transcripts": { "extensions": ["vtt", "srt", "txt", "csv", "tsv", "html", "json"], "mode": "each_revision" },
             "screenshots": { "extensions": ["png", "jpg", "jpeg", "webp"], "convert_to_png_on_device": ["heic", "gif"], "mode": "once" },
             "photos": { "extensions": ["png", "jpg", "jpeg", "webp"], "convert_to_png_on_device": ["heic", "gif"], "mode": "once" },
             "other": { "extensions": [], "mode": "metadata_only" }
@@ -421,6 +487,7 @@ final class FoldersTests: XCTestCase {
         """.utf8)
         let parsed = try XCTUnwrap(FoldersWire.parseSupportedList(supportedRaw))
         XCTAssertTrue(parsed.fromJournal)
+        try checkStructuredDelivery(parsed)
         XCTAssertEqual(parsed.rulesetVersion, 8)
         XCTAssertEqual(parsed.maxContentBytes, 67_108_864)
         XCTAssertEqual(parsed.maxNoteBytes, 4_194_304)
@@ -442,7 +509,7 @@ final class FoldersTests: XCTestCase {
             ("json", #"{"text":"hi","segments":[{"speaker":"A","start":0,"end":2,"text":"hi"}]}"#),
             ("json", #"{"version":"1.0","segments":[{"startTime":0,"endTime":1,"body":"hi"}]}"#),
             ("json", #"[{"type":"message","ts":"1730000000.000123","user":"A","text":"hi"}]"#),
-            ("json", #"{"type":"personal_chat","messages":[{"type":"message","date_unixtime":"1730000000","text":"hi"}]}"#),
+            ("json", #"{"type":"personal_chat","messages":[{"type":"message","date_unixtime":"1730000000","from":"A","text":"hi"}]}"#),
             ("tsv", "start\tend\ttext\n0\t120\tReady."),
             ("csv", "Speaker,Start Time,End Time,Sentence\nA,00:01,00:03,\"Hello, there\""),
             ("html", #"<div class="page_body chat_page"><div class="history"><div class="message default"><div class="text">Hi</div></div></div></div>"#),
@@ -450,16 +517,17 @@ final class FoldersTests: XCTestCase {
             ("txt", "10:07:10 From Ivo : Hold it.\n10:07:12 From Pia to Everyone : Holding.")
         ]
         for (ext, item) in examples {
-            XCTAssertTrue(FolderTranscriptLayout.recognizes(ext, data: Data(item.utf8)))
+            XCTAssertEqual(FolderTranscriptLayout.recognize(ext, data: Data(item.utf8)), .transcript, ext)
         }
-        for (ext, item) in [("json", #"{"rows":[{"text":"hi"}]}"#), ("csv", "name,items\nA,2"),
+        for (ext, item) in [("json", #"{"type":"personal_chat","messages":[{"type":"message","date_unixtime":"1730000000","text":"hi"}]}"#),
+                            ("json", #"{"rows":[{"text":"hi"}]}"#), ("csv", "name,items\nA,2"),
                             ("tsv", "start\tend\ttext\nabc\t123\tbroken"), ("html", "<p>message history text</p>"),
                             ("txt", "Unknown Speaker  0:04\nWind.\nUnknown Speaker  2:13\nBoats."),
                             ("txt", "I meant to find this later.\nTranscribed by https://otter.ai"),
                             ("txt", "Guild: Potters\nChannel: firing\n[4/7/2025 10:02 AM] lio\nReady."),
                             ("log", "Kiln maintenance notes\n00:01 <@lio> Ready.\n00:02 < val> Over here.\n00:03 <@lio> Coming."),
                             ("txt", "Groceries:\nBread\nMilk")] {
-            XCTAssertFalse(FolderTranscriptLayout.recognizes(ext, data: Data(item.utf8)))
+            XCTAssertNotEqual(FolderTranscriptLayout.recognize(ext, data: Data(item.utf8)), .transcript, ext)
         }
         let facetsRaw = Data("""
         {

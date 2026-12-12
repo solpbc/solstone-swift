@@ -151,16 +151,21 @@ nonisolated enum FoldersClassifier {
         kinds: FolderKinds,
         supported: FolderSupportedList,
         sharedPhotoPath: Bool = false
-    ) -> (FolderFileKind, FolderDeliveryMode) {
+    ) -> (FolderFileKind, FolderDeliveryMode)? {
         let ext = extensionLower?.lowercased() ?? ""
         let isImage = supported.acceptedImageExtensions.contains(ext)
             || supported.convertibleImageExtensions.contains(ext)
 
+        let screenshot = isScreenshot && isImage
+        let layout = !screenshot && supported.transcriptExtensions.contains(ext)
+            ? FolderTranscriptLayout.recognize(ext, data: noteBytes) : .noMatch
+        if layout == .failed { return nil }
         let fileKind: FolderFileKind
-        if isScreenshot && isImage {
+        if screenshot {
             fileKind = .screenshot
-        } else if supported.transcriptExtensions.contains(ext),
-                  FolderTranscriptLayout.recognizes(ext, data: noteBytes) {
+        } else if layout == .unreadable {
+            fileKind = .other
+        } else if layout == .transcript {
             fileKind = .transcript
         } else if supported.noteExtensions.contains(ext) {
             if sizeBytes > supported.maxNoteBytes {
@@ -239,7 +244,7 @@ nonisolated enum FoldersClassifier {
         if supported.acceptedImageExtensions.contains(ext) || supported.convertibleImageExtensions.contains(ext) {
             return kinds.photos || !kinds.screenshots ? .photo : .screenshot
         }
-        let (kind, _) = Self.classifyFile(
+        return Self.classifyFile(
             extensionLower: extensionLower,
             sizeBytes: sizeBytes,
             isScreenshot: false,
@@ -247,8 +252,7 @@ nonisolated enum FoldersClassifier {
             kinds: kinds,
             supported: supported,
             sharedPhotoPath: sharedPhotoPath
-        )
-        return kind
+        )?.0 ?? .other
     }
 
     static func classificationLimit(extensionLower: String?, supported: FolderSupportedList) -> UInt64? {

@@ -18,6 +18,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- when you turn off transcripts for a folder, the solstone app now keeps more chat and transcript exports out of your journal. for example, if it recognizes a transcript header in a spreadsheet but can't read the rows, it skips the contents even when documents are on.
+
 - on iphone and ipad, when this device runs out of space while you share your screen, screen stops and says the device is low on storage. before, it showed a general error.
 - on iphone and ipad, screen no longer stays on "setting up" after you start sharing. if ios hasn't started sharing within about 20 seconds, screen reads off; if sharing started and then stopped before the solstone app caught up, screen says sharing ended. a share that ios starts later is still picked up.
 - on apple watch, if you leave the solstone app before the microphone is on, it no longer says "microphone unavailable" when you come back. it tells you that you left too soon, so you know to tap start and wait for the wrist tap.

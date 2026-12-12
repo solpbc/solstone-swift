@@ -1,0 +1,4 @@
+module SolstoneRust {
+    header "SolstoneRust.h"
+    export *
+}

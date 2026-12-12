@@ -987,7 +987,7 @@ final class FoldersEngine {
                 } else {
                     noteBytes = nil
                 }
-                let (kind, delivery) = FoldersClassifier.classifyFile(
+                guard let (kind, delivery) = FoldersClassifier.classifyFile(
                     extensionLower: file.metadata.extensionLower,
                     sizeBytes: file.sizeBytes,
                     isScreenshot: file.isScreenshot,
@@ -995,7 +995,10 @@ final class FoldersEngine {
                     kinds: kinds,
                     supported: supported,
                     sharedPhotoPath: sharedPhotoPath
-                )
+                ) else {
+                    summary.unreadable += 1
+                    continue
+                }
                 if delivery == .ignore { continue }
 
                 summary.totalItems += 1
@@ -1051,6 +1054,7 @@ final class FoldersEngine {
             return (summary, estimateItems, walk.refreshedBookmark)
         }.value
 
+        guard !Task.isCancelled, self.folder(id: folderID)?.kinds == kinds, self.supported == supported else { return nil }
         var summary = computed.0
         let estimateItems = computed.1
         if let refreshed = computed.2,
@@ -1168,7 +1172,7 @@ final class FoldersEngine {
                     noteBytes = nil
                 }
 
-                let (kind, delivery) = FoldersClassifier.classifyFile(
+                guard let (kind, delivery) = FoldersClassifier.classifyFile(
                     extensionLower: file.metadata.extensionLower,
                     sizeBytes: file.sizeBytes,
                     isScreenshot: file.isScreenshot,
@@ -1176,7 +1180,9 @@ final class FoldersEngine {
                     kinds: kinds,
                     supported: supported,
                     sharedPhotoPath: sharedPhotoPath
-                )
+                ) else {
+                    return nil
+                }
                 if delivery == .ignore { continue }
 
                 let contentHash: String?
@@ -1260,7 +1266,7 @@ final class FoldersEngine {
             )
         }.value
 
-        guard let prepared, generation == self.pairingGeneration,
+        guard !Task.isCancelled, let prepared, generation == self.pairingGeneration, self.supported == supported,
               let freshIdx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }),
               self.store.ledger.folders[freshIdx] == initial
         else { return false }
@@ -1479,6 +1485,7 @@ final class FoldersEngine {
                 cloudSkipPaths: skip
             )
         }.value
+        guard !Task.isCancelled, self.supported == supported else { return }
         self.walkErrors[folderID] = result.walkError
         if let walkError = result.walkError {
             foldersEngineLog.error("folder walk failed: \(walkError, privacy: .public)")
@@ -1742,7 +1749,7 @@ final class FoldersEngine {
             } else {
                 noteBytes = nil
             }
-            let (kind, delivery) = FoldersClassifier.classifyFile(
+            guard let (kind, delivery) = FoldersClassifier.classifyFile(
                 extensionLower: file.metadata.extensionLower,
                 sizeBytes: file.sizeBytes,
                 isScreenshot: file.isScreenshot,
@@ -1750,7 +1757,10 @@ final class FoldersEngine {
                 kinds: folder.kinds,
                 supported: supported,
                 sharedPhotoPath: sharedPhotoPath
-            )
+            ) else {
+                folder.cantRead += 1
+                continue
+            }
             if delivery == .ignore { continue }
 
             let contentHash: String?
@@ -1823,7 +1833,7 @@ final class FoldersEngine {
             } else {
                 noteBytes = nil
             }
-            let (kind, delivery) = FoldersClassifier.classifyFile(
+            guard let (kind, delivery) = FoldersClassifier.classifyFile(
                 extensionLower: file.metadata.extensionLower,
                 sizeBytes: file.sizeBytes,
                 isScreenshot: file.isScreenshot,
@@ -1831,7 +1841,10 @@ final class FoldersEngine {
                 kinds: folder.kinds,
                 supported: supported,
                 sharedPhotoPath: sharedPhotoPath
-            )
+            ) else {
+                folder.cantRead += 1
+                continue
+            }
             if delivery == .ignore { continue }
 
             let newHash: String?

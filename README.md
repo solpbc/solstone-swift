@@ -13,6 +13,7 @@ On the [App Store](https://apps.apple.com/app/id6776850664), where it's listed a
 iOS development runs on macOS. On linux you can read and edit code; builds need a mac.
 
 Prerequisites on the mac:
+- [rustup](https://rustup.rs/) for the pinned Rust toolchain. `make install` builds the device and simulator libraries before generating the Xcode project. After editing Rust, run `make rust` before building in Xcode.
 - Xcode 26+ with iOS 26+ SDK
 - `brew install xcsift xcodegen`
 - `pipx install pymobiledevice3`

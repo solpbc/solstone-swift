@@ -107,7 +107,18 @@ build-metadata: build-metadata-bootstrap
 	} > "$(BUILD_METADATA)"
 
 I18N_CHANNEL ?= production
-generate: check-versions build-metadata-bootstrap $(if $(filter production,$(I18N_CHANNEL)),i18n-check)
+.PHONY: rust rust-test build-architectures
+rust:
+	bash Rust/build.sh
+
+rust-test:
+	bash Rust/build.sh test
+
+build-architectures: deps
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -skipMacroValidation -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO build
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -skipMacroValidation -configuration Release -destination 'generic/platform=iOS' -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO build
+
+generate: rust check-versions build-metadata-bootstrap $(if $(filter production,$(I18N_CHANNEL)),i18n-check)
 	xcodegen generate
 
 install: deps
@@ -691,7 +702,7 @@ integration-test-onboarding: sim
 # The test phase goes through test/run_ci_tests.sh: a timeout-guarded, retry-once
 # wrapper that never hangs and never masks a real failure (host-side UITest-runner
 # flake resistance). Override CI_* vars above to tune timeout/runtime/attempts.
-ci: check-versions test-release-helper deps
+ci: check-versions test-release-helper deps rust-test
 	bash test/assert_accessibility_hints.sh
 	bash test/assert_haptics_gated.sh
 	bash test/assert_tap_targets.sh
@@ -1046,6 +1057,7 @@ devices:
 	xcrun devicectl list devices
 
 clean:
+	rm -rf Rust/build
 	xcodebuild clean -project $(PROJECT) -scheme $(SCHEME) -skipMacroValidation 2>/dev/null || true
 	rm -rf build/ $(PROJECT)
 
