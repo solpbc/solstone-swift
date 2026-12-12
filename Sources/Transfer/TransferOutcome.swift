@@ -334,7 +334,7 @@ nonisolated enum TransferHTTPClassifier {
             case .save:
                 return self.classifySaveSuccessData(result.data, itemID: itemID, http: statusCode)
             case .start(let saveResult):
-                return self.classifyStartSuccess(data: result.data, http: statusCode, saveResult: saveResult)
+                return self.classifyStartSuccess(data: result.data, http: statusCode, saveResult: saveResult, itemID: itemID)
             }
         }
 
@@ -342,7 +342,7 @@ nonisolated enum TransferHTTPClassifier {
 
         if statusCode == 400,
            case .start(let saveResult) = endpointPhase,
-           ImportReply.proof(result.data, .start, statusCode) == .duplicate
+           ImportReply.proof(result.data, .start, statusCode, itemID: itemID) == .duplicate
         {
             return .terminalSuccess(.alreadyStartedOrComplete(
                 serverPath: saveResult?.savedPath,
@@ -352,7 +352,7 @@ nonisolated enum TransferHTTPClassifier {
 
         if statusCode == 400,
            endpointPhase == .save,
-           ImportReply.proof(result.data, .save, statusCode) == .duplicate
+           ImportReply.proof(result.data, .save, statusCode, itemID: itemID) == .duplicate
         {
             return .terminalSuccess(.alreadyStartedOrComplete(serverPath: nil, serverTimestamp: nil))
         }
@@ -365,7 +365,7 @@ nonisolated enum TransferHTTPClassifier {
             let resolvedImportID = ShareImportID.validated(refusal?.importID)
                 ?? ShareImportID.validated(saveResult?.savedTimestamp)
             let sentence = refusal?.error.flatMap { $0.isEmpty ? nil : $0 }
-            if ImportReply.proof(result.data, .start, statusCode, expected: saveResult?.savedTimestamp) == .review,
+            if ImportReply.proof(result.data, .start, statusCode, expected: saveResult?.savedTimestamp, itemID: itemID) == .review,
                let kind, let importID = ShareImportID.validated(saveResult?.savedTimestamp) {
                 let detail = kind == "body_confirmation_required"
                     ? AppStrings.ios_app_importreviewdetailexpiry()
@@ -493,10 +493,10 @@ nonisolated enum TransferHTTPClassifier {
 
     private static func classifyStartSuccess(
         data: Data, http: Int,
-        saveResult: TransferSaveThenStartState?
+        saveResult: TransferSaveThenStartState?, itemID: UUID?
     ) -> TransferOutcome {
         guard let object = ImportReply.object(data),
-              ImportReply.proof(object, .start, http, expected: saveResult?.savedTimestamp) == .started,
+              ImportReply.proof(object, .start, http, expected: saveResult?.savedTimestamp, itemID: itemID) == .started,
               let taskID = object["task_id"] as? String,
               !taskID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {
@@ -526,12 +526,15 @@ nonisolated enum ImportReply {
         return Int64(n.stringValue)
     }
 
-    static func proof(_ data: Data, _ step: ImportRules.Step, _ http: Int, expected: String? = nil) -> ImportRules.Proof {
+    static func proof(_ data: Data, _ step: ImportRules.Step, _ http: Int, expected: String? = nil, itemID: UUID? = nil) -> ImportRules.Proof {
         guard let object = object(data) else { return .other }
-        return proof(object, step, http, expected: expected)
+        return proof(object, step, http, expected: expected, itemID: itemID)
     }
 
-    static func proof(_ object: [String: Any], _ step: ImportRules.Step, _ http: Int, expected: String? = nil) -> ImportRules.Proof {
+    static func proof(_ object: [String: Any], _ step: ImportRules.Step, _ http: Int, expected: String? = nil, itemID: UUID? = nil) -> ImportRules.Proof {
+        if !(step == .save && http == 200), let echo = object["client_item_id"] {
+            guard let itemID, echo as? String == itemID.uuidString.lowercased() else { return .other }
+        }
         let id: ImportRules.Identity
         if let value = object["import_id"] {
             if value is NSNull {
