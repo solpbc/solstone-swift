@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, option.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "44f548ca0c3e8c11354b0a783f53cce4fdf7ce48a3531f4f3005086f0e831185",
+  "risk": "routine",
+  "auto_merge": true
+}

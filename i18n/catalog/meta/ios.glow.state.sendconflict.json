@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, Status / needs-attention notice on `409 glow_conflict` (affected entry preserved on device; no generic retry).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 134,
+  "source_revision": "c18af220d1e7196e4a251f8d6c1531ce0a9264c500eb6278ebd61be3c1e5a3f8",
+  "risk": "routine",
+  "auto_merge": true
+}

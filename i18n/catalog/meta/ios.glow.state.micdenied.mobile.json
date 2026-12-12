@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, quiet inline pill inside Glow when mic permission denied while camera stays on.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 62,
+  "source_revision": "d6fc7cab7648ea5ee8790784618bc918edfdcb820db9d1e2db8c68463ec7470d",
+  "risk": "routine",
+  "auto_merge": true
+}

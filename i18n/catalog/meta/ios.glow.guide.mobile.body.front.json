@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, **default** lead paragraph when starting front (selfie) camera (fresh install on all phones and tablets).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 334,
+  "source_revision": "b012670c9ebf3c55a288d00237a7f336b9a92905f5d2f05694c5e388b6eb22ed",
+  "risk": "routine",
+  "auto_merge": true
+}

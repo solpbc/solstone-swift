@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, primary button (starts live glow; read-only replay dismisses back to settings).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "fe99f44ac9f71825f4db874d3a19e584dc7e1b9ad346b319bbaf995d52c22cbf",
+  "risk": "routine",
+  "auto_merge": true
+}

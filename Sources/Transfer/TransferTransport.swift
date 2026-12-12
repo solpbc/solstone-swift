@@ -221,7 +221,15 @@ nonisolated final class TransferTransport: @unchecked Sendable {
                             request.setValue(nil, forHTTPHeaderField: "Transfer-Encoding")
                             request.attachLoopbackCapability()
                             request.attachJournalLocale(language: self.localeLanguage())
-                            if let body {
+                            if let body, path.hasPrefix(GlowWire.root + "/") {
+                                request.setValue("\(body.count)", forHTTPHeaderField: "Content-Length")
+                                let task = self.session.uploadTask(with: request, from: body)
+                                let taskID = task.taskIdentifier
+                                self.sessionDelegate.register(taskID: taskID, body: nil, upload: pending)
+                                pending.start(task, onCancel: { [sessionDelegate = self.sessionDelegate] in
+                                    sessionDelegate.cancel(taskID: taskID)
+                                })
+                            } else if let body {
                                 request.setValue("\(body.count)", forHTTPHeaderField: "Content-Length")
                                 let task = self.session.uploadTask(with: request, from: body) { data, response, error in
                                     autoreleasepool {
@@ -293,7 +301,7 @@ private nonisolated final class TransferTransportSessionDelegate: NSObject, URLS
     private static let maximumResponseBytes = 1024 * 1024
 
     private struct StreamedTaskEntry {
-        let body: TransferStreamedBody
+        let body: TransferStreamedBody?
         let upload: TransferTaskContinuation
         var handedOver = false
         var inputStream: InputStream?
@@ -305,10 +313,19 @@ private nonisolated final class TransferTransportSessionDelegate: NSObject, URLS
     private let lock = NSLock()
     private var streamedTasks: [Int: StreamedTaskEntry] = [:]
 
-    func register(taskID: Int, body: TransferStreamedBody, upload: TransferTaskContinuation) {
+    func register(taskID: Int, body: TransferStreamedBody?, upload: TransferTaskContinuation) {
         self.lock.withLock {
             self.streamedTasks[taskID] = StreamedTaskEntry(body: body, upload: upload)
         }
+    }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        let glow = task.originalRequest?.url?.path.hasPrefix(GlowWire.root + "/") == true
+        completionHandler(glow ? nil : request)
     }
 
     func cancel(taskID: Int) {

@@ -339,6 +339,7 @@ targets:
       - path: SolstoneBroadcastExtension
       - path: Sources/Services/AppGroupContainer.swift
       - path: Sources/AgeSignal/AgeSignalGate.swift
+      - path: Sources/Glow/GlowIsolation.swift
       - path: Sources/MobileSegment/MobileSegmentModels.swift
       - path: Sources/Observer/ObserverMode.swift
       - path: Sources/MobileSegment/MobileSegmentScreencastShared.swift

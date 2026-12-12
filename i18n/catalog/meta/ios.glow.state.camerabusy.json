@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, quiet inline pill ONLY on confirmed contention by another app.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 88,
+  "source_revision": "f5b74639b9f19d33423c686e2932b2e414905d523158e9d32bf41b2de7bd383e",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -441,6 +441,10 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     let ext = FoldersClassifier.extensionLower(for: name)
 
                     if (statBuf.st_flags & Self.sfDataless) != 0 {
+                        if GlowFeature.enabled, let ext,
+                           FolderSupportedList.default.acceptedImageExtensions.contains(ext)
+                            || FolderSupportedList.default.convertibleImageExtensions.contains(ext),
+                           Self.inGlow(Self.statBirthMs(statBuf), mtimeMs) { continue }
                         // Only in iCloud. Its name, size and dates are real; its bytes stay untouched.
                         outcome.placeholdersSkipped += 1
                         outcome.files.append(FolderWalkedFile(
@@ -489,10 +493,10 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         FolderSupportedList.default.acceptedImageExtensions.contains($0)
                             || FolderSupportedList.default.convertibleImageExtensions.contains($0)
                     } ?? false
-                    let isScreenshot = isImageExt
-                        ? Self.isScreenshotStillBounded(at: entryURL, root: canonicalRoot)
-                        : false
-
+                    let header = isImageExt ? Self.inspectStillHeaderNonHydrating(at: entryURL, under: canonicalRoot)?.0 : nil
+                    let isScreenshot = header?.hasScreenshotMark == true
+                    if GlowFeature.enabled, isScreenshot,
+                       Self.inGlow(createdMs, localMtimeMs, header: header) { continue }
                     outcome.files.append(FolderWalkedFile(
                         relPath: relPath,
                         identity: identity,
@@ -517,6 +521,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
         ) { accessible, _ in
             let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
             guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else { return nil }
+            if Self.hidesGlowImage(fileURL, root: Self.canonicalPath(of: accessible)) { return nil }
             return Self.readLocalNonHydrating(at: fileURL, under: Self.canonicalPath(of: accessible), maxBytes: maxBytes)
         }
     }
@@ -693,6 +698,23 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             relativeTo: nil,
             bookmarkDataIsStale: &stale
         )
+    }
+
+    private static func inGlow(_ created: Int64?, _ modified: Int64, header: ExtractedFolderPhotoMetadata? = nil) -> Bool {
+        if let header {
+            let capture: Date?
+            switch header.captureTime {
+            case .exactInstant(let value, _, _, _):
+                capture = try? Date(value, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: value.contains(".")))
+            case .localWallTime(let local, _, _):
+                capture = try? Date(local, strategy: Date.ISO8601FormatStyle(timeZone: .current).year().month().day().time(includingFractionalSeconds: local.contains(".")))
+            case .missing: capture = nil
+            }
+            if let capture, GlowIsolation.hidesScreenshot(capture) { return true }
+        }
+        return [created, modified].compactMap { $0 }.contains {
+            GlowIsolation.hidesScreenshot(Date(timeIntervalSince1970: Double($0) / 1000))
+        }
     }
 
     private static func statBirthMs(_ st: stat) -> Int64? {
@@ -954,11 +976,13 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
 
     // MARK: - Bounded Non-Hydrating Photo Helpers (`FolderPhotoEdgeIOS`)
 
-    private static func isScreenshotStillBounded(at url: URL, root: String) -> Bool {
-        guard let (extracted, _) = Self.inspectStillHeaderNonHydrating(at: url, under: root) else {
-            return false
-        }
-        return extracted.hasScreenshotMark
+    private static func hidesGlowImage(_ url: URL, root: String) -> Bool {
+        guard GlowFeature.enabled,
+              let header = Self.inspectStillHeaderNonHydrating(at: url, under: root)?.0,
+              header.hasScreenshotMark else { return false }
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return true }
+        return Self.inGlow(Self.statBirthMs(info), Self.statMtimeMs(info, fallback: nil), header: header)
     }
 
     private static func inspectStillHeaderNonHydrating(
@@ -1065,7 +1089,8 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             ) { accessible, _ in
                 let canonicalRoot = Self.canonicalPath(of: accessible)
                 let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
-                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else {
+                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible),
+                      !Self.hidesGlowImage(fileURL, root: canonicalRoot) else {
                     return (.unavailable, 0)
                 }
                 var lstatBuf = stat()
@@ -1160,7 +1185,8 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             ) { accessible, _ in
                 let canonicalRoot = Self.canonicalPath(of: accessible)
                 let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
-                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else {
+                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible),
+                      !Self.hidesGlowImage(fileURL, root: canonicalRoot) else {
                     return .failure(.unavailable)
                 }
                 var lstatBuf = stat()
@@ -1247,7 +1273,8 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             ) { accessible, _ in
                 let canonicalRoot = Self.canonicalPath(of: accessible)
                 let fileURL = accessible.appendingPathComponent(relPath, isDirectory: false)
-                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible) else {
+                guard Self.isParentConfined(fileURL: fileURL, underRoot: accessible),
+                      !Self.hidesGlowImage(fileURL, root: canonicalRoot) else {
                     return .failure(.unavailable)
                 }
                 var lstatBuf = stat()

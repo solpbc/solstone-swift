@@ -367,6 +367,7 @@ nonisolated struct TransferEndpointDescriptor: Codable, Equatable, Sendable {
 }
 
 nonisolated enum TransferDestinationKind: String, Codable, Equatable, Sendable {
+    case glow
     case observerIngest = "observer_ingest"
     case saveThenStart = "save_then_start"
 }

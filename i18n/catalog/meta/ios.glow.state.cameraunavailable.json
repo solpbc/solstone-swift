@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, quiet inline pill on unexpected or unconfirmed camera loss mid-glow.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "8b501b5541ddd152033aa187dd31a1583b0415a3b001e9ccf61bc1f67546dcce",
+  "risk": "routine",
+  "auto_merge": true
+}

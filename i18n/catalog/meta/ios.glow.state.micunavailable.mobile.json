@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, quiet inline pill when audio route setup fails while camera stays on (no Settings button).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "24d3da029ca0d9c73c1598624ab2fe850f4730b20df84594dd2273f1a871349f",
+  "risk": "routine",
+  "auto_merge": true
+}

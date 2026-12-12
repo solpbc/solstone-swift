@@ -134,6 +134,13 @@ struct ContentView: View {
         )
     }
 
+    private struct GlowRefresh: Equatable {
+        let active: Bool
+        let pairedAt: Date?
+        let confirmed: Bool
+        let epoch: UInt64?
+    }
+
     var body: some View {
         Group {
             if !self.onboardingFlow.isCompleted {
@@ -143,6 +150,19 @@ struct ContentView: View {
             }
         }
         .environment(self.shellStatusContext)
+        .alert(self.appConfig.glowSession?.issue ?? "", isPresented: Binding(
+            get: { self.appConfig.glowSession?.issue != nil },
+            set: { if !$0 { self.appConfig.glowSession?.issue = nil } }
+        )) {}
+        .onChange(of: GlowFeature.enabled ? GlowRefresh(
+            active: self.scenePhase == .active, pairedAt: self.appConfig.pairedAt,
+            confirmed: self.appConfig.journalSendConfirmed, epoch: self.tunnelManager.activeConnection?.epoch
+        ) : nil, initial: true) { _, state in
+            if state?.active == true {
+                self.appConfig.glowSession?.recover()
+                self.appConfig.glow.synchronize(config: self.appConfig, tunnel: self.tunnelManager)
+            }
+        }
         .safeAreaInset(edge: .top, spacing: 0) {
             if self.appConfig.isPaired && self.isRevoked {
                 RePairBanner {

@@ -99,6 +99,7 @@ nonisolated struct StatusPaneWaitingPresentation: Equatable, Sendable {
         photosCount: Int = 0,
         foldersCount: Int = 0,
         safariCount: Int = 0,
+        glowCount: Int = 0,
         importCount: Int = 0
     ) -> Self {
         let candidates = [
@@ -115,7 +116,7 @@ nonisolated struct StatusPaneWaitingPresentation: Equatable, Sendable {
             StatusPaneWaitingRow(source: .import, count: importCount),
         ]
         return Self(
-            total: mobileAggregateCount + watchCount + calendarCount + obsidianCount + screenshotsCount + photosCount + foldersCount + safariCount + importCount,
+            total: mobileAggregateCount + watchCount + calendarCount + obsidianCount + screenshotsCount + photosCount + foldersCount + safariCount + glowCount + importCount,
             rows: candidates.filter { $0.count > 0 }
         )
     }
@@ -562,7 +563,8 @@ struct StatusPane: View {
     private var whatIsWaitingSection: some View {
         let nonImportRows = self.waitingRows.filter { $0.source != .import }
         let importSubline = self.importStatusRowSubline
-        if !nonImportRows.isEmpty || importSubline != nil {
+        let glow = self.appConfig.glowSession
+        if !nonImportRows.isEmpty || importSubline != nil || (glow?.waiting ?? 0) > 0 {
             Section {
                 ForEach(nonImportRows, id: \.id) { row in
                     NavigationLink(value: row.destination) {
@@ -582,6 +584,19 @@ struct StatusPane: View {
                     }
                     .accessibilityIdentifier("shell.pane.status.waiting.\(row.id)")
                     .hoverEffect(.highlight)
+                }
+                if let glow, glow.waiting > 0 {
+                    NavigationLink {
+                        GlowSettings()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(AppStrings.ios_glow_settings_title()).font(ShellFont.tileName)
+                            if glow.needsAttention {
+                                Text(AppStrings.ios_glow_state_sendconflict()).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }.frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("shell.pane.status.waiting.glow")
                 }
                 if let importSubline {
                     NavigationLink(value: ShellDestination.import) {
@@ -789,6 +804,7 @@ struct StatusPane: View {
             photosCount: self.photosWaitingCount,
             foldersCount: self.foldersSourceHandle?.source.waitingCount ?? 0,
             safariCount: self.safariSource?.waitingCount ?? 0,
+            glowCount: self.appConfig.glowSession?.waiting ?? 0,
             // Import failures and ready-to-review items are never lumped into "waiting to sync".
             importCount: self.shareTransferHolder.pendingCount
         )

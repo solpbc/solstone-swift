@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, accessible action to close camera preview.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "2567ca010c1a67b3c456f4699fc154b1829b8f433b773cc9efed768340c85601",
+  "risk": "routine",
+  "auto_merge": true
+}

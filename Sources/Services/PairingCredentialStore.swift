@@ -369,6 +369,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 if recordingOwnerAnswer {
                     try self.confirmationStore.writeRecord(for: pairing)
                 }
+                if GlowFeature.enabled { try GlowOwner.rotate() }
                 try self.savePairingClosure(pairing)
                 pairingWasSaved = true
                 if changedCredential {
@@ -468,6 +469,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 if current.0?.fingerprint != pairing.fingerprint {
                     try self.deletePushKeyClosure()
                 }
+                if GlowFeature.enabled { try GlowOwner.rotate() }
                 try self.savePairingClosure(pairing)
                 pairingSaved = true
                 try finalizeMigration()

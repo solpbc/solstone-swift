@@ -25,6 +25,12 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
     #endif
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
+        do {
+            try GlowIsolation.beginBroadcast()
+        } catch {
+            self.finishBroadcastWithError(Self.error(MobileSegmentScreencastDiagnosticReason.appGroupUnavailable.ownerSentence))
+            return
+        }
         #if DEBUG
         self.micProbe.broadcastStarted()
         #endif
@@ -110,6 +116,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
         _ sampleBuffer: CMSampleBuffer,
         with sampleBufferType: RPSampleBufferType
     ) {
+        guard !GlowIsolation.hidesSample(sampleBuffer) else { return }
         let kind = Self.sampleKind(from: sampleBufferType)
         #if DEBUG
         self.micProbe.record(sampleBuffer, kind: kind)

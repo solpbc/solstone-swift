@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, bullet 2 (dual and single-cam devices, when cameras start off; tapping reopens one lens per Build 12).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "4264eea256d9cfd20bf5cf7a45bf13a171784ea4d966790124b458fcbc9acc09",
+  "risk": "routine",
+  "auto_merge": true
+}

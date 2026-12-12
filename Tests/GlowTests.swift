@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+@testable import solstone_swift
+import CryptoKit
+import Foundation
+import UIKit
+import XCTest
+
+nonisolated final class GlowTests: XCTestCase {
+    private func scratch() throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        self.addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return root
+    }
+
+    func testDarkAndRejectUnknownPackages() throws {
+        XCTAssertFalse(GlowFeature.enabled)
+        for scene in GlowScene.allCases {
+            XCTAssertThrowsError(try scene.package(Data([1, 2, 3])))
+        }
+        XCTAssertThrowsError(try GlowBundle(bytes: Data(count: GlowBundle.limit + 1)))
+        XCTAssertThrowsError(try GlowBundle(bytes: Data(#"{"v":1,"stars":"","garden":""}"#.utf8)))
+        try GlowBundle.validate([])
+        try GlowBundle.validate((0..<256).map { "word\($0)" })
+        for invalid in [[" "], ["a "], ["a", "a"], ["a\nb"], ["Caps"], [String(repeating: "a", count: 49)]] {
+            XCTAssertThrowsError(try GlowBundle.validate(invalid))
+        }
+    }
+
+    func testDailyAdmissionPersistsAcrossRestartsAndFailures() async throws {
+        let root = try self.scratch()
+        let cache = GlowCache(directory: root)
+        let owner = GlowOwner(id: UUID(), identity: "here")
+        let now = Date(timeIntervalSince1970: 10)
+        async let one = cache.admit(owner, supported: true, now: now)
+        async let two = cache.admit(owner, supported: true, now: now)
+        let outcomes = try await [one, two]
+        XCTAssertEqual(outcomes.filter { $0 }.count, 1)
+        let restarted = GlowCache(directory: root)
+        let early = try await restarted.admit(owner, supported: true, now: now.addingTimeInterval(59))
+        XCTAssertFalse(early)
+        let due = try await restarted.admit(owner, supported: true, now: now.addingTimeInterval(60))
+        XCTAssertTrue(due)
+        XCTAssertFalse(GlowCache.due(lastSuccess: now, attempted: now, now: now.addingTimeInterval(86399)))
+        XCTAssertTrue(GlowCache.due(lastSuccess: now, attempted: now, now: now.addingTimeInterval(86400)))
+        let next = try await restarted.admit(GlowOwner(id: UUID(), identity: "here"), supported: true, now: now)
+        XCTAssertTrue(next)
+        try await restarted.clear()
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
+    }
+
+    func testWindowsIncludeBoundarySecondsAndSurviveRestart() throws {
+        let root = try self.scratch()
+        let hold = GlowIsolation(root: root)
+        let reader = GlowIsolation(root: root)
+        let start = Date(timeIntervalSince1970: 1000.5)
+        let fd = try hold.begin(now: start)
+        XCTAssertThrowsError(try reader.begin(now: start))
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(10)))
+        try hold.end(fd, now: start.addingTimeInterval(15))
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(-0.4)))
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(15.4)))
+        XCTAssertFalse(try reader.excludes(start.addingTimeInterval(-1)))
+        XCTAssertFalse(try reader.excludes(start.addingTimeInterval(16)))
+        let abandoned = try hold.begin(now: start.addingTimeInterval(30))
+        close(abandoned)
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(32), now: start.addingTimeInterval(35)))
+        XCTAssertFalse(try reader.excludes(start.addingTimeInterval(36)))
+    }
+
+    func testFailedBroadcastBaselineCanBeRetriedAfterRepair() throws {
+        let root = try self.scratch()
+        let isolation = GlowIsolation(root: root)
+        let obstruction = root.appendingPathComponent("GlowIsolation")
+        try Data([1]).write(to: obstruction)
+        XCTAssertThrowsError(try isolation.baseline())
+        try FileManager.default.removeItem(at: obstruction)
+        XCTAssertEqual(try isolation.baseline().firstWindow, 0)
+    }
+
+    func testDelayedSamplesAndClockChange() throws {
+        let reader = try GlowIsolation(root: self.scratch())
+        let start = Date(timeIntervalSince1970: 5000)
+        let fd = try reader.begin(now: start, host: 20)
+        try reader.end(fd, now: start.addingTimeInterval(-100), host: 30)
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(7)))
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(-105)))
+        XCTAssertTrue(try reader.excludes(.distantPast, sample: 24 ... 25))
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(104), sample: 24 ... 25))
+        let restarted = try reader.baseline()
+        XCTAssertFalse(try reader.excludes(start.addingTimeInterval(104), sample: 24 ... 25,
+                                           firstWindow: restarted.firstWindow))
+        let second = try reader.begin(now: start.addingTimeInterval(600))
+        XCTAssertEqual(try reader.baseline().firstWindow, restarted.firstWindow)
+        let backward = start.addingTimeInterval(-900)
+        XCTAssertTrue(try reader.excludes(backward, now: backward))
+        try reader.clockChanged(now: backward)
+        try reader.end(second, now: start.addingTimeInterval(605))
+        XCTAssertTrue(try reader.excludes(backward))
+        XCTAssertTrue(try reader.excludes(.distantPast, until: .distantFuture))
+        XCTAssertFalse(try reader.excludes(.distantPast, sample: 32 ... 33))
+    }
+
+    @MainActor
+    func testFirstOpenAndCameraChoice() {
+        XCTAssertEqual(GlowPreferences().cameras, .front)
+        XCTAssertEqual(PillCameras.front.tapping(topHalf: true, supportsDual: true), .frontAboveRear)
+        XCTAssertEqual(PillCameras.front.tapping(topHalf: true, supportsDual: false), .rear)
+        XCTAssertEqual(PillCameras.frontAboveRear.tapping(topHalf: false, supportsDual: true), .rear)
+    }
+
+    @MainActor
+    func testCameraPreferenceWritesAndFailures() throws {
+        let file = try self.scratch().appendingPathComponent("controls")
+        var preferences = GlowPreferences.load(from: file)
+        XCTAssertFalse(preferences.bubbleMuted)
+        preferences.bubbleMuted = true
+        XCTAssertTrue(preferences.save(to: file))
+        preferences.bubbleMuted = false
+        XCTAssertFalse(preferences.save(to: file.appendingPathComponent("blocked")))
+        XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
+        try Data([1]).write(to: file)
+        XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
+    }
+
+    func testStorageFailureSelection() {
+        XCTAssertEqual(GlowCapture.saveNotice(POSIXError(.ENOSPC)), AppStrings.ios_glow_state_savefailed_storagefull())
+        XCTAssertEqual(GlowCapture.saveNotice(CocoaError(.fileWriteNoPermission)), AppStrings.ios_glow_state_savefailed_generic())
+    }
+
+    func testVoiceBoundaries() {
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 2, opened: 2, through: 2.5), 8000)
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 2, opened: 2.1, through: 3), 0)
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 3, opened: 2, through: 3), 0)
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 3, opened: 2, through: 6), 16000)
+    }
+
+    func testMissingAndMalformedCapabilitiesAreDifferent() {
+        XCTAssertEqual(GlowOwner.capabilities([:]), [])
+        XCTAssertEqual(GlowOwner.capabilities(["capabilities": []]), [])
+        XCTAssertEqual(GlowOwner.capabilities(["capabilities": ["glow"]]), ["glow"])
+        XCTAssertNil(GlowOwner.capabilities(["capabilities": ["glow", 3] as [Any]]))
+        XCTAssertNil(GlowOwner.capabilities(["capabilities": NSNull()]))
+    }
+
+    func testEmptyAndAccidental() {
+        XCTAssertFalse(GlowWire.allows(duration: 2999, media: true, text: ""))
+        XCTAssertTrue(GlowWire.allows(duration: 3000, media: true, text: ""))
+        XCTAssertFalse(GlowWire.allows(duration: 360000, media: false, text: ""))
+        XCTAssertTrue(GlowWire.allows(duration: 0, media: false, text: "x"))
+    }
+
+    func testRecoveryKeepsOnlyCurrentTextAndEachVisibleLensOncePerBin() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        var draft = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 0), root: root, zone: .gmt)
+        try draft.voice(Data(repeating: 0, count: 32000), at: 0)
+        try draft.edit(text: "erased", typing: true, at: 1000)
+        try draft.voice(Data(repeating: 1, count: 32000), at: 1000)
+        try draft.frame(Data([1]), lens: .front, at: 1010)
+        try draft.frame(Data([2]), lens: .front, at: 1011)
+        try draft.frame(Data([3]), lens: .rear, at: 1010)
+        try draft.edit(text: "kept", typing: true, at: 1200)
+        let folder = root.appendingPathComponent(id.uuidString)
+        let recovered = try GlowDraft(recovering: folder)
+        let (manifest, files) = try XCTUnwrap(recovered.freeze())
+        XCTAssertEqual(manifest.itemID, id)
+        let part = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: part) as? [String: Any])
+        let items = try XCTUnwrap(json["items"] as? [[String: Any]])
+        XCTAssertEqual(items.compactMap { $0["kind"] as? String }, ["voice", "front", "rear", "writing"])
+        let record = try XCTUnwrap(Data(base64Encoded: XCTUnwrap(items.last?["data"] as? String)))
+        let writing = try JSONDecoder().decode(GlowWire.Writing.self, from: record)
+        XCTAssertEqual(writing.text, "kept")
+        XCTAssertEqual(writing.typing_ms, [[1000, 1200]])
+        let finish = try Data(contentsOf: XCTUnwrap(files["finish.json"]))
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: finish) as? [String: Any])
+        XCTAssertEqual(fields["opened_at"] as? String, "1970-01-01T00:00:00.000+00:00")
+        XCTAssertEqual(fields["parts_sha256"] as? String, GlowWire.digest(Data(SHA256.hash(data: part))))
+        let stale = UUID()
+        try draft.invalidate(stale)
+        try draft.invalidate(UUID())
+        try draft.edit(text: "removed", typing: true, at: 3400, version: stale)
+        let interrupted = try GlowDraft(recovering: folder)
+        let (_, retained) = try XCTUnwrap(interrupted.freeze())
+        let after = try Data(contentsOf: XCTUnwrap(retained["part-0.json"]))
+        let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: after) as? [String: Any])
+        let fieldsAfter = try XCTUnwrap(envelope["items"] as? [[String: Any]])
+        let raw = try XCTUnwrap(Data(base64Encoded: XCTUnwrap(fieldsAfter.last?["data"] as? String)))
+        XCTAssertEqual(try JSONDecoder().decode(GlowWire.Writing.self, from: raw).text, "")
+        XCTAssertEqual(fieldsAfter.count, 4)
+        try GlowDraft.retire(id, root: root)
+        try GlowDraft.retire(id, root: root)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    func testLiteralSlashesAndLargeWritingRoundTrip() throws {
+        let root = try self.scratch()
+        var builder = GlowWire.Builder(id: UUID(), directory: root)
+        try builder.append(GlowWire.Item(kind: .voice, at_ms: 0, data: GlowWire.wav(pcm: Data(repeating: 255, count: 1920000))))
+        let text = String(repeating: "🪻a", count: 480000)
+        try builder.append(GlowWire.Writing(typing_ms: [[60000, 60000]], text: text))
+        let manifest = try builder.finish(opened: .distantPast, timestamp: "2026-01-01T00:00:00.000+00:00", duration: 60000)
+        var encoded = Data()
+        for entry in manifest.payloadParts.dropLast() {
+            let data = try Data(contentsOf: XCTUnwrap(builder.files[entry.filename]))
+            XCTAssertLessThanOrEqual(data.count, GlowWire.maxBody)
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            for item in try XCTUnwrap(object["items"] as? [[String: Any]]) where item["kind"] as? String == "writing" {
+                encoded.append(try XCTUnwrap(Data(base64Encoded: XCTUnwrap(item["data"] as? String))))
+            }
+        }
+        XCTAssertEqual(try JSONDecoder().decode(GlowWire.Writing.self, from: encoded).text, text)
+    }
+
+    func testReceiptMustMatchRequest() throws {
+        let id = UUID()
+        let digest = GlowWire.digest(Data([1]))
+        let data = try GlowWire.encode(["id": id.uuidString.lowercased(), "sha256": digest])
+        let result = TransferHTTPResult(statusCode: 201, data: data)
+        XCTAssertTrue(GlowWire.received(result, id: id, index: nil, digest: digest))
+        XCTAssertFalse(GlowWire.received(result, id: UUID(), index: nil, digest: digest))
+        XCTAssertFalse(GlowWire.received(result, id: id, index: 0, digest: digest))
+        XCTAssertFalse(GlowWire.received(result, id: id, index: nil, digest: ""))
+        XCTAssertFalse(GlowWire.received(TransferHTTPResult(statusCode: 409, data: data), id: id, index: nil, digest: digest))
+    }
+}

@@ -145,14 +145,19 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
         XCTAssertEqual(tileHost.components(separatedBy: "setURLSchemeHandler(").count - 1, 1)
         XCTAssertTrue(tileHost.contains("config.setURLSchemeHandler(self, forURLScheme: \"tile\")"))
         let exempt: Set<String> = ["Sources/Portal/JournalImportHost.swift", tileHostPath]
-        // The Web Tile session is the one place that makes a tile host; it installs nothing itself.
+        // Only Web Tiles and the ephemeral Glow stage construct a host. Neither installs handlers.
         let tileSessionPath = "Sources/TileHost/WebTileSession.swift"
+        let stagePath = "Sources/Glow/GlowStage.swift"
+        let stage = try Self.sourceText(stagePath)
+        XCTAssertEqual(stage.components(separatedBy: "try SolstoneTileHost(").count - 1, 1)
+        XCTAssertTrue(stage.contains("package: package, scope: scope, store: nil,"))
+        XCTAssertTrue(stage.contains("TileScope(owner: UUID(), pin: UUID(),"))
         for path in try Self.relativeSwiftFiles(under: "Sources") where !exempt.contains(path) {
             let text = try Self.sourceText(path)
             XCTAssertFalse(text.contains("addScriptMessageHandler"), path)
             XCTAssertFalse(text.contains("WKScriptMessageHandler"), path)
             XCTAssertFalse(text.contains("setURLSchemeHandler"), path)
-            if path != tileSessionPath { XCTAssertFalse(text.contains("SolstoneTileHost"), path) }
+            if path != tileSessionPath && path != stagePath { XCTAssertFalse(text.contains("SolstoneTileHost"), path) }
         }
         XCTAssertEqual(try Self.sourceText(tileSessionPath).components(separatedBy: "try SolstoneTileHost(").count - 1, 1)
     }

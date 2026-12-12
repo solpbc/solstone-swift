@@ -26,6 +26,58 @@ nonisolated final class TransferTests: XCTestCase {
         super.tearDown()
     }
 
+    func testGlowOfflineRestartAndFinalReceipt() async throws {
+        let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("Transfers"))
+        let draftRoot = self.tempDirectory.appendingPathComponent("drafts")
+        let id = UUID()
+        var draft = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 100), root: draftRoot, zone: .gmt)
+        try draft.edit(text: "synthetic", typing: true, at: 1200)
+        try draft.close(at: 1700)
+        let (manifest, files) = try XCTUnwrap(draft.freeze())
+        let expected = try manifest.payloadParts.map { try Data(contentsOf: XCTUnwrap(files[$0.filename])) }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [TransferURLProtocol.self]
+        let transport = TransferTransport(sessionConfiguration: configuration)
+        let endpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "http://127.0.0.1:7071")!, port: 7071,
+            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "test")
+        )
+        let dark = TransferEngine(spool: spool, transport: transport,
+                                  endpointResolver: TransferEndpointResolverStub(.available(endpoint)))
+        try await dark.start()
+        _ = try await dark.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+        try await self.waitFor("disabled dispatch pass") { await !dark.isSchedulingTransfers }
+        let pending = await dark.queuedItems
+        XCTAssertNotNil(pending[id])
+        await dark.pause()
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+        let delivered = self.expectation(description: "final receipt retires exactly once")
+        delivered.assertForOverFulfill = true
+        TransferURLProtocol.handler = { request, body in
+            let url = try XCTUnwrap(request.url)
+            let isPart = url.path == GlowWire.root + "/part"
+            XCTAssertEqual(body, expected[isPart ? 0 : 1])
+            let digest = GlowWire.digest(body)
+            var value: [String: Any] = ["id": id.uuidString.lowercased(), "sha256": digest]
+            if isPart { value["index"] = 0 }
+            let data = try JSONSerialization.data(withJSONObject: value)
+            return (HTTPURLResponse(url: url, statusCode: 201, httpVersion: nil, headerFields: nil)!, data)
+        }
+        let engine = TransferEngine(spool: spool, transport: transport,
+                                    endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
+                                    glowCapability: { $0 == 7071 })
+        await engine.registerDeliveredHook(sourceKey: "glow") { received, _ in
+            XCTAssertEqual(received.itemID, id)
+            delivered.fulfill()
+        }
+        try await engine.start()
+        await self.fulfillment(of: [delivered], timeout: 6)
+        await engine.pause()
+        XCTAssertEqual(TransferURLProtocol.requests.compactMap { $0.url?.path }, [GlowWire.root + "/part", GlowWire.root + "/finish"])
+        let queue = await engine.queuedItems
+        XCTAssertNil(queue[id])
+    }
+
     func testTransportRechecksAdmissionBeforeAttachingLoopbackRequest() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [TransferURLProtocol.self]

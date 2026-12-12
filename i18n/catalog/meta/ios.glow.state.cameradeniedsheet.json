@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, notice when tapping closed camera-off capsule while camera permission is off.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 166,
+  "source_revision": "da81480b7051259a59d17907d568790784afc7929381b3574d28652dd19e40c8",
+  "risk": "routine",
+  "auto_merge": true
+}

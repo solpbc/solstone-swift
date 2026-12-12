@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, quiet inline pill when owner's chosen external mic is unplugged while camera stays on (no Settings button).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 98,
+  "source_revision": "61f601c79dce42291bfa0aa8feaf02bd00ef32e9ddc97b40afaa6ff307ddc0d4",
+  "risk": "routine",
+  "auto_merge": true
+}

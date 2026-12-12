@@ -462,8 +462,13 @@ struct SolstoneSwiftApp: App {
             resumableImportProbe: resumableImportProbe,
             deviceNoun: JournalImportQueueIntake.currentDeviceNoun(),
             appBuild: Self.refusalAppBuild,
-            journalVersion: appConfig.journalVersion.version
+            journalVersion: appConfig.journalVersion.version,
+            glowWithdrawn: { [weak appConfig] owner in
+                guard let appConfig, appConfig.store.snapshot().pairingGeneration == owner.pairingGeneration else { return }
+                await appConfig.glow.withdrawn(ownerID: owner.ownerID)
+            }
         )
+        if GlowFeature.enabled { appConfig.glowSession = GlowSession(engine: transferEngine, mirror: transferStatusMirror) }
         let transferEnqueuer = ObserverAudioTransferEnqueuer(engine: transferEngine)
         let calendarTransferHolder = CalendarTransferHolder(transferEngine: transferEngine, mirror: transferStatusMirror)
         Task {

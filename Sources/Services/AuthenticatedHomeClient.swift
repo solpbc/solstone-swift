@@ -336,7 +336,7 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         return version
     }
 
-    func fetchStatusReport(localPort: Int, timeout: Duration = .seconds(5)) async -> JournalStatusReport {
+    func fetchStatusReport(localPort: Int, timeout: Duration = .seconds(5), strictGlow: Bool = false) async -> JournalStatusReport {
         do {
             let (data, code) = try await self.statusResponse(localPort: localPort, timeout: timeout)
             guard code == 200,
@@ -345,6 +345,10 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
                 return .failed
             }
             let version = ((object["version"] as? [String: Any])?["current"] as? String).flatMap(sanitizedJournalVersion)
+            if strictGlow {
+                guard let list = GlowOwner.capabilities(object) else { return .failed }
+                return .read(version: version, capabilities: list)
+            }
             var capabilities: [String]?
             if let values = object["capabilities"] as? [Any] {
                 let strings = values.compactMap { $0 as? String }

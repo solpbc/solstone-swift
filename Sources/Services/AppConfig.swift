@@ -11,6 +11,8 @@ private let appConfigLog = Logger(subsystem: "app.solstone.swift", category: "ap
 @MainActor
 @Observable
 final class AppConfig {
+    @ObservationIgnored var glowSession: GlowSession?
+    @ObservationIgnored lazy var glow = GlowLibrary()
     var host: String
     var port: Int
     var journalRoot: String

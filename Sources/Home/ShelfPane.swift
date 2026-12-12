@@ -201,6 +201,25 @@ struct ShelfPane: View {
     private var shelfRows: some View {
         self.shelfRow(.shelfJournal)
             .hoverEffect(.highlight)
+        if GlowFeature.enabled, self.appConfig.journalSendConfirmed, self.appConfig.glow.supported {
+            NavigationLink {
+                GlowSettings()
+            } label: {
+                HStack(spacing: 16) {
+                    Image(systemName: "sparkles").foregroundStyle(Color.solOrangeAdaptive).frame(width: 24)
+                    Text(AppStrings.ios_glow_settings_title()).foregroundStyle(.primary)
+                    Spacer()
+                    if self.presentation.isPhoneModal {
+                        Image(systemName: "chevron.right").foregroundStyle(.tertiary).accessibilityHidden(true)
+                    }
+                }
+                .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
+                .frame(minHeight: self.presentation.isPhoneModal ? ShelfMetrics.rowHeight : 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("shell.shelf.glow")
+        }
         self.shelfRow(.shelfThisDevice)
             .hoverEffect(.highlight)
         self.shelfRow(.dashboardLock)
