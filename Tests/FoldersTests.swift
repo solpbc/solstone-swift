@@ -324,6 +324,7 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(engine.folder(id: id)?.files["interview.tsv"]?.kind, .transcript)
     }
 
+    @MainActor
     func testOnlyOrdinaryDocumentLeavesFolderWhenTranscriptsAreOff() async throws {
         let root = try self.makeTempDir()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -348,6 +349,14 @@ final class FoldersTests: XCTestCase {
         let id = try XCTUnwrap(selected)
         await engine.refreshJournalMetadata()
         engine.setKinds(folderID: id, kinds: FolderKinds(notes: false, transcripts: false, other: false))
+        let cancelled = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await engine.confirmFolder(folderID: id, range: .everything)
+        }.value
+        XCTAssertFalse(cancelled)
+        XCTAssertTrue(transport.recordedUploads().isEmpty)
+        XCTAssertTrue(engine.folder(id: id)?.files.isEmpty == true)
+
         let confirmed = await engine.confirmFolder(folderID: id, range: .everything)
         XCTAssertTrue(confirmed)
         let files = transport.recordedUploads().flatMap(\.contentFiles)

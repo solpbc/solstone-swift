@@ -874,6 +874,19 @@ final class FoldersEngine {
 
     // MARK: - Preview & Confirm
 
+    // Keep the blocking file work off the main actor. A synchronous parse finishes
+    // with its borrowed bytes intact, then the walk can stop before the next file.
+    nonisolated private static func runFolderWork<T: Sendable>(
+        priority: TaskPriority, _ work: @escaping @Sendable () -> T
+    ) async -> T {
+        let task = Task.detached(priority: priority) { work() }
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
     /// Scan a folder off-main-actor and compute preview counts and optional journal estimate
     /// without queuing or sending anything.
     @discardableResult
@@ -899,7 +912,7 @@ final class FoldersEngine {
         let clock = self.clock
         let fs = self.fileSystem
 
-        let computed: (FolderPreviewSummary, [FolderEstimateItem], Data?) = await Task.detached(priority: .userInitiated) {
+        let computed: (FolderPreviewSummary, [FolderEstimateItem], Data?) = await Self.runFolderWork(priority: .userInitiated) {
             let stamp = clock.now()
             let fromMs = range.startMs(nowMs: stamp.ms, timeZone: clock.timeZone)
             let walk: FolderWalkOutcome
@@ -924,6 +937,7 @@ final class FoldersEngine {
             var estimateItems: [FolderEstimateItem] = []
 
             for file in walk.files {
+                if Task.isCancelled { return (summary, [], nil) }
                 if file.metadata.modifiedMs < fromMs { continue }
                 if alreadyDelivered.contains(file.relPath) { continue }
                 if file.isPlaceholder && FoldersClassifier.couldBeContent(
@@ -1052,7 +1066,7 @@ final class FoldersEngine {
                 fromJournal: false
             )
             return (summary, estimateItems, walk.refreshedBookmark)
-        }.value
+        }
 
         guard !Task.isCancelled, self.folder(id: folderID)?.kinds == kinds, self.supported == supported else { return nil }
         var summary = computed.0
@@ -1117,7 +1131,7 @@ final class FoldersEngine {
             var cloud: FolderCloudOutcome
         }
 
-        let prepared: ConfirmPrepared? = await Task.detached(priority: .userInitiated) {
+        let prepared: ConfirmPrepared? = await Self.runFolderWork(priority: .userInitiated) {
             let stamp = clock.now()
             let fromMs = range.startMs(nowMs: stamp.ms, timeZone: clock.timeZone)
             guard let walk = try? fs.walk(bookmarkData: bookmark, fallbackPath: fallbackPath, isCloudProvider: isCloud) else {
@@ -1128,6 +1142,7 @@ final class FoldersEngine {
             var cloudCandidates: [FolderWalkedFile] = []
 
             for file in walk.files {
+                if Task.isCancelled { return nil }
                 if waitingPaths.contains(file.relPath) { continue }
                 if let existing = updatedFiles[file.relPath], existing.deliveredToJournal {
                     continue
@@ -1264,7 +1279,7 @@ final class FoldersEngine {
                 updatedFiles: updatedFiles,
                 cloud: cloud
             )
-        }.value
+        }
 
         guard !Task.isCancelled, let prepared, generation == self.pairingGeneration, self.supported == supported,
               let freshIdx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }),
@@ -1474,7 +1489,7 @@ final class FoldersEngine {
             key.hasPrefix(folderID + "/") ? String(key.dropFirst(folderID.count + 1)) : nil
         })
 
-        let result = await Task.detached(priority: .utility) {
+        let result = await Self.runFolderWork(priority: .utility) {
             Self.performScanOffMain(
                 folder: snapshot,
                 supported: supported,
@@ -1484,7 +1499,7 @@ final class FoldersEngine {
                 cloudFetchBudget: fetchBudget,
                 cloudSkipPaths: skip
             )
-        }.value
+        }
         guard !Task.isCancelled, self.supported == supported else { return }
         self.walkErrors[folderID] = result.walkError
         if let walkError = result.walkError {
@@ -1736,6 +1751,7 @@ final class FoldersEngine {
 
         // 3. Newly appeared files.
         for file in remainingNew {
+            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil) }
             let noteBytes: Data?
             if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
                file.sizeBytes <= limit
@@ -1820,6 +1836,7 @@ final class FoldersEngine {
 
         // 4. Modified files: note edits coalesce within 5-minute window; already-delivered docs/transcripts cool down 1 hour.
         for file in modifiedCandidates {
+            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil) }
             let noteBytes: Data?
             if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
                file.sizeBytes <= limit
