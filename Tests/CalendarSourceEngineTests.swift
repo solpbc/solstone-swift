@@ -1362,6 +1362,18 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         await harness.relaunch()
         XCTAssertTrue(harness.delivery.lines.isEmpty)
 
+        let before = reopen()
+        await self.duringRead(harness, operation: {
+            await harness.engine.setCalendar("other", followed: true)
+        }) {
+            provider.accessValue = .denied
+            harness.engine.refreshAccess()
+            provider.accessValue = .full
+            harness.engine.refreshAccess()
+        }
+        XCTAssertEqual(reopen(), before)
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+
         await self.duringRead(harness, operation: {
             await harness.engine.setCalendar("other", followed: true)
         }) {
