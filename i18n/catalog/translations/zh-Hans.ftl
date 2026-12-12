@@ -464,9 +464,9 @@ ios.app.screencastdeliverytitle = 送达
 
 ios.app.screencastopensystemsheet = 打开系统面板
 
-ios.app.screencastprimerbodyactive = 要停止分享屏幕，在弹出的面板中轻点“停止直播”。
+ios.app.screencastprimerbodyactive = 要停止分享屏幕，在弹出的面板中轻点停止按钮。
 
-ios.app.screencastprimerbodyoff = 屏幕上的内容会进入你的 journal。在弹出的面板中轻点“开始直播”。这台设备锁定时，系统会结束屏幕分享。
+ios.app.screencastprimerbodyoff = 屏幕上的内容会进入你的 journal。在弹出的面板中轻点开始按钮。这台设备锁定时，系统会结束屏幕分享。
 
 ios.app.screencastreadytext = 屏幕分享已就绪
 
@@ -3435,9 +3435,9 @@ ios.folders.off = 这个文件夹已关闭。已经在你的 journal 里的内�
 
 ios.folders.stays = 如果你从文件夹删除文件、暂停或关闭此项，已经在你的 journal 里的内容会留着。
 
-ios.folders.otheron = 未选中的文件类型（包括无法识别的类型）只会把名称和详细信息送到你的 journal。即使属于选中的类型，文件太大或无法读取时也只会送去名称和详细信息。
+ios.folders.otheron = 对于你未选择的文件类型或应用无法识别的文件，只有文件名和详细信息会进入你的 journal。如果文件太大，或你的 journal 无法读取文件内容，文件夹更新记录里就只有文件名和详细信息。
 
-ios.folders.otheroff = 只有你选择的种类会进入你的 journal。如果其中一个文件太大或无法读取，就只有它的名称和详细信息会进入。
+ios.folders.otheroff = 只有你选择的文件类型会进入你的 journal。对于无法识别的文件，例如无法读取的转录稿，应用会跳过。如果所选类型的文件太大，或你的 journal 无法读取文件内容，文件夹更新记录里就只有文件名和详细信息。
 
 ios.folders.needattentionmany = { $count } 个文件夹需要处理
 

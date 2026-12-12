@@ -464,9 +464,9 @@ ios.app.screencastdeliverytitle = acheminement
 
 ios.app.screencastopensystemsheet = ouvrir le panneau système
 
-ios.app.screencastprimerbodyactive = pour arrêter de partager ton écran, appuie sur "Arrêter la diffusion" dans le panneau qui s’ouvre.
+ios.app.screencastprimerbodyactive = pour arrêter de partager ton écran, appuie sur le bouton d’arrêt dans le panneau qui s’ouvre.
 
-ios.app.screencastprimerbodyoff = ce qui s’affiche à l’écran va dans ton journal. appuie sur "Lancer la diffusion" dans le panneau qui s’ouvre. le système arrête le partage quand cet appareil se verrouille.
+ios.app.screencastprimerbodyoff = ce qui s’affiche à l’écran va dans ton journal. appuie sur le bouton de démarrage dans le panneau qui s’ouvre. le système arrête le partage quand cet appareil se verrouille.
 
 ios.app.screencastreadytext = partage d’écran prêt
 
@@ -3538,9 +3538,9 @@ ios.folders.off = ce dossier est désactivé. ce qui est déjà dans ton journal
 
 ios.folders.stays = ce qui est déjà dans ton journal y reste si tu supprimes un fichier du dossier, si tu mets cette source en pause ou si tu la désactives.
 
-ios.folders.otheron = pour les fichiers hors des types que tu choisis, y compris les types non reconnus, seuls les noms et les détails vont dans ton journal. pour les types choisis, il en va de même si un fichier est trop volumineux ou illisible.
+ios.folders.otheron = pour les types de fichiers que tu ne choisis pas ou que l’appli ne reconnaît pas, seuls les noms et les détails vont dans ton journal. si un fichier est trop volumineux ou si ton journal ne peut pas lire son contenu, la mise à jour du dossier ne comprend que son nom et ses détails.
 
-ios.folders.otheroff = seuls les fichiers des types que tu choisis vont dans ton journal. si l’un de ces fichiers est trop volumineux ou illisible, seuls son nom et ses détails y vont.
+ios.folders.otheroff = seuls les types de fichiers que tu choisis vont dans ton journal. l’appli ignore les fichiers qu’elle ne reconnaît pas, comme une transcription illisible. si un fichier d’un type que tu as choisi est trop volumineux ou si ton journal ne peut pas lire son contenu, la mise à jour du dossier ne comprend que son nom et ses détails.
 
 ios.folders.needattentionmany = dossiers à vérifier : { $count }
 

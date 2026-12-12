@@ -722,9 +722,9 @@ ios.app.screencastdeliverytitle = Zustellung
 
 ios.app.screencastopensystemsheet = Dialog öffnen
 
-ios.app.screencastprimerbodyactive = tippe im eingeblendeten Dialog auf "Übertragung stoppen", um die Bildschirmfreigabe zu beenden.
+ios.app.screencastprimerbodyactive = tippe im eingeblendeten Dialog auf die Taste zum Beenden, um die Bildschirmfreigabe zu beenden.
 
-ios.app.screencastprimerbodyoff = was auf deinem Bildschirm zu sehen ist, gelangt in dein Journal. tippe im eingeblendeten Dialog auf "Übertragung starten". das System beendet die Bildschirmfreigabe, wenn sich dieses Gerät sperrt.
+ios.app.screencastprimerbodyoff = was auf deinem Bildschirm zu sehen ist, gelangt in dein Journal. tippe im eingeblendeten Dialog auf die Taste zum Starten. das System beendet die Bildschirmfreigabe, wenn sich dieses Gerät sperrt.
 
 ios.app.screencastreadytext = Bildschirm ist bereit
 
@@ -1587,9 +1587,9 @@ ios.folders.oneintro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App
 
 ios.folders.openfolder = { $folder } öffnen
 
-ios.folders.otheroff = nur Dateien der gewählten Typen gelangen in dein Journal. Ist eine davon zu groß oder kann sie nicht gelesen werden, gelangen nur ihr Name und ihre Details hinein.
+ios.folders.otheroff = nur die gewählten Dateitypen gelangen in dein Journal. die App überspringt Dateien, die sie nicht erkennt, etwa ein unlesbares Transkript. ist eine Datei eines gewählten Typs zu groß oder kann dein Journal ihren Inhalt nicht lesen, enthält der Ordnereintrag nur ihren Namen und ihre Details.
 
-ios.folders.otheron = bei Dateien anderer oder unbekannter Typen gelangen nur Namen und Details in dein Journal. Das gilt auch für Dateien der gewählten Typen, die zu groß sind oder nicht gelesen werden können.
+ios.folders.otheron = bei nicht gewählten oder von der App nicht erkannten Dateitypen gelangen nur Namen und Details in dein Journal. ist eine Datei zu groß oder kann dein Journal ihren Inhalt nicht lesen, enthält der Ordnereintrag nur ihren Namen und ihre Details.
 
 ios.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
 

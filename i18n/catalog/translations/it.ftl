@@ -600,9 +600,9 @@ ios.app.screencastdeliverytitle = consegna
 
 ios.app.screencastopensystemsheet = apri il foglio di sistema
 
-ios.app.screencastprimerbodyactive = per smettere di condividere lo schermo, tocca "Interrompi trasmissione" nel foglio che si apre.
+ios.app.screencastprimerbodyactive = per smettere di condividere lo schermo, tocca il pulsante per interrompere la trasmissione nel foglio che si apre.
 
-ios.app.screencastprimerbodyoff = ciò che appare sullo schermo va nel tuo diario. tocca "Avvia trasmissione" nel foglio che si apre. il sistema interrompe la condivisione quando questo dispositivo si blocca.
+ios.app.screencastprimerbodyoff = ciò che appare sullo schermo va nel tuo diario. tocca il pulsante per avviare la trasmissione nel foglio che si apre. il sistema interrompe la condivisione quando questo dispositivo si blocca.
 
 ios.app.screencastreadytext = lo schermo è pronto
 
@@ -3516,9 +3516,9 @@ ios.folders.off = questa cartella è disattiva. quello che è già nel tuo diari
 
 ios.folders.stays = quello che è già nel tuo diario resta se elimini un file dalla cartella, metti in pausa o disattivi questa fonte.
 
-ios.folders.otheron = per i file dei tipi che non scegli, anche quelli non riconosciuti, nel tuo diario arrivano solo il nome e i dettagli. lo stesso vale per i file dei tipi scelti troppo grandi o illeggibili.
+ios.folders.otheron = per i tipi di file che non scegli o che l'app non riconosce, nel tuo diario arrivano solo i nomi e i dettagli. se un file è troppo grande o il tuo diario non riesce a leggerne il contenuto, l'aggiornamento della cartella include solo il nome e i dettagli del file.
 
-ios.folders.otheroff = nel tuo diario arrivano solo i tipi che scegli. se un file è troppo grande o illeggibile, arrivano solo il nome e i dettagli.
+ios.folders.otheroff = nel tuo diario arrivano solo i tipi di file che scegli. l'app salta i file che non riconosce, come una trascrizione illeggibile. se un file di un tipo che hai scelto è troppo grande o il tuo diario non riesce a leggerne il contenuto, l'aggiornamento della cartella include solo il nome e i dettagli del file.
 
 ios.folders.needattentionmany = { $count } cartelle richiedono attenzione
 

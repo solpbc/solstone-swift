@@ -3487,9 +3487,9 @@ ios.folders.off = this folder is off. what's already in your journal stays.
 
 ios.folders.stays = what's already in your journal stays if you delete a file from the folder, pause, or turn this off.
 
-ios.folders.otheron = for files outside the kinds you choose, including unrecognized file types, only names and details go into your journal. files of the kinds you choose that are too large or can't be read also come in as names and details.
+ios.folders.otheron = for file types you haven't chosen or the app can't recognize, only names and details go into your journal. if a file is too large or your journal can't read its contents, the folder update includes only its name and details.
 
-ios.folders.otheroff = only the kinds you choose go into your journal. if one of those files is too large or can't be read, only its name and details go in.
+ios.folders.otheroff = only the kinds you choose go into your journal. the app skips files it can't recognize, like an unreadable transcript. if a file of a kind you chose is too large or your journal can't read its contents, the folder update includes only its name and details.
 
 ios.folders.needattentionmany = { $count } folders need attention
 
