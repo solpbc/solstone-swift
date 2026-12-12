@@ -5,17 +5,41 @@
 import XCTest
 
 nonisolated final class LicensesPaneTests: XCTestCase {
-    // Falsified by dropping the file from the app's resources: nothing else would notice, and an
-    // owner would open an empty pane.
-    func testTheAppCarriesTheNoticesFileOnce() throws {
-        let copies = Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil) ?? []
-        XCTAssertEqual(copies.map(\.lastPathComponent).filter { $0 == "THIRD_PARTY_NOTICES.md" }.count, 1)
-        XCTAssertFalse(LicensesText.load().isEmpty)
+    private func resource(_ name: String, _ ext: String) throws -> String {
+        let copies = Bundle.main.urls(forResourcesWithExtension: ext, subdirectory: nil) ?? []
+        let matches = copies.filter { $0.lastPathComponent == "\(name).\(ext)" }
+        XCTAssertEqual(matches.count, 1)
+        let text = try String(contentsOf: XCTUnwrap(matches.first), encoding: .utf8)
+        XCTAssertFalse(text.isEmpty)
+        return text
+    }
+
+    func testBundledNoticesReachThePaneInFull() throws {
+        let markdown = try resource("THIRD_PARTY_NOTICES", "md")
+        let rust = try resource("RustNotices", "txt")
+        let blocks = LicensesText.load()
+        let original = LicensesText.blocks(of: markdown)
+        XCTAssertEqual(Array(blocks.prefix(original.count)), original)
+        let added = blocks.dropFirst(original.count)
+        let lines = rust.split(whereSeparator: \.isNewline).map(String.init)
+        XCTAssertEqual(Array(added.prefix(2)), [.divider, .heading(level: 2, try XCTUnwrap(lines.first))])
+        let shown = added.dropFirst(2).flatMap { block -> [String] in
+            guard case .text(let text) = block else { return [] }
+            return text.components(separatedBy: "\n")
+        }
+        XCTAssertFalse(shown.isEmpty)
+        XCTAssertEqual(shown, Array(lines.dropFirst()))
+    }
+
+    func testEachResourceStandsAloneAndPlainTextStaysLiteral() {
+        XCTAssertEqual(LicensesText.sections(markdown: "# one", rust: ""), [.heading(level: 1, "one")])
+        XCTAssertEqual(LicensesText.sections(markdown: "", rust: "two\n\n---\n# three\n```"),
+                       [.heading(level: 2, "two"), .text("---\n# three\n```")])
     }
 
     // Falsified by a section with no text behind it, or by swift-crypto's NOTICE.txt going missing.
-    func testTheFileNamesEverySectionAndCarriesTheUpstreamNotice() {
-        let text = LicensesText.load()
+    func testTheFileNamesEverySectionAndCarriesTheUpstreamNotice() throws {
+        let text = try resource("THIRD_PARTY_NOTICES", "md")
         for section in ["## swift-crypto", "## Comfortaa", "## Argon2", "## Lucide", "## EFF"] {
             XCTAssertTrue(text.contains(section), section)
         }
@@ -54,8 +78,8 @@ nonisolated final class LicensesPaneTests: XCTestCase {
 
     // Falsified by the pane dropping or reflowing a line: every line that isn't a marker or blank
     // comes through, in order and unchanged.
-    func testThePaneShowsTheWholeFile() {
-        let text = LicensesText.load()
+    func testThePaneShowsTheWholeFile() throws {
+        let text = try resource("THIRD_PARTY_NOTICES", "md")
         var fileLines: [String] = []
         text.enumerateLines { line, _ in
             if !line.allSatisfy(\.isWhitespace), line != "---", line != "```" { fileLines.append(line) }

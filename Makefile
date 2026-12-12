@@ -702,7 +702,7 @@ integration-test-onboarding: sim
 # The test phase goes through test/run_ci_tests.sh: a timeout-guarded, retry-once
 # wrapper that never hangs and never masks a real failure (host-side UITest-runner
 # flake resistance). Override CI_* vars above to tune timeout/runtime/attempts.
-ci: check-versions test-release-helper deps rust-test
+ci: check-versions check-rust-release-manifest test-release-helper deps rust-test
 	bash test/assert_accessibility_hints.sh
 	bash test/assert_haptics_gated.sh
 	bash test/assert_tap_targets.sh
@@ -821,8 +821,30 @@ check-asc-config:
 		echo "       (copy config/testflight.env.example and fill in your values)"; exit 1; }
 	@test -f "$(ASC_KEY_PATH)" || { echo "error: ASC API key not found at: $(ASC_KEY_PATH)"; exit 1; }
 
+RUST_VALIDATOR = uv run --no-project --with jsonschema==4.25.1 --with rfc3339-validator==0.1.4 --with xxhash==3.5.0
+RUST_PY = PATH="$$HOME/.cargo/bin:$$PATH" $(RUST_VALIDATOR) --offline python -B
+.PHONY: prepare-rust-tools check-rust-release-manifest rust-release-preflight verify-rust-export
+prepare-rust-tools:
+	$(RUST_VALIDATOR) python -B -c "import jsonschema, rfc3339_validator, xxhash"
+	cd Rust && PATH="$$HOME/.cargo/bin:$$PATH" cargo fetch --locked
+
+check-rust-release-manifest:
+ifdef RELEASE_DIR
+	$(RUST_PY) Rust/release.py historical "$(RELEASE_DIR)"
+else
+	$(RUST_PY) Rust/test_release.py
+endif
+
+rust-release-preflight:
+	$(RUST_PY) Rust/release.py preflight
+
+verify-rust-export:
+	$(RUST_PY) Rust/release.py verify
+
 # Distribution-signed archive (generic iOS; App Store provisioning via the ASC key).
-release-distribution: deps unlock check-asc-config
+release-distribution: check-asc-config rust-release-preflight
+	@test "$(ARCHIVE_DISTRIBUTION)" = build/solstone-swift-distribution.xcarchive && test "$(DERIVED)" = DerivedData
+	CARGO_NET_OFFLINE=true $(MAKE) deps unlock
 	xcodebuild archive -project $(PROJECT) -scheme $(SCHEME) \
 		-skipMacroValidation \
 		-configuration Release \
@@ -838,7 +860,6 @@ release-distribution: deps unlock check-asc-config
 # Export the distribution archive to a signed App Store IPA.
 # exportOptions is generated from TEAM_ID so the team is single-sourced.
 ipa-appstore: release-distribution
-	rm -rf build/ipa-appstore
 	@mkdir -p build
 	@{ \
 		echo '<?xml version="1.0" encoding="UTF-8"?>'; \
@@ -863,6 +884,7 @@ ipa-appstore: release-distribution
 		-authenticationKeyPath $(ASC_KEY_PATH) \
 		-authenticationKeyID $(ASC_KEY_ID) \
 		-authenticationKeyIssuerID $(ASC_ISSUER)
+	$(RUST_PY) Rust/release.py finalize
 
 # Export the SAME distribution archive a second time, signed for development, so
 # the build can be installed on a registered physical device.
@@ -925,9 +947,10 @@ device-gate: ipa-device verify-ipa-parity deploy-ipa-device
 
 # Upload the exported IPA to App Store Connect for TestFlight processing.
 testflight-upload: ipa-appstore
+	$(RUST_PY) Rust/release.py verify
 	xcrun altool --upload-app \
 		--type ios \
-		--file "$$(ls build/ipa-appstore/*.ipa | head -1)" \
+		--file build/ipa-appstore/solstone.ipa \
 		--apiKey $(ASC_KEY_ID) \
 		--apiIssuer $(ASC_ISSUER) \
 		--p8-file-path $(ASC_KEY_PATH)
