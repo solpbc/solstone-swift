@@ -4218,7 +4218,7 @@ nonisolated final class TransferTests: XCTestCase {
         let segmentDirectory = stagingRoot.appendingPathComponent(segmentID.uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: segmentDirectory, withIntermediateDirectories: true)
         let jsonLiteral = """
-        {"day":"20260420","duration":300,"fix_count":1,"gap":false,"id":"\(segmentID.uuidString)","lost":false,"partial":false,"segment":"120001_300","sensors":["audio"],"started_at":"20260420_120000","state":"queued"}
+        {"day":"20260420","duration":300,"fix_count":1,"gap":false,"id":"\(segmentID.uuidString)","lost":false,"partial":false,"segment":"120001_300","sensors":["audio"],"started_at":"2026-04-20T12:00:00Z","state":"queued"}
         """
         try Data(jsonLiteral.utf8).write(to: segmentDirectory.appendingPathComponent("manifest.json"), options: .atomic)
         try Data("audio".utf8).write(to: segmentDirectory.appendingPathComponent("audio.m4a"), options: .atomic)

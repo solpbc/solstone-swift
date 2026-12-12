@@ -198,8 +198,11 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                 saveCount.withLock { $0 += 1 }
                 return (
                     Self.response(for: request, statusCode: 200),
-                    Data(#"{"recommended_action":"do_not_start","path":"/imports/fallback","timestamp":"20261125_120000"}"#.utf8)
+                    Data(#"{"status":"staged","client_item_id":"prior","replay":false,"recommended_action":"start","path":"/imports/fallback","timestamp":"20261125_120000"}"#.utf8)
                 )
+            case ("POST", ImporterServerURL.startPath):
+                return (Self.response(for: request, statusCode: 200),
+                        Data(#"{"status":"ok","task_id":"fallback","import_id":"20261125_120000"}"#.utf8))
             default:
                 XCTFail("Unexpected request \(request.httpMethod ?? "") \(request.url?.path ?? "")")
                 return (Self.response(for: request, statusCode: 404), Data())
