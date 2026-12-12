@@ -16,7 +16,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     let bubble = UIView(), editor = UITextView(), gestures = GlowTouchSurface()
     let rearPane = GlowCameraPane(), frontPane = GlowCameraPane()
     private let cover = UIView()
-    private let cameraButton = UIImageView(image: UIImage(systemName: "camera.fill"))
+    private let cameraButton = UIImageView(image: UIImage(systemName: "video.slash.fill"))
     private var guide: UIHostingController<GlowGuide>?
     private var draftAnchor: CGPoint?
     private var hovering = false
@@ -127,6 +127,23 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 self.view.insertSubview(self.cover, aboveSubview: self.stage)
             }
             self.cover.isHidden = false
+        }
+        // Our preview and editor use manual frames. Tie layout to the
+        // keyboard guide even when an undocked keyboard moves in place.
+        let keyboard = self.view.keyboardLayoutGuide
+        keyboard.followsUndockedKeyboard = true
+        let tracking = UILayoutGuide()
+        self.view.addLayoutGuide(tracking)
+        NSLayoutConstraint.activate([
+            tracking.topAnchor.constraint(equalTo: keyboard.topAnchor),
+            tracking.bottomAnchor.constraint(equalTo: keyboard.bottomAnchor),
+            tracking.leadingAnchor.constraint(equalTo: keyboard.leadingAnchor),
+            tracking.trailingAnchor.constraint(equalTo: keyboard.trailingAnchor)
+        ])
+        for name in [UIResponder.keyboardWillChangeFrameNotification,
+                     UIResponder.keyboardDidChangeFrameNotification,
+                     UIResponder.keyboardDidShowNotification, UIResponder.keyboardDidHideNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged), name: name, object: nil)
         }
         self.stage.onVisible = { [weak self] in self?.reveal() }
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)),
@@ -268,8 +285,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
                     self.showNotice(AppStrings.ios_glow_state_miclost(), settings: false)
                 }
             },
-            failure: { [weak self] in
-                self?.session.issue = AppStrings.ios_glow_state_savefailed_generic()
+            failure: { [weak self] message in
+                self?.session.issue = message
                 self?.end()
             }
         )
@@ -375,14 +392,46 @@ final class GlowController: UIViewController, UITextViewDelegate {
         let notice = UIHostingController(rootView: GlowNotice(message: message, settings: settings))
         self.addChild(notice)
         notice.view.backgroundColor = .clear
-        notice.view.frame = CGRect(x: 16, y: self.view.safeAreaInsets.top, width: self.view.bounds.width - 32, height: 100)
         self.view.addSubview(notice.view)
         notice.didMove(toParent: self)
         self.notice = notice
+        self.layoutNotice()
         Task { [weak self, weak notice] in
             try? await Task.sleep(for: .seconds(6))
             if self?.notice === notice { self?.clearNotice() }
         }
+    }
+
+    func hitsNotice(_ point: CGPoint) -> Bool {
+        self.notice?.view.frame.contains(point) == true && !self.bubble.frame.contains(point)
+    }
+
+    private func layoutNotice() {
+        guard let notice else { return }
+        let area = self.pill.area
+        let capsule = self.bubble.frame.insetBy(dx: -10, dy: -10)
+        let width = min(380, area.width)
+        let fitting = notice.sizeThatFits(in: CGSize(width: width, height: area.height))
+        var frame = CGRect(x: area.midX - width / 2, y: area.minY + 4, width: width, height: fitting.height)
+        if frame.intersects(capsule) {
+            if capsule.maxY + fitting.height <= area.maxY {
+                frame.origin.y = capsule.maxY
+            } else {
+                let left = capsule.minX - area.minX
+                let right = area.maxX - capsule.maxX
+                let side = max(left, right)
+                if side >= 155 {
+                    frame.origin.x = left > right ? area.minX : capsule.maxX
+                    frame.size.width = side
+                    frame.size.height = notice.sizeThatFits(in: CGSize(width: side, height: area.height)).height
+                }
+            }
+        }
+        // In a very small split window the notice must never hide an active lens.
+        if self.view.subviews.last === notice.view {
+            self.view.insertSubview(notice.view, belowSubview: self.bubble)
+        }
+        notice.view.frame = frame
     }
 
     private func clearNotice() {
@@ -584,6 +633,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
         bubble.layer.borderWidth = closed ? 0 : 2.5
         cameraButton.frame = bubble.bounds
         cameraButton.isHidden = !closed
+        layoutNotice()
         let layout = displayedCameras
         arrangeCameras(topIsFront:layout.primaryFront,cut:layout.split ? bubble.bounds.midY : bubble.bounds.height)
         frontPane.isHidden = closed || !faceAvailable

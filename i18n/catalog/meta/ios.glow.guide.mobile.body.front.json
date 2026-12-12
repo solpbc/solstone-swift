@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, lead paragraph if owner set front-camera-only in settings before first open.",
+  "description": "Glow on iPhone and iPad, **default** lead paragraph when starting front (selfie) camera (fresh install on all phones and tablets).",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

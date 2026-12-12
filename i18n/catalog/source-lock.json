@@ -52484,13 +52484,6 @@
       "locales": []
     },
     {
-      "id": "ios.glow.home.pullhint",
-      "source": "ad200dd1b11fb16d4792cba98e22dc62c12dfcb415e617e42aed0875c6c0101e",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
       "id": "ios.glow.mode.type.a11y",
       "source": "1968f3bd417538073677dc7a52cdba7f7588197d13f8fef2ea01f4ec1b06dac5",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -52584,6 +52577,13 @@
     {
       "id": "ios.glow.settings.openossettings",
       "source": "33374347f1a911a0c05f2b7613b89ffbfcf5d4ca37138429f8e5e044b9e45795",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.settings.savefailed",
+      "source": "3ef8bfb1d352880452070321c92cd68ad668abaf4bf4501d401006ff3072158f",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

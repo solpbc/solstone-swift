@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, lead paragraph when starting with both cameras (dual-cam setting or Call 5 Option B).",
+  "description": "Glow on iPhone and iPad, lead paragraph if owner set both cameras in settings before first open (dual-cam).",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

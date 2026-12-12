@@ -62905,70 +62905,6 @@
         }
       }
     },
-    "m696f732e676c6f772e686f6d652e70756c6c68696e74": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pull down to open a glow"
-          }
-        }
-      }
-    },
     "m696f732e676c6f772e6d6f64652e747970652e61313179": {
       "localizations": {
         "de": {
@@ -63861,6 +63797,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "open settings"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e73657474696e67732e736176656661696c6564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't save your glow settings. try again in a moment."
           }
         }
       }

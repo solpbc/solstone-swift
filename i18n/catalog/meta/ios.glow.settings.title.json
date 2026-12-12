@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, pane heading and shelf row.",
+  "description": "Glow on iPhone and iPad, pane heading and settings list row.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, action row.",
+  "description": "Glow on iPhone and iPad, action row (read-only preview).",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

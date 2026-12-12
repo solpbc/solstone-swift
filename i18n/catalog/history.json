@@ -15834,6 +15834,18 @@
       "selector": null
     },
     {
+      "id": "ios.glow.settings.savefailed",
+      "resource": "m696f732e676c6f772e73657474696e67732e736176656661696c6564",
+      "namespace": "ios.glow.settings",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.glow.settings.scene.garden",
       "resource": "m696f732e676c6f772e73657474696e67732e7363656e652e67617264656e",
       "namespace": "ios.glow.settings.scene",

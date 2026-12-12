@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, primary button (starts live glow).",
+  "description": "Glow on iPhone and iPad, primary button (starts live glow; read-only replay dismisses back to settings).",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

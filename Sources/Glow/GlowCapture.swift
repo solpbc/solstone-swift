@@ -36,14 +36,14 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     nonisolated enum MicIssue: Sendable { case missing, unavailable, disconnected }
     private let unavailable: @MainActor @Sendable (MicIssue) -> Void
     private var routeObserver: NSObjectProtocol?
-    private let failure: @MainActor @Sendable () -> Void
+    private let failure: @MainActor @Sendable (String) -> Void
 
     init(rear: AVCaptureVideoPreviewLayer, front: AVCaptureVideoPreviewLayer, microphone: String?,
          level: @escaping @MainActor @Sendable (Float) -> Void,
          available: @escaping @MainActor @Sendable (Bool, Bool, Bool) -> Void,
          audible: @escaping @MainActor @Sendable () -> Void,
          unavailable: @escaping @MainActor @Sendable (MicIssue) -> Void,
-         failure: @escaping @MainActor @Sendable () -> Void) {
+         failure: @escaping @MainActor @Sendable (String) -> Void) {
         self.rear = rear
         self.front = front
         self.preferredMic = microphone
@@ -69,13 +69,24 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                 self.draft = try GlowDraft(id: UUID(), opened: date)
                 self.lock.withLock { self.fence = self.draft }
                 self.startAudio()
-            } catch { self.fail() }
+            } catch { self.fail(error) }
         }
         self.cameras(front: front, split: split, muted: muted)
     }
 
-    private func fail() {
-        Task { @MainActor [failure] in failure() }
+    static func saveNotice(_ error: Error) -> String {
+        let underlying = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError
+        if (error as? CocoaError)?.code == .fileWriteOutOfSpace ||
+           (error as? POSIXError)?.code == .ENOSPC ||
+           (underlying?.domain == NSPOSIXErrorDomain && underlying?.code == Int(ENOSPC)) {
+            return AppStrings.ios_glow_state_savefailed_storagefull()
+        }
+        return AppStrings.ios_glow_state_savefailed_generic()
+    }
+
+    private func fail(_ error: Error) {
+        let notice = Self.saveNotice(error)
+        Task { @MainActor [failure] in failure(notice) }
     }
 
     func beforeChange() -> Bool {
@@ -88,7 +99,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                 return true
             }
         } catch {
-            self.fail()
+            self.fail(error)
             return false
         }
     }
@@ -106,7 +117,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
             do {
                 try self.draft?.edit(text: text, typing: typing, at: self.elapsed(now), version: version)
                 if !typing && changed { self.startAudio() }
-            } catch { self.fail() }
+            } catch { self.fail(error) }
         }
     }
 
@@ -222,7 +233,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                     guard frames > 0 else { return }
                     let bytes = Data(bytes: samples, count: frames * 2)
                     self.queue.async {
-                        do { try self.draft?.voice(bytes, at: self.elapsed(start)) } catch { self.fail() }
+                        do { try self.draft?.voice(bytes, at: self.elapsed(start)) } catch { self.fail(error) }
                         Task { @MainActor [level = self.level] in level(value) }
                     }
                 }
@@ -376,6 +387,6 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         do {
             try self.draft?.frame(jpeg, lens: lens, at: ms)
             self.bins[lens] = ms / 1000
-        } catch { self.fail() }
+        } catch { self.fail(error) }
     }
 }

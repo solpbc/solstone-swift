@@ -1,0 +1,16 @@
+{
+  "description": "Glow on iPhone and iPad, inline error beside setting if saving Glow preferences fails (clears on next save).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 112,
+  "source_revision": "3ef8bfb1d352880452070321c92cd68ad668abaf4bf4501d401006ff3072158f",
+  "risk": "routine",
+  "auto_merge": true
+}

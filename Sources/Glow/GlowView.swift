@@ -4,6 +4,15 @@
 import AVFoundation
 import SwiftUI
 
+private enum GlowColors {
+    static let ink = Color(white: 26 / 255)
+    static let paper = Color(red: 254 / 255, green: 252 / 255, blue: 248 / 255)
+    static let action = Color(red: 232 / 255, green: 145 / 255, blue: 58 / 255)
+    static let notice = Color(red: 30 / 255, green: 25 / 255, blue: 22 / 255)
+    static let cream = Color(red: 252 / 255, green: 243 / 255, blue: 228 / 255)
+    static let link = Color(red: 242 / 255, green: 164 / 255, blue: 81 / 255)
+}
+
 struct GlowGuide: View {
     let accept: () -> Void
 
@@ -29,14 +38,18 @@ struct GlowGuide: View {
             }
             Text(AppStrings.ios_glow_guide_mobile_gestures_three_ios())
             Button(action: self.accept) {
-                Text(AppStrings.ios_glow_guide_mobile_cta()).frame(maxWidth: .infinity, minHeight: 44)
+                Text(AppStrings.ios_glow_guide_mobile_cta())
+                    .font(.headline)
+                    .foregroundStyle(GlowColors.ink)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(GlowColors.action, in: Capsule())
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Color.solOrangeAdaptive)
+            .buttonStyle(.plain)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(24)
-        .background(Color.deckGround, in: RoundedRectangle(cornerRadius: 24))
+        .foregroundStyle(GlowColors.ink)
+        .background(GlowColors.paper, in: RoundedRectangle(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.15)))
     }
 
@@ -62,13 +75,17 @@ struct GlowNotice: View {
     let settings: Bool
 
     var body: some View {
-        VStack {
+        VStack(spacing: 0) {
             Text(self.message)
-            if self.settings { GlowSettingsLink() }
+                .foregroundStyle(GlowColors.cream)
+                .multilineTextAlignment(.center)
+                .padding(.top, 12)
+                .padding(.bottom, self.settings ? 0 : 12)
+            if self.settings { GlowSettingsLink().tint(GlowColors.link) }
         }
         .font(.callout)
-        .padding(.horizontal, 18)
-        .background(Color.deckGround, in: RoundedRectangle(cornerRadius: 22))
+        .padding(.horizontal, 16)
+        .background(GlowColors.notice, in: RoundedRectangle(cornerRadius: 22))
     }
 }
 
@@ -98,6 +115,7 @@ struct GlowSettings: View {
     @Environment(TunnelManager.self) private var tunnel
     @State private var settings = GlowPreferences.load()
     @State private var guide = false
+    @State private var saveFailed = false
 
     var body: some View {
         Form {
@@ -152,10 +170,13 @@ struct GlowSettings: View {
                     GlowSettingsLink()
                 }
             }
+            if self.saveFailed {
+                Text(AppStrings.ios_glow_settings_savefailed()).foregroundStyle(.secondary)
+            }
             Button(AppStrings.ios_glow_settings_guide_button()) { self.guide = true }
         }
         .navigationTitle(AppStrings.ios_glow_settings_title())
-        .onChange(of: self.settings) { _, value in value.save() }
+        .onChange(of: self.settings) { _, value in self.saveFailed = !value.save() }
         .sheet(isPresented: self.$guide) { GlowGuide { self.guide = false } }
     }
 
@@ -239,11 +260,6 @@ struct GlowEntry: ViewModifier {
                     guard self.pulled, delta.height > abs(delta.width), delta.height >= 76 || value.velocity.height >= 420 else { return }
                     self.open()
                 })
-                .overlay(alignment: .top) {
-                    if self.pulled && !library.guideSeen {
-                        Text(AppStrings.ios_glow_home_pullhint()).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
                 .background {
                     GlowWindow(anchor: self.anchor).allowsHitTesting(false)
                     Button(AppStrings.ios_glow_home_action_a11y(), action: self.open)
@@ -260,9 +276,7 @@ struct GlowEntry: ViewModifier {
                     .ignoresSafeArea()
                     .interactiveDismissDisabled()
                 }
-                .alert(session.issue ?? "", isPresented: Binding(get: { session.issue != nil }, set: {
-                    if !$0 { session.issue = nil }
-                })) {}
+
         } else { content }
     }
 

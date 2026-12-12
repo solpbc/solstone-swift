@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, accessibility action on Home deck.",
+  "description": "Glow on iPhone and iPad, invisible VoiceOver / TalkBack action on Home deck.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

@@ -93,6 +93,19 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertFalse(try reader.excludes(.distantPast, sample: 32 ... 33))
     }
 
+    @MainActor
+    func testFirstOpenAndCameraChoice() {
+        XCTAssertEqual(GlowPreferences().cameras, .front)
+        XCTAssertEqual(PillCameras.front.tapping(topHalf: true, supportsDual: true), .frontAboveRear)
+        XCTAssertEqual(PillCameras.front.tapping(topHalf: true, supportsDual: false), .rear)
+        XCTAssertEqual(PillCameras.frontAboveRear.tapping(topHalf: false, supportsDual: true), .rear)
+    }
+
+    func testStorageFailureSelection() {
+        XCTAssertEqual(GlowCapture.saveNotice(POSIXError(.ENOSPC)), AppStrings.ios_glow_state_savefailed_storagefull())
+        XCTAssertEqual(GlowCapture.saveNotice(CocoaError(.fileWriteNoPermission)), AppStrings.ios_glow_state_savefailed_generic())
+    }
+
     func testVoiceBoundaries() {
         XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 2, opened: 2, through: 2.5), 8000)
         XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 2, opened: 2.1, through: 3), 0)

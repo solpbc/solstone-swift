@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, lead paragraph when starting rear-only (Build 12 default and single-lens phones like Galaxy A36).",
+  "description": "Glow on iPhone and iPad, lead paragraph if owner set rear-camera-only in settings before first open.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

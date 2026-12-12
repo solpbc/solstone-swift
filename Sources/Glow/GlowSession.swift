@@ -40,20 +40,20 @@ final class GlowSession {
         guard GlowFeature.enabled, self.owner == nil, self.recovering == nil else { return }
         self.recovering = Task { [engine] in
             defer { self.recovering = nil }
-            let failed = await Task.detached {
-                var failed = false
+            let issue = await Task.detached { () -> String? in
+                var issue: String?
                 let root = GlowDraft.root
-                guard FileManager.default.fileExists(atPath: root.path) else { return false }
+                guard FileManager.default.fileExists(atPath: root.path) else { return nil }
                 do {
                     for url in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
                         where UUID(uuidString: url.lastPathComponent) != nil {
                         do { try await GlowDraft(recovering: url).enqueue(on: engine) }
-                        catch { failed = true }
+                        catch { issue = GlowCapture.saveNotice(error) }
                     }
-                } catch { failed = true }
-                return failed
+                } catch { issue = GlowCapture.saveNotice(error) }
+                return issue
             }.value
-            if failed { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
+            if let issue { self.issue = issue }
         }
     }
 
@@ -83,7 +83,7 @@ final class GlowSession {
     func clockChanged(_ id: UUID) {
         guard self.owner == id, let (isolation, _) = self.lease else { return }
         do { try isolation.clockChanged() }
-        catch { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
+        catch { self.issue = GlowCapture.saveNotice(error) }
     }
 
     func finish(_ id: UUID, capture: GlowCapture?, hidden: Task<Void, Never>? = nil) {
@@ -97,15 +97,15 @@ final class GlowSession {
             }
             var draft: GlowDraft?
             do { draft = try await capture?.finish() }
-            catch { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
+            catch { self.issue = GlowCapture.saveNotice(error) }
             await hidden?.value
             do { try await Task.detached { try isolation.end(fd) }.value }
-            catch { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
+            catch { self.issue = GlowCapture.saveNotice(error) }
             await self.observer?.releaseGlow()
             self.observer = nil
             if let draft {
                 do { try await draft.enqueue(on: self.engine) }
-                catch { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
+                catch { self.issue = GlowCapture.saveNotice(error) }
             }
         }
     }

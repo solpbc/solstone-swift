@@ -38,7 +38,7 @@ final class GlowTouchSurface: UIView {
         p.x <= band || p.x >= bounds.width-band || p.y <= band || p.y >= bounds.height-band
     }
     override func point(inside p: CGPoint, with event: UIEvent?) -> Bool {
-        guard let owner, bounds.contains(p) else { return false }
+        guard let owner, bounds.contains(p), !owner.hitsNotice(p) else { return false }
         return owner.bubble.frame.contains(p) || edge(p) || !owner.typing || !owner.editor.frame.contains(p)
     }
     override init(frame: CGRect) {

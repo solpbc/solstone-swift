@@ -36,8 +36,8 @@ struct GlowPreferences: Equatable, Codable {
     }
     var bubbleMuted = false
     var microphone: String?
-    var cameraLayout: PillCameras? = .rear
-    var cameras: PillCameras { cameraLayout ?? .rear }
+    var cameraLayout: PillCameras? = .front
+    var cameras: PillCameras { cameraLayout ?? .front }
     var bubbleWidth: CGFloat?, location: CGPoint?
     private static let key = "glow.controls.v2"
 
@@ -46,8 +46,11 @@ struct GlowPreferences: Equatable, Codable {
               let value = try? JSONDecoder().decode(Self.self,from:data) else { return Self() }
         return value
     }
-    func save(to defaults: UserDefaults = .standard) {
-        if let data = try? JSONEncoder().encode(self) { defaults.set(data,forKey:Self.key) }
+    @discardableResult
+    func save(to defaults: UserDefaults = .standard) -> Bool {
+        guard let data = try? JSONEncoder().encode(self) else { return false }
+        defaults.set(data, forKey: Self.key)
+        return defaults.data(forKey: Self.key) == data
     }
 }
 

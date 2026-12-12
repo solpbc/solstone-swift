@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, option.",
+  "description": "Glow on iPhone and iPad, **default** option (founder Call 5).",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"
