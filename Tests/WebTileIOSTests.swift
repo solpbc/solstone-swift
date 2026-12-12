@@ -20,7 +20,7 @@ private final class NoIntake: JournalImportIntake {
     func state(of item: UUID) async -> JournalImportItemState { .gone }
 }
 
-@Suite("Web Tile on iPhone and iPad")
+@Suite("Web Tile on iPhone and iPad", .serialized)
 @MainActor
 struct WebTileIOSTests {
     private let documentID = UUID().uuidString.lowercased()
@@ -57,6 +57,47 @@ struct WebTileIOSTests {
             NotificationCenter.default.post(name: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil)
             #expect(opener.flow.ticket != before)
             #expect(!opener.admission.admitted)
+        }
+    }
+
+    @Test func theFirstTileObservesTimeAwayBeforeItsCoverAppears() async {
+        let opener = WebTileOpener.shared
+        let saved = opener.admission.preference
+        let interval = opener.admission.interval
+        defer {
+            opener.admission.revoke()
+            opener.admission.preference = saved
+            opener.admission.interval = interval
+        }
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in
+            // System authentication itself moves the scene to inactive.
+            opener.pendingScenePhaseChanged(.inactive)
+            return true
+        }
+        opener.admission.preference = preference
+        #expect(await preference.setEnabled(true))
+        enum Event { case foreground, immediate, expired, shortTrip, stillAway }
+        for event in [Event.foreground, .immediate, .expired, .shortTrip, .stillAway] {
+            opener.admission.revoke()
+            preference.journalInterval = (event == .foreground || event == .immediate) ? 0 : 60
+            let proof = await opener.admit(entry: .card, journalLockOn: true)
+            let shouldOpen = event == .foreground || event == .shortTrip || event == .stillAway
+            let now = Date.now
+            await exerciseDelayedTile(proof, shouldOpen: shouldOpen) {
+                opener.pendingScenePhaseChanged(.active, at: now)
+                guard event != .foreground else { return }
+                opener.pendingScenePhaseChanged(.background, at: now)
+                if event != .stillAway {
+                    opener.pendingScenePhaseChanged(.active, at: now.addingTimeInterval(event == .expired ? 60 : 1))
+                }
+            }
+            #expect(opener.admission.admitted == shouldOpen)
+            if event == .stillAway {
+                opener.admission.returned(at: now.addingTimeInterval(60))
+                #expect(!opener.admission.admitted)
+            }
         }
     }
 

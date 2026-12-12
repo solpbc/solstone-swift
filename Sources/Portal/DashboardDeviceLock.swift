@@ -186,15 +186,19 @@ final class DashboardAdmission {
         changed?()
     }
 
-    /// A tile opened from an unlocked dashboard starts unlocked too, under the same switch.
-    func admit(from other: DashboardAdmission) {
-        guard enabled, other.admitted else { return }
+    /// A tile inherits the admission, including any time already spent away
+    /// while its package was loading. Only a foreground return ends that clock.
+    @discardableResult
+    func admit(from other: DashboardAdmission) -> Bool {
+        guard enabled, other.admitted else { return false }
+        if let since = other.awaySince, Date.now.timeIntervalSince(since) >= Double(interval) { return false }
         invalidatePrompt()
         admittedRevision = preference.revision
         unlocked = true
         retry = false
-        awaySince = nil
+        awaySince = other.awaySince
         changed?()
+        return admitted
     }
 
     func handleRevisionChange(_ revision: Int) {
@@ -401,7 +405,7 @@ struct DashboardCover: ViewModifier {
                 let hadPasscode = admission.preference.hasPasscode
                 admission.preference.refresh()
                 admission.handlePasscodeTransition(from: hadPasscode, to: admission.preference.hasPasscode)
-                admission.returned()
+                if phase == .active { admission.returned() }
                 foregroundReady = phase == .active
                 showed = true
             }

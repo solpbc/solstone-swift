@@ -1721,6 +1721,7 @@ struct SolstoneSwiftApp: App {
                 .modifier(AgeSignalGateModifier(model: self.ageSignal))
         }
         .onChange(of: self.scenePhase, initial: true) { _, phase in
+            WebTileOpener.shared.pendingScenePhaseChanged(phase)
             self.ageSignal.scenePhaseChanged(phase)
 #if SOLSTONE_PHOTOS_LIBRARY
             if !Self.isUITest {

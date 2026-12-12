@@ -36,6 +36,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// The tile's own unlock: the same switch, cover and timing as a journal view's. Each
     /// journal view keeps its own; this one belongs to the tile.
     let admission = DashboardAdmission()
+    @ObservationIgnored private weak var pendingAdmission: DashboardAdmission?
 
     /// The shell's hooks: open the journal at a path, and show a record the tile asked for.
     @ObservationIgnored weak var paneNavigation: ShellNavModel?
@@ -58,7 +59,10 @@ final class WebTileOpener: WebTileOpenEnvironment {
         _ = NotificationCenter.default.addObserver(
             forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.admission.deviceLocked() }
+            MainActor.assumeIsolated {
+                self?.pendingAdmission?.deviceLocked()
+                self?.admission.deviceLocked()
+            }
         }
         admission.screenLocked = { [weak self] in self?.flow.lockFired() }
     }
@@ -145,6 +149,14 @@ final class WebTileOpener: WebTileOpenEnvironment {
         }
     }
 
+    /// The app sees these changes even when the first package is still loading.
+    /// Let DashboardAdmission distinguish the system prompt from a trip away.
+    func pendingScenePhaseChanged(_ phase: ScenePhase, at now: Date = .now) {
+        guard let pendingAdmission else { return }
+        pendingAdmission.interval = pendingAdmission.preference.journalInterval ?? 300
+        pendingAdmission.handleScenePhase(phase, at: now)
+    }
+
     func scenePhaseChanged(_ phase: ScenePhase) {
         guard journalLocked, phase == .background, admission.preference.journalInterval == 0 else { return }
         flow.lockFired()
@@ -229,19 +241,21 @@ final class WebTileOpener: WebTileOpenEnvironment {
             guard let page, page.admitted else { return .refused }
             return .confirm { [weak page, admission] in
                 guard let page, page.admitted else { return false }
-                admission.admit(from: page)
-                return admission.admitted
+                return admission.admit(from: page)
             }
         }
         if admission.enabled {
             if admission.admitted { return .confirm { [admission] in admission.admitted } }
             let attempt = DashboardAdmission(preference: admission.preference)
+            attempt.interval = admission.interval
+            pendingAdmission = attempt
             await attempt.unlock()
-            guard attempt.admitted else { return .refused }
-            return .confirm { [admission] in
-                guard attempt.admitted else { return false }
-                admission.admit(from: attempt)
-                return admission.admitted
+            guard pendingAdmission === attempt, attempt.admitted else { return .refused }
+            return .confirm { [weak self] in
+                guard let self, self.pendingAdmission === attempt, attempt.admitted else { return false }
+                self.pendingAdmission = nil
+                self.admission.interval = attempt.preference.journalInterval ?? 300
+                return self.admission.admit(from: attempt)
             }
         }
         if journalLockOn {
