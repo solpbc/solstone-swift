@@ -262,6 +262,72 @@ nonisolated final class ShareImportTransferProtocolTests: XCTestCase {
     }
 
     @MainActor
+    func testPairingChangeDuringStartBuildSavesFirstAtNewJournal() async throws {
+        try await self.exercisePairingChange(duringBuild: true)
+    }
+
+    @MainActor
+    func testPairingChangeDuringFailedStartBuildCannotHoldNewSave() async throws {
+        try await self.exercisePairingChange(duringBuild: true, failBuild: true)
+    }
+
+    @MainActor
+    func testLateStartDuplicateCannotRetireNewPairingSave() async throws {
+        try await self.exercisePairingChange(duringBuild: false)
+    }
+
+    @MainActor
+    private func exercisePairingChange(duringBuild: Bool, failBuild: Bool = false) async throws {
+        let id = Self.uuid(44)
+        try self.seedStartPendingImport(itemID: id, followedPairing: "pairing-a")
+        let suspended = expectation(description: "journal A start suspended")
+        let gate = DispatchSemaphore(value: 0)
+        let (resume, continuation) = AsyncStream<Void>.makeStream()
+        let resolver = TransferEndpointResolverStub(.available(Self.endpoint))
+        let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
+        TransferURLProtocol.handler = { request, body in
+            let path = request.url?.path ?? ""
+            let port = request.url?.port ?? 0
+            calls.withLock { $0.append("\(port)\(path)") }
+            if port == 7071 {
+                suspended.fulfill()
+                XCTAssertEqual(gate.wait(timeout: .now() + 5), .success)
+                return (Self.response(for: request, statusCode: 400),
+                        Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8))
+            }
+            if path == "/imports/save" {
+                return (Self.response(for: request, statusCode: 200),
+                        Data(#"{"status":"staged","replay":false,"client_item_id":"prior","recommended_action":"start","path":"/journal-b/imports/20260709_000005/file","timestamp":"20260709_000005"}"#.utf8))
+            }
+            XCTAssertTrue(String(decoding: body, as: UTF8.self).contains("journal-b"))
+            return (Self.response(for: request, statusCode: 200),
+                    Data(#"{"status":"ok","task_id":"b","import_id":"20260709_000005"}"#.utf8))
+        }
+        let engine = self.makeEngine(resolver: resolver) { item, spool in
+            if duringBuild, item.manifest.saveThenStart?.savedPath?.contains("journal-a") == true {
+                suspended.fulfill()
+                for await _ in resume { break }
+                if failBuild { throw CocoaError(.fileWriteUnknown) }
+            }
+            return try await Self.shareBodyBuilder(item, spool)
+        }
+        try await engine.start()
+        await fulfillment(of: [suspended], timeout: 5)
+        resolver.setResolution(.available(TransferResolvedEndpoint(baseURL: URL(string: "http://127.0.0.1:7072")!)))
+        await engine.noteNewConnectionEstablished(pairingIdentity: "pairing-b")
+        let url = await engine.payloadFileURL(itemID: id, partID: "text")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), Data("shared before the re-pair".utf8))
+        continuation.finish()
+        gate.signal()
+        try await transferTestWaitFor("fresh save delivered on B") {
+            await engine.snapshot().counters.deliveredCount == 1
+        }
+        let original = duringBuild ? [] : ["7071/imports/start"]
+        XCTAssertEqual(calls.withLock { $0 }, original + ["7072/imports/save", "7072/imports/start"])
+        await engine.pause()
+    }
+
+    @MainActor
     func testRelaunchAfterSavingNewReceiptNeverUsesPriorJournalStartCache() async throws {
         let id = Self.uuid(42)
         let spool = self.makeSpool()
