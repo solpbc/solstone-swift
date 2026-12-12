@@ -1299,6 +1299,28 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
     }
 
     @MainActor
+    func testDiscoveryAfterPairingCanReplaceAHiddenFollowedCalendar() async {
+        let harness = Self.harness()
+        await harness.setUpAndConfirm()
+        harness.provider.calendarList = []
+        await harness.check()
+        XCTAssertTrue(harness.engine.calendars.isEmpty)
+        XCTAssertEqual(harness.store.document.calendars.first?.followed, true)
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        harness.provider.addCalendar("new", title: "New")
+        harness.provider.events = [Self.meeting("NEW", calendar: "new", title: "trip", CalendarFixtures.at(2026, 10, 26, 9, 0))]
+        await harness.engine.setUp(span: .last30Days)
+        XCTAssertEqual(harness.engine.calendars.map(\.id), ["new"])
+        XCTAssertEqual(harness.engine.calendars.first?.followed, false)
+        await harness.engine.setCalendar("new", followed: true)
+        XCTAssertEqual(harness.engine.setupStep, .readyToConfirm(count: 1))
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+        await harness.engine.confirm()
+        XCTAssertEqual(harness.delivery.lines.count, 1)
+    }
+
+    @MainActor
     func testIncompleteSetupNeverOffersAPartialCount() async {
         let harness = Self.harness()
         await harness.ensureLaunched()

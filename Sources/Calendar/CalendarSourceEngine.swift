@@ -697,9 +697,6 @@ final class CalendarSourceEngine {
 
     private func restartSetup() async {
         guard await self.finishPendingStep() else {
-            self.refreshAccess()
-            await self.dropUnconfirmedSetup()
-            await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
             calendarEngineLog.error("calendar setup could not restart for the new pairing")
             return
         }

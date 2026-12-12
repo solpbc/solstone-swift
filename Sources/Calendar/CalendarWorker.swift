@@ -70,8 +70,8 @@ actor CalendarWorker {
         document.setupAt = noticed
         let earlier = Dictionary(document.calendars.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
         let live = try self.reader.calendars()
-        let selected = calendarIDs ?? Set(document.calendars.filter(\.followed).map(\.identifier))
-        guard selected.isSubset(of: live.map(\.identifier)) else { throw CalendarReadError.incomplete }
+        // A nil selection discovers what is available now, including after re-pairing.
+        if let calendarIDs, !calendarIDs.isSubset(of: live.map(\.identifier)) { throw CalendarReadError.incomplete }
         document.calendars = live.map { info in
             CalendarFollowRecord(
                 key: earlier[info.identifier]?.key ?? UUID().uuidString,
@@ -79,7 +79,7 @@ actor CalendarWorker {
                 accountName: info.accountName,
                 title: info.title,
                 isBirthdays: info.isBirthdays,
-                followed: selected.contains(info.identifier),
+                followed: calendarIDs.map { $0.contains(info.identifier) } ?? earlier[info.identifier]?.followed ?? false,
                 present: true
             )
         }
