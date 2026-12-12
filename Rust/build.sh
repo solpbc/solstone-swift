@@ -37,6 +37,7 @@ with (cache / "mobile.lock").open("a") as lock:
     stamp = cache / "mobile.inputs"
     if not stamp.exists() or stamp.read_text() != key.hexdigest():
         # Keep registry dependencies. Invalidate local crates in both profiles.
+        # Include each Cargo.toml path dependency here. Inline modules build with solstone-mobile.
         clean = ["cargo", "clean", "--locked", "-p", "solstone-mobile",
                  "-p", "solstone-import-transfer", "-p", "solstone-core-structured-exports"]
         targets = re.search(r"targets\s*=\s*\[([^]]+)\]", Path("rust-toolchain.toml").read_text())
