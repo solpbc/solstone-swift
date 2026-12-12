@@ -1633,10 +1633,10 @@ actor TransferEngine {
         do {
             let canUseBodyCache: Bool
             switch phase {
-            case .save:
-                // SAVE bodies always rebuild fresh and are never cached. Observer ingest and START bodies remain cacheable.
+            case .save, .start:
+                // A crash after persisting a new receipt can leave the previous journal's START body.
                 canUseBodyCache = false
-            case .observerIngest, .start:
+            case .observerIngest:
                 canUseBodyCache = true
             }
             if canUseBodyCache && self.spool.bodyCacheExists(for: item) {
@@ -2612,7 +2612,8 @@ extension TransferEngine {
             }
         case .start(let state):
             guard let savedPath = state?.savedPath, !savedPath.isEmpty,
-                  let savedTimestamp = state?.savedTimestamp, !savedTimestamp.isEmpty
+                  let savedTimestamp = state?.savedTimestamp,
+                  ImportReply.matchesStagedPath(savedPath, timestamp: savedTimestamp)
             else {
                 throw TransferBodyBuildError.malformedManifest(AppStrings.ios_transfer_missingsaveresult())
             }

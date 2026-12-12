@@ -476,8 +476,8 @@ nonisolated enum TransferHTTPClassifier {
               !client.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !replay || client == itemID.uuidString.lowercased(),
               response.recommendedAction == TransferRecommendedAction.start.rawValue,
-              let path = response.path, !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              let timestamp = ShareImportID.validated(response.timestamp),
+              let path = response.path,
+              let timestamp = response.timestamp, ImportReply.matchesStagedPath(path, timestamp: timestamp),
               object["import_id"] == nil || object["import_id"] as? String == timestamp
         else {
             return .terminalAttention(.decodeFailed(AppStrings.ios_transfer_classifysavesuccess()))
@@ -511,6 +511,17 @@ nonisolated enum TransferHTTPClassifier {
 }
 
 nonisolated enum ImportReply {
+    // The journal can resolve START from the parent directory instead of the supplied timestamp.
+    static func matchesStagedPath(_ path: String, timestamp: String) -> Bool {
+        guard ShareImportID.validated(timestamp) != nil,
+              !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        let parts = path.split(whereSeparator: { $0 == "/" || $0 == "\\" }).filter { $0 != "." }
+        guard !parts.contains("..") else { return false }
+        guard parts.contains("imports"), let parent = parts.dropLast().last,
+              let directoryID = ShareImportID.validated(String(parent)) else { return true }
+        return directoryID == timestamp
+    }
+
     static func object(_ data: Data) -> [String: Any]? {
         try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }

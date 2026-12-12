@@ -1224,7 +1224,7 @@ private extension TransferRefusalPacingTests {
             startPath: "/start-\(code)"
         )
         manifest.saveThenStart = phase == .startPending
-            ? TransferSaveThenStartState(phase: .startPending, savedPath: "saved/file.txt", savedTimestamp: "20240420T120000")
+            ? TransferSaveThenStartState(phase: .startPending, savedPath: "saved/file.txt", savedTimestamp: "20240420_120000")
             : TransferSaveThenStartState(phase: .savePending)
         return manifest
     }
