@@ -405,9 +405,9 @@ nonisolated final class TilePinsTests: XCTestCase {
                 let notice = code != 403 && window != .dashboard && window != .active
                 XCTAssertEqual(result.notices, notice ? [.offline] : [])
                 XCTAssertEqual(result.visible, window == .active && code != 403)
-                XCTAssertEqual(result.presentations, window.openingTile ? 0 : 1)
+                XCTAssertEqual(result.presentations, window.hasPriorTile ? 1 : 0)
                 XCTAssertEqual(result.reads, window.renewing ? 1 : 0)
-                XCTAssertEqual(result.releases, window == .active || window == .refresh ? 0 : 1)
+                XCTAssertEqual(result.releases, window.mintsLateID ? 1 : 0)
                 XCTAssertEqual(store.pins.count, 3)
                 XCTAssertTrue(store.isUnreachable)
             }
