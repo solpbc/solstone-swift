@@ -70,7 +70,7 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
     }
 
     @MainActor
-    func testAnAllDayRepeatingOccurrenceKeepsItsIdentityAcrossATimeZoneChange() async {
+    func testAnAllDayRepeatingOccurrenceKeepsItsIdentityAcrossATimeZoneChange() async throws {
         let harness = Self.harness()
         harness.provider.addCalendar("cal-birthdays", title: "Birthdays", birthdays: true)
         var birthday = FakeCalendarEvent(
@@ -90,7 +90,7 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         await harness.check()
         XCTAssertEqual(harness.delivery.lines(event: "BIRTHDAY-1").count, 1, "the same occurrence in a new zone is not new")
 
-        let tokyo = harness.provider.events(
+        let tokyo = try harness.provider.events(
             from: CalendarFixtures.instant("2027-03-01T00:00:00Z"),
             to: CalendarFixtures.instant("2027-03-10T00:00:00Z"),
             calendarIDs: ["cal-birthdays"]
@@ -447,7 +447,7 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
     // MARK: spans
 
     @MainActor
-    func testAFiveYearRangeReturnsEveryEventOnlyWhenReadInPages() async {
+    func testAFiveYearRangeReturnsEveryEventOnlyWhenReadInPages() async throws {
         let from = CalendarFixtures.instant("2021-10-20T00:00:00Z")
         let to = CalendarFixtures.instant("2026-10-20T00:00:00Z")
         let calendar = CalendarFollowRecord(key: "k", identifier: "cal-work", accountName: "iCloud", title: "Work", isBirthdays: false, followed: true, present: true)
@@ -460,7 +460,7 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
             harness.provider.events = [daily]
             harness.settings.pageYears = pageYears
             await harness.relaunch()
-            let events = await harness.engine.worker.read([calendar], from: from, to: to, birthdayFloor: from)
+            let events = try await harness.engine.worker.read([calendar], from: from, to: to, birthdayFloor: from)
             counts.append(events.count)
         }
         XCTAssertEqual(counts[0], 1826, "five years, paged")
@@ -1233,6 +1233,188 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
             XCTAssertEqual(lines.map { $0["change"] as? String }, ["added", "changed"], "checked while off: \(checkWhileOff)")
             XCTAssertEqual(lines.last?["title"] as? String, "school play, 6:30 start")
         }
+    }
+
+    // MARK: incomplete calendar reads
+
+    @MainActor
+    func testAnIncompleteConfirmingReadKeepsTheEntirePriorCheckAcrossLaunch() async {
+        enum Loss: CaseIterable { case before, during, after, oneOfTwo, transient }
+        for loss in Loss.allCases {
+            let harness = Self.harness()
+            let provider = harness.provider
+            provider.addCalendar("other", title: "Other")
+            let calendars = provider.calendarList
+            let meeting = Self.meeting("MISSING", title: "meeting", CalendarFixtures.at(2026, 10, 26, 9, 0))
+            let other = Self.meeting("OTHER", calendar: "other", title: "other", CalendarFixtures.at(2026, 10, 26, 11, 0))
+            provider.events = [meeting, other]
+            await harness.setUpAndConfirm()
+            provider.events = [other]
+            harness.advance(minutes: 1)
+            await harness.check()
+            let prior = CalendarSourceStore(rootURL: harness.rootURL)
+            XCTAssertTrue(prior.record.values.contains { $0.firstMissingAt != nil })
+            provider.events[0].title = "visible edit"
+            harness.advance(minutes: 10)
+            switch loss {
+            case .before: provider.accessValue = .denied
+            case .during: provider.readGate = { [weak provider] in provider?.accessValue = .denied }
+            case .after: provider.afterRead = { [weak provider] in provider?.accessValue = .denied }
+            case .oneOfTwo: provider.readGate = { [weak provider] in provider?.calendarList.removeFirst() }
+            case .transient: provider.readGate = { throw CalendarReadError.incomplete }
+            }
+            await harness.relaunch()
+            let reopened = CalendarSourceStore(rootURL: harness.rootURL)
+            XCTAssertEqual(reopened.document, prior.document)
+            XCTAssertEqual(reopened.record, prior.record)
+            XCTAssertNil(reopened.pendingStep)
+            XCTAssertEqual(harness.engine.access, provider.accessValue)
+            XCTAssertEqual(harness.delivery.lines.count, 2)
+            provider.readGate = nil
+            provider.afterRead = nil
+            provider.calendarList = calendars
+            provider.accessValue = .full
+            if loss == .transient {
+                await harness.check()
+                XCTAssertEqual(Self.removedCount(harness), 1, "a complete miss uses the original timer")
+                XCTAssertEqual(harness.delivery.lines(event: "OTHER").count, 2)
+                continue
+            }
+            provider.events = [meeting, other]
+            await harness.check()
+            XCTAssertTrue(harness.store.record.values.allSatisfy { $0.firstMissingAt == nil })
+            XCTAssertEqual(harness.delivery.lines.count, 2)
+            provider.events = []
+            harness.advance(minutes: 1)
+            await harness.check()
+            XCTAssertEqual(Self.removedCount(harness), 0)
+            harness.advance(minutes: 10)
+            await harness.check()
+            await harness.check()
+            XCTAssertEqual(Self.removedCount(harness), 2)
+            provider.events = [meeting, other]
+            await harness.check()
+            XCTAssertEqual(harness.delivery.lines.count, 6)
+        }
+    }
+
+    @MainActor
+    func testIncompleteSetupNeverOffersAPartialCount() async {
+        let harness = Self.harness()
+        await harness.ensureLaunched()
+        await harness.engine.setUp(span: .last30Days, calendarIDs: ["cal-work", "missing"])
+        XCTAssertTrue(harness.store.document.imports.isEmpty)
+        let provider = harness.provider
+        provider.afterRead = { [weak provider] in provider?.accessValue = .denied }
+        await harness.engine.setUp(span: .last30Days, calendarIDs: ["cal-work"])
+        XCTAssertEqual(harness.engine.access, .denied)
+        XCTAssertTrue(CalendarSourceStore(rootURL: harness.rootURL).document.imports.isEmpty)
+        provider.afterRead = nil
+        provider.accessValue = .full
+        await harness.engine.setUp(span: .last30Days, calendarIDs: ["cal-work"])
+        XCTAssertEqual(harness.engine.setupStep, .readyToConfirm(count: 0))
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+    }
+
+    @MainActor
+    func testSwitchAndFrozenCountSurviveTogetherOnlyAfterACompleteRead() async {
+        let harness = Self.harness()
+        let provider = harness.provider
+        provider.addCalendar("other", title: "Other")
+        provider.events = [Self.meeting("NEW", calendar: "other", title: "other", CalendarFixtures.at(2026, 10, 26, 11, 0))]
+        await harness.setUpAndConfirm(calendarIDs: ["cal-work"])
+        func reopen() -> CalendarSourceDocument {
+            CalendarSourceStore(rootURL: harness.rootURL).document
+        }
+        let original = reopen()
+        provider.readGate = { throw CalendarReadError.incomplete }
+        await harness.engine.setCalendar("other", followed: true)
+        XCTAssertEqual(reopen(), original)
+        provider.readGate = nil
+        provider.afterRead = { [weak provider] in provider?.accessValue = .denied }
+        await harness.engine.setCalendar("other", followed: true)
+        XCTAssertEqual(harness.engine.access, .denied)
+        XCTAssertEqual(reopen(), original)
+        provider.afterRead = nil
+        provider.accessValue = .full
+        await harness.relaunch()
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+
+        let release = DispatchSemaphore(value: 0)
+        let started = XCTestExpectation(description: "counting")
+        provider.readGate = {
+            started.fulfill()
+            _ = release.wait(timeout: .now() + 10)
+        }
+        let task = Task { await harness.engine.setCalendar("other", followed: true) }
+        let result = await XCTWaiter.fulfillment(of: [started], timeout: 5)
+        XCTAssertEqual(result, .completed)
+        XCTAssertEqual(reopen().calendars.first { $0.identifier == "other" }?.followed, false)
+        XCTAssertTrue(reopen().imports.isEmpty)
+        harness.engine.pause()
+        provider.readGate = nil
+        release.signal()
+        await task.value
+        let counted = reopen()
+        XCTAssertTrue(counted.paused)
+        XCTAssertEqual(counted.calendars.first { $0.identifier == "other" }?.followed, true)
+        XCTAssertEqual(counted.imports.first?.count, 1)
+        XCTAssertEqual(counted.imports.first?.confirmed, false)
+        await harness.relaunch()
+        await harness.engine.resume()
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+        await harness.engine.confirmCalendar("other")
+        XCTAssertEqual(harness.delivery.lines.count, 1)
+    }
+
+    @MainActor
+    func testIncompleteSecondPageDropsEarlierEdits() async throws {
+        let harness = Self.harness()
+        harness.settings.pageYears = 1
+        harness.provider.events = [Self.meeting("OLD", title: "first", CalendarFixtures.at(2025, 7, 1, 9, 0))]
+        await harness.setUpAndConfirm(.everything)
+        var prior = harness.store.document
+        prior.lastCompletedCheck = CalendarWire.wholeSeconds(CalendarFixtures.instant("2025-06-01T00:00:00Z"))
+        try harness.store.writeDocument(prior)
+        harness.provider.events[0].title = "edited"
+        let pages = OSAllocatedUnfairLock(initialState: 0)
+        harness.provider.readGate = {
+            if pages.withLock({ $0 += 1; return $0 }) == 2 { throw CalendarReadError.incomplete }
+        }
+        await harness.relaunch()
+        XCTAssertEqual(pages.withLock { $0 }, 2)
+        XCTAssertEqual(harness.store.document, prior)
+        XCTAssertEqual(harness.delivery.lines.count, 1)
+        harness.provider.readGate = nil
+        await harness.check()
+        XCTAssertEqual(harness.delivery.lines.count, 2)
+    }
+
+    @MainActor
+    func testFailedSeriesLookupDiffersFromNoRuleAndPriorWorkStillReplays() async {
+        let harness = Self.harness()
+        var series = Self.meeting("SERIES", title: "sync", CalendarFixtures.at(2026, 10, 25, 9, 0))
+        series.rule = CalendarRepeatRule(frequency: .weekly)
+        harness.provider.events = [series]
+        await harness.setUpAndConfirm()
+        let before = harness.store.document
+        let count = harness.delivery.lines.count
+        harness.provider.events[0].moved[1] = FakeCalendarEvent.Override(start: CalendarFixtures.at(2026, 11, 1, 13, 0))
+        harness.provider.seriesResult = .failure(.incomplete)
+        harness.advance(minutes: 1)
+        await harness.check()
+        XCTAssertEqual(harness.store.document, before)
+        XCTAssertEqual(harness.delivery.lines.count, count)
+        harness.provider.seriesResult = .success(nil)
+        harness.stopAt(.afterStepWritten)
+        await harness.check()
+        XCTAssertNotNil(harness.store.pendingStep)
+        harness.provider.accessValue = .denied
+        await harness.relaunch()
+        XCTAssertNil(harness.store.pendingStep)
+        XCTAssertEqual(harness.delivery.lines.count, count + 1)
+        await harness.relaunch()
+        XCTAssertEqual(harness.delivery.lines.count, count + 1)
     }
 
     @MainActor

@@ -130,16 +130,21 @@ nonisolated protocol CalendarAccessProviding: AnyObject, Sendable {
     func observeChanges(_ handler: @escaping @MainActor @Sendable () -> Void)
 }
 
+/// An incomplete read cannot establish either an absence or a count.
+nonisolated enum CalendarReadError: Error {
+    case incomplete
+}
+
 /// The calendars, as the engine reads them. Called only from the calendar worker, one call at
 /// a time, never on the main actor. The live one is EventKit; tests use a fake that reproduces
 /// what iOS does.
 nonisolated protocol CalendarEventReading: Sendable {
-    func calendars() -> [CalendarInfo]
+    func calendars() throws -> [CalendarInfo]
     /// One read of the events overlapping `from..<to` in the given calendars. iOS silently
     /// cuts a single read at its first four years, so callers page.
-    func events(from: Date, to: Date, calendarIDs: [String]) -> [CalendarEventRecord]
+    func events(from: Date, to: Date, calendarIDs: [String]) throws -> [CalendarEventRecord]
     /// The repeat rule of a series, for an occurrence that carries none of its own.
-    func seriesRule(seriesID: String) -> CalendarRepeatRule?
+    func seriesRule(seriesID: String) throws -> CalendarRepeatRule?
 }
 
 nonisolated enum EventKitAuthorization {
@@ -229,9 +234,9 @@ nonisolated final class EventKitCalendarReader: CalendarEventReading, @unchecked
         }
     }
 
-    func calendars() -> [CalendarInfo] {
-        guard EventKitAuthorization.access().canRead else { return [] }
-        return self.store.calendars(for: .event).map { calendar in
+    func calendars() throws -> [CalendarInfo] {
+        try self.requireAccess()
+        let result = self.store.calendars(for: .event).map { calendar in
             CalendarInfo(
                 identifier: calendar.calendarIdentifier,
                 title: calendar.title,
@@ -239,26 +244,38 @@ nonisolated final class EventKitCalendarReader: CalendarEventReading, @unchecked
                 isBirthdays: calendar.type == .birthday
             )
         }
+        try self.requireAccess()
+        return result
     }
 
-    func events(from: Date, to: Date, calendarIDs: [String]) -> [CalendarEventRecord] {
-        guard EventKitAuthorization.access().canRead, from < to else { return [] }
+    func events(from: Date, to: Date, calendarIDs: [String]) throws -> [CalendarEventRecord] {
+        guard from < to, !calendarIDs.isEmpty else { return [] }
+        try self.requireAccess()
         let wanted = Set(calendarIDs)
         let store = self.store
         let calendars = store.calendars(for: .event).filter { wanted.contains($0.calendarIdentifier) }
-        guard !calendars.isEmpty else { return [] }
+        // A predicate narrowed to the surviving calendars looks like a successful read.
+        guard Set(calendars.map(\.calendarIdentifier)) == wanted else { throw CalendarReadError.incomplete }
+        try self.requireAccess()
         let predicate = store.predicateForEvents(withStart: from, end: to, calendars: calendars)
-        return store.events(matching: predicate).map(Self.record)
+        let records = store.events(matching: predicate).map(Self.record)
+        try self.requireAccess()
+        let visible = store.calendars(for: .event).map(\.calendarIdentifier)
+        guard wanted.isSubset(of: visible) else { throw CalendarReadError.incomplete }
+        try self.requireAccess()
+        return records
     }
 
-    func seriesRule(seriesID: String) -> CalendarRepeatRule? {
-        guard EventKitAuthorization.access().canRead else { return nil }
-        for item in self.store.calendarItems(withExternalIdentifier: seriesID) {
-            if let rule = item.recurrenceRules?.first {
-                return Self.rule(rule)
-            }
-        }
-        return nil
+    func seriesRule(seriesID: String) throws -> CalendarRepeatRule? {
+        try self.requireAccess()
+        let items = self.store.calendarItems(withExternalIdentifier: seriesID)
+        let rule = items.lazy.compactMap { $0.recurrenceRules?.first }.first.map(Self.rule)
+        try self.requireAccess()
+        return rule
+    }
+
+    private func requireAccess() throws {
+        guard EventKitAuthorization.access().canRead else { throw CalendarReadError.incomplete }
     }
 
     private static func record(_ event: EKEvent) -> CalendarEventRecord {

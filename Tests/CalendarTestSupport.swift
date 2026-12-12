@@ -92,7 +92,9 @@ nonisolated final class FakeCalendarProvider: CalendarAccessProviding, CalendarE
         var seriesLookups = 0
         var mainThreadSeriesLookups = 0
         var onChange: (@MainActor @Sendable () -> Void)?
-        var readGate: (@Sendable () -> Void)?
+        var readGate: (@Sendable () throws -> Void)?
+        var afterRead: (@Sendable () -> Void)?
+        var seriesResult: Result<CalendarRepeatRule?, CalendarReadError>?
     }
 
     private let lock = NSLock()
@@ -148,7 +150,17 @@ nonisolated final class FakeCalendarProvider: CalendarAccessProviding, CalendarE
     var mainThreadSeriesLookups: Int { self.locked { $0.mainThreadSeriesLookups } }
     /// Runs at the start of each event read, on the reading thread. For tests that act while a
     /// read is under way.
-    var readGate: (@Sendable () -> Void)? {
+    var afterRead: (@Sendable () -> Void)? {
+        get { self.locked { $0.afterRead } }
+        set { self.locked { $0.afterRead = newValue } }
+    }
+
+    var seriesResult: Result<CalendarRepeatRule?, CalendarReadError>? {
+        get { self.locked { $0.seriesResult } }
+        set { self.locked { $0.seriesResult = newValue } }
+    }
+
+    var readGate: (@Sendable () throws -> Void)? {
         get { self.locked { $0.readGate } }
         set { self.locked { $0.readGate = newValue } }
     }
@@ -193,14 +205,15 @@ nonisolated final class FakeCalendarProvider: CalendarAccessProviding, CalendarE
         }
     }
 
-    func events(from: Date, to: Date, calendarIDs: [String]) -> [CalendarEventRecord] {
+    func events(from: Date, to: Date, calendarIDs: [String]) throws -> [CalendarEventRecord] {
         self.noteRead()
-        self.readGate?()
+        try self.readGate?()
         let (canRead, events) = self.locked { state -> (Bool, [FakeCalendarEvent]) in
             state.eventReads.append((from, to))
             return (state.accessValue.canRead, state.events)
         }
-        guard canRead else { return [] }
+        guard canRead, Set(calendarIDs).isSubset(of: self.calendarList.map(\.identifier)) else { throw CalendarReadError.incomplete }
+        self.afterRead?()
         let utc = CalendarWire.gregorianUTC
         let cappedEnd = min(to, utc.date(byAdding: .year, value: 4, to: from)!)
         let wanted = Set(calendarIDs)
@@ -211,7 +224,8 @@ nonisolated final class FakeCalendarProvider: CalendarAccessProviding, CalendarE
         return records
     }
 
-    func seriesRule(seriesID: String) -> CalendarRepeatRule? {
+    func seriesRule(seriesID: String) throws -> CalendarRepeatRule? {
+        if let result = self.seriesResult { return try result.get() }
         let onMain = Thread.isMainThread
         return self.locked { state in
             state.seriesLookups += 1

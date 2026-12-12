@@ -69,18 +69,21 @@ actor CalendarWorker {
         document.spanStart = CalendarWire.wholeSeconds(spanStart)
         document.setupAt = noticed
         let earlier = Dictionary(document.calendars.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
-        document.calendars = self.reader.calendars().map { info in
+        let live = try self.reader.calendars()
+        let selected = calendarIDs ?? Set(document.calendars.filter(\.followed).map(\.identifier))
+        guard selected.isSubset(of: live.map(\.identifier)) else { throw CalendarReadError.incomplete }
+        document.calendars = live.map { info in
             CalendarFollowRecord(
                 key: earlier[info.identifier]?.key ?? UUID().uuidString,
                 identifier: info.identifier,
                 accountName: info.accountName,
                 title: info.title,
                 isBirthdays: info.isBirthdays,
-                followed: calendarIDs.map { $0.contains(info.identifier) } ?? earlier[info.identifier]?.followed ?? false,
+                followed: selected.contains(info.identifier),
                 present: true
             )
         }
-        let events = self.read(
+        let events = try self.read(
             document.calendars.filter(\.followed),
             from: spanStart,
             to: Self.readEnd(now: now, timeZone: timeZone),
@@ -91,7 +94,7 @@ actor CalendarWorker {
         var skips: [String: CalendarSentEntry] = [:]
         for key in sightings.keys.sorted(by: CalendarWire.precedes) {
             let sighting = sightings[key]!
-            guard let content = self.content(of: sighting.winner, identity: sighting.identity, timeZone: timeZone) else {
+            guard let content = try self.content(of: sighting.winner, identity: sighting.identity, timeZone: timeZone) else {
                 continue
             }
             let changedAt = CalendarSourceEngine.changedAt(
@@ -154,7 +157,7 @@ actor CalendarWorker {
         }
         let noticed = CalendarWire.wholeSeconds(now)
         var document = input
-        let events = self.read(
+        let events = try self.read(
             [calendar],
             from: Date(timeIntervalSince1970: TimeInterval(spanStartSeconds)),
             to: Self.readEnd(now: now, timeZone: timeZone),
@@ -178,7 +181,7 @@ actor CalendarWorker {
                 seenOnly[identityKey] = [key]
                 continue
             }
-            guard let content = self.content(of: sighting.winner, identity: sighting.identity, timeZone: timeZone) else {
+            guard let content = try self.content(of: sighting.winner, identity: sighting.identity, timeZone: timeZone) else {
                 continue
             }
             let fingerprint = content.fingerprint
@@ -316,11 +319,11 @@ actor CalendarWorker {
         record: [String: CalendarSentEntry],
         now: Date,
         timeZone: TimeZone
-    ) -> CalendarCheckOutcome? {
+    ) throws -> CalendarCheckOutcome? {
         guard let spanStartSeconds = input.spanStart else { return nil }
         let noticed = CalendarWire.wholeSeconds(now)
         var document = input
-        self.reconcileCalendars(&document)
+        try self.reconcileCalendars(&document)
         let importing = Self.importingKeys(document)
         let readSet = document.calendars.filter { $0.followed && $0.present && !importing.contains($0.key) }
         let readKeys = Set(readSet.map(\.key))
@@ -333,7 +336,7 @@ actor CalendarWorker {
         }
         backEdge = max(backEdge, spanStart)
         let end = Self.readEnd(now: now, timeZone: timeZone)
-        let events = self.read(readSet, from: backEdge, to: end, birthdayFloor: Self.birthdayFloor(document, timeZone: timeZone))
+        let events = try self.read(readSet, from: backEdge, to: end, birthdayFloor: Self.birthdayFloor(document, timeZone: timeZone))
         let sightings = self.gather(events, calendars: document.calendars, timeZone: timeZone)
 
         var upserts: [String: CalendarSentEntry] = [:]
@@ -342,7 +345,7 @@ actor CalendarWorker {
         for identityKey in sightings.keys.sorted(by: CalendarWire.precedes) {
             let sighting = sightings[identityKey]!
             let old = record[identityKey]
-            guard let content = self.content(of: sighting.winner, identity: sighting.identity, timeZone: timeZone) else {
+            guard let content = try self.content(of: sighting.winner, identity: sighting.identity, timeZone: timeZone) else {
                 continue
             }
             let fingerprint = content.fingerprint
@@ -523,7 +526,7 @@ actor CalendarWorker {
         from: Date,
         to: Date,
         birthdayFloor: Date
-    ) -> [CalendarEventRecord] {
+    ) throws -> [CalendarEventRecord] {
         guard !calendars.isEmpty, from < to else { return [] }
         let identifiers = calendars.map(\.identifier)
         let birthdays = Set(calendars.filter(\.isBirthdays).map(\.identifier))
@@ -533,7 +536,7 @@ actor CalendarWorker {
             let pageEnd = self.settings.pageYears.map {
                 min(to, CalendarWire.adding(years: $0, to: pageStart, in: CalendarWire.utc))
             } ?? to
-            for event in self.reader.events(from: pageStart, to: pageEnd, calendarIDs: identifiers) {
+            for event in try self.reader.events(from: pageStart, to: pageEnd, calendarIDs: identifiers) {
                 guard let start = event.start else {
                     calendarWorkerLog.notice("calendar event without a start skipped")
                     continue
@@ -583,10 +586,10 @@ actor CalendarWorker {
         return sightings
     }
 
-    private func content(of copy: Copy, identity: CalendarIdentity, timeZone: TimeZone) -> CalendarNoteContent? {
+    private func content(of copy: Copy, identity: CalendarIdentity, timeZone: TimeZone) throws -> CalendarNoteContent? {
         var seriesRule: CalendarRepeatRule?
         if CalendarNoteBuilder.repeats(copy.event), copy.event.repeatRules.isEmpty {
-            seriesRule = self.reader.seriesRule(seriesID: identity.event)
+            seriesRule = try self.reader.seriesRule(seriesID: identity.event)
         }
         guard let content = CalendarNoteBuilder.content(
             of: copy.event,
@@ -607,8 +610,8 @@ actor CalendarWorker {
     /// When account and name match more than one calendar, the calendar counts as new, and if
     /// any of the matching calendars was off, it comes back off. A calendar first seen after
     /// setup starts off, as at setup: the owner switches it on, and its switch-on is counted.
-    private func reconcileCalendars(_ document: inout CalendarSourceDocument) {
-        let live = self.reader.calendars()
+    private func reconcileCalendars(_ document: inout CalendarSourceDocument) throws {
+        let live = try self.reader.calendars()
         for index in document.calendars.indices {
             document.calendars[index].present = false
         }

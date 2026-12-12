@@ -497,7 +497,7 @@ final class CalendarSourceEngine {
         guard self.document.imports.contains(where: { $0.kind == .setup && !$0.confirmed }) else { return }
         var document = self.document
         document.imports.removeAll { $0.kind == .setup && !$0.confirmed }
-        self.store.saveDocument(document)
+        guard (try? self.store.writeDocument(document)) != nil else { return }
         self.document = document
         await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
     }
@@ -507,7 +507,7 @@ final class CalendarSourceEngine {
         var document = self.document
         document.span = span
         document.imports.removeAll { $0.kind == .setup && !$0.confirmed }
-        self.store.saveDocument(document)
+        guard (try? self.store.writeDocument(document)) != nil else { return }
         self.document = document
         await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
     }
@@ -645,22 +645,26 @@ final class CalendarSourceEngine {
         self.isCountingSetup = true
         defer { self.isCountingSetup = false }
         do {
-            let document = try await self.worker.countSetup(
+            var document = try await self.worker.countSetup(
                 document: self.document,
                 span: span,
                 calendarIDs: calendarIDs,
                 now: self.dependencies.now(),
                 timeZone: self.dependencies.timeZone()
             )
-            // The owner picked another span while this one was counted: it is kept nowhere.
-            guard self.latestSpanRequest.map({ $0 == span }) ?? true else {
+            self.refreshAccess()
+            guard self.access.canRead, self.latestSpanRequest.map({ $0 == span }) ?? true else {
                 await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
                 return
             }
+            document.paused = self.document.paused
             try self.store.writeDocument(document)
             self.document = document
             await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
         } catch {
+            self.refreshAccess()
+            await self.dropUnconfirmedSetup()
+            await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
             calendarEngineLog.error("calendar setup could not be counted: \(String(describing: type(of: error)), privacy: .public)")
         }
     }
@@ -693,6 +697,9 @@ final class CalendarSourceEngine {
 
     private func restartSetup() async {
         guard await self.finishPendingStep() else {
+            self.refreshAccess()
+            await self.dropUnconfirmedSetup()
+            await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
             calendarEngineLog.error("calendar setup could not restart for the new pairing")
             return
         }
@@ -728,67 +735,53 @@ final class CalendarSourceEngine {
         var document = self.document
         let key = document.calendars[index].key
         document.calendars[index].followed = followed
-        if !document.everOn {
-            // The count was for the old selection: it goes in the same save as the switch, and
-            // the new selection is counted again.
-            document.imports.removeAll { $0.kind == .setup && !$0.confirmed }
-            self.store.saveDocument(document)
-            self.document = document
-            await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
-            if let span = document.span {
-                await self.countSetup(
-                    span: span,
-                    calendarIDs: Set(document.calendars.filter { $0.followed && $0.present }.map(\.identifier))
+        if document.everOn, followed {
+            guard !self.document.calendars[index].followed else { return }
+            // Publish the switch and its unconfirmed import in one write. A relaunch
+            // during the count must never see a followed calendar without that import.
+            self.refreshAccess()
+            guard self.access.canRead else { return }
+            self.countingCalendarKeys.insert(key)
+            defer { self.countingCalendarKeys.remove(key) }
+            do {
+                let counted = try await self.worker.countCalendar(
+                    document: document,
+                    key: key,
+                    record: self.store.record,
+                    now: self.dependencies.now(),
+                    timeZone: self.dependencies.timeZone()
                 )
+                self.refreshAccess()
+                guard self.access.canRead, let counted else {
+                    await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
+                    return
+                }
+                document = counted
+                document.paused = self.document.paused
+            } catch {
+                self.refreshAccess()
+                calendarEngineLog.error("calendar count failed: \(String(describing: type(of: error)), privacy: .public)")
+                return
             }
-            return
+        } else if document.everOn {
+            document.imports.removeAll { $0.kind == .calendar(key: key) && !$0.confirmed }
+        } else {
+            document.imports.removeAll { $0.kind == .setup && !$0.confirmed }
         }
-        document.imports.removeAll { $0.kind == .calendar(key: key) && !$0.confirmed }
-        self.store.saveDocument(document)
-        self.document = document
-        await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
-        // A calendar switched on after setup sends nothing until its count is confirmed: with
-        // no count it stays off.
-        if followed, !(await self.countCalendar(key: key)) {
-            self.unfollow(key: key)
-        }
-    }
-
-    private func unfollow(key: String) {
-        guard let index = self.document.calendars.firstIndex(where: { $0.key == key }), self.document.calendars[index].followed else {
-            return
-        }
-        var document = self.document
-        document.calendars[index].followed = false
-        self.store.saveDocument(document)
-        self.document = document
-    }
-
-    /// Counts a calendar switched on after setup over the setup span; nothing is sent until
-    /// `confirmCalendar`. `false` when there is no count.
-    private func countCalendar(key: String) async -> Bool {
-        guard self.document.everOn else { return false }
-        self.accessSeen(self.accessProvider.access())
-        guard self.access.canRead else { return false }
-        self.countingCalendarKeys.insert(key)
-        defer { self.countingCalendarKeys.remove(key) }
         do {
-            guard let document = try await self.worker.countCalendar(
-                document: self.document,
-                key: key,
-                record: self.store.record,
-                now: self.dependencies.now(),
-                timeZone: self.dependencies.timeZone()
-            ) else {
-                return false
-            }
             try self.store.writeDocument(document)
             self.document = document
-            await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
-            return true
         } catch {
-            calendarEngineLog.error("calendar count failed: \(String(describing: type(of: error)), privacy: .public)")
-            return false
+            await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
+            calendarEngineLog.error("calendar switch failed: \(String(describing: type(of: error)), privacy: .public)")
+            return
+        }
+        await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
+        if !document.everOn, let span = document.span {
+            await self.countSetup(
+                span: span,
+                calendarIDs: Set(document.calendars.filter { $0.followed && $0.present }.map(\.identifier))
+            )
         }
     }
 
@@ -879,16 +872,14 @@ final class CalendarSourceEngine {
         self.accessSeen(self.accessProvider.access())
         guard self.access.canRead else { return }
         self.checkCount += 1
-        guard let outcome = await self.worker.routineCheck(
+        let outcome = try? await self.worker.routineCheck(
             document: self.document,
             record: self.store.record,
             now: self.dependencies.now(),
             timeZone: self.dependencies.timeZone()
-        ) else {
-            return
-        }
-        // A pause while the worker checked drops what it found; resuming checks again.
-        guard !self.document.paused else { return }
+        )
+        self.refreshAccess()
+        guard let outcome, self.access.canRead, !self.document.paused else { return }
         do {
             try await self.commit(files: outcome.files, upserts: outcome.upserts, document: outcome.document)
             if !outcome.files.isEmpty {
