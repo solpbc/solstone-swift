@@ -378,6 +378,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         let start = TransferEndpointPhase.start(saveResult: saved)
         let refusal = #"{"reason_code":"invalid_operation_for_state","detail":"content already imported"}"#
         for outcome in [
+            classify(staged.replacingOccurrences(of: #""p""#, with: #""/journal/imports/20261125_120201/item""#), 200, .save),
             classify(staged.replacingOccurrences(of: "false", with: "true"), 200, .save),
             classify(staged.replacingOccurrences(of: "{", with: #"{"import_id":"20261125_120201","#), 200, .save),
             classify(refusal, 400, .save), classify(refusal, 400, start),
