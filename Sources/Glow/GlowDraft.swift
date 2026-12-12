@@ -12,6 +12,7 @@ nonisolated struct GlowDraft {
     }
 
     private nonisolated struct Editor: Codable {
+        var version = UUID()
         var text = ""
         var intervals: [[Int]] = []
         var started: Int?
@@ -43,6 +44,7 @@ nonisolated struct GlowDraft {
         flags.isExcludedFromBackup = true
         try parent.setResourceValues(flags)
         try FileManager.default.createDirectory(at: self.directory, withIntermediateDirectories: false)
+        try self.invalidate(self.editor.version)
         try self.saveEditor()
         try GlowWire.encode(self.header).write(to: self.directory.appendingPathComponent("header"), options: Self.options)
     }
@@ -50,18 +52,36 @@ nonisolated struct GlowDraft {
     init(recovering directory: URL) throws {
         self.directory = directory
         self.header = try JSONDecoder().decode(Header.self, from: Data(contentsOf: directory.appendingPathComponent("header")))
-        guard directory.lastPathComponent == self.header.id.uuidString,
-              !FileManager.default.fileExists(atPath: self.dirtyURL.path) else { throw CocoaError(.fileReadCorruptFile) }
+        guard directory.lastPathComponent == self.header.id.uuidString else { throw CocoaError(.fileReadCorruptFile) }
         self.editor = try JSONDecoder().decode(Editor.self, from: Data(contentsOf: self.editorURL))
+        if try !self.isCurrent() {
+            // Interrupted between a deletion and the new snapshot. Keep the media
+            // and interval boundaries without reviving superseded writing.
+            self.editor.text = ""
+        }
+    }
+
+    private func isCurrent() throws -> Bool {
+        try Data(contentsOf: self.dirtyURL) == Data(self.editor.version.uuidString.utf8)
+    }
+
+    // A fixed-size fence before UIKit accepts an edit. An older queued write
+    // cannot remove a newer fence or make its own text recoverable again.
+    func invalidate(_ version: UUID) throws {
+        try Data(version.uuidString.utf8).write(to: self.dirtyURL, options: Self.options)
     }
 
     private func saveEditor() throws {
-        try Data().write(to: self.dirtyURL, options: Self.options)
         try GlowWire.encode(self.editor).write(to: self.editorURL, options: Self.options)
-        try FileManager.default.removeItem(at: self.dirtyURL)
     }
 
-    mutating func edit(text: String, typing: Bool, at ms: Int) throws {
+    mutating func edit(text: String, typing: Bool, at ms: Int, version: UUID? = nil) throws {
+        if let version {
+            self.editor.version = version
+        } else if text != self.editor.text {
+            self.editor.version = UUID()
+            try self.invalidate(self.editor.version)
+        }
         if typing && self.editor.started == nil { self.editor.started = ms }
         if !typing, let start = self.editor.started {
             self.editor.intervals.append([start, max(start, ms)])
@@ -92,7 +112,7 @@ nonisolated struct GlowDraft {
 
     func freeze() throws -> (TransferManifest, [String: URL])? {
         let manager = FileManager.default
-        guard !manager.fileExists(atPath: self.dirtyURL.path) else { throw CocoaError(.fileReadCorruptFile) }
+        let finalText = try self.isCurrent() ? self.editor.text : ""
         let files = try manager.contentsOfDirectory(at: self.directory, includingPropertiesForKeys: nil)
         var builder = GlowWire.Builder(id: self.header.id, directory: self.directory)
         var duration = self.editor.through
@@ -111,11 +131,11 @@ nonisolated struct GlowDraft {
             media = true
             duration = max(duration, ms + (kind == .voice ? (data.count - 44) / 32 : 0))
         }
-        guard GlowWire.allows(duration: duration, media: media, text: self.editor.text) else { return nil }
+        guard GlowWire.allows(duration: duration, media: media, text: finalText) else { return nil }
         var intervals = self.editor.intervals
         if let start = self.editor.started { intervals.append([start, max(start, duration)]) }
         if !intervals.isEmpty {
-            try builder.append(GlowWire.Writing(typing_ms: intervals, text: self.editor.text))
+            try builder.append(GlowWire.Writing(typing_ms: intervals, text: finalText))
         }
         let manifest = try builder.finish(opened: self.header.opened, timestamp: self.header.timestamp, duration: duration)
         return (manifest, builder.files)
@@ -129,6 +149,14 @@ nonisolated struct GlowDraft {
             }
             _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
         }
-        try FileManager.default.removeItem(at: self.directory)
+        try Self.retire(self.header.id)
+    }
+
+    // Dispatch and producer recovery meet here. No POST may start while an
+    // independently recoverable producer exists, including after a crash.
+    static func retire(_ id: UUID, root: URL = Self.root) throws {
+        do {
+            try FileManager.default.removeItem(at: root.appendingPathComponent(id.uuidString))
+        } catch CocoaError.fileNoSuchFile { return }
     }
 }

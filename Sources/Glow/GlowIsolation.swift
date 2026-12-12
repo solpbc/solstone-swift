@@ -16,12 +16,27 @@ nonisolated final class GlowIsolation: Sendable {
         let start: Date
         var end: Date?
 
-        func includes(_ date: Date) -> Bool {
-            let second = floor(date.timeIntervalSince1970)
-            return second >= floor(self.start.timeIntervalSince1970)
-                && second <= floor(self.end?.timeIntervalSince1970 ?? .infinity)
+        let hostStart: Double
+        var hostEnd: Double?
+
+        mutating func finish(now: Date, host: Double) {
+            self.end = now
+            self.hostEnd = host
+        }
+
+        func overlaps(_ date: Date, until: Date?, sample: ClosedRange<Double>?) -> Bool {
+            // ReplayKit can deliver a pre-close sample after the wall clock changed.
+            if let sample, let hostEnd, hostEnd >= self.hostStart,
+               sample.overlaps(self.hostStart ... hostEnd) { return true }
+            let elapsed = max(0, (self.hostEnd ?? self.hostStart) - self.hostStart)
+            let first = min(self.start, self.end?.addingTimeInterval(-elapsed) ?? self.start)
+            let last = max(self.start.addingTimeInterval(elapsed), self.end ?? .distantFuture)
+            return floor((until ?? date).timeIntervalSince1970) >= floor(first.timeIntervalSince1970)
+                && floor(date.timeIntervalSince1970) <= floor(last.timeIntervalSince1970)
         }
     }
+
+    static var hostTime: Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
 
     private let directory: URL
     private var ledger: URL { self.directory.appendingPathComponent("windows") }
@@ -60,7 +75,7 @@ nonisolated final class GlowIsolation: Sendable {
         return value
     }
 
-    func begin(now: Date = Date()) throws -> Int32 {
+    func begin(now: Date = Date(), host: Double = GlowIsolation.hostTime) throws -> Int32 {
         var directory = self.directory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var flags = URLResourceValues()
@@ -69,8 +84,8 @@ nonisolated final class GlowIsolation: Sendable {
         let fd = try self.openLock(self.lease, blocking: false)
         do {
             try self.transaction { windows in
-                if let last = windows.last, last.end == nil { windows[windows.count - 1].end = now }
-                windows.append(Window(start: now))
+                if let last = windows.last, last.end == nil { windows[windows.count - 1].finish(now: now, host: host) }
+                windows.append(Window(start: now, hostStart: host))
             }
             return fd
         } catch {
@@ -79,27 +94,31 @@ nonisolated final class GlowIsolation: Sendable {
         }
     }
 
-    func end(_ fd: Int32, now: Date = Date()) throws {
+    func end(_ fd: Int32, now: Date = Date(), host: Double = GlowIsolation.hostTime) throws {
         defer { close(fd) }
         try self.transaction { windows in
             guard let last = windows.last, last.end == nil else { return }
-            windows[windows.count - 1].end = max(last.start, now)
+            windows[windows.count - 1].finish(now: now, host: host)
         }
     }
 
-    func excludes(_ date: Date, until: Date? = nil, now: Date = Date()) throws -> Bool {
-        guard FileManager.default.fileExists(atPath: self.directory.path) else { return false }
+    func excludes(_ date: Date, until: Date? = nil, now: Date = Date(), sample: ClosedRange<Double>? = nil) throws -> Bool {
+        var info = stat()
+        if lstat(self.directory.path, &info) != 0 {
+            if errno == ENOENT { return false }
+            throw CocoaError(.fileReadNoPermission)
+        }
         return try self.transaction { windows in
             if let last = windows.last, last.end == nil {
                 do {
                     let abandoned = try self.openLock(self.lease, blocking: false)
                     defer { close(abandoned) }
-                    windows[windows.count - 1].end = max(last.start, now)
+                    windows[windows.count - 1].finish(now: now, host: Self.hostTime)
                 } catch POSIXError.EAGAIN {
                     if until != nil { return true }
                 }
             }
-            return windows.contains { $0.includes(date) || (until.map($0.includes) ?? false) }
+            return windows.contains { $0.overlaps(date, until: until, sample: sample) }
         }
     }
 
@@ -111,13 +130,17 @@ nonisolated final class GlowIsolation: Sendable {
 
     static func hidesSample(_ sample: CMSampleBuffer) -> Bool {
         guard GlowFeature.enabled else { return false }
-        let age = CMClockGetTime(CMClockGetHostTimeClock()).seconds - sample.presentationTimeStamp.seconds
+        let pts = sample.presentationTimeStamp.seconds
+        let age = Self.hostTime - pts
         let duration = sample.duration.seconds
         let now = Date()
-        let start = now.addingTimeInterval(age.isFinite && age >= 0 ? -age : 0)
+        guard pts.isFinite, pts >= 0, age.isFinite, age >= 0 else { return true }
+        let span = sample.imageBuffer == nil ? duration : 0
+        guard span.isFinite, span >= 0, span > 0 || sample.imageBuffer != nil else { return true }
+        let start = now.addingTimeInterval(-age)
         do {
             return try GlowIsolation(root: AppGroupContainer.rootURL()).excludes(
-                start, until: start.addingTimeInterval(duration.isFinite ? max(0, duration) : 0), now: now
+                start, until: start.addingTimeInterval(span), now: now, sample: pts ... (pts + span)
             )
         } catch { return true }
     }

@@ -17,6 +17,15 @@ final class GlowSession {
 
     init(engine: TransferEngine) {
         self.engine = engine
+        Task { [weak self] in
+            await engine.registerAttentionHook(sourceKey: "glow") { [weak self] _ in
+                await self?.reportConflict()
+            }
+        }
+    }
+
+    private func reportConflict() {
+        self.issue = AppStrings.ios_glow_state_sendconflict()
     }
 
     func recover() {

@@ -12,6 +12,12 @@ nonisolated private let appIntentProbeLog = Logger(subsystem: "app.solstone.swif
 
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, shouldAllowExtensionPointIdentifier identifier: UIApplication.ExtensionPointIdentifier) -> Bool {
+        guard GlowFeature.enabled, identifier == .keyboard,
+              let glow = GlowController.current, glow.viewIfLoaded?.window?.isKeyWindow == true else { return true }
+        return false
+    }
+
     nonisolated private static let retiredShareUploadSessionIdentifier = [
         "app.solstone.swift",
         ["share", "upload"].joined(separator: "-"),

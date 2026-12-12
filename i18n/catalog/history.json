@@ -15402,6 +15402,18 @@
       "selector": null
     },
     {
+      "id": "ios.glow.camera.single.a11y",
+      "resource": "m696f732e676c6f772e63616d6572612e73696e676c652e61313179",
+      "namespace": "ios.glow.camera.single",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.glow.camera.split.a11y",
       "resource": "m696f732e676c6f772e63616d6572612e73706c69742e61313179",
       "namespace": "ios.glow.camera.split",
@@ -15450,8 +15462,56 @@
       "selector": null
     },
     {
+      "id": "ios.glow.guide.mobile.body.both",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e626f7468",
+      "namespace": "ios.glow.guide.mobile.body",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.guide.mobile.body.camerasoff",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e63616d657261736f6666",
+      "namespace": "ios.glow.guide.mobile.body",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.glow.guide.mobile.body.dual",
       "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e6475616c",
+      "namespace": "ios.glow.guide.mobile.body",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.guide.mobile.body.front",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e66726f6e74",
+      "namespace": "ios.glow.guide.mobile.body",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.guide.mobile.body.rear",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e72656172",
       "namespace": "ios.glow.guide.mobile.body",
       "owner": "ios",
       "tombstone": false,
@@ -15501,6 +15561,18 @@
       "id": "ios.glow.guide.mobile.gestures.three.ios",
       "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74687265652e696f73",
       "namespace": "ios.glow.guide.mobile.gestures.three",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.guide.mobile.gestures.two.camerasoff",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e63616d657261736f6666",
+      "namespace": "ios.glow.guide.mobile.gestures.two",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,
@@ -15882,6 +15954,18 @@
       "selector": null
     },
     {
+      "id": "ios.glow.state.cameraunavailable",
+      "resource": "m696f732e676c6f772e73746174652e63616d657261756e617661696c61626c65",
+      "namespace": "ios.glow.state",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.glow.state.micdenied.desktop",
       "resource": "m696f732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70",
       "namespace": "ios.glow.state.micdenied",
@@ -15957,6 +16041,18 @@
       "id": "ios.glow.state.savefailed.storagefull",
       "resource": "m696f732e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c",
       "namespace": "ios.glow.state.savefailed",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.state.sendconflict",
+      "resource": "m696f732e676c6f772e73746174652e73656e64636f6e666c696374",
+      "namespace": "ios.glow.state",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,

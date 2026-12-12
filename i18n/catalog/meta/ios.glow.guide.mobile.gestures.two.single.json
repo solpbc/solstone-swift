@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, bullet 2 (single-concurrent-camera devices).",
+  "description": "Glow on iPhone and iPad, bullet 2 (single-concurrent-camera devices, when camera starts on).",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"

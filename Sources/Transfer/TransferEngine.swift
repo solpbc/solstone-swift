@@ -293,6 +293,12 @@ actor TransferEngine {
     var counters = TransferCounters.empty
     var sourceStates: [String: TransferSourceRuntimeState] = [:]
     private var aggregateByteWindow = TransferByteWindow()
+    typealias GlowCapability = @Sendable (Int) async -> Bool
+    private nonisolated static func liveGlowProbe() -> GlowCapability? {
+        guard GlowFeature.enabled else { return nil }
+        return { port in await AuthenticatedHomeClient().fetchStatusReport(localPort: port).lists("glow") }
+    }
+    private let glowCapability: GlowCapability?
     private var deliveredHooks: [String: TransferDeliveredHook] = [:]
     private var obsidianAcknowledgementCommit: ObsidianAcknowledgementCommit?
     private var attentionHooks: [String: TransferAttentionHook] = [:]
@@ -327,6 +333,7 @@ actor TransferEngine {
         deviceNoun: String = "iphone",
         appBuild: String? = nil,
         journalVersion: String? = nil,
+        glowCapability: GlowCapability? = TransferEngine.liveGlowProbe(),
         audioInspector: PhoneAudioInspector = .live
     ) {
         self.spool = spool
@@ -347,6 +354,7 @@ actor TransferEngine {
         self.deviceNoun = deviceNoun
         self.appBuild = appBuild.flatMap { $0.isEmpty ? nil : $0 }
         self.journalVersion = TransferRefusalConditions.normalizedJournalVersion(journalVersion)
+        self.glowCapability = glowCapability
         self.audioInspector = audioInspector
     }
 
@@ -1558,7 +1566,7 @@ actor TransferEngine {
                 let source = sources[sourceIndex]
                 guard let item = grouped[source]?.sorted(by: self.itemSort).first else { continue }
                 if item.manifest.sourceKey == "glow" || item.manifest.endpoint.destinationKind == .glow {
-                    guard GlowFeature.enabled, item.manifest.sourceKey == "glow",
+                    guard self.glowCapability != nil, item.manifest.sourceKey == "glow",
                           item.manifest.endpoint.destinationKind == .glow else { continue }
                 }
                 if let missing = self.spool.validatePayloads(for: item) {
@@ -2855,7 +2863,7 @@ extension TransferEngine {
     private func dispatchGlow(_ item: TransferStoredItem, pairing: String?) async {
         let id = item.manifest.itemID
         let parts = item.manifest.payloadParts
-        guard GlowFeature.enabled, item.manifest.sourceKey == "glow",
+        guard let glowCapability, item.manifest.sourceKey == "glow",
               case .available(let endpoint) = await self.endpointResolver.resolve(item.manifest.endpoint),
               let owner = endpoint.dispatchOwner, let port = endpoint.port else {
             self.clearInFlight(itemID: id, sourceKey: item.manifest.sourceKey)
@@ -2865,8 +2873,8 @@ extension TransferEngine {
         var result = TransferHTTPResult(statusCode: nil, issue: .cancelled)
         do {
             if item.manifest.meta != .string("received") {
-                let report = await AuthenticatedHomeClient().fetchStatusReport(localPort: port)
-                guard report.lists("glow"), !self.paused, self.inFlight.contains(id),
+                try GlowDraft.retire(id)
+                guard await glowCapability(port), !self.paused, self.inFlight.contains(id),
                       await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
                 let key = owner.ownerID.uuidString + "/" + (owner.journalInstanceID ?? owner.credentialCID)
                 var index = 0

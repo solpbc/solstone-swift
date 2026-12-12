@@ -14,8 +14,12 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     private var open = false
     private var voiceSince: Double?
     private var cameraSince: [GlowWire.Kind: Double] = [:]
+    private var closed: Double?
+    private var cameraGeneration: UInt64 = 0
     private var origin = 0.0
     private var draft: GlowDraft?
+    private var fence: GlowDraft?
+    private var writingVersion: UUID?
     private var video: AVCaptureSession?
     private var audio: AVAudioEngine?
     private var lenses: [ObjectIdentifier: GlowWire.Kind] = [:]
@@ -28,17 +32,21 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     private let preferredMic: String?
     private let level: @MainActor @Sendable (Float) -> Void
     private let available: @MainActor @Sendable (Bool, Bool, Bool) -> Void
+    private let unavailable: @MainActor @Sendable () -> Void
+    private var routeObserver: NSObjectProtocol?
     private let failure: @MainActor @Sendable () -> Void
 
     init(rear: AVCaptureVideoPreviewLayer, front: AVCaptureVideoPreviewLayer, microphone: String?,
          level: @escaping @MainActor @Sendable (Float) -> Void,
          available: @escaping @MainActor @Sendable (Bool, Bool, Bool) -> Void,
+         unavailable: @escaping @MainActor @Sendable () -> Void,
          failure: @escaping @MainActor @Sendable () -> Void) {
         self.rear = rear
         self.front = front
         self.preferredMic = microphone
         self.level = level
         self.available = available
+        self.unavailable = unavailable
         self.failure = failure
     }
 
@@ -55,6 +63,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
             self.origin = start
             do {
                 self.draft = try GlowDraft(id: UUID(), opened: date)
+                self.lock.withLock { self.fence = self.draft }
                 self.startAudio()
             } catch { self.fail() }
         }
@@ -65,8 +74,24 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         Task { @MainActor [failure] in failure() }
     }
 
+    func beforeChange() -> Bool {
+        do {
+            return try self.lock.withLock {
+                guard self.open, let fence = self.fence else { return false }
+                let version = UUID()
+                try fence.invalidate(version)
+                self.writingVersion = version
+                return true
+            }
+        } catch {
+            self.fail()
+            return false
+        }
+    }
+
     func edit(_ text: String, typing: Bool) {
         let now = Self.now
+        let version = self.lock.withLock { self.writingVersion }
         let changed = self.lock.withLock {
             if !self.open || typing == (self.voiceSince == nil) { return false }
             self.voiceSince = typing ? nil : now
@@ -75,7 +100,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         self.queue.async {
             if typing && changed { self.stopAudio() }
             do {
-                try self.draft?.edit(text: text, typing: typing, at: self.elapsed(now))
+                try self.draft?.edit(text: text, typing: typing, at: self.elapsed(now), version: version)
                 if !typing && changed { self.startAudio() }
             } catch { self.fail() }
         }
@@ -87,15 +112,17 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
 
     func stopAccepting() {
         self.lock.withLock {
+            if self.closed == nil { self.closed = Self.now }
             self.open = false
+            self.cameraGeneration &+= 1
             self.voiceSince = nil
             self.cameraSince.removeAll()
         }
     }
 
     func finish() async throws -> GlowDraft? {
-        let end = Self.now
         self.stopAccepting()
+        let end = self.lock.withLock { self.closed ?? Self.now }
         return try await withCheckedThrowingContinuation { continuation in
             self.queue.async {
                 self.stopAudio()
@@ -111,6 +138,8 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     }
 
     private func stopAudio() {
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+        self.routeObserver = nil
         guard let audio else { return }
         audio.stop()
         audio.inputNode.removeTap(onBus: 0)
@@ -118,8 +147,20 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
+    private func microphoneFailed(_ generation: Double) {
+        Task { @MainActor [unavailable] in
+            guard self.lock.withLock({ self.voiceSince == generation }) else { return }
+            unavailable()
+        }
+    }
+
+    static func eligibleFrames(count: Int, start: Double, opened: Double, through: Double) -> Int {
+        guard count > 0, start.isFinite, start >= opened, through.isFinite, through > start else { return 0 }
+        return Int(min(Double(count), (through - start) * 16000))
+    }
+
     private func startAudio() {
-        guard self.lock.withLock({ self.voiceSince != nil }), self.audio == nil,
+        guard let generation = self.lock.withLock({ self.voiceSince }), self.audio == nil,
               AVAudioApplication.shared.recordPermission == .granted else { return }
         let engine = AVAudioEngine()
         let session = AVAudioSession.sharedInstance()
@@ -128,24 +169,31 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
             try session.setActive(true)
             if let preferredMic {
                 guard let input = session.availableInputs?.first(where: { $0.uid == preferredMic }) else {
-                    try session.setActive(false)
-                    return
+                    throw URLError(.resourceUnavailable)
                 }
                 try session.setPreferredInput(input)
+            }
+            guard let route = session.currentRoute.inputs.first?.uid,
+                  self.preferredMic == nil || self.preferredMic == route else { throw URLError(.resourceUnavailable) }
+            self.routeObserver = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.routeChangeNotification, object: session, queue: nil
+            ) { [weak self] _ in
+                guard let self, AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid != route else { return }
+                self.microphoneFailed(generation)
             }
             let input = engine.inputNode
             let source = input.outputFormat(forBus: 0)
             guard source.sampleRate > 0, source.channelCount > 0,
                   let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: false),
                   let converter = AVAudioConverter(from: source, to: target) else {
-                try session.setActive(false)
-                return
+                throw URLError(.resourceUnavailable)
             }
             self.audio = engine
             input.installTap(onBus: 0, bufferSize: 2048, format: source) { [weak self] buffer, time in
                 guard let self, time.isHostTimeValid, buffer.frameLength > 0 else { return }
                 let start = AVAudioTime.seconds(forHostTime: time.hostTime)
-                guard self.lock.withLock({ self.voiceSince.map { start >= $0 } ?? false }) else { return }
+                guard self.lock.withLock({ self.voiceSince == generation }), start >= generation,
+                      AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid == route else { return }
                 let count = AVAudioFrameCount(ceil(Double(buffer.frameLength) * 16000 / source.sampleRate))
                 guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: count) else { return }
                 var supplied = false
@@ -156,29 +204,41 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                     status.pointee = .haveData
                     return buffer
                 }
-                guard result != .error, let samples = out.int16ChannelData?[0], out.frameLength > 0 else { return }
-                let bytes = Data(bytes: samples, count: Int(out.frameLength) * 2)
+                guard result != .error else { self.microphoneFailed(generation); return }
+                guard let samples = out.int16ChannelData?[0], out.frameLength > 0 else { return }
                 var rms: Float = 0
                 if let floats = buffer.floatChannelData?[0] { vDSP_rmsqv(floats, 1, &rms, vDSP_Length(buffer.frameLength)) }
                 let value = rms
-                self.queue.async {
-                    guard self.lock.withLock({ self.voiceSince.map { start >= $0 } ?? false }) else { return }
-                    let ms = self.elapsed(start)
-                    do { try self.draft?.voice(bytes, at: ms) } catch { self.fail() }
-                    Task { @MainActor [level = self.level] in level(value) }
+                // Linearize admission and enqueue together. A subsequent close
+                // queues behind accepted samples even if disk writes are slow.
+                self.lock.withLock {
+                    guard self.voiceSince == generation else { return }
+                    let frames = Self.eligibleFrames(count: Int(out.frameLength), start: start,
+                                                     opened: generation, through: Self.now)
+                    guard frames > 0 else { return }
+                    let bytes = Data(bytes: samples, count: frames * 2)
+                    self.queue.async {
+                        do { try self.draft?.voice(bytes, at: self.elapsed(start)) } catch { self.fail() }
+                        Task { @MainActor [level = self.level] in level(value) }
+                    }
                 }
             }
-            if self.lock.withLock({ self.voiceSince != nil }) { try engine.start() } else { self.stopAudio() }
+            if self.lock.withLock({ self.voiceSince == generation }) { try engine.start() } else { self.stopAudio() }
         } catch {
             self.stopAudio()
             try? session.setActive(false)
+            self.microphoneFailed(generation)
         }
     }
 
     func cameras(front: Bool, split: Bool, muted: Bool) {
-        self.lock.withLock { self.cameraSince.removeAll() }
+        let generation = self.lock.withLock {
+            self.cameraGeneration &+= 1
+            self.cameraSince.removeAll()
+            return self.cameraGeneration
+        }
         self.queue.async {
-            guard self.lock.withLock({ self.open }) else { return }
+            guard self.lock.withLock({ self.open && self.cameraGeneration == generation }) else { return }
             if muted { self.stopVideo(); return }
             if self.video == nil || !(self.video is AVCaptureMultiCamSession) {
                 self.configure(front: front)
@@ -197,9 +257,11 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
             let alternate = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil &&
                 AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil
             Task { @MainActor [available = self.available] in
+                guard self.lock.withLock({ self.open && self.cameraGeneration == generation }) else { return }
                 available(back, face, alternate)
                 self.lock.withLock {
-                    guard self.open else { return }
+                    guard self.open && self.cameraGeneration == generation else { return }
+                    self.cameraSince.removeAll()
                     if back && useRear { self.cameraSince[.rear] = Self.now }
                     if face && useFront { self.cameraSince[.front] = Self.now }
                 }

@@ -55,10 +55,8 @@ final class GlowTouchSurface: UIView {
         guard let owner, owner.glowing else { return }
         guard let tap = gesture as? QuickTap else { return }
         if owner.bubble.frame.contains(tap.origin) {
-            if owner.settings.bubbleMuted {
-                owner.settings.bubbleMuted = false
-                owner.settings.bubbleWidth = owner.pill.minimum
-                owner.syncFeeds()
+            if owner.settings.bubbleMuted || (!owner.backAvailable && !owner.faceAvailable) {
+                owner.reopenCamera()
             } else { owner.tapCamera(topHalf:gesture.location(in:owner.bubble).y < owner.bubble.bounds.midY) }
             owner.save()
         } else if edge(tap.origin) {

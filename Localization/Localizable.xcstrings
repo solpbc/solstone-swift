@@ -61502,61 +61502,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras off"
+            "value": "turn camera off"
           }
         }
       }
@@ -61694,61 +61694,125 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn cameras on"
+            "value": "turn camera on"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e63616d6572612e73696e676c652e61313179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show one camera"
           }
         }
       }
@@ -62009,130 +62073,258 @@
         }
       }
     },
-    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e6475616c": {
+    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e626f7468": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone and both cameras are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
           }
         }
       }
     },
-    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e73696e676c65": {
+    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e63616d657261736f6666": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "while a glow is open, your microphone and camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+            "value": "while a glow is open, your microphone is on and your cameras are off, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face if you turn the front camera on."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e66726f6e74": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and front camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice and face."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e72656172": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "while a glow is open, your microphone and rear camera are on, and what you share goes straight to your journal. glows also teach your journal your own voice, and your face when the front camera is on."
           }
         }
       }
@@ -62329,66 +62521,130 @@
         }
       }
     },
-    "m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e6475616c": {
+    "m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e63616d657261736f6666": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap the camera preview to show both lenses, drag to move it, or pinch it shut to turn cameras off."
+            "value": "tap the camera button to turn the camera on, then drag the preview to move it or pinch it shut to turn it off."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e6475616c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the camera preview to switch between one camera and both, drag to move it, or pinch it shut to turn cameras off."
           }
         }
       }
@@ -62837,70 +63093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "switch to voice"
-          }
-        }
-      }
-    },
-    "m696f732e676c6f772e73657474696e67732e616c6c6f77616363657373": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "allow access"
           }
         }
       }
@@ -64313,6 +64505,70 @@
         }
       }
     },
+    "m696f732e676c6f772e73746174652e63616d657261756e617661696c61626c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera unavailable"
+          }
+        }
+      }
+    },
     "m696f732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70": {
       "localizations": {
         "de": {
@@ -64446,61 +64702,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "glow isn't ready on this device yet. it will finish setting up once this device reaches your journal."
+            "value": "glow isn't ready on this device yet. it still needs to finish setting up from your journal."
           }
         }
       }
@@ -64757,6 +65013,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "a glow couldn't be saved because storage is full. free up space on this device and try again."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e73746174652e73656e64636f6e666c696374": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a glow couldn't be added to your journal and stayed on this device."
           }
         }
       }

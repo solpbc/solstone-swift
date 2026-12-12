@@ -419,6 +419,12 @@ nonisolated struct TransferSpool: Sendable {
                     at: destinationURL.deletingLastPathComponent(),
                     withIntermediateDirectories: true
                 )
+                if manifest.endpoint.destinationKind == .glow {
+                    var protected = itemDirectory
+                    var flags = URLResourceValues()
+                    flags.isExcludedFromBackup = true
+                    try protected.setResourceValues(flags)
+                }
                 try self.fileSystem.moveItem(at: sourceURL, to: destinationURL)
                 consumedPartIDs.append(part.partID)
             } catch {

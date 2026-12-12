@@ -20,9 +20,13 @@ struct GlowGuide: View {
     private func card(_ dual: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(AppStrings.ios_glow_guide_mobile_title()).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text(dual && self.both ? AppStrings.ios_glow_guide_mobile_body_dual() : AppStrings.ios_glow_guide_mobile_body_single())
+            Text(self.introduction(dual))
             Text(AppStrings.ios_glow_guide_mobile_gestures_one())
-            Text(dual ? AppStrings.ios_glow_guide_mobile_gestures_two_dual() : AppStrings.ios_glow_guide_mobile_gestures_two_single())
+            if self.controls.bubbleMuted {
+                Text(AppStrings.ios_glow_guide_mobile_gestures_two_camerasoff())
+            } else {
+                Text(dual ? AppStrings.ios_glow_guide_mobile_gestures_two_dual() : AppStrings.ios_glow_guide_mobile_gestures_two_single())
+            }
             Text(AppStrings.ios_glow_guide_mobile_gestures_three_ios())
             Button(action: self.accept) {
                 Text(AppStrings.ios_glow_guide_mobile_cta()).frame(maxWidth: .infinity, minHeight: 44)
@@ -36,7 +40,12 @@ struct GlowGuide: View {
         .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.15)))
     }
 
-    private var both: Bool { GlowPreferences.load().cameras.split }
+    private let controls = GlowPreferences.load()
+    private func introduction(_ dual: Bool) -> String {
+        if self.controls.bubbleMuted { return AppStrings.ios_glow_guide_mobile_body_camerasoff() }
+        if dual && self.controls.cameras.split { return AppStrings.ios_glow_guide_mobile_body_both() }
+        return self.controls.cameras.primaryFront ? AppStrings.ios_glow_guide_mobile_body_front() : AppStrings.ios_glow_guide_mobile_body_rear()
+    }
 }
 
 private struct GlowSettingsLink: View {
@@ -162,15 +171,22 @@ struct GlowSettings: View {
     }
 }
 
+private struct GlowWindow: UIViewRepresentable {
+    let anchor: UIView
+    func makeUIView(context: Context) -> UIView { self.anchor }
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
 private struct GlowScreen: UIViewControllerRepresentable {
     let session: GlowSession
     let library: GlowLibrary
     let observer: ObserverManager
+    let home: UIView?
     let revision: UUID
     let dismiss: () -> Void
 
     func makeUIViewController(context: Context) -> GlowController {
-        GlowController(session: self.session, library: self.library, observer: self.observer, dismiss: self.dismiss)
+        GlowController(session: self.session, library: self.library, observer: self.observer, home: self.home, dismiss: self.dismiss)
     }
 
     func updateUIViewController(_ controller: GlowController, context: Context) { controller.refresh() }
@@ -182,6 +198,8 @@ struct GlowEntry: ViewModifier {
     @Environment(AppConfig.self) private var config
     @Environment(ObserverManager.self) private var observer
     @Environment(\.scenePhase) private var phase
+    @State private var anchor = UIView()
+    @State private var home: UIView?
     @State private var showing = false
     @State private var pulled = false
 
@@ -205,6 +223,7 @@ struct GlowEntry: ViewModifier {
                     }
                 }
                 .background {
+                    GlowWindow(anchor: self.anchor).allowsHitTesting(false)
                     Button(AppStrings.ios_glow_home_action_a11y(), action: self.open)
                         .keyboardShortcut("g", modifiers: .command)
                         .opacity(0)
@@ -212,8 +231,8 @@ struct GlowEntry: ViewModifier {
                 }
                 .accessibilityAction(named: AppStrings.ios_glow_home_action_a11y(), self.open)
                 .accessibilityHint(AppStrings.ios_glow_home_action_hint_mobile())
-                .fullScreenCover(isPresented: self.$showing) {
-                    GlowScreen(session: session, library: library, observer: self.observer, revision: library.revision) {
+                .fullScreenCover(isPresented: self.$showing, onDismiss: { self.home = nil }) {
+                    GlowScreen(session: session, library: library, observer: self.observer, home: self.home, revision: library.revision) {
                         self.showing = false
                     }
                     .ignoresSafeArea()
@@ -228,6 +247,10 @@ struct GlowEntry: ViewModifier {
     private func open() {
         guard self.phase == .active, !self.showing else { return }
         if UserSettings.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        self.showing = true
+        guard let window = self.anchor.window, window.isKeyWindow else { return }
+        self.home = window.snapshotView(afterScreenUpdates: false)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { self.showing = true }
     }
 }

@@ -73,11 +73,29 @@ nonisolated struct GlowOwner: Codable, Equatable, Sendable {
     let id: UUID
     let identity: String
 
+    private static var marker: URL {
+        URL.applicationSupportDirectory.appendingPathComponent("GlowPairing")
+    }
+
+    // A fresh pairing can reuse both fingerprint and durable owner ID. Rotate
+    // before the credential commit, even if a kill prevents the cleanup hook.
+    static func rotate() throws {
+        let url = self.marker
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(UUID().uuidString.utf8).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
     init?(snapshot: PairingCredentialSnapshot) {
         guard let id = snapshot.deviceOwnerID, let identity = snapshot.pairingIdentity,
               snapshot.pairing != nil, snapshot.failedDurableClear == nil else { return nil }
         self.id = id
-        self.identity = identity
+        do {
+            let version = try Data(contentsOf: Self.marker)
+            guard let stamp = UUID(uuidString: String(decoding: version, as: UTF8.self)) else { return nil }
+            self.identity = identity + "/" + stamp.uuidString
+        } catch CocoaError.fileReadNoSuchFile {
+            self.identity = identity
+        } catch { return nil }
     }
 
     init(id: UUID, identity: String) {
@@ -137,6 +155,12 @@ actor GlowCache {
     static func due(lastSuccess: Date?, attempted: Date?, now: Date) -> Bool {
         if let lastSuccess, now.timeIntervalSince(lastSuccess) < 86400 { return false }
         return attempted.map { now.timeIntervalSince($0) >= 60 } ?? true
+    }
+
+    func retryDelay(for owner: GlowOwner, now: Date) throws -> Double? {
+        let record = try self.read(owner)
+        guard record.supported, record.bytes == nil, let attempted = record.attempted else { return nil }
+        return min(60, max(0, 60 - now.timeIntervalSince(attempted)))
     }
 
     func admit(_ owner: GlowOwner, supported: Bool, now: Date) throws -> Bool {

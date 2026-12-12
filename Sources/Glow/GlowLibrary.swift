@@ -28,6 +28,15 @@ final class GlowLibrary {
         self.client = client
     }
 
+    func verifyForOpen() async -> Bool {
+        guard self.supported, let owner else { return false }
+        let revision = self.revision
+        let bundle = try? await self.cache.cached(for: owner)
+        guard self.owner == owner, self.revision == revision, self.supported else { return false }
+        self.bundle = bundle
+        return bundle != nil
+    }
+
     private func retire() {
         self.refresh?.cancel()
         self.generation = UUID()
@@ -38,6 +47,7 @@ final class GlowLibrary {
     }
 
     private func unlink() {
+        UserDefaults.standard.removeObject(forKey: self.guideKey)
         self.retire()
         let previous = self.purge
         self.purge = Task { [cache] in
@@ -51,6 +61,7 @@ final class GlowLibrary {
         let store = config.store
         if !self.bound {
             self.bound = true
+            store.registerOnNewPairing { [weak self] in self?.unlink() }
             store.registerOnCredentialInvalidation { [weak self] in self?.unlink() }
             store.registerOnCredentialReplacement { [weak self] in self?.unlink() }
         }
@@ -96,13 +107,33 @@ final class GlowLibrary {
                 self.revision = UUID()
             }
             do {
-                guard try await self.cache.admit(owner, supported: listed, now: Date()), current(),
+                var due = try await self.cache.admit(owner, supported: listed, now: Date())
+                if !due, listed, current(), self.bundle == nil,
+                   let delay = try await self.cache.retryDelay(for: owner, now: Date()) {
+                    try await Task.sleep(for: .seconds(delay))
+                    guard current() else { return }
+                    due = try await self.cache.admit(owner, supported: true, now: Date())
+                }
+                if listed && self.bundle == nil && current() {
+                    let restored = try? await self.cache.cached(for: owner)
+                    guard current() else { return }
+                    self.bundle = restored
+                }
+                guard due, current(),
                       let url = URL(string: "http://127.0.0.1:\(port)/app/devices/ingest/glow/bundle")
                 else { return }
                 var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
                 request.setValue("3", forHTTPHeaderField: "X-Solstone-Protocol-Version")
                 let (bytes, status) = try await self.client.tilesRequest(request, timeout: .seconds(20), maxBytes: GlowBundle.limit)
-                guard status == 200, current() else { return }
+                guard current() else { return }
+                if status == 404 || status == 405 {
+                    self.supported = false
+                    self.bundle = nil
+                    self.revision = UUID()
+                    _ = try await self.cache.admit(owner, supported: false, now: Date())
+                    return
+                }
+                guard status == 200 else { return }
                 let verified = try await self.cache.install(bytes, for: owner)
                 guard current() else { return }
                 if self.bundle?.words != verified.words { self.revision = UUID() }

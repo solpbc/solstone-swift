@@ -70,6 +70,25 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertFalse(try reader.excludes(start.addingTimeInterval(36)))
     }
 
+    func testDelayedSamplesAndClockChange() throws {
+        let reader = try GlowIsolation(root: self.scratch())
+        let start = Date(timeIntervalSince1970: 5000)
+        let fd = try reader.begin(now: start, host: 20)
+        try reader.end(fd, now: start.addingTimeInterval(-100), host: 30)
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(7)))
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(-105)))
+        XCTAssertTrue(try reader.excludes(.distantPast, sample: 24 ... 25))
+        XCTAssertTrue(try reader.excludes(.distantPast, until: .distantFuture))
+        XCTAssertFalse(try reader.excludes(.distantPast, sample: 32 ... 33))
+    }
+
+    func testVoiceBoundaries() {
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 2, opened: 2, through: 2.5), 8000)
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 2, opened: 2.1, through: 3), 0)
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 3, opened: 2, through: 3), 0)
+        XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 3, opened: 2, through: 6), 16000)
+    }
+
     func testEmptyAndAccidental() {
         XCTAssertFalse(GlowWire.allows(duration: 2999, media: true, text: ""))
         XCTAssertTrue(GlowWire.allows(duration: 3000, media: true, text: ""))
@@ -104,8 +123,21 @@ nonisolated final class GlowTests: XCTestCase {
         let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: finish) as? [String: Any])
         XCTAssertEqual(fields["opened_at"] as? String, "1970-01-01T00:00:00.000+00:00")
         XCTAssertEqual(fields["parts_sha256"] as? String, GlowWire.digest(Data(SHA256.hash(data: part))))
-        try Data().write(to: folder.appendingPathComponent("editing"))
-        XCTAssertThrowsError(try GlowDraft(recovering: folder))
+        let stale = UUID()
+        try draft.invalidate(stale)
+        try draft.invalidate(UUID())
+        try draft.edit(text: "removed", typing: true, at: 3400, version: stale)
+        let interrupted = try GlowDraft(recovering: folder)
+        let (_, retained) = try XCTUnwrap(interrupted.freeze())
+        let after = try Data(contentsOf: XCTUnwrap(retained["part-0.json"]))
+        let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: after) as? [String: Any])
+        let fieldsAfter = try XCTUnwrap(envelope["items"] as? [[String: Any]])
+        let raw = try XCTUnwrap(Data(base64Encoded: XCTUnwrap(fieldsAfter.last?["data"] as? String)))
+        XCTAssertEqual(try JSONDecoder().decode(GlowWire.Writing.self, from: raw).text, "")
+        XCTAssertEqual(fieldsAfter.count, 4)
+        try GlowDraft.retire(id, root: root)
+        try GlowDraft.retire(id, root: root)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
     }
 
     func testLiteralSlashesAndLargeWritingRoundTrip() throws {

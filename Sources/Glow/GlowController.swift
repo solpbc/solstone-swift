@@ -11,10 +11,12 @@ final class GlowCameraPane: UIView {
 }
 
 final class GlowController: UIViewController, UITextViewDelegate {
+    static weak var current: GlowController?
     let stage = GlowStage()
     let bubble = UIView(), editor = UITextView(), gestures = GlowTouchSurface()
     let rearPane = GlowCameraPane(), frontPane = GlowCameraPane()
     private let cover = UIView()
+    private let cameraButton = UIImageView(image: UIImage(systemName: "camera.fill"))
     private var guide: UIHostingController<GlowGuide>?
     private var draftAnchor: CGPoint?
     private var hovering = false
@@ -24,6 +26,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private var requesting = false
     private var started = false
     private var appeared = false
+    private var acquired = false
     private var revision: UUID?
     private var capture: GlowCapture?
     private let id = UUID()
@@ -39,12 +42,17 @@ final class GlowController: UIViewController, UITextViewDelegate {
         PillGeometry(area: view.safeAreaLayoutGuide.layoutFrame.insetBy(dx: 12, dy: 12))
     }
 
-    init(session: GlowSession, library: GlowLibrary, observer: ObserverManager, dismiss: @escaping () -> Void) {
+    init(session: GlowSession, library: GlowLibrary, observer: ObserverManager, home: UIView?, dismiss: @escaping () -> Void) {
         self.session = session
         self.library = library
         self.observer = observer
         self.dismissAction = dismiss
         super.init(nibName: nil, bundle: nil)
+        if let home {
+            home.frame = self.cover.bounds
+            home.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            self.cover.addSubview(home)
+        }
     }
 
     required init?(coder: NSCoder) { nil }
@@ -72,6 +80,9 @@ final class GlowController: UIViewController, UITextViewDelegate {
             pane.preview.videoGravity = .resizeAspectFill
             self.bubble.addSubview(pane)
         }
+        self.cameraButton.tintColor = .white
+        self.cameraButton.contentMode = .center
+        self.bubble.addSubview(self.cameraButton)
         self.bubble.backgroundColor = UIColor(white: 0.05, alpha: 1)
         self.editor.textAlignment = .center
         self.editor.backgroundColor = .clear
@@ -99,7 +110,13 @@ final class GlowController: UIViewController, UITextViewDelegate {
             self?.session.issue = AppStrings.ios_glow_state_openfailed()
             self?.end()
         }
-        self.stage.onCover = { [weak self] in self?.cover.isHidden = false }
+        self.stage.onCover = { [weak self] in
+            guard let self else { return }
+            if self.started {
+                self.view.insertSubview(self.cover, aboveSubview: self.stage)
+            }
+            self.cover.isHidden = false
+        }
         self.stage.onVisible = { [weak self] in self?.reveal() }
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)),
                                                name: AVAudioSession.interruptionNotification, object: nil)
@@ -121,6 +138,13 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 self.end()
                 return
             }
+            guard await self.library.verifyForOpen(), !self.finished else {
+                self.session.issue = AppStrings.ios_glow_state_openfailed()
+                self.end()
+                return
+            }
+            self.acquired = true
+            Self.current = self
             self.refresh()
         }
     }
@@ -131,7 +155,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     func refresh() {
-        guard !self.finished, self.appeared, self.revision != self.library.revision else { return }
+        guard !self.finished, self.acquired, self.appeared, self.revision != self.library.revision else { return }
         guard let bundle = self.library.bundle else { self.end(); return }
         self.revision = self.library.revision
         self.updateState()
@@ -139,7 +163,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     private func reveal() {
-        guard !self.finished else { return }
+        guard !self.finished, self.acquired else { return }
+        self.cover.subviews.forEach { $0.removeFromSuperview() }
         self.cover.isHidden = true
         if self.started { return }
         if self.library.guideSeen { self.request(); return }
@@ -181,7 +206,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     @objc private func active() {
-        guard !self.started, !self.finished, !self.requesting, self.guide == nil, self.library.guideSeen,
+        guard self.acquired, !self.started, !self.finished, !self.requesting, self.guide == nil, self.library.guideSeen,
               self.revision != nil, self.cover.isHidden, self.view.window?.windowScene?.activationState == .foregroundActive,
               self.presentedViewController == nil else { return }
         self.started = true
@@ -196,6 +221,15 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 self.faceAvailable = front
                 self.alternateLens = alternate
                 self.layoutFeeds()
+                self.accessibility()
+                if !rear && !front && AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
+                    self.showNotice(AppStrings.ios_glow_state_cameraunavailable())
+                }
+            },
+            unavailable: { [weak self] in
+                guard let self, self.glowing, !self.typing else { return }
+                self.type(true)
+                self.micDenied()
             },
             failure: { [weak self] in
                 self?.session.issue = AppStrings.ios_glow_state_savefailed_generic()
@@ -230,8 +264,11 @@ final class GlowController: UIViewController, UITextViewDelegate {
     @objc func end() {
         guard !self.finished else { return }
         self.finished = true
+        if Self.current === self { Self.current = nil }
+        self.acquired = false
         self.glowing = false
         self.capture?.stopAccepting()
+        self.cover.subviews.forEach { $0.removeFromSuperview() }
         self.cover.isHidden = false
         self.view.bringSubviewToFront(self.cover)
         self.editor.resignFirstResponder()
@@ -302,7 +339,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private func accessibility() {
         let toggle = self.typing ? AppStrings.ios_glow_mode_voice_a11y() : AppStrings.ios_glow_mode_type_a11y()
         let camera = self.settings.bubbleMuted ? AppStrings.ios_glow_camera_reopen_a11y() : AppStrings.ios_glow_camera_close_a11y()
-        let swap = self.backAvailable && self.faceAvailable ? AppStrings.ios_glow_camera_split_a11y() : AppStrings.ios_glow_camera_switch_a11y()
+        let swap = self.backAvailable && self.faceAvailable ? (self.displayedCameras.split ? AppStrings.ios_glow_camera_single_a11y() : AppStrings.ios_glow_camera_split_a11y()) : AppStrings.ios_glow_camera_switch_a11y()
         self.gestures.isAccessibilityElement = true
         self.gestures.accessibilityLabel = AppStrings.ios_glow_settings_title()
         self.gestures.accessibilityCustomActions = [
@@ -315,7 +352,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
             UIAccessibilityCustomAction(name: swap) { [weak self] _ in self?.tapCamera(topHalf: true); return true },
             UIAccessibilityCustomAction(name: camera) { [weak self] _ in
                 guard let self else { return false }
-                self.settings.bubbleMuted.toggle()
+                if self.settings.bubbleMuted { self.reopenCamera(); return true }
+                self.settings.bubbleMuted = true
                 self.syncFeeds()
                 self.save()
                 return true
@@ -369,6 +407,10 @@ final class GlowController: UIViewController, UITextViewDelegate {
         if !enabled { sendEdit(.clear) }
         view.setNeedsLayout()
     }
+    func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        self.glowing && self.typing && self.capture?.beforeChange() == true
+    }
+
     func textViewDidChange(_ textView: UITextView) {
         view.setNeedsLayout()
         guard glowing, typing else { return }
@@ -393,6 +435,17 @@ final class GlowController: UIViewController, UITextViewDelegate {
     var displayedCameras: PillCameras {
         if faceAvailable != backAvailable { return faceAvailable ? .front : .rear }
         return settings.cameras
+    }
+    func reopenCamera() {
+        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+            showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
+            return
+        }
+        settings.cameraLayout = settings.cameras.primaryFront ? .front : .rear
+        settings.bubbleMuted = false
+        settings.bubbleWidth = pill.minimum
+        syncFeeds()
+        save()
     }
     func tapCamera(topHalf: Bool) {
         guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
@@ -460,6 +513,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
         bubble.frame = pill.frame(width:settings.bubbleWidth,muted:closed,location:settings.location)
         bubble.layer.cornerRadius = bubble.bounds.width/2
         bubble.layer.borderWidth = closed ? 0 : 2.5
+        cameraButton.frame = bubble.bounds
+        cameraButton.isHidden = !closed
         let layout = displayedCameras
         arrangeCameras(topIsFront:layout.primaryFront,cut:layout.split ? bubble.bounds.midY : bubble.bounds.height)
         frontPane.isHidden = closed || !faceAvailable

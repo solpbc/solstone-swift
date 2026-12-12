@@ -1,5 +1,5 @@
 {
-  "description": "Glow on iPhone and iPad, lead paragraph on dual-camera devices.",
+  "description": "Glow on iPhone and iPad, accessible action on camera preview.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "glowviewswift"
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 324,
-  "source_revision": "5973fe0e3a4e5b42c8df6c48c271ca71f31414bec092b3c36064f0b8782ee5df",
+  "max_length": 40,
+  "source_revision": "450148da8b1cb4d8fe17c43f0933f9c41c430a9718ad0ff76d55db03fe21115b",
   "risk": "routine",
   "auto_merge": true
 }

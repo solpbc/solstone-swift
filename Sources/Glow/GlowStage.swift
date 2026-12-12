@@ -62,6 +62,7 @@ final class GlowStage: UIView {
     private var token = UUID()
     private var ready = false
     private var pending: [GlowSignal] = []
+    private var deadline: Task<Void, Never>?
     private var loading: Task<Void, Never>?
     private var delivery: Task<Void, Never>?
     private var bundle: GlowBundle?
@@ -104,6 +105,10 @@ final class GlowStage: UIView {
                 }
             )
             self.host = host
+            self.deadline = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(7)) } catch { return }
+                self?.failed(id)
+            }
             host.onClosed = { [weak self] in
                 guard let self, self.token == id else { return }
                 self.close()
@@ -135,6 +140,7 @@ final class GlowStage: UIView {
                         let image = try await web.takeSnapshot(configuration: config)
                         guard self.token == id else { return }
                         if Self.rendered(image, dark: self.dark) {
+                            self.deadline?.cancel()
                             self.onVisible?()
                             return
                         }
@@ -199,6 +205,7 @@ final class GlowStage: UIView {
 
     private func retire() {
         self.token = UUID()
+        self.deadline?.cancel()
         self.loading?.cancel()
         self.loading = nil
         self.delivery?.cancel()

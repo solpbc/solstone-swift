@@ -117,8 +117,11 @@ nonisolated enum GlowWire {
 
         private mutating func write(_ bytes: Data, name: String) throws {
             guard bytes.count <= GlowWire.maxBody else { throw URLError(.dataLengthExceedsMaximum) }
-            let url = self.directory.appendingPathComponent(name)
+            var url = self.directory.appendingPathComponent(name)
             try bytes.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var flags = URLResourceValues()
+            flags.isExcludedFromBackup = true
+            try url.setResourceValues(flags)
             self.files[name] = url
             self.parts.append(TransferPayloadPartDescriptor(
                 partID: name, kind: .file, relativePath: name, filename: name, contentType: "application/json",
