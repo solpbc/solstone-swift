@@ -3,6 +3,7 @@
 import hashlib
 import io
 import os
+import sys
 from pathlib import Path
 import tarfile
 import tomllib
@@ -25,5 +26,13 @@ for package in tomllib.loads(lock.decode())["package"]:
                 continue
             texts.append(tar.extractfile(name + "/" + path).read().decode().strip())
 
-(root / "notices").mkdir(exist_ok=True)
-(root / "notices/RustNotices.txt").write_text("\n\n".join(texts) + "\n")
+destination = root / "notices/RustNotices.txt"
+expected = ("\n\n".join(texts) + "\n").encode()
+if sys.argv[1:] == ["--check"]:
+    if destination.read_bytes() != expected:
+        sys.exit("Regenerate Rust notices from the locked archives")
+elif len(sys.argv) == 1:
+    destination.parent.mkdir(exist_ok=True)
+    destination.write_bytes(expected)
+else:
+    sys.exit("usage: notices.py [--check]")

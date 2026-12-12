@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- on iphone and ipad, you can now read the licenses for the app's Rust libraries under "about solstone" → "licenses".
+
 ## [2.0.30 (186)] - 2026-12-12
 
 ### Added

@@ -22,7 +22,7 @@ python3 Rust/notices.py
 cargo deny --manifest-path Rust/Cargo.toml --locked --offline check licenses bans sources
 ```
 
-Use cargo-deny 0.20.2. Run the release advisory check against a fresh authenticated database separately. Commit the lock and notices together.
+Use cargo-deny 0.20.2. Commit the lock and notices together.
 
 ## Add a call
 
@@ -31,3 +31,21 @@ Add a reviewed path dependency to `Rust/Cargo.toml`. Reuse the static library. K
 For structured exports, keep no match, transcript, unreadable and bridge failure distinct. Only no match can fall through to document handling. The parser runs serially. A mobile guard checks JSON structural density before the shared parser builds a tree. A refusal withholds contents even for an otherwise valid export. The budget estimates expansion and does not measure process memory.
 
 Wrap the function in `Rust/Sources/SolstoneMobile`. Use `make rust-test rust` for a quick rebuild. Run `make install` if the Xcode project needs regeneration. Run `make build-architectures` for unsigned Release builds of the device app and the universal simulator app. The iPhone and iPad tests run with `make ci` and `make ci-ipad`.
+
+## Release evidence
+
+Use a fresh checkout of the release commit on a Mac. Install uv, XcodeGen, minisign, cargo-deny and the toolchain in `rust-toolchain.toml`. See `release.py` for the exact compiler, SDK and signing tool versions. Run `make prepare-rust-tools` once with network access to cache the validator and locked crates. Run `make ci` in a separate checkout.
+
+| Rust target | Command | Evidence |
+| --- | --- | --- |
+| Mac host | `make rust-test` | Formatting, lint and host tests |
+| `aarch64-apple-ios-sim`, `x86_64-apple-ios` | `make build-architectures` | Universal simulator build and unsigned device build |
+| `aarch64-apple-ios` | `make ipa-appstore` | Release build with no root features, signed export and companion manifest |
+
+Only the main iOS app links the Rust library. The manifest identifies the IPA supplied to Apple. It makes no claim about bytes Apple later delivers. The development export from the same archive is an install and launch fixture. Run `make device-gate` separately and keep the parity and launch results.
+
+For distribution, provide the signing configuration in `config/testflight.env`. Set `RELEASE_COMMIT` to the full commit you selected. Set `ADVISORY_PACKET` to a directory containing `advisory-db.bundle`, `freshness.json`, `freshness.json.minisig` and `solpbc-transparency-1.pub`. Set `ADVISORY_LOCATOR` to the mirror URL ending in `/rustsec-advisory-db.git`. The audit verifies the signed revision and uses the URL as an offline cache key. The receipt expires after 24 hours.
+
+`make ipa-appstore` checks the inputs before compiling and validates the exported IPA. Keep the two files in `build/rust-release/` together. Run `make verify-rust-export` to compare them with the upload input. After the device check, an authorized upload uses `make -o ipa-appstore testflight` to check that same IPA again without rebuilding.
+
+Run `make check-rust-release-manifest` for offline fixture tests. To check a retained pair, use a clean checkout of its release tag (`v<version>-<build>`) and run `make check-rust-release-manifest RELEASE_DIR=/path/to/pair` with the validator cached. The check verifies the tag, inputs recorded at that revision and the IPA digest. It does not repeat the original advisory audit.
