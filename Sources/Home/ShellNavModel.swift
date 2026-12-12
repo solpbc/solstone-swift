@@ -43,6 +43,14 @@ final class ShellNavModel {
         self.paneStack.removeAll()
     }
 
+    /// A lock or an abandoned reload can retire a tile without a navigation
+    /// gesture. Keep unrelated destinations, including a journal record above it.
+    func dismissWebTile(_ tileID: String) {
+        let retired = ShellDestination.webTile(tileID)
+        if paneRoot == retired { paneRoot = nil }
+        if paneStack.contains(retired) { paneStack.removeAll { $0 == retired } }
+    }
+
     /// Show an existing push after the shell collapses, before the owner has chosen a root.
     ///
     /// A nil root with a push is the iPad detail's default pane plus that push.

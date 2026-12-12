@@ -72,6 +72,23 @@ final class ShellNavModelTests: XCTestCase {
         }
     }
 
+    func testTileDismissalPreservesTheJournalAndUnrelatedPanes() {
+        let nav = ShellNavModel()
+        nav.selectFromDeck(.webTile("one"))
+        nav.paneStack = [.journal]
+        nav.dismissWebTile("one")
+        XCTAssertNil(nav.paneRoot)
+        XCTAssertEqual(nav.paneStack, [.journal])
+        nav.selectFromDeck(.journal)
+        nav.paneStack = [.webTile("one"), .journal]
+        nav.dismissWebTile("one")
+        XCTAssertEqual(nav.paneRoot, .journal)
+        XCTAssertEqual(nav.paneStack, [.journal])
+        nav.selectFromDeck(.webTile("two"))
+        nav.dismissWebTile("one")
+        XCTAssertEqual(nav.paneRoot, .webTile("two"))
+    }
+
     func testToggleDeckVisibilityChangesOnlyColumnVisibility() {
         let nav = ShellNavModel()
         nav.selectFromDeck(.source(.audio))

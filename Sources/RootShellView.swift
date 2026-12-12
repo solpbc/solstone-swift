@@ -721,6 +721,7 @@ struct RootShellView: View {
 
     private func installWebTileHooks() {
         let opener = WebTileOpener.shared
+        opener.paneNavigation = self.nav
         opener.openJournal = { path in self.openJournal(path: path) }
         opener.showRecord = { record in
             if opener.coverAnchor != nil {
@@ -749,15 +750,17 @@ struct RootShellView: View {
             if opener.coverAnchor == nil {
                 // Nothing can present it yet (the shell is still coming up): try once more, then
                 // close it rather than keep a journal session nobody can see.
+                let presentation = opener.shown
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(500))
-                    guard opener.isShowing, opener.coverAnchor == nil else { return }
+                    guard opener.shown == presentation, opener.isShowing, opener.coverAnchor == nil else { return }
                     if let anchor = opener.coverAnchors.last { opener.coverAnchor = anchor } else { opener.ownerClosed() }
                 }
             }
             return
         }
         opener.coverAnchor = nil
+        opener.panePresentation = (opener.shown, tileId)
         let destination = ShellDestination.webTile(tileId)
         if let index = self.nav.paneStack.firstIndex(where: Self.isWebTile) {
             self.nav.paneStack.removeSubrange((index + 1)...)
@@ -774,7 +777,8 @@ struct RootShellView: View {
     /// The tile left the split's navigation (back, or another pane replaced it): it closes.
     private func webTileNavigationChanged() {
         let opener = WebTileOpener.shared
-        guard opener.isShowing, opener.coverAnchor == nil, !self.isPhoneShell else { return }
+        guard opener.isShowing, opener.panePresentation?.sequence == opener.shown,
+              opener.coverAnchor == nil, !self.isPhoneShell else { return }
         if !Self.isWebTile(self.nav.paneRoot), !self.nav.paneStack.contains(where: Self.isWebTile) {
             opener.ownerClosed()
         }

@@ -38,6 +38,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
     let admission = DashboardAdmission()
 
     /// The shell's hooks: open the journal at a path, and show a record the tile asked for.
+    @ObservationIgnored weak var paneNavigation: ShellNavModel?
+    @ObservationIgnored var panePresentation: (sequence: Int, tileID: String)?
     @ObservationIgnored var openJournal: ((String) -> Void)?
     @ObservationIgnored var showRecord: ((WebTileRecordPath) -> Void)?
     @ObservationIgnored private weak var page: DashboardAdmission?
@@ -289,9 +291,15 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     func dismissTile() {
         // The tile's unlock lasts only as long as the tile: the next one asks again.
+        // The flow only dismisses the ticket that still owns this presentation.
+        // Remove its pane synchronously, before a same-id successor can take it.
+        if let panePresentation { paneNavigation?.dismissWebTile(panePresentation.tileID) }
+        panePresentation = nil
         admission.revoke()
         session = nil
         notice = nil
+        title = ""
+        origin = nil
         tileId = nil
         record = nil
         coverAnchor = nil
