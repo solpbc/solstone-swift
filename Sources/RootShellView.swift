@@ -598,6 +598,8 @@ struct RootShellView: View {
                     self.nav.adoptDefaultRoot(isPaired: self.appConfig.isPaired)
                     self.nav.paneStack = stack
                 }
+                // Invalidate a reload at Back, before a late reply can beat onChange.
+                self.webTileNavigationChanged()
             }
         )
     }
@@ -746,6 +748,12 @@ struct RootShellView: View {
         let opener = WebTileOpener.shared
         guard let tileId = opener.tileId else { return }
         if self.isPhoneShell {
+            if opener.panePresentation?.sequence == opener.shown {
+                // A collapsed pane still owns its path. Reappearing does not
+                // move the same presentation into a second, covering view.
+                self.webTileNavigationChanged()
+                return
+            }
             if opener.coverAnchor == nil { opener.coverAnchor = opener.coverAnchors.last }
             if opener.coverAnchor == nil {
                 // Nothing can present it yet (the shell is still coming up): try once more, then
@@ -774,14 +782,21 @@ struct RootShellView: View {
         }
     }
 
-    /// The tile left the split's navigation (back, or another pane replaced it): it closes.
+    /// The tile stays in the same path when a split collapses. A pop at
+    /// either width ends that presentation, including its in-flight reload.
     private func webTileNavigationChanged() {
         let opener = WebTileOpener.shared
-        guard opener.isShowing, opener.panePresentation?.sequence == opener.shown,
-              opener.coverAnchor == nil, !self.isPhoneShell else { return }
-        if !Self.isWebTile(self.nav.paneRoot), !self.nav.paneStack.contains(where: Self.isWebTile) {
-            opener.ownerClosed()
-        }
+        guard opener.isShowing else { return }
+        Self.closeMissingTile(in: self.nav, pane: opener.panePresentation,
+                              shown: opener.shown, coverAnchor: opener.coverAnchor,
+                              close: opener.ownerClosed)
+    }
+
+    static func closeMissingTile(in nav: ShellNavModel, pane: (sequence: Int, tileID: String)?,
+                                 shown: Int, coverAnchor: UUID?, close: () -> Void) {
+        guard let pane, pane.sequence == shown, coverAnchor == nil else { return }
+        let destination = ShellDestination.webTile(pane.tileID)
+        if nav.paneRoot != destination, !nav.paneStack.contains(destination) { close() }
     }
 
     private func openJournal(path: String = "/") {
