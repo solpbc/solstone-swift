@@ -93,6 +93,22 @@ final class ImportOXTests: XCTestCase {
 
     // MARK: - 2. 409 import_preview_required Classification & Refusal Pacing
 
+    func testOnlyBoundAndTypedInspectRepliesCanReleaseTheCopy() throws {
+        let id = "20261122_140500"
+        for marker in ["true", "false", "1", #""true""#] {
+            let body = #"{"timestamp":"20261122_140500","status":"pending","saved_start":{"active":\#(marker)}}"#
+            let payload = ImportReconciliationClassifier.parsePayload(data: Data(body.utf8), expected: id)
+            if marker == "true" || marker == "false" {
+                XCTAssertEqual(ImportReconciliationClassifier.classify(.ok(try XCTUnwrap(payload))),
+                               marker == "true" ? .confirmed : .keepReadyToReview)
+            } else {
+                XCTAssertNil(payload)
+            }
+        }
+        let wrong = Data(#"{"timestamp":"20261122_140501","status":"success"}"#.utf8)
+        XCTAssertNil(ImportReconciliationClassifier.parsePayload(data: wrong, expected: id))
+    }
+
     func testClassify409ImportPreviewRequiredVariants() {
         let saveState = TransferSaveThenStartState(
             phase: .startPending,
@@ -128,7 +144,7 @@ final class ImportOXTests: XCTestCase {
         XCTAssertEqual(confirmDetail, AppStrings.ios_app_importreviewdetail())
 
         // 3. Future *_confirmation_required suffix -> .importReviewRequired
-        let futureBody = Data(#"{"reason_code":"import_preview_required","kind":"evernote_confirmation_required","import_id":"20261122_141000"}"#.utf8)
+        let futureBody = Data(#"{"reason_code":"import_preview_required","kind":"evernote_confirmation_required","import_id":"20261122_140500"}"#.utf8)
         let futureOutcome = TransferHTTPClassifier.classify(
             result: TransferHTTPResult(statusCode: 409, data: futureBody),
             endpointPhase: .start(saveResult: saveState)
@@ -137,7 +153,7 @@ final class ImportOXTests: XCTestCase {
             return XCTFail("expected importReviewRequired for suffix kind, got \(futureOutcome)")
         }
         XCTAssertEqual(futureKind, "evernote_confirmation_required")
-        XCTAssertEqual(futureID, "20261122_141000")
+        XCTAssertEqual(futureID, "20261122_140500")
 
         // 4. All non-confirmation 409 kinds -> .importPreviewRefused (NEVER .importReviewRequired)
         let nonRetryableKinds = ["plan_failed", "nothing_to_import", "invalid_request", "not_found", "unknown_future_kind"]
