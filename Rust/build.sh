@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 shasum -a 256 -c vendor/solstone-core-structured-exports.sha256
+shasum -a 256 -c vendor/solstone-import-transfer.sha256
 cd Rust
 lock=$(shasum -a 256 Cargo.lock)
 grep -Fqx "Cargo.lock SHA-256 ${lock%% *}" notices/RustNotices.txt || {

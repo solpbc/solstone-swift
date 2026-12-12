@@ -9,6 +9,7 @@ license = "AGPL-3.0-only"
 crate-type = ["staticlib"]
 
 [dependencies]
+solstone-import-transfer = { version = "0.1.0", path = "../vendor/solstone-import-transfer" }
 solstone-core-structured-exports = { version = "0.1.0", path = "../vendor/solstone-core-structured-exports" }
 
 [profile.release]
