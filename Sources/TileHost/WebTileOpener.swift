@@ -4,6 +4,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 
 /// The one way into a tile on this device. A `home` card calls `open(tileId:manifestCid:title:)`,
 /// `solstone://tile/<id>` calls `open(tileId:title:entry:)`, and the dashboard's `tile.open`
@@ -40,6 +41,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     @ObservationIgnored var openJournal: ((String) -> Void)?
     @ObservationIgnored var showRecord: ((WebTileRecordPath) -> Void)?
     @ObservationIgnored private weak var page: DashboardAdmission?
+    @ObservationIgnored private var pageRequest: UUID?
 
     /// How long a link that launched the app waits for its connection to the journal.
     static let linkWait: Duration = .seconds(10)
@@ -50,6 +52,12 @@ final class WebTileOpener: WebTileOpenEnvironment {
     private init() {
         flow = WebTileOpenFlow(environment: self, cache: .default())
         admission.changed = { [weak self] in self?.admissionChanged() }
+        // The first open can be waiting on the journal before any cover is mounted.
+        _ = NotificationCenter.default.addObserver(
+            forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.admission.deviceLocked() }
+        }
         admission.screenLocked = { [weak self] in self?.flow.lockFired() }
     }
 
@@ -70,7 +78,9 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// unlock on, the tile opens only from an unlocked page, and starts unlocked with it.
     func openFromDashboard(tileId: String, page: DashboardAdmission?) async -> WebTileOpenResult {
         self.page = page
-        defer { self.page = nil }
+        let request = UUID()
+        pageRequest = request
+        defer { if pageRequest == request { self.page = nil } }
         return await flow.open(tileId: tileId, title: "", entry: .dashboard)
     }
 
@@ -99,8 +109,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// Unpaired, or paired with another journal: close the tile and empty the package cache.
     func forgetJournal() {
         flow.lockFired()
-        let cache = WebTileBlobCache.default()
-        Task.detached { cache?.wipe() }
+        WebTileBlobCache.default()?.forgetJournal()
     }
 
     /// The owner closed the tile: back, swiping the cover away, or another pane replacing it.
@@ -147,8 +156,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     func reload() {
         guard let tileId, WebTileID.isValid(tileId) else { return }
-        let title = self.title
-        Task { await open(tileId: tileId, title: title, entry: .card) }
+        flow.queueReload(tileId: tileId, title: title)
     }
 
     func manage() {
@@ -215,22 +223,31 @@ final class WebTileOpener: WebTileOpenEnvironment {
         admission.preference.refresh()
         admission.interval = admission.preference.journalInterval ?? 300
         if entry == .dashboard {
-            guard admission.enabled else { return .admitted }
-            // The page's own admission stands in front of its `open`; a covered page can't ask.
+            guard admission.enabled else { return .confirm { [admission] in !admission.enabled } }
             guard let page, page.admitted else { return .refused }
-            admission.admit(from: page)
-            return admission.admitted ? .admitted : .refused
+            return .confirm { [weak page, admission] in
+                guard let page, page.admitted else { return false }
+                admission.admit(from: page)
+                return admission.admitted
+            }
         }
         if admission.enabled {
-            if !admission.admitted { await admission.unlock() }
-            return admission.admitted ? .admitted : .refused
+            if admission.admitted { return .confirm { [admission] in admission.admitted } }
+            let attempt = DashboardAdmission(preference: admission.preference)
+            await attempt.unlock()
+            guard attempt.admitted else { return .refused }
+            return .confirm { [admission] in
+                guard attempt.admitted else { return false }
+                admission.admit(from: attempt)
+                return admission.admitted
+            }
         }
         if journalLockOn {
             // No device unlock is on: the journal's PIN page is the lock.
             manage()
             return .handedToJournal
         }
-        return .admitted
+        return .confirm { [admission] in !admission.enabled }
     }
 
     private struct DescriptorOrigin: Decodable { let origin: TilePinOrigin? }
@@ -358,6 +375,15 @@ final class WebTileClient: WebTileTransport {
             return WebTileHTTPReply(status: status, body: data)
         } catch let error as URLError where error.code == .timedOut {
             throw WebTileTimeout()
+        }
+    }
+
+    func freshState() async -> WebTilesState {
+        guard let reply = try? await run(request("/api/system/status", method: "GET"), maxBytes: Self.maxDescriptorBytes, timeout: .seconds(5)),
+              reply.status == 200, let status = TilesStatusReading.decode(reply.body) else { return .offline }
+        switch status.availability {
+        case .on, .unreadable: return .on(lockRevision: status.dashboardLockRevision)
+        default: return .off
         }
     }
 

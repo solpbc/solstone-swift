@@ -384,6 +384,30 @@ nonisolated final class TilePinsTests: XCTestCase {
     }
 
     @MainActor
+    func testPinLossReachesAnOpeningWithoutASwiftUIView() async throws {
+        for code in [403, 404] {
+            for unpin in [true, false] {
+                let journal = FakeTilesJournal(status: Self.status(tiles: "\"\(Self.rev1)\""))
+                journal.setPins(Self.threePins, rev: Self.rev1)
+                let (store, config, _, link) = try self.makeStore(journal)
+                await self.connect(store, link)
+                var losses = 0
+                store.tileAccessLost = { losses += 1 }
+                if unpin {
+                    journal.setPinCode(code)
+                    _ = await store.unpin(tileID: "tl_000000000000000000000001")
+                } else {
+                    journal.setStatus(Self.status(tiles: "\"\(Self.rev2)\""))
+                    journal.setPinsCode(code)
+                    await self.recheck(store)
+                }
+                XCTAssertEqual(losses, 1)
+                XCTAssertTrue(config.isPaired)
+            }
+        }
+    }
+
+    @MainActor
     func testRefusedTilesRequestsNeverUnpair() async throws {
         let journal = FakeTilesJournal(status: Self.status(tiles: "\"\(Self.rev1)\""))
         journal.setPins(Self.threePins, rev: Self.rev1)

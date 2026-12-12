@@ -375,6 +375,7 @@ final class TilePinsStore {
     private let disk: TilePinsDiskStore
     private let log = Logger(subsystem: "app.solstone.swift", category: "tiles")
 
+    @ObservationIgnored var tileAccessLost: (() -> Void)?
     private(set) var availability: TilesAvailability = .off
     private(set) var dashboardLockRevision: String?
     private var record: TilePinsRecord?
@@ -526,7 +527,9 @@ final class TilePinsStore {
         case .off:
             self.clearStored()
             self.availability = .off
+            self.tileAccessLost?()
         case .refused:
+            self.tileAccessLost?()
             self.log.info("tiles refused this device for now; pairing unchanged")
         case .failed:
             break
@@ -637,6 +640,13 @@ final class TilePinsStore {
         }
         self.dashboardLockRevision = reading.dashboardLockRevision
         self.answered = true
+        let opener = WebTileOpener.shared
+        if opener.config?.tilePins === self {
+            switch reading.availability {
+            case .off, .unknown: opener.flow.tilesOff()
+            case .on, .unreadable: opener.flow.lockRevisionChanged(to: reading.dashboardLockRevision)
+            }
+        }
         switch reading.availability {
         case .off, .unknown:
             // The first `off` clears what this device kept, so nothing stays behind.
@@ -670,7 +680,9 @@ final class TilePinsStore {
         case .off:
             self.clearStored()
             self.availability = .off
+            self.tileAccessLost?()
         case .refused:
+            self.tileAccessLost?()
             self.log.info("tiles refused this device for now; pairing unchanged")
         case .registryCorrupt, .failed:
             break

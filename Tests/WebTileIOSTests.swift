@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import UIKit
 import Testing
 @testable import solstone_swift
 
@@ -38,6 +39,25 @@ struct WebTileIOSTests {
     private func decode(_ reply: Result<String, JournalImportHost.Refusal>) throws -> [String: Any] {
         let text = try reply.get()
         return try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    }
+
+    @Test func protectedDataLossReachesTheColdOpenerWithOrWithoutDeviceUnlock() async {
+        let opener = WebTileOpener.shared
+        let saved = opener.admission.preference
+        defer { opener.admission.preference = saved }
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        opener.admission.preference = preference
+        for enabled in [false, true] {
+            if enabled { await preference.setEnabled(true) }
+            #expect(opener.admission.enabled == enabled)
+            #expect(!opener.isShowing)
+            let before = opener.flow.ticket
+            NotificationCenter.default.post(name: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil)
+            #expect(opener.flow.ticket != before)
+            #expect(!opener.admission.admitted)
+        }
     }
 
     @Test func tileLinksParse() {
