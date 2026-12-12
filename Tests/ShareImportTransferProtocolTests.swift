@@ -262,6 +262,63 @@ nonisolated final class ShareImportTransferProtocolTests: XCTestCase {
     }
 
     @MainActor
+    func testRelaunchAfterSavingNewReceiptNeverUsesPriorJournalStartCache() async throws {
+        let id = Self.uuid(42)
+        let spool = self.makeSpool()
+        try self.seedStartPendingImport(itemID: id, followedPairing: "pairing-b")
+        let queued = try XCTUnwrap(spool.initialize(now: Self.baseDate).queued.first)
+        var manifest = queued.manifest
+        manifest.saveThenStart = TransferSaveThenStartState(
+            phase: .startPending, savedPath: "/journal-b/imports/20260709_000005/file",
+            savedTimestamp: "20260709_000005", recommendedAction: "start"
+        )
+        _ = try spool.updateQueuedManifest(manifest, directoryURL: queued.directoryURL)
+        XCTAssertTrue(spool.bodyCacheExists(for: queued))
+        let bodies = OSAllocatedUnfairLock<[String]>(initialState: [])
+        TransferURLProtocol.handler = { request, body in
+            let text = String(decoding: body, as: UTF8.self)
+            bodies.withLock { $0.append(text) }
+            if text.contains("journal-a") {
+                return (Self.response(for: request, statusCode: 400),
+                        Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8))
+            }
+            return (Self.response(for: request, statusCode: 200),
+                    Data(#"{"status":"ok","task_id":"b","import_id":"20260709_000005"}"#.utf8))
+        }
+        let engine = self.makeEngine(bodyBuilder: Self.shareBodyBuilder)
+        try await engine.start()
+        try await transferTestWaitFor("new journal start") {
+            await engine.snapshot().counters.deliveredCount == 1
+        }
+        XCTAssertEqual(TransferURLProtocol.requests.map { $0.url?.path }, ["/imports/start"])
+        XCTAssertEqual(bodies.withLock { $0 }, [#"{"path":"\/journal-b\/imports\/20260709_000005\/file","timestamp":"20260709_000005"}"#])
+        await engine.pause()
+    }
+
+    @MainActor
+    func testOlderQueueWithConflictingDirectoryCannotStart() async throws {
+        let id = Self.uuid(43)
+        let spool = self.makeSpool()
+        try self.seedStartPendingImport(itemID: id, followedPairing: "pairing-a")
+        let queued = try XCTUnwrap(spool.initialize(now: Self.baseDate).queued.first)
+        var manifest = queued.manifest
+        manifest.saveThenStart = TransferSaveThenStartState(
+            phase: .startPending, savedPath: "/journal-a/imports/20260709_000001/file",
+            savedTimestamp: "20260709_000000", recommendedAction: "start"
+        )
+        _ = try spool.updateQueuedManifest(manifest, directoryURL: queued.directoryURL)
+        let engine = self.makeEngine(bodyBuilder: Self.shareBodyBuilder)
+        try await engine.start()
+        try await transferTestWaitFor("inconsistent saved path held") {
+            await engine.snapshot().counters.attentionCount == 1
+        }
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+        let url = await engine.payloadFileURL(itemID: id, partID: "text")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), Data("shared before the re-pair".utf8))
+        await engine.pause()
+    }
+
+    @MainActor
     func testImportSavedByEarlierJournalIsSavedAgainToNewlyPairedJournal() async throws {
         let itemID = Self.uuid(41)
         try self.seedStartPendingImport(itemID: itemID, followedPairing: "pairing-a")
