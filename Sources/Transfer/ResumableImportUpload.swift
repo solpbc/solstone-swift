@@ -575,7 +575,10 @@ nonisolated struct ResumableUploadErrorBody: Equatable, Sendable {
 }
 
 nonisolated enum ResumableUploadWireDecoder {
-    static func decodeCreateResponse(from data: Data, http: Int, itemID: UUID, total: Int64) -> ResumableUploadCreateResponse? {
+    static func decodeCreateResponse(
+        from data: Data, http: Int, itemID: UUID, total: Int64,
+        previousID: String? = nil, previousOffset: Int64 = 0
+    ) -> ResumableUploadCreateResponse? {
         autoreleasepool {
             guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
                   let status = object["status"] as? String
@@ -591,8 +594,9 @@ nonisolated enum ResumableUploadWireDecoder {
                       let totalBytes = ImportReply.integer(object["total_bytes"]),
                       let chunk = ImportReply.integer(object["chunk_bytes"]),
                       ImportRules.open(http: http, sameItem: clientItemID == itemID.uuidString.lowercased(),
-                                       sameUpload: true, total: total, reported: totalBytes, next: nextOffset,
-                                       chunk: chunk, minimum: -1)
+                                       sameUpload: previousID == nil || (http == 201 ? uploadID != previousID : uploadID == previousID),
+                                       total: total, reported: totalBytes, next: nextOffset, chunk: chunk,
+                                       minimum: http == 200 && previousID != nil ? previousOffset : -1)
                 else {
                     return nil
                 }
@@ -616,7 +620,7 @@ nonisolated enum ResumableUploadWireDecoder {
                 }
                 return .alreadyStaged(saveResponseData: saveData)
             case "already_imported":
-                guard ImportReply.proof(object, .create, http) == .duplicate else { return nil }
+                guard ImportReply.proof(object, .create, http, itemID: itemID) == .duplicate else { return nil }
                 let importID = ShareImportID.validated(object["import_id"] as? String)
                 return .alreadyImported(importID: importID)
             default:
