@@ -6,22 +6,22 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.30 (186)] - 2026-12-12
+
 ### Added
 
-- on iphone and ipad, the diagnostics you copy or share now include what screen sharing was last doing: whether ios shows the screen as being shared, and when the solstone app's screen sharing last checked in and how much memory it was using.
-- on iphone, the watch diagnostics you copy or share now show how long each step of starting audio on your watch took.
+- on iphone and ipad, the diagnostics you copy or share now include what screen sharing was last doing: when the solstone app's screen sharing last checked in and how much memory it was using.
 
 ### Changed
 
 - on apple watch, after you tap start, the button now says "starting…" until the microphone is on, and your watch taps your wrist once when it is. tapping "starting…" cancels.
-- on iphone and ipad, the note before you start or stop screen sharing now says to tap the start or stop button in the sheet that comes up, rather than quoting a button name that ios 27 changed.
+- on iphone and ipad, the note before you start or stop screen sharing now says to tap the start or stop button in the sheet that comes up.
 
 ### Fixed
 
-- when you turn off transcripts for a folder, the solstone app now keeps more chat and transcript exports out of your journal. for example, if it recognizes a transcript header in a spreadsheet but can't read the rows, it skips the contents even when documents are on.
-
+- when you turn off transcripts for a folder, the solstone app now leaves more chat and transcript exports out of your journal. for example, if it recognizes a transcript header in a spreadsheet but can't read the rows, it skips the contents even when documents are on.
 - on iphone and ipad, when this device runs out of space while you share your screen, screen stops and says the device is low on storage. before, it showed a general error.
-- on iphone and ipad, screen no longer stays on "setting up" after you start sharing. if ios hasn't started sharing within about 20 seconds, screen reads off; if sharing started and then stopped before the solstone app caught up, screen says sharing ended. a share that ios starts later is still picked up.
+- on iphone and ipad, screen no longer stays on "setting up" after you start sharing. if sharing started and then stopped before the solstone app caught up, screen says sharing ended. a share that ios starts later is still picked up.
 - on apple watch, if you leave the solstone app before the microphone is on, it no longer says "microphone unavailable" when you come back. it tells you that you left too soon, so you know to tap start and wait for the wrist tap.
 
 ## [2.0.29 (185)] - 2026-12-11
