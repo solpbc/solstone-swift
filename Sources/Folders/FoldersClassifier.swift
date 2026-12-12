@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstoneMobile
 
 /// Deterministic file sorting, partial-download / junk filtering, text triage,
 /// note net-diff checking, overlap detection, and folder ID generation.
@@ -183,18 +184,14 @@ nonisolated enum FoldersClassifier {
             fileKind = .other
         }
 
-        let withinSize = sizeBytes <= supported.maxContentBytes
-        let delivery: FolderDeliveryMode
-        if fileKind == .photo && sharedPhotoPath {
-            delivery = (kinds.photos || kinds.other) ? .metadataOnly : .ignore
-        } else if fileKind == .other {
-            delivery = kinds.other ? .metadataOnly : .ignore
-        } else if kinds.isEnabled(for: fileKind) {
-            delivery = withinSize ? .content : .metadataOnly
-        } else if kinds.other {
-            delivery = .metadataOnly
-        } else {
-            delivery = .ignore
+        let delivery: FolderDeliveryMode = switch FolderEligibility.delivery(
+            selected: kinds.isEnabled(for: fileKind), other: kinds.other,
+            withinLimit: sizeBytes <= supported.maxContentBytes,
+            detailsOnly: fileKind == .other || (fileKind == .photo && sharedPhotoPath)
+        ) {
+        case .ignore: .ignore
+        case .metadataOnly: .metadataOnly
+        case .content: .content
         }
         return (fileKind, delivery)
     }

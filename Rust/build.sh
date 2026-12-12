@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
+shasum -a 256 -c vendor/solstone-folder-eligibility.sha256
+cmp Rust/include/folder.h vendor/solstone-folder-eligibility/ffi/folder.h
 shasum -a 256 -c vendor/solstone-core-structured-exports.sha256
 shasum -a 256 -c vendor/solstone-import-transfer.sha256
 cd Rust
