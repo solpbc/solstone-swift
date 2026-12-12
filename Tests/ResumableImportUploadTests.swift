@@ -375,6 +375,10 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         guard case .continueWithStart(let saved) = classify(staged, 200, .save) else {
             return XCTFail("a hash match can reuse an earlier staged item")
         }
+        for path in [#" /journal/imports/20261125_120201/doc\name "#, #"C:\journal\imports\20261125_120201\file"#] {
+            XCTAssertFalse(ImportReply.matchesStagedPath(path, timestamp: "20261125_120200"))
+            XCTAssertTrue(ImportReply.matchesStagedPath(path, timestamp: "20261125_120201"))
+        }
         let start = TransferEndpointPhase.start(saveResult: saved)
         let refusal = #"{"reason_code":"invalid_operation_for_state","detail":"content already imported"}"#
         for outcome in [
