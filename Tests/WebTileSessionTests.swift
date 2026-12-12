@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SwiftUI
 import Testing
 @testable import solstone_swift
 
@@ -230,6 +231,33 @@ func exerciseDelayedTile(_ admission: WebTileAdmission, shouldOpen: Bool, during
         #expect(environment.fake.closed == ["ts_one"])
     }
 }
+
+#if os(iOS)
+@MainActor
+func exerciseDashboardBackground(_ admission: WebTileAdmission, lockOn: Bool, interval: Int) async {
+    let environment = FakeEnvironment()
+    environment.admission = admission
+    environment.state = .on(lockRevision: lockOn ? "pin" : "off")
+    let flow = flow(environment)
+    let started = TestSignal()
+    let resume = TestSignal()
+    defer { resume.finish() }
+    environment.fake.suspendBlob = { started.finish(); await resume.wait() }
+    let opening = Task { await flow.open(tileId: tileA, title: "", entry: .dashboard) }
+    await started.wait()
+    #expect(flow.journalLockRequired == lockOn)
+    for phase in [SwiftUI.ScenePhase.inactive, .background, .active] {
+        WebTileOpener.applyJournalLock(phase, interval: interval, flow: flow)
+    }
+    resume.finish()
+    let result = await opening.value
+    let shouldOpen = !lockOn || interval != 0
+    #expect((result == .opened) == shouldOpen)
+    #expect(environment.presented.count == (shouldOpen ? 1 : 0))
+    #expect(environment.fake.openCalls == (shouldOpen ? 1 : 0))
+    #expect(environment.notices.isEmpty)
+}
+#endif
 
 @Suite("Web Tile: links, CIDs, record paths, relay")
 struct WebTileCoreTests {
@@ -743,55 +771,76 @@ struct WebTileOpenFlowTests {
     }
 
     #if os(iOS)
-    @Test func backInACollapsedSplitEndsEvenASuspendedPaneReload() async {
+    @Test func thePaneOwnsItsReloadUntilBackOrReplacementAtEitherWidth() async {
+        enum Action { case collapsedBack, regularBack, deck, keepCollapsed }
         for pushed in [false, true] {
-            let environment = FakeEnvironment()
-            let flow = flow(environment)
-            let fake = environment.fake
-            let nav = ShellNavModel()
-            nav.selectFromDeck(pushed ? .journal : .webTile(tileA))
-            if pushed { nav.paneStack = [.webTile(tileA)] }
-            fake.opens = [opened("ts_one"), opened("ts_late")]
-            _ = await flow.open(tileId: tileA, title: "", entry: .card)
-            let started = TestSignal()
-            let resume = TestSignal()
-            let closed = TestSignal()
-            defer { resume.finish() }
-            fake.suspendStatus = { started.finish(); await resume.wait() }
-            fake.didClose = { if $0 == "ts_late" { closed.finish() } }
-            let reload = flow.queueReload(tileId: tileA, title: "")
-            await started.wait()
-            let root = nav.resolvedPaneRoot(isPaired: true)
-            let path = RootShellView.collapsedPhoneDestinations(
-                paneRoot: nav.paneRoot, paneStack: nav.paneStack, resolvedRoot: root)
-            #expect(path.last == .webTile(tileA))
-            let close = {
-                flow.close(.owner)
-                environment.dismissTile()
+            for action in [Action.collapsedBack, .regularBack, .deck, .keepCollapsed] {
+                if !pushed && action == .regularBack { continue }
+                let environment = FakeEnvironment()
+                let flow = flow(environment)
+                let fake = environment.fake
+                let nav = ShellNavModel()
+                if pushed { nav.selectFromDeck(.journal) }
+                fake.opens = [opened("ts_one"), opened("ts_late")]
+                _ = await flow.open(tileId: tileA, title: "", entry: .card)
+                var removed: [Int] = []
+                func mount(_ sequence: Int, collapsed: Bool) -> Bool {
+                    nav.presentTileInPane(tileA, collapsed: collapsed, overJournal: pushed) {
+                        removed.append(sequence)
+                        flow.close(.owner)
+                        environment.dismissTile()
+                    }
+                }
+                #expect(!mount(0, collapsed: true), "a new phone presentation needs a cover")
+                #expect(mount(1, collapsed: false))
+                let started = TestSignal()
+                let resume = TestSignal()
+                let closed = TestSignal()
+                defer { resume.finish() }
+                fake.suspendStatus = { started.finish(); await resume.wait() }
+                fake.didClose = { if $0 == "ts_late" { closed.finish() } }
+                let reload = flow.queueReload(tileId: tileA, title: "")
+                await started.wait()
+                let root = nav.resolvedPaneRoot(isPaired: true)
+                let path = RootShellView.collapsedPhoneDestinations(
+                    paneRoot: nav.paneRoot, paneStack: nav.paneStack, resolvedRoot: root)
+                #expect(path.last == .webTile(tileA))
+                switch action {
+                case .collapsedBack:
+                    switch RootShellView.collapsedPhonePathUpdate(
+                        paneRoot: nav.paneRoot, paneStack: nav.paneStack,
+                        resolvedRoot: root, written: Array(path.dropLast())) {
+                    case .select(let next): nav.selectFromDeck(next)
+                    case .setStack(let stack): nav.paneStack = stack
+                    default: Issue.record("Back should pop the tile")
+                    }
+                case .regularBack: nav.paneStack.removeLast()
+                case .deck: nav.selectFromDeck(.status)
+                case .keepCollapsed: break
+                }
+                #expect(removed == (action == .keepCollapsed ? [] : [1]))
+                resume.finish()
+                await reload.value
+                if action == .keepCollapsed {
+                    #expect(flow.current?.sessionId == "ts_late")
+                    #expect(mount(2, collapsed: true), "the existing pane must keep the host")
+                    #expect(nav.paneRoot == (pushed ? .journal : .webTile(tileA)))
+                    #expect(nav.paneStack == (pushed ? [.webTile(tileA)] : []))
+                    #expect(removed.isEmpty)
+                    nav.selectFromDeck(.status)
+                    #expect(removed == [2])
+                } else {
+                    #expect(environment.presented.count == 1, "no late cover or push")
+                    if action != .deck { #expect(nav.paneRoot == (pushed ? .journal : nil)) }
+                }
+                await closed.wait()
+                #expect(environment.dismissed == 1)
+                #expect(nav.paneStack.isEmpty)
+                #expect(!nav.hasPresentedTile)
+                #expect(flow.current == nil)
+                #expect(fake.closed.filter { $0 == "ts_late" }.count == 1)
+                #expect(environment.notices.isEmpty)
             }
-            let pane = (sequence: 1, tileID: tileA)
-            RootShellView.closeMissingTile(in: nav, pane: pane, shown: 1, coverAnchor: nil, close: close)
-            switch RootShellView.collapsedPhonePathUpdate(
-                paneRoot: nav.paneRoot, paneStack: nav.paneStack,
-                resolvedRoot: root, written: Array(path.dropLast())) {
-            case .select(let next): nav.selectFromDeck(next)
-            case .setStack(let stack): nav.paneStack = stack
-            default: Issue.record("Back should pop the tile")
-            }
-            RootShellView.closeMissingTile(in: nav, pane: pane, shown: 2, coverAnchor: nil, close: close)
-            RootShellView.closeMissingTile(in: nav, pane: pane, shown: 1, coverAnchor: UUID(), close: close)
-            #expect(environment.dismissed == 0)
-            RootShellView.closeMissingTile(in: nav, pane: pane, shown: 1, coverAnchor: nil, close: close)
-            resume.finish()
-            await reload.value
-            await closed.wait()
-            #expect(environment.dismissed == 1)
-            #expect(nav.paneRoot == (pushed ? .journal : nil))
-            #expect(nav.paneStack.isEmpty)
-            #expect(flow.current == nil)
-            #expect(fake.closed.filter { $0 == "ts_late" }.count == 1)
-            #expect(environment.presented.count == 1, "no new presentation to trigger a cover")
-            #expect(environment.notices.isEmpty)
         }
     }
     #endif

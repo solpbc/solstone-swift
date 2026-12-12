@@ -22,11 +22,15 @@ final class ShellNavModel {
     /// What the detail column shows at the root of its stack. `nil` means no deck
     /// selection has been made yet and the computed default stands in; the default
     /// is never written here. See `resolvedPaneRoot(isPaired:)`.
-    private(set) var paneRoot: ShellDestination?
+    private(set) var paneRoot: ShellDestination? {
+        didSet { checkTileDestination() }
+    }
 
     /// Pushed above `paneRoot`. Settable because it is the detail column's
     /// `NavigationStack(path:)` binding.
-    var paneStack: [ShellDestination] = []
+    var paneStack: [ShellDestination] = [] {
+        didSet { checkTileDestination() }
+    }
 
     /// The split's column visibility. Settable because it is the split's binding;
     /// the system sidebar toggle writes through it.
@@ -43,9 +47,47 @@ final class ShellNavModel {
         self.paneStack.removeAll()
     }
 
+    // The path owns the tile at either width. Catch a pop or replacement in
+    // the write itself, before a reload can complete and supersede its owner.
+    @ObservationIgnored private var tile: (id: String, removed: () -> Void)?
+
+    var hasPresentedTile: Bool { tile != nil }
+
+    private func checkTileDestination() {
+        guard let tile else { return }
+        let destination = ShellDestination.webTile(tile.id)
+        guard paneRoot != destination, !paneStack.contains(destination) else { return }
+        self.tile = nil
+        tile.removed()
+    }
+
+    /// A collapsed detail keeps its tile in the path across a reload. Only
+    /// a phone-width shell without a tile in its path needs a cover.
+    func presentTileInPane(_ id: String, collapsed: Bool, overJournal: Bool,
+                           removed: @escaping () -> Void) -> Bool {
+        let prior = tile.map { ShellDestination.webTile($0.id) }
+        guard !collapsed || prior != nil else { return false }
+        tile = nil
+        let destination = ShellDestination.webTile(id)
+        if let prior, let index = paneStack.firstIndex(of: prior) {
+            paneStack = Array(paneStack.prefix(index)) + [destination]
+        } else if prior == nil, overJournal {
+            paneStack.append(destination)
+        } else {
+            selectFromDeck(destination)
+        }
+        tile = (id, removed)
+        return true
+    }
+
+    func dismissPresentedTile() {
+        if let tile { dismissWebTile(tile.id) }
+    }
+
     /// A lock or an abandoned reload can retire a tile without a navigation
     /// gesture. Keep unrelated destinations, including a journal record above it.
     func dismissWebTile(_ tileID: String) {
+        if tile?.id == tileID { tile = nil }
         let retired = ShellDestination.webTile(tileID)
         if paneRoot == retired { paneRoot = nil }
         if paneStack.contains(retired) { paneStack.removeAll { $0 == retired } }

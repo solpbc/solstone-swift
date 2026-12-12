@@ -101,6 +101,26 @@ struct WebTileIOSTests {
         }
     }
 
+    @Test func theFirstDashboardPackageObservesAnImmediateJournalLockWithoutDeviceUnlock() async {
+        let opener = WebTileOpener.shared
+        let saved = opener.admission.preference
+        let interval = opener.admission.interval
+        defer {
+            opener.admission.preference = saved
+            opener.admission.interval = interval
+        }
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in false }
+        opener.admission.preference = preference
+        for (lockOn, seconds) in [(true, 0), (true, 60), (false, 0)] {
+            preference.journalInterval = seconds
+            let proof = await opener.admit(entry: .dashboard, journalLockOn: lockOn)
+            #expect(!opener.admission.enabled)
+            await exerciseDashboardBackground(proof, lockOn: lockOn, interval: seconds)
+        }
+    }
+
     @Test func tileLinksParse() {
         #expect(SolstoneDeepLink.parse(URL(string: "solstone://tile/\(tileA)")!) == .tile(tileA))
         #expect(SolstoneDeepLink.parse(URL(string: "solstone://tile/\(tileA)?x=1")!) == nil)

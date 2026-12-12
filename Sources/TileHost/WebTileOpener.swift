@@ -40,7 +40,6 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     /// The shell's hooks: open the journal at a path, and show a record the tile asked for.
     @ObservationIgnored weak var paneNavigation: ShellNavModel?
-    @ObservationIgnored var panePresentation: (sequence: Int, tileID: String)?
     @ObservationIgnored var openJournal: ((String) -> Void)?
     @ObservationIgnored var showRecord: ((WebTileRecordPath) -> Void)?
     @ObservationIgnored private weak var page: DashboardAdmission?
@@ -152,13 +151,19 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// The app sees these changes even when the first package is still loading.
     /// Let DashboardAdmission distinguish the system prompt from a trip away.
     func pendingScenePhaseChanged(_ phase: ScenePhase, at now: Date = .now) {
-        guard let pendingAdmission else { return }
-        pendingAdmission.interval = pendingAdmission.preference.journalInterval ?? 300
-        pendingAdmission.handleScenePhase(phase, at: now)
+        if let pendingAdmission {
+            pendingAdmission.interval = pendingAdmission.preference.journalInterval ?? 300
+            pendingAdmission.handleScenePhase(phase, at: now)
+        }
+        scenePhaseChanged(phase)
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
-        guard journalLocked, phase == .background, admission.preference.journalInterval == 0 else { return }
+        Self.applyJournalLock(phase, interval: admission.preference.journalInterval, flow: flow)
+    }
+
+    static func applyJournalLock(_ phase: ScenePhase, interval: Int?, flow: WebTileOpenFlow) {
+        guard phase == .background, interval == 0, flow.journalLockRequired else { return }
         flow.lockFired()
     }
 
@@ -307,8 +312,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
         // The tile's unlock lasts only as long as the tile: the next one asks again.
         // The flow only dismisses the ticket that still owns this presentation.
         // Remove its pane synchronously, before a same-id successor can take it.
-        if let panePresentation { paneNavigation?.dismissWebTile(panePresentation.tileID) }
-        panePresentation = nil
+        paneNavigation?.dismissPresentedTile()
         admission.revoke()
         session = nil
         notice = nil

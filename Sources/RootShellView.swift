@@ -249,10 +249,7 @@ struct RootShellView: View {
         .modifier(SharedSourceLifecycle())
         .modifier(WebTileShellHooks(
             install: { self.installWebTileHooks() },
-            shown: { self.showWebTile() },
-            navigated: { self.webTileNavigationChanged() },
-            paneRoot: self.nav.paneRoot,
-            paneStack: self.nav.paneStack
+            shown: { self.showWebTile() }
         ))
         .environment(self.observerSourcePauseState)
         .environment(self.journalGapVisit)
@@ -598,8 +595,6 @@ struct RootShellView: View {
                     self.nav.adoptDefaultRoot(isPaired: self.appConfig.isPaired)
                     self.nav.paneStack = stack
                 }
-                // Invalidate a reload at Back, before a late reply can beat onChange.
-                self.webTileNavigationChanged()
             }
         )
     }
@@ -738,65 +733,27 @@ struct RootShellView: View {
         }
     }
 
-    private static func isWebTile(_ destination: ShellDestination?) -> Bool {
-        if case .webTile = destination { true } else { false }
-    }
-
-    /// Something new to show. A phone-width shell covers the screen with it; the split shows it
-    /// in the detail column, pushed over the journal when that's where it was opened.
     private func showWebTile() {
         let opener = WebTileOpener.shared
         guard let tileId = opener.tileId else { return }
-        if self.isPhoneShell {
-            if opener.panePresentation?.sequence == opener.shown {
-                // A collapsed pane still owns its path. Reappearing does not
-                // move the same presentation into a second, covering view.
-                self.webTileNavigationChanged()
-                return
-            }
-            if opener.coverAnchor == nil { opener.coverAnchor = opener.coverAnchors.last }
-            if opener.coverAnchor == nil {
-                // Nothing can present it yet (the shell is still coming up): try once more, then
-                // close it rather than keep a journal session nobody can see.
-                let presentation = opener.shown
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(500))
-                    guard opener.shown == presentation, opener.isShowing, opener.coverAnchor == nil else { return }
-                    if let anchor = opener.coverAnchors.last { opener.coverAnchor = anchor } else { opener.ownerClosed() }
-                }
-            }
+        let presentation = opener.shown
+        if self.nav.presentTileInPane(tileId, collapsed: self.isPhoneShell, overJournal: self.isJournalOpenInNav, removed: { [weak opener] in
+            guard let opener, opener.shown == presentation, opener.coverAnchor == nil else { return }
+            opener.ownerClosed()
+        }) {
+            opener.coverAnchor = nil
             return
         }
-        opener.coverAnchor = nil
-        opener.panePresentation = (opener.shown, tileId)
-        let destination = ShellDestination.webTile(tileId)
-        if let index = self.nav.paneStack.firstIndex(where: Self.isWebTile) {
-            self.nav.paneStack.removeSubrange((index + 1)...)
-            self.nav.paneStack[index] = destination
-        } else if Self.isWebTile(self.nav.paneRoot) {
-            self.nav.selectFromDeck(destination)
-        } else if self.isJournalOpenInNav {
-            self.nav.paneStack.append(destination)
-        } else {
-            self.nav.selectFromDeck(destination)
+        if opener.coverAnchor == nil { opener.coverAnchor = opener.coverAnchors.last }
+        if opener.coverAnchor == nil {
+            // A cold link can arrive before the shell has an anchor.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(500))
+                guard opener.shown == presentation, opener.isShowing, opener.coverAnchor == nil,
+                      !self.nav.hasPresentedTile else { return }
+                if let anchor = opener.coverAnchors.last { opener.coverAnchor = anchor } else { opener.ownerClosed() }
+            }
         }
-    }
-
-    /// The tile stays in the same path when a split collapses. A pop at
-    /// either width ends that presentation, including its in-flight reload.
-    private func webTileNavigationChanged() {
-        let opener = WebTileOpener.shared
-        guard opener.isShowing else { return }
-        Self.closeMissingTile(in: self.nav, pane: opener.panePresentation,
-                              shown: opener.shown, coverAnchor: opener.coverAnchor,
-                              close: opener.ownerClosed)
-    }
-
-    static func closeMissingTile(in nav: ShellNavModel, pane: (sequence: Int, tileID: String)?,
-                                 shown: Int, coverAnchor: UUID?, close: () -> Void) {
-        guard let pane, pane.sequence == shown, coverAnchor == nil else { return }
-        let destination = ShellDestination.webTile(pane.tileID)
-        if nav.paneRoot != destination, !nav.paneStack.contains(destination) { close() }
     }
 
     private func openJournal(path: String = "/") {
@@ -1545,9 +1502,6 @@ final class AccessibilityCrossFadePreference {
 private struct WebTileShellHooks: ViewModifier {
     let install: () -> Void
     let shown: () -> Void
-    let navigated: () -> Void
-    let paneRoot: ShellDestination?
-    let paneStack: [ShellDestination]
 
     func body(content: Content) -> some View {
         content
@@ -1557,7 +1511,5 @@ private struct WebTileShellHooks: ViewModifier {
                 if WebTileOpener.shared.isShowing { shown() }
             }
             .onChange(of: WebTileOpener.shared.shown) { _, _ in shown() }
-            .onChange(of: paneRoot) { _, _ in navigated() }
-            .onChange(of: paneStack) { _, _ in navigated() }
     }
 }
