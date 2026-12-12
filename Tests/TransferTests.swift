@@ -46,14 +46,18 @@ nonisolated final class TransferTests: XCTestCase {
                                   endpointResolver: TransferEndpointResolverStub(.available(endpoint)))
         try await dark.start()
         _ = try await dark.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+        try await self.waitFor("disabled dispatch pass") { await !dark.isSchedulingTransfers }
+        let pending = await dark.queuedItems
+        XCTAssertNotNil(pending[id])
         await dark.pause()
         XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
         let delivered = self.expectation(description: "final receipt retires exactly once")
         delivered.assertForOverFulfill = true
-        TransferURLProtocol.handler = { request, _ in
+        TransferURLProtocol.handler = { request, body in
             let url = try XCTUnwrap(request.url)
             let isPart = url.path == GlowWire.root + "/part"
-            let digest = GlowWire.digest(expected[isPart ? 0 : 1])
+            XCTAssertEqual(body, expected[isPart ? 0 : 1])
+            let digest = GlowWire.digest(body)
             var value: [String: Any] = ["id": id.uuidString.lowercased(), "sha256": digest]
             if isPart { value["index"] = 0 }
             let data = try JSONSerialization.data(withJSONObject: value)

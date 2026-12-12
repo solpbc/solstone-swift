@@ -77,7 +77,13 @@ nonisolated final class GlowTests: XCTestCase {
         try reader.end(fd, now: start.addingTimeInterval(-100), host: 30)
         XCTAssertTrue(try reader.excludes(start.addingTimeInterval(7)))
         XCTAssertTrue(try reader.excludes(start.addingTimeInterval(-105)))
-        XCTAssertTrue(try reader.excludes(.distantPast, sample: 24 ... 25))
+        XCTAssertFalse(try reader.excludes(.distantPast, sample: 24 ... 25))
+        let second = try reader.begin(now: start.addingTimeInterval(600))
+        let backward = start.addingTimeInterval(-900)
+        XCTAssertTrue(try reader.excludes(backward, now: backward))
+        try reader.clockChanged(now: backward)
+        try reader.end(second, now: start.addingTimeInterval(605))
+        XCTAssertTrue(try reader.excludes(backward))
         XCTAssertTrue(try reader.excludes(.distantPast, until: .distantFuture))
         XCTAssertFalse(try reader.excludes(.distantPast, sample: 32 ... 33))
     }
@@ -87,6 +93,14 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 2, opened: 2.1, through: 3), 0)
         XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 3, opened: 2, through: 3), 0)
         XCTAssertEqual(GlowCapture.eligibleFrames(count: 16000, start: 3, opened: 2, through: 6), 16000)
+    }
+
+    func testMissingAndMalformedCapabilitiesAreDifferent() {
+        XCTAssertEqual(GlowOwner.capabilities([:]), [])
+        XCTAssertEqual(GlowOwner.capabilities(["capabilities": []]), [])
+        XCTAssertEqual(GlowOwner.capabilities(["capabilities": ["glow"]]), ["glow"])
+        XCTAssertNil(GlowOwner.capabilities(["capabilities": ["glow", 3] as [Any]]))
+        XCTAssertNil(GlowOwner.capabilities(["capabilities": NSNull()]))
     }
 
     func testEmptyAndAccidental() {

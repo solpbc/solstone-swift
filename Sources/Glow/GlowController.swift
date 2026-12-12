@@ -25,8 +25,11 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private var finished = false
     private var requesting = false
     private var started = false
+    private var voiceRunning = false
     private var appeared = false
     private var acquired = false
+    private var disappeared: CheckedContinuation<Void, Never>?
+    private var hidden = false
     private var revision: UUID?
     private var capture: GlowCapture?
     private let id = UUID()
@@ -39,7 +42,15 @@ final class GlowController: UIViewController, UITextViewDelegate {
     var glowing = false, typing = false
     var backAvailable = false, faceAvailable = false
     var pill: PillGeometry {
-        PillGeometry(area: view.safeAreaLayoutGuide.layoutFrame.insetBy(dx: 12, dy: 12))
+        var area = view.safeAreaLayoutGuide.layoutFrame
+        let keyboard = view.keyboardLayoutGuide.layoutFrame
+        if area.intersects(keyboard), !keyboard.isEmpty {
+            let upper = max(0, keyboard.minY - area.minY)
+            let lower = max(0, area.maxY - keyboard.maxY)
+            if lower > upper { area.origin.y = keyboard.maxY }
+            area.size.height = max(upper, lower)
+        }
+        return PillGeometry(area: area.insetBy(dx: 12, dy: 12))
     }
 
     init(session: GlowSession, library: GlowLibrary, observer: ObserverManager, home: UIView?, dismiss: @escaping () -> Void) {
@@ -128,8 +139,10 @@ final class GlowController: UIViewController, UITextViewDelegate {
         self.appeared = true
         guard let scene = self.view.window?.windowScene else { self.end(); return }
         let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(clockChanged), name: UIApplication.significantTimeChangeNotification, object: nil)
         center.addObserver(self, selector: #selector(inactive), name: UIScene.willDeactivateNotification, object: scene)
         center.addObserver(self, selector: #selector(end), name: UIScene.didEnterBackgroundNotification, object: scene)
+        center.addObserver(self, selector: #selector(markHidden), name: UIScene.didEnterBackgroundNotification, object: scene)
         center.addObserver(self, selector: #selector(active), name: UIScene.didActivateNotification, object: scene)
         Task {
             guard await self.session.acquire(self.id, observer: self.observer) else { self.end(); return }
@@ -152,6 +165,17 @@ final class GlowController: UIViewController, UITextViewDelegate {
     override func viewWillDisappear(_ animated: Bool) {
         self.end()
         super.viewWillDisappear(animated)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        self.markHidden()
+    }
+
+    @objc private func markHidden() {
+        self.hidden = true
+        self.disappeared?.resume()
+        self.disappeared = nil
     }
 
     func refresh() {
@@ -223,13 +247,26 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 self.layoutFeeds()
                 self.accessibility()
                 if !rear && !front && AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
-                    self.showNotice(AppStrings.ios_glow_state_cameraunavailable())
+                    self.showNotice(AppStrings.ios_glow_state_cameraunavailable(), settings: false)
                 }
             },
-            unavailable: { [weak self] in
+            audible: { [weak self] in
+                guard let self, self.glowing, !self.typing else { return }
+                self.voiceRunning = true
+                self.updateState()
+            },
+            unavailable: { [weak self] reason in
                 guard let self, self.glowing, !self.typing else { return }
                 self.type(true)
-                self.micDenied()
+                let cameras = !self.settings.bubbleMuted && (self.faceAvailable || self.backAvailable)
+                switch reason {
+                case .missing:
+                    self.showNotice(cameras ? AppStrings.ios_glow_state_micselectedmissing_mobile() : AppStrings.ios_glow_state_micselectedmissing(), settings: false)
+                case .unavailable:
+                    self.showNotice(cameras ? AppStrings.ios_glow_state_micunavailable_mobile() : AppStrings.ios_glow_state_micunavailable(), settings: false)
+                case .disconnected:
+                    self.showNotice(AppStrings.ios_glow_state_miclost(), settings: false)
+                }
             },
             failure: { [weak self] in
                 self?.session.issue = AppStrings.ios_glow_state_savefailed_generic()
@@ -257,6 +294,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
         }
     }
 
+    @objc private func clockChanged() { self.session.clockChanged(self.id) }
+
     @objc private func inactive() {
         if !self.requesting { self.end() }
     }
@@ -275,7 +314,21 @@ final class GlowController: UIViewController, UITextViewDelegate {
         self.editor.text = ""
         self.editor.undoManager?.removeAllActions()
         self.stage.close()
-        self.session.finish(self.id, capture: self.capture)
+        // Stop input immediately. Release ReplayKit only once the opaque
+        // replacement has committed and the system keyboard has left.
+        let surface = self.view
+        let hidden = Task { @MainActor in
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                CATransaction.begin()
+                CATransaction.setCompletionBlock { done.resume() }
+                surface?.layer.setNeedsDisplay()
+                CATransaction.commit()
+            }
+            if !self.hidden, let window = surface?.window, window.windowScene?.activationState == .foregroundActive {
+                await withCheckedContinuation { self.disappeared = $0 }
+            }
+        }
+        self.session.finish(self.id, capture: self.capture, hidden: hidden)
         self.capture = nil
         self.dismissAction()
     }
@@ -287,7 +340,9 @@ final class GlowController: UIViewController, UITextViewDelegate {
     func slide(to progress: CGFloat) {
         self.slidePosition = min(1, max(0, progress))
         if !UIAccessibility.isReduceMotionEnabled {
-            self.view.transform = CGAffineTransform(translationX: 0, y: (self.slidePosition - 1) * self.view.bounds.height)
+            let delta = max(self.view.safeAreaInsets.top - self.bubble.frame.minY,
+                            (self.slidePosition - 1) * self.view.bounds.height)
+            self.view.transform = CGAffineTransform(translationX: 0, y: min(0, delta))
         }
     }
 
@@ -297,7 +352,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     private func updateState() {
-        self.stage.send(.state(typing: self.typing, pill: self.bubble.isHidden ? nil : self.bubble.frame,
+        self.stage.send(.state(typing: !self.voiceRunning, pill: self.bubble.isHidden ? nil : self.bubble.frame,
                                safe: self.view.safeAreaInsets, keyboard: self.typing ? self.view.keyboardLayoutGuide.layoutFrame.height : 0,
                                voice: self.settings.voiceBrightness, keys: self.settings.keyboardBrightness,
                                reduced: UIAccessibility.isReduceMotionEnabled))
@@ -315,9 +370,9 @@ final class GlowController: UIViewController, UITextViewDelegate {
             (self.settings.bubbleMuted ? AppStrings.ios_glow_state_micdenied_desktop() : AppStrings.ios_glow_state_micdenied_mobile()))
     }
 
-    private func showNotice(_ message: String) {
+    private func showNotice(_ message: String, settings: Bool = true) {
         self.clearNotice()
-        let notice = UIHostingController(rootView: GlowNotice(message: message))
+        let notice = UIHostingController(rootView: GlowNotice(message: message, settings: settings))
         self.addChild(notice)
         notice.view.backgroundColor = .clear
         notice.view.frame = CGRect(x: 16, y: self.view.safeAreaInsets.top, width: self.view.bounds.width - 32, height: 100)
@@ -399,6 +454,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
         guard glowing else { return }
         if !enabled && AVAudioApplication.shared.recordPermission != .granted { micDenied(); return }
         typing = enabled
+        if enabled { voiceRunning = false }
         capture?.edit(editor.text, typing: typing)
         editor.isHidden = !enabled
         accessibility()
@@ -437,6 +493,18 @@ final class GlowController: UIViewController, UITextViewDelegate {
         return settings.cameras
     }
     func reopenCamera() {
+        if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+            guard !self.requesting else { return }
+            self.requesting = true
+            Task {
+                let granted = await AVCaptureDevice.requestAccess(for: .video)
+                self.requesting = false
+                guard self.glowing && !self.finished else { return }
+                if granted { self.reopenCamera() }
+                else { self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet()) }
+            }
+            return
+        }
         guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
             showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
             return

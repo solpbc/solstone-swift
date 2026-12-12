@@ -1634,6 +1634,16 @@ nonisolated enum AppStrings {
     static func ios_glow_state_micdenied_desktop_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70") }
     static func ios_glow_state_micdenied_mobile() -> String { render("m696f732e676c6f772e73746174652e6d696364656e6965642e6d6f62696c65", []) }
     static func ios_glow_state_micdenied_mobile_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6d696364656e6965642e6d6f62696c65") }
+    static func ios_glow_state_miclost() -> String { render("m696f732e676c6f772e73746174652e6d69636c6f7374", []) }
+    static func ios_glow_state_miclost_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6d69636c6f7374") }
+    static func ios_glow_state_micselectedmissing() -> String { render("m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e67", []) }
+    static func ios_glow_state_micselectedmissing_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e67") }
+    static func ios_glow_state_micselectedmissing_mobile() -> String { render("m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e672e6d6f62696c65", []) }
+    static func ios_glow_state_micselectedmissing_mobile_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e672e6d6f62696c65") }
+    static func ios_glow_state_micunavailable() -> String { render("m696f732e676c6f772e73746174652e6d6963756e617661696c61626c65", []) }
+    static func ios_glow_state_micunavailable_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6d6963756e617661696c61626c65") }
+    static func ios_glow_state_micunavailable_mobile() -> String { render("m696f732e676c6f772e73746174652e6d6963756e617661696c61626c652e6d6f62696c65", []) }
+    static func ios_glow_state_micunavailable_mobile_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6d6963756e617661696c61626c652e6d6f62696c65") }
     static func ios_glow_state_notready() -> String { render("m696f732e676c6f772e73746174652e6e6f747265616479", []) }
     static func ios_glow_state_notready_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e6e6f747265616479") }
     static func ios_glow_state_notready_retry() -> String { render("m696f732e676c6f772e73746174652e6e6f7472656164792e7265747279", []) }

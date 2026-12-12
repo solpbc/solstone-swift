@@ -59,16 +59,38 @@ private struct GlowSettingsLink: View {
 
 struct GlowNotice: View {
     let message: String
+    let settings: Bool
 
     var body: some View {
         VStack {
             Text(self.message)
-            GlowSettingsLink()
+            if self.settings { GlowSettingsLink() }
         }
         .font(.callout)
         .padding(.horizontal, 18)
         .background(Color.deckGround, in: RoundedRectangle(cornerRadius: 22))
     }
+}
+
+private struct GlowPreview: UIViewRepresentable {
+    let scene: GlowScene
+    let bundle: GlowBundle
+    @Environment(\.colorScheme) private var scheme
+
+    func makeUIView(context: Context) -> GlowStage {
+        let view = GlowStage()
+        view.isUserInteractionEnabled = false
+        self.updateUIView(view, context: context)
+        view.show(self.scene, bundle: self.bundle.preview)
+        return view
+    }
+
+    func updateUIView(_ view: GlowStage, context: Context) {
+        view.send(.state(typing: self.scheme == .dark, pill: nil, safe: .zero, keyboard: 0,
+                         voice: 1, keys: 0.35, reduced: true))
+    }
+
+    static func dismantleUIView(_ view: GlowStage, coordinator: ()) { view.close() }
 }
 
 struct GlowSettings: View {
@@ -152,12 +174,12 @@ struct GlowSettings: View {
             self.settings.scene = scene
         } label: {
             VStack {
-                Image(systemName: scene == .stars ? "sparkles" : "leaf.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 80)
-                    .background(LinearGradient(colors: [scene == .stars ? .blue : .green, .indigo],
-                                               startPoint: .topLeading, endPoint: .bottomTrailing))
+                if let bundle = self.config.glow.bundle {
+                    GlowPreview(scene: scene, bundle: bundle)
+                        .frame(maxWidth: .infinity, minHeight: 96)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 HStack {
                     Text(label)
                     if selected { Image(systemName: "checkmark").accessibilityHidden(true) }

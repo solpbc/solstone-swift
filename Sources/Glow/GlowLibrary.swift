@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CryptoKit
 import Foundation
 import Observation
 
@@ -8,7 +9,10 @@ import Observation
 @Observable
 final class GlowLibrary {
     private(set) var supported = false
-    var guideKey: String { "glow.guide." + (self.owner?.id.uuidString ?? "") }
+    var guideKey: String {
+        guard let owner else { return "glow.guide.unpaired" }
+        return "glow.guide." + GlowWire.digest(Data((owner.id.uuidString + owner.identity).utf8))
+    }
     var guideSeen: Bool {
         get { UserDefaults.standard.bool(forKey: self.guideKey) }
         set { UserDefaults.standard.set(newValue, forKey: self.guideKey) }
@@ -44,6 +48,17 @@ final class GlowLibrary {
         self.owner = nil
         self.bundle = nil
         self.revision = UUID()
+    }
+
+    func withdrawn(ownerID: UUID) async {
+        guard let owner, owner.id == ownerID else { return }
+        self.refresh?.cancel()
+        self.generation = UUID()
+        self.supported = false
+        self.bundle = nil
+        self.revision = UUID()
+        do { _ = try await self.cache.admit(owner, supported: false, now: Date()) }
+        catch { try? await self.cache.clear() }
     }
 
     private func unlink() {
@@ -98,7 +113,7 @@ final class GlowLibrary {
                 self.supported = restored != nil
             }
             guard let port = connection?.port, (1...65535).contains(port),
-                  case let .read(_, capabilities?) = await self.client.fetchStatusReport(localPort: port),
+                  case let .read(_, capabilities?) = await self.client.fetchStatusReport(localPort: port, strictGlow: true),
                   current() else { return }
             let listed = capabilities.contains("glow")
             self.supported = listed

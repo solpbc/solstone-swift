@@ -64697,6 +64697,326 @@
         }
       }
     },
+    "m696f732e676c6f772e73746174652e6d69636c6f7374": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone disconnected · switched to typing"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing only"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e672e6d6f62696c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected microphone isn't connected · typing mode"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e73746174652e6d6963756e617661696c61626c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing only"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e73746174652e6d6963756e617661696c61626c652e6d6f62696c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · typing mode"
+          }
+        }
+      }
+    },
     "m696f732e676c6f772e73746174652e6e6f747265616479": {
       "localizations": {
         "de": {

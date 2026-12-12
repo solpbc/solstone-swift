@@ -15,7 +15,15 @@ final class GlowSession {
     private var recovering: Task<Void, Never>?
     var issue: String?
 
-    init(engine: TransferEngine) {
+    private let mirror: TransferStatusMirror
+    var waiting: Int {
+        guard let source = self.mirror.sources["glow"] else { return 0 }
+        return source.queuedCount + source.attentionCount
+    }
+    var needsAttention: Bool { (self.mirror.sources["glow"]?.attentionCount ?? 0) > 0 }
+
+    init(engine: TransferEngine, mirror: TransferStatusMirror) {
+        self.mirror = mirror
         self.engine = engine
         Task { [weak self] in
             await engine.registerAttentionHook(sourceKey: "glow") { [weak self] _ in
@@ -72,7 +80,13 @@ final class GlowSession {
         }
     }
 
-    func finish(_ id: UUID, capture: GlowCapture?) {
+    func clockChanged(_ id: UUID) {
+        guard self.owner == id, let (isolation, _) = self.lease else { return }
+        do { try isolation.clockChanged() }
+        catch { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
+    }
+
+    func finish(_ id: UUID, capture: GlowCapture?, hidden: Task<Void, Never>? = nil) {
         guard self.owner == id, let (isolation, fd) = self.lease else { return }
         self.lease = nil
         let background = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
@@ -84,6 +98,7 @@ final class GlowSession {
             var draft: GlowDraft?
             do { draft = try await capture?.finish() }
             catch { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
+            await hidden?.value
             do { try await Task.detached { try isolation.end(fd) }.value }
             catch { self.issue = AppStrings.ios_glow_state_savefailed_generic() }
             await self.observer?.releaseGlow()

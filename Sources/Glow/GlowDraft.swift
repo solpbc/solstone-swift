@@ -68,7 +68,16 @@ nonisolated struct GlowDraft {
     // A fixed-size fence before UIKit accepts an edit. An older queued write
     // cannot remove a newer fence or make its own text recoverable again.
     func invalidate(_ version: UUID) throws {
-        try Data(version.uuidString.utf8).write(to: self.dirtyURL, options: Self.options)
+        // Invalidate in place before allocating the replacement. Even a full
+        // volume can truncate, so ENOSPC cannot revive the previous writing.
+        if FileManager.default.fileExists(atPath: self.dirtyURL.path) {
+            let file = try FileHandle(forWritingTo: self.dirtyURL)
+            defer { try? file.close() }
+            try file.truncate(atOffset: 0)
+            try file.write(contentsOf: Data(version.uuidString.utf8))
+        } else {
+            try Data(version.uuidString.utf8).write(to: self.dirtyURL, options: Self.options)
+        }
     }
 
     private func saveEditor() throws {

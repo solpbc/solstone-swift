@@ -15990,6 +15990,66 @@
       "selector": null
     },
     {
+      "id": "ios.glow.state.miclost",
+      "resource": "m696f732e676c6f772e73746174652e6d69636c6f7374",
+      "namespace": "ios.glow.state",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.state.micselectedmissing",
+      "resource": "m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e67",
+      "namespace": "ios.glow.state",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.state.micselectedmissing.mobile",
+      "resource": "m696f732e676c6f772e73746174652e6d696373656c65637465646d697373696e672e6d6f62696c65",
+      "namespace": "ios.glow.state.micselectedmissing",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.state.micunavailable",
+      "resource": "m696f732e676c6f772e73746174652e6d6963756e617661696c61626c65",
+      "namespace": "ios.glow.state",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.state.micunavailable.mobile",
+      "resource": "m696f732e676c6f772e73746174652e6d6963756e617661696c61626c652e6d6f62696c65",
+      "namespace": "ios.glow.state.micunavailable",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.glow.state.notready",
       "resource": "m696f732e676c6f772e73746174652e6e6f747265616479",
       "namespace": "ios.glow.state",

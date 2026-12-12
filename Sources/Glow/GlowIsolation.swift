@@ -27,6 +27,7 @@ nonisolated final class GlowIsolation: Sendable {
         func overlaps(_ date: Date, until: Date?, sample: ClosedRange<Double>?) -> Bool {
             // ReplayKit can deliver a pre-close sample after the wall clock changed.
             if let sample, let hostEnd, hostEnd >= self.hostStart,
+               let end, abs(date.timeIntervalSince(end) - (sample.lowerBound - hostEnd)) < 2,
                sample.overlaps(self.hostStart ... hostEnd) { return true }
             let elapsed = max(0, (self.hostEnd ?? self.hostStart) - self.hostStart)
             let first = min(self.start, self.end?.addingTimeInterval(-elapsed) ?? self.start)
@@ -94,6 +95,14 @@ nonisolated final class GlowIsolation: Sendable {
         }
     }
 
+    func clockChanged(now: Date = Date(), host: Double = GlowIsolation.hostTime) throws {
+        try self.transaction { windows in
+            guard windows.last?.end == nil, !windows.isEmpty else { return }
+            windows[windows.count - 1].finish(now: now, host: host)
+            windows.append(Window(start: now, hostStart: host))
+        }
+    }
+
     func end(_ fd: Int32, now: Date = Date(), host: Double = GlowIsolation.hostTime) throws {
         defer { close(fd) }
         try self.transaction { windows in
@@ -116,6 +125,11 @@ nonisolated final class GlowIsolation: Sendable {
                     windows[windows.count - 1].finish(now: now, host: Self.hostTime)
                 } catch POSIXError.EAGAIN {
                     if until != nil { return true }
+                    // Account for a backwards jump even before the owning app
+                    // receives significantTimeChangeNotification.
+                    if now < last.start && date >= now.addingTimeInterval(-max(0, Self.hostTime - last.hostStart) - 1) {
+                        return true
+                    }
                 }
             }
             return windows.contains { $0.overlaps(date, until: until, sample: sample) }

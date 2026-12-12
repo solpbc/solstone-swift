@@ -293,12 +293,17 @@ actor TransferEngine {
     var counters = TransferCounters.empty
     var sourceStates: [String: TransferSourceRuntimeState] = [:]
     private var aggregateByteWindow = TransferByteWindow()
-    typealias GlowCapability = @Sendable (Int) async -> Bool
+    typealias GlowCapability = @Sendable (Int) async -> Bool?
     private nonisolated static func liveGlowProbe() -> GlowCapability? {
         guard GlowFeature.enabled else { return nil }
-        return { port in await AuthenticatedHomeClient().fetchStatusReport(localPort: port).lists("glow") }
+        return { port in
+            let report = await AuthenticatedHomeClient().fetchStatusReport(localPort: port, strictGlow: true)
+            guard case .read = report else { return nil }
+            return report.lists("glow")
+        }
     }
     private let glowCapability: GlowCapability?
+    private let glowWithdrawn: @MainActor @Sendable (TransferDispatchOwner) async -> Void
     private var deliveredHooks: [String: TransferDeliveredHook] = [:]
     private var obsidianAcknowledgementCommit: ObsidianAcknowledgementCommit?
     private var attentionHooks: [String: TransferAttentionHook] = [:]
@@ -334,6 +339,7 @@ actor TransferEngine {
         appBuild: String? = nil,
         journalVersion: String? = nil,
         glowCapability: GlowCapability? = TransferEngine.liveGlowProbe(),
+        glowWithdrawn: @escaping @MainActor @Sendable (TransferDispatchOwner) async -> Void = { _ in },
         audioInspector: PhoneAudioInspector = .live
     ) {
         self.spool = spool
@@ -355,6 +361,7 @@ actor TransferEngine {
         self.appBuild = appBuild.flatMap { $0.isEmpty ? nil : $0 }
         self.journalVersion = TransferRefusalConditions.normalizedJournalVersion(journalVersion)
         self.glowCapability = glowCapability
+        self.glowWithdrawn = glowWithdrawn
         self.audioInspector = audioInspector
     }
 
@@ -1413,6 +1420,8 @@ actor TransferEngine {
         }
         return try? self.spool.existingPayloadURL(for: part, in: item)
     }
+
+    var isSchedulingTransfers: Bool { self.workPassScheduled || self.workPassRunning }
 
     func scheduleWork() {
         guard !self.paused else { return }
@@ -2874,9 +2883,13 @@ extension TransferEngine {
         do {
             if item.manifest.meta != .string("received") {
                 try GlowDraft.retire(id)
-                guard await glowCapability(port), !self.paused, self.inFlight.contains(id),
+                guard let listed = await glowCapability(port), !self.paused, self.inFlight.contains(id),
                       await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
-                let key = owner.ownerID.uuidString + "/" + (owner.journalInstanceID ?? owner.credentialCID)
+                guard listed else {
+                    await self.glowWithdrawn(owner)
+                    throw CancellationError()
+                }
+                let key = try owner.ownerID.uuidString + "/" + (owner.journalInstanceID ?? owner.credentialCID) + "/" + GlowOwner.stamp()
                 var index = 0
                 if case .object(let progress) = item.manifest.meta,
                    progress["pairing"] == .string(key), case .int(let next) = progress["next"] {

@@ -32,20 +32,24 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     private let preferredMic: String?
     private let level: @MainActor @Sendable (Float) -> Void
     private let available: @MainActor @Sendable (Bool, Bool, Bool) -> Void
-    private let unavailable: @MainActor @Sendable () -> Void
+    private let audible: @MainActor @Sendable () -> Void
+    nonisolated enum MicIssue: Sendable { case missing, unavailable, disconnected }
+    private let unavailable: @MainActor @Sendable (MicIssue) -> Void
     private var routeObserver: NSObjectProtocol?
     private let failure: @MainActor @Sendable () -> Void
 
     init(rear: AVCaptureVideoPreviewLayer, front: AVCaptureVideoPreviewLayer, microphone: String?,
          level: @escaping @MainActor @Sendable (Float) -> Void,
          available: @escaping @MainActor @Sendable (Bool, Bool, Bool) -> Void,
-         unavailable: @escaping @MainActor @Sendable () -> Void,
+         audible: @escaping @MainActor @Sendable () -> Void,
+         unavailable: @escaping @MainActor @Sendable (MicIssue) -> Void,
          failure: @escaping @MainActor @Sendable () -> Void) {
         self.rear = rear
         self.front = front
         self.preferredMic = microphone
         self.level = level
         self.available = available
+        self.audible = audible
         self.unavailable = unavailable
         self.failure = failure
     }
@@ -147,10 +151,10 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    private func microphoneFailed(_ generation: Double) {
+    private func microphoneFailed(_ generation: Double, _ issue: MicIssue = .unavailable) {
         Task { @MainActor [unavailable] in
             guard self.lock.withLock({ self.voiceSince == generation }) else { return }
-            unavailable()
+            unavailable(issue)
         }
     }
 
@@ -179,7 +183,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                 forName: AVAudioSession.routeChangeNotification, object: session, queue: nil
             ) { [weak self] _ in
                 guard let self, AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid != route else { return }
-                self.microphoneFailed(generation)
+                self.microphoneFailed(generation, .disconnected)
             }
             let input = engine.inputNode
             let source = input.outputFormat(forBus: 0)
@@ -223,11 +227,18 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                     }
                 }
             }
-            if self.lock.withLock({ self.voiceSince == generation }) { try engine.start() } else { self.stopAudio() }
+            guard self.lock.withLock({ self.voiceSince == generation }) else { self.stopAudio(); return }
+            try engine.start()
+            Task { @MainActor [audible] in
+                if self.lock.withLock({ self.voiceSince == generation }) { audible() }
+            }
         } catch {
             self.stopAudio()
             try? session.setActive(false)
-            self.microphoneFailed(generation)
+            let missing = self.preferredMic.map { uid in
+                !(session.availableInputs?.contains(where: { $0.uid == uid }) ?? false)
+            } ?? false
+            self.microphoneFailed(generation, missing ? .missing : .unavailable)
         }
     }
 

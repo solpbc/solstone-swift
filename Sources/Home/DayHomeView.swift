@@ -1047,7 +1047,7 @@ private extension DayHomeView {
         )
         // Import failures and awaiting-review items are NOT "waiting to sync".
         let waiting = totals.pending + max(0, totals.failed - self.shareTransferHolder.failedCount)
-        return .known(waiting)
+        return .known(waiting + (self.appConfig.glowSession?.waiting ?? 0))
     }
 
     var importSummary: HomeImportSummary {

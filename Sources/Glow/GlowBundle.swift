@@ -58,6 +58,14 @@ nonisolated struct GlowBundle: Sendable {
         }) else { throw URLError(.cannotParseResponse) }
     }
 
+    private init(stars: TilePackage, garden: TilePackage) {
+        self.stars = stars
+        self.garden = garden
+        self.words = []
+    }
+
+    var preview: Self { Self(stars: self.stars, garden: self.garden) }
+
     init(bytes: Data) throws {
         guard bytes.count <= Self.limit else { throw URLError(.dataLengthExceedsMaximum) }
         let response = try JSONDecoder().decode(Response.self, from: bytes)
@@ -72,6 +80,21 @@ nonisolated struct GlowBundle: Sendable {
 nonisolated struct GlowOwner: Codable, Equatable, Sendable {
     let id: UUID
     let identity: String
+
+    static func capabilities(_ object: [String: Any]) -> [String]? {
+        guard let value = object["capabilities"] else { return [] }
+        return value as? [String]
+    }
+
+    static func stamp() throws -> String {
+        do {
+            let version = try Data(contentsOf: Self.marker)
+            guard let stamp = UUID(uuidString: String(decoding: version, as: UTF8.self)) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return stamp.uuidString
+        } catch CocoaError.fileReadNoSuchFile { return "" }
+    }
 
     private static var marker: URL {
         URL.applicationSupportDirectory.appendingPathComponent("GlowPairing")
@@ -89,13 +112,8 @@ nonisolated struct GlowOwner: Codable, Equatable, Sendable {
         guard let id = snapshot.deviceOwnerID, let identity = snapshot.pairingIdentity,
               snapshot.pairing != nil, snapshot.failedDurableClear == nil else { return nil }
         self.id = id
-        do {
-            let version = try Data(contentsOf: Self.marker)
-            guard let stamp = UUID(uuidString: String(decoding: version, as: UTF8.self)) else { return nil }
-            self.identity = identity + "/" + stamp.uuidString
-        } catch CocoaError.fileReadNoSuchFile {
-            self.identity = identity
-        } catch { return nil }
+        guard let stamp = try? Self.stamp() else { return nil }
+        self.identity = identity + "/" + stamp
     }
 
     init(id: UUID, identity: String) {
