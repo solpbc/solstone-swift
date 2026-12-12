@@ -104,6 +104,8 @@ final class CalendarSourceEngine {
     private(set) var isCountingSetup = false
     private(set) var countingCalendarKeys: Set<String> = []
 
+    // The main actor may see a revocation and a new grant while the worker is reading.
+    @ObservationIgnored private var accessLosses = 0
     @ObservationIgnored private let accessProvider: any CalendarAccessProviding
     @ObservationIgnored let worker: CalendarWorker
     @ObservationIgnored let store: CalendarSourceStore
@@ -479,6 +481,7 @@ final class CalendarSourceEngine {
     /// Before confirm, a count is only good while the calendar can be read: once it cannot, the
     /// count and its frozen set are dropped, and the page counts again when access returns.
     private func accessSeen(_ access: CalendarAccess) {
+        if self.access.canRead, !access.canRead { self.accessLosses += 1 }
         self.access = access
         guard !access.canRead, !self.document.everOn,
               self.document.imports.contains(where: { $0.kind == .setup && !$0.confirmed })
@@ -642,6 +645,7 @@ final class CalendarSourceEngine {
         guard await self.finishPendingStep(), !self.document.everOn else { return }
         self.accessSeen(self.accessProvider.access())
         guard self.access.canRead, self.latestSpanRequest.map({ $0 == span }) ?? true else { return }
+        let losses = self.accessLosses
         self.isCountingSetup = true
         defer { self.isCountingSetup = false }
         do {
@@ -653,7 +657,8 @@ final class CalendarSourceEngine {
                 timeZone: self.dependencies.timeZone()
             )
             self.refreshAccess()
-            guard self.access.canRead, self.latestSpanRequest.map({ $0 == span }) ?? true else {
+            guard self.access.canRead, self.accessLosses == losses else { throw CalendarReadError.incomplete }
+            guard self.latestSpanRequest.map({ $0 == span }) ?? true else {
                 await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
                 return
             }
@@ -738,6 +743,7 @@ final class CalendarSourceEngine {
             // during the count must never see a followed calendar without that import.
             self.refreshAccess()
             guard self.access.canRead else { return }
+            let losses = self.accessLosses
             self.countingCalendarKeys.insert(key)
             defer { self.countingCalendarKeys.remove(key) }
             do {
@@ -749,7 +755,7 @@ final class CalendarSourceEngine {
                     timeZone: self.dependencies.timeZone()
                 )
                 self.refreshAccess()
-                guard self.access.canRead, let counted else {
+                guard self.access.canRead, self.accessLosses == losses, let counted else {
                     await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
                     return
                 }
@@ -868,6 +874,7 @@ final class CalendarSourceEngine {
         guard await self.finishPendingStep(), self.isRunning, !self.document.paused else { return }
         self.accessSeen(self.accessProvider.access())
         guard self.access.canRead else { return }
+        let losses = self.accessLosses
         self.checkCount += 1
         let outcome = try? await self.worker.routineCheck(
             document: self.document,
@@ -876,7 +883,7 @@ final class CalendarSourceEngine {
             timeZone: self.dependencies.timeZone()
         )
         self.refreshAccess()
-        guard let outcome, self.access.canRead, !self.document.paused else { return }
+        guard let outcome, self.access.canRead, self.accessLosses == losses, !self.document.paused else { return }
         do {
             try await self.commit(files: outcome.files, upserts: outcome.upserts, document: outcome.document)
             if !outcome.files.isEmpty {

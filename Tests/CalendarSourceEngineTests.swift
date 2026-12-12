@@ -1362,21 +1362,13 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         await harness.relaunch()
         XCTAssertTrue(harness.delivery.lines.isEmpty)
 
-        let release = DispatchSemaphore(value: 0)
-        let started = XCTestExpectation(description: "counting")
-        provider.readGate = {
-            started.fulfill()
-            _ = release.wait(timeout: .now() + 10)
+        await self.duringRead(harness, operation: {
+            await harness.engine.setCalendar("other", followed: true)
+        }) {
+            XCTAssertEqual(reopen().calendars.first { $0.identifier == "other" }?.followed, false)
+            XCTAssertTrue(reopen().imports.isEmpty)
+            harness.engine.pause()
         }
-        let task = Task { await harness.engine.setCalendar("other", followed: true) }
-        let result = await XCTWaiter.fulfillment(of: [started], timeout: 5)
-        XCTAssertEqual(result, .completed)
-        XCTAssertEqual(reopen().calendars.first { $0.identifier == "other" }?.followed, false)
-        XCTAssertTrue(reopen().imports.isEmpty)
-        harness.engine.pause()
-        provider.readGate = nil
-        release.signal()
-        await task.value
         let counted = reopen()
         XCTAssertTrue(counted.paused)
         XCTAssertEqual(counted.calendars.first { $0.identifier == "other" }?.followed, true)
@@ -1387,6 +1379,46 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         XCTAssertTrue(harness.delivery.lines.isEmpty)
         await harness.engine.confirmCalendar("other")
         XCTAssertEqual(harness.delivery.lines.count, 1)
+    }
+
+    @MainActor
+    private func duringRead(_ harness: CalendarHarness, operation: @escaping @MainActor () async -> Void, inspect: () -> Void) async {
+        let release = DispatchSemaphore(value: 0)
+        let started = XCTestExpectation(description: "reading")
+        harness.provider.readGate = {
+            started.fulfill()
+            _ = release.wait(timeout: .now() + 10)
+        }
+        let task = Task { await operation() }
+        let result = await XCTWaiter.fulfillment(of: [started], timeout: 5)
+        XCTAssertEqual(result, .completed)
+        inspect()
+        harness.provider.readGate = nil
+        release.signal()
+        await task.value
+    }
+
+    @MainActor
+    func testAccessRestoredDuringAReadCannotValidateThatRead() async {
+        let harness = Self.harness()
+        harness.provider.events = [Self.meeting("OLD", title: "visit", CalendarFixtures.at(2026, 10, 26, 9, 0))]
+        await harness.setUpAndConfirm()
+        harness.provider.events = []
+        harness.advance(minutes: 1)
+        await harness.check()
+        let prior = CalendarSourceStore(rootURL: harness.rootURL)
+        harness.advance(minutes: 10)
+        await self.duringRead(harness, operation: { await harness.check() }) {
+            harness.provider.accessValue = .denied
+            harness.engine.refreshAccess()
+            harness.provider.accessValue = .full
+            harness.engine.refreshAccess()
+        }
+        XCTAssertEqual(harness.store.document, prior.document)
+        XCTAssertEqual(harness.store.record, prior.record)
+        XCTAssertEqual(Self.removedCount(harness), 0)
+        await harness.check()
+        XCTAssertEqual(Self.removedCount(harness), 1)
     }
 
     @MainActor
