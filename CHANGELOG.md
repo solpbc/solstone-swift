@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- an incomplete reply from your journal could make an import look finished too soon. the solstone app now keeps the local copy until your journal confirms the import.
+
 ## [2.0.30 (186)] - 2026-12-12
 
 ### Added

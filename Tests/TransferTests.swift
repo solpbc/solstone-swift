@@ -400,7 +400,7 @@ nonisolated final class TransferTests: XCTestCase {
         let saveResult = TransferSaveThenStartState(
             phase: .startPending,
             savedPath: "/imports/item",
-            savedTimestamp: "2026-04-20T12:00:00Z",
+            savedTimestamp: "20260420_120000",
             recommendedAction: "start",
             serverSource: "audio"
         )
@@ -441,19 +441,19 @@ nonisolated final class TransferTests: XCTestCase {
                 .terminalAttention(.decodeFailed("unknown ingest status other"))
             ),
             (
-                TransferHTTPResult(statusCode: 200, data: Data(#"{"recommended_action":"start","path":"/imports/item","timestamp":"2026-04-20T12:00:00Z","source":"audio"}"#.utf8)),
+                TransferHTTPResult(statusCode: 200, data: Data(#"{"status":"staged","client_item_id":"prior","replay":false,"recommended_action":"start","path":"/imports/item","timestamp":"20260420_120000","source":"audio"}"#.utf8)),
                 .save,
                 .continueWithStart(saveResult)
             ),
             (
-                TransferHTTPResult(statusCode: 200, data: Data(#"{"recommended_action":"do_not_start","path":"/imports/item","timestamp":"2026-04-20T12:00:00Z"}"#.utf8)),
+                TransferHTTPResult(statusCode: 200, data: Data(#"{"recommended_action":"do_not_start","path":"/imports/item","timestamp":"20260420_120000"}"#.utf8)),
                 .save,
-                .terminalSuccess(.delivered(serverPath: "/imports/item", serverTimestamp: "2026-04-20T12:00:00Z"))
+                .terminalAttention(.decodeFailed(AppStrings.ios_transfer_classifysavesuccess()))
             ),
             (
-                TransferHTTPResult(statusCode: 400, data: Data(#"{"reason_code":"invalid_operation_for_state"}"#.utf8)),
+                TransferHTTPResult(statusCode: 400, data: Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8)),
                 .start(saveResult: saveResult),
-                .terminalSuccess(.alreadyStartedOrComplete(serverPath: "/imports/item", serverTimestamp: "2026-04-20T12:00:00Z"))
+                .terminalSuccess(.alreadyStartedOrComplete(serverPath: "/imports/item", serverTimestamp: "20260420_120000"))
             ),
             (
                 TransferHTTPResult(statusCode: 404, data: Data("missing".utf8)),
@@ -471,7 +471,7 @@ nonisolated final class TransferTests: XCTestCase {
                 .terminalAttention(.httpClientError(statusCode: 409, detail: "reason_code=segment_conflict", journalReasonCode: "segment_conflict"))
             ),
             (
-                TransferHTTPResult(statusCode: 400, data: Data(#"{"error":"that action isn't available in the current state.","reason_code":"invalid_operation_for_state","detail":"content already imported"}"#.utf8)),
+                TransferHTTPResult(statusCode: 400, data: Data(#"{"error":"that action isn't available in the current state.","reason_code":"invalid_operation_for_state","kind":"already_imported","detail":"content already imported"}"#.utf8)),
                 .save,
                 .terminalSuccess(.alreadyStartedOrComplete(serverPath: nil, serverTimestamp: nil))
             ),
@@ -526,7 +526,7 @@ nonisolated final class TransferTests: XCTestCase {
         ]
 
         for (result, phase, expected) in rows {
-            XCTAssertEqual(TransferHTTPClassifier.classify(result: result, endpointPhase: phase), expected)
+            XCTAssertEqual(TransferHTTPClassifier.classify(result: result, endpointPhase: phase, itemID: UUID()), expected)
         }
     }
 
@@ -1633,15 +1633,15 @@ nonisolated final class TransferTests: XCTestCase {
         let saveResult = TransferSaveThenStartState(
             phase: .startPending,
             savedPath: "/imports/item",
-            savedTimestamp: "2026-04-20T12:00:00Z",
+            savedTimestamp: "20260420_120000",
             recommendedAction: "start"
         )
         XCTAssertEqual(
             TransferHTTPClassifier.classify(
-                result: TransferHTTPResult(statusCode: 400, data: Data(#"{"reason_code":"invalid_operation_for_state"}"#.utf8)),
+                result: TransferHTTPResult(statusCode: 400, data: Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8)),
                 endpointPhase: .start(saveResult: saveResult)
             ),
-            .terminalSuccess(.alreadyStartedOrComplete(serverPath: "/imports/item", serverTimestamp: "2026-04-20T12:00:00Z"))
+            .terminalSuccess(.alreadyStartedOrComplete(serverPath: "/imports/item", serverTimestamp: "20260420_120000"))
         )
     }
 
@@ -2554,7 +2554,7 @@ nonisolated final class TransferTests: XCTestCase {
             if request.url?.path == "/imports/start" {
                 return (
                     Self.response(for: request, statusCode: 400),
-                    Data(#"{"reason_code":"invalid_operation_for_state"}"#.utf8)
+                    Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8)
                 )
             }
             guard let itemID = Self.boundaryItemID(from: request) else {
@@ -2586,7 +2586,7 @@ nonisolated final class TransferTests: XCTestCase {
         completeManifest.saveThenStart = TransferSaveThenStartState(
             phase: .startPending,
             savedPath: "/imports/item",
-            savedTimestamp: "2026-04-20T12:00:00Z",
+            savedTimestamp: "20260420_120000",
             recommendedAction: "start"
         )
         _ = try await engine.enqueue(manifest: completeManifest, payloads: self.audioPayloads())
@@ -4218,7 +4218,7 @@ nonisolated final class TransferTests: XCTestCase {
         let segmentDirectory = stagingRoot.appendingPathComponent(segmentID.uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: segmentDirectory, withIntermediateDirectories: true)
         let jsonLiteral = """
-        {"day":"20260420","duration":300,"fix_count":1,"gap":false,"id":"\(segmentID.uuidString)","lost":false,"partial":false,"segment":"120001_300","sensors":["audio"],"started_at":"2026-04-20T12:00:00Z","state":"queued"}
+        {"day":"20260420","duration":300,"fix_count":1,"gap":false,"id":"\(segmentID.uuidString)","lost":false,"partial":false,"segment":"120001_300","sensors":["audio"],"started_at":"20260420_120000","state":"queued"}
         """
         try Data(jsonLiteral.utf8).write(to: segmentDirectory.appendingPathComponent("manifest.json"), options: .atomic)
         try Data("audio".utf8).write(to: segmentDirectory.appendingPathComponent("audio.m4a"), options: .atomic)

@@ -235,8 +235,8 @@ final class DeviceMigrationComposedTests: XCTestCase {
                 })
             TransferURLProtocol.handler = { request, body in
                 if request.url?.path == "/imports/save" {
-                    return (transferTestResponse(for: request, statusCode: 200),
-                        Data(#"{"recommended_action":"do_not_start","path":"/imports/share","timestamp":"2026-07-09T00:00:00Z"}"#.utf8))
+                    return (transferTestResponse(for: request, statusCode: 400),
+                        Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8))
                 }
                 return (transferTestResponse(for: request, statusCode: 200),
                     transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type")))

@@ -248,6 +248,8 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                   "replay": true,
                   "save_response": {
                     "status": "staged",
+                    "replay": true,
+                    "client_item_id": "\(itemID.uuidString.lowercased())",
                     "recommended_action": "start",
                     "path": "/imports/20261125_120001/export.zip",
                     "timestamp": "20261125_120001"
@@ -257,7 +259,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                 return (Self.response(for: request, statusCode: 200), Data(body.utf8))
             case ("POST", ImporterServerURL.startPath):
                 startCount.withLock { $0 += 1 }
-                return (Self.response(for: request, statusCode: 200), Data(#"{"status":"ok","task_id":"task-staged"}"#.utf8))
+                return (Self.response(for: request, statusCode: 200), Data(#"{"status":"ok","task_id":"task-staged","import_id":"20261125_120001"}"#.utf8))
             case ("PUT", _):
                 putCount.withLock { $0 += 1 }
                 return (Self.response(for: request, statusCode: 500), Data())
@@ -730,7 +732,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
     }
 
     @MainActor
-    func testLostCommitResponseRetriesCommitDirectlyWithoutFalse404FromGet() async throws {
+    func testLostCommitResponseReopensByItemWithoutFalse404FromGet() async throws {
         let itemID = Self.uuid(13)
         let payload = Self.deterministicData(count: 128 * 1024, seed: 13)
 
@@ -756,8 +758,9 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         }
 
         let snap = state.withLock { $0 }
-        XCTAssertEqual(snap.statusGetCount, 0, "when remoteOffset == totalBytes, retry must call commit directly, not GET")
-        XCTAssertEqual(snap.commitCount, 2)
+        XCTAssertEqual(snap.statusGetCount, 0)
+        XCTAssertEqual(snap.createCount, 2)
+        XCTAssertEqual(snap.commitCount, 1)
         XCTAssertEqual(snap.startCount, 1)
         await engine.pause()
     }
@@ -1183,15 +1186,16 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             state.withLock { $0.saveCount += 1 }
             return (
                 Self.response(for: request, statusCode: 200),
-                Data(#"{"recommended_action":"start","path":"/imports/save","timestamp":"20261125_120100"}"#.utf8)
+                Data(#"{"status":"staged","replay":false,"client_item_id":"prior","recommended_action":"start","path":"/imports/save","timestamp":"20261125_120100"}"#.utf8)
             )
         }
 
         if method == "POST", path == ImporterServerURL.startPath {
+            let time = (try? JSONSerialization.jsonObject(with: body) as? [String: String])?["timestamp"] ?? ""
             state.withLock { $0.startCount += 1 }
             return (
                 Self.response(for: request, statusCode: 200),
-                Data(#"{"status":"ok","task_id":"task-1"}"#.utf8)
+                Data(#"{"status":"ok","task_id":"task-1","import_id":"\#(time)"}"#.utf8)
             )
         }
 
@@ -1207,6 +1211,10 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             let importedVia = json["imported_via"] as? String
             let result = state.withLock { st -> (Int, Data) in
                 st.createCount += 1
+                if st.recentCommittedByUploadID.values.contains(clientItemID) {
+                    let resp = #"{"status":"already_staged","replay":true,"save_response":{"status":"staged","replay":true,"client_item_id":"\#(clientItemID)","recommended_action":"start","path":"/imports/replay","timestamp":"20261125_120200"}}"#
+                    return (200, Data(resp.utf8))
+                }
                 st.lastCreateDeviceNoun = deviceNoun
                 st.lastCreateImportedVia = importedVia
                 let uploadID = "upload-\(st.createCount)"
@@ -1240,8 +1248,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                 let result = state.withLock { st -> (Int, Data) in
                     st.commitCount += 1
                     if let replayItem = st.recentCommittedByUploadID[uploadID] {
-                        _ = replayItem
-                        let resp = #"{"status":"staged","replay":true,"recommended_action":"start","path":"/imports/replay","timestamp":"20261125_120200"}"#
+                            let resp = #"{"status":"staged","replay":true,"client_item_id":"\#(replayItem)","recommended_action":"start","path":"/imports/replay","timestamp":"20261125_120200"}"#
                         return (200, Data(resp.utf8))
                     }
                     guard var session = st.sessions[uploadID] else {
@@ -1265,7 +1272,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                         st.dropFirstCommitResponseAfterServerCommits = false
                         return (503, Data())
                     }
-                    let resp = #"{"status":"staged","recommended_action":"start","path":"/imports/committed","timestamp":"20261125_120200"}"#
+                    let resp = #"{"status":"staged","replay":false,"client_item_id":"\#(session.clientItemID)","recommended_action":"start","path":"/imports/committed","timestamp":"20261125_120200"}"#
                     return (200, Data(resp.utf8))
                 }
                 return (Self.response(for: request, statusCode: result.0), result.1)
@@ -1596,11 +1603,11 @@ private nonisolated final class LiveResumableLoopbackServer: @unchecked Sendable
             }
             return Self.httpResponse(
                 status: "200 OK",
-                json: #"{"status":"staged","recommended_action":"start","path":"/imports/live","timestamp":"20261125_120500"}"#
+                json: #"{"status":"staged","replay":false,"client_item_id":"prior","recommended_action":"start","path":"/imports/live","timestamp":"20261125_120500"}"#
             )
         }
         if req.method == "POST", pathOnly == ImporterServerURL.startPath {
-            return Self.httpResponse(status: "200 OK", json: #"{"status":"ok","task_id":"live-task"}"#)
+            return Self.httpResponse(status: "200 OK", json: #"{"status":"ok","task_id":"live-task","import_id":"20261125_120500"}"#)
         }
         return Self.httpResponse(status: "404 Not Found", json: #"{"error":"not found"}"#)
     }

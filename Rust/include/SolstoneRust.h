@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 #include "download.h"
+#include "Import.h"
 #include <stddef.h>
 #include <stdint.h>
 

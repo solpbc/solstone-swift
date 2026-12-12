@@ -4,6 +4,7 @@
 import Crypto
 import Darwin
 import Foundation
+import SolstoneMobile
 import os
 
 nonisolated private let resumableUploadLog = Logger(subsystem: "app.solstone.swift", category: "resumable-import")
@@ -31,16 +32,16 @@ nonisolated struct ImportChunkGrowth {
     var fastReceipts = 0
 
     mutating func afterReceipt(current: Int, sent: Int, confirmed: Int, elapsed: Duration) -> Int {
-        // Two full receipts must each project the advertised size inside eight seconds.
-        guard current > 0, current < advertised, sent == current, confirmed == sent,
-              elapsed <= .milliseconds(8_000 * current / advertised) else {
+        guard confirmed == sent, elapsed >= .zero, elapsed <= .seconds(8) else {
             fastReceipts = 0
             return current
         }
-        fastReceipts += 1
-        guard fastReceipts >= 2 else { return current }
-        fastReceipts = 0
-        return min(advertised, 2 * current)
+        let (seconds, attoseconds) = elapsed.components
+        let nanos = seconds * 1_000_000_000 + (attoseconds + 999_999_999) / 1_000_000_000
+        let (size, streak) = ImportRules.growth(advertised: advertised, current: current, streak: fastReceipts,
+                                                sent: sent, nanos: nanos)
+        fastReceipts = streak
+        return size > 0 ? size : current
     }
 }
 
@@ -564,8 +565,8 @@ nonisolated struct ResumableUploadErrorBody: Equatable, Sendable {
             return ResumableUploadErrorBody(
                 error: object["error"] as? String,
                 reasonCode: object["reason_code"] as? String,
-                nextOffset: (object["next_offset"] as? NSNumber)?.int64Value,
-                totalBytes: (object["total_bytes"] as? NSNumber)?.int64Value,
+                nextOffset: ImportReply.integer(object["next_offset"]),
+                totalBytes: ImportReply.integer(object["total_bytes"]),
                 requiredBytes: (object["required_bytes"] as? NSNumber)?.int64Value,
                 availableBytes: (object["available_bytes"] as? NSNumber)?.int64Value
             )
@@ -574,7 +575,7 @@ nonisolated struct ResumableUploadErrorBody: Equatable, Sendable {
 }
 
 nonisolated enum ResumableUploadWireDecoder {
-    static func decodeCreateResponse(from data: Data) -> ResumableUploadCreateResponse? {
+    static func decodeCreateResponse(from data: Data, http: Int, itemID: UUID, total: Int64) -> ResumableUploadCreateResponse? {
         autoreleasepool {
             guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
                   let status = object["status"] as? String
@@ -586,11 +587,12 @@ nonisolated enum ResumableUploadWireDecoder {
                 guard let uploadID = object["upload_id"] as? String,
                       ResumableUploadIDValidator.isValid(uploadID),
                       let clientItemID = object["client_item_id"] as? String,
-                      let nextOffset = (object["next_offset"] as? NSNumber)?.int64Value,
-                      let totalBytes = (object["total_bytes"] as? NSNumber)?.int64Value,
-                      nextOffset >= 0,
-                      totalBytes > 0,
-                      nextOffset <= totalBytes
+                      let nextOffset = ImportReply.integer(object["next_offset"]),
+                      let totalBytes = ImportReply.integer(object["total_bytes"]),
+                      let chunk = ImportReply.integer(object["chunk_bytes"]),
+                      ImportRules.open(http: http, sameItem: clientItemID == itemID.uuidString.lowercased(),
+                                       sameUpload: true, total: total, reported: totalBytes, next: nextOffset,
+                                       chunk: chunk, minimum: -1)
                 else {
                     return nil
                 }
@@ -599,17 +601,22 @@ nonisolated enum ResumableUploadWireDecoder {
                     clientItemID: clientItemID,
                     nextOffset: nextOffset,
                     totalBytes: totalBytes,
-                    chunkBytes: (object["chunk_bytes"] as? NSNumber)?.intValue,
+                    chunkBytes: Int(chunk),
                     expiresAt: object["expires_at"] as? String
                 ))
             case "already_staged":
-                guard let saveObject = object["save_response"] as? [String: Any],
+                guard http == 200, let saveObject = object["save_response"] as? [String: Any],
+                      let replay = ImportReply.boolean(object["replay"]),
+                      ImportReply.boolean(saveObject["replay"]) == replay,
+                      object["import_id"] == nil || (object["import_id"] as? String == saveObject["timestamp"] as? String && object["import_id"] is String),
+                      object["client_item_id"] == nil || object["client_item_id"] as? String == itemID.uuidString.lowercased(),
                       let saveData = try? JSONSerialization.data(withJSONObject: saveObject)
                 else {
                     return nil
                 }
                 return .alreadyStaged(saveResponseData: saveData)
             case "already_imported":
+                guard ImportReply.proof(object, .create, http) == .duplicate else { return nil }
                 let importID = ShareImportID.validated(object["import_id"] as? String)
                 return .alreadyImported(importID: importID)
             default:
@@ -623,15 +630,15 @@ nonisolated enum ResumableUploadWireDecoder {
             guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
                   let uploadID = object["upload_id"] as? String,
                   ResumableUploadIDValidator.isValid(uploadID),
-                  let nextOffset = (object["next_offset"] as? NSNumber)?.int64Value,
-                  let totalBytes = (object["total_bytes"] as? NSNumber)?.int64Value,
+                  let nextOffset = ImportReply.integer(object["next_offset"]),
+                  let totalBytes = ImportReply.integer(object["total_bytes"]),
                   nextOffset >= 0,
                   totalBytes > 0,
                   nextOffset <= totalBytes
             else {
                 return nil
             }
-            let complete = (object["complete"] as? Bool) ?? (nextOffset == totalBytes)
+            guard let complete = ImportReply.boolean(object["complete"]) else { return nil }
             return ResumableUploadChunkResponse(
                 uploadID: uploadID,
                 nextOffset: nextOffset,
@@ -642,16 +649,18 @@ nonisolated enum ResumableUploadWireDecoder {
         }
     }
 
-    static func decodeStatusResponse(from data: Data) -> ResumableUploadStatusResponse? {
+    static func decodeStatusResponse(from data: Data, expected: String, itemID: UUID, total: Int64, minimum: Int64) -> ResumableUploadStatusResponse? {
         autoreleasepool {
             guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
                   let uploadID = object["upload_id"] as? String,
                   ResumableUploadIDValidator.isValid(uploadID),
-                  let nextOffset = (object["next_offset"] as? NSNumber)?.int64Value,
-                  let totalBytes = (object["total_bytes"] as? NSNumber)?.int64Value,
-                  nextOffset >= 0,
-                  totalBytes > 0,
-                  nextOffset <= totalBytes
+                  let nextOffset = ImportReply.integer(object["next_offset"]),
+                  let totalBytes = ImportReply.integer(object["total_bytes"]),
+                  object["status"] as? String == "open",
+                  let chunk = ImportReply.integer(object["chunk_bytes"]), minimum >= 0,
+                  ImportRules.open(http: 200, sameItem: object["client_item_id"] as? String == itemID.uuidString.lowercased(),
+                                   sameUpload: uploadID == expected, total: total, reported: totalBytes,
+                                   next: nextOffset, chunk: chunk, minimum: minimum)
             else {
                 return nil
             }
@@ -659,7 +668,7 @@ nonisolated enum ResumableUploadWireDecoder {
                 uploadID: uploadID,
                 nextOffset: nextOffset,
                 totalBytes: totalBytes,
-                chunkBytes: (object["chunk_bytes"] as? NSNumber)?.intValue,
+                chunkBytes: Int(chunk),
                 expiresAt: object["expires_at"] as? String
             )
         }
