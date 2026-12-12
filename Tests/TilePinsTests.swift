@@ -384,6 +384,32 @@ nonisolated final class TilePinsTests: XCTestCase {
     }
 
     @MainActor
+    func testAFailedStatusCheckCannotBeOverruledByAnOlderSuccess() async throws {
+        for window in TileStatusWindow.allCases {
+            for code in [0, 200, 403, 503] {
+                let journal = FakeTilesJournal(status: Self.status(tiles: "\"\(Self.rev1)\"", lock: "\"off\""))
+                journal.setPins(Self.threePins, rev: Self.rev1)
+                let (store, config, _, link) = try self.makeStore(journal)
+                defer { withExtendedLifetime(config) {} }
+                await self.connect(store, link)
+                let result = await exerciseStatusPoll(window) { flow in
+                    store.tileStatusUnavailable = { flow.statusUnavailable() }
+                    store.tileAccessLost = { flow.tilesOff() }
+                    if code == 0 { TilesStubURLProtocol.handler = { _ in throw URLError(.timedOut) } }
+                    else { journal.setStatus("{", code: code) }
+                    await store.checkNow()
+                }
+                XCTAssertEqual(result.visible, window == .active && code != 403)
+                XCTAssertEqual(result.presentations, window == .opening ? 0 : 1)
+                XCTAssertEqual(result.reads, window == .renewal ? 1 : 0)
+                XCTAssertEqual(result.releases, window == .active ? 0 : 1)
+                XCTAssertEqual(store.pins.count, 3)
+                XCTAssertTrue(store.isUnreachable)
+            }
+        }
+    }
+
+    @MainActor
     func testPinLossReachesAnOpeningWithoutASwiftUIView() async throws {
         for code in [403, 404] {
             for unpin in [true, false] {

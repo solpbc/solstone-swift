@@ -302,6 +302,7 @@ struct SolstoneSwiftApp: App {
         let appConfig = AppConfig(store: SPLRuntime.pairingStore, appGroupMirror: appGroupMirror)
         WebTileOpener.shared.config = appConfig
         appConfig.tilePins.tileAccessLost = { WebTileOpener.shared.flow.tilesOff() }
+        appConfig.tilePins.tileStatusUnavailable = { WebTileOpener.shared.flow.statusUnavailable() }
         // Only a build that carries the Safari extension keeps its store.
         if SafariSourceModel.isBundled {
             appConfig.safariAuthorityCoordinator = SafariAuthorityCoordinator()

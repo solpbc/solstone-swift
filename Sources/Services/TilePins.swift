@@ -376,6 +376,7 @@ final class TilePinsStore {
     private let log = Logger(subsystem: "app.solstone.swift", category: "tiles")
 
     @ObservationIgnored var tileAccessLost: (() -> Void)?
+    @ObservationIgnored var tileStatusUnavailable: (() -> Void)?
     private(set) var availability: TilesAvailability = .off
     private(set) var dashboardLockRevision: String?
     private var record: TilePinsRecord?
@@ -626,16 +627,13 @@ final class TilePinsStore {
     }
 
     private func runCheck(_ link: SharedSources.Connection, generation gen: Int) async {
-        let reading: TilesStatusReading?
-        do {
-            let (data, code) = try await self.client.statusResponse(localPort: link.port)
-            reading = code == 200 ? TilesStatusReading.decode(data) : nil
-        } catch {
-            reading = nil
-        }
+        let response = try? await self.client.statusResponse(localPort: link.port)
+        let reading = response.flatMap { data, code in code == 200 ? TilesStatusReading.decode(data) : nil }
         guard !Task.isCancelled, self.generation == gen, self.isCurrent(link) else { return }
         guard let reading else {
             if self.availability != .off { self.availability = .unknown }
+            if response?.1 == 403 { self.tileAccessLost?() }
+            else { self.tileStatusUnavailable?() }
             return
         }
         self.dashboardLockRevision = reading.dashboardLockRevision
