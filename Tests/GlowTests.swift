@@ -70,6 +70,16 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertFalse(try reader.excludes(start.addingTimeInterval(36)))
     }
 
+    func testFailedBroadcastBaselineCanBeRetriedAfterRepair() throws {
+        let root = try self.scratch()
+        let isolation = GlowIsolation(root: root)
+        let obstruction = root.appendingPathComponent("GlowIsolation")
+        try Data([1]).write(to: obstruction)
+        XCTAssertThrowsError(try isolation.baseline())
+        try FileManager.default.removeItem(at: obstruction)
+        XCTAssertEqual(try isolation.baseline().firstWindow, 0)
+    }
+
     func testDelayedSamplesAndClockChange() throws {
         let reader = try GlowIsolation(root: self.scratch())
         let start = Date(timeIntervalSince1970: 5000)
@@ -99,6 +109,20 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertEqual(PillCameras.front.tapping(topHalf: true, supportsDual: true), .frontAboveRear)
         XCTAssertEqual(PillCameras.front.tapping(topHalf: true, supportsDual: false), .rear)
         XCTAssertEqual(PillCameras.frontAboveRear.tapping(topHalf: false, supportsDual: true), .rear)
+    }
+
+    @MainActor
+    func testCameraPreferenceWritesAndFailures() throws {
+        let file = try self.scratch().appendingPathComponent("controls")
+        var preferences = GlowPreferences.load(from: file)
+        XCTAssertFalse(preferences.bubbleMuted)
+        preferences.bubbleMuted = true
+        XCTAssertTrue(preferences.save(to: file))
+        preferences.bubbleMuted = false
+        XCTAssertFalse(preferences.save(to: file.appendingPathComponent("blocked")))
+        XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
+        try Data([1]).write(to: file)
+        XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
     }
 
     func testStorageFailureSelection() {

@@ -58,9 +58,10 @@ nonisolated final class GlowIsolation: Sendable {
         }
     }
 
-    static func beginBroadcast() {
+    static func beginBroadcast() throws {
         guard GlowFeature.enabled else { return }
-        let baseline = try? GlowIsolation(root: AppGroupContainer.rootURL()).baseline()
+        self.broadcast.withLock { $0 = nil }
+        let baseline = try GlowIsolation(root: AppGroupContainer.rootURL()).baseline()
         self.broadcast.withLock { $0 = baseline }
     }
 

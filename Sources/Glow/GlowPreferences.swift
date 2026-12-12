@@ -39,18 +39,33 @@ struct GlowPreferences: Equatable, Codable {
     var cameraLayout: PillCameras? = .front
     var cameras: PillCameras { cameraLayout ?? .front }
     var bubbleWidth: CGFloat?, location: CGPoint?
-    private static let key = "glow.controls.v2"
-
-    static func load(from defaults: UserDefaults = .standard) -> Self {
-        guard let data = defaults.data(forKey:key),
-              let value = try? JSONDecoder().decode(Self.self,from:data) else { return Self() }
-        return value
+    private static var controls: URL {
+        URL.applicationSupportDirectory.appendingPathComponent("glow-controls.json")
     }
+
+    static func load(from file: URL? = nil) -> Self {
+        do {
+            return try JSONDecoder().decode(Self.self, from: Data(contentsOf: file ?? Self.controls))
+        } catch CocoaError.fileReadNoSuchFile {
+            return Self()
+        } catch {
+            // Never turn a camera back on because saved controls are unreadable.
+            var fallback = Self()
+            fallback.bubbleMuted = true
+            return fallback
+        }
+    }
+
     @discardableResult
-    func save(to defaults: UserDefaults = .standard) -> Bool {
-        guard let data = try? JSONEncoder().encode(self) else { return false }
-        defaults.set(data, forKey: Self.key)
-        return defaults.data(forKey: Self.key) == data
+    func save(to file: URL? = nil) -> Bool {
+        let url = file ?? Self.controls
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(self).write(to: url, options: [.atomic, .completeFileProtection])
+            return true
+        } catch {
+            return false
+        }
     }
 }
 

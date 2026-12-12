@@ -25,7 +25,12 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
     #endif
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
-        GlowIsolation.beginBroadcast()
+        do {
+            try GlowIsolation.beginBroadcast()
+        } catch {
+            self.finishBroadcastWithError(Self.error(MobileSegmentScreencastDiagnosticReason.appGroupUnavailable.ownerSentence))
+            return
+        }
         #if DEBUG
         self.micProbe.broadcastStarted()
         #endif

@@ -68,7 +68,9 @@ final class GlowController: UIViewController, UITextViewDelegate {
 
     required init?(coder: NSCoder) { nil }
 
-    func save() { self.settings.save() }
+    func save() {
+        if !self.settings.save() { self.session.issue = AppStrings.ios_glow_settings_savefailed() }
+    }
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { self.glowing && !self.typing }
     override var keyCommands: [UIKeyCommand]? {
