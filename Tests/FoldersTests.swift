@@ -359,6 +359,11 @@ final class FoldersTests: XCTestCase {
         let item = try XCTUnwrap(items.first)
         XCTAssertTrue(item.hasContent)
         XCTAssertEqual(item.kindHint, "documents")
+        XCTAssertEqual(preview?.estimate?.fromJournal, true)
+        transport.estimate = nil
+        let local = await engine.computePreview(folderID: id, range: .everything)
+        XCTAssertEqual(local?.estimate?.fromJournal, false)
+        XCTAssertEqual(local?.contentItems, 1)
         XCTAssertEqual(item.contentHash, folderSHA256Hex(data))
         XCTAssertTrue(transport.recordedUploads().isEmpty)
         let cancelled = await Task {
