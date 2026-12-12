@@ -399,10 +399,15 @@ nonisolated final class TilePinsTests: XCTestCase {
                     else { journal.setStatus("{", code: code) }
                     await store.checkNow()
                 }
+                if window.openingTile, code != 403 {
+                    XCTAssertEqual(result.result, .unavailable(reason: "journal_offline"))
+                }
+                let notice = code != 403 && window != .dashboard && window != .active
+                XCTAssertEqual(result.notices, notice ? [.offline] : [])
                 XCTAssertEqual(result.visible, window == .active && code != 403)
-                XCTAssertEqual(result.presentations, window == .opening ? 0 : 1)
-                XCTAssertEqual(result.reads, window == .renewal ? 1 : 0)
-                XCTAssertEqual(result.releases, window == .active ? 0 : 1)
+                XCTAssertEqual(result.presentations, window.openingTile ? 0 : 1)
+                XCTAssertEqual(result.reads, window.renewing ? 1 : 0)
+                XCTAssertEqual(result.releases, window == .active || window == .refresh ? 0 : 1)
                 XCTAssertEqual(store.pins.count, 3)
                 XCTAssertTrue(store.isUnreachable)
             }
