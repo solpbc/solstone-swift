@@ -110,11 +110,6 @@ extension TransferEngine {
         phase: TransferEndpointPhase,
         endpoint: TransferResolvedEndpoint
     ) async -> Bool {
-        guard item.manifest.endpoint.destinationKind == .saveThenStart,
-              let part = item.manifest.payloadParts.first,
-              part.kind == .file, part.filename.lowercased().hasSuffix(".solnote")
-        else { return false }
-
         let itemID = item.manifest.itemID
         let sourceKey = item.manifest.sourceKey
         if case .start(let saved) = phase {
@@ -124,6 +119,11 @@ extension TransferEngine {
             self.clearResumableStateAndFallbackToSave(itemID: itemID, sourceKey: sourceKey)
             return true
         }
+
+        guard item.manifest.endpoint.destinationKind == .saveThenStart,
+              let part = item.manifest.payloadParts.first,
+              part.kind == .file, part.filename.lowercased().hasSuffix(".solnote")
+        else { return false }
 
         let result = await self.transport.sendRawRequest(
             method: "GET",

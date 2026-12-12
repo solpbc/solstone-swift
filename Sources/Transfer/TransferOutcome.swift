@@ -468,6 +468,8 @@ nonisolated enum TransferHTTPClassifier {
     /// Classifies a `200 OK` save/commit response payload carrying `recommended_action`, `path`,
     /// `timestamp`, and optional `source`.
     static func classifySaveSuccessData(_ data: Data, itemID: UUID?, http: Int = 200) -> TransferOutcome {
+        // The old background-session path guarded every echo (ImportQueue.swift:1101-1105).
+        // A replay requires this item. A content match can identify an earlier staged copy.
         guard let response = try? JSONDecoder().decode(SaveResponse.self, from: data),
               let object = ImportReply.object(data),
               ImportReply.proof(object, .save, http) == .staged,

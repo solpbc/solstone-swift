@@ -1056,7 +1056,9 @@ actor TransferEngine {
                       attention.isReadyToReview,
                       attention.savedInstanceID == instanceID,
                       let importID = ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp),
-                      item.manifest.saveThenStart?.savedTimestamp.map({ $0 == importID }) ?? true
+                      item.manifest.saveThenStart?.savedTimestamp.map({ $0 == importID }) ?? true,
+                      item.manifest.saveThenStart?.savedInstanceID.map({ $0 == instanceID }) ?? true,
+                      item.manifest.saveThenStart?.savedPath.map({ ImportReply.matchesStagedPath($0, timestamp: importID) }) ?? true
                 else {
                     return nil
                 }
@@ -1179,7 +1181,9 @@ actor TransferEngine {
               attention.isReadyToReview,
               attention.savedInstanceID == expectedInstanceID,
               ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp) == expectedImportID,
-              item.manifest.saveThenStart?.savedTimestamp.map({ $0 == expectedImportID }) ?? true
+              item.manifest.saveThenStart?.savedTimestamp.map({ $0 == expectedImportID }) ?? true,
+              item.manifest.saveThenStart?.savedInstanceID.map({ $0 == expectedInstanceID }) ?? true,
+              item.manifest.saveThenStart?.savedPath.map({ ImportReply.matchesStagedPath($0, timestamp: expectedImportID) }) ?? true
         else {
             return nil
         }
@@ -1578,7 +1582,8 @@ actor TransferEngine {
 
     private func dispatch(_ item: TransferStoredItem) async {
         let itemID = item.manifest.itemID
-        guard !self.inFlight.contains(itemID), self.queuedItems[itemID] != nil else { return }
+        guard !self.inFlight.contains(itemID), let item = self.queuedItems[itemID] else { return }
+        let pairing = self.connectedPairingIdentity ?? self.followedPairingIdentity
         self.inFlight.insert(itemID)
         self.inFlightSourceKeys[itemID] = item.manifest.sourceKey
         self.counters.inFlightCount = self.inFlight.count
@@ -1627,7 +1632,7 @@ actor TransferEngine {
                 return
             }
         }
-        let item = self.queuedItems[itemID] ?? item
+        let bodyItem = self.queuedItems[itemID] ?? item
 
         let uploadBody: TransferUploadBody
         do {
@@ -1639,13 +1644,13 @@ actor TransferEngine {
             case .observerIngest:
                 canUseBodyCache = true
             }
-            if canUseBodyCache && self.spool.bodyCacheExists(for: item) {
-                uploadBody = .file(self.spool.bodyCacheURL(for: item))
+            if canUseBodyCache && self.spool.bodyCacheExists(for: bodyItem) {
+                uploadBody = .file(self.spool.bodyCacheURL(for: bodyItem))
             } else {
-                let payload = try await self.bodyBuilder(item, self.spool)
+                let payload = try await self.bodyBuilder(bodyItem, self.spool)
                 switch payload {
                 case .inMemory(let body):
-                    uploadBody = .file(try self.spool.writeBodyCache(body, for: item))
+                    uploadBody = .file(try self.spool.writeBodyCache(body, for: bodyItem))
                 case .written(let url, let byteCount):
                     let onDisk = try self.spool.byteCount(at: url)
                     guard onDisk == byteCount else {
@@ -1657,7 +1662,12 @@ actor TransferEngine {
                 }
             }
         } catch {
-            self.handleBodyBuildFailure(error, item: item)
+            if phase != .observerIngest && !self.importStillCurrent(itemID, phase: phase, pairing: pairing) {
+                self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
+                self.scheduleWork()
+                return
+            }
+            self.handleBodyBuildFailure(error, item: bodyItem)
             return
         }
 
@@ -1699,17 +1709,44 @@ actor TransferEngine {
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
             return
         }
-        if await self.holdAttachedNoteIfNeeded(item: item, phase: phase, endpoint: endpoint) { return }
+        if case .start = phase, let connected = self.connectedPairingIdentity, connected != self.followedPairingIdentity {
+            self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: .transport("pairing change pending"))
+            return
+        }
+        if await self.holdAttachedNoteIfNeeded(item: bodyItem, phase: phase, endpoint: endpoint) { return }
         Task {
-            let result = await self.transport.send(item: item, body: uploadBody, endpoint: endpoint, phase: phase)
+            if phase != .observerIngest {
+                let current = await self.endpointResolver.isCurrent(endpoint)
+                guard current, !self.paused, self.inFlight.contains(itemID), self.importStillCurrent(itemID, phase: phase, pairing: pairing, endpoint: endpoint) else {
+                    self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
+                    self.scheduleWork()
+                    return
+                }
+            }
+            let result = await self.transport.send(item: bodyItem, body: uploadBody, endpoint: endpoint, phase: phase)
             await self.handleCompletion(
                 itemID: itemID,
                 result: result,
                 phase: phase,
                 endpoint: endpoint,
-                heardIdentity: heardIdentity
+                heardIdentity: heardIdentity,
+                pairing: pairing
             )
         }
+    }
+
+    // The queue can follow another pairing during body construction, admission or the request.
+    private func importStillCurrent(
+        _ itemID: UUID, phase: TransferEndpointPhase, pairing: String?, endpoint: TransferResolvedEndpoint? = nil
+    ) -> Bool {
+        guard let item = self.queuedItems[itemID], !self.droppedItemIDs.contains(itemID),
+              phase == self.phase(for: item.manifest),
+              pairing == (self.connectedPairingIdentity ?? self.followedPairingIdentity)
+        else { return false }
+        if case .start(let saved) = phase, let endpoint {
+            return !Self.instanceIDChanged(persisted: saved?.savedInstanceID, current: endpoint.dispatchOwner?.journalInstanceID)
+        }
+        return true
     }
 
     private func handleCompletion(
@@ -1717,9 +1754,12 @@ actor TransferEngine {
         result: TransferHTTPResult,
         phase: TransferEndpointPhase,
         endpoint: TransferResolvedEndpoint,
-        heardIdentity: String? = nil
+        heardIdentity: String? = nil,
+        pairing: String?
     ) async {
-        guard await self.endpointResolver.isCurrent(endpoint) else {
+        guard await self.endpointResolver.isCurrent(endpoint),
+              phase == .observerIngest || self.importStillCurrent(itemID, phase: phase, pairing: pairing, endpoint: endpoint)
+        else {
             if let sourceKey = self.inFlightSourceKeys[itemID] {
                 self.clearInFlight(itemID: itemID, sourceKey: sourceKey)
             }
