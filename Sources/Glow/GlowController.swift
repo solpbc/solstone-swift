@@ -297,7 +297,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     @objc private func clockChanged() { self.session.clockChanged(self.id) }
 
     @objc private func inactive() {
-        if !self.requesting { self.end() }
+        if self.started || !self.requesting { self.end() }
     }
 
     @objc func end() {
@@ -499,7 +499,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
             Task {
                 let granted = await AVCaptureDevice.requestAccess(for: .video)
                 self.requesting = false
-                guard self.glowing && !self.finished else { return }
+                guard self.glowing, !self.finished,
+                      self.view.window?.windowScene?.activationState == .foregroundActive else { return }
                 if granted { self.reopenCamera() }
                 else { self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet()) }
             }

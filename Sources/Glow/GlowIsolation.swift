@@ -4,6 +4,7 @@
 import CoreMedia
 import Darwin
 import Foundation
+import os
 
 nonisolated enum GlowFeature {
     static let enabled = false
@@ -27,7 +28,6 @@ nonisolated final class GlowIsolation: Sendable {
         func overlaps(_ date: Date, until: Date?, sample: ClosedRange<Double>?) -> Bool {
             // ReplayKit can deliver a pre-close sample after the wall clock changed.
             if let sample, let hostEnd, hostEnd >= self.hostStart,
-               let end, abs(date.timeIntervalSince(end) - (sample.lowerBound - hostEnd)) < 2,
                sample.overlaps(self.hostStart ... hostEnd) { return true }
             let elapsed = max(0, (self.hostEnd ?? self.hostStart) - self.hostStart)
             let first = min(self.start, self.end?.addingTimeInterval(-elapsed) ?? self.start)
@@ -35,6 +35,33 @@ nonisolated final class GlowIsolation: Sendable {
             return floor((until ?? date).timeIntervalSince1970) >= floor(first.timeIntervalSince1970)
                 && floor(date.timeIntervalSince1970) <= floor(last.timeIntervalSince1970)
         }
+    }
+
+    nonisolated struct Broadcast: Sendable {
+        let firstWindow: Int
+        let started: Double
+    }
+    private static let broadcast = OSAllocatedUnfairLock<Broadcast?>(initialState: nil)
+
+    // A ReplayKit stream cannot survive a reboot. Mark the ledger position
+    // before its first admitted sample, retaining an already-open interval.
+    // Later wall clock changes cannot invalidate an overlapping host PTS.
+    func baseline() throws -> Broadcast {
+        var info = stat()
+        if lstat(self.directory.path, &info) != 0 {
+            guard errno == ENOENT else { throw CocoaError(.fileReadNoPermission) }
+            return Broadcast(firstWindow: 0, started: Self.hostTime)
+        }
+        return try self.transaction { windows in
+            let past = windows.last?.end == nil ? max(0, windows.count - 1) : windows.count
+            return Broadcast(firstWindow: past, started: Self.hostTime)
+        }
+    }
+
+    static func beginBroadcast() {
+        guard GlowFeature.enabled else { return }
+        let baseline = try? GlowIsolation(root: AppGroupContainer.rootURL()).baseline()
+        self.broadcast.withLock { $0 = baseline }
     }
 
     static var hostTime: Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
@@ -111,7 +138,7 @@ nonisolated final class GlowIsolation: Sendable {
         }
     }
 
-    func excludes(_ date: Date, until: Date? = nil, now: Date = Date(), sample: ClosedRange<Double>? = nil) throws -> Bool {
+    func excludes(_ date: Date, until: Date? = nil, now: Date = Date(), sample: ClosedRange<Double>? = nil, firstWindow: Int = 0) throws -> Bool {
         var info = stat()
         if lstat(self.directory.path, &info) != 0 {
             if errno == ENOENT { return false }
@@ -132,7 +159,8 @@ nonisolated final class GlowIsolation: Sendable {
                     }
                 }
             }
-            return windows.contains { $0.overlaps(date, until: until, sample: sample) }
+            guard firstWindow <= windows.count else { return true }
+            return windows.dropFirst(firstWindow).contains { $0.overlaps(date, until: until, sample: sample) }
         }
     }
 
@@ -148,13 +176,14 @@ nonisolated final class GlowIsolation: Sendable {
         let age = Self.hostTime - pts
         let duration = sample.duration.seconds
         let now = Date()
-        guard pts.isFinite, pts >= 0, age.isFinite, age >= 0 else { return true }
+        guard let baseline = self.broadcast.withLock({ $0 }),
+              pts.isFinite, pts >= baseline.started, age.isFinite, age >= 0 else { return true }
         let span = sample.imageBuffer == nil ? duration : 0
         guard span.isFinite, span >= 0, span > 0 || sample.imageBuffer != nil else { return true }
         let start = now.addingTimeInterval(-age)
         do {
             return try GlowIsolation(root: AppGroupContainer.rootURL()).excludes(
-                start, until: start.addingTimeInterval(span), now: now, sample: pts ... (pts + span)
+                start, until: start.addingTimeInterval(span), now: now, sample: pts ... (pts + span), firstWindow: baseline.firstWindow
             )
         } catch { return true }
     }

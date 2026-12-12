@@ -705,8 +705,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             let capture: Date?
             switch header.captureTime {
             case .exactInstant(let value, _, _, _):
-                capture = try? Date(value, strategy: .iso8601)
-                    ?? Date(value, strategy: .iso8601.time(includingFractionalSeconds: true))
+                capture = try? Date(value, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: value.contains(".")))
             case .localWallTime(let local, _, _):
                 capture = try? Date(local, strategy: Date.ISO8601FormatStyle(timeZone: .current).year().month().day().time(includingFractionalSeconds: local.contains(".")))
             case .missing: capture = nil

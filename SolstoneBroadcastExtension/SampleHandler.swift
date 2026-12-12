@@ -25,6 +25,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
     #endif
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
+        GlowIsolation.beginBroadcast()
         #if DEBUG
         self.micProbe.broadcastStarted()
         #endif
