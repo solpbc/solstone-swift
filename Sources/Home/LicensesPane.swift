@@ -4,8 +4,6 @@
 import os
 import SwiftUI
 
-/// The third-party notices file the app carries, as it ships. An owner can't open an app bundle on
-/// a phone, so this is how the file reaches anyone.
 nonisolated enum LicensesText {
     enum Block: Equatable, Sendable {
         case heading(level: Int, String)
@@ -15,19 +13,35 @@ nonisolated enum LicensesText {
 
     private static let log = Logger(subsystem: "app.solstone.swift", category: "licenses")
 
-    static func load(bundle: Bundle = .main) -> String {
-        guard let url = bundle.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else {
-            Self.log.error("third-party notices file missing from the app")
-            return ""
+    static func load(bundle: Bundle = .main) -> [Block] {
+        func read(_ name: String, _ ext: String) -> String {
+            guard let url = bundle.url(forResource: name, withExtension: ext),
+                  let text = try? String(contentsOf: url, encoding: .utf8), !text.isEmpty else {
+                log.error("Cannot read notices: \(name, privacy: .public)")
+                return ""
+            }
+            return text
         }
-        return text
+        return sections(markdown: read("THIRD_PARTY_NOTICES", "md"), rust: read("RustNotices", "txt"))
+    }
+
+    static func sections(markdown: String, rust: String) -> [Block] {
+        var result = blocks(of: markdown)
+        let lines = rust.split(maxSplits: 1, omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        if let title = lines.first, !title.isEmpty {
+            if !result.isEmpty { result.append(.divider) }
+            result.append(.heading(level: 2, String(title)))
+        }
+        if lines.count == 2 {
+            result += blocks(of: String(lines[1]), markdown: false)
+        }
+        return result
     }
 
     /// Reads the file line by line: heading lines lose their markers, a `---` line is a divider, a
     /// code fence is dropped, and every other line is kept as it is, in runs between blank lines so VoiceOver can move through
     /// the text and the list lays out only what's on screen.
-    static func blocks(of text: String) -> [Block] {
+    static func blocks(of text: String, markdown: Bool = true) -> [Block] {
         var blocks: [Block] = []
         var run: [String] = []
         func endRun() {
@@ -39,12 +53,12 @@ nonisolated enum LicensesText {
         text.enumerateLines { line, _ in
             if line.allSatisfy(\.isWhitespace) {
                 endRun()
-            } else if line == "---" {
+            } else if markdown, line == "---" {
                 endRun()
                 blocks.append(.divider)
-            } else if line == "```" {
+            } else if markdown, line == "```" {
                 endRun()
-            } else if let heading = Self.heading(in: line) {
+            } else if markdown, let heading = Self.heading(in: line) {
                 endRun()
                 blocks.append(heading)
             } else {
@@ -66,7 +80,7 @@ nonisolated enum LicensesText {
 
 struct LicensesPane: View {
     @AccessibilityFocusState private var headingFocused: Bool
-    @State private var blocks = LicensesText.blocks(of: LicensesText.load())
+    @State private var blocks = LicensesText.load()
 
     var body: some View {
         // A list row's card, not the shell's ground: the ground moves through the day, and small
