@@ -315,6 +315,36 @@ final class ImportOXTests: XCTestCase {
 
     // MARK: - 3. Safe Reconciliation (GET /app/import/api/<id>), sendAgain & Pairing Change
 
+    func testOldReviewWithConflictingDirectoryCannotConfirmOrExpire() async throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let root = self.tempRoot.appendingPathComponent("Transfers", isDirectory: true)
+        let spool = TransferSpool(rootURL: root)
+        _ = try spool.initialize(now: now)
+        let id = UUID()
+        let timestamp = "20261122_140100"
+        try self.writeDirectAttentionShare(
+            spool: spool, itemID: id, filename: "held.zip", instanceID: "journal-a", importID: timestamp,
+            reviewState: .readyToReview, kind: "body_confirmation_required", retryable: false, now: now,
+            directoryID: "20261122_140101"
+        )
+        let transfer = makeTransferCutoverHarness(
+            rootURL: root, endpointResolver: TransferEndpointResolverStub(.unavailable("paused")),
+            bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
+        )
+        try await transfer.engine.start()
+        await transfer.engine.pause()
+        let candidates = await transfer.engine.readyToReviewCandidates(sourceKey: ObserverAudioTransferSource.share, instanceID: "journal-a")
+        XCTAssertTrue(candidates.isEmpty)
+        let confirmed = try await transfer.engine.confirmReadyToReviewItem(
+            itemID: id, expectedImportID: timestamp, expectedInstanceID: "journal-a"
+        ) { _, _ in XCTFail("must not write a receipt") }
+        XCTAssertFalse(confirmed)
+        let expired = try await transfer.engine.markReviewExpired(itemID: id, expectedImportID: timestamp, expectedInstanceID: "journal-a")
+        XCTAssertFalse(expired)
+        let url = await transfer.engine.payloadFileURL(itemID: id, partID: "file")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), Data("payload".utf8))
+    }
+
     func testReconciliationConfirmedPersistsReceiptBeforeDeletingBytesAndHandlesAllOutcomes() async throws {
         let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
         let store = ShareImportStore(
@@ -818,7 +848,8 @@ final class ImportOXTests: XCTestCase {
         reviewState: TransferImportReviewState?,
         kind: String,
         retryable: Bool,
-        now: Date
+        now: Date,
+        directoryID: String? = nil
     ) throws {
         let fields = ShareImportTransferMetadata.Fields(
             basis: "file",
@@ -853,7 +884,7 @@ final class ImportOXTests: XCTestCase {
             meta: ShareImportTransferMetadata.meta(fields: fields),
             saveThenStart: TransferSaveThenStartState(
                 phase: .startPending,
-                savedPath: "/imports/\(importID ?? "20261122_140000")/\(filename)",
+                savedPath: "/imports/\(directoryID ?? importID ?? "20261122_140000")/\(filename)",
                 savedTimestamp: importID ?? "20261122_140000",
                 savedInstanceID: instanceID
             )
