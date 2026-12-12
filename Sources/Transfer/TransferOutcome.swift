@@ -515,11 +515,17 @@ nonisolated enum ImportReply {
     static func matchesStagedPath(_ path: String, timestamp: String) -> Bool {
         guard ShareImportID.validated(timestamp) != nil,
               !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
-        let parts = path.split(whereSeparator: { $0 == "/" || $0 == "\\" }).filter { $0 != "." }
-        guard !parts.contains("..") else { return false }
-        guard parts.contains("imports"), let parent = parts.dropLast().last,
-              let directoryID = ShareImportID.validated(String(parent)) else { return true }
-        return directoryID == timestamp
+        // A backslash can also be a literal character in a Unix filename.
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        func agrees(_ separators: String) -> Bool {
+            let parts = trimmed.components(separatedBy: CharacterSet(charactersIn: separators))
+                .filter { !$0.isEmpty && $0 != "." }
+            guard !parts.contains("..") else { return false }
+            guard parts.contains("imports"), let parent = parts.dropLast().last,
+                  let directoryID = ShareImportID.validated(parent) else { return true }
+            return directoryID == timestamp
+        }
+        return agrees("/") && agrees("/\\")
     }
 
     static func object(_ data: Data) -> [String: Any]? {
