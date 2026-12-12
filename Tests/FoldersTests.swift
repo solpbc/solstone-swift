@@ -45,6 +45,7 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
     )
     var nextOutcomes: [FolderDeliveryOutcome] = []
     private(set) var uploaded: [FolderSegmentDelivery] = []
+    private(set) var payloads: [Data] = []
     private(set) var estimateCalls: [(String, [FolderEstimateItem])] = []
 
     func checkCapability() async -> Bool? {
@@ -75,7 +76,9 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
         guard await canSend() else { return .hold }
         // Exercise content reading just like the live client does.
         for staged in delivery.contentFiles {
-            _ = readContent(staged)
+            if let data = readContent(staged) {
+                self.lock.withLock { self.payloads.append(data) }
+            }
         }
         return self.lock.withLock {
             self.uploaded.append(delivery)
@@ -349,6 +352,15 @@ final class FoldersTests: XCTestCase {
         let id = try XCTUnwrap(selected)
         await engine.refreshJournalMetadata()
         engine.setKinds(folderID: id, kinds: FolderKinds(notes: false, transcripts: false, other: false))
+        let preview = await engine.computePreview(folderID: id, range: .everything)
+        XCTAssertEqual(preview?.contentItems, 1)
+        let items = try XCTUnwrap(transport.estimateCalls.last?.1)
+        XCTAssertEqual(items.map(\.path), ["table.tsv"])
+        let item = try XCTUnwrap(items.first)
+        XCTAssertTrue(item.hasContent)
+        XCTAssertEqual(item.kindHint, "documents")
+        XCTAssertEqual(item.contentHash, folderSHA256Hex(data))
+        XCTAssertTrue(transport.recordedUploads().isEmpty)
         let cancelled = await Task {
             withUnsafeCurrentTask { $0?.cancel() }
             return await engine.confirmFolder(folderID: id, range: .everything)
@@ -362,6 +374,8 @@ final class FoldersTests: XCTestCase {
         let files = transport.recordedUploads().flatMap(\.contentFiles)
         XCTAssertEqual(files.map(\.relPath), ["table.tsv"])
         XCTAssertEqual(files.first?.contentHash, folderSHA256Hex(data))
+        await engine.scanAll()
+        XCTAssertEqual(transport.payloads, [data])
     }
 
     func testStructuredAndLongMarkdownPromoteToDocument() {

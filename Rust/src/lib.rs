@@ -2,6 +2,8 @@
 // Copyright (c) 2026 sol pbc
 
 mod download;
+#[path = "../../vendor/solstone-folder-eligibility/ffi/folder.rs"]
+mod folder;
 mod import;
 
 use solstone_core_structured_exports::{MAX_STRUCTURED_EXPORT_BYTES, recognize_mobile};
