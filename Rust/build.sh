@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 shasum -a 256 -c vendor/solstone-core-structured-exports.sha256
+shasum -a 256 -c vendor/solstone-import-transfer.sha256
 cd Rust
 lock=$(shasum -a 256 Cargo.lock)
 grep -Fqx "Cargo.lock SHA-256 ${lock%% *}" notices/RustNotices.txt || {
@@ -11,6 +12,39 @@ grep -Fqx "Cargo.lock SHA-256 ${lock%% *}" notices/RustNotices.txt || {
     exit 1
 }
 export CARGO_TARGET_DIR="$PWD/build/cargo"
+# A sync can replace sources with older files. Check their contents before
+# Cargo uses timestamps, even when host tests and packaging start together.
+python3 - <<'PYTHON'
+import fcntl
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+
+cache = Path(os.environ["CARGO_TARGET_DIR"])
+cache.mkdir(parents=True, exist_ok=True)
+with (cache / "mobile.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    key = hashlib.sha256()
+    sources = [Path(name) for name in ("Cargo.lock", "Cargo.toml", "rust-toolchain.toml")]
+    sources += sorted(Path("src").rglob("*.rs"))
+    sources += sorted(Path("../vendor").glob("solstone-*.sha256"))
+    for path in sources:
+        key.update(str(path).encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    stamp = cache / "mobile.inputs"
+    if not stamp.exists() or stamp.read_text() != key.hexdigest():
+        # Keep registry dependencies. Invalidate local crates in both profiles.
+        # Include each Cargo.toml path dependency here. Inline modules build with solstone-mobile.
+        clean = ["cargo", "clean", "--locked", "-p", "solstone-mobile",
+                 "-p", "solstone-import-transfer", "-p", "solstone-core-structured-exports"]
+        targets = re.search(r"targets\s*=\s*\[([^]]+)\]", Path("rust-toolchain.toml").read_text())
+        for target in re.findall(r'"([^"]+)"', targets.group(1)):
+            clean.extend(["--target", target])
+        subprocess.run(clean, check=True)
+        subprocess.run(clean + ["--release"], check=True)
+        stamp.write_text(key.hexdigest())
+PYTHON
 export IPHONEOS_DEPLOYMENT_TARGET=26.0
 if [[ ${1:-} == test ]]; then
     cargo fmt --check

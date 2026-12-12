@@ -93,6 +93,22 @@ final class ImportOXTests: XCTestCase {
 
     // MARK: - 2. 409 import_preview_required Classification & Refusal Pacing
 
+    func testOnlyBoundAndTypedInspectRepliesCanReleaseTheCopy() throws {
+        let id = "20261122_140500"
+        for marker in ["true", "false", "1", #""true""#] {
+            let body = #"{"timestamp":"20261122_140500","status":"pending","saved_start":{"active":\#(marker)}}"#
+            let payload = ImportReconciliationClassifier.parsePayload(data: Data(body.utf8), expected: id)
+            if marker == "true" || marker == "false" {
+                XCTAssertEqual(ImportReconciliationClassifier.classify(.ok(try XCTUnwrap(payload))),
+                               marker == "true" ? .confirmed : .keepReadyToReview)
+            } else {
+                XCTAssertNil(payload)
+            }
+        }
+        let wrong = Data(#"{"timestamp":"20261122_140501","status":"success"}"#.utf8)
+        XCTAssertNil(ImportReconciliationClassifier.parsePayload(data: wrong, expected: id))
+    }
+
     func testClassify409ImportPreviewRequiredVariants() {
         let saveState = TransferSaveThenStartState(
             phase: .startPending,
@@ -128,7 +144,7 @@ final class ImportOXTests: XCTestCase {
         XCTAssertEqual(confirmDetail, AppStrings.ios_app_importreviewdetail())
 
         // 3. Future *_confirmation_required suffix -> .importReviewRequired
-        let futureBody = Data(#"{"reason_code":"import_preview_required","kind":"evernote_confirmation_required","import_id":"20261122_141000"}"#.utf8)
+        let futureBody = Data(#"{"reason_code":"import_preview_required","kind":"evernote_confirmation_required","import_id":"20261122_140500"}"#.utf8)
         let futureOutcome = TransferHTTPClassifier.classify(
             result: TransferHTTPResult(statusCode: 409, data: futureBody),
             endpointPhase: .start(saveResult: saveState)
@@ -137,7 +153,7 @@ final class ImportOXTests: XCTestCase {
             return XCTFail("expected importReviewRequired for suffix kind, got \(futureOutcome)")
         }
         XCTAssertEqual(futureKind, "evernote_confirmation_required")
-        XCTAssertEqual(futureID, "20261122_141000")
+        XCTAssertEqual(futureID, "20261122_140500")
 
         // 4. All non-confirmation 409 kinds -> .importPreviewRefused (NEVER .importReviewRequired)
         let nonRetryableKinds = ["plan_failed", "nothing_to_import", "invalid_request", "not_found", "unknown_future_kind"]
@@ -298,6 +314,36 @@ final class ImportOXTests: XCTestCase {
     }
 
     // MARK: - 3. Safe Reconciliation (GET /app/import/api/<id>), sendAgain & Pairing Change
+
+    func testOldReviewWithConflictingDirectoryCannotConfirmOrExpire() async throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let root = self.tempRoot.appendingPathComponent("Transfers", isDirectory: true)
+        let spool = TransferSpool(rootURL: root)
+        _ = try spool.initialize(now: now)
+        let id = UUID()
+        let timestamp = "20261122_140100"
+        try self.writeDirectAttentionShare(
+            spool: spool, itemID: id, filename: "held.zip", instanceID: "journal-a", importID: timestamp,
+            reviewState: .readyToReview, kind: "body_confirmation_required", retryable: false, now: now,
+            directoryID: "20261122_140101"
+        )
+        let transfer = makeTransferCutoverHarness(
+            rootURL: root, endpointResolver: TransferEndpointResolverStub(.unavailable("paused")),
+            bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
+        )
+        try await transfer.engine.start()
+        await transfer.engine.pause()
+        let candidates = await transfer.engine.readyToReviewCandidates(sourceKey: ObserverAudioTransferSource.share, instanceID: "journal-a")
+        XCTAssertTrue(candidates.isEmpty)
+        let confirmed = try await transfer.engine.confirmReadyToReviewItem(
+            itemID: id, expectedImportID: timestamp, expectedInstanceID: "journal-a"
+        ) { _, _ in XCTFail("must not write a receipt") }
+        XCTAssertFalse(confirmed)
+        let expired = try await transfer.engine.markReviewExpired(itemID: id, expectedImportID: timestamp, expectedInstanceID: "journal-a")
+        XCTAssertFalse(expired)
+        let url = await transfer.engine.payloadFileURL(itemID: id, partID: "file")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), Data("payload".utf8))
+    }
 
     func testReconciliationConfirmedPersistsReceiptBeforeDeletingBytesAndHandlesAllOutcomes() async throws {
         let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
@@ -802,7 +848,8 @@ final class ImportOXTests: XCTestCase {
         reviewState: TransferImportReviewState?,
         kind: String,
         retryable: Bool,
-        now: Date
+        now: Date,
+        directoryID: String? = nil
     ) throws {
         let fields = ShareImportTransferMetadata.Fields(
             basis: "file",
@@ -837,7 +884,7 @@ final class ImportOXTests: XCTestCase {
             meta: ShareImportTransferMetadata.meta(fields: fields),
             saveThenStart: TransferSaveThenStartState(
                 phase: .startPending,
-                savedPath: "/imports/\(importID ?? "20261122_140000")/\(filename)",
+                savedPath: "/imports/\(directoryID ?? importID ?? "20261122_140000")/\(filename)",
                 savedTimestamp: importID ?? "20261122_140000",
                 savedInstanceID: instanceID
             )

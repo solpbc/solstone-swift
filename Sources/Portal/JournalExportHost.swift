@@ -4,6 +4,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import SolstoneMobile
 import Observation
 import os
 import UIKit
@@ -1092,9 +1093,18 @@ final class JournalExportTransferManager {
         self.publishGate.setActiveGeneration(generation)
 
         let diskOffset = Self.existingPartSize(at: current.partURL)
-        let isFullPartial = (diskOffset == current.request.sizeBytes && diskOffset > 0)
-        let resumeOffset: Int64 = (diskOffset > 0 && diskOffset < current.request.sizeBytes) ? diskOffset : 0
-        let initialBytesWritten = isFullPartial ? diskOffset : resumeOffset
+        let download = ExportDownload(total: current.request.sizeBytes, saved: diskOffset, expected: current.request.etag)
+        let range: String?
+        switch download.decision() {
+        case .fresh: range = nil
+        case .resume: range = "bytes=\(diskOffset)-"
+        case .probe: range = "bytes=\(diskOffset - 1)-\(diskOffset - 1)"
+        default:
+            self.active = current
+            self.handleStreamDrop(exportID: current.request.exportID, generation: generation, bytesWritten: diskOffset)
+            return
+        }
+        let initialBytesWritten = diskOffset
         current.bytesWritten = initialBytesWritten
 
         let request = current.request
@@ -1117,24 +1127,8 @@ final class JournalExportTransferManager {
             mode: request.mode
         ))
 
-        let expectedSize = request.sizeBytes
-        let headerCancelCheck: (@Sendable (HTTPURLResponse) -> Bool)?
-        if isFullPartial {
-            headerCancelCheck = { (http: HTTPURLResponse) -> Bool in
-                guard http.statusCode == 200 else { return false }
-                if let rawETag = http.value(forHTTPHeaderField: "ETag")?.trimmingCharacters(in: .whitespacesAndNewlines),
-                   !rawETag.isEmpty {
-                    return true
-                }
-                if let lenStr = http.value(forHTTPHeaderField: "Content-Length")?.trimmingCharacters(in: .whitespacesAndNewlines),
-                   let len = Int64(lenStr),
-                   len != expectedSize {
-                    return true
-                }
-                return false
-            }
-        } else {
-            headerCancelCheck = nil
+        let headerCancelCheck: @Sendable (HTTPURLResponse) -> Bool = { http in
+            http.statusCode == 200 && download.decision(http) != .restart
         }
         let delegate = IOSExportStreamDelegate(shouldCancelAtHeaders: headerCancelCheck)
         self.lastStreamDelegate = delegate
@@ -1147,12 +1141,8 @@ final class JournalExportTransferManager {
         var urlRequest = URLRequest(url: downloadURL)
         urlRequest.httpMethod = "GET"
         urlRequest.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        if isFullPartial {
-            let lastByte = request.sizeBytes - 1
-            urlRequest.setValue("bytes=\(lastByte)-\(lastByte)", forHTTPHeaderField: "Range")
-            urlRequest.setValue(request.etag, forHTTPHeaderField: "If-Range")
-        } else if resumeOffset > 0 {
-            urlRequest.setValue("bytes=\(resumeOffset)-", forHTTPHeaderField: "Range")
+        if let range {
+            urlRequest.setValue(range, forHTTPHeaderField: "Range")
             urlRequest.setValue(request.etag, forHTTPHeaderField: "If-Range")
         }
         prepare(&urlRequest)
@@ -1194,50 +1184,17 @@ final class JournalExportTransferManager {
                     self.finishFailure(exportID: request.exportID, generation: generation, code: mapped)
                     return
                 }
-                if status == 416 {
+                let decision = download.decision(http)
+                switch decision {
+                case .unconfirmed, .badValidator, .badRange, .unsatisfied:
+                    delegate.cancelStream()
                     Self.coordinatedRemove(at: partURL)
-                    let code = isFullPartial ? "export_copy_unconfirmed" : "save_failed"
+                    let code = decision == .unconfirmed ? "export_copy_unconfirmed" : ("save_failed")
                     self.finishFailure(exportID: request.exportID, generation: generation, code: code)
                     return
-                }
-                guard status == 200 || status == 206 else {
-                    self.handleStreamDrop(exportID: request.exportID, generation: generation, bytesWritten: initialBytesWritten)
-                    return
-                }
-
-                let rawETag = http.value(forHTTPHeaderField: "ETag")?.trimmingCharacters(in: .whitespacesAndNewlines)
-                let hasValidator = rawETag.map { !$0.isEmpty } ?? false
-                let contentLengthHeader = http.value(forHTTPHeaderField: "Content-Length").flatMap {
-                    Int64($0.trimmingCharacters(in: .whitespacesAndNewlines))
-                }
-                let lengthMatches = (contentLengthHeader == nil || contentLengthHeader == request.sizeBytes)
-
-                if isFullPartial && status == 200 && (hasValidator || !lengthMatches) {
+                case .verify:
                     delegate.cancelStream()
-                    guard hasValidator, Self.matchesStrongETag(rawETag, expected: request.etag), lengthMatches else {
-                        Self.coordinatedRemove(at: partURL)
-                        self.finishFailure(exportID: request.exportID, generation: generation, code: "export_copy_unconfirmed")
-                        return
-                    }
-                    // Range-ignoring 200 with matching strong validator: body cancelled at headers;
-                    // proceed directly to cooperative local SHA-256 verification before publish.
-                } else if isFullPartial && status == 206 {
-                    let lastByte = request.sizeBytes - 1
-                    let rangeOK = Self.matchesContentRange(
-                        http.value(forHTTPHeaderField: "Content-Range"),
-                        expectedStart: lastByte,
-                        expectedTotal: request.sizeBytes
-                    )
-                    let etagOK = Self.matchesStrongETag(
-                        http.value(forHTTPHeaderField: "ETag"),
-                        expected: request.etag
-                    )
-                    guard rangeOK && etagOK else {
-                        delegate.cancelStream()
-                        Self.coordinatedRemove(at: partURL)
-                        self.finishFailure(exportID: request.exportID, generation: generation, code: "export_copy_unconfirmed")
-                        return
-                    }
+                case .readOne:
                     var probeBytes = 0
                     for try await chunk in stream {
                         if cancelFlag.isCancelled || Task.isCancelled { return }
@@ -1253,29 +1210,8 @@ final class JournalExportTransferManager {
                         self.handleStreamDrop(exportID: request.exportID, generation: generation, bytesWritten: diskOffset)
                         return
                     }
-                } else {
-                    let startOffset: Int64
-                    if status == 206 {
-                        let rangeOK = Self.matchesContentRange(
-                            http.value(forHTTPHeaderField: "Content-Range"),
-                            expectedStart: resumeOffset,
-                            expectedTotal: request.sizeBytes
-                        )
-                        let etagOK = Self.matchesStrongETag(
-                            http.value(forHTTPHeaderField: "ETag"),
-                            expected: request.etag
-                        )
-                        guard rangeOK && etagOK else {
-                            delegate.cancelStream()
-                            Self.coordinatedRemove(at: partURL)
-                            self.finishFailure(exportID: request.exportID, generation: generation, code: "save_failed")
-                            return
-                        }
-                        startOffset = resumeOffset
-                    } else {
-                        startOffset = 0
-                    }
-
+                case .append, .restart:
+                    let startOffset: Int64 = decision == .append ? diskOffset : 0
                     let writeTask = Task.detached(priority: .userInitiated) { [weak self] () -> Result<Int64, Error> in
                         do {
                             if cancelFlag.isCancelled || Task.isCancelled {
@@ -1284,7 +1220,7 @@ final class JournalExportTransferManager {
                             let fd = try Self.openPrivatePartFile(at: partURL, truncate: startOffset == 0)
                             defer { Darwin.close(fd) }
                             if startOffset > 0 {
-                                guard Darwin.lseek(fd, off_t(startOffset), SEEK_SET) == off_t(startOffset) else {
+                                guard Darwin.lseek(fd, 0, SEEK_END) == off_t(startOffset) else {
                                     throw POSIXError(.EIO)
                                 }
                             }
@@ -1296,7 +1232,7 @@ final class JournalExportTransferManager {
                                 if cancelFlag.isCancelled || Task.isCancelled {
                                     throw CancellationError()
                                 }
-                                if written + Int64(chunk.count) > request.sizeBytes {
+                                if Int64(chunk.count) > request.sizeBytes - written {
                                     throw POSIXError(.EFBIG)
                                 }
                                 try Self.writeAll(fd: fd, data: chunk)
@@ -1368,6 +1304,10 @@ final class JournalExportTransferManager {
                             return
                         }
                     }
+                default:
+                    delegate.cancelStream()
+                    self.handleStreamDrop(exportID: request.exportID, generation: generation, bytesWritten: diskOffset)
+                    return
                 }
 
                 self.enterVerifying(exportID: request.exportID, generation: generation, totalBytes: request.sizeBytes)
@@ -1685,34 +1625,6 @@ final class JournalExportTransferManager {
             if let moveError { throw moveError }
             return targetURL
         }
-    }
-
-    nonisolated private static func matchesStrongETag(_ actual: String?, expected: String) -> Bool {
-        guard let got = actual?.trimmingCharacters(in: .whitespacesAndNewlines), !got.isEmpty else {
-            return false
-        }
-        let exp = expected.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !exp.isEmpty,
-              !got.hasPrefix("W/"), !got.hasPrefix("w/"),
-              !exp.hasPrefix("W/"), !exp.hasPrefix("w/")
-        else { return false }
-        return got == exp
-    }
-
-    nonisolated private static func matchesContentRange(_ header: String?, expectedStart: Int64, expectedTotal: Int64) -> Bool {
-        guard let header, header.hasPrefix("bytes ") else { return false }
-        let rest = header.dropFirst(6)
-        let parts = rest.split(separator: "/")
-        guard parts.count == 2,
-              let total = Int64(parts[1]), total == expectedTotal else { return false }
-        let bounds = parts[0].split(separator: "-")
-        guard bounds.count == 2,
-              let start = Int64(bounds[0]),
-              let end = Int64(bounds[1]),
-              start == expectedStart,
-              end >= start,
-              end < expectedTotal else { return false }
-        return true
     }
 
     nonisolated private static func extractErrorCode(from data: Data) -> String? {

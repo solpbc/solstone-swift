@@ -187,6 +187,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         let itemID = Self.uuid(4)
         let payload = Self.deterministicData(count: 150 * 1024, seed: 4)
         let saveCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let startCount = OSAllocatedUnfairLock<Int>(initialState: 0)
         let createCount = OSAllocatedUnfairLock<Int>(initialState: 0)
 
         TransferURLProtocol.handler = { request, _ in
@@ -198,8 +199,12 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                 saveCount.withLock { $0 += 1 }
                 return (
                     Self.response(for: request, statusCode: 200),
-                    Data(#"{"recommended_action":"do_not_start","path":"/imports/fallback","timestamp":"20261125_120000"}"#.utf8)
+                    Data(#"{"status":"staged","client_item_id":"prior","replay":false,"recommended_action":"start","path":"/imports/fallback","timestamp":"20261125_120000"}"#.utf8)
                 )
+            case ("POST", ImporterServerURL.startPath):
+                startCount.withLock { $0 += 1 }
+                return (Self.response(for: request, statusCode: 200),
+                        Data(#"{"status":"ok","task_id":"fallback","import_id":"20261125_120000"}"#.utf8))
             default:
                 XCTFail("Unexpected request \(request.httpMethod ?? "") \(request.url?.path ?? "")")
                 return (Self.response(for: request, statusCode: 404), Data())
@@ -225,6 +230,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
 
         XCTAssertEqual(createCount.withLock { $0 }, 1)
         XCTAssertEqual(saveCount.withLock { $0 }, 1)
+        XCTAssertEqual(startCount.withLock { $0 }, 1)
         let marked = await stubProbe.markedUnsupportedCount
         XCTAssertEqual(marked, 1)
         await engine.pause()
@@ -248,6 +254,8 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                   "replay": true,
                   "save_response": {
                     "status": "staged",
+                    "replay": true,
+                    "client_item_id": "\(itemID.uuidString.lowercased())",
                     "recommended_action": "start",
                     "path": "/imports/20261125_120001/export.zip",
                     "timestamp": "20261125_120001"
@@ -257,7 +265,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                 return (Self.response(for: request, statusCode: 200), Data(body.utf8))
             case ("POST", ImporterServerURL.startPath):
                 startCount.withLock { $0 += 1 }
-                return (Self.response(for: request, statusCode: 200), Data(#"{"status":"ok","task_id":"task-staged"}"#.utf8))
+                return (Self.response(for: request, statusCode: 200), Data(#"{"status":"ok","task_id":"task-staged","import_id":"20261125_120001"}"#.utf8))
             case ("PUT", _):
                 putCount.withLock { $0 += 1 }
                 return (Self.response(for: request, statusCode: 500), Data())
@@ -319,6 +327,285 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             deliveredKinds.withLock { $0.first },
             .alreadyStartedOrComplete(serverPath: nil, serverTimestamp: "20261125_120002")
         )
+        await engine.pause()
+    }
+
+    func testCreateNeedsMatchingSessionOrCompleteDuplicateEvidence() {
+        let id = Self.uuid(22)
+        func create(_ json: String, code: Int = 200) -> ResumableUploadCreateResponse? {
+            ResumableUploadWireDecoder.decodeCreateResponse(from: Data(json.utf8), http: code, itemID: id, total: 4_294_967_296)
+        }
+        let dup = #"{"status":"already_imported","reason_code":"invalid_operation_for_state","kind":"already_imported","import_id":null}"#
+        XCTAssertNotNil(create(dup))
+        XCTAssertNil(create(dup.replacingOccurrences(of: "{", with: #"{"client_item_id":"other","#)))
+        XCTAssertNil(create(dup, code: 201))
+        XCTAssertNil(create(dup.replacingOccurrences(of: "null", with: "1")))
+        XCTAssertNil(create(dup.replacingOccurrences(of: #","import_id":null"#, with: "")))
+        let item = id.uuidString.lowercased()
+        let session = #"{"status":"open","upload_id":"u","client_item_id":"\#(item)","total_bytes":4294967296,"next_offset":1,"chunk_bytes":65536}"#
+        XCTAssertNotNil(create(session))
+        XCTAssertNil(create(session, code: 201))
+        func reopen(_ upload: String, _ next: Int64, code: Int) -> ResumableUploadCreateResponse? {
+            let body = #"{"status":"open","upload_id":"\#(upload)","client_item_id":"\#(item)","total_bytes":8192,"next_offset":\#(next),"chunk_bytes":65536}"#
+            return ResumableUploadWireDecoder.decodeCreateResponse(
+                from: Data(body.utf8), http: code, itemID: id, total: 8192, previousID: "old", previousOffset: 8192
+            )
+        }
+        XCTAssertNil(reopen("other", 8192, code: 200))
+        XCTAssertNil(reopen("old", 0, code: 200))
+        XCTAssertNotNil(reopen("old", 8192, code: 200))
+        XCTAssertNotNil(reopen("replacement", 0, code: 201))
+        XCTAssertNil(reopen("old", 0, code: 201))
+        XCTAssertNil(ResumableUploadWireDecoder.decodeStatusResponse(
+            from: Data(session.utf8), expected: "u", itemID: id, total: 4_294_967_296, minimum: 2
+        ))
+        XCTAssertNil(create(session.replacingOccurrences(of: item, with: "other")))
+        for value in ["true", "1.5", "-1", "4294967297", "9223372036854775808"] {
+            XCTAssertNil(create(session.replacingOccurrences(of: #""next_offset":1"#, with: #""next_offset":\#(value)"#)))
+        }
+    }
+
+    func testConflictingProofsNeverDeliverOrStart() {
+        let id = Self.uuid(24)
+        let staged = #"{"status":"staged","client_item_id":"other","replay":false,"recommended_action":"start","timestamp":"20261125_120200","path":"p"}"#
+        func classify(_ json: String, _ code: Int, _ phase: TransferEndpointPhase) -> TransferOutcome {
+            TransferHTTPClassifier.classify(result: TransferHTTPResult(statusCode: code, data: Data(json.utf8)),
+                                            endpointPhase: phase, itemID: id)
+        }
+        guard case .continueWithStart(let saved) = classify(staged, 200, .save) else {
+            return XCTFail("a hash match can reuse an earlier staged item")
+        }
+        for path in [#" /journal/imports/20261125_120201/doc\name "#, #"C:\journal\imports\20261125_120201\file"#] {
+            XCTAssertFalse(ImportReply.matchesStagedPath(path, timestamp: "20261125_120200"))
+            XCTAssertTrue(ImportReply.matchesStagedPath(path, timestamp: "20261125_120201"))
+        }
+        let start = TransferEndpointPhase.start(saveResult: saved)
+        let refusal = #"{"reason_code":"invalid_operation_for_state","detail":"content already imported"}"#
+        for outcome in [
+            classify(staged.replacingOccurrences(of: #""p""#, with: #""/journal/imports/20261125_120201/item""#), 200, .save),
+            classify(staged.replacingOccurrences(of: "false", with: "true"), 200, .save),
+            classify(staged.replacingOccurrences(of: "{", with: #"{"import_id":"20261125_120201","#), 200, .save),
+            classify(refusal, 400, .save), classify(refusal, 400, start),
+            classify(#"{"status":"ok","task_id":"t","import_id":"20261125_120201"}"#, 200, start),
+            classify(#"{"status":"ok","task_id":" ","import_id":"20261125_120200"}"#, 200, start)
+        ] {
+            guard case .terminalAttention = outcome else { return XCTFail("unexpected progress \(outcome)") }
+        }
+    }
+
+    @MainActor
+    func testRepeatedChunkRewindPausesWithCheckedCursorAndResumes() async throws {
+        try await self.exerciseRewinds(atCommit: false)
+    }
+
+    @MainActor
+    func testRepeatedIncompleteCommitPausesWithCheckedCursorAndResumes() async throws {
+        try await self.exerciseRewinds(atCommit: true)
+    }
+
+    @MainActor
+    private func exerciseRewinds(atCommit: Bool) async throws {
+        let id = Self.uuid(26)
+        let payload = Self.deterministicData(count: 131072, seed: 26)
+        let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 1, chunkBytes: 65536
+        ))
+        let limit = atCommit ? 4 : 5
+        let rewinds = OSAllocatedUnfairLock(initialState: 0)
+        TransferURLProtocol.handler = { request, body in
+            let conflict = atCommit
+                ? request.url?.path.hasSuffix("/commit") == true
+                : request.httpMethod == "PUT" && request.url?.query == "offset=65536"
+            if conflict, rewinds.withLock({ count in
+                guard count <= limit else { return false }
+                count += 1
+                return true
+            }) {
+                state.withLock { $0.sessions["upload-1"]?.buffer.removeAll() }
+                let reply = atCommit ? #"{"reason_code":"incomplete_upload","next_offset":65536}"# : ""
+                return (Self.response(for: request, statusCode: 409), Data(reply.utf8))
+            }
+            return Self.handleMockJournal(request: request, body: body, state: state)
+        }
+        let spool = self.makeSpool()
+        let engine = self.makeEngine(spool: spool, retrySteps: [60])
+        try await engine.start()
+        _ = try await engine.enqueue(manifest: self.shareFileManifest(itemID: id, filename: "rewind.zip", byteCount: payload.count),
+                                     payloads: ["file": payload])
+        try await transferTestWaitFor("rewinds bounded") {
+            await engine.itemSnapshot(itemID: id)?.resumableProgress?.phase == .paused
+        }
+        let url = await engine.payloadFileURL(itemID: id, partID: "file")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), payload)
+        await engine.pause()
+        XCTAssertEqual(rewinds.withLock { $0 }, limit)
+        XCTAssertEqual(state.withLock { $0.startCount + $0.commitCount }, 0)
+        XCTAssertEqual(try spool.initialize(now: Self.baseDate).queued.first?.manifest.saveThenStart?.resumable?.remoteOffset, 0)
+
+        let resumed = self.makeEngine(spool: spool)
+        try await resumed.start()
+        await resumed.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
+        try await transferTestWaitFor("one more rewind, then progress") {
+            await resumed.snapshot().counters.deliveredCount == 1
+        }
+        XCTAssertEqual(rewinds.withLock { $0 }, limit + 1)
+        XCTAssertEqual(state.withLock { $0.assembledSHA256[id.uuidString.lowercased()] }, ResumableFileReader.sha256Hex(of: payload))
+        XCTAssertEqual(state.withLock { $0.startCount }, 1)
+        await resumed.pause()
+    }
+
+    @MainActor
+    func testRefusalAndForeignDuplicateAtCommitKeepBytes() async throws {
+        for (index, refusal) in [
+            #"{"reason_code":"invalid_operation_for_state"}"#,
+            #"{"reason_code":"invalid_operation_for_state","kind":"already_imported","client_item_id":"other"}"#
+        ].enumerated() {
+            let id = Self.uuid(28)
+            let payload = Self.deterministicData(count: 65536, seed: 28)
+            let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+                advertiseCapability: true, thresholdBytes: 1, chunkBytes: 65536
+            ))
+            TransferURLProtocol.handler = { request, body in
+                if request.url?.path.hasSuffix("/commit") == true {
+                    state.withLock { $0.commitCount += 1 }
+                    return (Self.response(for: request, statusCode: 400), Data(refusal.utf8))
+                }
+                return Self.handleMockJournal(request: request, body: body, state: state)
+            }
+            let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("refusal-\(index)"))
+            let engine = self.makeEngine(spool: spool)
+            try await engine.start()
+            _ = try await engine.enqueue(manifest: self.shareFileManifest(itemID: id, filename: "held.zip", byteCount: payload.count),
+                                         payloads: ["file": payload])
+            try await transferTestWaitFor("commit refused") {
+                await engine.snapshot().counters.attentionCount == 1
+            }
+            let url = await engine.payloadFileURL(itemID: id, partID: "file")
+            XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), payload)
+            XCTAssertEqual(state.withLock { $0.commitCount }, 1)
+            XCTAssertEqual(state.withLock { $0.startCount }, 0)
+            await engine.pause()
+        }
+    }
+
+    @MainActor
+    func testLostDeferredDuplicateCanReplaceSessionButNeedsCommitProof() async throws {
+        let id = Self.uuid(27)
+        let payload = Self.deterministicData(count: 65536, seed: 27)
+        let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 1, chunkBytes: 65536
+        ))
+        TransferURLProtocol.handler = { request, body in
+            if request.url?.path.hasSuffix("/commit") == true {
+                let count = state.withLock { journal in
+                    journal.commitCount += 1
+                    XCTAssertEqual(journal.sessions.values.first?.buffer, payload)
+                    journal.sessions.removeAll()
+                    return journal.commitCount
+                }
+                // A lost non-5xx commit reply leaves neither a partial nor a recent success.
+                if count == 1 { return (Self.response(for: request, statusCode: 503), Data()) }
+                let duplicate = #"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#
+                return (Self.response(for: request, statusCode: 400), Data(duplicate.utf8))
+            }
+            return Self.handleMockJournal(request: request, body: body, state: state)
+        }
+        let spool = self.makeSpool()
+        let engine = self.makeEngine(spool: spool, retrySteps: [60])
+        try await engine.start()
+        _ = try await engine.enqueue(manifest: self.shareFileManifest(itemID: id, filename: "deferred.zip", byteCount: payload.count),
+                                     payloads: ["file": payload])
+        try await transferTestWaitFor("lost commit paused") {
+            await engine.itemSnapshot(itemID: id)?.resumableProgress?.phase == .paused
+        }
+        let url = await engine.payloadFileURL(itemID: id, partID: "file")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), payload)
+        await engine.pause()
+        let resumed = self.makeEngine(spool: spool)
+        try await resumed.start()
+        await resumed.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
+        try await transferTestWaitFor("replacement session proved duplicate") {
+            await resumed.snapshot().counters.deliveredCount == 1
+        }
+        let result = state.withLock { $0 }
+        XCTAssertEqual(result.createCount, 2)
+        XCTAssertEqual(result.commitCount, 2)
+        XCTAssertEqual(result.startCount, 0)
+        XCTAssertTrue(result.deletedUploadIDs.isEmpty)
+        await resumed.pause()
+    }
+
+    @MainActor
+    func testFailedCommitReceiptWriteMustReopenBeforeStart() async throws {
+        let id = Self.uuid(25)
+        let fs = FailingManifestWriteFileSystem()
+        fs.failingManifestItemID = id
+        let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("Transfers"), fileSystem: fs)
+        let payload = Self.deterministicData(count: 65536, seed: 25)
+        let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 1, chunkBytes: 65536
+        ))
+        TransferURLProtocol.handler = { request, body in
+            let reply = Self.handleMockJournal(request: request, body: body, state: state)
+            if request.url?.path.hasSuffix("/commit") == true { fs.failManifestWrites = true }
+            if request.url?.path == ImporterServerURL.startPath {
+                XCTAssertEqual(state.withLock { $0.createCount }, 2, "no start on a volatile receipt")
+            }
+            return reply
+        }
+        let engine = self.makeEngine(spool: spool)
+        try await engine.start()
+        _ = try await engine.enqueue(manifest: self.shareFileManifest(itemID: id, filename: "receipt.bin", byteCount: payload.count),
+                                     payloads: ["file": payload])
+        try await transferTestWaitFor("commit receipt recovered") {
+            await engine.snapshot().counters.deliveredCount == 1
+        }
+        let results = state.withLock { $0 }
+        XCTAssertEqual(results.commitCount, 1)
+        XCTAssertEqual(results.startCount, 1)
+        XCTAssertEqual(results.assembledSHA256[id.uuidString.lowercased()], ResumableFileReader.sha256Hex(of: payload))
+        await engine.pause()
+    }
+
+    @MainActor
+    func testJumpedReceiptKeepsBytesAndUnverifiedStatusCannotAuthorizeDelete() async throws {
+        let id = Self.uuid(23)
+        let payload = Self.deterministicData(count: 128 * 1024, seed: 23)
+        let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 1, chunkBytes: 65536
+        ))
+        let checked = expectation(description: "checked old session before cancellation")
+        let deleted = expectation(description: "must never delete the foreign session")
+        deleted.isInverted = true
+        TransferURLProtocol.handler = { request, body in
+            let reply = Self.handleMockJournal(request: request, body: body, state: state)
+            if request.httpMethod == "DELETE" { deleted.fulfill() }
+            if request.httpMethod == "PUT" {
+                return (reply.0, Data(#"{"upload_id":"upload-1","next_offset":131072,"total_bytes":131072,"complete":true}"#.utf8))
+            }
+            if request.httpMethod == "GET", request.url?.path.hasSuffix("/upload-1") == true {
+                checked.fulfill()
+                let foreign = String(decoding: reply.1, as: UTF8.self).replacingOccurrences(of: id.uuidString.lowercased(), with: "other")
+                return (reply.0, Data(foreign.utf8))
+            }
+            return reply
+        }
+        let spool = self.makeSpool()
+        let engine = self.makeEngine(spool: spool, retrySteps: [60])
+        try await engine.start()
+        _ = try await engine.enqueue(manifest: self.shareFileManifest(itemID: id, filename: "jump.bin", byteCount: payload.count),
+                                     payloads: ["file": payload])
+        try await transferTestWaitFor("malformed receipt paused transfer") {
+            await engine.itemSnapshot(itemID: id)?.resumableProgress?.phase == .paused
+        }
+        let url = await engine.payloadFileURL(itemID: id, partID: "file")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), payload)
+        XCTAssertEqual(try spool.initialize(now: Self.baseDate).queued.first?.manifest.saveThenStart?.resumable?.remoteOffset, 0)
+        XCTAssertEqual(state.withLock { $0.commitCount + $0.startCount }, 0)
+        await engine.drop(itemID: id)
+        await fulfillment(of: [checked], timeout: 5)
+        await fulfillment(of: [deleted], timeout: 0.5)
+        XCTAssertTrue(state.withLock { $0.deletedUploadIDs.isEmpty })
         await engine.pause()
     }
 
@@ -730,7 +1017,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
     }
 
     @MainActor
-    func testLostCommitResponseRetriesCommitDirectlyWithoutFalse404FromGet() async throws {
+    func testLostCommitResponseReopensByItemWithoutFalse404FromGet() async throws {
         let itemID = Self.uuid(13)
         let payload = Self.deterministicData(count: 128 * 1024, seed: 13)
 
@@ -756,8 +1043,9 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         }
 
         let snap = state.withLock { $0 }
-        XCTAssertEqual(snap.statusGetCount, 0, "when remoteOffset == totalBytes, retry must call commit directly, not GET")
-        XCTAssertEqual(snap.commitCount, 2)
+        XCTAssertEqual(snap.statusGetCount, 0)
+        XCTAssertEqual(snap.createCount, 2)
+        XCTAssertEqual(snap.commitCount, 1)
         XCTAssertEqual(snap.startCount, 1)
         await engine.pause()
     }
@@ -1183,15 +1471,16 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             state.withLock { $0.saveCount += 1 }
             return (
                 Self.response(for: request, statusCode: 200),
-                Data(#"{"recommended_action":"start","path":"/imports/save","timestamp":"20261125_120100"}"#.utf8)
+                Data(#"{"status":"staged","replay":false,"client_item_id":"prior","recommended_action":"start","path":"/imports/save","timestamp":"20261125_120100"}"#.utf8)
             )
         }
 
         if method == "POST", path == ImporterServerURL.startPath {
+            let time = (try? JSONSerialization.jsonObject(with: body) as? [String: String])?["timestamp"] ?? ""
             state.withLock { $0.startCount += 1 }
             return (
                 Self.response(for: request, statusCode: 200),
-                Data(#"{"status":"ok","task_id":"task-1"}"#.utf8)
+                Data(#"{"status":"ok","task_id":"task-1","import_id":"\#(time)"}"#.utf8)
             )
         }
 
@@ -1207,6 +1496,10 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             let importedVia = json["imported_via"] as? String
             let result = state.withLock { st -> (Int, Data) in
                 st.createCount += 1
+                if st.recentCommittedByUploadID.values.contains(clientItemID) {
+                    let resp = #"{"status":"already_staged","replay":true,"save_response":{"status":"staged","replay":true,"client_item_id":"\#(clientItemID)","recommended_action":"start","path":"/imports/replay","timestamp":"20261125_120200"}}"#
+                    return (200, Data(resp.utf8))
+                }
                 st.lastCreateDeviceNoun = deviceNoun
                 st.lastCreateImportedVia = importedVia
                 let uploadID = "upload-\(st.createCount)"
@@ -1240,8 +1533,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                 let result = state.withLock { st -> (Int, Data) in
                     st.commitCount += 1
                     if let replayItem = st.recentCommittedByUploadID[uploadID] {
-                        _ = replayItem
-                        let resp = #"{"status":"staged","replay":true,"recommended_action":"start","path":"/imports/replay","timestamp":"20261125_120200"}"#
+                            let resp = #"{"status":"staged","replay":true,"client_item_id":"\#(replayItem)","recommended_action":"start","path":"/imports/replay","timestamp":"20261125_120200"}"#
                         return (200, Data(resp.utf8))
                     }
                     guard var session = st.sessions[uploadID] else {
@@ -1265,7 +1557,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                         st.dropFirstCommitResponseAfterServerCommits = false
                         return (503, Data())
                     }
-                    let resp = #"{"status":"staged","recommended_action":"start","path":"/imports/committed","timestamp":"20261125_120200"}"#
+                    let resp = #"{"status":"staged","replay":false,"client_item_id":"\#(session.clientItemID)","recommended_action":"start","path":"/imports/committed","timestamp":"20261125_120200"}"#
                     return (200, Data(resp.utf8))
                 }
                 return (Self.response(for: request, statusCode: result.0), result.1)
@@ -1596,11 +1888,11 @@ private nonisolated final class LiveResumableLoopbackServer: @unchecked Sendable
             }
             return Self.httpResponse(
                 status: "200 OK",
-                json: #"{"status":"staged","recommended_action":"start","path":"/imports/live","timestamp":"20261125_120500"}"#
+                json: #"{"status":"staged","replay":false,"client_item_id":"prior","recommended_action":"start","path":"/imports/live","timestamp":"20261125_120500"}"#
             )
         }
         if req.method == "POST", pathOnly == ImporterServerURL.startPath {
-            return Self.httpResponse(status: "200 OK", json: #"{"status":"ok","task_id":"live-task"}"#)
+            return Self.httpResponse(status: "200 OK", json: #"{"status":"ok","task_id":"live-task","import_id":"20261125_120500"}"#)
         }
         return Self.httpResponse(status: "404 Not Found", json: #"{"error":"not found"}"#)
     }

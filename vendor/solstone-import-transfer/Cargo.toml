@@ -1,0 +1,11 @@
+# From solpbc/solstone-linux c20a610ee33a1a17609c964ff51fb6c0a8e8b38b
+[package]
+name = "solstone-import-transfer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"

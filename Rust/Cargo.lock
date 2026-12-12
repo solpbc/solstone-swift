@@ -138,10 +138,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "solstone-import-transfer"
+version = "0.1.0"
+
+[[package]]
 name = "solstone-mobile"
 version = "0.1.0"
 dependencies = [
  "solstone-core-structured-exports",
+ "solstone-import-transfer",
 ]
 
 [[package]]

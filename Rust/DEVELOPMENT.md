@@ -24,6 +24,18 @@ cargo deny --manifest-path Rust/Cargo.toml --locked --offline check licenses ban
 
 Use cargo-deny 0.20.2. Commit the lock and notices together.
 
+## Refresh the import rules
+
+Set `LINUX` to your solpbc/solstone-linux checkout and `REV` to the reviewed commit. Run these commands from the app root.
+
+```sh
+python3 "$LINUX/scripts/vendor-import-transfer.py" --rev "$REV" .
+python3 "$LINUX/scripts/vendor-import-transfer.py" --rev "$REV" --check .
+git diff -- vendor/solstone-import-transfer*
+```
+
+The app checks identifiers and field types. Rust checks the reply against the request and calculates the next chunk size. Keep files, clocks and queue updates in the app.
+
 ## Add a call
 
 Add a reviewed path dependency to `Rust/Cargo.toml`. Reuse the static library. Keep the format rules and examples upstream. Declare the entry point in `Rust/include/SolstoneRust.h`, validate lengths before borrowing memory and contain panics. The bridge receives bytes for one call. File access, settings and delivery stay in native code.

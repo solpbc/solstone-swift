@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- an import could look finished too soon. the copy now stays on your device until your journal confirms it received the item.
 - on iphone and ipad, you can now read the licenses for the app's Rust libraries under "about solstone" → "licenses".
 
 ## [2.0.30 (186)] - 2026-12-12

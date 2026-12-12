@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstoneMobile
 
 extension TransferEngine {
     func resumableProgress(for item: TransferStoredItem) -> TransferResumableProgress? {
@@ -63,6 +64,7 @@ extension TransferEngine {
     }
 
     func launchBestEffortResumableDelete(
+        itemID: UUID, total: Int64,
         uploadID: String,
         expectedInstanceID: String?,
         endpointDescriptor: TransferEndpointDescriptor
@@ -78,6 +80,14 @@ extension TransferEngine {
             ) {
                 return
             }
+            let status = await transport.sendRawRequest(
+                method: "GET", path: "\(ResumableImportDefaults.uploadsPath)/\(uploadID)",
+                headers: ["Cache-Control": "no-cache"], endpoint: endpoint
+            )
+            guard status.issue == nil, status.statusCode == 200,
+                  ResumableUploadWireDecoder.decodeStatusResponse(from: status.data, expected: uploadID,
+                      itemID: itemID, total: total, minimum: 0) != nil,
+                  await endpointResolver.isCurrent(endpoint) else { return }
             _ = await transport.sendRawRequest(
                 method: "DELETE",
                 path: "\(ResumableImportDefaults.uploadsPath)/\(uploadID)",
@@ -100,11 +110,6 @@ extension TransferEngine {
         phase: TransferEndpointPhase,
         endpoint: TransferResolvedEndpoint
     ) async -> Bool {
-        guard item.manifest.endpoint.destinationKind == .saveThenStart,
-              let part = item.manifest.payloadParts.first,
-              part.kind == .file, part.filename.lowercased().hasSuffix(".solnote")
-        else { return false }
-
         let itemID = item.manifest.itemID
         let sourceKey = item.manifest.sourceKey
         if case .start(let saved) = phase {
@@ -114,6 +119,11 @@ extension TransferEngine {
             self.clearResumableStateAndFallbackToSave(itemID: itemID, sourceKey: sourceKey)
             return true
         }
+
+        guard item.manifest.endpoint.destinationKind == .saveThenStart,
+              let part = item.manifest.payloadParts.first,
+              part.kind == .file, part.filename.lowercased().hasSuffix(".solnote")
+        else { return false }
 
         let result = await self.transport.sendRawRequest(
             method: "GET",
@@ -425,51 +435,54 @@ extension TransferEngine {
         // Step B: Create session or resync existing session.
         var uploadID: String
         var growth = ImportChunkGrowth(advertised: config.chunkBytes)
-        if let existingID = resumable.uploadID, ResumableUploadIDValidator.isValid(existingID) {
+        // Re-open a completed session by item and hash. A lost commit may already have consumed the upload ID.
+        if let existingID = resumable.uploadID, ResumableUploadIDValidator.isValid(existingID),
+           resumable.remoteOffset < totalBytes {
             uploadID = existingID
-            if resumable.remoteOffset < totalBytes {
-                self.resumableResumingItemIDs.insert(itemID)
-                self.persistResumableState(resumable, for: itemID, flushImmediately: true)
-                let syncResult = await self.transport.sendRawRequest(
-                    method: "GET",
-                    path: "\(ResumableImportDefaults.uploadsPath)/\(existingID)",
-                    headers: ["Cache-Control": "no-cache"],
-                    endpoint: endpoint
-                )
-                self.resumableResumingItemIDs.remove(itemID)
+            self.resumableResumingItemIDs.insert(itemID)
+            self.persistResumableState(resumable, for: itemID, flushImmediately: true)
+            let syncResult = await self.transport.sendRawRequest(
+                method: "GET",
+                path: "\(ResumableImportDefaults.uploadsPath)/\(existingID)",
+                headers: ["Cache-Control": "no-cache"],
+                endpoint: endpoint
+            )
+            self.resumableResumingItemIDs.remove(itemID)
 
-                guard await self.shouldContinueResumable(itemID: itemID, endpoint: endpoint) else {
-                    self.handleResumableInterrupted(itemID: itemID, sourceKey: sourceKey)
-                    return
-                }
-
-                switch await self.handleStatusResyncResponse(
-                    syncResult,
-                    uploadID: existingID,
-                    itemID: itemID,
-                    totalBytes: totalBytes,
-                    defaultChunkBytes: config.chunkBytes,
-                    endpoint: endpoint
-                ) {
-                case .synced(let nextOffset, let chunkBytes, let expiresAt):
-                    growth.advertised = chunkBytes
-                    var workingSize = min(resumable.chunkBytes ?? chunkBytes, chunkBytes)
-                    if nextOffset == resumable.remoteOffset, let attempted = resumable.interruptedChunkBytes {
-                        let smaller = max(ResumableImportDefaults.minChunkBytes, min(512 * 1024, attempted / 2))
-                        workingSize = min(workingSize, smaller)
-                    }
-                    resumable.interruptedChunkBytes = nil
-                    resumable.remoteOffset = nextOffset
-                    resumable.chunkBytes = workingSize
-                    resumable.expiresAt = expiresAt ?? resumable.expiresAt
-                    resumable.phase = nextOffset >= totalBytes ? .checking : .sending
-                    self.persistResumableState(resumable, for: itemID, flushImmediately: true)
-                case .handledAndStop:
-                    return
-                }
+            guard await self.shouldContinueResumable(itemID: itemID, endpoint: endpoint) else {
+                self.handleResumableInterrupted(itemID: itemID, sourceKey: sourceKey)
+                return
             }
-            // When remoteOffset == totalBytes, skip GET and go straight to commit so a lost commit
-            // response hits the journal's recent-commit replay instead of getting 404 from GET.
+
+            switch await self.handleStatusResyncResponse(
+                syncResult,
+                uploadID: existingID,
+                itemID: itemID,
+                totalBytes: totalBytes,
+                defaultChunkBytes: config.chunkBytes,
+                minimum: resumable.remoteOffset,
+                endpoint: endpoint
+            ) {
+            case .synced(let nextOffset, let chunkBytes, let expiresAt):
+                growth.advertised = chunkBytes
+                let workingSize = ImportRules.resumed(
+                    advertised: chunkBytes, current: resumable.chunkBytes ?? chunkBytes,
+                    previous: resumable.remoteOffset, next: nextOffset, total: totalBytes,
+                    attempt: resumable.interruptedChunkBytes
+                )
+                guard workingSize > 0 else {
+                    self.pauseResumableItemForRetry(itemID: itemID, reason: .transport("invalid status response"))
+                    return
+                }
+                resumable.interruptedChunkBytes = nil
+                resumable.remoteOffset = nextOffset
+                resumable.chunkBytes = workingSize
+                resumable.expiresAt = expiresAt ?? resumable.expiresAt
+                resumable.phase = nextOffset >= totalBytes ? .checking : .sending
+                self.persistResumableState(resumable, for: itemID, flushImmediately: true)
+            case .handledAndStop:
+                return
+            }
         } else {
             guard let item = self.queuedItems[itemID] else {
                 self.finishDroppedOrMissing(itemID: itemID)
@@ -566,6 +579,10 @@ extension TransferEngine {
                 self.pauseResumableItemForRetry(itemID: itemID, reason: .httpServerError(statusCode: statusCode))
                 return
             }
+            if statusCode == 400, ImportReply.proof(createResult.data, .create, statusCode, itemID: itemID) == .duplicate {
+                self.completeResumableDelivery(itemID: itemID, successKind: .alreadyStartedOrComplete(serverPath: nil, serverTimestamp: nil), endpoint: endpoint)
+                return
+            }
             if !(200..<300 ~= statusCode) {
                 self.failResumableWithClientError(
                     itemID: itemID,
@@ -578,11 +595,14 @@ extension TransferEngine {
                 return
             }
 
-            guard let decoded = ResumableUploadWireDecoder.decodeCreateResponse(from: createResult.data) else {
+            guard let decoded = ResumableUploadWireDecoder.decodeCreateResponse(
+                from: createResult.data, http: statusCode, itemID: itemID, total: totalBytes,
+                previousID: resumable.uploadID, previousOffset: resumable.remoteOffset
+            ) else {
                 self.failResumableItemToAttention(
                     itemID: itemID,
                     reason: .decodeFailed(AppStrings.ios_transfer_classifysavesuccess()),
-                    clearUploadSession: true,
+                    clearUploadSession: false,
                     clearWholeFileHash: false,
                     endpoint: endpoint
                 )
@@ -591,16 +611,6 @@ extension TransferEngine {
 
             switch decoded {
             case .open(let open):
-                guard open.totalBytes == totalBytes else {
-                    self.failResumableItemToAttention(
-                        itemID: itemID,
-                        reason: .decodeFailed("upload size mismatch"),
-                        clearUploadSession: true,
-                        clearWholeFileHash: false,
-                        endpoint: endpoint
-                    )
-                    return
-                }
                 uploadID = open.uploadID
                 resumable.interruptedChunkBytes = nil
                 resumable.uploadID = open.uploadID
@@ -632,7 +642,8 @@ extension TransferEngine {
         var incompleteRewinds = 0
         while true {
             var consecutiveChecksumRetries = 0
-            var consecutiveNonAdvancingOffsets = 0
+            var conflictsWithoutProgress = 0
+            var furthestOffset = resumable.remoteOffset
 
             // Step C: Chunk loop.
             while resumable.remoteOffset < totalBytes {
@@ -642,7 +653,11 @@ extension TransferEngine {
                 }
 
                 let chunkSize = ResumableImportDefaults.clampedChunkBytes(resumable.chunkBytes ?? config.chunkBytes)
-                let want = Int(min(Int64(chunkSize), totalBytes - resumable.remoteOffset))
+                let want = ImportRules.length(chunkSize, offset: resumable.remoteOffset, total: totalBytes)
+                guard want > 0 else {
+                    self.pauseResumableItemForRetry(itemID: itemID, reason: .transport("invalid chunk size"))
+                    return
+                }
                 let chunkData: Data
                 do {
                     chunkData = try await ResumableFileReader.readChunk(
@@ -720,8 +735,9 @@ extension TransferEngine {
 
                 if 200..<300 ~= statusCode {
                     guard let ack = ResumableUploadWireDecoder.decodeChunkResponse(from: putResult.data),
-                          ack.uploadID == uploadID, ack.totalBytes == totalBytes,
-                          ack.nextOffset > resumable.remoteOffset
+                          statusCode == 200, ack.uploadID == uploadID,
+                          ImportRules.accepted(offset: resumable.remoteOffset, total: totalBytes, sent: chunkData.count,
+                                               next: ack.nextOffset, reported: ack.totalBytes, complete: ack.complete)
                     else {
                         self.pauseResumableItemForRetry(itemID: itemID, reason: .transport("invalid chunk ack"))
                         return
@@ -733,9 +749,13 @@ extension TransferEngine {
                     resumable.remoteOffset = ack.nextOffset
                     resumable.expiresAt = ack.expiresAt ?? resumable.expiresAt
                     resumable.phase = ack.nextOffset >= totalBytes ? .checking : .sending
-                    self.resumableRetryAttemptByItemID[itemID] = 0
                     consecutiveChecksumRetries = 0
-                    consecutiveNonAdvancingOffsets = 0
+                    // Replaying a chunk after a rewind need not advance the upload.
+                    if ack.nextOffset > furthestOffset {
+                        furthestOffset = ack.nextOffset
+                        self.resumableRetryAttemptByItemID[itemID] = 0
+                        conflictsWithoutProgress = 0
+                    }
                     if confirmedDelta > 0 {
                         self.noteResumableChunkBytes(bytes: confirmedDelta, sourceKey: sourceKey)
                     }
@@ -750,27 +770,8 @@ extension TransferEngine {
                         self.pauseResumableItemForRetry(itemID: itemID, reason: .httpServerError(statusCode: 409))
                         return
                     }
-                    if errBody?.reasonCode == TransferReasonCodes.offsetMismatch,
-                       let serverOffset = errBody?.nextOffset,
-                       serverOffset >= 0,
-                       serverOffset <= totalBytes
-                    {
-                        if serverOffset == resumable.remoteOffset {
-                            consecutiveNonAdvancingOffsets += 1
-                            if consecutiveNonAdvancingOffsets >= 5 {
-                                self.pauseResumableItemForRetry(itemID: itemID, reason: .httpServerError(statusCode: 409))
-                                return
-                            }
-                        } else {
-                            consecutiveNonAdvancingOffsets = 0
-                            resumable.remoteOffset = serverOffset
-                            resumable.phase = serverOffset >= totalBytes ? .checking : .sending
-                            self.persistResumableState(resumable, for: itemID, flushImmediately: false)
-                        }
-                        continue
-                    }
-                    if errBody?.reasonCode == nil {
-                        // Proxy or bridge stripped the 409 JSON body: resync via GET.
+                    if errBody?.reasonCode == TransferReasonCodes.offsetMismatch || errBody?.reasonCode == nil {
+                        // A hint is not a receipt. Check the session before applying a rewind or advance.
                         let syncResult = await self.transport.sendRawRequest(
                             method: "GET",
                             path: "\(ResumableImportDefaults.uploadsPath)/\(uploadID)",
@@ -792,19 +793,15 @@ extension TransferEngine {
                         case .synced(let nextOffset, let syncedChunkBytes, let expiresAt):
                             growth.advertised = syncedChunkBytes
                             resumable.chunkBytes = min(chunkSize, syncedChunkBytes)
-                            if nextOffset == resumable.remoteOffset {
-                                consecutiveNonAdvancingOffsets += 1
-                                if consecutiveNonAdvancingOffsets >= 5 {
-                                    self.pauseResumableItemForRetry(itemID: itemID, reason: .httpServerError(statusCode: 409))
-                                    return
-                                }
-                            } else {
-                                consecutiveNonAdvancingOffsets = 0
-                                resumable.remoteOffset = nextOffset
-                                resumable.expiresAt = expiresAt ?? resumable.expiresAt
-                                resumable.phase = nextOffset >= totalBytes ? .checking : .sending
-                            }
+                            conflictsWithoutProgress += 1
+                            resumable.remoteOffset = nextOffset
+                            resumable.expiresAt = expiresAt ?? resumable.expiresAt
+                            resumable.phase = nextOffset >= totalBytes ? .checking : .sending
                             self.persistResumableState(resumable, for: itemID, flushImmediately: false)
+                            if conflictsWithoutProgress >= 5 {
+                                self.pauseResumableItemForRetry(itemID: itemID, reason: .httpServerError(statusCode: 409))
+                                return
+                            }
                             continue
                         case .handledAndStop:
                             return
@@ -939,25 +936,50 @@ extension TransferEngine {
                 return
             }
 
-            if 200..<300 ~= statusCode {
+            if statusCode == 200 || statusCode == 400 {
+                if let echo = ImportReply.object(commitResult.data)?["upload_id"], echo as? String != uploadID {
+                    self.pauseResumableItemForRetry(itemID: itemID, reason: .transport("invalid commit reply"))
+                    return
+                }
+                if statusCode == 400, let reply = ImportReply.object(commitResult.data),
+                   ImportReply.proof(reply, .save, statusCode, itemID: itemID) == .duplicate {
+                    self.completeResumableDelivery(
+                        itemID: itemID,
+                        successKind: .alreadyStartedOrComplete(serverPath: nil, serverTimestamp: reply["import_id"] as? String),
+                        endpoint: endpoint
+                    )
+                    return
+                }
+            }
+            if statusCode == 200 {
                 self.handleResumableSaveResponse(itemID: itemID, saveData: commitResult.data, endpoint: endpoint)
                 return
             }
 
             let errBody = ResumableUploadErrorBody.parse(from: commitResult.data)
-            if statusCode == 409, errBody?.reasonCode == TransferReasonCodes.incompleteUpload,
-               let serverOffset = errBody?.nextOffset,
-               serverOffset >= 0,
-               serverOffset < totalBytes
-            {
+            if statusCode == 409, errBody?.reasonCode == TransferReasonCodes.incompleteUpload {
                 incompleteRewinds += 1
+                let syncResult = await self.transport.sendRawRequest(
+                    method: "GET", path: "\(ResumableImportDefaults.uploadsPath)/\(uploadID)",
+                    headers: ["Cache-Control": "no-cache"], endpoint: endpoint
+                )
+                guard await self.shouldContinueResumable(itemID: itemID, endpoint: endpoint) else {
+                    self.handleResumableInterrupted(itemID: itemID, sourceKey: sourceKey)
+                    return
+                }
+                guard case .synced(let serverOffset, let chunk, _) = await self.handleStatusResyncResponse(
+                    syncResult, uploadID: uploadID, itemID: itemID, totalBytes: totalBytes,
+                    defaultChunkBytes: config.chunkBytes, endpoint: endpoint
+                ) else { return }
+                growth.advertised = chunk
+                resumable.chunkBytes = min(resumable.chunkBytes ?? chunk, chunk)
+                resumable.remoteOffset = serverOffset
+                resumable.phase = .sending
+                self.persistResumableState(resumable, for: itemID, flushImmediately: true)
                 if incompleteRewinds > 3 {
                     self.pauseResumableItemForRetry(itemID: itemID, reason: .httpServerError(statusCode: 409))
                     return
                 }
-                resumable.remoteOffset = serverOffset
-                resumable.phase = .sending
-                self.persistResumableState(resumable, for: itemID, flushImmediately: true)
                 continue
             }
 
@@ -1043,6 +1065,7 @@ extension TransferEngine {
         itemID: UUID,
         totalBytes: Int64,
         defaultChunkBytes: Int,
+        minimum: Int64 = 0,
         endpoint: TransferResolvedEndpoint
     ) async -> StatusResyncOutcome {
         if let issue = result.issue {
@@ -1062,7 +1085,7 @@ extension TransferEngine {
             return .handledAndStop
         }
         if statusCode == 200 {
-            guard let status = ResumableUploadWireDecoder.decodeStatusResponse(from: result.data),
+            guard let status = ResumableUploadWireDecoder.decodeStatusResponse(from: result.data, expected: uploadID, itemID: itemID, total: totalBytes, minimum: minimum),
                   status.uploadID == uploadID, status.totalBytes == totalBytes
             else {
                 self.pauseResumableItemForRetry(itemID: itemID, reason: .transport("invalid status response"))
@@ -1112,7 +1135,8 @@ extension TransferEngine {
         itemID: UUID,
         endpoint: TransferResolvedEndpoint
     ) async -> Bool {
-        guard !Task.isCancelled,
+        guard await self.endpointResolver.isCurrent(endpoint),
+              !Task.isCancelled,
               !self.paused,
               !self.policyPaused,
               !self.droppedItemIDs.contains(itemID),
@@ -1122,7 +1146,7 @@ extension TransferEngine {
         else {
             return false
         }
-        return await self.endpointResolver.isCurrent(endpoint)
+        return true
     }
 
     private func handleResumableInterrupted(itemID: UUID, sourceKey: String) {
@@ -1256,7 +1280,7 @@ extension TransferEngine {
         self.scheduleRetryTimer()
     }
 
-    private func pauseUnstartedItemForTransientRetry(itemID: UUID, reason: TransferTransientReason) {
+    func pauseUnstartedItemForTransientRetry(itemID: UUID, reason: TransferTransientReason) {
         guard let item = self.queuedItems[itemID] else {
             self.finishDroppedOrMissing(itemID: itemID)
             return
@@ -1400,7 +1424,7 @@ extension TransferEngine {
         saveData: Data,
         endpoint: TransferResolvedEndpoint
     ) {
-        switch TransferHTTPClassifier.classifySaveSuccessData(saveData) {
+        switch TransferHTTPClassifier.classifySaveSuccessData(saveData, itemID: itemID) {
         case .continueWithStart(var saveState):
             guard let item = self.queuedItems[itemID] else {
                 self.finishDroppedOrMissing(itemID: itemID)
@@ -1413,8 +1437,12 @@ extension TransferEngine {
             saveState.resumable = nil
             var manifest = item.manifest.replacingNextAttemptAt(nil)
             manifest.saveThenStart = saveState
+            guard let updated = try? self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL) else {
+                self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: .transport("save receipt write failed"))
+                return
+            }
+            self.queuedItems[itemID] = updated
             self.spool.removeBodyCache(for: item)
-            self.persistQueuedManifest(manifest, for: item)
             self.emit(
                 item: self.queuedItems[itemID] ?? item,
                 previousState: .dispatching,
