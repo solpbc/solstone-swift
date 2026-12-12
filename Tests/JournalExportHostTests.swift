@@ -8,9 +8,24 @@ import Foundation
 import os
 import WebKit
 import XCTest
+import SolstoneMobile
 
 @MainActor
 final class JournalExportHostTests: XCTestCase {
+    func testDownloadRangeThroughBridge() throws {
+        let request = ExportDownload(total: 4_294_967_298, saved: 4_294_967_296, expected: "\"a\"")
+        func reply(_ end: Int64) throws -> HTTPURLResponse {
+            let url = try XCTUnwrap(URL(string: "https://example.invalid/archive"))
+            return try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 206, httpVersion: nil,
+                headerFields: ["ETag": "\"a\"", "Content-Range": "bytes 4294967296-\(end)/4294967298"]))
+        }
+        let exact = try reply(4_294_967_297)
+        let short = try reply(4_294_967_296)
+        XCTAssertEqual(request.decision(), .resume)
+        XCTAssertEqual(request.decision(exact), .append)
+        XCTAssertEqual(request.decision(short), .badRange)
+    }
+
     private let entryURL = URL(string: "http://127.0.0.1:54321/")!
     private let documentID = UUID().uuidString.lowercased()
 

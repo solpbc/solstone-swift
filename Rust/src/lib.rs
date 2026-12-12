@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+mod download;
+
 use solstone_core_structured_exports::{MAX_STRUCTURED_EXPORT_BYTES, recognize_mobile};
 use std::sync::Mutex;
 
