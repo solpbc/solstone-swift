@@ -23,6 +23,11 @@ nonisolated enum ScreencastScenePhase: String, Equatable, Sendable {
 }
 
 nonisolated enum ScreencastLivenessScanResult: Equatable, Sendable {
+    var hasLiveWindow: Bool {
+        if case .observed(_, _, true) = self { return true }
+        return false
+    }
+
     case listingFailed
     case observed(
         newestLastSeenAt: Date?,
@@ -269,6 +274,13 @@ nonisolated func deriveScreencastReconcileActions(input: ScreencastReconcileInpu
                     boundaryAt: input.now
                 )
             case .failedToFinalize(let reason):
+                if input.filesystem.partExists {
+                    // A temporary promotion failure must leave recovery in the
+                    // uploader's hands. It can still validate and move this movie.
+                    var actions: [ScreencastReconcileAction] = [.surfaceAttention(terminalDiagnostic.reason)]
+                    if input.engineSources.contains(.screencast) { actions.append(.stopBoundary(endedAt: input.now)) }
+                    return actions
+                }
                 var actions = terminalActions(
                     primary: .recordFailed(segmentID: segmentID, reason: reason),
                     engineSources: input.engineSources,
@@ -401,11 +413,16 @@ protocol ScreencastEngineDriving: AnyObject {
     var currentScreencastSources: Set<MobileSegmentSource> { get }
     var screencastRolloverHandler: (@MainActor @Sendable (MobileSegmentScreencastHandoffRecord) -> Bool)? { get set }
     func startScreencast(at startedAt: Date, sessionID: UUID?) async throws -> MobileSegmentScreencastHandoffRecord
+    func joinScreencast(_ runtime: MobileSegmentScreencastRuntimeRecord) async throws -> MobileSegmentScreencastHandoffRecord
     func stopScreencast(at endedAt: Date) async throws
     func currentScreencastHandoff() -> MobileSegmentScreencastHandoffRecord?
 }
 
 extension ScreencastEngineDriving {
+    func joinScreencast(_ runtime: MobileSegmentScreencastRuntimeRecord) async throws -> MobileSegmentScreencastHandoffRecord {
+        try await self.startScreencast(at: runtime.startedAt, sessionID: runtime.sessionID)
+    }
+
     func startScreencast(at startedAt: Date) async throws -> MobileSegmentScreencastHandoffRecord {
         try await self.startScreencast(at: startedAt, sessionID: nil)
     }
@@ -472,6 +489,11 @@ final class ScreencastManager {
     @ObservationIgnored private let defaults: UserDefaults?
     @ObservationIgnored private let rootURLProvider: () throws -> URL
     @ObservationIgnored private let darwin: any ScreencastDarwinNotifying
+    @ObservationIgnored private let systemCapture: @MainActor () -> Bool?
+    @ObservationIgnored private let startAssertion: any BackgroundTaskAsserting
+    @ObservationIgnored private var holdsStartAssertion = false
+    @ObservationIgnored private var reconciling = false
+    @ObservationIgnored private var pendingReconcile: (ScreencastReconcileReason, Date?)?
     @ObservationIgnored private var startingTimeoutTask: Task<Void, Never>?
     @ObservationIgnored private var watchdogTask: Task<Void, Never>?
     @ObservationIgnored private var scenePhase: ScreencastScenePhase = .inactive
@@ -482,6 +504,7 @@ final class ScreencastManager {
         static let lastProcessedHandoffRevision = "screencast.lastProcessedHandoffRevision"
         static let lastSessionID = "screencast.lastSessionID"
         static let enrolled = "screencast.enrolled"
+        static let priorTerminal = "screencast.priorTerminal"
         static let startingDeadline = "screencast.startingDeadline"
         static let lastAttentionReason = "screencast.lastAttentionReason"
         static let lastAttentionAt = "screencast.lastAttentionAt"
@@ -540,6 +563,8 @@ final class ScreencastManager {
         clock: any ObserverClock = SystemObserverClock(),
         defaults: UserDefaults? = UserDefaults(suiteName: AppGroupContainer.identifier),
         rootURLProvider: @escaping () throws -> URL = { try AppGroupContainer.rootURL() },
+        systemCapture: @escaping @MainActor () -> Bool? = { nil },
+        startAssertion: any BackgroundTaskAsserting = UIBackgroundTaskAsserter(),
         darwin: any ScreencastDarwinNotifying = ScreencastDarwinNotificationCenter(),
         sessionLivenessScanner: (@MainActor @Sendable (URL, UUID, Set<UUID>, Date) -> ScreencastLivenessScanResult)? = nil
     ) {
@@ -548,6 +573,8 @@ final class ScreencastManager {
         self.clock = clock
         self.defaults = defaults
         self.rootURLProvider = rootURLProvider
+        self.systemCapture = systemCapture
+        self.startAssertion = startAssertion
         self.darwin = darwin
         self.sessionLivenessScanner = sessionLivenessScanner
         self.restoreStartingState()
@@ -571,12 +598,22 @@ final class ScreencastManager {
         self.darwin.stop()
     }
 
-    func prepareForBackground() async {
-        guard case .active = self.state else { return }
+    private func endStartAssertion() {
+        guard self.holdsStartAssertion else { return }
+        self.holdsStartAssertion = false
+        self.startAssertion.end()
     }
 
     func receiveScenePhase(_ phase: ScreencastScenePhase) {
         self.scenePhase = phase
+        if phase == .background, case .starting(_, let deadline) = self.state,
+           deadline > self.clock.now(), !self.holdsStartAssertion {
+            // Only finish the pending handoff. The extension records independently
+            // even if iOS denies this request or suspends us during the countdown.
+            self.holdsStartAssertion = self.startAssertion.begin { [weak self] in
+                self?.endStartAssertion()
+            }
+        }
         self.syncWatchdog()
     }
 
@@ -584,6 +621,9 @@ final class ScreencastManager {
         let shouldRun: Bool = {
             guard self.scenePhase == .active else { return false }
             if case .active = self.state { return true }
+            if case .needsAttention(.noVideo) = self.state {
+                return self.engine.currentScreencastSources.contains(.screencast) || self.systemCapture() == true
+            }
             return false
         }()
 
@@ -598,12 +638,11 @@ final class ScreencastManager {
                         return
                     }
                     guard !Task.isCancelled else { return }
-                    guard case .active = self.state, self.scenePhase == .active else { return }
-
-                    let isDead = self.evaluateDeadnessPredicate()
-                    if isDead {
+                    guard self.scenePhase == .active else { return }
+                    self.syncWatchdog()
+                    guard !Task.isCancelled else { return }
+                    if self.watchdogNeedsReconcile() {
                         await self.reconcileScreencast(reason: .livenessWatchdog)
-                        return
                     }
                 }
             }
@@ -613,12 +652,22 @@ final class ScreencastManager {
         }
     }
 
-    func evaluateDeadnessPredicate() -> Bool {
+    func watchdogNeedsReconcile() -> Bool {
         guard let root = try? self.rootURLProvider() else { return false }
         let runtime = self.readRuntime(root: root)
         guard let runtime else { return false }
+        if case .needsAttention(.noVideo) = self.state {
+            if runtime.state == .writerOpen, runtime.sessionID.uuidString != self.defaults?.string(forKey: Key.priorTerminal),
+               self.hasVideo(runtime, segment: runtime.currentSegmentID, root: root) { return true }
+            guard self.engine.currentScreencastSources.contains(.screencast) else { return false }
+            // A stalled zero-frame session can also die without sending a stop.
+        }
+        if runtime.state == .finalized || runtime.state == .failed { return true }
+        if case .active(let current, _, _) = self.state, current != runtime.sessionID { return true }
         let handoff = self.readHandoff(root: root)
         let diagnostic = self.readDiagnostic(root: root, runtime: runtime, handoff: handoff)
+        // The extension can die between the diagnostic and the final runtime write.
+        if diagnostic != nil { return true }
 
         var candidateSegmentIDs: Set<UUID> = []
         if let seg = runtime.currentSegmentID { candidateSegmentIDs.insert(seg) }
@@ -661,12 +710,20 @@ final class ScreencastManager {
     }
 
     func beginStarting() {
+        self.endStartAssertion()
         self.clearSystemEnded()
+        let prior: UUID? = (try? self.rootURLProvider()).flatMap { root in
+            guard let runtime = self.readRuntime(root: root) else { return nil }
+            if runtime.state == .failed || runtime.state == .finalized { return runtime.sessionID }
+            return self.readDiagnostic(root: root, runtime: runtime, handoff: self.readHandoff(root: root))?.sessionID
+        }
+        self.defaults?.set(prior?.uuidString, forKey: Key.priorTerminal)
         let startedAt = self.clock.now()
         let deadline = startedAt.addingTimeInterval(Self.startingTimeoutSeconds)
         self.state = .starting(startedAt: startedAt, deadline: deadline)
         self.defaults?.set(deadline, forKey: Key.startingDeadline)
         self.startStartingTimeoutTask(until: deadline)
+        self.syncWatchdog()
     }
 
     func cancelStarting() {
@@ -715,12 +772,22 @@ final class ScreencastManager {
         // The timeout speaks only for the attempt whose timer fired: the owner may open the
         // picker again while this pass is suspended.
         let timedOutDeadline: Date? = if reason == .startingTimeout, case .starting(_, let deadline) = self.state { deadline } else { nil }
-        await self.reconcileScreencastOnce(reason: reason, timedOutDeadline: timedOutDeadline)
-        // After every path through the pass, its early returns included.
-        self.resolveExpiredStarting(timedOutDeadline: timedOutDeadline, trigger: reason)
+        // A Darwin wake can arrive during the uploader or the engine boundary.
+        // Read disk again afterwards instead of racing two adoptions of one window.
+        if self.pendingReconcile?.0 != .startingTimeout || reason == .startingTimeout {
+            self.pendingReconcile = (reason, timedOutDeadline)
+        }
+        guard !self.reconciling else { return }
+        self.reconciling = true
+        defer { self.reconciling = false }
+        while let (trigger, deadline) = self.pendingReconcile {
+            self.pendingReconcile = nil
+            await self.reconcileScreencastOnce()
+            self.resolveExpiredStarting(timedOutDeadline: deadline, trigger: trigger)
+        }
     }
 
-    private func reconcileScreencastOnce(reason: ScreencastReconcileReason, timedOutDeadline: Date?) async {
+    private func reconcileScreencastOnce() async {
         let root: URL
         do {
             root = try self.rootURLProvider()
@@ -740,12 +807,14 @@ final class ScreencastManager {
         }
 
         let runtime = self.readRuntime(root: root)
-        if reason == .startingTimeout || reason == .foreground,
-           runtime == nil,
-           case .starting(_, let deadline) = self.state {
-            // Nothing from the extension at all. Back in the app, the sheet is gone, so this
-            // attempt is over now; at the timeout, only if it is still this attempt.
-            self.resolveExpiredStarting(timedOutDeadline: reason == .foreground ? deadline : timedOutDeadline, trigger: reason)
+        // Returning from the system sheet can precede extension startup.
+        if case .starting = self.state, runtime == nil { return }
+        if let runtime, runtime.sessionID.uuidString == self.defaults?.string(forKey: Key.priorTerminal) {
+            // A second wake can run after the deadline or a dismissal. The old
+            // result is still on disk until the next extension writes its start.
+            if self.engine.currentScreencastSources.contains(.screencast) {
+                try? await self.engine.stopScreencast(at: self.clock.now())
+            }
             return
         }
 
@@ -765,7 +834,8 @@ final class ScreencastManager {
             )
         }()
 
-        if let currentSessionID = runtime?.sessionID ?? handoff?.sessionID,
+        if runtime?.state != .finalized,
+           let currentSessionID = runtime?.sessionID ?? handoff?.sessionID,
            let scanResult {
             if isDeadScreencastSession(
                 runtime: runtime,
@@ -785,6 +855,10 @@ final class ScreencastManager {
             }
         }
 
+        if case .starting(let opened, _) = self.state, let runtime,
+           runtime.lastSeenAt < opened.addingTimeInterval(-Self.attemptSkewSeconds) {
+            return
+        }
         let filesystem = self.filesystemState(root: root, runtime: runtime, handoff: handoff, diagnostic: diagnostic)
         let manifestResolution = filesystem.segmentID.flatMap {
             self.segmentUploader.screencastResolution(segmentID: $0)
@@ -803,6 +877,12 @@ final class ScreencastManager {
         )
 
         var actions = deriveScreencastReconcileActions(input: input)
+        if let runtime, runtime.state == .writerOpen, runtime.scheduleAnchorMs != nil,
+           filesystem.hasFreshLiveness, case .keepLivePart = actions.first,
+           !input.engineSources.contains(.screencast) || lastSessionID != runtime.sessionID {
+            actions = input.engineSources.contains(.screencast) ? [.stopBoundary(endedAt: input.now)] : []
+            actions.append(.startBoundary(startedAt: runtime.startedAt, sessionID: runtime.sessionID))
+        }
 
         if let scanResult,
            isDeadShapedDisk(
@@ -820,6 +900,9 @@ final class ScreencastManager {
         do {
             try await self.apply(actions: actions, root: root, runtime: runtime, handoff: handoff, diagnostic: diagnostic)
             self.persistProcessed(runtime: runtime, handoff: handoff)
+            if let runtime {
+                try await self.updateRecordingState(runtime, root: root, filesystem: filesystem, scan: scanResult)
+            }
         } catch {
             screencastLog.error("screencast reconcile failed: \(String(describing: error), privacy: .public)")
             self.recordScreencastEvent(
@@ -830,6 +913,7 @@ final class ScreencastManager {
             )
             // On a full disk this record is the write most likely to fail; say so, not "couldn't be saved".
             let attention: ScreencastAttention = MobileSegmentScreencastStoragePolicy.isOutOfSpace(error) ? .storageLow : .finalizeFailed
+            self.clearStarting()
             self.persistAttention(attention)
             self.state = .needsAttention(attention)
         }
@@ -838,11 +922,9 @@ final class ScreencastManager {
 }
 
 extension ScreencastManager {
-    /// "Setting up" lasts until its deadline and no longer. Past it (or when the timeout itself
-    /// fires, whatever the wall clock says), nothing more is coming from this attempt: the owner
-    /// dismissed the sheet, or the extension never wrote a start, or it wrote one and stopped
-    /// before the app took it up. Screen reads off, with the ended line only for that last case,
-    /// and the export says which it was.
+    /// A picker deadline bounds the wait for evidence. A live writer without
+    /// video or unmatched system recording warrants attention. A later frame
+    /// can still confirm the session after the deadline.
     func resolveExpiredStarting(timedOutDeadline: Date? = nil, trigger: ScreencastReconcileReason? = nil) {
         guard case .starting(let attemptStartedAt, let deadline) = self.state else { return }
         let now = self.clock.now()
@@ -855,8 +937,9 @@ extension ScreencastManager {
         // Its heartbeat carries the launch time. A runtime record alone carries its current window's
         // start, which is the launch only for the first window; a session the app never took up
         // rarely gets past it.
-        let thisAttempt = runtime.flatMap { runtime in
-            let launchedAt = heartbeat?.launchedAt ?? runtime.startedAt
+        let thisAttempt: MobileSegmentScreencastRuntimeRecord? = runtime.flatMap { runtime in
+            guard runtime.sessionID.uuidString != self.defaults?.string(forKey: Key.priorTerminal) else { return nil }
+            let launchedAt = runtime.launchedAt ?? heartbeat?.launchedAt ?? runtime.startedAt
             return launchedAt >= attemptStartedAt.addingTimeInterval(-Self.attemptSkewSeconds) ? runtime : nil
         }
 
@@ -870,22 +953,26 @@ extension ScreencastManager {
                 candidateSegmentIDs: Set([runtime.currentSegmentID].compactMap { $0 })
             )
             let heartbeatFresh = heartbeat.map { MobileSegmentScreencastLivenessPolicy.isFresh(lastSeenAt: $0.lastSeenAt, now: now) } ?? false
-            // Still alive: the next reconcile takes it up, so leave it to that.
-            if case .observed(_, _, true) = scan { return }
-            if heartbeatFresh { return }
+            if (runtime.state == .writerOpen || runtime.state == .broadcastStarted),
+               heartbeatFresh || scan.hasLiveWindow {
+                // The process can be alive without ever receiving a usable frame.
+                reason = "no_video"
+            }
             let unfinished = runtime.state == .broadcastStarted || runtime.state == .writerOpen || runtime.state == .finishing
-            if unfinished, isDeadShapedDisk(runtime: runtime, diagnostic: nil, scanResult: scan, now: now) {
+            if unfinished, !heartbeatFresh, isDeadShapedDisk(runtime: runtime, diagnostic: nil, scanResult: scan, now: now) {
                 reason = "ended_before_adopted"
                 if let heartbeat { detail += " " + Self.heartbeatSummary(heartbeat, now: now) }
                 self.persistSystemEnded(at: now)
             }
         }
+        let captured = self.systemCapture() == true
+        if captured { detail += " captured=true" }
         screencastLog.info("screencast starting resolved reason=\(reason, privacy: .public) \(detail, privacy: .public)")
         if let root {
             self.recordScreencastEvent(root: root, segmentID: thisAttempt?.currentSegmentID, reason: reason, message: detail)
         }
         self.clearStarting()
-        self.state = .off
+        self.state = reason == "no_video" || (captured && thisAttempt == nil) ? .needsAttention(.noVideo) : .off
         self.syncWatchdog()
     }
 
@@ -929,6 +1016,7 @@ extension ScreencastManager {
     }
 
     func clearStarting() {
+        self.endStartAssertion()
         self.startingTimeoutTask?.cancel()
         self.startingTimeoutTask = nil
         self.defaults?.removeObject(forKey: Key.startingDeadline)
@@ -1038,6 +1126,67 @@ extension ScreencastManager {
         )
     }
 
+    /// A process heartbeat proves the extension is alive. Only the writer can
+    /// confirm the first frame, even when we missed every wake during startup.
+    private func updateRecordingState(
+        _ runtime: MobileSegmentScreencastRuntimeRecord,
+        root: URL,
+        filesystem: ScreencastFilesystemState,
+        scan: ScreencastLivenessScanResult?
+    ) async throws {
+        if runtime.state == .finalized || runtime.state == .failed || filesystem.terminalDiagnostic != nil {
+            if self.engine.currentScreencastSources.contains(.screencast) {
+                try await self.engine.stopScreencast(at: self.clock.now())
+            }
+            self.clearStarting()
+            if runtime.state == .failed || filesystem.terminalDiagnostic != nil {
+                self.state = .needsAttention(screencastAttention(for: filesystem.terminalDiagnostic?.reason ?? .writerFailure))
+            } else if runtime.sessionHasVideo == false {
+                // Once stopped, even a short broadcast is known to have saved
+                // no video. Dismissing the picker never produces this record.
+                self.state = .needsAttention(.noVideo)
+            } else {
+                self.state = .off
+            }
+            return
+        }
+        guard !filesystem.screenExists,
+              scan?.hasLiveWindow == true ||
+              MobileSegmentScreencastLivenessPolicy.isFresh(lastSeenAt: runtime.lastSeenAt, now: self.clock.now())
+        else { return }
+        let published = self.readHandoff(root: root)
+        let segment = runtime.currentSegmentID ?? (published?.sessionID == runtime.sessionID ? published?.segmentID : nil)
+        guard let segment else { return }
+        guard self.hasVideo(runtime, segment: segment, root: root) else {
+            if case .starting = self.state { return }
+            if self.state != .needsAttention(.noVideo) { self.beginStarting() }
+            return
+        }
+        self.clearStarting()
+        self.clearSystemEnded()
+        self.confirmVideo(sessionID: runtime.sessionID, segmentID: segment, startedAt: runtime.startedAt)
+    }
+
+    private func hasVideo(_ runtime: MobileSegmentScreencastRuntimeRecord, segment: UUID?, root: URL) -> Bool {
+        if runtime.sessionHasVideo == true || runtime.acceptedFrameCount > 0 { return true }
+        guard let segment else { return false }
+        // Liveness is published before the runtime snapshot. A missed wake or
+        // failed snapshot must not hide a confirmed frame from the watchdog.
+        let url = MobileSegmentScreencastPaths.url(
+            root: root, relativePath: MobileSegmentScreencastPaths.screenLivenessRelativePath(segmentID: segment)
+        )
+        guard let live = try? MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastSegmentLiveness.self, from: url),
+              live.sessionID == runtime.sessionID, live.segmentID == segment,
+              MobileSegmentScreencastLivenessPolicy.isFresh(lastSeenAt: live.lastSeenAt, now: self.clock.now())
+        else { return false }
+        return live.acceptedFrameCount > 0
+    }
+
+    private func confirmVideo(sessionID: UUID, segmentID: UUID, startedAt: Date) {
+        self.persistEnrolled()
+        self.state = .active(sessionID: sessionID, segmentID: segmentID, startedAt: startedAt)
+    }
+
     func apply(
         actions: [ScreencastReconcileAction],
         root: URL,
@@ -1047,19 +1196,27 @@ extension ScreencastManager {
     ) async throws {
         guard !(actions.count == 1 && actions.first == .noOp) else { return }
         var currentHandoff = handoff
+        if let runtime, let handoff,
+           handoff.sessionID != runtime.sessionID || (runtime.currentSegmentID != nil && handoff.segmentID != runtime.currentSegmentID) {
+            currentHandoff = nil
+        }
         for action in actions {
             switch action {
-            case .startBoundary(let startedAt, let sessionID):
-                let handoff = try await self.engine.startScreencast(at: startedAt, sessionID: sessionID)
-                let published = self.handoff(handoff, sessionID: sessionID, now: self.clock.now())
+            case .startBoundary(_, let sessionID):
+                guard let runtime else { continue }
+                let handoff = try await self.engine.joinScreencast(runtime)
+                // Revision one belongs to the extension. A first frame may have
+                // opened its own window since we read the startup record.
+                let published = self.handoff(
+                    handoff, sessionID: sessionID,
+                    minimumRevision: max(1, self.readRevision(Key.lastProcessedHandoffRevision), runtime.currentHandoffRevision ?? 0) + 1,
+                    now: self.clock.now()
+                )
                 try self.writeHandoff(published, root: root)
                 self.darwin.postChanged()
                 currentHandoff = published
                 self.defaults?.set(sessionID.uuidString, forKey: Key.lastSessionID)
                 self.persistEnrolled()
-                self.clearStarting()
-                self.clearSystemEnded()
-                self.state = .active(sessionID: sessionID, segmentID: published.segmentID, startedAt: published.startedAt)
             case .recordFinalized(let segmentID):
                 let artifactURL = MobileSegmentScreencastPaths.url(
                     root: root,
@@ -1097,17 +1254,9 @@ extension ScreencastManager {
                 await self.segmentUploader.finalizeActiveSegment(segmentID: segmentID, endedAt: endedAt)
             case .stopBoundary(let endedAt):
                 try await self.engine.stopScreencast(at: endedAt)
-                if case .needsAttention = self.state {
-                    break
-                }
-                self.clearStarting()
-                self.state = .off
-            case .keepLivePart(let segmentID):
-                guard let runtime else { break }
+                if case .active = self.state { self.state = .off }
+            case .keepLivePart:
                 self.persistEnrolled()
-                self.clearStarting()
-                self.clearSystemEnded()
-                self.state = .active(sessionID: runtime.sessionID, segmentID: segmentID, startedAt: runtime.startedAt)
             case .surfaceAttention(let reason):
                 let attention = screencastAttention(for: reason)
                 if diagnostic == nil, self.state != .needsAttention(attention) {
@@ -1160,14 +1309,9 @@ extension ScreencastManager {
         do {
             let root = try self.rootURLProvider()
             let current = self.readHandoff(root: root)
-            let sessionID: UUID
-            if let current {
-                sessionID = current.sessionID
-            } else if case .active(let activeSessionID, _, _) = self.state {
-                sessionID = activeSessionID
-            } else {
-                sessionID = handoff.sessionID
-            }
+            // A previous broadcast can still own the file. The engine minted
+            // this segment ID from the incoming session and schedule.
+            let sessionID = handoff.sessionID
             let published = self.handoff(
                 handoff,
                 sessionID: sessionID,
@@ -1181,22 +1325,15 @@ extension ScreencastManager {
             }
             self.darwin.postChanged()
             self.persistEnrolled()
-            self.clearSystemEnded()
-            self.state = .active(sessionID: sessionID, segmentID: published.segmentID, startedAt: published.startedAt)
+            if case .active(let active, _, _) = self.state, active == sessionID {
+                self.confirmVideo(sessionID: sessionID, segmentID: published.segmentID, startedAt: published.startedAt)
+            }
             self.syncWatchdog()
             return true
         } catch {
             screencastLog.error("screencast rollover handoff publish failed: \(String(describing: error), privacy: .public)")
             return false
         }
-    }
-
-    func handoff(
-        _ record: MobileSegmentScreencastHandoffRecord,
-        sessionID: UUID,
-        now: Date
-    ) -> MobileSegmentScreencastHandoffRecord {
-        self.handoff(record, sessionID: sessionID, minimumRevision: self.readRevision(Key.lastProcessedHandoffRevision) + 1, now: now)
     }
 
     func handoff(
@@ -1276,6 +1413,7 @@ extension ScreencastManager {
         line += " runtimeSeen=\(Self.age(runtime.lastSeenAt, now))"
         if let segmentID = runtime.currentSegmentID { line += " segment=\(segmentID.uuidString.prefix(8))" }
         line += " frames=\(runtime.acceptedFrameCount)/\(runtime.droppedFrameCount)"
+        if let hasVideo = runtime.sessionHasVideo { line += " sessionHasVideo=\(hasVideo)" }
         if let heartbeat = self.readHeartbeat(root: root), heartbeat.sessionID == runtime.sessionID {
             line += " " + Self.heartbeatSummary(heartbeat, now: now)
         } else {

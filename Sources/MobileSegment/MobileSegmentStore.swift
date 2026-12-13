@@ -14,6 +14,10 @@ final class MobileSegmentStore {
     let rootURL: URL
 
     private let fileManager: FileManager
+
+    func promoteScreenPart(in directory: URL) throws {
+        try self.fileManager.moveItem(at: self.screenPartURL(in: directory), to: self.screenURL(in: directory))
+    }
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
     var testCreateActiveError: (any Error)?

@@ -372,6 +372,11 @@ nonisolated struct MobileSegmentScreencastRuntimeRecord: Codable, Equatable, Sen
     let lastSeenAt: Date
     let currentSegmentID: UUID?
     let currentHandoffRevision: Int64?
+    // Dates in the shared store have second precision. Preserve the exact identity
+    // of an autonomous window and evidence across empty subsequent windows.
+    var scheduleAnchorMs: Int64?
+    var launchedAt: Date?
+    var sessionHasVideo: Bool?
     let acceptedFrameCount: Int
     let droppedFrameCount: Int
 
@@ -573,15 +578,6 @@ nonisolated enum ScreencastBroadcastWriterOutcome: Equatable, Sendable {
         return MobileSegmentScreencastStoragePolicy.isOutOfSpace(error) ? .storageFull(message) : .writerFailure(message)
     }
 
-    /// A window that ended with no frames. When the writer could not even start for lack of
-    /// space, that is the full disk speaking, and it stops screen rather than repeating each window.
-    static func noFrames(configureFailure: (any Error)?) -> ScreencastBroadcastWriterOutcome {
-        guard let configureFailure, MobileSegmentScreencastStoragePolicy.isOutOfSpace(configureFailure) else {
-            return .noVideo
-        }
-        return .storageFull("writer_not_open \(DiagnosticErrorCode.describe(configureFailure))")
-    }
-
     /// Moving the finished window into place failed: for lack of space, or otherwise.
     static func handoffFailed(_ error: any Error) -> ScreencastBroadcastWriterOutcome {
         let code = DiagnosticErrorCode.describe(error)
@@ -613,7 +609,10 @@ nonisolated enum MobileSegmentScreencastStopPolicy {
         NSError(
             domain: self.errorDomain,
             code: 100,
-            userInfo: [NSLocalizedDescriptionKey: self.ownerSentence(for: reason)]
+            userInfo: [
+                NSLocalizedDescriptionKey: self.ownerSentence(for: reason),
+                NSLocalizedFailureReasonErrorKey: self.ownerSentence(for: reason),
+            ]
         )
     }
 
@@ -670,7 +669,6 @@ nonisolated enum MobileSegmentScreencastStoragePolicy {
 
 nonisolated enum MobileSegmentScreencastFramePolicy {
     static let minFrameIntervalSeconds: Double = 1.0
-    static let maxInFlightFrames = 2
 
     static func acceptsVideoFrame(
         ptsSeconds: Double,
@@ -679,10 +677,6 @@ nonisolated enum MobileSegmentScreencastFramePolicy {
         guard ptsSeconds.isFinite else { return false }
         guard let lastAcceptedPTSSeconds else { return true }
         return ptsSeconds - lastAcceptedPTSSeconds >= Self.minFrameIntervalSeconds
-    }
-
-    static func shouldDropFrame(inFlightFrameCount: Int, maxInFlightFrames: Int = Self.maxInFlightFrames) -> Bool {
-        inFlightFrameCount >= maxInFlightFrames
     }
 }
 

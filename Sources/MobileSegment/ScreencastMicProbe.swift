@@ -127,7 +127,8 @@ nonisolated final class ScreencastMicProbe: @unchecked Sendable {
 
     func record(_ sampleBuffer: CMSampleBuffer, kind: MobileSegmentScreencastSampleKind) {
         let arrival = CMClockGetTime(CMClockGetHostTimeClock()).seconds
-        self.queue.async {
+        // Debug builds must observe the same ReplayKit buffer lifetime as release.
+        self.queue.sync {
             switch kind {
             case .audioMic:
                 self.recordMic(sampleBuffer, arrival: arrival)

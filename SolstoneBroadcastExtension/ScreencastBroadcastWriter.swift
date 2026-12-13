@@ -8,8 +8,6 @@ import CoreVideo
 import ReplayKit
 import os
 
-nonisolated private let screencastWriterLog = Logger(subsystem: "app.solstone.swift", category: "screencast-writer")
-
 /// Video-only writer for ReplayKit broadcast upload samples.
 ///
 /// `nonisolated` keeps this class off the app's default main-actor isolation.
@@ -29,14 +27,8 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
     private var lastAcceptedPTSSeconds: Double?
     private var lastLivenessWriteAt: Date?
     private var sessionStarted = false
-    private var inFlightFrameCount = 0
     private(set) var acceptedFrameCount = 0
     private(set) var droppedFrameCount = 0
-    /// Why the writer could not be set up, for a stop that finds no writer.
-    private var configureError: String?
-    private var configureFailure: (any Error)?
-    private var loggedAppendFailure = false
-
     init(fileManager: FileManager = .default) {
         self.fileManager = fileManager
     }
@@ -76,13 +68,10 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
         self.acceptedFrameCount = 0
         self.droppedFrameCount = 0
         self.sessionStarted = false
-        self.configureError = nil
-        self.configureFailure = nil
-        self.loggedAppendFailure = false
         try self.writeLiveness(now: now, force: true)
     }
 
-    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) {
+    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) throws {
         guard CMSampleBufferIsValid(sampleBuffer),
               CMSampleBufferDataIsReady(sampleBuffer),
               let sourceBuffer = CMSampleBufferGetImageBuffer(sampleBuffer)
@@ -95,15 +84,6 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
             lastAcceptedPTSSeconds: self.lastAcceptedPTSSeconds
         ) else { return }
 
-        if MobileSegmentScreencastFramePolicy.shouldDropFrame(inFlightFrameCount: self.inFlightFrameCount) {
-            self.droppedFrameCount += 1
-            try? self.writeLiveness(now: now)
-            return
-        }
-
-        self.inFlightFrameCount += 1
-        defer { self.inFlightFrameCount -= 1 }
-
         if self.writer == nil {
             let orientation = Self.orientation(from: sampleBuffer)
             let canvas = MobileSegmentScreencastGeometry.outputDimensions(
@@ -111,24 +91,13 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
                 sourceHeight: CVPixelBufferGetHeight(sourceBuffer),
                 orientation: orientation
             )
-            do {
-                try self.configure(
-                    canvas: canvas,
-                    sourceWidth: CVPixelBufferGetWidth(sourceBuffer),
-                    sourceHeight: CVPixelBufferGetHeight(sourceBuffer),
-                    orientation: orientation,
-                    sourceFormatHint: CMSampleBufferGetFormatDescription(sampleBuffer)
-                )
-                // An earlier frame's failed setup no longer speaks for this writer.
-                self.configureError = nil
-                self.configureFailure = nil
-            } catch {
-                let code = DiagnosticErrorCode.describe(error)
-                self.configureError = code
-                self.configureFailure = error
-                screencastWriterLog.error("writer configure failed: \(code, privacy: .public)")
-                return
-            }
+            try self.configure(
+                canvas: canvas,
+                sourceWidth: CVPixelBufferGetWidth(sourceBuffer),
+                sourceHeight: CVPixelBufferGetHeight(sourceBuffer),
+                orientation: orientation,
+                sourceFormatHint: CMSampleBufferGetFormatDescription(sampleBuffer)
+            )
         }
 
         guard let writer,
@@ -136,32 +105,30 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
         else { return }
 
         if !self.sessionStarted {
-            // A writer that could not start stays failed for this window: keep why, and do not
-            // call it again, so the window's finish can say what stopped it.
-            guard self.configureFailure == nil else { return }
             guard writer.startWriting() else {
-                screencastWriterLog.error("writer startWriting failed: \(DiagnosticErrorCode.describe(writer.error), privacy: .public)")
-                self.configureError = writer.error.map { DiagnosticErrorCode.describe($0) } ?? "start_writing_failed"
-                self.configureFailure = writer.error ?? NSError(domain: MobileSegmentScreencastStopPolicy.errorDomain, code: 101)
-                return
+                throw writer.error ?? NSError(domain: MobileSegmentScreencastStopPolicy.errorDomain, code: 101)
             }
             writer.startSession(atSourceTime: pts)
             self.sessionStarted = true
         }
 
-        guard writer.status == .writing,
-              videoInput.isReadyForMoreMediaData
-        else { return }
+        try self.checkStatus()
+        guard videoInput.isReadyForMoreMediaData else {
+            self.droppedFrameCount += 1
+            return
+        }
+        guard videoInput.append(sampleBuffer) else {
+            self.droppedFrameCount += 1
+            throw writer.error ?? NSError(domain: MobileSegmentScreencastStopPolicy.errorDomain, code: 103)
+        }
+        self.lastAcceptedPTSSeconds = ptsSeconds
+        self.acceptedFrameCount += 1
+    }
 
-        if videoInput.append(sampleBuffer) {
-            self.lastAcceptedPTSSeconds = ptsSeconds
-            self.acceptedFrameCount += 1
-            try? self.writeLiveness(now: now)
-        } else if !self.loggedAppendFailure {
-            self.loggedAppendFailure = true
-            screencastWriterLog.error(
-                "writer append failed: status=\(writer.status.rawValue, privacy: .public) error=\(DiagnosticErrorCode.describe(writer.error), privacy: .public)"
-            )
+    func checkStatus() throws {
+        guard self.sessionStarted, let writer else { return }
+        guard writer.status == .writing else {
+            throw writer.error ?? NSError(domain: MobileSegmentScreencastStopPolicy.errorDomain, code: 102)
         }
     }
 
@@ -179,7 +146,7 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
                     fileManager: self.fileManager
                 )
             }
-            return .noFrames(configureFailure: self.configureFailure)
+            return .noVideo
         }
         guard let writer,
               let videoInput,
@@ -187,7 +154,7 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
               let finalURL,
               let rootURL,
               let handoff else {
-            return .writerFailure(Self.failureMessage("writer_not_open", code: self.configureError))
+            return .writerFailure("writer_not_open")
         }
         guard writer.status == .writing else {
             return .writerStopped(
@@ -235,12 +202,6 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
         } catch {
             return .handoffFailed(error)
         }
-    }
-
-    /// What a stop says: the writer's state, then the system's error code when there is one.
-    static func failureMessage(_ state: String, code: String?) -> String {
-        guard let code else { return state }
-        return "\(state) \(code)"
     }
 
     func writeLiveness(now: Date, force: Bool = false) throws {

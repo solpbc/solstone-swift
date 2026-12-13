@@ -74,6 +74,28 @@ final class MobileSegmentEngine {
         await self.segmentUploader.resumeFromDisk()
     }
 
+    /// An extension can have recorded for several windows before our first wake.
+    /// Join its existing screen-only segment without resetting its clock or manifest.
+    func joinScreencast(_ runtime: MobileSegmentScreencastRuntimeRecord) async throws -> MobileSegmentScreencastHandoffRecord {
+        if case .idle = self.state, let anchor = runtime.scheduleAnchorMs, let id = runtime.currentSegmentID {
+            let index = MobileSegmentScreencastIdentity.windowIndex(
+                nowMs: MobileSegmentScreencastIdentity.nowMs(from: self.clock.now()), scheduleAnchorMs: anchor
+            )
+            if id == MobileSegmentScreencastIdentity.segmentID(sessionID: runtime.sessionID, scheduleAnchorMs: anchor, windowIndex: index) {
+                let start = MobileSegmentScreencastIdentity.windowStart(scheduleAnchorMs: anchor, windowIndex: index)
+                try self.segmentUploader.adoptActiveSegment(
+                    segmentID: id, sources: [.screencast], startedAt: start, sourceSetVersion: self.sourceSetVersion + 1
+                )
+                self.sourceSetVersion += 1
+                self.screencastSessionID = runtime.sessionID
+                self.screencastScheduleAnchorMs = anchor
+                self.activateSegment(segmentID: id, sources: [.screencast], startedAt: start, startTimer: true)
+                return self.screencastHandoff(segmentID: id, sources: [.screencast], startedAt: start)
+            }
+        }
+        return try await self.startScreencast(at: runtime.startedAt, sessionID: runtime.sessionID)
+    }
+
     func startScreencast(at startedAt: Date, sessionID: UUID? = nil) async throws -> MobileSegmentScreencastHandoffRecord {
         if case .open(let segmentID, let sources, let segmentStartedAt) = self.state,
            sources.contains(.screencast) {

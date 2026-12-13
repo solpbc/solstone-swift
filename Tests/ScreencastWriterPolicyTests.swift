@@ -81,13 +81,6 @@ nonisolated final class ScreencastWriterPolicyTests: XCTestCase {
         XCTAssertEqual(fit.transform.ty, 40, accuracy: 0.0001)
     }
 
-    func testInFlightCapDropsAndResumes() {
-        XCTAssertFalse(MobileSegmentScreencastFramePolicy.shouldDropFrame(inFlightFrameCount: 0))
-        XCTAssertFalse(MobileSegmentScreencastFramePolicy.shouldDropFrame(inFlightFrameCount: 1))
-        XCTAssertTrue(MobileSegmentScreencastFramePolicy.shouldDropFrame(inFlightFrameCount: 2))
-        XCTAssertFalse(MobileSegmentScreencastFramePolicy.shouldDropFrame(inFlightFrameCount: 1))
-    }
-
     func testFinalizedMp4HasNoAudioTrack() throws {
         XCTAssertFalse(MobileSegmentScreencastWriterConfiguration.writesAudioTrack)
         let writer = try Self.extensionSource(named: "ScreencastBroadcastWriter.swift")

@@ -54,18 +54,6 @@ nonisolated final class MobileSegmentScreencastStopReasonTests: XCTestCase {
         XCTAssertEqual(ScreencastBroadcastWriterOutcome.storageFull("x").diagnosticReason, .storageLow)
     }
 
-    func testAWindowWhoseWriterCouldNotStartOnAFullDiskStopsInsteadOfRepeating() {
-        XCTAssertEqual(
-            ScreencastBroadcastWriterOutcome.noFrames(configureFailure: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))),
-            .storageFull("writer_not_open NSPOSIXErrorDomain 28")
-        )
-        XCTAssertEqual(ScreencastBroadcastWriterOutcome.noFrames(configureFailure: nil), .noVideo)
-        XCTAssertEqual(
-            ScreencastBroadcastWriterOutcome.noFrames(configureFailure: NSError(domain: "AVFoundationErrorDomain", code: -11800)),
-            .noVideo
-        )
-    }
-
     func testStopPolicyErrorCreation() {
         let error = MobileSegmentScreencastStopPolicy.stopError(for: .storageLow)
         XCTAssertEqual(error.domain, "app.solstone.swift.screencast")

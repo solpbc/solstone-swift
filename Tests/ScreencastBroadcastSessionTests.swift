@@ -25,6 +25,11 @@ private final class TestBroadcastWriter: ScreencastBroadcastWriting, @unchecked 
     var writtenLivenessCount: Int = 0
     var shouldFailLiveness: Bool = false
     var livenessError: NSError?
+    var statusError: NSError?
+    func checkStatus() throws {
+        if let statusError { throw statusError }
+    }
+    var appendError: NSError?
     var openError: NSError?
     var onFinish: (@Sendable () -> Void)?
     var tracker: SessionTestEventTracker?
@@ -35,12 +40,16 @@ private final class TestBroadcastWriter: ScreencastBroadcastWriting, @unchecked 
         if let openError = self.openError {
             throw openError
         }
+        self.acceptedFrameCount = 0
+        self.droppedFrameCount = 0
+        try self.writeLiveness(now: now, force: true)
         self.isOpen = true
         self.openedHandoff = handoff
         self.openCount += 1
     }
 
-    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) {
+    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) throws {
+        if let appendError { throw appendError }
         guard self.isOpen else { return }
         self.acceptedFrameCount += 1
         self.tracker?.events.append(.videoAppend)
@@ -143,6 +152,139 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             try? FileManager.default.removeItem(at: tempDir)
         }
         super.tearDown()
+    }
+
+    func testAsyncWriterFailureWhileStaticStopsOnTick() throws {
+        let writer = TestBroadcastWriter()
+        let state = TestSessionState()
+        let session = ScreencastBroadcastSession(
+            rootURL: self.tempDir, writer: writer, finishWithError: { state.finishedError = $0 }
+        )
+        session.broadcastStarted(sessionID: UUID())
+        session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
+        let beats = writer.writtenLivenessCount
+        writer.statusError = NSError(domain: "AVFoundationErrorDomain", code: -11807)
+        session.tick()
+        XCTAssertFalse(session.isBroadcastActive)
+        XCTAssertEqual(writer.writtenLivenessCount, beats)
+        XCTAssertTrue(try XCTUnwrap(state.finishedError).localizedDescription.contains("storage"))
+    }
+
+    func testAppendFailureExitsOnceWithSystemReason() throws {
+        let writer = TestBroadcastWriter()
+        writer.appendError = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+        let state = TestSessionState()
+        let session = ScreencastBroadcastSession(
+            rootURL: self.tempDir, writer: writer, finishWithError: { state.finishedError = $0 }
+        )
+        session.broadcastStarted(sessionID: UUID())
+        session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
+        XCTAssertFalse(session.isBroadcastActive)
+        XCTAssertFalse(writer.isOpen)
+        let error = try XCTUnwrap(state.finishedError)
+        XCTAssertEqual(error.localizedFailureReason, error.localizedDescription)
+        XCTAssertTrue(error.localizedDescription.contains("storage"))
+        session.broadcastFinished()
+        let url = MobileSegmentScreencastPaths.url(root: self.tempDir, relativePath: MobileSegmentScreencastPaths.runtimeRelativePath())
+        XCTAssertEqual(try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastRuntimeRecord.self, from: url).state, .failed)
+    }
+
+    func testReanchorCannotProceedAfterFailedClose() throws {
+        let clock = TestSessionClock(initialDate: ScreencastFixtures.start.addingTimeInterval(-4))
+        let writer = TestBroadcastWriter()
+        let state = TestSessionState()
+        let session = ScreencastBroadcastSession(
+            rootURL: self.tempDir, writer: writer, clock: { clock.now() }, finishWithError: { state.finishedError = $0 }
+        )
+        let id = UUID()
+        session.broadcastStarted(sessionID: id)
+        session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
+        writer.finishOutcome = .storageFull("full")
+        try MobileSegmentScreencastJSONStore.write(
+            ScreencastFixtures.handoff(sessionID: id, revision: 2),
+            to: MobileSegmentScreencastPaths.url(root: self.tempDir, relativePath: MobileSegmentScreencastPaths.handoffRelativePath())
+        )
+        clock.advance(by: 4)
+        session.tick()
+        XCTAssertNotNil(state.finishedError)
+        XCTAssertFalse(session.isBroadcastActive)
+        XCTAssertEqual(writer.openCount, 1)
+    }
+
+    @MainActor
+    func testFirstFrameBetweenHostReadAndPublicationConverges() async throws {
+        let root = try XCTUnwrap(self.tempDir)
+        let start = ScreencastFixtures.start
+        let clock = TestSessionClock(initialDate: start)
+        let writer = TestBroadcastWriter()
+        let session = ScreencastBroadcastSession(rootURL: root, writer: writer, clock: { clock.now() })
+        let id = UUID()
+        session.broadcastStarted(sessionID: id)
+        let hostClock = MockObserverClock(now: start.addingTimeInterval(0.5))
+        let uploader = MobileSegmentUploader(store: MobileSegmentStore(rootURL: root.appendingPathComponent("MobileSegment")), clock: hostClock)
+        let engine = MobileSegmentEngine(uploader: uploader, clock: hostClock)
+        let manager = ScreencastManager(
+            engine: engine, uploader: uploader, clock: hostClock, defaults: nil,
+            rootURLProvider: { root }, darwin: StubScreencastDarwin(),
+            sessionLivenessScanner: { _, _, _, _ in
+                session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
+                return .observed(newestLastSeenAt: start, hasSessionUndecodableLiveness: false, hasFreshLiveness: true)
+            }
+        )
+        await manager.reconcileScreencast(reason: .darwinNotification)
+        let host = try XCTUnwrap(engine.currentScreencastHandoff())
+        XCTAssertNotEqual(host.scheduleAnchorMs, session.scheduleAnchorMs)
+        clock.advance(by: 1)
+        session.tick()
+        XCTAssertEqual(session.scheduleAnchorMs, host.scheduleAnchorMs)
+        XCTAssertEqual(session.currentHandoff?.segmentID, host.segmentID)
+        XCTAssertEqual(writer.openCount, 2)
+    }
+
+    @MainActor
+    func testLateHostJoinsExactSecondWindowWithoutCuttingMovie() async throws {
+        let root = try XCTUnwrap(self.tempDir)
+        let clock = TestSessionClock(initialDate: ScreencastFixtures.start.addingTimeInterval(0.731))
+        let writer = TestBroadcastWriter()
+        let session = ScreencastBroadcastSession(rootURL: root, writer: writer, clock: { clock.now() })
+        let id = UUID()
+        session.broadcastStarted(sessionID: id)
+        session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
+        let url = MobileSegmentScreencastPaths.url(root: root, relativePath: MobileSegmentScreencastPaths.runtimeRelativePath())
+        let initial = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastRuntimeRecord.self, from: url)
+        XCTAssertEqual(initial.sessionHasVideo, true)
+        XCTAssertEqual(initial.acceptedFrameCount, 1)
+        clock.advance(by: 310)
+        session.tick()
+        let window = try XCTUnwrap(session.currentHandoff)
+        XCTAssertEqual(session.currentWindowIndex, 1)
+        let rotated = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastRuntimeRecord.self, from: url)
+        XCTAssertEqual(rotated.sessionHasVideo, true)
+        XCTAssertEqual(rotated.acceptedFrameCount, 0)
+        session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
+        let next = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastRuntimeRecord.self, from: url)
+        XCTAssertEqual(next.currentSegmentID, window.segmentID)
+        XCTAssertEqual(next.acceptedFrameCount, 1)
+        let hostClock = MockObserverClock(now: clock.now())
+        let store = MobileSegmentStore(rootURL: root.appendingPathComponent("MobileSegment"))
+        let uploader = MobileSegmentUploader(store: store, clock: hostClock)
+        let engine = MobileSegmentEngine(uploader: uploader, clock: hostClock)
+        let manager = ScreencastManager(
+            engine: engine, uploader: uploader, clock: hostClock, defaults: nil,
+            rootURLProvider: { root }, darwin: StubScreencastDarwin()
+        )
+        try writeLiveness(root: root, sessionID: id, segmentID: window.segmentID, lastSeenAt: clock.now())
+        let part = MobileSegmentScreencastPaths.url(root: root, relativePath: window.screenPartRelativePath)
+        try writeFragmentedMovie(to: part)
+        let original = try Data(contentsOf: part)
+        await manager.reconcileScreencast(reason: .foreground)
+        let joined = try XCTUnwrap(engine.currentScreencastHandoff())
+        XCTAssertEqual(joined.segmentID, window.segmentID)
+        XCTAssertEqual(joined.scheduleAnchorMs, window.scheduleAnchorMs)
+        session.tick()
+        XCTAssertEqual(writer.openCount, 2)
+        XCTAssertEqual(try Data(contentsOf: part), original)
+        XCTAssertGreaterThan(session.currentHandoff?.revision ?? 0, window.revision)
     }
 
     func testSelfMintWindowZeroAndSidecar() throws {
@@ -1098,7 +1240,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         clock.advance(by: 2.1)
         session.tick()
 
-        let dummySample = self.makeDummySampleBuffer()
+        let dummySample = Self.makeDummySampleBuffer()
 
         // Before any mic sample, audio writer is not opened
         XCTAssertFalse(audioWriter.isOpen)
@@ -1162,7 +1304,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             clock.advance(by: 2.1)
             session.tick()
 
-            let dummySample = self.makeDummySampleBuffer()
+            let dummySample = Self.makeDummySampleBuffer()
             session.processSampleBuffer(dummySample, kind: .audioMic)
             XCTAssertTrue(audioWriter.isOpen)
 
@@ -1237,7 +1379,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         clock.advance(by: 2.1)
         session.tick()
 
-        let dummySample = self.makeDummySampleBuffer()
+        let dummySample = Self.makeDummySampleBuffer()
         session.processSampleBuffer(dummySample, kind: .audioMic)
 
         // Session must NOT fail with diagnostic when audio open fails
@@ -1274,7 +1416,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         clock.advance(by: 2.1)
         session.tick()
 
-        let dummySample = self.makeDummySampleBuffer()
+        let dummySample = Self.makeDummySampleBuffer()
         session.processSampleBuffer(dummySample, kind: .audioMic)
         XCTAssertTrue(audioWriter.isOpen)
         XCTAssertEqual(audioWriter.appendCount, 1)
@@ -1316,7 +1458,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         clock.advance(by: 2.1)
         session.tick()
 
-        let dummySample = self.makeDummySampleBuffer()
+        let dummySample = Self.makeDummySampleBuffer()
         session.processSampleBuffer(dummySample, kind: .audioMic)
 
         let segmentID = try XCTUnwrap(session.currentHandoff?.segmentID)
@@ -1352,7 +1494,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         clock.advance(by: 2.1)
         session.tick()
 
-        let dummySample = self.makeDummySampleBuffer()
+        let dummySample = Self.makeDummySampleBuffer()
         session.processSampleBuffer(dummySample, kind: .video)
         session.processSampleBuffer(dummySample, kind: .audioMic)
         XCTAssertEqual(writer.acceptedFrameCount, 1)
@@ -1449,7 +1591,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         session.tick()
 
         let handoff1 = try XCTUnwrap(session.currentHandoff)
-        let dummySample = self.makeDummySampleBuffer()
+        let dummySample = Self.makeDummySampleBuffer()
         session.processSampleBuffer(dummySample, kind: .audioMic)
         XCTAssertEqual(audioWriter.openedCount, 1)
         XCTAssertEqual(audioWriter.openedHandoff?.segmentID, handoff1.segmentID)
@@ -1643,7 +1785,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: partURL.path))
     }
 
-    private func makeDummySampleBuffer() -> CMSampleBuffer {
+    private static func makeDummySampleBuffer() -> CMSampleBuffer {
         var formatDescription: CMFormatDescription?
         CMFormatDescriptionCreate(
             allocator: kCFAllocatorDefault,

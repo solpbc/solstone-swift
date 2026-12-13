@@ -97,7 +97,7 @@ final class ScreencastManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testForegroundWhileStartingWithoutRuntimeClearsToOff() async {
+    func testForegroundWhileStartingWaitsForCountdown() async {
         let clock = MockObserverClock(now: ScreencastFixtures.start)
         let log = ScreencastCallLog()
         let manager = self.makeManager(clock: clock, callLog: log)
@@ -105,6 +105,9 @@ final class ScreencastManagerTests: XCTestCase {
         manager.beginStarting()
         await manager.reconcileScreencast(reason: .foreground)
 
+        guard case .starting = manager.state else { return XCTFail("countdown can still be running") }
+        clock.advance(by: 21)
+        await manager.reconcileScreencast(reason: .foreground)
         XCTAssertEqual(manager.state, .off)
     }
 
@@ -114,12 +117,11 @@ final class ScreencastManagerTests: XCTestCase {
         let log = ScreencastCallLog()
         let manager = self.makeManager(clock: clock, callLog: log)
 
+        manager.beginStarting()
         try self.write(
             ScreencastFixtures.runtime(state: .failed),
             relativePath: MobileSegmentScreencastPaths.runtimeRelativePath()
         )
-
-        manager.beginStarting()
         await manager.reconcileScreencast(reason: .foreground)
 
         XCTAssertEqual(manager.state, .needsAttention(.finalizeFailed))

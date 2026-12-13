@@ -461,7 +461,7 @@ final class ScreencastDeadSessionTests: XCTestCase {
         XCTAssertNil(manager.systemEndedAt)
     }
 
-    func testNeverConcludedTerminalDiagnosticPresent() async throws {
+    func testMissedTerminalDiagnosticWinsOverLiveRuntimeAndResolvedManifest() async throws {
         let sessionID = UUID()
         let segmentID = UUID()
         let engine = FakeScreencastEngine(sources: [.screencast])
@@ -490,11 +490,24 @@ final class ScreencastDeadSessionTests: XCTestCase {
         let diagURL = MobileSegmentScreencastPaths.url(root: self.tempDirectory, relativePath: MobileSegmentScreencastPaths.screenDiagnosticRelativePath(segmentID: segmentID))
         try MobileSegmentScreencastJSONStore.write(diagnostic, to: diagURL)
 
-        await manager.reconcileScreencast(reason: .foreground)
-
-        // StorageLow maps to .needsAttention or keeps active, NOT .off with systemEnded marker
-        XCTAssertNotEqual(manager.state, .off)
+        uploader.resolutions[segmentID] = MobileSegmentSourceResolution(state: .finalizedArtifact)
+        XCTAssertTrue(manager.watchdogNeedsReconcile())
+        await manager.reconcileScreencast(reason: .livenessWatchdog)
+        XCTAssertEqual(manager.state, .needsAttention(.storageLow))
+        XCTAssertFalse(engine.currentScreencastSources.contains(.screencast))
+        XCTAssertTrue(uploader.failures.isEmpty)
         XCTAssertNil(manager.systemEndedAt)
+        try MobileSegmentScreencastJSONStore.write(
+            ScreencastFixtures.runtime(sessionID: sessionID, state: .writerOpen, segmentID: segmentID, lastSeenAt: self.clock.now()),
+            to: runtimeURL
+        )
+        manager.beginStarting()
+        await manager.reconcileScreencast(reason: .foreground)
+        guard case .starting = manager.state else { return XCTFail("prior diagnostic consumed retry") }
+        self.clock.advance(by: 21)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .off)
     }
 
     func testNeverConcludedUndecodableLivenessInCandidateDir() async throws {

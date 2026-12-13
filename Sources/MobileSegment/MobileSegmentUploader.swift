@@ -655,8 +655,11 @@ final class MobileSegmentUploader {
                     }
                     if self.store.fileExists(screenPartURL) {
                         let duration = await MobileSegmentDuration.probeContainerDuration(at: screenPartURL)
+                        guard !Task.isCancelled,
+                              !self.hasFreshScreencastLiveness(segmentID: segmentID, directory: directory, now: self.clock.now())
+                        else { return }
                         if let duration, duration > 0 {
-                            try? FileManager.default.moveItem(at: screenPartURL, to: screenURL)
+                            try self.store.promoteScreenPart(in: directory)
                             let resolution = MobileSegmentSourceResolution(
                                 state: .finalizedArtifact,
                                 artifactFilename: screenURL.lastPathComponent,
@@ -3206,8 +3209,19 @@ private extension MobileSegmentUploader {
                         // observation already spans several missed writes. An immediate second read
                         // would not be independent evidence and would only delay dead-part recovery.
                         let duration = await MobileSegmentDuration.probeContainerDuration(at: screenPartURL)
+                        guard !Task.isCancelled else { return }
+                        if self.hasFreshScreencastLiveness(segmentID: segmentID, directory: directory, now: self.clock.now()) {
+                            hasLiveUnresolvedScreencast = true
+                            continue
+                        }
                         if let duration, duration > 0 {
-                            try? FileManager.default.moveItem(at: screenPartURL, to: screenURL)
+                            do {
+                                try self.store.promoteScreenPart(in: directory)
+                            } catch {
+                                mobileSegmentUploadLog.error("screen recovery move failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+                                hasLiveUnresolvedScreencast = true
+                                continue
+                            }
                             let finalized = MobileSegmentSourceResolution(
                                 state: .finalizedArtifact,
                                 artifactFilename: screenURL.lastPathComponent,

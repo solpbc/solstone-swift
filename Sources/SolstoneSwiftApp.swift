@@ -976,7 +976,8 @@ struct SolstoneSwiftApp: App {
         let screencastManager = ScreencastManager(
             engine: mobileSegmentEngine,
             uploader: mobileSegmentUploader,
-            clock: observerClock
+            clock: observerClock,
+            systemCapture: { Self.screenIsCaptured() }
         )
         let journalEvents = mobileSegmentUploader.journalEvents
         appConfig.onJournalIdentityCommitted = {
@@ -1910,9 +1911,6 @@ struct SolstoneSwiftApp: App {
                 }
             }
         case .background:
-            Task {
-                await self.screencastManager.prepareForBackground()
-            }
             self.calendarBackgroundRefresh.schedule()
             self.screenshotsSource.background()
             self.launchMaintenanceCoordinator.cancel()

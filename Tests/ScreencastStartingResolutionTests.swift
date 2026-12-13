@@ -39,7 +39,18 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeHarness() -> (engine: MobileSegmentEngine, manager: ScreencastManager) {
+    private final class StartAssertion: BackgroundTaskAsserting {
+        var allowed = true
+        var ends = 0
+        var expire: (@MainActor () -> Void)?
+        func begin(expirationHandler: @escaping @MainActor () -> Void) -> Bool {
+            self.expire = expirationHandler
+            return self.allowed
+        }
+        func end() { self.ends += 1 }
+    }
+
+    private func makeHarness(captured: Bool = false, assertion: StartAssertion = StartAssertion()) -> (engine: MobileSegmentEngine, manager: ScreencastManager) {
         let store = MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("MobileSegment", isDirectory: true))
         let uploader = MobileSegmentUploader(store: store, clock: self.clock)
         let engine = MobileSegmentEngine(uploader: uploader, clock: self.clock)
@@ -49,6 +60,8 @@ final class ScreencastStartingResolutionTests: XCTestCase {
             clock: self.clock,
             defaults: self.defaults,
             rootURLProvider: { self.tempDirectory },
+            systemCapture: { captured },
+            startAssertion: assertion,
             darwin: StubScreencastDarwin()
         )
         return (engine, manager)
@@ -98,6 +111,204 @@ final class ScreencastStartingResolutionTests: XCTestCase {
             section = self.events.diagnosticSection(now: self.clock.now())
         }
         return section
+    }
+
+    func testPickerReturnBeforeCountdownDoesNotCancelAndTimerAloneCannotConfirmVideo() async throws {
+        let (_, manager) = self.makeHarness()
+        manager.beginStarting()
+        await manager.reconcileScreencast(reason: .foreground)
+        guard case .starting = manager.state else { return XCTFail("cancelled during countdown") }
+        let session = UUID()
+        let segment = UUID()
+        let start = self.clock.now()
+        try self.write(self.runtime(sessionID: session, state: .writerOpen, startedAt: start, lastSeenAt: start, segmentID: segment))
+        try writeLiveness(root: self.tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: start, acceptedFrameCount: 0)
+        await manager.reconcileScreencast(reason: .darwinNotification)
+        guard case .starting = manager.state else { return XCTFail("timer alone confirmed screen") }
+        self.clock.advance(by: 21)
+        try writeLiveness(root: self.tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: self.clock.now(), acceptedFrameCount: 0)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        try writeLiveness(root: self.tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: self.clock.now(), acceptedFrameCount: 1)
+        XCTAssertTrue(manager.watchdogNeedsReconcile())
+        await manager.reconcileScreencast(reason: .livenessWatchdog)
+        guard case .active(let current, _, _) = manager.state else { return XCTFail("missed first video in liveness") }
+        XCTAssertEqual(current, session)
+    }
+
+    func testDelayedLaunchWithNoFramesStaysVisibleAfterStop() async throws {
+        let (_, manager) = self.makeHarness()
+        for awake in [true, false] {
+            manager.beginStarting()
+            self.clock.advance(by: 4)
+            let id = UUID()
+            let segment = UUID()
+            let launched = self.clock.now()
+            self.clock.advance(by: 16)
+            if awake {
+                try self.write(self.runtime(sessionID: id, state: .writerOpen, startedAt: launched, lastSeenAt: launched, segmentID: segment))
+                try writeLiveness(root: self.tempDirectory, sessionID: id, segmentID: segment, lastSeenAt: self.clock.now(), acceptedFrameCount: 0)
+                await manager.reconcileScreencast(reason: .startingTimeout)
+                XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+            }
+            self.clock.advance(by: 1)
+            var stopped = self.runtime(sessionID: id, state: .finalized, startedAt: launched, lastSeenAt: self.clock.now(), segmentID: segment)
+            stopped.sessionHasVideo = false
+            try self.write(stopped)
+            await manager.reconcileScreencast(reason: .foreground)
+            XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        }
+        manager.beginStarting()
+        self.clock.advance(by: 21)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(manager.state, .off)
+    }
+
+    func testStoppedSessionIsOffImmediatelyEvenAfterUploadMovedItsFile() async throws {
+        let store = MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("MobileSegment"))
+        let uploader = MobileSegmentUploader(store: store, clock: self.clock)
+        let engine = MobileSegmentEngine(uploader: uploader, clock: self.clock)
+        let manager = ScreencastManager(
+            engine: engine, uploader: uploader, clock: self.clock, defaults: self.defaults,
+            rootURLProvider: { self.tempDirectory }, darwin: StubScreencastDarwin()
+        )
+        let id = UUID()
+        let handoff = try await engine.startScreencast(at: self.clock.now(), sessionID: id)
+        manager.state = .active(sessionID: id, segmentID: handoff.segmentID, startedAt: self.clock.now())
+        let file = uploader.activeScreencastURL(segmentID: handoff.segmentID)
+        try writeFragmentedMovie(to: file)
+        self.clock.advance(by: 3)
+        await uploader.finalizeActiveSegment(segmentID: handoff.segmentID, endedAt: self.clock.now())
+        XCTAssertEqual(uploader.screencastResolution(segmentID: handoff.segmentID)?.state, .finalizedArtifact)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        try self.write(self.runtime(sessionID: id, state: .finalized, startedAt: handoff.startedAt, lastSeenAt: self.clock.now(), segmentID: handoff.segmentID))
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .off)
+        XCTAssertFalse(engine.currentScreencastSources.contains(.screencast))
+    }
+
+    func testPriorFailureCannotConsumeNewStartAndMissedFirstFrameWakeRecovers() async throws {
+        let assertion = StartAssertion()
+        let (_, manager) = self.makeHarness(captured: true, assertion: assertion)
+        let start = self.clock.now()
+        try self.write(self.runtime(sessionID: UUID(), state: .failed, startedAt: start, lastSeenAt: start))
+        manager.beginStarting()
+        manager.receiveScenePhase(.background)
+        assertion.expire?()
+        XCTAssertEqual(assertion.ends, 1)
+        await manager.reconcileScreencast(reason: .foreground)
+        guard case .starting = manager.state else { return XCTFail("old failure consumed the next start") }
+        self.clock.advance(by: 21)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        XCTAssertEqual(assertion.ends, 1)
+
+        let id = UUID()
+        let segment = UUID()
+        var live = self.runtime(sessionID: id, state: .writerOpen, startedAt: start, lastSeenAt: self.clock.now(), segmentID: segment)
+        live.sessionHasVideo = true
+        try self.write(live)
+        try writeLiveness(root: self.tempDirectory, sessionID: id, segmentID: segment, lastSeenAt: self.clock.now())
+        XCTAssertTrue(manager.watchdogNeedsReconcile())
+        await manager.reconcileScreencast(reason: .livenessWatchdog)
+        guard case .active(let active, _, _) = manager.state else { return XCTFail("missed late video") }
+        XCTAssertEqual(active, id)
+    }
+
+    func testDeniedBackgroundTimeAndEmptyFinalWindowUseEvidenceForTheWholeSession() async throws {
+        let assertion = StartAssertion()
+        assertion.allowed = false
+        let (engine, manager) = self.makeHarness(assertion: assertion)
+        let start = self.clock.now()
+        for recorded in [false, true] {
+            manager.beginStarting()
+            manager.receiveScenePhase(.background)
+            let id = UUID()
+            _ = try await engine.startScreencast(at: self.clock.now(), sessionID: id)
+            self.clock.advance(by: 305)
+            var stopped = self.runtime(sessionID: id, state: .finalized, startedAt: self.clock.now().addingTimeInterval(-5), lastSeenAt: self.clock.now())
+            stopped.launchedAt = start
+            stopped.sessionHasVideo = recorded
+            try self.write(stopped)
+            self.clock.advance(by: 30)
+            await manager.reconcileScreencast(reason: .foreground)
+            XCTAssertFalse(engine.currentScreencastSources.contains(.screencast))
+            XCTAssertEqual(manager.state, recorded ? .off : .needsAttention(.noVideo))
+        }
+        XCTAssertEqual(assertion.ends, 0)
+    }
+
+    func testEmptyWriterDeathAfterDeadlineDropsOnlyScreen() async throws {
+        let (engine, manager) = self.makeHarness()
+        try await engine.startLocation(tier: .balanced, accuracy: .full)
+        let id = UUID()
+        let start = self.clock.now()
+        manager.beginStarting()
+        let held = try await engine.startScreencast(at: start, sessionID: id)
+        let segment = held.segmentID
+        try self.write(self.runtime(sessionID: id, state: .writerOpen, startedAt: start, lastSeenAt: start, segmentID: segment))
+        self.clock.advance(by: 21)
+        try writeLiveness(root: self.tempDirectory, sessionID: id, segmentID: segment, lastSeenAt: self.clock.now(), acceptedFrameCount: 0)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        XCTAssertFalse(manager.watchdogNeedsReconcile())
+        self.clock.advance(by: 15)
+        XCTAssertTrue(manager.watchdogNeedsReconcile())
+        await manager.reconcileScreencast(reason: .livenessWatchdog)
+        XCTAssertEqual(engine.currentScreencastSources, [.location])
+        XCTAssertFalse(manager.watchdogNeedsReconcile())
+    }
+
+    private final class BlockingMove: FileManager, @unchecked Sendable {
+        var blocked = true
+        var attempts = 0
+        override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+            if srcURL.lastPathComponent == "screen.mp4.part" {
+                self.attempts += 1
+                if self.blocked { throw CocoaError(.fileWriteNoPermission) }
+            }
+            try super.moveItem(at: srcURL, to: dstURL)
+        }
+    }
+
+    func testFailedMovieMoveStaysRetryableInFinalizeAndReconcile() async throws {
+        let files = BlockingMove()
+        let store = MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("MobileSegment"), fileManager: files)
+        let uploader = MobileSegmentUploader(store: store, clock: self.clock)
+        let engine = MobileSegmentEngine(uploader: uploader, clock: self.clock)
+        let handoff = try await engine.startScreencast(at: self.clock.now(), sessionID: UUID())
+        let id = handoff.segmentID
+        let active = store.segmentDirectoryURL(.active, segmentID: id)
+        let part = MobileSegmentScreencastPaths.screenPartURL(inSegmentDirectory: active)
+        try writeFragmentedMovie(to: part)
+        let bytes = try Data(contentsOf: part)
+        self.clock.advance(by: 25)
+        await uploader.finalizeActiveSegment(segmentID: id, endedAt: self.clock.now())
+        try await uploader.reconcileActiveSegments()
+        XCTAssertEqual(files.attempts, 2)
+        XCTAssertFalse(try store.readManifest(in: active).screencast.state.isTerminal)
+        XCTAssertEqual(try Data(contentsOf: part), bytes)
+        let manager = ScreencastManager(
+            engine: engine, uploader: uploader, clock: self.clock, defaults: self.defaults,
+            rootURLProvider: { self.tempDirectory }, darwin: StubScreencastDarwin()
+        )
+        let diagnostic = ScreencastFixtures.diagnostic(sessionID: handoff.sessionID, reason: .writerFailure, segmentID: id)
+        try MobileSegmentScreencastJSONStore.write(diagnostic, to: MobileSegmentScreencastPaths.screenDiagnosticURL(inSegmentDirectory: active))
+        try self.write(self.runtime(sessionID: handoff.sessionID, state: .failed, startedAt: handoff.startedAt, lastSeenAt: self.clock.now(), segmentID: id))
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .needsAttention(.finalizeFailed))
+        XCTAssertFalse(engine.currentScreencastSources.contains(.screencast))
+        XCTAssertFalse(try store.readManifest(in: active).screencast.state.isTerminal)
+        XCTAssertEqual(try Data(contentsOf: part), bytes)
+        let beforeRetry = files.attempts
+        files.blocked = false
+        await manager.reconcileScreencast(reason: .foreground)
+        await manager.reconcileScreencast(reason: .foreground)
+        let pending = store.segmentDirectoryURL(.pending, segmentID: id)
+        XCTAssertEqual(try Data(contentsOf: store.screenURL(in: pending)), bytes)
+        XCTAssertEqual(files.attempts, beforeRetry + 1)
     }
 
     // MARK: - "setting up" resolves at its deadline

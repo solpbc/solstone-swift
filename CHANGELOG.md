@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- if you switched apps during the countdown, the solstone app could lose track of screen sharing. it now waits for the first frame before showing that you're sharing your screen.
+
 ## [2.0.31 (187)] - 2026-12-13
 
 ### Added

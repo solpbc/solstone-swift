@@ -11,9 +11,14 @@ nonisolated protocol ScreencastBroadcastWriting: AnyObject, Sendable {
     var acceptedFrameCount: Int { get }
     var droppedFrameCount: Int { get }
     func open(rootURL: URL, handoff: MobileSegmentScreencastHandoffRecord, now: Date) throws
-    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date)
+    func checkStatus() throws
+    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) throws
     func finish(now: Date) -> ScreencastBroadcastWriterOutcome
     func writeLiveness(now: Date, force: Bool) throws
+}
+
+extension ScreencastBroadcastWriting {
+    nonisolated func checkStatus() throws {}
 }
 
 nonisolated protocol ScreencastBroadcastAudioWriting: AnyObject, Sendable {
@@ -43,6 +48,8 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private(set) var isBroadcastActive: Bool = false
     private(set) var shouldDropSamples: Bool = false
     private var lastHeartbeatAt: Date?
+    private var lastPollAt: Date?
+    private var sessionHasVideo = false
 
     init(
         rootURL: URL,
@@ -62,6 +69,9 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
 
     func broadcastStarted(sessionID: UUID) {
         self.sessionID = sessionID
+        self.sessionHasVideo = false
+        self.lastPollAt = nil
+        self.lastHeartbeatAt = nil
         self.shouldDropSamples = false
         self.isAudioOpenForCurrentWindow = false
         self.isAudioStoppedForWindow = false
@@ -95,13 +105,33 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             }
         }
 
-        self.tick()
-        guard !GlowIsolation.hidesSample(sampleBuffer), !self.shouldDropSamples else { return }
-
         let now = self.clock()
+        // Never queue borrowed ReplayKit buffers or parse the host JSON at display rate.
+        // Check a scheduled boundary on its first sample even between polls.
+        let elapsed = now.timeIntervalSince(self.lastPollAt ?? .distantPast)
+        let window = MobileSegmentScreencastIdentity.windowIndex(
+            nowMs: MobileSegmentScreencastIdentity.nowMs(from: now),
+            scheduleAnchorMs: self.scheduleAnchorMs,
+            schedulePeriodSeconds: self.schedulePeriodSeconds
+        )
+        if elapsed < 0 || elapsed >= 0.1 || window > self.currentWindowIndex { self.tick() }
+        guard !self.shouldDropSamples, !GlowIsolation.hidesSample(sampleBuffer) else { return }
+
         switch kind {
         case .video:
-            self.writer.appendVideo(sampleBuffer, now: now)
+            let before = self.writer.acceptedFrameCount
+            do {
+                try self.writer.appendVideo(sampleBuffer, now: now)
+                if before == 0, self.writer.acceptedFrameCount > 0, let handoff = self.currentHandoff {
+                    self.sessionHasVideo = true
+                    try self.writer.writeLiveness(now: now, force: true)
+                    self.writeRuntime(state: .writerOpen, sessionID: sessionID, segmentID: handoff.segmentID, revision: handoff.revision, now: now)
+                    self.postChangedHook()
+                }
+            } catch {
+                self.stopForWriterError(error, sessionID: sessionID, now: now)
+                return
+            }
             self.currentSidecar?.acceptedFrameCount = self.writer.acceptedFrameCount
             self.currentSidecar?.droppedFrameCount = self.writer.droppedFrameCount
         case .audioMic:
@@ -127,9 +157,23 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         }
     }
 
+    private func stopForWriterError(_ error: any Error, sessionID: UUID, now: Date) {
+        self.closeCurrentSidecar(now: now)
+        _ = self.finishAudioThenScreen(now: now)
+        self.failWithDiagnostic(
+            reason: MobileSegmentScreencastStoragePolicy.reason(for: error, otherwise: .writerFailure),
+            message: DiagnosticErrorCode.describe(error),
+            sessionID: sessionID,
+            segmentID: self.currentHandoff?.segmentID,
+            revision: self.currentHandoff?.revision,
+            now: now
+        )
+    }
+
     func tick() {
         guard self.isBroadcastActive, !self.shouldDropSamples, let sessionID = self.sessionID else { return }
         let now = self.clock()
+        self.lastPollAt = now
         let nowMs = MobileSegmentScreencastIdentity.nowMs(from: now)
         self.writeHeartbeat(now: now)
 
@@ -145,7 +189,14 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             return
         }
 
-        // 1. Heartbeat liveness
+        // A paused or static screen can go minutes without another sample.
+        // Don't advertise a live writer after an asynchronous encoder failure.
+        do {
+            try self.writer.checkStatus()
+        } catch {
+            self.stopForWriterError(error, sessionID: sessionID, now: now)
+            return
+        }
         do {
             try self.writer.writeLiveness(now: now, force: false)
         } catch {
@@ -169,62 +220,8 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
            let current = self.currentHandoff,
            storedHandoff.revision > current.revision {
             if storedHandoff.scheduleAnchorMs != self.scheduleAnchorMs {
-                self.closeCurrentSidecar(now: now)
-                _ = self.finishAudioThenScreen(now: now)
-
-                self.scheduleAnchorMs = storedHandoff.scheduleAnchorMs
-                self.schedulePeriodSeconds = storedHandoff.schedulePeriodSeconds
-                let liveWindowIndex = MobileSegmentScreencastIdentity.windowIndex(
-                    nowMs: nowMs,
-                    scheduleAnchorMs: storedHandoff.scheduleAnchorMs,
-                    schedulePeriodSeconds: storedHandoff.schedulePeriodSeconds
-                )
-                let liveSegmentID = MobileSegmentScreencastIdentity.segmentID(
-                    sessionID: sessionID,
-                    scheduleAnchorMs: storedHandoff.scheduleAnchorMs,
-                    windowIndex: liveWindowIndex,
-                    schedulePeriodSeconds: storedHandoff.schedulePeriodSeconds
-                )
-                let liveWindowStart = MobileSegmentScreencastIdentity.windowStart(
-                    scheduleAnchorMs: storedHandoff.scheduleAnchorMs,
-                    windowIndex: liveWindowIndex,
-                    schedulePeriodSeconds: storedHandoff.schedulePeriodSeconds
-                )
-                let derivedHandoff = MobileSegmentScreencastHandoffRecord(
-                    schemaVersion: storedHandoff.schemaVersion,
-                    revision: storedHandoff.revision,
-                    eventID: storedHandoff.eventID,
-                    sessionID: sessionID,
-                    segmentID: liveSegmentID,
-                    sourceSetVersion: storedHandoff.sourceSetVersion,
-                    sourceSet: storedHandoff.sourceSet,
-                    startedAt: liveWindowStart,
-                    segmentDirectoryRelativePath: MobileSegmentScreencastPaths.activeSegmentRelativeDirectory(segmentID: liveSegmentID),
-                    screenPartRelativePath: MobileSegmentScreencastPaths.screenPartRelativePath(segmentID: liveSegmentID),
-                    screenFinalRelativePath: MobileSegmentScreencastPaths.screenRelativePath(segmentID: liveSegmentID),
-                    desiredState: storedHandoff.desiredState,
-                    scheduleAnchorMs: storedHandoff.scheduleAnchorMs,
-                    schedulePeriodSeconds: storedHandoff.schedulePeriodSeconds,
-                    lastHostUpdateAt: storedHandoff.lastHostUpdateAt
-                )
-                self.currentWindowIndex = liveWindowIndex
-                self.currentHandoff = derivedHandoff
-
-                do {
-                    try self.openWindow(index: liveWindowIndex, handoff: derivedHandoff, now: now)
-                    self.writeRuntime(state: .writerOpen, sessionID: sessionID, segmentID: liveSegmentID, revision: storedHandoff.revision, now: now)
-                    self.postChangedHook()
-                } catch {
-                    screencastSessionLog.error("failed to open superseding window: \(String(describing: error), privacy: .public)")
-                    self.failWithDiagnostic(
-                        reason: MobileSegmentScreencastStoragePolicy.reason(for: error, otherwise: .writerFailure),
-                        message: String(describing: error),
-                        sessionID: sessionID,
-                        segmentID: liveSegmentID,
-                        revision: storedHandoff.revision,
-                        now: now
-                    )
-                }
+                guard self.finishWindow(now: now) else { return }
+                self.adoptInitialHandoff(storedHandoff, now: now)
                 return
             } else {
                 let updatedHandoff = MobileSegmentScreencastHandoffRecord(
@@ -265,57 +262,41 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         let now = self.clock()
         guard let sessionID = self.sessionID else { return }
 
-        self.closeCurrentSidecar(now: now)
-        let outcome = self.finishAudioThenScreen(now: now)
+        guard self.finishWindow(now: now) else { return }
+        self.writeRuntime(
+            state: .finalized,
+            sessionID: sessionID,
+            segmentID: self.currentHandoff?.segmentID,
+            revision: self.currentHandoff?.revision,
+            now: now
+        )
+        self.postChangedHook()
+    }
 
+    /// Re-anchoring, rotation and stop must all respect the same close failure.
+    private func finishWindow(now: Date) -> Bool {
+        guard let sessionID else { return false }
+        self.closeCurrentSidecar(now: now)
+        if self.writer.acceptedFrameCount > 0 { self.sessionHasVideo = true }
+        let outcome = self.finishAudioThenScreen(now: now)
+        let message: String
         switch outcome {
         case .completed, .noVideo, .keptBoth:
-            self.writeRuntime(
-                state: .finalized,
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
+            return true
         case .finalizeTimeout:
-            self.failWithDiagnostic(
-                reason: .finalizeTimeout,
-                message: "finalize_timeout",
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
-        case .writerFailure(let msg):
-            self.failWithDiagnostic(
-                reason: .writerFailure,
-                message: msg,
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
-        case .filesystemHandoffFailure(let msg):
-            self.failWithDiagnostic(
-                reason: .filesystemHandoffFailure,
-                message: msg,
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
-        case .storageFull(let msg):
-            self.failWithDiagnostic(
-                reason: .storageLow,
-                message: msg,
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
+            message = "finalize_timeout"
+        case .writerFailure(let detail), .filesystemHandoffFailure(let detail), .storageFull(let detail):
+            message = detail
         }
-
-        self.postChangedHook()
+        self.failWithDiagnostic(
+            reason: outcome.diagnosticReason ?? .writerFailure,
+            message: message,
+            sessionID: sessionID,
+            segmentID: self.currentHandoff?.segmentID,
+            revision: self.currentHandoff?.revision,
+            now: now
+        )
+        return false
     }
 
     private func adoptInitialHandoff(_ handoff: MobileSegmentScreencastHandoffRecord, now: Date) {
@@ -379,52 +360,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private func rotate(toWindowIndex: Int, now: Date) {
         guard let sessionID = self.sessionID else { return }
 
-        self.closeCurrentSidecar(now: now)
-        let outcome = self.finishAudioThenScreen(now: now)
-        switch outcome {
-        case .completed, .noVideo, .keptBoth:
-            break
-        case .finalizeTimeout:
-            self.failWithDiagnostic(
-                reason: .finalizeTimeout,
-                message: "finalize_timeout",
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
-            return
-        case .writerFailure(let msg):
-            self.failWithDiagnostic(
-                reason: .writerFailure,
-                message: msg,
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
-            return
-        case .filesystemHandoffFailure(let msg):
-            self.failWithDiagnostic(
-                reason: .filesystemHandoffFailure,
-                message: msg,
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
-            return
-        case .storageFull(let msg):
-            self.failWithDiagnostic(
-                reason: .storageLow,
-                message: msg,
-                sessionID: sessionID,
-                segmentID: self.currentHandoff?.segmentID,
-                revision: self.currentHandoff?.revision,
-                now: now
-            )
-            return
-        }
+        guard self.finishWindow(now: now) else { return }
 
         let nextSegmentID = MobileSegmentScreencastIdentity.segmentID(
             sessionID: sessionID,
@@ -478,6 +414,8 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         let segmentDir = MobileSegmentScreencastPaths.url(root: self.rootURL, relativePath: handoff.segmentDirectoryRelativePath)
         try FileManager.default.createDirectory(at: segmentDir, withIntermediateDirectories: true)
 
+        // The app may discover the sidecar immediately, before the first video sample.
+        try self.writer.open(rootURL: self.rootURL, handoff: handoff, now: now)
         let sidecar = MobileSegmentScreencastWindowSidecar(
             sessionID: handoff.sessionID,
             revision: handoff.revision,
@@ -487,8 +425,6 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         let sidecarURL = MobileSegmentScreencastPaths.screenWindowURL(inSegmentDirectory: segmentDir)
         try MobileSegmentScreencastJSONStore.write(sidecar, to: sidecarURL)
         self.currentSidecar = sidecar
-
-        try self.writer.open(rootURL: self.rootURL, handoff: handoff, now: now)
     }
 
     private func finishAudioThenScreen(now: Date) -> ScreencastBroadcastWriterOutcome {
@@ -572,7 +508,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         revision: Int64?,
         now: Date
     ) {
-        let record = MobileSegmentScreencastRuntimeRecord(
+        var record = MobileSegmentScreencastRuntimeRecord(
             revision: (revision ?? 0) + 1,
             sessionID: sessionID,
             state: state,
@@ -583,11 +519,18 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             acceptedFrameCount: self.writer.acceptedFrameCount,
             droppedFrameCount: self.writer.droppedFrameCount
         )
+        record.scheduleAnchorMs = self.currentHandoff?.scheduleAnchorMs
+        record.launchedAt = self.broadcastStartedAt
+        record.sessionHasVideo = self.sessionHasVideo
         let url = MobileSegmentScreencastPaths.url(
             root: self.rootURL,
             relativePath: MobileSegmentScreencastPaths.runtimeRelativePath()
         )
-        try? MobileSegmentScreencastJSONStore.write(record, to: url)
+        do {
+            try MobileSegmentScreencastJSONStore.write(record, to: url)
+        } catch {
+            screencastSessionLog.error("screen state write failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+        }
     }
 
     /// Says why the broadcast stopped where the owner's diagnostics export and the system log can show it.

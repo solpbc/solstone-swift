@@ -13,7 +13,9 @@ nonisolated private let screencastHandlerLog = Logger(subsystem: "app.solstone.s
 /// `nonisolated` keeps ReplayKit sample delivery off the app's default main
 /// actor. Durable App Group JSON is the only cross-process source of truth;
 /// Darwin notifications only wake host reconciliation.
-nonisolated final class SampleHandler: RPBroadcastSampleHandler {
+/// Session, writers and timer are confined to workQueue. The debug probe
+/// serializes its own reads. Only ReplayKit's stop request runs off-queue.
+nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Sendable {
     private let workQueue = DispatchQueue(label: "app.solstone.swift.broadcast.work")
     private let sessionID = UUID()
     private let writer = ScreencastBroadcastWriter()
@@ -39,7 +41,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
             self.finishBroadcastWithError(Self.error(line))
             return
         }
-        self.workQueue.async {
+        self.workQueue.async { [self] in
             do {
                 let rootURL = try AppGroupContainer.rootURL()
                 let session = ScreencastBroadcastSession(
@@ -51,11 +53,12 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
                         Self.postChanged()
                     },
                     finishWithError: { [weak self] error in
-                        self?.finishBroadcastWithError(error)
+                        self?.stopFromWriter(error)
                     }
                 )
                 self.session = session
                 session.broadcastStarted(sessionID: self.sessionID)
+                guard session.isBroadcastActive else { return }
 
                 let timer = DispatchSource.makeTimerSource(queue: self.workQueue)
                 timer.schedule(
@@ -63,12 +66,16 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
                     repeating: MobileSegmentScreencastLivenessPolicy.livenessRefreshIntervalSeconds
                 )
                 timer.setEventHandler { [weak self] in
+                    guard self?.session?.isBroadcastActive == true else {
+                        self?.timer?.cancel()
+                        return
+                    }
                     // A check that stops or holds the app mid-broadcast ends it on the next tick.
                     if let line = Self.ageSignalLine() {
                         self?.timer?.cancel()
                         self?.session?.broadcastFinished()
                         self?.session = nil
-                        self?.finishBroadcastWithError(Self.error(line))
+                        self?.stopFromWriter(Self.error(line))
                         return
                     }
                     self?.session?.tick()
@@ -77,9 +84,14 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
                 self.timer = timer
             } catch {
                 screencastHandlerLog.error("broadcast start failed: \(String(describing: error), privacy: .public)")
-                self.finishBroadcastWithError(Self.error(MobileSegmentScreencastDiagnosticReason.appGroupUnavailable.ownerSentence))
+                self.stopFromWriter(Self.error(MobileSegmentScreencastDiagnosticReason.appGroupUnavailable.ownerSentence))
             }
         }
+    }
+
+    // ReplayKit can call back into broadcastFinished, which drains workQueue.
+    private func stopFromWriter(_ error: NSError) {
+        DispatchQueue.global().async { [weak self] in self?.finishBroadcastWithError(error) }
     }
 
     override func broadcastPaused() {
@@ -122,7 +134,9 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
         self.micProbe.record(sampleBuffer, kind: kind)
         #endif
         guard MobileSegmentScreencastSamplePolicy.accepts(kind) else { return }
-        self.workQueue.async {
+        // ReplayKit owns the samples only through this callback. Its serial delivery
+        // also bounds memory while a window is being sealed on the writer queue.
+        self.workQueue.sync {
             self.session?.processSampleBuffer(sampleBuffer, kind: kind)
         }
     }
@@ -162,7 +176,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler {
         NSError(
             domain: "app.solstone.swift.broadcast",
             code: 1,
-            userInfo: [NSLocalizedDescriptionKey: description]
+            userInfo: [NSLocalizedDescriptionKey: description, NSLocalizedFailureReasonErrorKey: description]
         )
     }
 }
