@@ -6,14 +6,17 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.33 (189)] - 2026-12-13
+
 ### Fixed
 
-- recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.
+- recent imports now show when a file reaches your journal. the app waits for your journal to confirm whether the import finished or failed. expired reviews now say "expired".
 - the screenshots row in import no longer says screenshots come in on their own before you set them up.
-- on iphone, apple watch no longer shows "needs attention" for waiting transfers. when apple watch genuinely needs attention, opening it now shows the issue instead of setup.
-- on iphone and ipad, Garmin watch no longer shows "needs attention" when this device isn't paired to a journal.
-- on iphone and ipad, Obsidian no longer shows "needs attention" for an incomplete check or a delivery issue, and no longer switches to "checking…" on routine checks. when vault access is lost, the home card says why, and you can choose the vault again right on the Obsidian page.
-- on iphone and ipad, expired import reviews now show "expired" instead of "ready to review", re-choosing a folder that can't be used now shows why on that folder's page, and location no longer shows a pause button before it's turned on.
+- on iphone, a waiting transfer no longer makes apple watch say "needs attention". if the watch does need attention, tap it to see the issue.
+- Garmin watch no longer says "needs attention" just because you haven't paired your device with a journal yet.
+- Obsidian no longer flashes "checking…" during routine checks or says "needs attention" for an incomplete check or a delivery issue. if the app loses access to your vault, you can choose it again from the Obsidian page.
+- if you choose a folder again and the app can't open it, you'll now see a message on that folder's page.
+- the pause button for location now appears only after you turn location on.
 
 ## [2.0.32 (188)] - 2026-12-13
 
