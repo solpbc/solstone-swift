@@ -6,6 +6,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.32 (188)] - 2026-12-13
+
+### Added
+
+- with your journal on 2.0.109 or later, pull down on home to open a glow. speak a thought or tap the middle to type. your front camera is on by default, and pictures go into your journal. swipe up to finish.
+
 ### Fixed
 
 - if you switched apps during the countdown, the solstone app could lose track of screen sharing. it now waits for the first frame before showing that you're sharing your screen.

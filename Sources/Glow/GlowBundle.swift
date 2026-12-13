@@ -7,7 +7,19 @@ import Foundation
 nonisolated enum GlowScene: String, Codable, CaseIterable, Sendable {
     case stars, garden
 
-    // Only the trusted CAR index is local. Never take offsets or CIDs from the response.
+    // The journal confirms the scene version. Execute only app resources.
+    func bundledBytes() throws -> Data {
+        guard let url = Bundle.main.url(forResource: self.rawValue, withExtension: "glow", subdirectory: "GlowScenes")
+        else { throw TileHostError.manifestCIDMismatch }
+        return try Data(contentsOf: url)
+    }
+
+    func checkedPackage(_ response: Data) throws -> TilePackage {
+        let data = try self.bundledBytes()
+        guard data == response else { throw TileHostError.manifestCIDMismatch }
+        return try self.package(data)
+    }
+
     func package(_ data: Data) throws -> TilePackage {
         let index = try JSONDecoder().decode(Index.self, from: Data(self.index.utf8))
         guard data.count == (self == .stars ? 57981 : 77970), Data(SHA256.hash(data: data)) == index.sha else { throw TileHostError.manifestCIDMismatch }
@@ -66,13 +78,19 @@ nonisolated struct GlowBundle: Sendable {
 
     var preview: Self { Self(stars: self.stars, garden: self.garden) }
 
+    init() throws {
+        self.stars = try GlowScene.stars.package(GlowScene.stars.bundledBytes())
+        self.garden = try GlowScene.garden.package(GlowScene.garden.bundledBytes())
+        self.words = []
+    }
+
     init(bytes: Data) throws {
         guard bytes.count <= Self.limit else { throw URLError(.dataLengthExceedsMaximum) }
         let response = try JSONDecoder().decode(Response.self, from: bytes)
         guard response.v == 1 else { throw URLError(.cannotParseResponse) }
         try Self.validate(response.words)
-        self.stars = try GlowScene.stars.package(response.stars)
-        self.garden = try GlowScene.garden.package(response.garden)
+        self.stars = try GlowScene.stars.checkedPackage(response.stars)
+        self.garden = try GlowScene.garden.checkedPackage(response.garden)
         self.words = response.words
     }
 }
@@ -166,7 +184,9 @@ actor GlowCache {
 
     func cached(for owner: GlowOwner) throws -> GlowBundle? {
         let record = try self.read(owner)
-        guard record.supported, let bytes = record.bytes else { return nil }
+        guard record.supported else { return nil }
+        // An advertised journal can accept a glow before its first word list arrives.
+        guard let bytes = record.bytes else { return try GlowBundle() }
         return try GlowBundle(bytes: bytes)
     }
 

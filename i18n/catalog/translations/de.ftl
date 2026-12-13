@@ -2257,7 +2257,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = die solstone-App 
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = die solstone-App fügt die Ereignisse aus deinen Kalendern deinem Journal hinzu. nichts davon geht woandershin.
 
-ios.metadata.solstoneswift.nscamerausagedescription = wird verwendet, um den Kopplungscode deines Journals zu scannen
+ios.metadata.solstoneswift.nscamerausagedescription = die solstone-App nutzt deine Kamera, um den Kopplungscode deines Journals zu scannen, und während du einen Glow geöffnet hast. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = dieses iPhone oder iPad direkt mit deinem Journal verbinden, wenn sie im selben Netzwerk sind.
 
@@ -2265,7 +2265,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = die so
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = die solstone-App nimmt entgegen, wo du bist, als Teil dessen, was du mit ihr teilst. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = die solstone-App nimmt das Audio aus den Besprechungen und Sprachnotizen entgegen, die du startest. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest oder den Sprachmodus in einem Glow verwendest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = die solstone-App liest Details zu den Fotoquellen, die du einschaltest. sie nimmt nur Bildschirmfotos oder kleine Kopien der Fotos entgegen, die dein Journal auswählt, und fügt sie deinem Journal hinzu. in deiner Fotomediathek wird nichts geändert, und ausgeblendete Fotos werden nie gelesen.
 

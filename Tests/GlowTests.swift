@@ -15,9 +15,11 @@ nonisolated final class GlowTests: XCTestCase {
         return root
     }
 
-    func testDarkAndRejectUnknownPackages() throws {
-        XCTAssertFalse(GlowFeature.enabled)
+    func testOnlyBundledScenesCanRun() throws {
         for scene in GlowScene.allCases {
+            let bytes = try scene.bundledBytes()
+            XCTAssertNoThrow(try scene.checkedPackage(bytes))
+            XCTAssertThrowsError(try scene.checkedPackage(bytes.dropLast()))
             XCTAssertThrowsError(try scene.package(Data([1, 2, 3])))
         }
         XCTAssertThrowsError(try GlowBundle(bytes: Data(count: GlowBundle.limit + 1)))
@@ -27,6 +29,31 @@ nonisolated final class GlowTests: XCTestCase {
         for invalid in [[" "], ["a "], ["a", "a"], ["a\nb"], ["Caps"], [String(repeating: "a", count: 49)]] {
             XCTAssertThrowsError(try GlowBundle.validate(invalid))
         }
+    }
+
+    func testBundledScenesNeedCapabilityButNotTheFirstDownload() async throws {
+        let root = try self.scratch()
+        let cache = GlowCache(directory: root)
+        let owner = GlowOwner(id: UUID(), identity: "here")
+        let unsupported = try await cache.cached(for: owner)
+        XCTAssertNil(unsupported)
+        _ = try await cache.admit(owner, supported: true, now: Date())
+        let first = try await cache.cached(for: owner)
+        XCTAssertEqual(first?.words, [])
+        let restarted = GlowCache(directory: root)
+        let offline = try await restarted.cached(for: owner)
+        XCTAssertEqual(offline?.words, [])
+        let response: [String: Any] = [
+            "v": 1, "words": ["marigold"],
+            "stars": try GlowScene.stars.bundledBytes().base64EncodedString(),
+            "garden": try GlowScene.garden.bundledBytes().base64EncodedString(),
+        ]
+        _ = try await cache.install(JSONSerialization.data(withJSONObject: response), for: owner)
+        let refreshed = try await cache.cached(for: owner)
+        XCTAssertEqual(refreshed?.words, ["marigold"])
+        _ = try await cache.admit(owner, supported: false, now: Date())
+        let withdrawn = try await cache.cached(for: owner)
+        XCTAssertNil(withdrawn)
     }
 
     func testDailyAdmissionPersistsAcrossRestartsAndFailures() async throws {
