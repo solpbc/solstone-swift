@@ -300,6 +300,41 @@ nonisolated final class StatusPaneTests: XCTestCase {
         XCTAssertTrue(text.contains("leadModel.showsStandingSyncFootnote"))
     }
 
+    func testImportStatusRowSublineSeparatesLiveReviewsFromExpiredHolds() {
+        let expiredOnly = StatusPane.resolveImportStatusRowSubline(
+            failedCount: 0,
+            isPairingRefused: false,
+            pendingCount: 0,
+            liveReadyToReviewCount: 0,
+            reviewExpiredCount: 1,
+            resumablePhases: [],
+            inFlightCount: 0
+        )
+        XCTAssertEqual(expiredOnly, AppStrings.ios_app_importexpired())
+
+        let mixedLiveAndExpired = StatusPane.resolveImportStatusRowSubline(
+            failedCount: 0,
+            isPairingRefused: false,
+            pendingCount: 0,
+            liveReadyToReviewCount: 1,
+            reviewExpiredCount: 2,
+            resumablePhases: [],
+            inFlightCount: 0
+        )
+        XCTAssertEqual(mixedLiveAndExpired, AppStrings.ios_app_importstatuspillready(1))
+
+        let pendingOverExpired = StatusPane.resolveImportStatusRowSubline(
+            failedCount: 0,
+            isPairingRefused: false,
+            pendingCount: 1,
+            liveReadyToReviewCount: 0,
+            reviewExpiredCount: 1,
+            resumablePhases: [],
+            inFlightCount: 0
+        )
+        XCTAssertEqual(pendingOverExpired, AppStrings.ios_app_importwaitingdetail())
+    }
+
     private static func slice(in text: String, from startToken: String, to endToken: String) throws -> Substring {
         let start = try XCTUnwrap(text.range(of: startToken))
         let remaining = text[start.lowerBound...]

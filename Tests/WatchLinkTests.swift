@@ -529,7 +529,8 @@ nonisolated final class WatchLinkTests: XCTestCase {
         XCTAssertTrue(WatchPipelineReducer.isRelayStuck(bothStuck))
         XCTAssertTrue(WatchPipelineReducer.isHandoffStuck(bothStuck))
         XCTAssertFalse(WatchPipelineReducer.isOrphanStuck(bothStuck))
-        XCTAssertEqual(WatchPipelineReducer.stuckState(bothStuck), .handoff)
+        XCTAssertEqual(WatchPipelineReducer.stuckState(bothStuck), WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(bothStuck), .handoff)
 
         watchLink.noteStuck(bothStuck)
         XCTAssertEqual(log.events.count, 2)

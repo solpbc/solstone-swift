@@ -601,9 +601,15 @@ final class FoldersEngine {
         return id
     }
 
+    nonisolated enum RechooseOutcome: Equatable, Sendable {
+        case succeeded
+        case refused(FoldersPickerNotice)
+    }
+
     /// Re-bind a folder's security-scoped bookmark (e.g., from `needs attention` -> `choose the folder`).
-    @discardableResult
-    func rechooseFolder(folderID: String, url: URL) async -> Bool {
+    /// Returns a typed outcome for detail-scoped presentation without leaking list-level notices.
+    func rechooseFolderResult(folderID: String, url: URL) async -> RechooseOutcome {
+        self.pickerNotice = nil
         let fs = self.fileSystem
         let probeResult: Result<FolderProbeResult, Error> = await Task.detached(priority: .userInitiated) {
             Result { try fs.probePickedFolder(url: url) }
@@ -612,15 +618,16 @@ final class FoldersEngine {
         guard case .success(let probe) = probeResult,
               let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID })
         else {
+            let notice: FoldersPickerNotice
             if case .failure(let error) = probeResult,
                let walkErr = error as? FolderWalkError, walkErr == .refusedProvider
             {
-                self.pickerNotice = .refusedProvider
+                notice = .refusedProvider
             } else {
-                self.pickerNotice = .refusedLocal
+                notice = .refusedLocal
             }
             self.bump()
-            return false
+            return .refused(notice)
         }
 
         let previousCanonical = FoldersClassifier.normalizedComparablePath(self.store.ledger.folders[idx].canonicalPath)
@@ -648,7 +655,19 @@ final class FoldersEngine {
             await self.scanAll()
             await self.drainPending()
         }
-        return true
+        return .succeeded
+    }
+
+    @discardableResult
+    func rechooseFolder(folderID: String, url: URL) async -> Bool {
+        switch await self.rechooseFolderResult(folderID: folderID, url: url) {
+        case .succeeded:
+            return true
+        case .refused(let notice):
+            self.pickerNotice = notice
+            self.bump()
+            return false
+        }
     }
 
     func setKinds(folderID: String, kinds: FolderKinds) {

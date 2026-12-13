@@ -606,7 +606,12 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertEqual(appMissing.deadEnd, .appMissing)
         XCTAssertEqual(appMissing.actionKind, .openStore)
 
-        // Unpaired journal surfaces unpairedJournal
+        // Genuine faults keep attention tint and .needsAttention on Home tile
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: btDenied, isJournalPaired: true).state, .needsAttention)
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: stalled, isJournalPaired: true).state, .needsAttention)
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: appMissing, isJournalPaired: true).state, .needsAttention)
+
+        // Unpaired journal stays calm (no attention tint) and coherent with local contact state
         let unpaired = GarminWatchPageState.evaluate(
             contact: freshContact,
             isConnectMobileInstalled: true,
@@ -619,6 +624,10 @@ final class GarminWatchTests: XCTestCase {
             now: now
         )
         XCTAssertEqual(unpaired.deadEnd, .unpairedJournal)
+        XCTAssertFalse(unpaired.usesAttentionTint)
+        let unpairedFreshTile = GarminWatchPageState.sourceModel(pageState: unpaired, isJournalPaired: false)
+        XCTAssertEqual(unpairedFreshTile.state, .active)
+        XCTAssertNil(unpairedFreshTile.attention)
 
         // Device selected, never checked in yet -> awaitingFirstCheckIn (tile shows waiting, not ready)
         let neverContacted = GarminWatchContactRecord(
@@ -632,6 +641,21 @@ final class GarminWatchTests: XCTestCase {
             lastEndReason: 0,
             lastAckTzKey: nil
         )
+        let unpairedNeverContacted = GarminWatchPageState.evaluate(
+            contact: neverContacted,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .ready,
+            watchAppStatus: .unknown,
+            isLinkStalled: false,
+            isJournalPaired: false,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(unpairedNeverContacted.deadEnd, .unpairedJournal)
+        XCTAssertFalse(unpairedNeverContacted.usesAttentionTint)
+        XCTAssertEqual(unpairedNeverContacted.headline, AppStrings.ios_source_garmin_status_waiting())
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: unpairedNeverContacted, isJournalPaired: false).state, .off)
         let waiting = GarminWatchPageState.evaluate(
             contact: neverContacted,
             isConnectMobileInstalled: true,
@@ -674,6 +698,41 @@ final class GarminWatchTests: XCTestCase {
         )
         XCTAssertEqual(quiet.deadEnd, .quiet)
         XCTAssertFalse(quiet.usesAttentionTint)
+
+        // Stale contact while unpaired stays calm .off and matches Detail quiet headline
+        let unpairedStale = GarminWatchPageState.evaluate(
+            contact: staleContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .ready,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: false,
+            isJournalPaired: false,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(unpairedStale.deadEnd, .unpairedJournal)
+        XCTAssertFalse(unpairedStale.usesAttentionTint)
+        XCTAssertEqual(unpairedStale.headline, AppStrings.ios_source_garmin_status_quiet())
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: unpairedStale, isJournalPaired: false).state, .off)
+
+        // Watch full remains genuine attention fault
+        var fullContact = freshContact
+        fullContact.storageFull = true
+        let watchFull = GarminWatchPageState.evaluate(
+            contact: fullContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .ready,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(watchFull.deadEnd, .watchFull)
+        XCTAssertTrue(watchFull.usesAttentionTint)
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: watchFull, isJournalPaired: true).state, .needsAttention)
     }
 
     func testTimelineNowSlightlyBehindLastContactIsNotStale() {

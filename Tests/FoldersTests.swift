@@ -99,6 +99,7 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
     private let lock = NSLock()
     private(set) var walkedOnMainThread = false
     var forceIncomplete = false
+    var forceProbeError: Error? = nil
     /// Relative paths treated as iCloud-only (dataless): listed with real metadata, unreadable until fetched.
     var placeholders: Set<String> = []
     var fetchSucceeds = true
@@ -109,7 +110,10 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
     private(set) var released: [String] = []
 
     func probePickedFolder(url: URL) throws -> FolderProbeResult {
-        try self.inner.probePickedFolder(url: url)
+        if let err = self.lock.withLock({ self.forceProbeError }) {
+            throw err
+        }
+        return try self.inner.probePickedFolder(url: url)
     }
 
     func walk(bookmarkData: Data?, fallbackPath: String, isCloudProvider: Bool) throws -> FolderWalkOutcome {
@@ -1495,5 +1499,51 @@ final class FoldersTests: XCTestCase {
         XCTAssertTrue(bodyStr.contains("\"part\":\"c_02.png\""))
         XCTAssertTrue(bodyStr.contains("Content-Type: image/jpeg"))
         XCTAssertTrue(bodyStr.contains("Content-Type: image/png"))
+    }
+
+    @MainActor
+    func testRechooseFolderResultReturnsScopedRefusalsWithoutPopulatingListNotice() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FoldersRechooseTests-\(UUID().uuidString)", isDirectory: true)
+        let folderA = root.appendingPathComponent("FolderA", isDirectory: true)
+        let folderB = root.appendingPathComponent("FolderB", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderA, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: folderB, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fs = ThreadCheckingFileSystem()
+        let transport = StubFoldersTransport()
+        let engine = FoldersEngine(
+            store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+            fileSystem: fs,
+            transport: transport,
+            clock: StubFolderClock(ms: 1_795_700_000_000)
+        )
+        engine.isPairedProvider = { true }
+        let selected = await engine.handlePickedFolder(url: folderA)
+        let id = try XCTUnwrap(selected)
+
+        // Provider refusal returns .refused(.refusedProvider) and keeps list-level pickerNotice nil.
+        fs.forceProbeError = FolderWalkError.refusedProvider
+        let providerResult = await engine.rechooseFolderResult(folderID: id, url: folderB)
+        XCTAssertEqual(providerResult, .refused(.refusedProvider))
+        XCTAssertNil(engine.pickerNotice)
+
+        // Local refusal returns .refused(.refusedLocal) and keeps list-level pickerNotice nil.
+        fs.forceProbeError = FolderWalkError.refusedLocal
+        let localResult = await engine.rechooseFolderResult(folderID: id, url: folderB)
+        XCTAssertEqual(localResult, .refused(.refusedLocal))
+        XCTAssertNil(engine.pickerNotice)
+
+        // Legacy rechooseFolder populates pickerNotice on failure and clears it on success.
+        let failedBool = await engine.rechooseFolder(folderID: id, url: folderB)
+        XCTAssertFalse(failedBool)
+        XCTAssertEqual(engine.pickerNotice, .refusedLocal)
+
+        fs.forceProbeError = nil
+        let succeeded = await engine.rechooseFolderResult(folderID: id, url: folderB)
+        XCTAssertEqual(succeeded, .succeeded)
+        XCTAssertNil(engine.pickerNotice)
+        XCTAssertEqual(engine.folder(id: id)?.name, "FolderB")
     }
 }

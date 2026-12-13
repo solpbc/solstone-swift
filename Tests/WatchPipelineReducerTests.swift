@@ -204,7 +204,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         XCTAssertEqual(justPastBoundary.pipelineRows[2].value, "0")
     }
 
-    func testRelayStuckBoundariesAndExclusions() {
+    func testRelayStuckBoundariesAndExclusionsStayDiagnosticOnly() {
         let now = Self.now
         let relayBase = Self.input(
             now: now,
@@ -212,40 +212,43 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             lastReceivedAt: now.addingTimeInterval(-600)
         )
 
-        XCTAssertEqual(WatchPipelineReducer.reduce(relayBase).stuck, .relay)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        XCTAssertEqual(WatchPipelineReducer.reduce(relayBase).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(relayBase), .relay)
+        XCTAssertEqual(Self.steadyVerdict(relayBase).kind, .watchWaiting)
+        XCTAssertEqual(Self.steadyVerdict(relayBase).state, .off)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now.addingTimeInterval(-90)),
             lastReceivedAt: now.addingTimeInterval(-599)
-        )).stuck, WatchPipelineStuck.none)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now.addingTimeInterval(-91)),
             lastReceivedAt: now.addingTimeInterval(-600)
-        )).stuck, WatchPipelineStuck.none)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now),
             lastReceivedAt: nil
-        )).stuck, WatchPipelineStuck.none)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now),
             lastReceivedAt: now.addingTimeInterval(-600),
             isPaired: false
-        )).stuck, WatchPipelineStuck.none)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now),
             lastReceivedAt: now.addingTimeInterval(-600),
             isWatchAppInstalled: false
-        )).stuck, WatchPipelineStuck.none)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now),
             lastReceivedAt: now.addingTimeInterval(-600),
             activationState: .inactive
-        )).stuck, WatchPipelineStuck.none)
+        )), WatchPipelineStuck.none)
 
     }
 
@@ -260,6 +263,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             lastReceivedAt: hoursAgo
         )
         XCTAssertEqual(WatchPipelineReducer.reduce(longConfirmingCase).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(longConfirmingCase), WatchPipelineStuck.none)
 
         // Transferring-only still not stuck
         let transferringOnlyCase = Self.input(
@@ -268,6 +272,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             lastReceivedAt: hoursAgo
         )
         XCTAssertEqual(WatchPipelineReducer.reduce(transferringOnlyCase).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(transferringOnlyCase), WatchPipelineStuck.none)
     }
 
     func testOlderWatchAppThatThisDeviceCannotSeeAsksForTheUpdate() {
@@ -322,87 +327,105 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         XCTAssertEqual(WatchPipelineReducer.reduce(noWatchBuild).stuck, WatchPipelineStuck.none)
     }
 
-    func testHandoffStuckBoundariesAndReachability() {
+    func testHandoffStuckBoundariesAndReachabilityStayDiagnosticOnly() {
         let now = Self.now
 
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-599),
             pendingCount: 1,
             isJournalReachable: true
-        )).stuck, WatchPipelineStuck.none)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), WatchPipelineStuck.none)
+        let pendingHandoff = Self.input(
             now: now,
+            nonTerminalCount: 1,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-600),
             pendingCount: 1,
             isJournalReachable: true
-        )).stuck, .handoff)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )
+        XCTAssertEqual(WatchPipelineReducer.reduce(pendingHandoff).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(pendingHandoff), .handoff)
+        XCTAssertEqual(Self.steadyVerdict(pendingHandoff).kind, .phoneSyncing)
+        XCTAssertEqual(Self.steadyVerdict(pendingHandoff).state, .off)
+
+        let inFlightHandoff = Self.input(
             now: now,
+            nonTerminalCount: 1,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-600),
             inFlightCount: 1,
             isJournalReachable: true
-        )).stuck, .handoff)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )
+        XCTAssertEqual(WatchPipelineReducer.reduce(inFlightHandoff).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(inFlightHandoff), .handoff)
+
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-600),
             pendingCount: 1,
             isJournalReachable: false
-        )).stuck, WatchPipelineStuck.none)
+        )), WatchPipelineStuck.none)
     }
 
-    func testOrphanStuckBoundariesAndQueueExclusions() {
+    func testOrphanStuckBoundariesAndQueueExclusionsStayDiagnosticOnly() {
         let now = Self.now
 
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-1_799)
-        )).stuck, WatchPipelineStuck.none)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), WatchPipelineStuck.none)
+        let orphanInput = Self.input(
             now: now,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-1_800)
-        )).stuck, .orphan)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )
+        XCTAssertEqual(WatchPipelineReducer.reduce(orphanInput).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(orphanInput), .orphan)
+        XCTAssertNotEqual(Self.steadyVerdict(orphanInput).state, .needsAttention)
+
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-1_800),
             inFlightCount: 1,
             isJournalReachable: true
-        )).stuck, .handoff)
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        )), .handoff)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-600)
-        )).stuck, WatchPipelineStuck.none)
+        )), WatchPipelineStuck.none)
     }
 
     func testQuietPipelineAndOverlapPrecedence() {
         let now = Self.now
 
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(Self.input(
             now: now,
             lastHandedAt: nil,
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-60),
             pendingCount: 1,
             isJournalReachable: true
-        )).stuck, WatchPipelineStuck.none)
+        )), WatchPipelineStuck.none)
 
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        let handoffAndRelay = Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now),
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-600),
             pendingCount: 1,
             lastReceivedAt: now.addingTimeInterval(-600),
             isJournalReachable: true
-        )).stuck, .handoff)
+        )
+        XCTAssertEqual(WatchPipelineReducer.reduce(handoffAndRelay).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(handoffAndRelay), .handoff)
 
-        XCTAssertEqual(WatchPipelineReducer.reduce(Self.input(
+        let orphanAndRelay = Self.input(
             now: now,
             watchStatus: Self.context(queuedCount: 1, asOf: now),
             oldestNonTerminalReceivedAt: now.addingTimeInterval(-1_800),
             lastReceivedAt: now.addingTimeInterval(-600)
-        )).stuck, .orphan)
+        )
+        XCTAssertEqual(WatchPipelineReducer.reduce(orphanAndRelay).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(orphanAndRelay), .orphan)
     }
 
-    func testStuckReasonsAreDistinctAndExportIncludesReason() {
+    func testStuckReasonsAreDistinctAndExportIncludesDiagnosticReasonWithoutOwnerAlarm() {
         XCTAssertNotEqual(WatchPipelineStuck.relay.reason, WatchPipelineStuck.handoff.reason)
         XCTAssertNotEqual(WatchPipelineStuck.handoff.reason, WatchPipelineStuck.orphan.reason)
         XCTAssertNotEqual(WatchPipelineStuck.relay.reason, WatchPipelineStuck.orphan.reason)
@@ -411,7 +434,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             oldestNonTerminalReceivedAt: Self.now.addingTimeInterval(-1_800)
         ))
 
-        XCTAssertEqual(summary.stuck, .orphan)
+        XCTAssertEqual(summary.stuck, WatchPipelineStuck.none)
         XCTAssertTrue(summary.diagnosticsExportText.contains(SourceVocabulary.watchPipelineOrphanStuckReason))
     }
 
@@ -434,7 +457,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         XCTAssertTrue(summary.diagnosticsExportText.contains(SourceVocabulary.watchPipelineOrphanStuckReason))
     }
 
-    func testWatchReachabilityDoesNotAffectStuckDetection() {
+    func testWatchReachabilityDoesNotAffectDiagnosticStuckDetection() {
         let now = Self.now
         let base = Self.input(
             now: now,
@@ -449,23 +472,36 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             isReachable: true
         )
 
-        XCTAssertEqual(WatchPipelineReducer.reduce(base).stuck, .relay)
-        XCTAssertEqual(WatchPipelineReducer.reduce(reachable).stuck, WatchPipelineReducer.reduce(base).stuck)
+        XCTAssertEqual(WatchPipelineReducer.reduce(base).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(base), .relay)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(reachable), WatchPipelineReducer.diagnosticStuck(base))
     }
 
-    func testSteadyVerdictStuckWinsAndCarriesReasonAndNextStep() {
-        let input = Self.input(
+    func testSteadyVerdictBacklogDoesNotAlarmWhileWatchAppUpdateStaysNeedsAttention() {
+        let orphanBacklog = Self.input(
             nonTerminalCount: 3,
             oldestNonTerminalReceivedAt: Self.now.addingTimeInterval(-1_800)
         )
+        let backlogVerdict = Self.steadyVerdict(orphanBacklog)
+        XCTAssertEqual(backlogVerdict.kind, .phoneSyncing)
+        XCTAssertEqual(backlogVerdict.state, .off)
 
-        let verdict = Self.steadyVerdict(input)
-
-        XCTAssertEqual(verdict.kind, .stuck(.orphan))
-        XCTAssertEqual(verdict.state, .needsAttention)
-        XCTAssertEqual(verdict.headline, SourceVocabulary.watchStuckNoticeTitle)
-        XCTAssertEqual(verdict.sentence, SourceVocabulary.watchPipelineOrphanStuckReason)
-        XCTAssertEqual(verdict.nextStep, SourceVocabulary.watchPipelineOrphanStuckNextStep)
+        let olderWatch = WatchRelayDiagnosticsEnvelopeResult.available(
+            Self.payload(activeBacklogCount: 0, observations: [], watchAppBuild: "132"),
+            rawEnvelopeByteCount: nil
+        )
+        let updateInput = Self.input(
+            nonTerminalCount: 3,
+            isWatchAppInstalled: false,
+            watchDiagnostics: olderWatch,
+            iphoneAppBuild: .available("134")
+        )
+        let updateVerdict = Self.steadyVerdict(updateInput)
+        XCTAssertEqual(updateVerdict.kind, .stuck(.watchAppUpdate))
+        XCTAssertEqual(updateVerdict.state, .needsAttention)
+        XCTAssertEqual(updateVerdict.headline, SourceVocabulary.watchAppUpdateReason)
+        XCTAssertEqual(updateVerdict.sentence, SourceVocabulary.watchAppUpdateSentence)
+        XCTAssertNil(updateVerdict.nextStep)
     }
 
     func testSteadyVerdictStoppedItselfOutranksStuckAndWaiting() {
@@ -482,6 +518,10 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             )
         }
 
+        let olderWatch = WatchRelayDiagnosticsEnvelopeResult.available(
+            Self.payload(activeBacklogCount: 0, observations: [], watchAppBuild: "132"),
+            rawEnvelopeByteCount: nil
+        )
         let stoppedStatus = status(
             terminalReason: .audioInterrupted,
             terminalDisposition: .detectedStoppedItself
@@ -490,12 +530,16 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         let stuckInput = Self.input(
             watchStatus: stoppedStatus,
             nonTerminalCount: 3,
-            oldestNonTerminalReceivedAt: Self.now.addingTimeInterval(-1_800)
+            isWatchAppInstalled: false,
+            watchDiagnostics: olderWatch,
+            iphoneAppBuild: .available("134")
         )
         let stuckTwin = Self.input(
             watchStatus: noTerminalStatus,
             nonTerminalCount: 3,
-            oldestNonTerminalReceivedAt: Self.now.addingTimeInterval(-1_800)
+            isWatchAppInstalled: false,
+            watchDiagnostics: olderWatch,
+            iphoneAppBuild: .available("134")
         )
         let waitingInput = Self.input(
             watchStatus: stoppedStatus,
@@ -512,7 +556,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         let waitingWithoutDisposition = Self.steadyVerdict(waitingTwin)
 
         XCTAssertEqual(stoppedOverStuck.kind, .stoppedItself(.audioStoppedItself))
-        XCTAssertEqual(stuckWithoutDisposition.kind, .stuck(.orphan))
+        XCTAssertEqual(stuckWithoutDisposition.kind, .stuck(.watchAppUpdate))
         XCTAssertEqual(stoppedOverWaiting.kind, .stoppedItself(.audioStoppedItself))
         XCTAssertEqual(waitingWithoutDisposition.kind, .watchWaiting)
     }
@@ -524,18 +568,24 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             audioTerminalReason: .audioInterrupted,
             audioTerminalDisposition: .detectedStoppedItself
         )
+        let olderWatch = WatchRelayDiagnosticsEnvelopeResult.available(
+            Self.payload(activeBacklogCount: 0, observations: [], watchAppBuild: "132"),
+            rawEnvelopeByteCount: nil
+        )
         let day: TimeInterval = 24 * 60 * 60
         func stuck(since: Date) -> WatchPipelineInput {
             Self.input(
                 watchStatus: stopped,
                 nonTerminalCount: 3,
-                oldestNonTerminalReceivedAt: Self.now.addingTimeInterval(-1_800),
+                isWatchAppInstalled: false,
+                watchDiagnostics: olderWatch,
+                iphoneAppBuild: .available("134"),
                 watchStoppedItselfSince: since
             )
         }
 
         XCTAssertEqual(Self.steadyVerdict(stuck(since: Self.now.addingTimeInterval(-day + 3_600))).kind, .stoppedItself(.audioStoppedItself))
-        XCTAssertEqual(Self.steadyVerdict(stuck(since: Self.now.addingTimeInterval(-day - 3_600))).kind, .stuck(.orphan))
+        XCTAssertEqual(Self.steadyVerdict(stuck(since: Self.now.addingTimeInterval(-day - 3_600))).kind, .stuck(.watchAppUpdate))
         XCTAssertEqual(
             watchRecordingStatus(context: stopped, now: Self.now, lastReceivedAt: nil, stoppedItselfSince: Self.now.addingTimeInterval(-day - 3_600)),
             .idle
@@ -923,7 +973,15 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
                 caughtUpID: Self.ledgerEntry(id: caughtUpID, state: .handed)
             ]))
         )
-        let stuck = Self.input(oldestNonTerminalReceivedAt: Self.now.addingTimeInterval(-1_800))
+        let olderWatch = WatchRelayDiagnosticsEnvelopeResult.available(
+            Self.payload(activeBacklogCount: 0, observations: [], watchAppBuild: "132"),
+            rawEnvelopeByteCount: nil
+        )
+        let stuck = Self.input(
+            isWatchAppInstalled: false,
+            watchDiagnostics: olderWatch,
+            iphoneAppBuild: .available("134")
+        )
 
         for input in [observing, receiving] {
             let breakdown = WatchPipelineReducer.waitingBreakdown(input)
@@ -965,7 +1023,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         let stuckRow = Self.rowPresentation(input: stuck, waiting: stuckBreakdown)
         let stuckVerdict = Self.steadyVerdict(stuck, waiting: stuckBreakdown)
         XCTAssertEqual(stuckRow.state, .needsAttention)
-        XCTAssertEqual(stuckVerdict.kind, .stuck(.orphan))
+        XCTAssertEqual(stuckVerdict.kind, .stuck(.watchAppUpdate))
         XCTAssertEqual(stuckVerdict.state, .needsAttention)
     }
 

@@ -236,11 +236,12 @@ nonisolated enum WatchPipelineReducer {
         )
         let diagnosticsRows = self.diagnosticsRows(input)
         let stuck = self.stuck(input)
+        let diagnosticStuck = self.diagnosticStuck(input)
         let diagnosticsExportText = self.diagnosticsExportText(
             input: input,
             primaryRows: pipelineRows,
             diagnosticsRows: diagnosticsRows,
-            stuck: stuck
+            stuck: diagnosticStuck
         )
         return WatchPipelineSummary(
             pipelineRows: pipelineRows,
@@ -1427,6 +1428,13 @@ extension WatchPipelineReducer {
     }
 
     nonisolated static func stuck(_ input: WatchPipelineInput) -> WatchPipelineStuck {
+        if self.isWatchAppUpdateWaiting(input) {
+            return .watchAppUpdate
+        }
+        return .none
+    }
+
+    nonisolated static func diagnosticStuck(_ input: WatchPipelineInput) -> WatchPipelineStuck {
         if self.isOrphanStuck(input) {
             return .orphan
         }

@@ -316,6 +316,87 @@ nonisolated final class HomeDeckPartitionTests: XCTestCase {
         if case .sending = remoteUploadSignal {} else {
             XCTFail("expected .sending for remote active uploads, got \(remoteUploadSignal)")
         }
+
+        // 7. Expired local reviews never masquerade as readyToReview on tile or status pill.
+        let expiredItem = ShareImportActiveItem(
+            id: UUID(),
+            filename: "old.zip",
+            phase: .reviewExpired,
+            createdAt: Date(),
+            byteCount: 1024,
+            hasLocalCopy: true,
+            isUnadopted: false
+        )
+        let expiredOnlySummary = HomeImportSummary.build(
+            localReadyToReviewCount: 0,
+            localReviewExpiredCount: 1,
+            localActiveItems: [expiredItem],
+            catalogWaiting: .init(repairsCount: 0, stagedReviews: [], activeUploadsCount: 0),
+            canUseCatalog: true
+        )
+        XCTAssertEqual(expiredOnlySummary.liveReadyToReviewCount, 0)
+        XCTAssertEqual(expiredOnlySummary.statusPillReviewCount, 0)
+
+        let expiredOnlySignal = HomeImportTileSignal.resolve(
+            failedCount: 0,
+            readyToReviewCount: 0,
+            reviewExpiredCount: 1,
+            inFlightCount: 0,
+            pendingCount: 0,
+            activeItems: [expiredItem],
+            isOfflineOrUnpaired: false
+        )
+        XCTAssertEqual(expiredOnlySignal, .reviewExpired(detail: "old.zip"))
+        XCTAssertEqual(expiredOnlySignal.statusWord, AppStrings.ios_app_importexpired())
+
+        // 8. Mixed local expired + remote live review uses ONLY the remote live review for readyToReview.
+        let mixedSummary = HomeImportSummary.build(
+            localReadyToReviewCount: 0,
+            localReviewExpiredCount: 1,
+            localActiveItems: [expiredItem],
+            catalogWaiting: .init(repairsCount: 0, stagedReviews: [secondRemote], activeUploadsCount: 0),
+            canUseCatalog: true
+        )
+        XCTAssertEqual(mixedSummary.liveReadyToReviewCount, 1)
+        XCTAssertEqual(mixedSummary.statusPillReviewCount, 1)
+        let mixedSignal = HomeImportTileSignal.resolve(
+            failedCount: 0,
+            readyToReviewCount: 0,
+            reviewExpiredCount: 1,
+            inFlightCount: 0,
+            pendingCount: 0,
+            activeItems: [expiredItem],
+            isOfflineOrUnpaired: false,
+            remoteOnlyStagedReviews: mixedSummary.remoteOnlyStagedReviews
+        )
+        XCTAssertEqual(mixedSignal, .readyToReview(detail: secondRemote.preferredTitle))
+
+        // 9. Active/waiting/remote uploads outrank expired local reviews.
+        let waitingOverExpired = HomeImportTileSignal.resolve(
+            failedCount: 0,
+            readyToReviewCount: 0,
+            reviewExpiredCount: 1,
+            inFlightCount: 0,
+            pendingCount: 1,
+            activeItems: [expiredItem],
+            isOfflineOrUnpaired: false
+        )
+        if case .waiting = waitingOverExpired {} else {
+            XCTFail("expected .waiting to outrank .reviewExpired, got \(waitingOverExpired)")
+        }
+        let remoteOverExpired = HomeImportTileSignal.resolve(
+            failedCount: 0,
+            readyToReviewCount: 0,
+            reviewExpiredCount: 1,
+            inFlightCount: 0,
+            pendingCount: 0,
+            activeItems: [expiredItem],
+            isOfflineOrUnpaired: false,
+            remoteActiveUploadsCount: 1
+        )
+        if case .sending = remoteOverExpired {} else {
+            XCTFail("expected remote .sending to outrank .reviewExpired, got \(remoteOverExpired)")
+        }
     }
 
     func testPhoneJournalSheetHandoffDefersForEveryOpenSheetOnPhoneOnly() {

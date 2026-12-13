@@ -76,6 +76,20 @@ nonisolated final class LocationDetailPresentationTests: XCTestCase {
         XCTAssertEqual(manager.sourceState, .active)
     }
 
+    func testPauseControlHidesForUnenrolledStatesIncludingInitialFaults() {
+        XCTAssertFalse(locationShowsPauseControl(state: .readyToSetUp, isEnabled: false))
+        XCTAssertFalse(locationShowsPauseControl(state: .needsAttention, isEnabled: false))
+        XCTAssertFalse(locationShowsPauseControl(state: .off, isEnabled: false))
+        XCTAssertFalse(locationShowsPauseControl(state: .off, isEnabled: true))
+        XCTAssertFalse(locationShowsPauseControl(state: .enrolling, isEnabled: false))
+        XCTAssertFalse(locationShowsPauseControl(state: .checking, isEnabled: false))
+
+        XCTAssertTrue(locationShowsPauseControl(state: .active, isEnabled: true))
+        XCTAssertTrue(locationShowsPauseControl(state: .active, isEnabled: false))
+        XCTAssertTrue(locationShowsPauseControl(state: .paused, isEnabled: true))
+        XCTAssertTrue(locationShowsPauseControl(state: .needsAttention, isEnabled: true))
+    }
+
     @MainActor
     private func makeManager(capability: LocationCapability) -> LocationManager {
         let provider = MockLocationProvider()

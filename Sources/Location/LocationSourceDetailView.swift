@@ -8,6 +8,17 @@ nonisolated func locationShowsEnrollment(state: SourceState, hasAttention: Bool)
     (state == .off || state == .readyToSetUp) && !hasAttention
 }
 
+nonisolated func locationShowsPauseControl(state: SourceState, isEnabled: Bool) -> Bool {
+    switch state {
+    case .active, .paused:
+        true
+    case .needsAttention:
+        isEnabled
+    case .off, .readyToSetUp, .enrolling, .checking:
+        false
+    }
+}
+
 struct LocationSourceDetailView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(LocationManager.self) private var locationManager
@@ -120,14 +131,16 @@ private extension LocationSourceDetailView {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(sharingStatus.replacingOccurrences(of: " · ", with: ", "))
 
-            Button(self.pauseResumeLabel) {
-                Task {
-                    await self.handlePauseResumeTap()
+            if locationShowsPauseControl(state: sourceState, isEnabled: self.locationManager.isEnabled) {
+                Button(self.pauseResumeLabel) {
+                    Task {
+                        await self.handlePauseResumeTap()
+                    }
                 }
+                .buttonStyle(BrandQuietButtonStyle())
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityHint(self.locationManager.sourceState == .paused ? AppStrings.ios_location_stateblock_native() : AppStrings.ios_location_pauseslocationupdatestoyour())
             }
-            .buttonStyle(BrandQuietButtonStyle())
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .accessibilityHint(self.locationManager.sourceState == .paused ? AppStrings.ios_location_stateblock_native() : AppStrings.ios_location_pauseslocationupdatestoyour())
         }
     }
 

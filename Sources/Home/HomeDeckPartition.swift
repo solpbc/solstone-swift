@@ -103,7 +103,7 @@ nonisolated struct HomeImportSummary: Equatable, Sendable {
     let remoteOnlyStagedReviews: [SourcesCatalogPayload.StagedReview]
     /// Total distinct live staged reviews (local `.readyToReview` + deduplicated remote reviews).
     let liveReadyToReviewCount: Int
-    /// Total reviews surfaced on the status pill (live ready-to-review + local expired reviews).
+    /// Total live staged reviews surfaced on the status pill (excludes expired local holds).
     let statusPillReviewCount: Int
     /// Active journal-wide uploads reported by the catalog (0 when unpaired/unconfirmed).
     let remoteActiveUploadsCount: Int
@@ -150,7 +150,7 @@ nonisolated struct HomeImportSummary: Equatable, Sendable {
         }
 
         let liveReadyTotal = effectiveLocalReadyCount + effectiveRemoteOnlyCount
-        let pillReviewTotal = liveReadyTotal + localReviewExpiredCount
+        let pillReviewTotal = liveReadyTotal
         let remoteUploads = canUseCatalog ? max(0, catalogWaiting?.activeUploadsCount ?? 0) : 0
 
         let singlePath: String?

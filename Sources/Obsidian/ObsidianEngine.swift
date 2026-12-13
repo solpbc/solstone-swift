@@ -64,7 +64,7 @@ nonisolated struct ObsidianSourceStatus: Equatable, Sendable {
         if self.selectedVaultID == nil { return .readyToSetUp }
         if self.isEnrolling { return .enrolling }
         if !self.isEnabled { return .off }
-        if self.isScanning { return .checking }
+        if self.isScanning && self.lastChecked == nil { return .checking }
         if self.isPaused { return .paused }
         return .active
     }
@@ -197,8 +197,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.store.document.vaults[finalVaultID] = vaultState
         self.store.document.selectedVaultID = finalVaultID
         self.store.document.generation &+= 1
-        self.accessLostOccurred = false
-        self.incompleteScanOccurred = false
+        let chosenGeneration = self.store.document.generation
         self.isResolvingBookmark = false
 
         do {
@@ -210,7 +209,34 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             return .failure(.invalidFolder(sentence: ObsidianVocabulary.PRIVATE_SAVE_FAULT))
         }
 
+        self.accessLostOccurred = false
+        self.incompleteScanOccurred = false
         self.refreshStatus()
+
+        if self.store.document.enabled {
+            let previousWalk = self.currentWalk
+            let previousPacking = self.currentPacking
+            previousWalk?.cancel()
+            previousPacking?.cancel()
+            _ = try? await previousWalk?.value
+            _ = try? await previousPacking?.value
+            var waitAttempts = 0
+            while (self.isScanning || self.isClosingWindows),
+                  self.store.document.generation == chosenGeneration,
+                  waitAttempts < 200
+            {
+                if waitAttempts == 0 {
+                    await Task.yield()
+                } else {
+                    try? await Task.sleep(for: .milliseconds(5))
+                }
+                waitAttempts += 1
+            }
+            if self.store.document.generation == chosenGeneration, self.store.document.enabled {
+                await self.scanIfPossible()
+                self.ensureActiveLoop()
+            }
+        }
         return .success(())
     }
 
@@ -300,13 +326,37 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         obsidianEngineLog.error("obsidian private save failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
     }
 
-    /// What the export says about the vault when it needs attention.
+    /// What the export says about the vault when it needs attention or hit a scan failure.
     var diagnosticLines: [String] {
         SourceDiagnosticLines.obsidian(
-            attention: self.status.attention,
+            attention: self.status.attention ?? (self.incompleteScanOccurred ? .incompleteScan : nil),
             incompleteScanError: self.incompleteScanError,
             persistenceError: self.persistenceError
         )
+    }
+
+    nonisolated static func isVaultAccessLoss(_ error: any Error) -> Bool {
+        var current: (any Error)? = error
+        var depth = 0
+        while let err = current, depth < 8 {
+            if let walkError = err as? ObsidianWalkError {
+                return walkError == .unreadableRootOrConfig
+            }
+            let nsError = err as NSError
+            if nsError.domain == NSCocoaErrorDomain {
+                let code = CocoaError.Code(rawValue: nsError.code)
+                if code == .fileReadNoPermission || code == .fileReadNoSuchFile || code == .fileNoSuchFile {
+                    return true
+                }
+            } else if nsError.domain == NSPOSIXErrorDomain {
+                if nsError.code == Int(ENOENT) || nsError.code == Int(EACCES) || nsError.code == Int(EPERM) {
+                    return true
+                }
+            }
+            current = nsError.userInfo[NSUnderlyingErrorKey] as? (any Error)
+            depth += 1
+        }
+        return false
     }
 
     private func saveControlState() {
@@ -432,7 +482,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             return
         } catch {
             guard self.store.document.generation == generation else { return }
-            if (error as NSError).code == CocoaError.fileReadNoPermission.rawValue {
+            if Self.isVaultAccessLoss(error) {
                 self.accessLostOccurred = true
             } else {
                 self.incompleteScanOccurred = true
@@ -635,8 +685,6 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             status.attention = .privateSaveFault
         } else if self.accessLostOccurred {
             status.attention = .accessLost
-        } else if self.incompleteScanOccurred {
-            status.attention = .incompleteScan
         }
 
         if let vaultID = self.store.document.selectedVaultID,
@@ -653,9 +701,6 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             status.pendingAndQueuedNotes = vault.pendingChanges.count
                 + vault.outboxItems.filter { !adoptedIDs.contains($0.itemID) }.reduce(0) { $0 + $1.lineCount }
                 + activeTransfers.reduce(0) { $0 + ObsidianTransfer.noteCount($1.manifest) }
-            if activeTransfers.contains(where: { $0.state == .attention }), status.attention == nil {
-                status.attention = .custom(ObsidianVocabulary.DELIVERY_ATTENTION)
-            }
         }
 
         // Check if any earlier vault has held data
