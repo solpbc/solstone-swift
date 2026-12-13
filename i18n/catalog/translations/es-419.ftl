@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = una restricción de este dispositivo imp
 
 ios.screenshots.screenshotsalreadyinyourjournal = las capturas de pantalla que ya están en tu diario no se vuelven a importar.
 
-ios.screenshots.screenshotscomeinontheir = las capturas de pantalla llegan automáticamente.
+ios.screenshots.screenshotscomeinontheir = capturas de pantalla que tomas
 
 ios.screenshots.setupscreenshots = configurar capturas de pantalla
 
@@ -3306,11 +3306,11 @@ ios.app.importneedsattentionfallback = no se pudo enviar a tu diario.
 
 ios.app.importrecentempty = todavía no hay nada.
 
-ios.app.importrecentdetail = en tu diario · { $relative }
+ios.app.importrecentdetail = llegó a tu diario · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, en tu diario, { $relative }. abrir en tu diario.
+ios.app.importrecentrowlabelopen = { $name }, llegó a tu diario, { $relative }. abrir en tu diario.
 
-ios.app.importrecentrowlabel = { $name }, en tu diario, { $relative }.
+ios.app.importrecentrowlabel = { $name }, llegó a tu diario, { $relative }.
 
 ios.app.importallhistory = todo el historial de importación en tu diario
 
@@ -4075,3 +4075,15 @@ ios.folders.photos.useselection = elegir fotos con tu diario
 ios.folders.photos.useselectionoff = las fotos existentes quedan como están. activar esto aplica solo a las fotos nuevas que se agreguen de ahora en adelante.
 
 ios.folders.photos.useselectionon = la app de solstone lee los detalles de las fotos para que tu diario pueda elegir qué fotos traer antes de que la app lea los archivos completos.
+
+ios.app.importrecentcomplete = importación completa · { $relative }
+
+ios.app.importrecentfailed = no se pudo importar · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }, importación completa, { $relative }. abrir en tu diario.
+
+ios.app.importrecentcompletelabel = { $name }, importación completa, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, no se pudo importar, { $relative }. abrir en tu diario.
+
+ios.app.importrecentfailedlabel = { $name }, no se pudo importar, { $relative }.

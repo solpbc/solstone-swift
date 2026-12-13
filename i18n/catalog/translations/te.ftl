@@ -1830,7 +1830,7 @@ ios.screenshots.photosareturnedofffor = ఈ పరికరంలోని ప�
 
 ios.screenshots.screenshotsalreadyinyourjournal = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ చేరవు.
 
-ios.screenshots.screenshotscomeinontheir = స్క్రీన్‌షాట్‌లు తమంతట తామే వస్తాయి.
+ios.screenshots.screenshotscomeinontheir = మీరు తీసే స్క్రీన్‌షాట్‌లు
 
 ios.screenshots.setupscreenshots = స్క్రీన్‌షాట్‌లు సెటప్ చేయండి
 
@@ -3245,11 +3245,11 @@ ios.app.importneedsattentionfallback = మీ జర్నల్‌కు పం
 
 ios.app.importrecentempty = ఇంకా ఏమీ లేదు.
 
-ios.app.importrecentdetail = మీ జర్నల్‌లో · { $relative }
+ios.app.importrecentdetail = జర్నల్‌కు చేరింది · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, మీ జర్నల్‌లో, { $relative }. మీ జర్నల్‌లో తెరవండి.
+ios.app.importrecentrowlabelopen = { $name }, జర్నల్‌కు చేరింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
 
-ios.app.importrecentrowlabel = { $name }, మీ జర్నల్‌లో, { $relative }.
+ios.app.importrecentrowlabel = { $name }, జర్నల్‌కు చేరింది, { $relative }.
 
 ios.app.importallhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
 
@@ -4008,3 +4008,15 @@ ios.folders.photos.useselection = మీ జర్నల్‌తో ఫోట�
 ios.folders.photos.useselectionoff = ఇప్పటికే ఉన్న ఫోటోలు అలాగే ఉంటాయి. దీన్ని ఆన్ చేయడం ఇకపై చేరే కొత్త ఫోటోలకు మాత్రమే వర్తిస్తుంది.
 
 ios.folders.photos.useselectionon = యాప్ పూర్తి ఫైల్‌లను చదివే ముందు ఏ ఫోటోలు తీసుకురావాలో మీ జర్నల్ ఎంచుకోగలిగేలా solstone యాప్ ఫోటో వివరాలను చదువుతుంది.
+
+ios.app.importrecentcomplete = ఇంపోర్ట్ పూర్తయింది · { $relative }
+
+ios.app.importrecentfailed = ఇంపోర్ట్ విఫలమైంది · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+
+ios.app.importrecentcompletelabel = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+
+ios.app.importrecentfailedlabel = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }.

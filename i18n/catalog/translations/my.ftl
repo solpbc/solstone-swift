@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = ဤစက်ပေါ်ရှိ ကန
 
 ios.screenshots.screenshotsalreadyinyourjournal = ဂျာနယ်ထဲတွင် ရှိပြီးသား မျက်နှာပြင်ပုံများကို ထပ်မံ ထည့်သွင်းမည် မဟုတ်ပါ။
 
-ios.screenshots.screenshotscomeinontheir = မျက်နှာပြင်ပုံများ အလိုအလျောက် ဝင်လာသည်။
+ios.screenshots.screenshotscomeinontheir = ရိုက်သည့် မျက်နှာပြင်ပုံများ
 
 ios.screenshots.setupscreenshots = မျက်နှာပြင်ပုံများ စီစဉ်သတ်မှတ်
 
@@ -3253,11 +3253,11 @@ ios.app.importneedsattentionfallback = သင့်ဂျာနယ်သို�
 
 ios.app.importrecentempty = မရှိသေးပါ။
 
-ios.app.importrecentdetail = သင့်ဂျာနယ်ထဲတွင် ရှိသည် · { $relative }
+ios.app.importrecentdetail = သင့်ဂျာနယ်သို့ ရောက်ပြီ · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+ios.app.importrecentrowlabelopen = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
 
-ios.app.importrecentrowlabel = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။
+ios.app.importrecentrowlabel = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $relative }။
 
 ios.app.importallhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
 
@@ -3984,3 +3984,15 @@ ios.folders.photos.useselection = သင့်ဂျာနယ်ဖြင့် 
 ios.folders.photos.useselectionoff = ရှိပြီးသား ဓာတ်ပုံများ ရှိနေသည့်အတိုင်း ဆက်ရှိမည်။ ဤအရာကို ဖွင့်ခြင်းသည် နောက်ပိုင်း ထည့်သည့် ဓာတ်ပုံအသစ်များအတွက်သာ သက်ရောက်သည်။
 
 ios.folders.photos.useselectionon = အက်ပ်က ဖိုင်အပြည့်အစုံကို မဖတ်မီ မည်သည့်ဓာတ်ပုံများ ထည့်သွင်းမည်ကို သင့်ဂျာနယ် ရွေးနိုင်ရန် solstone အက်ပ်က ဓာတ်ပုံ အသေးစိတ်များကို ဖတ်သည်။
+
+ios.app.importrecentcomplete = ထည့်သွင်းပြီးပါပြီ · { $relative }
+
+ios.app.importrecentfailed = ထည့်သွင်းမှု မအောင်မြင်ပါ · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+
+ios.app.importrecentcompletelabel = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $relative }။
+
+ios.app.importrecentfailedopen = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+
+ios.app.importrecentfailedlabel = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။

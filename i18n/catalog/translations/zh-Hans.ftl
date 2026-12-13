@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = 这台设备上的限制使 solstone 应
 
 ios.screenshots.screenshotsalreadyinyourjournal = 已在你的 journal 里的截图不会重复导入。
 
-ios.screenshots.screenshotscomeinontheir = 截图会自动导入。
+ios.screenshots.screenshotscomeinontheir = 你截取的截图
 
 ios.screenshots.setupscreenshots = 设置截图
 
@@ -3211,11 +3211,11 @@ ios.app.importneedsattentionfallback = 无法发送到你的 journal。
 
 ios.app.importrecentempty = 还没有。
 
-ios.app.importrecentdetail = 在你的 journal 里 · { $relative }
+ios.app.importrecentdetail = 已送到你的 journal · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }，在你的 journal 里，{ $relative }。在你的 journal 里打开。
+ios.app.importrecentrowlabelopen = { $name }，已送到你的 journal，{ $relative }。在你的 journal 里打开。
 
-ios.app.importrecentrowlabel = { $name }，在你的 journal 里，{ $relative }。
+ios.app.importrecentrowlabel = { $name }，已送到你的 journal，{ $relative }。
 
 ios.app.importallhistory = 你的 journal 里的全部导入历史
 
@@ -3932,3 +3932,15 @@ ios.folders.photos.useselection = 用你的 journal 选择照片
 ios.folders.photos.useselectionoff = 现有照片保持原样。打开此选项后，仅适用于此后新添加的照片。
 
 ios.folders.photos.useselectionon = solstone 应用会先读取照片详细信息，让你的 journal 在应用读取完整文件之前选择要导入哪些照片。
+
+ios.app.importrecentcomplete = 导入已完成 · { $relative }
+
+ios.app.importrecentfailed = 导入失败 · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }，导入已完成，{ $relative }。在你的 journal 里打开。
+
+ios.app.importrecentcompletelabel = { $name }，导入已完成，{ $relative }。
+
+ios.app.importrecentfailedopen = { $name }，导入失败，{ $relative }。在你的 journal 里打开。
+
+ios.app.importrecentfailedlabel = { $name }，导入失败，{ $relative }。

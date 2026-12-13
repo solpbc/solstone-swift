@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = इस डिवाइस की एक 
 
 ios.screenshots.screenshotsalreadyinyourjournal = आपके जर्नल में पहले से मौजूद स्क्रीनशॉट दोबारा नहीं लिए जाते।
 
-ios.screenshots.screenshotscomeinontheir = स्क्रीनशॉट अपने आप आते हैं।
+ios.screenshots.screenshotscomeinontheir = आप जो स्क्रीनशॉट लेते हैं
 
 ios.screenshots.setupscreenshots = स्क्रीनशॉट सेट अप करें
 
@@ -3254,11 +3254,11 @@ ios.app.importneedsattentionfallback = आपके जर्नल में �
 
 ios.app.importrecentempty = अभी कुछ नहीं है।
 
-ios.app.importrecentdetail = आपके जर्नल में · { $relative }
+ios.app.importrecentdetail = आपके जर्नल तक पहुँचा · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, आपके जर्नल में, { $relative }। अपने जर्नल में खोलें।
+ios.app.importrecentrowlabelopen = { $name }, आपके जर्नल तक पहुँचा, { $relative }। अपने जर्नल में खोलें।
 
-ios.app.importrecentrowlabel = { $name }, आपके जर्नल में, { $relative }।
+ios.app.importrecentrowlabel = { $name }, आपके जर्नल तक पहुँचा, { $relative }।
 
 ios.app.importallhistory = आपके जर्नल में इंपोर्ट का पूरा इतिहास
 
@@ -3999,3 +3999,15 @@ ios.folders.photos.useselection = अपने जर्नल के साथ 
 ios.folders.photos.useselectionoff = मौजूदा फ़ोटो जैसी हैं वैसी रहती हैं। इसे चालू करने पर यह सिर्फ़ अब से जोड़ी जाने वाली नई फ़ोटो पर लागू होता है।
 
 ios.folders.photos.useselectionon = solstone ऐप फ़ोटो विवरण पढ़ता है ताकि ऐप के पूरी फ़ाइलें पढ़ने से पहले आपका जर्नल चुन सके कि कौन-सी फ़ोटो लानी हैं।
+
+ios.app.importrecentcomplete = इंपोर्ट पूरा हुआ · { $relative }
+
+ios.app.importrecentfailed = इंपोर्ट विफल · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }, इंपोर्ट पूरा हुआ, { $relative }। अपने जर्नल में खोलें।
+
+ios.app.importrecentcompletelabel = { $name }, इंपोर्ट पूरा हुआ, { $relative }।
+
+ios.app.importrecentfailedopen = { $name }, इंपोर्ट विफल, { $relative }। अपने जर्नल में खोलें।
+
+ios.app.importrecentfailedlabel = { $name }, इंपोर्ट विफल, { $relative }।

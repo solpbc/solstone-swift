@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = une restriction sur cet appareil bloque 
 
 ios.screenshots.screenshotsalreadyinyourjournal = les captures d’écran déjà dans ton journal ne sont pas réimportées.
 
-ios.screenshots.screenshotscomeinontheir = les captures d’écran arrivent automatiquement.
+ios.screenshots.screenshotscomeinontheir = captures d’écran que tu prends
 
 ios.screenshots.setupscreenshots = configurer les captures d’écran
 
@@ -3306,11 +3306,11 @@ ios.app.importneedsattentionfallback = impossible d’envoyer vers ton journal.
 
 ios.app.importrecentempty = rien pour l’instant.
 
-ios.app.importrecentdetail = dans ton journal · { $relative }
+ios.app.importrecentdetail = arrivé dans ton journal · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
+ios.app.importrecentrowlabelopen = { $name }, arrivé dans ton journal, { $relative }. ouvrir dans ton journal.
 
-ios.app.importrecentrowlabel = { $name }, dans ton journal, { $relative }.
+ios.app.importrecentrowlabel = { $name }, arrivé dans ton journal, { $relative }.
 
 ios.app.importallhistory = historique complet des importations dans ton journal
 
@@ -4075,3 +4075,15 @@ ios.folders.photos.useselection = choisir des photos avec ton journal
 ios.folders.photos.useselectionoff = les photos existantes restent telles quelles. activer cette option s’applique uniquement aux nouvelles photos ajoutées à partir de maintenant.
 
 ios.folders.photos.useselectionon = l’app solstone lit les détails des photos pour que ton journal choisisse celles à importer avant que l’app ne lise les fichiers complets.
+
+ios.app.importrecentcomplete = importation terminée · { $relative }
+
+ios.app.importrecentfailed = échec de l’importation · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }, importation terminée, { $relative }. ouvrir dans ton journal.
+
+ios.app.importrecentcompletelabel = { $name }, importation terminée, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, échec de l’importation, { $relative }. ouvrir dans ton journal.
+
+ios.app.importrecentfailedlabel = { $name }, échec de l’importation, { $relative }.

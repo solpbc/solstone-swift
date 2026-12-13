@@ -294,13 +294,13 @@ ios.app.importmoreimportsdetail = คู่มือ ตัวเลือก �
 
 ios.app.importneedsattentionfallback = ส่งเข้า journal ของคุณไม่ได้
 
-ios.app.importrecentdetail = อยู่ใน journal ของคุณ · { $relative }
+ios.app.importrecentdetail = ส่งถึง journal ของคุณแล้ว · { $relative }
 
 ios.app.importrecentempty = ยังไม่มีรายการ
 
-ios.app.importrecentrowlabel = { $name } อยู่ใน journal ของคุณ { $relative }
+ios.app.importrecentrowlabel = { $name } ส่งถึง journal ของคุณแล้ว { $relative }
 
-ios.app.importrecentrowlabelopen = { $name } อยู่ใน journal ของคุณ { $relative } เปิดใน journal ของคุณ
+ios.app.importrecentrowlabelopen = { $name } ส่งถึง journal ของคุณแล้ว { $relative } เปิดใน journal ของคุณ
 
 ios.app.importremoveaction = นำออก
 
@@ -2877,7 +2877,7 @@ ios.screenshots.photosareturnedofffor = ข้อจำกัดบนอุป�
 
 ios.screenshots.screenshotsalreadyinyourjournal = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-ios.screenshots.screenshotscomeinontheir = ระบบรับภาพหน้าจอเข้ามาเอง
+ios.screenshots.screenshotscomeinontheir = ภาพหน้าจอที่คุณถ่าย
 
 ios.screenshots.setupscreenshots = ตั้งค่าภาพหน้าจอ
 
@@ -3917,3 +3917,15 @@ ios.folders.photos.useselection = เลือกรูปภาพด้วย 
 ios.folders.photos.useselectionoff = รูปภาพที่มีอยู่แล้วจะคงเดิม การเปิดใช้จะมีผลกับรูปภาพใหม่ที่เพิ่มต่อจากนี้เท่านั้น
 
 ios.folders.photos.useselectionon = แอป solstone อ่านรายละเอียดรูปภาพเพื่อให้ journal ของคุณเลือกได้ว่าจะนำเข้ารูปไหนก่อนที่แอปจะอ่านไฟล์ฉบับเต็ม
+
+ios.app.importrecentcomplete = นำเข้าเสร็จแล้ว · { $relative }
+
+ios.app.importrecentfailed = นำเข้าไม่สำเร็จ · { $relative }
+
+ios.app.importrecentcompleteopen = { $name } นำเข้าเสร็จแล้ว { $relative } เปิดใน journal ของคุณ
+
+ios.app.importrecentcompletelabel = { $name } นำเข้าเสร็จแล้ว { $relative }
+
+ios.app.importrecentfailedopen = { $name } นำเข้าไม่สำเร็จ { $relative } เปิดใน journal ของคุณ
+
+ios.app.importrecentfailedlabel = { $name } นำเข้าไม่สำเร็จ { $relative }

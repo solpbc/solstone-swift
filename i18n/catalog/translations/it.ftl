@@ -190,13 +190,13 @@ ios.app.importmoreimportsdetail = guide, opzioni e cronologia delle importazioni
 
 ios.app.importneedsattentionfallback = non è stato possibile inviare al tuo diario.
 
-ios.app.importrecentdetail = nel tuo diario · { $relative }
+ios.app.importrecentdetail = arrivato nel tuo diario · { $relative }
 
 ios.app.importrecentempty = ancora niente.
 
-ios.app.importrecentrowlabel = { $name }, nel tuo diario, { $relative }.
+ios.app.importrecentrowlabel = { $name }, arrivato nel tuo diario, { $relative }.
 
-ios.app.importrecentrowlabelopen = { $name }, nel tuo diario, { $relative }. apri nel tuo diario.
+ios.app.importrecentrowlabelopen = { $name }, arrivato nel tuo diario, { $relative }. apri nel tuo diario.
 
 ios.app.importremoveaction = rimuovi
 
@@ -2458,7 +2458,7 @@ ios.screenshots.photosareturnedofffor = una restrizione su questo dispositivo bl
 
 ios.screenshots.screenshotsalreadyinyourjournal = gli screenshot già nel tuo diario non vengono importati di nuovo.
 
-ios.screenshots.screenshotscomeinontheir = gli screenshot arrivano da soli.
+ios.screenshots.screenshotscomeinontheir = screenshot che fai
 
 ios.screenshots.setupscreenshots = configura gli screenshot
 
@@ -4075,3 +4075,15 @@ ios.folders.photos.useselection = scegli le foto con il tuo diario
 ios.folders.photos.useselectionoff = le foto esistenti restano come sono. attivare questa opzione vale solo per le nuove foto aggiunte d'ora in poi.
 
 ios.folders.photos.useselectionon = l'app di solstone legge i dettagli delle foto così il tuo diario può scegliere quali foto importare prima che l'app legga i file completi.
+
+ios.app.importrecentcomplete = importazione completata · { $relative }
+
+ios.app.importrecentfailed = importazione non riuscita · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }, importazione completata, { $relative }. apri nel tuo diario.
+
+ios.app.importrecentcompletelabel = { $name }, importazione completata, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, importazione non riuscita, { $relative }. apri nel tuo diario.
+
+ios.app.importrecentfailedlabel = { $name }, importazione non riuscita, { $relative }.
