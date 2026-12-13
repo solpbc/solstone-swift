@@ -93,7 +93,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
             pane.preview.videoGravity = .resizeAspectFill
             self.bubble.addSubview(pane)
         }
-        self.cameraButton.tintColor = .white
+        self.cameraButton.tintColor = .systemGray
         self.cameraButton.contentMode = .center
         self.bubble.addSubview(self.cameraButton)
         self.bubble.backgroundColor = UIColor(white: 0.05, alpha: 1)

@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = solstone 应用�
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone 应用会把你日历上的日程添加到你的 journal。不会发到其他任何地方。
 
-ios.metadata.solstoneswift.nscamerausagedescription = 用于扫描你的 journal 的配对码
+ios.metadata.solstoneswift.nscamerausagedescription = solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用摄像头。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = 当这台 iphone 或 ipad 和你的 journal 在同一网络上时，可直接连接。
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solsto
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 应用会收下你分享的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会收下你发起的会议和你开始录制的语音备忘录中的音频。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会在你启用音频时以及你打开 glow 期间接收音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 应用会读取你开启的照片来源的详细信息，只收下截图或你的 journal 所选照片的小尺寸副本，并添加到你的 journal。照片图库中的内容不会改变，隐藏的照片也不会被读取。
 

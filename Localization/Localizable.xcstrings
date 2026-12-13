@@ -85482,61 +85482,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wird verwendet, um den Kopplungscode deines Journals zu scannen"
+            "value": "die solstone-App nutzt deine Kamera, um den Kopplungscode deines Journals zu scannen, und während du einen Glow geöffnet hast. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "used to scan your journal's pairing code"
+            "value": "the solstone app uses your camera to scan your journal's pairing code and during glows you open. what you share goes into your journal, or stays on this device until you connect one."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "se usa para escanear el código de vinculación de tu diario"
+            "value": "la app de solstone usa tu cámara para escanear el código de vinculación de tu diario y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "sert à scanner le code d’association de ton journal"
+            "value": "l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et quand la caméra est activée dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल का जोड़ी बनाने वाला कोड स्कैन करने के लिए इस्तेमाल होता है।"
+            "value": "solstone ऐप आपके जर्नल का पेयरिंग कोड स्कैन करने के लिए और आपके खोले हुए glow के दौरान कैमरे का इस्तेमाल करता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "si usa per scansionare il codice di abbinamento del tuo diario"
+            "value": "l’app solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန် သုံးသည်"
+            "value": "solstone အက်ပ်သည် သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန်နှင့် သင် glow ဖွင့်ထားစဉ်တွင် ကင်မရာကို သုံးသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ పెయిరింగ్ కోడ్‌ను స్కాన్ చేయడానికి వాడబడుతుంది"
+            "value": "మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, glow తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ใช้สแกนรหัสจับคู่ของ journal ของคุณ"
+            "value": "แอป solstone ใช้กล้องเพื่อสแกนรหัสจับคู่ของ journal และขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于扫描你的 journal 的配对码"
+            "value": "solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用摄像头。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }
@@ -85738,61 +85738,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt das Audio aus den Besprechungen und Sprachnotizen entgegen, die du startest. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt."
+            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest oder den Sprachmodus in einem Glow verwendest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app takes in the audio from the meetings and voice memos you start. what you share stays on this device until you connect a journal for it to land in."
+            "value": "the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la app de solstone recibe el audio de las reuniones y las notas de voz que inicias. lo que compartes se queda en este dispositivo hasta que conectes un diario para que llegue ahí."
+            "value": "la app de solstone recibe audio cuando activas el audio y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone reçoit l’audio des réunions et des mémos vocaux que tu démarres. ce que tu partages reste sur cet appareil tant que tu n’as pas connecté de journal où le recevoir."
+            "value": "l’app solstone reçoit le son quand tu actives l’audio et en mode voix dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप उन मीटिंग और वॉइस मेमो का ऑडियो लेता है जिन्हें आप शुरू करते हैं। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके।"
+            "value": "जब आप ऑडियो चालू करते हैं और जब आपका glow खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende l'audio delle riunioni e dei memo vocali che avvii. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare."
+            "value": "l’app solstone riceve l’audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အက်ပ်က ကိုယ်တိုင် စတင်သည့် အစည်းအဝေးနှင့် အသံမှတ်စုများမှ အသံကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။"
+            "value": "သင် အသံဖွင့်သည့်အခါနှင့် glow ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీరు ప్రారంభించే సమావేశాలు, వాయిస్ నోట్‌ల ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
+            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, glowలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แอป solstone รับเสียงจากการประชุมและเสียงบันทึกที่คุณเริ่ม สิ่งที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เพื่อส่งข้อมูลเข้าไป"
+            "value": "แอป solstone รับเสียงเมื่อคุณเปิดเสียงและขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会收下你发起的会议和你开始录制的语音备忘录中的音频。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。"
+            "value": "solstone 应用会在你启用音频时以及你打开 glow 期间接收音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }

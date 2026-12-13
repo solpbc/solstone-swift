@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = solstone အက�
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone အက်ပ်က ပြက္ခဒိန်များပေါ်ရှိ အစီအစဉ်များကို သင့်ဂျာနယ်ထဲ ထည့်သည်။ အခြားမည်သည့်နေရာကိုမျှ ဘာကိုမျှ မပို့ပါ။
 
-ios.metadata.solstoneswift.nscamerausagedescription = သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန် သုံးသည်
+ios.metadata.solstoneswift.nscamerausagedescription = solstone အက်ပ်သည် သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန်နှင့် သင် glow ဖွင့်ထားစဉ်တွင် ကင်မရာကို သုံးသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = iphone သို့မဟုတ် ipad နှင့် ဂျာနယ်တို့ ကွန်ရက်တစ်ခုတည်းပေါ်တွင် ရှိချိန် ဤစက်ကို သင့်ဂျာနယ်နှင့် တိုက်ရိုက် ချိတ်ဆက်ပါ။
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solsto
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone အက်ပ်က မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် တည်နေရာကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။ မျှဝေမည့်ပမာဏကို ကိုယ်တိုင် ရွေးနိုင်ပြီး အချိန်မရွေး ပြောင်းနိုင်သည်။
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone အက်ပ်က ကိုယ်တိုင် စတင်သည့် အစည်းအဝေးနှင့် အသံမှတ်စုများမှ အသံကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = သင် အသံဖွင့်သည့်အခါနှင့် glow ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone အက်ပ်က ဖွင့်ထားသည့် ဓာတ်ပုံရင်းမြစ်များ၏ အသေးစိတ်ကို ဖတ်သည်။ မျက်နှာပြင်ပုံများ သို့မဟုတ် ဂျာနယ်က ရွေးထားသည့် ဓာတ်ပုံများ၏ မိတ္တူအသေးများကိုသာ လက်ခံပြီး သင့်ဂျာနယ်ထဲ ထည့်သည်။ ဓာတ်ပုံစုထဲမှ မည်သည့်အရာကိုမျှ မပြောင်းလဲဘဲ ဝှက်ထားသည့် ဓာတ်ပုံများကို လုံးဝ မဖတ်ပါ။
 

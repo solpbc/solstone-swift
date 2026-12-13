@@ -123,16 +123,16 @@ final class GlowLibrary {
             }
             do {
                 var due = try await self.cache.admit(owner, supported: listed, now: Date())
-                if !due, listed, current(), self.bundle == nil,
-                   let delay = try await self.cache.retryDelay(for: owner, now: Date()) {
-                    try await Task.sleep(for: .seconds(delay))
-                    guard current() else { return }
-                    due = try await self.cache.admit(owner, supported: true, now: Date())
-                }
                 if listed && self.bundle == nil && current() {
                     let restored = try? await self.cache.cached(for: owner)
                     guard current() else { return }
                     self.bundle = restored
+                }
+                if !due, listed, current(),
+                   let delay = try await self.cache.retryDelay(for: owner, now: Date()) {
+                    try await Task.sleep(for: .seconds(delay))
+                    guard current() else { return }
+                    due = try await self.cache.admit(owner, supported: true, now: Date())
                 }
                 guard due, current(),
                       let url = URL(string: "http://127.0.0.1:\(port)/app/devices/ingest/glow/bundle")

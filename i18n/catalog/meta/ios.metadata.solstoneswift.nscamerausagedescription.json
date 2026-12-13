@@ -1,5 +1,5 @@
 {
-  "description": "used to scan your journal's pairing code",
+  "description": "the solstone app uses your camera to scan your journal's pairing code and during glows you open. what you share goes into your journal, or stays on this device until you connect one.",
   "context": "Bundle metadata for solstone-swift: NSCameraUsageDescription. Permission wording requires review before translation. Wording requires review before translation.",
   "surfaces": [
     "native-app"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "9c3b24ef3327c724f1d082b60a70ffe3ee9288c98bc91bdbc16591f9158df858",
+  "source_revision": "ea2a802c3443f85674419011b5347643dac9352dcf0b7053fc1509441e434bbd",
   "risk": "consent",
   "auto_merge": false
 }

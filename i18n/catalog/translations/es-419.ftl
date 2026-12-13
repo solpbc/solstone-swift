@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = la app de solston
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = la app de solstone agrega los eventos de tus calendarios a tu diario. nada va a ningún otro lugar.
 
-ios.metadata.solstoneswift.nscamerausagedescription = se usa para escanear el código de vinculación de tu diario
+ios.metadata.solstoneswift.nscamerausagedescription = la app de solstone usa tu cámara para escanear el código de vinculación de tu diario y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = conecta este iphone o ipad directamente a tu diario cuando estén en la misma red.
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = la app
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = la app de solstone recibe dónde estás, como parte de lo que compartes con ella. lo que compartes se queda en este dispositivo hasta que conectes un diario para que llegue ahí. tú eliges cuánto, y puedes cambiar eso en cualquier momento.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = la app de solstone recibe el audio de las reuniones y las notas de voz que inicias. lo que compartes se queda en este dispositivo hasta que conectes un diario para que llegue ahí.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = la app de solstone recibe audio cuando activas el audio y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = la app de solstone lee información de las fuentes de fotos que activas. solo recibe capturas de pantalla o copias pequeñas de las fotos que elige tu diario, y las agrega a tu diario. no se modifica nada en tu fototeca y nunca se leen las fotos ocultas.
 

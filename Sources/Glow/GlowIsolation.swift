@@ -7,7 +7,7 @@ import Foundation
 import os
 
 nonisolated enum GlowFeature {
-    static let enabled = false
+    static let enabled = true
 }
 
 /// The app holds the lease until its last visible frame has been covered. A separate
