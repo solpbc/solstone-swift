@@ -6,11 +6,16 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.31 (187)] - 2026-12-13
+
+### Added
+
+- on iphone and ipad, you can now read the licenses for the app's Rust libraries under "about solstone", on the "licenses" row.
+
 ### Fixed
 
 - an import could look finished too soon. the copy now stays on your device until your journal confirms it received the item.
 - if the app lost access to a calendar while checking for changes, events could appear as removed in your journal.
-- on iphone and ipad, you can now read the licenses for the app's Rust libraries under "about solstone" → "licenses".
 - the folder settings now explain which files the app skips and when only a file's name and details go into your journal.
 - the instructions for starting and stopping screen sharing could appear in english even when the rest of the app was in your language.
 
