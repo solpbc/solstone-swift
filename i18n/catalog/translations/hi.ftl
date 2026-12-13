@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = आपकी ज�
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone ऐप आपके कैलेंडर के इवेंट आपके जर्नल में जोड़ता है। कुछ भी कहीं और नहीं जाता।
 
-ios.metadata.solstoneswift.nscamerausagedescription = आपके जर्नल का जोड़ी बनाने वाला कोड स्कैन करने के लिए इस्तेमाल होता है।
+ios.metadata.solstoneswift.nscamerausagedescription = solstone ऐप आपके जर्नल का पेयरिंग कोड स्कैन करने के लिए और आपके खोले हुए glow के दौरान कैमरे का इस्तेमाल करता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = जब यह iPhone या iPad और आपका जर्नल एक ही नेटवर्क पर हों, तो इन्हें सीधे कनेक्ट करें।
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = आप
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपके डिवाइस का स्थान लेता है। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone ऐप उन मीटिंग और वॉइस मेमो का ऑडियो लेता है जिन्हें आप शुरू करते हैं। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके।
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = जब आप ऑडियो चालू करते हैं और जब आपका glow खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone ऐप आपके चालू किए गए फ़ोटो डेटा स्रोतों का विवरण पढ़ता है। यह सिर्फ़ स्क्रीनशॉट या आपके जर्नल की चुनी हुई फ़ोटो की छोटी कॉपियाँ लेता है और उन्हें आपके जर्नल में जोड़ता है। आपकी लाइब्रेरी में कुछ नहीं बदला जाता और छिपी हुई फ़ोटो कभी नहीं पढ़ी जातीं।
 

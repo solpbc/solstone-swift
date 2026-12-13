@@ -953,6 +953,7 @@ final class MobileSegmentScreencastAudioPromotionTests: XCTestCase {
         let sessionClock = TestSessionClock(initialDate: self.clock.now())
         let sessionID = UUID()
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDirectory,
             writer: TestBroadcastWriter(),
             audioWriter: ScreencastBroadcastAudioWriter(),

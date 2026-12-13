@@ -1436,7 +1436,7 @@ ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone యాప్ మీ క్యాలెండర్‌లలోని ఈవెంట్‌లను మీ జర్నల్‌కు చేర్చుతుంది. ఏదీ మరెక్కడికీ వెళ్లదు.
 
-ios.metadata.solstoneswift.nscamerausagedescription = మీ జర్నల్ పెయిరింగ్ కోడ్‌ను స్కాన్ చేయడానికి వాడబడుతుంది
+ios.metadata.solstoneswift.nscamerausagedescription = మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, glow తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = ఈ iphone లేదా ipad, మీ జర్నల్ ఒకే నెట్‌వర్క్‌లో ఉన్నప్పుడు వాటిని నేరుగా కనెక్ట్ చేయండి.
 
@@ -1444,7 +1444,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = మీ
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ప్రారంభించే సమావేశాలు, వాయిస్ నోట్‌ల ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, glowలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = మీరు ఆన్ చేసిన ఫోటో మూలాల వివరాలను solstone యాప్ చదువుతుంది. స్క్రీన్‌షాట్‌లు లేదా మీ జర్నల్ ఎంచుకున్న ఫోటోల చిన్న కాపీలను మాత్రమే స్వీకరించి మీ జర్నల్‌లో చేర్చుతుంది. మీ ఫోటో లైబ్రరీలో ఏదీ మారదు. దాచిన ఫోటోలను ఎప్పుడూ చదవదు.
 

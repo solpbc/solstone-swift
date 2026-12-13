@@ -10,11 +10,20 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.
 - the screenshots row in import no longer says screenshots come in on their own before you set them up.
-- if you switched apps during the countdown, the solstone app could lose track of screen sharing. it now waits for the first frame before showing that you're sharing your screen.
 - on iphone, apple watch no longer shows "needs attention" for waiting transfers. when apple watch genuinely needs attention, opening it now shows the issue instead of setup.
 - on iphone and ipad, Garmin watch no longer shows "needs attention" when this device isn't paired to a journal.
 - on iphone and ipad, Obsidian no longer shows "needs attention" for an incomplete check or a delivery issue, and no longer switches to "checking…" on routine checks. when vault access is lost, the home card says why, and you can choose the vault again right on the Obsidian page.
 - on iphone and ipad, expired import reviews now show "expired" instead of "ready to review", re-choosing a folder that can't be used now shows why on that folder's page, and location no longer shows a pause button before it's turned on.
+
+## [2.0.32 (188)] - 2026-12-13
+
+### Added
+
+- with your journal on 2.0.109 or later, pull down on home to open a glow. speak a thought or tap the middle to type. your front camera is on by default, and pictures go into your journal. swipe up to finish.
+
+### Fixed
+
+- if you switched apps during the countdown, the solstone app could lose track of screen sharing. it now waits for the first frame before showing that you're sharing your screen.
 
 ## [2.0.31 (187)] - 2026-12-13
 
