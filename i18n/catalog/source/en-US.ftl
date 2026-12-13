@@ -1451,7 +1451,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = the solstone app 
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = the solstone app adds the events on your calendars to your journal. nothing goes anywhere else.
 
-ios.metadata.solstoneswift.nscamerausagedescription = used to scan your journal's pairing code
+ios.metadata.solstoneswift.nscamerausagedescription = the solstone app uses your camera to scan your journal's pairing code and during glows you open. what you share goes into your journal, or stays on this device until you connect one.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = connect this iphone or ipad directly to your journal when they're on the same network.
 
@@ -1459,7 +1459,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = the so
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = the solstone app takes in where you are, as part of what you share with it. what you share stays on this device until you connect a journal for it to land in. you choose how much, and you can change that any time.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = the solstone app takes in the audio from the meetings and voice memos you start. what you share stays on this device until you connect a journal for it to land in.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = the solstone app reads details for the photo sources you turn on, and takes in only screenshots or small copies of the photos your journal picks, adding them to your journal. nothing in your library is changed, and hidden photos are never read.
 
@@ -1848,7 +1848,7 @@ ios.screenshots.photosareturnedofffor = photos are turned off for the solstone a
 
 ios.screenshots.screenshotsalreadyinyourjournal = screenshots already in your journal aren't brought in again.
 
-ios.screenshots.screenshotscomeinontheir = screenshots come in on their own.
+ios.screenshots.screenshotscomeinontheir = screenshots you take
 
 ios.screenshots.setupscreenshots = set up screenshots
 
@@ -3271,11 +3271,23 @@ ios.app.importneedsattentionfallback = couldn't send to your journal.
 
 ios.app.importrecentempty = nothing yet.
 
-ios.app.importrecentdetail = in your journal · { $relative }
+ios.app.importrecentdetail = reached your journal · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, in your journal, { $relative }. open in your journal.
+ios.app.importrecentcomplete = import complete · { $relative }
 
-ios.app.importrecentrowlabel = { $name }, in your journal, { $relative }.
+ios.app.importrecentfailed = import failed · { $relative }
+
+ios.app.importrecentrowlabelopen = { $name }, reached your journal, { $relative }. open in your journal.
+
+ios.app.importrecentrowlabel = { $name }, reached your journal, { $relative }.
+
+ios.app.importrecentcompleteopen = { $name }, import complete, { $relative }. open in your journal.
+
+ios.app.importrecentcompletelabel = { $name }, import complete, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, import failed, { $relative }. open in your journal.
+
+ios.app.importrecentfailedlabel = { $name }, import failed, { $relative }.
 
 ios.app.importallhistory = all import history in your journal
 

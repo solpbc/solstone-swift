@@ -11,7 +11,7 @@ import tomllib
 root = Path(__file__).resolve().parent
 lock = (root / "Cargo.lock").read_bytes()
 registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry/cache"
-texts = ["Solstone mobile Rust dependencies", "Cargo.lock SHA-256 " + hashlib.sha256(lock).hexdigest()]
+texts = ["Rust dependencies", "Cargo.lock SHA-256 " + hashlib.sha256(lock).hexdigest()]
 for package in tomllib.loads(lock.decode())["package"]:
     if "source" not in package:
         continue

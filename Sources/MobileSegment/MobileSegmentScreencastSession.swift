@@ -30,6 +30,7 @@ nonisolated protocol ScreencastBroadcastAudioWriting: AnyObject, Sendable {
 nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private let clock: @Sendable () -> Date
     private let rootURL: URL
+    private let hidesSample: @Sendable (CMSampleBuffer) -> Bool
     private let writer: any ScreencastBroadcastWriting
     private let audioWriter: any ScreencastBroadcastAudioWriting
     private let postChangedHook: @Sendable () -> Void
@@ -52,6 +53,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private var sessionHasVideo = false
 
     init(
+        hidesSample: @escaping @Sendable (CMSampleBuffer) -> Bool = { GlowIsolation.hidesSample($0) },
         rootURL: URL,
         writer: any ScreencastBroadcastWriting,
         audioWriter: any ScreencastBroadcastAudioWriting = ScreencastBroadcastAudioWriter(),
@@ -59,6 +61,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         postChanged: @escaping @Sendable () -> Void = {},
         finishWithError: @escaping @Sendable (NSError) -> Void = { _ in }
     ) {
+        self.hidesSample = hidesSample
         self.rootURL = rootURL
         self.writer = writer
         self.audioWriter = audioWriter
@@ -115,7 +118,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             schedulePeriodSeconds: self.schedulePeriodSeconds
         )
         if elapsed < 0 || elapsed >= 0.1 || window > self.currentWindowIndex { self.tick() }
-        guard !self.shouldDropSamples, !GlowIsolation.hidesSample(sampleBuffer) else { return }
+        guard !self.shouldDropSamples, !self.hidesSample(sampleBuffer) else { return }
 
         switch kind {
         case .video:

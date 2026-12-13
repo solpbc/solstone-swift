@@ -882,16 +882,25 @@ struct RootShellView: View {
     private func reconcileImportsAfterJournalClose() {
         self.appConfig.sourcesCatalog.refresh(force: true)
         guard let holder = self.shareTransferHolder else { return }
-        let port = self.tunnelManager.activeConnection?.port
-        let instanceID = self.appConfig.deviceID
-        let isPaired = self.appConfig.isPaired
-        let markConfirmed = self.appConfig.journalSendConfirmed
+        let appConfig = self.appConfig
+        let tunnelManager = self.tunnelManager
+        let port = tunnelManager.activeConnection?.port
+        let instanceID = appConfig.deviceID
+        let isPaired = appConfig.isPaired
+        let markConfirmed = appConfig.journalSendConfirmed
         Task {
             await holder.reconcileReadyToReview(
                 localPort: port,
                 instanceID: instanceID,
                 isPaired: isPaired,
-                markConfirmed: markConfirmed
+                markConfirmed: markConfirmed,
+                isPairingCurrent: {
+                    appConfig.isPaired
+                        && appConfig.journalSendConfirmed
+                        && !holder.isPairingRefused
+                        && appConfig.deviceID == instanceID
+                        && tunnelManager.activeConnection?.port == port
+                }
             )
         }
     }

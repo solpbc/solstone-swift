@@ -1608,6 +1608,199 @@ final class ObsidianScanTests: XCTestCase {
         XCTAssertEqual(vault.intakeSequence, 4)
     }
 
+    func testVaultAccessLossClassificationRespectsDomainAndUnderlyingErrors() {
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(ObsidianWalkError.unreadableRootOrConfig))
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(CocoaError(.fileReadNoPermission)))
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(CocoaError(.fileReadNoSuchFile)))
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(CocoaError(.fileNoSuchFile)))
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(NSError(domain: NSPOSIXErrorDomain, code: Int(ENOENT))))
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(NSError(domain: NSPOSIXErrorDomain, code: Int(EACCES))))
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))))
+
+        let wrappedMissing = NSError(
+            domain: "TestWrapperDomain",
+            code: 99,
+            userInfo: [NSUnderlyingErrorKey: CocoaError(.fileReadNoSuchFile)]
+        )
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(wrappedMissing))
+
+        let wrappedPosix = NSError(
+            domain: "TestWrapperDomain",
+            code: 99,
+            userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOENT))]
+        )
+        XCTAssertTrue(ObsidianSourceEngine.isVaultAccessLoss(wrappedPosix))
+
+        // Mid-walk enumeration failures and non-Cocoa errors sharing integer code 4 (EINTR) must NOT trigger accessLost.
+        XCTAssertFalse(ObsidianSourceEngine.isVaultAccessLoss(ObsidianWalkError.enumerationFailed))
+        XCTAssertFalse(ObsidianSourceEngine.isVaultAccessLoss(NSError(domain: NSPOSIXErrorDomain, code: Int(EINTR))))
+        XCTAssertFalse(ObsidianSourceEngine.isVaultAccessLoss(NSError(domain: "OtherDomain", code: CocoaError.fileNoSuchFile.rawValue)))
+    }
+
+    func testTransientEnumerationFailureStaysCalmOnTileWhileKeepingDiagnosticsAndMissingRootBecomesAccessLost() async throws {
+        let store = ObsidianStore(rootURL: self.storeURL)
+        let engine = ObsidianSourceEngine(store: store)
+        let vaultURL = try self.createTestVault(name: "SignalVault")
+        let subdir = vaultURL.appendingPathComponent("sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: subdir, withIntermediateDirectories: true)
+        try "hello".write(to: subdir.appendingPathComponent("note.md"), atomically: true, encoding: .utf8)
+        let res = ObsidianLocationResources(
+            isDirectory: true,
+            isUbiquitousItem: false,
+            volumeIsLocal: true,
+            canonicalPath: "/var/mobile/Containers/Data/Application/UUID/Documents/SignalVault",
+            isSymbolicLink: false
+        )
+        _ = await engine.chooseVault(url: vaultURL, resources: res)
+        await engine.turnOn()
+        XCTAssertEqual(engine.status.tileState, .active)
+
+        // Subdirectory enumeration failure stays calm on tile while still exporting diagnostics.
+        chmod(subdir.path, 0o000)
+        do {
+            defer { chmod(subdir.path, 0o755) }
+            await engine.checkNow()
+            XCTAssertTrue(engine.incompleteScanOccurred)
+            XCTAssertNil(engine.status.attention)
+            XCTAssertEqual(engine.status.tileState, .active)
+            XCTAssertTrue(engine.diagnosticLines.contains { $0.hasPrefix("obsidian: needs attention: incomplete_scan ") })
+        }
+
+        // Delivery-queue attention does NOT blame the Obsidian source tile.
+        let vaultID = try XCTUnwrap(store.document.selectedVaultID)
+        let item = ObsidianOutboxItem(
+            itemID: UUID(),
+            filename: "w.jsonl",
+            window: ObsidianWindow(day: "20261213", segment: "100000_300"),
+            createdAt: Date(),
+            lineCount: 1,
+            byteCount: 10,
+            sha256Hex: "abc",
+            timeZoneIdentifier: "America/Denver",
+            offsetSeconds: -25200,
+            vaultID: vaultID,
+            folderName: "SignalVault",
+            noteIdentityHashes: ["h1"]
+        )
+        let attentionManifest = ObsidianTransfer.manifest(for: item)
+        engine.transferSnapshots = [
+            TransferItemSnapshot(
+                manifest: attentionManifest,
+                state: .attention,
+                attempts: 1,
+                refusalPaced: false
+            ),
+        ]
+        engine.refreshStatus()
+        XCTAssertNil(engine.status.attention)
+        XCTAssertEqual(engine.status.tileState, .active)
+
+        // Removing the vault root maps cleanly to accessLost and populates Home tile subtext.
+        try FileManager.default.removeItem(at: vaultURL)
+        await engine.checkNow()
+        XCTAssertEqual(engine.status.attention, .accessLost)
+        XCTAssertEqual(engine.status.tileState, .needsAttention)
+        let homeSource = makeObsidianSource(engine, isJournalPaired: true)
+        XCTAssertEqual(homeSource.state, .needsAttention)
+        XCTAssertEqual(homeSource.subtextOverride, ObsidianVocabulary.ACCESS_LOST)
+    }
+
+    func testMidScanTileStateIsCheckingOnlyOnInitialScanNotRoutinePolls() async throws {
+        let store = ObsidianStore(rootURL: self.storeURL)
+        let engine = ObsidianSourceEngine(store: store)
+        let vaultURL = try self.createTestVault(name: "MidScanVault")
+        try "initial".write(to: vaultURL.appendingPathComponent("note.md"), atomically: true, encoding: .utf8)
+        let res = ObsidianLocationResources(
+            isDirectory: true,
+            isUbiquitousItem: false,
+            volumeIsLocal: true,
+            canonicalPath: "/var/mobile/Containers/Data/Application/UUID/Documents/MidScanVault",
+            isSymbolicLink: false
+        )
+        _ = await engine.chooseVault(url: vaultURL, resources: res)
+
+        var observedStates: [SourceState] = []
+        engine.testAfterWalkBeforeGenerationCheck = {
+            observedStates.append(engine.status.tileState)
+        }
+
+        // First scan (lastChecked == nil) -> .checking
+        await engine.turnOn()
+        // Routine poll (lastChecked != nil) -> .active
+        await engine.checkNow()
+        // Routine poll while paused (lastChecked != nil) -> .paused
+        engine.pause()
+        await engine.checkNow()
+
+        XCTAssertEqual(observedStates, [.checking, .active, .paused])
+    }
+
+    func testChooseVaultWhileEnabledScansReplacementEvenMidWalkAndPreservesAccessLostOnSaveFailure() async throws {
+        let store = ObsidianStore(rootURL: self.storeURL)
+        let engine = ObsidianSourceEngine(store: store)
+        let vault1 = try self.createTestVault(name: "VaultOne")
+        try "one".write(to: vault1.appendingPathComponent("a.md"), atomically: true, encoding: .utf8)
+        let vault2 = try self.createTestVault(name: "VaultTwo")
+        try "two".write(to: vault2.appendingPathComponent("fresh.md"), atomically: true, encoding: .utf8)
+        let res1 = ObsidianLocationResources(
+            isDirectory: true,
+            isUbiquitousItem: false,
+            volumeIsLocal: true,
+            canonicalPath: "/var/mobile/Containers/Data/Application/UUID/Documents/VaultOne",
+            isSymbolicLink: false
+        )
+        let res2 = ObsidianLocationResources(
+            isDirectory: true,
+            isUbiquitousItem: false,
+            volumeIsLocal: true,
+            canonicalPath: "/var/mobile/Containers/Data/Application/UUID/Documents/VaultTwo",
+            isSymbolicLink: false
+        )
+        _ = await engine.chooseVault(url: vault1, resources: res1)
+        await engine.turnOn()
+
+        // Edit vault1 so commitPlannedVault runs and suspends while isScanning == true;
+        // trigger chooseVault(vault2) during that active scan.
+        try "one-edited".write(to: vault1.appendingPathComponent("a.md"), atomically: true, encoding: .utf8)
+        var rechooseTask: Task<Result<Void, ObsidianLocationRefusal>, Never>?
+        engine.testAfterWalkBeforeGenerationCheck = {
+            engine.testAfterWalkBeforeGenerationCheck = nil
+            rechooseTask = Task { @MainActor in
+                await engine.chooseVault(url: vault2, resources: res2)
+            }
+        }
+        await engine.checkNow()
+        let unwrappedTask = try XCTUnwrap(rechooseTask)
+        let rechooseResult = await unwrappedTask.value
+        XCTAssertTrue(rechooseResult.isSuccess)
+        let vault2ID = try XCTUnwrap(store.document.selectedVaultID)
+        XCTAssertEqual(store.document.vaults[vault2ID]?.folderName, "VaultTwo")
+        XCTAssertNotNil(store.document.vaults[vault2ID]?.lastChecked)
+        XCTAssertEqual(store.document.vaults[vault2ID]?.table["fresh.md"]?.text, "two")
+
+        // Delete vault2 so accessLost triggers, then block store writes and verify failed chooseVault keeps accessLost.
+        try FileManager.default.removeItem(at: vault2)
+        await engine.checkNow()
+        XCTAssertEqual(engine.status.attention, .accessLost)
+
+        let vault3 = try self.createTestVault(name: "VaultThree")
+        let res3 = ObsidianLocationResources(
+            isDirectory: true,
+            isUbiquitousItem: false,
+            volumeIsLocal: true,
+            canonicalPath: "/var/mobile/Containers/Data/Application/UUID/Documents/VaultThree",
+            isSymbolicLink: false
+        )
+        chmod(self.storeURL.path, 0o555)
+        do {
+            defer { chmod(self.storeURL.path, 0o755) }
+            let failedChoose = await engine.chooseVault(url: vault3, resources: res3)
+            XCTAssertFalse(failedChoose.isSuccess)
+            XCTAssertEqual(engine.status.attention, .accessLost)
+            XCTAssertEqual(engine.status.tileState, .needsAttention)
+        }
+    }
+
     /// The notes an open window or the outbox holds for the journal, one entry per line.
     private static func linesToSend(_ store: ObsidianStore, _ vaultID: String) -> [String] {
         guard let vault = store.document.vaults[vaultID] else { return [] }

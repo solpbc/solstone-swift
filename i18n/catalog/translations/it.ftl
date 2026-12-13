@@ -190,13 +190,13 @@ ios.app.importmoreimportsdetail = guide, opzioni e cronologia delle importazioni
 
 ios.app.importneedsattentionfallback = non è stato possibile inviare al tuo diario.
 
-ios.app.importrecentdetail = nel tuo diario · { $relative }
+ios.app.importrecentdetail = arrivato nel tuo diario · { $relative }
 
 ios.app.importrecentempty = ancora niente.
 
-ios.app.importrecentrowlabel = { $name }, nel tuo diario, { $relative }.
+ios.app.importrecentrowlabel = { $name }, arrivato nel tuo diario, { $relative }.
 
-ios.app.importrecentrowlabelopen = { $name }, nel tuo diario, { $relative }. apri nel tuo diario.
+ios.app.importrecentrowlabelopen = { $name }, arrivato nel tuo diario, { $relative }. apri nel tuo diario.
 
 ios.app.importremoveaction = rimuovi
 
@@ -1822,7 +1822,7 @@ ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l'app di solstone aggiunge gli eventi dei tuoi calendari al tuo diario. niente va da nessun'altra parte.
 
-ios.metadata.solstoneswift.nscamerausagedescription = si usa per scansionare il codice di abbinamento del tuo diario
+ios.metadata.solstoneswift.nscamerausagedescription = l’app solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = connetti questo iphone o ipad direttamente al tuo diario quando sono sulla stessa rete.
 
@@ -1830,7 +1830,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = l'app 
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = l'app di solstone prende l'audio delle riunioni e dei memo vocali che avvii. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone riceve l’audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = l'app di solstone legge i dettagli delle fonti di foto che attivi. prende solo gli screenshot o piccole copie delle foto che il tuo diario sceglie e li aggiunge al tuo diario. nella tua libreria foto non cambia nulla e le foto nascoste non vengono mai lette.
 
@@ -2458,7 +2458,7 @@ ios.screenshots.photosareturnedofffor = una restrizione su questo dispositivo bl
 
 ios.screenshots.screenshotsalreadyinyourjournal = gli screenshot già nel tuo diario non vengono importati di nuovo.
 
-ios.screenshots.screenshotscomeinontheir = gli screenshot arrivano da soli.
+ios.screenshots.screenshotscomeinontheir = screenshot che fai
 
 ios.screenshots.setupscreenshots = configura gli screenshot
 
@@ -4075,3 +4075,15 @@ ios.folders.photos.useselection = scegli le foto con il tuo diario
 ios.folders.photos.useselectionoff = le foto esistenti restano come sono. attivare questa opzione vale solo per le nuove foto aggiunte d'ora in poi.
 
 ios.folders.photos.useselectionon = l'app di solstone legge i dettagli delle foto così il tuo diario può scegliere quali foto importare prima che l'app legga i file completi.
+
+ios.app.importrecentcomplete = importazione completata · { $relative }
+
+ios.app.importrecentfailed = importazione non riuscita · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }, importazione completata, { $relative }. apri nel tuo diario.
+
+ios.app.importrecentcompletelabel = { $name }, importazione completata, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, importazione non riuscita, { $relative }. apri nel tuo diario.
+
+ios.app.importrecentfailedlabel = { $name }, importazione non riuscita, { $relative }.

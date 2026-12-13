@@ -21,8 +21,8 @@ settings:
   base:
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 7QCG8V4M6H
-    MARKETING_VERSION: "2.0.31"
-    CURRENT_PROJECT_VERSION: 187
+    MARKETING_VERSION: "2.0.33"
+    CURRENT_PROJECT_VERSION: 189
     TARGETED_DEVICE_FAMILY: "1,2"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
@@ -61,6 +61,9 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: GlowScenes
+        type: folder
+        buildPhase: resources
       - path: Localization/AppShortcuts.xcstrings
         buildPhase: resources
       - path: Localization/AppStrings.generated.swift

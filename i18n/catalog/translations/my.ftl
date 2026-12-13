@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = solstone အက�
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone အက်ပ်က ပြက္ခဒိန်များပေါ်ရှိ အစီအစဉ်များကို သင့်ဂျာနယ်ထဲ ထည့်သည်။ အခြားမည်သည့်နေရာကိုမျှ ဘာကိုမျှ မပို့ပါ။
 
-ios.metadata.solstoneswift.nscamerausagedescription = သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန် သုံးသည်
+ios.metadata.solstoneswift.nscamerausagedescription = solstone အက်ပ်သည် သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန်နှင့် သင် glow ဖွင့်ထားစဉ်တွင် ကင်မရာကို သုံးသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = iphone သို့မဟုတ် ipad နှင့် ဂျာနယ်တို့ ကွန်ရက်တစ်ခုတည်းပေါ်တွင် ရှိချိန် ဤစက်ကို သင့်ဂျာနယ်နှင့် တိုက်ရိုက် ချိတ်ဆက်ပါ။
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solsto
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone အက်ပ်က မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် တည်နေရာကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။ မျှဝေမည့်ပမာဏကို ကိုယ်တိုင် ရွေးနိုင်ပြီး အချိန်မရွေး ပြောင်းနိုင်သည်။
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone အက်ပ်က ကိုယ်တိုင် စတင်သည့် အစည်းအဝေးနှင့် အသံမှတ်စုများမှ အသံကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = သင် အသံဖွင့်သည့်အခါနှင့် glow ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone အက်ပ်က ဖွင့်ထားသည့် ဓာတ်ပုံရင်းမြစ်များ၏ အသေးစိတ်ကို ဖတ်သည်။ မျက်နှာပြင်ပုံများ သို့မဟုတ် ဂျာနယ်က ရွေးထားသည့် ဓာတ်ပုံများ၏ မိတ္တူအသေးများကိုသာ လက်ခံပြီး သင့်ဂျာနယ်ထဲ ထည့်သည်။ ဓာတ်ပုံစုထဲမှ မည်သည့်အရာကိုမျှ မပြောင်းလဲဘဲ ဝှက်ထားသည့် ဓာတ်ပုံများကို လုံးဝ မဖတ်ပါ။
 
@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = ဤစက်ပေါ်ရှိ ကန
 
 ios.screenshots.screenshotsalreadyinyourjournal = ဂျာနယ်ထဲတွင် ရှိပြီးသား မျက်နှာပြင်ပုံများကို ထပ်မံ ထည့်သွင်းမည် မဟုတ်ပါ။
 
-ios.screenshots.screenshotscomeinontheir = မျက်နှာပြင်ပုံများ အလိုအလျောက် ဝင်လာသည်။
+ios.screenshots.screenshotscomeinontheir = ရိုက်သည့် မျက်နှာပြင်ပုံများ
 
 ios.screenshots.setupscreenshots = မျက်နှာပြင်ပုံများ စီစဉ်သတ်မှတ်
 
@@ -3253,11 +3253,11 @@ ios.app.importneedsattentionfallback = သင့်ဂျာနယ်သို�
 
 ios.app.importrecentempty = မရှိသေးပါ။
 
-ios.app.importrecentdetail = သင့်ဂျာနယ်ထဲတွင် ရှိသည် · { $relative }
+ios.app.importrecentdetail = သင့်ဂျာနယ်သို့ ရောက်ပြီ · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+ios.app.importrecentrowlabelopen = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
 
-ios.app.importrecentrowlabel = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။
+ios.app.importrecentrowlabel = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $relative }။
 
 ios.app.importallhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
 
@@ -3984,3 +3984,15 @@ ios.folders.photos.useselection = သင့်ဂျာနယ်ဖြင့် 
 ios.folders.photos.useselectionoff = ရှိပြီးသား ဓာတ်ပုံများ ရှိနေသည့်အတိုင်း ဆက်ရှိမည်။ ဤအရာကို ဖွင့်ခြင်းသည် နောက်ပိုင်း ထည့်သည့် ဓာတ်ပုံအသစ်များအတွက်သာ သက်ရောက်သည်။
 
 ios.folders.photos.useselectionon = အက်ပ်က ဖိုင်အပြည့်အစုံကို မဖတ်မီ မည်သည့်ဓာတ်ပုံများ ထည့်သွင်းမည်ကို သင့်ဂျာနယ် ရွေးနိုင်ရန် solstone အက်ပ်က ဓာတ်ပုံ အသေးစိတ်များကို ဖတ်သည်။
+
+ios.app.importrecentcomplete = ထည့်သွင်းပြီးပါပြီ · { $relative }
+
+ios.app.importrecentfailed = ထည့်သွင်းမှု မအောင်မြင်ပါ · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+
+ios.app.importrecentcompletelabel = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $relative }။
+
+ios.app.importrecentfailedopen = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+
+ios.app.importrecentfailedlabel = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။

@@ -27,7 +27,7 @@ func makeObsidianSource(_ source: any ObsidianEngineControlling, isJournalPaired
         state: presentation.tileState,
         isJournalPaired: isJournalPaired,
         activeSubtext: ObsidianVocabulary.EXPLAINER,
-        subtextOverride: nil,
+        subtextOverride: presentation.tileState == .needsAttention ? presentation.attention?.sentence : nil,
         attention: presentation.attention.map { SourceAttention(message: $0.sentence) },
         pendingStatus: .nonePending
     )

@@ -300,6 +300,7 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
     case sending(detail: String)
     case checking(detail: String)
     case readyToReview(detail: String)
+    case reviewExpired(detail: String)
     case needsAttention(detail: String)
 
     var statusWord: String? {
@@ -310,6 +311,7 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
         case .sending: AppStrings.ios_app_sending()
         case .checking: AppStrings.ios_app_importtilechecking()
         case .readyToReview: AppStrings.ios_app_importtilereadytoreview()
+        case .reviewExpired: AppStrings.ios_app_importexpired()
         case .needsAttention: AppStrings.ios_transfer_needsattention()
         }
     }
@@ -317,7 +319,7 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
     var detailText: String {
         switch self {
         case .idle: SourceVocabulary.importSubline
-        case .waiting(let detail), .paused(let detail), .sending(let detail), .checking(let detail), .readyToReview(let detail), .needsAttention(let detail):
+        case .waiting(let detail), .paused(let detail), .sending(let detail), .checking(let detail), .readyToReview(let detail), .reviewExpired(let detail), .needsAttention(let detail):
             detail
         }
     }
@@ -341,6 +343,7 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
         case .sending: "sending"
         case .checking: "checking"
         case .readyToReview: "readyToReview"
+        case .reviewExpired: "reviewExpired"
         case .needsAttention: "needsAttention"
         }
     }
@@ -358,7 +361,7 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
     }
 
     /// Worst-signal-wins resolution for the Home `import` tile:
-    /// `needs attention` > `ready to review` > `checking` / `sending` > `paused` > `waiting` > remote uploading > `idle`.
+    /// `needs attention` > `ready to review` > `checking` / `sending` > `paused` > `waiting` > remote uploading > `expired` > `idle`.
     static func resolve(
         failedCount: Int,
         readyToReviewCount: Int,
@@ -396,12 +399,11 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
         let effectiveRemoteCount = (readyToReviewCount > 0 && localReadyItems.isEmpty)
             ? max(0, remoteOnlyStagedReviews.count - readyToReviewCount)
             : remoteOnlyStagedReviews.count
-        let reviewTotal = readyToReviewCount + reviewExpiredCount + effectiveRemoteCount
-        if reviewTotal > 0 {
-            let matching = activeItems.filter(\.isReviewCardItem)
+        let liveReviewTotal = readyToReviewCount + effectiveRemoteCount
+        if liveReviewTotal > 0 {
             let detail: String
-            if reviewTotal == 1 {
-                if let localName = matching.first?.filename {
+            if liveReviewTotal == 1 {
+                if let localName = localReadyItems.first?.filename {
                     detail = localName
                 } else if let remoteTitle = remoteOnlyStagedReviews.first?.preferredTitle {
                     detail = remoteTitle
@@ -409,7 +411,7 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
                     detail = AppStrings.ios_app_importtilereadycount(1)
                 }
             } else {
-                detail = AppStrings.ios_app_importtilereadycount(reviewTotal)
+                detail = AppStrings.ios_app_importtilereadycount(liveReviewTotal)
             }
             return .readyToReview(detail: detail)
         }
@@ -472,6 +474,16 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
         if remoteActiveUploadsCount > 0 {
             return .sending(detail: AppStrings.ios_app_importtilefilescount(remoteActiveUploadsCount))
         }
+        if reviewExpiredCount > 0 {
+            let expiredItems = activeItems.filter {
+                if case .reviewExpired = $0.phase { return true }
+                return false
+            }
+            let detail = reviewExpiredCount == 1
+                ? (expiredItems.first?.filename ?? AppStrings.ios_app_importtileitemscount(1))
+                : AppStrings.ios_app_importtileitemscount(reviewExpiredCount)
+            return .reviewExpired(detail: detail)
+        }
         return .idle
     }
 }
@@ -492,7 +504,7 @@ struct HomeImportStateMarker: View {
         switch self.signal {
         case .idle:
             EmptyView()
-        case .waiting:
+        case .waiting, .reviewExpired:
             Circle().strokeBorder(.secondary, lineWidth: 1.5)
         case .paused:
             HStack(spacing: max(1.5, self.size * 0.2)) {
@@ -660,7 +672,7 @@ struct HomeImportTile: View {
         switch signal {
         case .needsAttention: .red
         case .readyToReview, .sending, .checking: Color.solOrangeAdaptive
-        case .waiting, .paused, .idle: .secondary
+        case .waiting, .paused, .reviewExpired, .idle: .secondary
         }
     }
 
@@ -668,7 +680,7 @@ struct HomeImportTile: View {
         switch signal {
         case .needsAttention: .red
         case .readyToReview, .sending, .checking: Color.solOrangeAdaptive
-        case .waiting, .paused, .idle: .secondary
+        case .waiting, .paused, .reviewExpired, .idle: .secondary
         }
     }
 
@@ -676,14 +688,14 @@ struct HomeImportTile: View {
         switch signal {
         case .readyToReview: Color.solOrange.opacity(0.6)
         case .needsAttention: Color.red.opacity(0.45)
-        case .idle, .waiting, .paused, .sending, .checking: Color.deckHairline
+        case .idle, .waiting, .paused, .sending, .checking, .reviewExpired: Color.deckHairline
         }
     }
 
     private func borderWidth(for signal: HomeImportTileSignal) -> CGFloat {
         switch signal {
         case .readyToReview, .needsAttention: 1
-        case .idle, .waiting, .paused, .sending, .checking: 0.5
+        case .idle, .waiting, .paused, .sending, .checking, .reviewExpired: 0.5
         }
     }
 }

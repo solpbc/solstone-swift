@@ -61,6 +61,44 @@ nonisolated final class WatchSourceDetailPresentationTests: XCTestCase {
             Self.contentMode(lane: .installedActive(.receiving), firstSegment: true, celebrationShown: true),
             .steady
         )
+        XCTAssertEqual(
+            Self.contentMode(
+                lane: .installedActive(.stoppedItself(.audioStoppedItself)),
+                installed: true,
+                checkedIn: true,
+                firstSegment: false
+            ),
+            .steady
+        )
+        XCTAssertEqual(
+            Self.contentMode(
+                lane: .installedActive(.stuck(.watchAppUpdate)),
+                installed: false,
+                checkedIn: true,
+                firstSegment: false
+            ),
+            .steady
+        )
+        XCTAssertEqual(
+            Self.contentMode(
+                lane: .installedActive(.stoppedItself(.audioStoppedItself)),
+                installed: true,
+                checkedIn: true,
+                firstSegment: true,
+                celebrationShown: false
+            ),
+            .steady
+        )
+        XCTAssertEqual(
+            Self.contentMode(
+                lane: .installedActive(.stuck(.watchAppUpdate)),
+                installed: false,
+                checkedIn: true,
+                firstSegment: true,
+                celebrationShown: false
+            ),
+            .steady
+        )
     }
 
     func testStepStatesClampFirstSegmentWithoutPromotingInstallFromCheckIn() {

@@ -174,6 +174,7 @@ struct FolderDetailView: View {
     @State private var selectedRange: FolderBackfillRange = .last30Days
     @State private var showingOlderChooser = false
     @State private var showingRechoosePicker = false
+    @State private var rechooseRefusal: FoldersPickerNotice?
     @State private var showingRemoveDialog = false
     @State private var isConfirming = false
     @State private var showingCloudConfirm = false
@@ -193,6 +194,9 @@ struct FolderDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: self.folderID) { _, _ in
+            self.rechooseRefusal = nil
+        }
         .task(id: self.folderID) {
             await engine.refreshJournalMetadata()
             if let folder = engine.folder(id: self.folderID), folder.mode == .settingUp {
@@ -257,7 +261,14 @@ struct FolderDetailView: View {
         ) { result in
             if case .success(let urls) = result, let url = urls.first {
                 Task {
-                    _ = await engine.rechooseFolder(folderID: folder.id, url: url)
+                    let outcome = await engine.rechooseFolderResult(folderID: folder.id, url: url)
+                    guard self.folderID == folder.id else { return }
+                    switch outcome {
+                    case .succeeded:
+                        self.rechooseRefusal = nil
+                    case .refused(let notice):
+                        self.rechooseRefusal = notice
+                    }
                 }
             }
         }
@@ -332,12 +343,28 @@ struct FolderDetailView: View {
                             .accessibilityIdentifier("folders.detail.attention")
 
                         Button(FoldersVocabulary.attentionAction) {
+                            self.rechooseRefusal = nil
                             self.showingRechoosePicker = true
                         }
                         .buttonStyle(BrandProminentButtonStyle())
                         .controlSize(.large)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .accessibilityIdentifier("folders.detail.rechoose")
+
+                        if let refusal = self.rechooseRefusal {
+                            let message: String? = switch refusal {
+                            case .refusedProvider:
+                                FoldersVocabulary.refusedProvider
+                            case .refusedLocal:
+                                FoldersVocabulary.refusedLocal
+                            case .alreadyAdded, .overlap:
+                                nil
+                            }
+                            if let message {
+                                SourceDetailReasonLine(message: message)
+                                    .accessibilityIdentifier("folders.detail.pickerNotice")
+                            }
+                        }
                     }
                 } else {
                     switch folder.mode {

@@ -10097,66 +10097,258 @@
         }
       }
     },
-    "m696f732e6170702e696d706f7274726563656e7464657461696c": {
+    "m696f732e6170702e696d706f7274726563656e74636f6d706c657465": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "in deinem Journal · ⁨%1$@⁩"
+            "value": "Import abgeschlossen · ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "in your journal · %1$@"
+            "value": "import complete · %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "en tu diario · ⁨%1$@⁩"
+            "value": "importación completa · ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "dans ton journal · ⁨%1$@⁩"
+            "value": "importation terminée · ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल में · ⁨%1$@⁩"
+            "value": "इंपोर्ट पूरा हुआ · ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "nel tuo diario · ⁨%1$@⁩"
+            "value": "importazione completata · ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်ထဲတွင် ရှိသည် · ⁨%1$@⁩"
+            "value": "ထည့်သွင်းပြီးပါပြီ · ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్‌లో · ⁨%1$@⁩"
+            "value": "ఇంపోర్ట్ పూర్తయింది · ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "อยู่ใน journal ของคุณ · ⁨%1$@⁩"
+            "value": "นำเข้าเสร็จแล้ว · ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的 journal 里 · ⁨%1$@⁩"
+            "value": "导入已完成 · ⁨%1$@⁩"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e696d706f7274726563656e74636f6d706c6574656c6162656c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, Import abgeschlossen, ⁨%2$@⁩."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, import complete, %2$@."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importación completa, ⁨%2$@⁩."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importation terminée, ⁨%2$@⁩."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, इंपोर्ट पूरा हुआ, ⁨%2$@⁩।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importazione completata, ⁨%2$@⁩."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩၊ ထည့်သွင်းပြီးပါပြီ၊ ⁨%2$@⁩။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, ఇంపోర్ట్ పూర్తయింది, ⁨%2$@⁩."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ นำเข้าเสร็จแล้ว ⁨%2$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩，导入已完成，⁨%2$@⁩。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e696d706f7274726563656e74636f6d706c6574656f70656e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, Import abgeschlossen, ⁨%2$@⁩. in deinem Journal öffnen."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, import complete, %2$@. open in your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importación completa, ⁨%2$@⁩. abrir en tu diario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importation terminée, ⁨%2$@⁩. ouvrir dans ton journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, इंपोर्ट पूरा हुआ, ⁨%2$@⁩। अपने जर्नल में खोलें।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importazione completata, ⁨%2$@⁩. apri nel tuo diario."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩၊ ထည့်သွင်းပြီးပါပြီ၊ ⁨%2$@⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, ఇంపోర్ట్ పూర్తయింది, ⁨%2$@⁩. మీ జర్నల్‌లో తెరవండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ นำเข้าเสร็จแล้ว ⁨%2$@⁩ เปิดใน journal ของคุณ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩，导入已完成，⁨%2$@⁩。在你的 journal 里打开。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e696d706f7274726563656e7464657461696c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat dein Journal erreicht · ⁨%1$@⁩"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reached your journal · %1$@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "llegó a tu diario · ⁨%1$@⁩"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arrivé dans ton journal · ⁨%1$@⁩"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके जर्नल तक पहुँचा · ⁨%1$@⁩"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arrivato nel tuo diario · ⁨%1$@⁩"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင့်ဂျာနယ်သို့ ရောက်ပြီ · ⁨%1$@⁩"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "జర్నల్‌కు చేరింది · ⁨%1$@⁩"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งถึง journal ของคุณแล้ว · ⁨%1$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已送到你的 journal · ⁨%1$@⁩"
           }
         }
       }
@@ -10225,66 +10417,258 @@
         }
       }
     },
-    "m696f732e6170702e696d706f7274726563656e74726f776c6162656c": {
+    "m696f732e6170702e696d706f7274726563656e746661696c6564": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, in deinem Journal, ⁨%2$@⁩."
+            "value": "Import fehlgeschlagen · ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, in your journal, %2$@."
+            "value": "import failed · %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, en tu diario, ⁨%2$@⁩."
+            "value": "no se pudo importar · ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, dans ton journal, ⁨%2$@⁩."
+            "value": "échec de l’importation · ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, आपके जर्नल में, ⁨%2$@⁩।"
+            "value": "इंपोर्ट विफल · ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, nel tuo diario, ⁨%2$@⁩."
+            "value": "importazione non riuscita · ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ ⁨%2$@⁩။"
+            "value": "ထည့်သွင်းမှု မအောင်မြင်ပါ · ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, మీ జర్నల్‌లో, ⁨%2$@⁩."
+            "value": "ఇంపోర్ట్ విఫలమైంది · ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ อยู่ใน journal ของคุณ ⁨%2$@⁩"
+            "value": "นำเข้าไม่สำเร็จ · ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩，在你的 journal 里，⁨%2$@⁩。"
+            "value": "导入失败 · ⁨%1$@⁩"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e696d706f7274726563656e746661696c65646c6162656c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, Import fehlgeschlagen, ⁨%2$@⁩."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, import failed, %2$@."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, no se pudo importar, ⁨%2$@⁩."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, échec de l’importation, ⁨%2$@⁩."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, इंपोर्ट विफल, ⁨%2$@⁩।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importazione non riuscita, ⁨%2$@⁩."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ ⁨%2$@⁩။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, ఇంపోర్ట్ విఫలమైంది, ⁨%2$@⁩."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ นำเข้าไม่สำเร็จ ⁨%2$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩，导入失败，⁨%2$@⁩。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e696d706f7274726563656e746661696c65646f70656e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, Import fehlgeschlagen, ⁨%2$@⁩. in deinem Journal öffnen."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, import failed, %2$@. open in your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, no se pudo importar, ⁨%2$@⁩. abrir en tu diario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, échec de l’importation, ⁨%2$@⁩. ouvrir dans ton journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, इंपोर्ट विफल, ⁨%2$@⁩। अपने जर्नल में खोलें।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, importazione non riuscita, ⁨%2$@⁩. apri nel tuo diario."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ ⁨%2$@⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, ఇంపోర్ట్ విఫలమైంది, ⁨%2$@⁩. మీ జర్నల్‌లో తెరవండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ นำเข้าไม่สำเร็จ ⁨%2$@⁩ เปิดใน journal ของคุณ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩，导入失败，⁨%2$@⁩。在你的 journal 里打开。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e696d706f7274726563656e74726f776c6162656c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, hat dein Journal erreicht, ⁨%2$@⁩."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, reached your journal, %2$@."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, llegó a tu diario, ⁨%2$@⁩."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, arrivé dans ton journal, ⁨%2$@⁩."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, आपके जर्नल तक पहुँचा, ⁨%2$@⁩।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, arrivato nel tuo diario, ⁨%2$@⁩."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ ⁨%2$@⁩။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩, జర్నల్‌కు చేరింది, ⁨%2$@⁩."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ส่งถึง journal ของคุณแล้ว ⁨%2$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩，已送到你的 journal，⁨%2$@⁩。"
           }
         }
       }
@@ -10294,61 +10678,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, in deinem Journal, ⁨%2$@⁩. in deinem Journal öffnen."
+            "value": "⁨%1$@⁩, hat dein Journal erreicht, ⁨%2$@⁩. in deinem Journal öffnen."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, in your journal, %2$@. open in your journal."
+            "value": "%1$@, reached your journal, %2$@. open in your journal."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, en tu diario, ⁨%2$@⁩. abrir en tu diario."
+            "value": "⁨%1$@⁩, llegó a tu diario, ⁨%2$@⁩. abrir en tu diario."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, dans ton journal, ⁨%2$@⁩. ouvrir dans ton journal."
+            "value": "⁨%1$@⁩, arrivé dans ton journal, ⁨%2$@⁩. ouvrir dans ton journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, आपके जर्नल में, ⁨%2$@⁩। अपने जर्नल में खोलें।"
+            "value": "⁨%1$@⁩, आपके जर्नल तक पहुँचा, ⁨%2$@⁩। अपने जर्नल में खोलें।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, nel tuo diario, ⁨%2$@⁩. apri nel tuo diario."
+            "value": "⁨%1$@⁩, arrivato nel tuo diario, ⁨%2$@⁩. apri nel tuo diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ ⁨%2$@⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။"
+            "value": "⁨%1$@⁩၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ ⁨%2$@⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩, మీ జర్నల్‌లో, ⁨%2$@⁩. మీ జర్నల్‌లో తెరవండి."
+            "value": "⁨%1$@⁩, జర్నల్‌కు చేరింది, ⁨%2$@⁩. మీ జర్నల్‌లో తెరవండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ อยู่ใน journal ของคุณ ⁨%2$@⁩ เปิดใน journal ของคุณ"
+            "value": "⁨%1$@⁩ ส่งถึง journal ของคุณแล้ว ⁨%2$@⁩ เปิดใน journal ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩，在你的 journal 里，⁨%2$@⁩。在你的 journal 里打开。"
+            "value": "⁨%1$@⁩，已送到你的 journal，⁨%2$@⁩。在你的 journal 里打开。"
           }
         }
       }
@@ -85482,61 +85866,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wird verwendet, um den Kopplungscode deines Journals zu scannen"
+            "value": "die solstone-App nutzt deine Kamera, um den Kopplungscode deines Journals zu scannen, und während du einen Glow geöffnet hast. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "used to scan your journal's pairing code"
+            "value": "the solstone app uses your camera to scan your journal's pairing code and during glows you open. what you share goes into your journal, or stays on this device until you connect one."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "se usa para escanear el código de vinculación de tu diario"
+            "value": "la app de solstone usa tu cámara para escanear el código de vinculación de tu diario y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "sert à scanner le code d’association de ton journal"
+            "value": "l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et quand la caméra est activée dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल का जोड़ी बनाने वाला कोड स्कैन करने के लिए इस्तेमाल होता है।"
+            "value": "solstone ऐप आपके जर्नल का पेयरिंग कोड स्कैन करने के लिए और आपके खोले हुए glow के दौरान कैमरे का इस्तेमाल करता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "si usa per scansionare il codice di abbinamento del tuo diario"
+            "value": "l’app solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန် သုံးသည်"
+            "value": "solstone အက်ပ်သည် သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန်နှင့် သင် glow ဖွင့်ထားစဉ်တွင် ကင်မရာကို သုံးသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ పెయిరింగ్ కోడ్‌ను స్కాన్ చేయడానికి వాడబడుతుంది"
+            "value": "మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, glow తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ใช้สแกนรหัสจับคู่ของ journal ของคุณ"
+            "value": "แอป solstone ใช้กล้องเพื่อสแกนรหัสจับคู่ของ journal และขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于扫描你的 journal 的配对码"
+            "value": "solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用摄像头。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }
@@ -85738,61 +86122,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt das Audio aus den Besprechungen und Sprachnotizen entgegen, die du startest. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt."
+            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest oder den Sprachmodus in einem Glow verwendest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app takes in the audio from the meetings and voice memos you start. what you share stays on this device until you connect a journal for it to land in."
+            "value": "the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la app de solstone recibe el audio de las reuniones y las notas de voz que inicias. lo que compartes se queda en este dispositivo hasta que conectes un diario para que llegue ahí."
+            "value": "la app de solstone recibe audio cuando activas el audio y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone reçoit l’audio des réunions et des mémos vocaux que tu démarres. ce que tu partages reste sur cet appareil tant que tu n’as pas connecté de journal où le recevoir."
+            "value": "l’app solstone reçoit le son quand tu actives l’audio et en mode voix dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप उन मीटिंग और वॉइस मेमो का ऑडियो लेता है जिन्हें आप शुरू करते हैं। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके।"
+            "value": "जब आप ऑडियो चालू करते हैं और जब आपका glow खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende l'audio delle riunioni e dei memo vocali che avvii. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare."
+            "value": "l’app solstone riceve l’audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အက်ပ်က ကိုယ်တိုင် စတင်သည့် အစည်းအဝေးနှင့် အသံမှတ်စုများမှ အသံကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။"
+            "value": "သင် အသံဖွင့်သည့်အခါနှင့် glow ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీరు ప్రారంభించే సమావేశాలు, వాయిస్ నోట్‌ల ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
+            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, glowలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แอป solstone รับเสียงจากการประชุมและเสียงบันทึกที่คุณเริ่ม สิ่งที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เพื่อส่งข้อมูลเข้าไป"
+            "value": "แอป solstone รับเสียงเมื่อคุณเปิดเสียงและขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会收下你发起的会议和你开始录制的语音备忘录中的音频。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。"
+            "value": "solstone 应用会在你启用音频时以及你打开 glow 期间接收音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }
@@ -110538,61 +110922,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmfotos kommen von selbst."
+            "value": "Bildschirmfotos, die du machst"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "screenshots come in on their own."
+            "value": "screenshots you take"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "las capturas de pantalla llegan automáticamente."
+            "value": "capturas de pantalla que tomas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "les captures d’écran arrivent automatiquement."
+            "value": "captures d’écran que tu prends"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "स्क्रीनशॉट अपने आप आते हैं।"
+            "value": "आप जो स्क्रीनशॉट लेते हैं"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "gli screenshot arrivano da soli."
+            "value": "screenshot che fai"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "မျက်နှာပြင်ပုံများ အလိုအလျောက် ဝင်လာသည်။"
+            "value": "ရိုက်သည့် မျက်နှာပြင်ပုံများ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "స్క్రీన్‌షాట్‌లు తమంతట తామే వస్తాయి."
+            "value": "మీరు తీసే స్క్రీన్‌షాట్‌లు"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ระบบรับภาพหน้าจอเข้ามาเอง"
+            "value": "ภาพหน้าจอที่คุณถ่าย"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "截图会自动导入。"
+            "value": "你截取的截图"
           }
         }
       }

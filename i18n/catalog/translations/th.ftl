@@ -294,13 +294,13 @@ ios.app.importmoreimportsdetail = คู่มือ ตัวเลือก �
 
 ios.app.importneedsattentionfallback = ส่งเข้า journal ของคุณไม่ได้
 
-ios.app.importrecentdetail = อยู่ใน journal ของคุณ · { $relative }
+ios.app.importrecentdetail = ส่งถึง journal ของคุณแล้ว · { $relative }
 
 ios.app.importrecentempty = ยังไม่มีรายการ
 
-ios.app.importrecentrowlabel = { $name } อยู่ใน journal ของคุณ { $relative }
+ios.app.importrecentrowlabel = { $name } ส่งถึง journal ของคุณแล้ว { $relative }
 
-ios.app.importrecentrowlabelopen = { $name } อยู่ใน journal ของคุณ { $relative } เปิดใน journal ของคุณ
+ios.app.importrecentrowlabelopen = { $name } ส่งถึง journal ของคุณแล้ว { $relative } เปิดใน journal ของคุณ
 
 ios.app.importremoveaction = นำออก
 
@@ -2211,7 +2211,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = แอป solston
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = แอป solstone เพิ่มกิจกรรมในปฏิทินของคุณเข้า journal ของคุณ ข้อมูลจะไม่ไปที่อื่น
 
-ios.metadata.solstoneswift.nscamerausagedescription = ใช้สแกนรหัสจับคู่ของ journal ของคุณ
+ios.metadata.solstoneswift.nscamerausagedescription = แอป solstone ใช้กล้องเพื่อสแกนรหัสจับคู่ของ journal และขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = เชื่อมต่อ iphone หรือ ipad เครื่องนี้กับ journal ของคุณโดยตรงเมื่ออยู่บนเครือข่ายเดียวกัน
 
@@ -2219,7 +2219,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = แอ
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอป สิ่งที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เพื่อส่งข้อมูลเข้าไป คุณเลือกได้ว่าจะแชร์มากแค่ไหนและเปลี่ยนได้ทุกเมื่อ
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = แอป solstone รับเสียงจากการประชุมและเสียงบันทึกที่คุณเริ่ม สิ่งที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เพื่อส่งข้อมูลเข้าไป
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = แอป solstone รับเสียงเมื่อคุณเปิดเสียงและขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = แอป solstone อ่านรายละเอียดของแหล่งข้อมูลรูปภาพที่คุณเปิด และรับเฉพาะภาพหน้าจอหรือสำเนาขนาดเล็กของรูปภาพที่ journal ของคุณเลือกเพื่อเพิ่มเข้า journal คลังรูปภาพของคุณจะไม่ถูกเปลี่ยนแปลง และแอปจะไม่อ่านรูปภาพที่ซ่อนอยู่
 
@@ -2877,7 +2877,7 @@ ios.screenshots.photosareturnedofffor = ข้อจำกัดบนอุป�
 
 ios.screenshots.screenshotsalreadyinyourjournal = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-ios.screenshots.screenshotscomeinontheir = ระบบรับภาพหน้าจอเข้ามาเอง
+ios.screenshots.screenshotscomeinontheir = ภาพหน้าจอที่คุณถ่าย
 
 ios.screenshots.setupscreenshots = ตั้งค่าภาพหน้าจอ
 
@@ -3917,3 +3917,15 @@ ios.folders.photos.useselection = เลือกรูปภาพด้วย 
 ios.folders.photos.useselectionoff = รูปภาพที่มีอยู่แล้วจะคงเดิม การเปิดใช้จะมีผลกับรูปภาพใหม่ที่เพิ่มต่อจากนี้เท่านั้น
 
 ios.folders.photos.useselectionon = แอป solstone อ่านรายละเอียดรูปภาพเพื่อให้ journal ของคุณเลือกได้ว่าจะนำเข้ารูปไหนก่อนที่แอปจะอ่านไฟล์ฉบับเต็ม
+
+ios.app.importrecentcomplete = นำเข้าเสร็จแล้ว · { $relative }
+
+ios.app.importrecentfailed = นำเข้าไม่สำเร็จ · { $relative }
+
+ios.app.importrecentcompleteopen = { $name } นำเข้าเสร็จแล้ว { $relative } เปิดใน journal ของคุณ
+
+ios.app.importrecentcompletelabel = { $name } นำเข้าเสร็จแล้ว { $relative }
+
+ios.app.importrecentfailedopen = { $name } นำเข้าไม่สำเร็จ { $relative } เปิดใน journal ของคุณ
+
+ios.app.importrecentfailedlabel = { $name } นำเข้าไม่สำเร็จ { $relative }

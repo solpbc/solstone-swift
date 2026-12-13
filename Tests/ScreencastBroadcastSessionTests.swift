@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import CoreMedia
+import CoreVideo
 @testable import solstone_swift
 import XCTest
 
@@ -158,6 +159,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let writer = TestBroadcastWriter()
         let state = TestSessionState()
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir, writer: writer, finishWithError: { state.finishedError = $0 }
         )
         session.broadcastStarted(sessionID: UUID())
@@ -175,6 +177,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         writer.appendError = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
         let state = TestSessionState()
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir, writer: writer, finishWithError: { state.finishedError = $0 }
         )
         session.broadcastStarted(sessionID: UUID())
@@ -194,6 +197,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let writer = TestBroadcastWriter()
         let state = TestSessionState()
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir, writer: writer, clock: { clock.now() }, finishWithError: { state.finishedError = $0 }
         )
         let id = UUID()
@@ -217,7 +221,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let start = ScreencastFixtures.start
         let clock = TestSessionClock(initialDate: start)
         let writer = TestBroadcastWriter()
-        let session = ScreencastBroadcastSession(rootURL: root, writer: writer, clock: { clock.now() })
+        let session = ScreencastBroadcastSession(hidesSample: { _ in false }, rootURL: root, writer: writer, clock: { clock.now() })
         let id = UUID()
         session.broadcastStarted(sessionID: id)
         let hostClock = MockObserverClock(now: start.addingTimeInterval(0.5))
@@ -246,7 +250,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let root = try XCTUnwrap(self.tempDir)
         let clock = TestSessionClock(initialDate: ScreencastFixtures.start.addingTimeInterval(0.731))
         let writer = TestBroadcastWriter()
-        let session = ScreencastBroadcastSession(rootURL: root, writer: writer, clock: { clock.now() })
+        let session = ScreencastBroadcastSession(hidesSample: { _ in false }, rootURL: root, writer: writer, clock: { clock.now() })
         let id = UUID()
         session.broadcastStarted(sessionID: id)
         session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
@@ -1220,6 +1224,69 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         XCTAssertEqual(sidecar2.windowIndex, 2)
     }
 
+    func testLiveSamplesSkipGlowIncludingDelayedDeliveryAndResume() async throws {
+        let writer = TestBroadcastWriter()
+        let audio = TestBroadcastAudioWriter()
+        let session = ScreencastBroadcastSession(rootURL: self.tempDir, writer: writer, audioWriter: audio)
+        let isolation = try GlowIsolation(root: AppGroupContainer.rootURL())
+        try GlowIsolation.beginBroadcast()
+        session.broadcastStarted(sessionID: UUID())
+        defer { session.broadcastFinished() }
+
+        func samples() throws -> (CMSampleBuffer, CMSampleBuffer) {
+            let pts = CMClockGetTime(CMClockGetHostTimeClock())
+            var image: CVPixelBuffer?
+            XCTAssertEqual(CVPixelBufferCreate(nil, 16, 16, kCVPixelFormatType_32BGRA, nil, &image), kCVReturnSuccess)
+            let frame = try XCTUnwrap(image)
+            let format = try CMVideoFormatDescription(imageBuffer: frame)
+            let timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: pts, decodeTimeStamp: .invalid)
+            let video = try CMSampleBuffer(imageBuffer: frame, formatDescription: format, sampleTiming: timing)
+            return (video, self.makePCMSampleBuffer(frameCount: 1, pts: pts))
+        }
+
+        func deliver(_ pair: (CMSampleBuffer, CMSampleBuffer), expected: Int) {
+            session.processSampleBuffer(pair.0, kind: .video)
+            session.processSampleBuffer(pair.1, kind: .audioMic)
+            XCTAssertEqual(writer.acceptedFrameCount, expected)
+            XCTAssertEqual(audio.appendCount, expected)
+        }
+
+        deliver(try samples(), expected: 1)
+        let fd = try isolation.begin()
+        let during: (CMSampleBuffer, CMSampleBuffer)
+        do {
+            defer { try? isolation.end(fd) }
+            during = try samples()
+            deliver(during, expected: 1)
+        }
+        // Isolation deliberately includes the whole closing second.
+        try await Task.sleep(for: .milliseconds(1100))
+        deliver(during, expected: 1)
+        deliver(try samples(), expected: 2)
+    }
+
+    func testUnverifiedSamplesNeverReachEitherWriter() throws {
+        let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
+        let writer = TestBroadcastWriter()
+        let audioWriter = TestBroadcastAudioWriter()
+        let session = ScreencastBroadcastSession(
+            rootURL: self.tempDir,
+            writer: writer,
+            audioWriter: audioWriter,
+            clock: { clock.now() }
+        )
+        session.broadcastStarted(sessionID: UUID())
+        clock.advance(by: 2.1)
+        session.tick()
+        let sample = Self.makeDummySampleBuffer()
+        session.processSampleBuffer(sample, kind: .video)
+        session.processSampleBuffer(sample, kind: .audioMic)
+        XCTAssertEqual(writer.acceptedFrameCount, 0)
+        XCTAssertEqual(audioWriter.openedCount, 0)
+        session.broadcastFinished()
+    }
+
+    // Routing fixtures use a synthetic clock and buffers with no live broadcast baseline.
     func testSampleKindRoutingAndLazyAudioOpen() throws {
         let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
         let writer = TestBroadcastWriter()
@@ -1228,6 +1295,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1292,6 +1360,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer.onFinish = { tracker.record("video") }
 
             let session = ScreencastBroadcastSession(
+                hidesSample: { _ in false },
                 rootURL: self.tempDir,
                 writer: writer,
                 audioWriter: audioWriter,
@@ -1367,6 +1436,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1404,6 +1474,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1446,6 +1517,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1482,6 +1554,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1513,6 +1586,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         writer2.shouldFailLiveness = true
         let audioWriter2 = TestBroadcastAudioWriter()
         let session2 = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer2,
             audioWriter: audioWriter2,
@@ -1538,6 +1612,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: realAudioWriter,
@@ -1578,6 +1653,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1648,6 +1724,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
+            hidesSample: { _ in false },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: realAudioWriter,

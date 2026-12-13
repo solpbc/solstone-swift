@@ -51,6 +51,12 @@ nonisolated enum ShareImportID {
     }
 }
 
+nonisolated enum ImportRecentReceiptOutcome: String, Codable, Equatable, Sendable {
+    case arrived
+    case completed
+    case failed
+}
+
 /// Lightweight 24-hour delivered receipt persisted for the inline `recent` section on `ImportView`.
 /// Separate from `ledger.json` (which retains the high-cap delivery lookup).
 nonisolated struct ImportRecentReceipt: Codable, Equatable, Identifiable, Sendable {
@@ -59,6 +65,41 @@ nonisolated struct ImportRecentReceipt: Codable, Equatable, Identifiable, Sendab
     let importID: String?
     let instanceID: String
     let deliveredAtEpochMs: Int64
+    let outcome: ImportRecentReceiptOutcome?
+
+    init(
+        id: String,
+        filename: String,
+        importID: String?,
+        instanceID: String,
+        deliveredAtEpochMs: Int64,
+        outcome: ImportRecentReceiptOutcome? = nil
+    ) {
+        self.id = id
+        self.filename = filename
+        self.importID = importID
+        self.instanceID = instanceID
+        self.deliveredAtEpochMs = deliveredAtEpochMs
+        self.outcome = outcome
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.filename = try container.decode(String.self, forKey: .filename)
+        self.importID = try container.decodeIfPresent(String.self, forKey: .importID)
+        self.instanceID = try container.decode(String.self, forKey: .instanceID)
+        self.deliveredAtEpochMs = try container.decode(Int64.self, forKey: .deliveredAtEpochMs)
+        if let rawOutcome = try? container.decodeIfPresent(String.self, forKey: .outcome) {
+            self.outcome = ImportRecentReceiptOutcome(rawValue: rawOutcome)
+        } else {
+            self.outcome = nil
+        }
+    }
+
+    var effectiveOutcome: ImportRecentReceiptOutcome {
+        self.outcome ?? .arrived
+    }
 
     var deliveredAt: Date {
         Date(timeIntervalSince1970: Double(self.deliveredAtEpochMs) / 1000.0)
@@ -78,6 +119,7 @@ nonisolated struct ImportRecentReceipt: Codable, Equatable, Identifiable, Sendab
         case importID = "import_id"
         case instanceID = "instance_id"
         case deliveredAtEpochMs = "delivered_at_epoch_ms"
+        case outcome
     }
 }
 
@@ -338,11 +380,57 @@ final class ShareImportStore {
             filename: filename.isEmpty ? AppStrings.ios_app_onthisphonefilelabel() : filename,
             importID: ShareImportID.validated(importID),
             instanceID: instanceID,
-            deliveredAtEpochMs: epochMs
+            deliveredAtEpochMs: epochMs,
+            outcome: .arrived
         ))
         let pruned = Self.prunedRecentReceipts(receipts, now: now)
         try self.saveRecentReceipts(pruned)
         self.storedRecentReceipts = pruned
+    }
+
+    /// Updates a persisted recent receipt's confirmed outcome only when `id`, validated `importID`,
+    /// and `instanceID` all match, saving atomically only when the effective outcome changes.
+    @discardableResult
+    func updateRecentReceiptOutcome(
+        id: String,
+        importID: String,
+        instanceID: String,
+        outcome: ImportRecentReceiptOutcome
+    ) -> Bool {
+        guard !id.isEmpty,
+              !instanceID.isEmpty,
+              let validImportID = ShareImportID.validated(importID)
+        else {
+            return false
+        }
+        let now = self.now()
+        var receipts = self.loadAndPruneRecentReceipts(now: now, persistIfChanged: false)
+        guard let index = receipts.firstIndex(where: {
+            $0.id == id && $0.validatedImportID == validImportID && $0.instanceID == instanceID
+        }) else {
+            return false
+        }
+        let existing = receipts[index]
+        guard existing.effectiveOutcome != outcome else {
+            return false
+        }
+        receipts[index] = ImportRecentReceipt(
+            id: existing.id,
+            filename: existing.filename,
+            importID: existing.importID,
+            instanceID: existing.instanceID,
+            deliveredAtEpochMs: existing.deliveredAtEpochMs,
+            outcome: outcome
+        )
+        let pruned = Self.prunedRecentReceipts(receipts, now: now)
+        do {
+            try self.ensureRootDirectories()
+            try self.saveRecentReceipts(pruned)
+            self.storedRecentReceipts = pruned
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// Returns up to 5 newest receipts from the last 24 hours for `instanceID`.

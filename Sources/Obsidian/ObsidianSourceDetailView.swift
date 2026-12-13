@@ -240,8 +240,16 @@ struct ObsidianSourceDetailView: View {
                     .accessibilityIdentifier("obsidian.checkNow")
                 }
 
-                // Changing vault requires source off
-                if !status.isEnabled {
+                // Allow re-choosing the vault when off, or immediately to recover from lost access.
+                if status.attention == .accessLost {
+                    Button(ObsidianVocabulary.CHOOSE_BUTTON) {
+                        self.showingPicker = true
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("obsidian.chooseAgain")
+                } else if !status.isEnabled {
                     Button(ObsidianVocabulary.CHOOSE_BUTTON) {
                         self.showingPicker = true
                     }

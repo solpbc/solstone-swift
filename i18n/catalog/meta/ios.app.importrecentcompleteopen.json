@@ -1,0 +1,25 @@
+{
+  "description": "VoiceOver label for a completed recent import receipt row that opens in the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "relative",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "d12df19a0b222ce0e222ab9042c9feb361414660e12f1f5e8c679ea61a876c26",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -98,7 +98,15 @@ nonisolated enum WatchSourceDetailPresentation {
                 checkedIn: checkedIn,
                 firstSegment: firstSegment
             ))
-        case .installedActive:
+        case .installedActive(let flow):
+            switch flow {
+            case .stoppedItself:
+                return .steady
+            case .stuck(let stuck) where stuck != .none:
+                return .steady
+            case .stuck, .observing, .receiving, .waiting, .idle:
+                break
+            }
             if firstSegment {
                 return celebrationShown ? .steady : .celebrate
             }

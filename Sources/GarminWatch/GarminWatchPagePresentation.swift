@@ -33,6 +33,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
 
     let deviceName: String?
     let deadEnd: GarminWatchDeadEnd?
+    let hasRecentContact: Bool
     let symbolName: String
     let headline: String
     let usesAttentionTint: Bool
@@ -106,20 +107,25 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
 
         let usesAttentionTint: Bool = switch deadEnd {
         case .connectMissing, .bluetoothDenied, .bluetoothOff, .notPaired, .appMissing,
-             .watchTooOld, .phoneTooOld, .linkStalled, .watchFull, .unpairedJournal:
+             .watchTooOld, .phoneTooOld, .linkStalled, .watchFull:
             true
-        case .awaitingFirstCheckIn, .quiet, nil:
+        case .unpairedJournal, .awaitingFirstCheckIn, .quiet, nil:
             false
         }
+
+        let hasRecentContact = contact.lastContactAt != nil && !stale
 
         let symbolName: String
         let headline: String
         if usesAttentionTint {
             symbolName = "exclamationmark.triangle"
             headline = AppStrings.ios_source_garmin_tile_attention()
-        } else if deadEnd == .awaitingFirstCheckIn {
+        } else if deadEnd == .awaitingFirstCheckIn || (deadEnd == .unpairedJournal && contact.lastContactAt == nil) {
             symbolName = "clock"
             headline = AppStrings.ios_source_garmin_status_waiting()
+        } else if deadEnd == .unpairedJournal && stale {
+            symbolName = "moon.zzz"
+            headline = AppStrings.ios_source_garmin_status_quiet()
         } else if connectionStatus == .ready {
             symbolName = "checkmark.circle"
             headline = AppStrings.ios_source_garmin_status_linked()
@@ -148,6 +154,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
         return GarminWatchPageState(
             deviceName: contact.device?.friendlyName ?? contact.device?.modelName,
             deadEnd: deadEnd,
+            hasRecentContact: hasRecentContact,
             symbolName: symbolName,
             headline: headline,
             usesAttentionTint: usesAttentionTint,
@@ -223,10 +230,14 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
 
         switch pageState.deadEnd {
         case .connectMissing, .bluetoothDenied, .bluetoothOff, .appMissing,
-             .watchTooOld, .phoneTooOld, .linkStalled, .watchFull, .unpairedJournal:
+             .watchTooOld, .phoneTooOld, .linkStalled, .watchFull:
             state = .needsAttention
             attention = pageState.notice.map { SourceAttention(message: $0) }
             subtext = pageState.notice ?? AppStrings.ios_source_garmin_tile_attention()
+        case .unpairedJournal:
+            state = pageState.hasRecentContact ? .active : .off
+            attention = nil
+            subtext = pageState.notice ?? AppStrings.ios_source_garmin_tile_ready()
         case .notPaired:
             state = .readyToSetUp
             attention = nil

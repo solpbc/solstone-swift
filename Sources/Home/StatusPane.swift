@@ -629,33 +629,52 @@ struct StatusPane: View {
         }
     }
 
-    private var importStatusRowSubline: String? {
-        if self.shareTransferHolder.failedCount > 0
-            || (self.shareTransferHolder.isPairingRefused && self.shareTransferHolder.pendingCount > 0)
-        {
+    nonisolated static func resolveImportStatusRowSubline(
+        failedCount: Int,
+        isPairingRefused: Bool,
+        pendingCount: Int,
+        liveReadyToReviewCount: Int,
+        reviewExpiredCount: Int,
+        resumablePhases: [TransferResumablePhase],
+        inFlightCount: Int
+    ) -> String? {
+        if failedCount > 0 || (isPairingRefused && pendingCount > 0) {
             return AppStrings.ios_app_importstatusleadattention()
         }
-        let reviewTotal = self.shareTransferHolder.readyToReviewCount + self.shareTransferHolder.reviewExpiredCount
-        if reviewTotal > 0 {
-            return AppStrings.ios_app_importstatuspillready(reviewTotal)
+        if liveReadyToReviewCount > 0 {
+            return AppStrings.ios_app_importstatuspillready(liveReadyToReviewCount)
         }
-        let activeProgress = self.shareTransferHolder.resumableProgressByItemID.values
-        if activeProgress.contains(where: { $0.phase == .checking }) {
+        if resumablePhases.contains(.checking) {
             return AppStrings.ios_app_importtilechecking()
         }
-        if activeProgress.contains(where: { $0.phase == .sending }) {
+        if resumablePhases.contains(.sending) {
             return AppStrings.ios_app_importsendingdetail()
         }
-        if !activeProgress.isEmpty {
+        if !resumablePhases.isEmpty {
             return AppStrings.ios_app_importtilepaused()
         }
-        if self.shareTransferHolder.inFlightCount > 0 {
+        if inFlightCount > 0 {
             return AppStrings.ios_app_importsendingdetail()
         }
-        if self.shareTransferHolder.pendingCount > 0 {
+        if pendingCount > 0 {
             return AppStrings.ios_app_importwaitingdetail()
         }
+        if reviewExpiredCount > 0 {
+            return AppStrings.ios_app_importexpired()
+        }
         return nil
+    }
+
+    private var importStatusRowSubline: String? {
+        Self.resolveImportStatusRowSubline(
+            failedCount: self.shareTransferHolder.failedCount,
+            isPairingRefused: self.shareTransferHolder.isPairingRefused,
+            pendingCount: self.shareTransferHolder.pendingCount,
+            liveReadyToReviewCount: self.importSummary.liveReadyToReviewCount,
+            reviewExpiredCount: self.shareTransferHolder.reviewExpiredCount,
+            resumablePhases: self.shareTransferHolder.resumableProgressByItemID.values.map(\.phase),
+            inFlightCount: self.shareTransferHolder.inFlightCount
+        )
     }
 
     @ViewBuilder

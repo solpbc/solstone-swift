@@ -1,0 +1,21 @@
+{
+  "description": "Row sub-line for a recent import confirmed failed by the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "relative",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "f8612ce431d92a54e2ad387625878367c0186468445a9b4870eb3b25c128406c",
+  "risk": "routine",
+  "auto_merge": true
+}

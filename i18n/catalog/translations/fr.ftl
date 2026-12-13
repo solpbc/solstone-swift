@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = l’app solstone 
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l’app solstone ajoute les évènements de tes calendriers à ton journal. rien ne va ailleurs.
 
-ios.metadata.solstoneswift.nscamerausagedescription = sert à scanner le code d’association de ton journal
+ios.metadata.solstoneswift.nscamerausagedescription = l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et quand la caméra est activée dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = connecte directement cet iphone ou ipad à ton journal quand ils sont sur le même réseau.
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = l’ap
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l’app solstone reçoit tes données de localisation parmi ce que tu partages avec elle. ce que tu partages reste sur cet appareil tant que tu n’as pas connecté de journal où le recevoir. tu choisis le niveau de détail et tu peux en changer à tout moment.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone reçoit l’audio des réunions et des mémos vocaux que tu démarres. ce que tu partages reste sur cet appareil tant que tu n’as pas connecté de journal où le recevoir.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone reçoit le son quand tu actives l’audio et en mode voix dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = l’app solstone lit les détails des sources de photos que tu actives. elle reçoit uniquement les captures d’écran ou de petites copies des photos que ton journal choisit et les ajoute à ton journal. rien ne change dans ta photothèque et les photos masquées ne sont jamais lues.
 
@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = une restriction sur cet appareil bloque 
 
 ios.screenshots.screenshotsalreadyinyourjournal = les captures d’écran déjà dans ton journal ne sont pas réimportées.
 
-ios.screenshots.screenshotscomeinontheir = les captures d’écran arrivent automatiquement.
+ios.screenshots.screenshotscomeinontheir = captures d’écran que tu prends
 
 ios.screenshots.setupscreenshots = configurer les captures d’écran
 
@@ -3306,11 +3306,11 @@ ios.app.importneedsattentionfallback = impossible d’envoyer vers ton journal.
 
 ios.app.importrecentempty = rien pour l’instant.
 
-ios.app.importrecentdetail = dans ton journal · { $relative }
+ios.app.importrecentdetail = arrivé dans ton journal · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
+ios.app.importrecentrowlabelopen = { $name }, arrivé dans ton journal, { $relative }. ouvrir dans ton journal.
 
-ios.app.importrecentrowlabel = { $name }, dans ton journal, { $relative }.
+ios.app.importrecentrowlabel = { $name }, arrivé dans ton journal, { $relative }.
 
 ios.app.importallhistory = historique complet des importations dans ton journal
 
@@ -4075,3 +4075,15 @@ ios.folders.photos.useselection = choisir des photos avec ton journal
 ios.folders.photos.useselectionoff = les photos existantes restent telles quelles. activer cette option s’applique uniquement aux nouvelles photos ajoutées à partir de maintenant.
 
 ios.folders.photos.useselectionon = l’app solstone lit les détails des photos pour que ton journal choisisse celles à importer avant que l’app ne lise les fichiers complets.
+
+ios.app.importrecentcomplete = importation terminée · { $relative }
+
+ios.app.importrecentfailed = échec de l’importation · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }, importation terminée, { $relative }. ouvrir dans ton journal.
+
+ios.app.importrecentcompletelabel = { $name }, importation terminée, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, échec de l’importation, { $relative }. ouvrir dans ton journal.
+
+ios.app.importrecentfailedlabel = { $name }, échec de l’importation, { $relative }.

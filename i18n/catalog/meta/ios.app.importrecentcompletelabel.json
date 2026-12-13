@@ -1,0 +1,25 @@
+{
+  "description": "VoiceOver label for a completed recent import receipt row without a deep link.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "importviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "relative",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "d68acb3ba3a772a153f049084487827de43f398a86872f65fdf3da318203d607",
+  "risk": "routine",
+  "auto_merge": true
+}

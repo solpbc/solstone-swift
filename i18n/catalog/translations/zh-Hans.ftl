@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = solstone 应用�
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone 应用会把你日历上的日程添加到你的 journal。不会发到其他任何地方。
 
-ios.metadata.solstoneswift.nscamerausagedescription = 用于扫描你的 journal 的配对码
+ios.metadata.solstoneswift.nscamerausagedescription = solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用摄像头。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = 当这台 iphone 或 ipad 和你的 journal 在同一网络上时，可直接连接。
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solsto
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 应用会收下你分享的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会收下你发起的会议和你开始录制的语音备忘录中的音频。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会在你启用音频时以及你打开 glow 期间接收音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 应用会读取你开启的照片来源的详细信息，只收下截图或你的 journal 所选照片的小尺寸副本，并添加到你的 journal。照片图库中的内容不会改变，隐藏的照片也不会被读取。
 
@@ -1832,7 +1832,7 @@ ios.screenshots.photosareturnedofffor = 这台设备上的限制使 solstone 应
 
 ios.screenshots.screenshotsalreadyinyourjournal = 已在你的 journal 里的截图不会重复导入。
 
-ios.screenshots.screenshotscomeinontheir = 截图会自动导入。
+ios.screenshots.screenshotscomeinontheir = 你截取的截图
 
 ios.screenshots.setupscreenshots = 设置截图
 
@@ -3211,11 +3211,11 @@ ios.app.importneedsattentionfallback = 无法发送到你的 journal。
 
 ios.app.importrecentempty = 还没有。
 
-ios.app.importrecentdetail = 在你的 journal 里 · { $relative }
+ios.app.importrecentdetail = 已送到你的 journal · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }，在你的 journal 里，{ $relative }。在你的 journal 里打开。
+ios.app.importrecentrowlabelopen = { $name }，已送到你的 journal，{ $relative }。在你的 journal 里打开。
 
-ios.app.importrecentrowlabel = { $name }，在你的 journal 里，{ $relative }。
+ios.app.importrecentrowlabel = { $name }，已送到你的 journal，{ $relative }。
 
 ios.app.importallhistory = 你的 journal 里的全部导入历史
 
@@ -3932,3 +3932,15 @@ ios.folders.photos.useselection = 用你的 journal 选择照片
 ios.folders.photos.useselectionoff = 现有照片保持原样。打开此选项后，仅适用于此后新添加的照片。
 
 ios.folders.photos.useselectionon = solstone 应用会先读取照片详细信息，让你的 journal 在应用读取完整文件之前选择要导入哪些照片。
+
+ios.app.importrecentcomplete = 导入已完成 · { $relative }
+
+ios.app.importrecentfailed = 导入失败 · { $relative }
+
+ios.app.importrecentcompleteopen = { $name }，导入已完成，{ $relative }。在你的 journal 里打开。
+
+ios.app.importrecentcompletelabel = { $name }，导入已完成，{ $relative }。
+
+ios.app.importrecentfailedopen = { $name }，导入失败，{ $relative }。在你的 journal 里打开。
+
+ios.app.importrecentfailedlabel = { $name }，导入失败，{ $relative }。

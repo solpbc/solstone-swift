@@ -131,6 +131,47 @@ nonisolated enum ImportRecentTimeFormatter {
     }
 }
 
+nonisolated struct ImportRecentReceiptRowPresentation: Equatable, Sendable {
+    let outcome: ImportRecentReceiptOutcome
+    let iconSystemName: String
+    let detailText: String
+    let openableAccessibilityLabel: String
+    let nonOpenableAccessibilityLabel: String
+
+    static func build(
+        filename: String,
+        outcome: ImportRecentReceiptOutcome,
+        relative: String
+    ) -> ImportRecentReceiptRowPresentation {
+        switch outcome {
+        case .arrived:
+            return ImportRecentReceiptRowPresentation(
+                outcome: .arrived,
+                iconSystemName: "arrow.up.circle",
+                detailText: AppStrings.ios_app_importrecentdetail(relative),
+                openableAccessibilityLabel: AppStrings.ios_app_importrecentrowlabelopen(filename, relative),
+                nonOpenableAccessibilityLabel: AppStrings.ios_app_importrecentrowlabel(filename, relative)
+            )
+        case .completed:
+            return ImportRecentReceiptRowPresentation(
+                outcome: .completed,
+                iconSystemName: "checkmark.circle.fill",
+                detailText: AppStrings.ios_app_importrecentcomplete(relative),
+                openableAccessibilityLabel: AppStrings.ios_app_importrecentcompleteopen(filename, relative),
+                nonOpenableAccessibilityLabel: AppStrings.ios_app_importrecentcompletelabel(filename, relative)
+            )
+        case .failed:
+            return ImportRecentReceiptRowPresentation(
+                outcome: .failed,
+                iconSystemName: "exclamationmark.circle.fill",
+                detailText: AppStrings.ios_app_importrecentfailed(relative),
+                openableAccessibilityLabel: AppStrings.ios_app_importrecentfailedopen(filename, relative),
+                nonOpenableAccessibilityLabel: AppStrings.ios_app_importrecentfailedlabel(filename, relative)
+            )
+        }
+    }
+}
+
 struct ImportView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
@@ -382,13 +423,25 @@ struct ImportView: View {
             self.now = Date()
             self.shareImportStore.reloadRecentReceiptsFromDisk()
             self.appConfig.sourcesCatalog.refresh(force: true)
+            let appConfig = self.appConfig
+            let tunnelManager = self.tunnelManager
+            let shareTransferHolder = self.shareTransferHolder
             Task {
-                await self.shareTransferHolder.refreshActiveItems()
-                await self.shareTransferHolder.reconcileReadyToReview(
-                    localPort: self.tunnelManager.activeConnection?.port,
-                    instanceID: self.appConfig.deviceID,
-                    isPaired: self.appConfig.isPaired,
-                    markConfirmed: self.appConfig.journalSendConfirmed
+                await shareTransferHolder.refreshActiveItems()
+                let localPort = tunnelManager.activeConnection?.port
+                let instanceID = appConfig.deviceID
+                await shareTransferHolder.reconcileReadyToReview(
+                    localPort: localPort,
+                    instanceID: instanceID,
+                    isPaired: appConfig.isPaired,
+                    markConfirmed: appConfig.journalSendConfirmed,
+                    isPairingCurrent: {
+                        appConfig.isPaired
+                            && appConfig.journalSendConfirmed
+                            && !shareTransferHolder.isPairingRefused
+                            && appConfig.deviceID == instanceID
+                            && tunnelManager.activeConnection?.port == localPort
+                    }
                 )
             }
         }
@@ -826,7 +879,20 @@ struct ImportView: View {
     @ViewBuilder
     private func recentReceiptRow(_ receipt: ImportRecentReceipt) -> some View {
         let relative = ImportRecentTimeFormatter.relative(from: receipt.deliveredAt, now: self.now)
-        let detailText = AppStrings.ios_app_importrecentdetail(relative)
+        let presentation = ImportRecentReceiptRowPresentation.build(
+            filename: receipt.filename,
+            outcome: receipt.effectiveOutcome,
+            relative: relative
+        )
+        let iconColor: Color = switch presentation.outcome {
+        case .arrived: .secondary
+        case .completed: Color.solSavedGreen
+        case .failed: .red
+        }
+        let detailColor: Color = switch presentation.outcome {
+        case .arrived, .completed: .secondary
+        case .failed: .red
+        }
         if let path = receipt.journalDetailPath {
             Button {
                 self.pendingJournalOpen?.open(path: path)
@@ -838,13 +904,13 @@ struct ImportView: View {
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 6) {
-                            Image(systemName: "checkmark.circle.fill")
+                            Image(systemName: presentation.iconSystemName)
                                 .font(.footnote)
-                                .foregroundStyle(Color.solSavedGreen)
+                                .foregroundStyle(iconColor)
                                 .accessibilityHidden(true)
-                            Text(detailText)
+                            Text(presentation.detailText)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(detailColor)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -858,7 +924,7 @@ struct ImportView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(AppStrings.ios_app_importrecentrowlabelopen(receipt.filename, relative))
+            .accessibilityLabel(presentation.openableAccessibilityLabel)
             .accessibilityIdentifier("import.recent.row.\(receipt.id)")
         } else {
             VStack(alignment: .leading, spacing: 3) {
@@ -867,19 +933,19 @@ struct ImportView: View {
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: presentation.iconSystemName)
                         .font(.footnote)
-                        .foregroundStyle(Color.solSavedGreen)
+                        .foregroundStyle(iconColor)
                         .accessibilityHidden(true)
-                    Text(detailText)
+                    Text(presentation.detailText)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(detailColor)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(AppStrings.ios_app_importrecentrowlabel(receipt.filename, relative))
+            .accessibilityLabel(presentation.nonOpenableAccessibilityLabel)
             .accessibilityIdentifier("import.recent.row.\(receipt.id)")
         }
     }
