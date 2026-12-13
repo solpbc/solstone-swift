@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.
+- the screenshots row in import no longer says screenshots come in on their own before you set them up.
 - if you switched apps during the countdown, the solstone app could lose track of screen sharing. it now waits for the first frame before showing that you're sharing your screen.
 
 ## [2.0.31 (187)] - 2026-12-13

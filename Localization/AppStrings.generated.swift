@@ -301,9 +301,15 @@ nonisolated enum AppStrings {
     static func ios_app_importmoreimportsdetail_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f72746d6f7265696d706f72747364657461696c") }
     static func ios_app_importneedsattentionfallback() -> String { render("m696f732e6170702e696d706f72746e65656473617474656e74696f6e66616c6c6261636b", []) }
     static func ios_app_importneedsattentionfallback_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f72746e65656473617474656e74696f6e66616c6c6261636b") }
+    static func ios_app_importrecentcomplete(_ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e74636f6d706c657465", [relative]) }
+    static func ios_app_importrecentcompletelabel(_ name: String, _ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e74636f6d706c6574656c6162656c", [name, relative]) }
+    static func ios_app_importrecentcompleteopen(_ name: String, _ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e74636f6d706c6574656f70656e", [name, relative]) }
     static func ios_app_importrecentdetail(_ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e7464657461696c", [relative]) }
     static func ios_app_importrecentempty() -> String { render("m696f732e6170702e696d706f7274726563656e74656d707479", []) }
     static func ios_app_importrecentempty_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f7274726563656e74656d707479") }
+    static func ios_app_importrecentfailed(_ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e746661696c6564", [relative]) }
+    static func ios_app_importrecentfailedlabel(_ name: String, _ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e746661696c65646c6162656c", [name, relative]) }
+    static func ios_app_importrecentfailedopen(_ name: String, _ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e746661696c65646f70656e", [name, relative]) }
     static func ios_app_importrecentrowlabel(_ name: String, _ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e74726f776c6162656c", [name, relative]) }
     static func ios_app_importrecentrowlabelopen(_ name: String, _ relative: String) -> String { render("m696f732e6170702e696d706f7274726563656e74726f776c6162656c6f70656e", [name, relative]) }
     static func ios_app_importremoveaction() -> String { render("m696f732e6170702e696d706f727472656d6f7665616374696f6e", []) }

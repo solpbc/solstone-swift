@@ -1836,7 +1836,7 @@ ios.screenshots.photosareturnedofffor = photos are turned off for the solstone a
 
 ios.screenshots.screenshotsalreadyinyourjournal = screenshots already in your journal aren't brought in again.
 
-ios.screenshots.screenshotscomeinontheir = screenshots come in on their own.
+ios.screenshots.screenshotscomeinontheir = screenshots you take
 
 ios.screenshots.setupscreenshots = set up screenshots
 
@@ -3259,11 +3259,23 @@ ios.app.importneedsattentionfallback = couldn't send to your journal.
 
 ios.app.importrecentempty = nothing yet.
 
-ios.app.importrecentdetail = in your journal · { $relative }
+ios.app.importrecentdetail = reached your journal · { $relative }
 
-ios.app.importrecentrowlabelopen = { $name }, in your journal, { $relative }. open in your journal.
+ios.app.importrecentcomplete = import complete · { $relative }
 
-ios.app.importrecentrowlabel = { $name }, in your journal, { $relative }.
+ios.app.importrecentfailed = import failed · { $relative }
+
+ios.app.importrecentrowlabelopen = { $name }, reached your journal, { $relative }. open in your journal.
+
+ios.app.importrecentrowlabel = { $name }, reached your journal, { $relative }.
+
+ios.app.importrecentcompleteopen = { $name }, import complete, { $relative }. open in your journal.
+
+ios.app.importrecentcompletelabel = { $name }, import complete, { $relative }.
+
+ios.app.importrecentfailedopen = { $name }, import failed, { $relative }. open in your journal.
+
+ios.app.importrecentfailedlabel = { $name }, import failed, { $relative }.
 
 ios.app.importallhistory = all import history in your journal
 

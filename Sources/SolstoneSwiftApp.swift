@@ -1311,11 +1311,19 @@ struct SolstoneSwiftApp: App {
                 )
             },
             onTunnelConnected: { localPort in
+                let instanceID = appConfig.deviceID
                 await shareTransferHolder.reconcileReadyToReview(
                     localPort: localPort,
-                    instanceID: appConfig.deviceID,
+                    instanceID: instanceID,
                     isPaired: appConfig.isPaired,
-                    markConfirmed: appConfig.journalSendConfirmed
+                    markConfirmed: appConfig.journalSendConfirmed,
+                    isPairingCurrent: {
+                        appConfig.isPaired
+                            && appConfig.journalSendConfirmed
+                            && !shareTransferHolder.isPairingRefused
+                            && appConfig.deviceID == instanceID
+                            && tunnel.activeConnection?.port == localPort
+                    }
                 )
                 await foregroundDrainGate.requestDrain()
             },
@@ -1682,11 +1690,23 @@ struct SolstoneSwiftApp: App {
                     )
                     await self.transferEngine.noteNewConnectionEstablished(pairingIdentity: pairingIdentity)
                     await self.transferEngine.endpointAvailabilityChanged()
-                    await self.shareTransferHolder.reconcileReadyToReview(
-                        localPort: connection.port,
-                        instanceID: self.appConfig.deviceID,
-                        isPaired: self.appConfig.isPaired,
-                        markConfirmed: self.appConfig.journalSendConfirmed
+                    let localPort = connection.port
+                    let instanceID = self.appConfig.deviceID
+                    let appConfig = self.appConfig
+                    let tunnelManager = self.tunnelManager
+                    let shareTransferHolder = self.shareTransferHolder
+                    await shareTransferHolder.reconcileReadyToReview(
+                        localPort: localPort,
+                        instanceID: instanceID,
+                        isPaired: appConfig.isPaired,
+                        markConfirmed: appConfig.journalSendConfirmed,
+                        isPairingCurrent: {
+                            appConfig.isPaired
+                                && appConfig.journalSendConfirmed
+                                && !shareTransferHolder.isPairingRefused
+                                && appConfig.deviceID == instanceID
+                                && tunnelManager.activeConnection?.port == localPort
+                        }
                     )
 #if SOLSTONE_PHOTOS_LIBRARY
                     if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
@@ -1706,12 +1726,24 @@ struct SolstoneSwiftApp: App {
                 }
                 .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
                     guard confirmed else { return }
+                    let appConfig = self.appConfig
+                    let tunnelManager = self.tunnelManager
+                    let shareTransferHolder = self.shareTransferHolder
+                    let localPort = tunnelManager.activeConnection?.port
+                    let instanceID = appConfig.deviceID
                     Task {
-                        await self.shareTransferHolder.reconcileReadyToReview(
-                            localPort: self.tunnelManager.activeConnection?.port,
-                            instanceID: self.appConfig.deviceID,
-                            isPaired: self.appConfig.isPaired,
-                            markConfirmed: confirmed
+                        await shareTransferHolder.reconcileReadyToReview(
+                            localPort: localPort,
+                            instanceID: instanceID,
+                            isPaired: appConfig.isPaired,
+                            markConfirmed: confirmed,
+                            isPairingCurrent: {
+                                appConfig.isPaired
+                                    && appConfig.journalSendConfirmed
+                                    && !shareTransferHolder.isPairingRefused
+                                    && appConfig.deviceID == instanceID
+                                    && tunnelManager.activeConnection?.port == localPort
+                            }
                         )
 #if SOLSTONE_PHOTOS_LIBRARY
                         if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
@@ -1864,13 +1896,25 @@ struct SolstoneSwiftApp: App {
                 Task { await self.foldersEngine.foreground() }
             }
             Task { await self.obsidianSource.checkNow() }
+            let appConfig = self.appConfig
+            let tunnelManager = self.tunnelManager
+            let shareTransferHolder = self.shareTransferHolder
             Task {
-                await self.shareTransferHolder.refreshActiveItems()
-                await self.shareTransferHolder.reconcileReadyToReview(
-                    localPort: self.tunnelManager.activeConnection?.port,
-                    instanceID: self.appConfig.deviceID,
-                    isPaired: self.appConfig.isPaired,
-                    markConfirmed: self.appConfig.journalSendConfirmed
+                await shareTransferHolder.refreshActiveItems()
+                let localPort = tunnelManager.activeConnection?.port
+                let instanceID = appConfig.deviceID
+                await shareTransferHolder.reconcileReadyToReview(
+                    localPort: localPort,
+                    instanceID: instanceID,
+                    isPaired: appConfig.isPaired,
+                    markConfirmed: appConfig.journalSendConfirmed,
+                    isPairingCurrent: {
+                        appConfig.isPaired
+                            && appConfig.journalSendConfirmed
+                            && !shareTransferHolder.isPairingRefused
+                            && appConfig.deviceID == instanceID
+                            && tunnelManager.activeConnection?.port == localPort
+                    }
                 )
             }
             if Self.isIntegrationMode || Self.isUITest {

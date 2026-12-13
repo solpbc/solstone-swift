@@ -610,6 +610,255 @@ final class ImportOXTests: XCTestCase {
         XCTAssertEqual(visibleB.map(\.id), ["other-journal"])
     }
 
+    func testUpdateRecentReceiptOutcomeGuardsIdentifiersAndReconcileRunsWithZeroReviewCandidates() async throws {
+        let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let cacheRoot = self.tempRoot.appendingPathComponent("ImportQueue", isDirectory: true)
+        let store = ShareImportStore(cacheRootURL: cacheRoot, now: { baseDate })
+        let transferRoot = self.tempRoot.appendingPathComponent("Transfers", isDirectory: true)
+        let transfer = makeTransferCutoverHarness(
+            rootURL: transferRoot,
+            endpointResolver: TransferEndpointResolverStub(.unavailable("paused")),
+            bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
+        )
+        let holder = ShareTransferHolder(transferEngine: transfer.engine, mirror: transfer.mirror, store: store)
+        try await transfer.engine.start()
+        await transfer.engine.pause()
+
+        try store.recordRecentReceipt(
+            itemID: "rec-complete",
+            filename: "a.zip",
+            importID: "20261122_140501",
+            instanceID: "journal-a",
+            deliveredAt: baseDate.addingTimeInterval(-60)
+        )
+        try store.recordRecentReceipt(
+            itemID: "rec-fail",
+            filename: "b.zip",
+            importID: "20261122_140502",
+            instanceID: "journal-a",
+            deliveredAt: baseDate.addingTimeInterval(-30)
+        )
+        try store.recordRecentReceipt(
+            itemID: "rec-other",
+            filename: "other.zip",
+            importID: "20261122_140599",
+            instanceID: "journal-b",
+            deliveredAt: baseDate.addingTimeInterval(-10)
+        )
+
+        // Store update guards mismatched id / importID / instanceID and no-op changes
+        XCTAssertFalse(store.updateRecentReceiptOutcome(id: "rec-complete", importID: "20261122_140502", instanceID: "journal-a", outcome: .completed))
+        XCTAssertFalse(store.updateRecentReceiptOutcome(id: "rec-complete", importID: "20261122_140501", instanceID: "journal-b", outcome: .completed))
+        XCTAssertFalse(store.updateRecentReceiptOutcome(id: "rec-complete", importID: "20261122_140501", instanceID: "journal-a", outcome: .arrived))
+
+        // Zero review candidates in TransferEngine, yet recent receipts for journal-a MUST still reconcile
+        let queriedBox = LockedArray<String>()
+        await holder.reconcileReadyToReview(
+            localPort: 7071,
+            instanceID: "journal-a",
+            isPaired: true,
+            markConfirmed: true,
+            fetchStatus: { _, importID in
+                queriedBox.append(importID)
+                switch importID {
+                case "20261122_140501":
+                    return AuthenticatedHomeClient.parseImportStatusResponse(
+                        statusCode: 200,
+                        body: Data(#"{"timestamp":"20261122_140501","status":"success","body_state":null}"#.utf8),
+                        expectedImportID: importID
+                    )
+                case "20261122_140502":
+                    return AuthenticatedHomeClient.parseImportStatusResponse(
+                        statusCode: 200,
+                        body: Data(#"{"timestamp":"20261122_140502","status":"failed","body_state":null}"#.utf8),
+                        expectedImportID: importID
+                    )
+                default:
+                    return .transientOrUnexpected(500)
+                }
+            }
+        )
+
+        XCTAssertEqual(Set(queriedBox.values()), Set(["20261122_140501", "20261122_140502"]))
+        XCTAssertFalse(queriedBox.values().contains("20261122_140599"))
+
+        // Persisted outcomes survive reload in a fresh store instance
+        let reloadedStore = ShareImportStore(cacheRootURL: cacheRoot, now: { baseDate })
+        let byID = Dictionary(
+            uniqueKeysWithValues: reloadedStore.recentReceipts(
+                forInstanceID: "journal-a",
+                isPaired: true,
+                markConfirmed: true,
+                now: baseDate
+            ).map { ($0.id, $0.effectiveOutcome) }
+        )
+        XCTAssertEqual(byID["rec-complete"], .completed)
+        XCTAssertEqual(byID["rec-fail"], .failed)
+
+        // 404 clears completed back to arrived; transient 503 leaves failed untouched
+        await holder.reconcileReadyToReview(
+            localPort: 7071,
+            instanceID: "journal-a",
+            isPaired: true,
+            markConfirmed: true,
+            fetchStatus: { _, importID in
+                importID == "20261122_140501" ? .notFound : .transientOrUnexpected(503)
+            }
+        )
+        let afterClear = Dictionary(
+            uniqueKeysWithValues: store.recentReceipts(
+                forInstanceID: "journal-a",
+                isPaired: true,
+                markConfirmed: true,
+                now: baseDate
+            ).map { ($0.id, $0.effectiveOutcome) }
+        )
+        XCTAssertEqual(afterClear["rec-complete"], .arrived)
+        XCTAssertEqual(afterClear["rec-fail"], .failed)
+    }
+
+    func testReconcileRecentReceiptsAbortsWithoutMutationWhenPairingChangesInFlight() async throws {
+        let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let store = ShareImportStore(
+            cacheRootURL: self.tempRoot.appendingPathComponent("ImportQueue", isDirectory: true),
+            now: { baseDate }
+        )
+        let transfer = makeTransferCutoverHarness(
+            rootURL: self.tempRoot.appendingPathComponent("Transfers", isDirectory: true),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("paused")),
+            bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
+        )
+        let holder = ShareTransferHolder(transferEngine: transfer.engine, mirror: transfer.mirror, store: store)
+        try await transfer.engine.start()
+        await transfer.engine.pause()
+
+        try store.recordRecentReceipt(
+            itemID: "rec-1",
+            filename: "one.zip",
+            importID: "20261122_140601",
+            instanceID: "journal-a",
+            deliveredAt: baseDate.addingTimeInterval(-20)
+        )
+        try store.recordRecentReceipt(
+            itemID: "rec-2",
+            filename: "two.zip",
+            importID: "20261122_140602",
+            instanceID: "journal-a",
+            deliveredAt: baseDate.addingTimeInterval(-10)
+        )
+
+        let pairingCurrent = MainActorFlag(true)
+        let queriedBox = LockedArray<String>()
+        await holder.reconcileReadyToReview(
+            localPort: 7071,
+            instanceID: "journal-a",
+            isPaired: true,
+            markConfirmed: true,
+            isPairingCurrent: { pairingCurrent.value },
+            fetchStatus: { _, importID in
+                queriedBox.append(importID)
+                await MainActor.run { pairingCurrent.value = false }
+                return .ok(ImportStatusPollPayload(status: "success", timestamp: importID))
+            }
+        )
+
+        XCTAssertEqual(queriedBox.values().count, 1)
+        let outcomes = store.recentReceipts(forInstanceID: "journal-a", isPaired: true, markConfirmed: true, now: baseDate).map(\.effectiveOutcome)
+        XCTAssertEqual(outcomes, [.arrived, .arrived])
+        XCTAssertFalse(holder.isPairingRefused)
+
+        // Pairing changing in flight on a 401 response must also discard without flagging pairing refusal
+        let pairingCurrentAuth = MainActorFlag(true)
+        await holder.reconcileReadyToReview(
+            localPort: 7071,
+            instanceID: "journal-a",
+            isPaired: true,
+            markConfirmed: true,
+            isPairingCurrent: { pairingCurrentAuth.value },
+            fetchStatus: { _, _ in
+                await MainActor.run { pairingCurrentAuth.value = false }
+                return .pairingRefused(401)
+            }
+        )
+        XCTAssertFalse(holder.isPairingRefused)
+    }
+
+    func testReconcileRecentReceiptsHaltsMultiItemBatchOn401And403WithoutQueryingSecond() async throws {
+        for statusCode in [401, 403] {
+            let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+            let runRoot = self.tempRoot.appendingPathComponent("AuthHalt-\(statusCode)", isDirectory: true)
+            let store = ShareImportStore(
+                cacheRootURL: runRoot.appendingPathComponent("ImportQueue", isDirectory: true),
+                now: { baseDate }
+            )
+            let transfer = makeTransferCutoverHarness(
+                rootURL: runRoot.appendingPathComponent("Transfers", isDirectory: true),
+                endpointResolver: TransferEndpointResolverStub(.unavailable("paused")),
+                bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
+            )
+            let holder = ShareTransferHolder(transferEngine: transfer.engine, mirror: transfer.mirror, store: store)
+            try await transfer.engine.start()
+            await transfer.engine.pause()
+
+            try store.recordRecentReceipt(
+                itemID: "rec-first",
+                filename: "first.zip",
+                importID: "20261122_140701",
+                instanceID: "journal-a",
+                deliveredAt: baseDate.addingTimeInterval(-10)
+            )
+            try store.recordRecentReceipt(
+                itemID: "rec-second",
+                filename: "second.zip",
+                importID: "20261122_140702",
+                instanceID: "journal-a",
+                deliveredAt: baseDate.addingTimeInterval(-20)
+            )
+
+            let queriedBox = LockedArray<String>()
+            await holder.reconcileReadyToReview(
+                localPort: 7071,
+                instanceID: "journal-a",
+                isPaired: true,
+                markConfirmed: true,
+                fetchStatus: { _, importID in
+                    queriedBox.append(importID)
+                    return .pairingRefused(statusCode)
+                }
+            )
+
+            XCTAssertEqual(queriedBox.values(), ["20261122_140701"], "HTTP \(statusCode) must halt before querying receipt #2")
+            XCTAssertTrue(holder.isPairingRefused)
+            let outcomes = store.recentReceipts(forInstanceID: "journal-a", isPaired: true, markConfirmed: true, now: baseDate).map(\.effectiveOutcome)
+            XCTAssertEqual(outcomes, [.arrived, .arrived])
+        }
+    }
+
+    func testPreChangeRecentReceiptsFileOnDiskLoadsAsArrived() throws {
+        let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let cacheRoot = self.tempRoot.appendingPathComponent("LegacyRecent", isDirectory: true)
+        let store = ShareImportStore(cacheRootURL: cacheRoot, now: { baseDate })
+        let epochMs = Int64((baseDate.timeIntervalSince1970 * 1000.0).rounded())
+        let legacyJSON = Data("""
+        [
+          {
+            "delivered_at_epoch_ms": \(epochMs),
+            "filename": "old.pdf",
+            "id": "legacy-row",
+            "import_id": "20261122_140800",
+            "instance_id": "journal-a"
+          }
+        ]
+        """.utf8)
+        try legacyJSON.write(to: store.recentReceiptsURL(), options: .atomic)
+        store.reloadRecentReceiptsFromDisk()
+
+        let receipts = store.recentReceipts(forInstanceID: "journal-a", isPaired: true, markConfirmed: true, now: baseDate)
+        XCTAssertEqual(receipts.count, 1)
+        XCTAssertNil(receipts.first?.outcome)
+        XCTAssertEqual(receipts.first?.effectiveOutcome, .arrived)
+    }
+
     // MARK: - 5. Home Import Tile, Status Pill & Status Pane Lead Honesty
 
     func testHomeImportTileWorstSignalWinsAndQuietIdle() {
@@ -920,5 +1169,14 @@ private nonisolated final class LockedArray<Element: Sendable>: @unchecked Senda
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.storage
+    }
+}
+
+@MainActor
+private final class MainActorFlag {
+    var value: Bool
+
+    init(_ value: Bool) {
+        self.value = value
     }
 }

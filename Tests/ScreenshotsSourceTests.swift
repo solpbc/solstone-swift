@@ -137,7 +137,8 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             "adds any file you choose here or send from the share sheet. your journal works out what it is."
         )
         XCTAssertEqual(SourceVocabulary.importSubline, "photos and files")
-        XCTAssertEqual(ScreenshotsVocabulary.importLine, "screenshots come in on their own.")
+        XCTAssertFalse(ScreenshotsVocabulary.importLine.isEmpty)
+        XCTAssertEqual(ScreenshotsVocabulary.importLine, AppStrings.ios_screenshots_screenshotscomeinontheir())
         XCTAssertEqual(ScreenshotsVocabulary.importAction(isOn: false), "set up screenshots")
         XCTAssertEqual(ScreenshotsVocabulary.importAction(isOn: true), "open screenshots")
         XCTAssertEqual(

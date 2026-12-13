@@ -568,6 +568,25 @@ nonisolated struct ImportStatusPollPayload: Equatable, Sendable {
     let status: String?
     let savedStartActive: Bool?
     let savedStartState: String?
+    let bodyState: String?
+    let timestamp: String?
+    let importID: String?
+
+    init(
+        status: String?,
+        savedStartActive: Bool? = nil,
+        savedStartState: String? = nil,
+        bodyState: String? = nil,
+        timestamp: String? = nil,
+        importID: String? = nil
+    ) {
+        self.status = status
+        self.savedStartActive = savedStartActive
+        self.savedStartState = savedStartState
+        self.bodyState = bodyState
+        self.timestamp = timestamp
+        self.importID = importID
+    }
 }
 
 nonisolated enum ImportStatusFetchResult: Equatable, Sendable {
@@ -588,19 +607,61 @@ nonisolated enum ImportReconciliationAction: Equatable, Sendable {
 nonisolated enum ImportReconciliationClassifier {
     static func parsePayload(data: Data, expected: String) -> ImportStatusPollPayload? {
         guard let parsed = ImportReply.object(data),
-              parsed["timestamp"] as? String == expected,
-              parsed["import_id"] == nil || parsed["import_id"] as? String == expected,
-              let status = parsed["status"] as? String else { return nil }
-        let savedStart = parsed["saved_start"] as? [String: Any]
-        let savedStartActive = ImportReply.boolean(savedStart?["active"])
-        guard parsed["saved_start"] == nil || savedStart != nil,
-              savedStart?["active"] == nil || savedStartActive != nil,
-              savedStart?["state"] == nil || savedStart?["state"] is String else { return nil }
-        let savedStartState = savedStart?["state"] as? String
+              let timestamp = parsed["timestamp"] as? String,
+              timestamp == expected,
+              let status = parsed["status"] as? String,
+              !status.isEmpty
+        else {
+            return nil
+        }
+
+        let importID: String?
+        if let rawImportID = parsed["import_id"], !(rawImportID is NSNull) {
+            guard let idString = rawImportID as? String, idString == expected else { return nil }
+            importID = idString
+        } else {
+            importID = nil
+        }
+
+        let bodyState: String?
+        if let rawBodyState = parsed["body_state"], !(rawBodyState is NSNull) {
+            guard let bodyStateString = rawBodyState as? String else { return nil }
+            bodyState = bodyStateString
+        } else {
+            bodyState = nil
+        }
+
+        let savedStart: [String: Any]?
+        if let rawSavedStart = parsed["saved_start"], !(rawSavedStart is NSNull) {
+            guard let dict = rawSavedStart as? [String: Any] else { return nil }
+            savedStart = dict
+        } else {
+            savedStart = nil
+        }
+
+        let savedStartActive: Bool?
+        if let rawActive = savedStart?["active"], !(rawActive is NSNull) {
+            guard let active = ImportReply.boolean(rawActive) else { return nil }
+            savedStartActive = active
+        } else {
+            savedStartActive = nil
+        }
+
+        let savedStartState: String?
+        if let rawState = savedStart?["state"], !(rawState is NSNull) {
+            guard let state = rawState as? String else { return nil }
+            savedStartState = state
+        } else {
+            savedStartState = nil
+        }
+
         return ImportStatusPollPayload(
             status: status,
             savedStartActive: savedStartActive,
-            savedStartState: savedStartState
+            savedStartState: savedStartState,
+            bodyState: bodyState,
+            timestamp: timestamp,
+            importID: importID
         )
     }
 
@@ -724,6 +785,32 @@ extension AuthenticatedHomeClient {
         }
     }
 
+    nonisolated static func parseImportStatusResponse(
+        statusCode: Int,
+        body: Data,
+        expectedImportID: String,
+        loopbackRefused: Bool = false
+    ) -> ImportStatusFetchResult {
+        switch statusCode {
+        case 200:
+            guard let validID = ShareImportID.validated(expectedImportID),
+                  let payload = ImportReconciliationClassifier.parsePayload(data: body, expected: validID)
+            else {
+                return .transientOrUnexpected(200)
+            }
+            return .ok(payload)
+        case 404:
+            return .notFound
+        case 401, 403:
+            if statusCode == 403 && loopbackRefused {
+                return .transientOrUnexpected(statusCode)
+            }
+            return .pairingRefused(statusCode)
+        default:
+            return .transientOrUnexpected(statusCode)
+        }
+    }
+
     func fetchImportStatus(
         localPort: Int,
         importID: String,
@@ -745,19 +832,13 @@ extension AuthenticatedHomeClient {
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         do {
             let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
-            switch httpResponse.statusCode {
-            case 200:
-                guard let payload = ImportReconciliationClassifier.parsePayload(data: data, expected: validID) else {
-                    return .transientOrUnexpected(200)
-                }
-                return .ok(payload)
-            case 404:
-                return .notFound
-            case 401, 403:
-                return .pairingRefused(httpResponse.statusCode)
-            default:
-                return .transientOrUnexpected(httpResponse.statusCode)
-            }
+            let loopbackRefused = httpResponse.value(forHTTPHeaderField: "X-SPL-Loopback-Refused") != nil
+            return Self.parseImportStatusResponse(
+                statusCode: httpResponse.statusCode,
+                body: data,
+                expectedImportID: validID,
+                loopbackRefused: loopbackRefused
+            )
         } catch {
             return .transientOrUnexpected(nil)
         }

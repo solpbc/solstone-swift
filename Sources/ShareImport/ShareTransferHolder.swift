@@ -4,6 +4,60 @@
 import Foundation
 import Observation
 
+nonisolated enum ImportRecentReceiptClassification: Equatable, Sendable {
+    case arrived
+    case completed
+    case failed
+    case cleared
+    case authStop
+    case transient
+}
+
+nonisolated enum ImportRecentReceiptClassifier {
+    static func classify(
+        _ result: ImportStatusFetchResult,
+        expectedImportID: String
+    ) -> ImportRecentReceiptClassification {
+        switch result {
+        case .pairingRefused:
+            return .authStop
+        case .notFound:
+            return .cleared
+        case .transientOrUnexpected:
+            return .transient
+        case .ok(let payload):
+            guard ShareImportID.validated(expectedImportID) != nil,
+                  payload.timestamp == expectedImportID,
+                  payload.importID == nil || payload.importID == expectedImportID,
+                  let status = payload.status,
+                  !status.isEmpty
+            else {
+                return .transient
+            }
+            if let bodyState = payload.bodyState {
+                switch bodyState {
+                case "saved":
+                    return status == "success" ? .completed : .arrived
+                case "failed":
+                    return .failed
+                default:
+                    return .arrived
+                }
+            }
+            switch status {
+            case "success":
+                return .completed
+            case "failed":
+                return .failed
+            case "pending", "running", "unconfirmed", "noted", "unavailable":
+                return .arrived
+            default:
+                return .transient
+            }
+        }
+    }
+}
+
 /// Lightweight view-facing snapshot of one active, awaiting-review, or faulted share import.
 nonisolated struct ShareImportActiveItem: Identifiable, Equatable, Sendable {
     enum Phase: Equatable, Sendable {
@@ -427,13 +481,15 @@ final class ShareTransferHolder {
         return sent
     }
 
-    /// Safely reconciles `.readyToReview` items against `GET /app/import/api/<id>` when paired,
-    /// mark-confirmed, connected, and not pairing-refused. Runs even when `waiting == 0`.
+    /// Safely reconciles `.readyToReview` items and visible recent receipts against
+    /// `GET /app/import/api/<id>` when paired, mark-confirmed, connected, and not pairing-refused.
+    /// Runs even when `waiting == 0`.
     func reconcileReadyToReview(
         localPort: Int?,
         instanceID: String,
         isPaired: Bool,
         markConfirmed: Bool,
+        isPairingCurrent: @escaping @MainActor () -> Bool = { true },
         fetchStatus: @escaping @Sendable (Int, String) async -> ImportStatusFetchResult = { port, importID in
             await AuthenticatedHomeClient().fetchImportStatus(localPort: port, importID: importID)
         }
@@ -442,7 +498,8 @@ final class ShareTransferHolder {
               markConfirmed,
               !self.isPairingRefused,
               !instanceID.isEmpty,
-              let localPort
+              let localPort,
+              isPairingCurrent()
         else {
             return
         }
@@ -457,18 +514,33 @@ final class ShareTransferHolder {
 
         while true {
             self.reconcilePendingAgain = false
+            guard !self.isPairingRefused, isPairingCurrent() else {
+                await self.refreshActiveItems()
+                break
+            }
+
             let candidates = await self.transferEngine.readyToReviewCandidates(
                 sourceKey: self.sourceKey,
                 instanceID: instanceID
             )
-            guard !candidates.isEmpty else {
+            guard !self.isPairingRefused, isPairingCurrent() else {
                 await self.refreshActiveItems()
                 break
             }
 
             var haltedForAuth = false
+            var haltedForPairingChange = false
+
             for candidate in candidates {
+                guard !self.isPairingRefused, isPairingCurrent() else {
+                    haltedForPairingChange = true
+                    break
+                }
                 let result = await fetchStatus(localPort, candidate.importID)
+                guard !self.isPairingRefused, isPairingCurrent() else {
+                    haltedForPairingChange = true
+                    break
+                }
                 switch ImportReconciliationClassifier.classify(result) {
                 case .confirmed:
                     let store = self.store
@@ -503,8 +575,67 @@ final class ShareTransferHolder {
                     break
                 }
             }
+
+            if !haltedForAuth && !haltedForPairingChange {
+                if self.isPairingRefused || !isPairingCurrent() {
+                    haltedForPairingChange = true
+                } else {
+                    self.store.reloadRecentReceiptsFromDisk()
+                    let receipts = self.recentReceipts(
+                        instanceID: instanceID,
+                        isPaired: isPaired,
+                        markConfirmed: markConfirmed
+                    ).filter { $0.validatedImportID != nil }
+
+                    for receipt in receipts {
+                        guard let importID = receipt.validatedImportID else { continue }
+                        guard !self.isPairingRefused, isPairingCurrent() else {
+                            haltedForPairingChange = true
+                            break
+                        }
+                        let result = await fetchStatus(localPort, importID)
+                        guard !self.isPairingRefused, isPairingCurrent() else {
+                            haltedForPairingChange = true
+                            break
+                        }
+                        switch ImportRecentReceiptClassifier.classify(result, expectedImportID: importID) {
+                        case .completed:
+                            self.store.updateRecentReceiptOutcome(
+                                id: receipt.id,
+                                importID: importID,
+                                instanceID: instanceID,
+                                outcome: .completed
+                            )
+                        case .failed:
+                            self.store.updateRecentReceiptOutcome(
+                                id: receipt.id,
+                                importID: importID,
+                                instanceID: instanceID,
+                                outcome: .failed
+                            )
+                        case .arrived, .cleared:
+                            self.store.updateRecentReceiptOutcome(
+                                id: receipt.id,
+                                importID: importID,
+                                instanceID: instanceID,
+                                outcome: .arrived
+                            )
+                        case .authStop:
+                            self.reconcilePairingRefused = true
+                            await self.transferEngine.markAuthHeld(sourceKey: self.sourceKey)
+                            haltedForAuth = true
+                        case .transient:
+                            break
+                        }
+                        if haltedForAuth {
+                            break
+                        }
+                    }
+                }
+            }
+
             await self.refreshActiveItems()
-            if haltedForAuth || !self.reconcilePendingAgain {
+            if haltedForAuth || haltedForPairingChange || !self.reconcilePendingAgain {
                 break
             }
         }
