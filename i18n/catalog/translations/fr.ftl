@@ -102,31 +102,31 @@ ios.app.enrolledcontent = ouvre les Réglages ios pour l’accès au micro.
 
 ios.app.enrollingsubtextpaired = préparation en cours. connexion à ton journal.
 
-ios.app.finishsyncingbutton = autoriser cette synchro en arrière-plan
+ios.app.finishsyncingbutton = poursuivre la synchronisation en arrière-plan
 
-ios.app.finishsyncingcardheadline = synchronisation en cours vers ton journal
+ios.app.finishsyncingcardheadline = terminer en arrière-plan
 
-ios.app.finishsyncingcompleted = terminé. tout est dans ton journal.
+ios.app.finishsyncingcompleted = tout ce qui attendait ici a rejoint ton journal.
 
-ios.app.finishsyncinginprogress = synchronisation en cours en arrière-plan. tu peux quitter cet écran. l’app solstone poursuit la synchronisation tant qu’ios le permet.
+ios.app.finishsyncinginprogress = tu peux quitter cet écran. la synchronisation continue tant que le système le permet.
 
-ios.app.finishsyncinginterruptedfallback = la synchronisation s’est arrêtée avant la fin. le reste est sur cet appareil et une nouvelle tentative a lieu chaque fois que l’app solstone est ouverte.
+ios.app.finishsyncinginterruptedfallback = ce qui reste demeure sur cet appareil et la synchronisation reprend dès que l’app solstone est ouverte.
 
 ios.app.finishsyncingsystemdonetitle = synchronisation terminée
 
 ios.app.finishsyncingsystempausedtitle = synchronisation en pause
 
-ios.app.finishsyncingsystemtitle = finalisation de la synchronisation
+ios.app.finishsyncingsystemtitle = synchronisation vers ton journal
 
-ios.app.finishsyncingunavailablefallback = impossible de lancer la finalisation de la synchronisation.
+ios.app.finishsyncingunavailablefallback = impossible de démarrer la synchronisation en arrière-plan
 
-ios.app.finishsyncingunavailableimmediateineligible = ios ne peut pas lancer la finalisation de la synchronisation pour le moment.
+ios.app.finishsyncingunavailableimmediateineligible = la synchronisation en arrière-plan ne peut pas démarrer pour le moment
 
-ios.app.finishsyncingunavailablenotpermitted = ios n’autorise pas la finalisation de la synchronisation pour le moment.
+ios.app.finishsyncingunavailablenotpermitted = le système n’autorise pas la synchronisation en arrière-plan pour le moment
 
-ios.app.finishsyncingunavailabletoomanypending = ios a déjà trop de tâches en arrière-plan en attente.
+ios.app.finishsyncingunavailabletoomanypending = la synchronisation en arrière-plan ne peut pas démarrer pour le moment
 
-ios.app.finishsyncingunavailableunavailable = la synchronisation en arrière-plan est indisponible pour le moment.
+ios.app.finishsyncingunavailableunavailable = la synchronisation en arrière-plan n’est pas disponible pour le moment
 
 ios.app.formattedduration.native = { $value0 } min{ $slot0 }{ $value1 } s
 
@@ -2710,22 +2710,12 @@ ios.plural.sourceintakeformatting.n140 = { $count ->
    *[other] { $value0 } miles
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 segment n’est pas encore arrivé. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
-    [many] { $value0 } de segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
-   *[other] { $value0 } segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone.
-}
 
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] synchronisation arrêtée. 1 élément attend encore sur cet appareil et la synchronisation reprend chaque fois que l’app solstone est ouverte.
-    [many] synchronisation arrêtée. il en reste { $value0 } en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte.
-   *[other] synchronisation arrêtée. il en reste { $value0 } en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte.
-}
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] { $value0 } élément attend encore ton journal
-    [many] { $value0 } d’éléments attendent encore ton journal
-   *[other] { $value0 } éléments attendent encore ton journal
+    [one] { $value0 } élément en attente
+    [many] { $value0 } d’éléments en attente
+   *[other] { $value0 } éléments en attente
 }
 
 ios.plural.sourcevocabulary.n710 = { $count ->
@@ -3382,29 +3372,17 @@ ios.app.importcancelconfirm = annuler l’importation
 
 ios.app.importcancelkeep = poursuivre l’envoi
 
-ios.app.importbgsystemtitle = envoi vers ton journal
 
-ios.app.importbgsystemsubtitle = { $filename } · { $sent } sur { $total }
 
-ios.app.importbgsystemchecking = { $filename } · vérification du fichier en cours
 
-ios.app.importbgsystemdonetitle = envoi terminé
 
-ios.app.importbgsystempausedtitle = importation en pause
 
-ios.app.importbgsystempausedsubtitle = { $filename } · en pause à { $sent } sur { $total }
 
-ios.app.importbgcardheadline = envoi d’un gros fichier
 
-ios.app.importbgcardbody = garde ce transfert en cours après avoir quitté l’écran, tant que le système le permet.
 
-ios.app.importbgbutton = poursuivre l’envoi en arrière-plan
 
-ios.app.importbginprogress = envoi en arrière-plan. tu peux quitter l’écran pendant que le système poursuit le transfert.
 
-ios.app.importbgcompleted = envoi terminé.
 
-ios.app.importbgpaused = l’envoi s’est mis en pause avant la fin. le fichier reste sur cet appareil et l’envoi reprend au même point dès que l’app solstone est ouverte.
 
 ios.screenshots.whatittakesin.withphotos = quand les captures d’écran sont activées, l’app solstone reçoit celles que tu prends et ton journal garde chacune à la minute où tu l’as prise. les autres photos restent où elles sont tant que tu n’actives pas la source photos.
 
@@ -3492,7 +3470,7 @@ ios.photos.action.checknow = vérifier maintenant
 
 ios.app.exportbgsystemtitle = enregistrement d’une copie du journal en cours
 
-ios.app.exportbgsystemchecking = vérification de la copie enregistrée
+ios.app.exportbgsystemchecking = vérification de la copie
 
 ios.app.exportbgsystemdonetitle = copie du journal enregistrée
 
@@ -4087,3 +4065,18 @@ ios.app.importrecentcompletelabel = { $name }, importation terminée, { $relativ
 ios.app.importrecentfailedopen = { $name }, échec de l’importation, { $relative }. ouvrir dans ton journal.
 
 ios.app.importrecentfailedlabel = { $name }, échec de l’importation, { $relative }.
+
+ios.app.backgroundsynccardbody = la synchronisation peut continuer une fois que tu as quitté l’app, tant que le système le permet.
+ios.app.finishsyncinginprogressheadline = synchronisation en arrière-plan
+ios.app.finishsyncingcompletedheadline = synchronisation terminée
+ios.app.finishsyncingpausedheadline = synchronisation en arrière-plan en pause
+ios.app.finishsyncingunavailablebody = garde l’app solstone ouverte pour terminer la synchronisation.
+ios.app.finishsyncingsystembytesubtitle = { $sent } sur { $total }
+ios.app.finishsyncingsystemchecking = vérification du transfert
+ios.app.finishsyncingsystemdonesubtitle = dans ton journal
+ios.app.finishsyncingsystempausedfallback = sur cet appareil
+ios.app.exportbgsystembytesubtitle = { $written } sur { $total }
+ios.app.exportbgsystempreparing = préparation de la copie
+ios.app.exportbgsystemdonesubtitle = dans le dossier choisi
+ios.app.exportbgsystempausedfallback = ouvre l’app solstone pour reprendre
+ios.app.exportbgsystemstoppedsubtitle = copie non enregistrée

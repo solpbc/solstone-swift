@@ -25,13 +25,6 @@ extension TransferEngine {
         )
     }
 
-    func notifyResumableProgressObserver(itemID: UUID, progress: TransferResumableProgress?) {
-        guard let observer = self.resumableProgressObserver else { return }
-        Task {
-            await observer(itemID, progress)
-        }
-    }
-
     func wakeResumableItemsForNewConnection() async {
         // Cancel any in-flight resumable task still bound to a superseded endpoint so the new
         // connection takes over immediately via `GET /uploads/{id}` resync.
@@ -52,9 +45,9 @@ extension TransferEngine {
             }
             let cleared = item.manifest.replacingNextAttemptAt(nil)
             if let updated = try? self.spool.updateQueuedManifest(cleared, directoryURL: item.directoryURL) {
-                self.queuedItems[itemID] = updated
+                self.setQueuedItem(updated)
             } else {
-                self.queuedItems[itemID] = TransferStoredItem(manifest: cleared, directoryURL: item.directoryURL)
+                self.setQueuedItem(TransferStoredItem(manifest: cleared, directoryURL: item.directoryURL))
             }
             wokeAny = true
         }
@@ -304,7 +297,6 @@ extension TransferEngine {
                 var manifest = currentItem.manifest
                 manifest.saveThenStart = TransferSaveThenStartState(phase: .savePending)
                 self.persistQueuedManifest(manifest, for: currentItem)
-                self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
             }
             return false
 
@@ -1152,7 +1144,6 @@ extension TransferEngine {
     private func handleResumableInterrupted(itemID: UUID, sourceKey: String) {
         if self.droppedItemIDs.remove(itemID) != nil || self.queuedItems[itemID] == nil {
             self.clearInFlight(itemID: itemID, sourceKey: sourceKey)
-            self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
             self.scheduleStatusUpdate(summary: "dropped")
             self.scheduleWork()
             return
@@ -1163,7 +1154,6 @@ extension TransferEngine {
 
     private func finishDroppedOrMissing(itemID: UUID) {
         self.droppedItemIDs.remove(itemID)
-        self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
         if let item = self.queuedItems[itemID] {
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
         } else {
@@ -1185,29 +1175,29 @@ extension TransferEngine {
         saveState.resumable = resumable
         manifest.saveThenStart = saveState
         self.persistQueuedManifest(manifest, for: item)
-        let progress = self.queuedItems[itemID].flatMap { self.resumableProgress(for: $0) }
-        self.notifyResumableProgressObserver(itemID: itemID, progress: progress)
-        if flushImmediately {
+        if flushImmediately || self.uploadProgressObserver != nil {
             self.lastEventSummary = resumable.phase.rawValue
             self.pendingStatusSnapshot = self.snapshot()
-            Task { await self.flushStatusUpdate() }
+            Task {
+                await self.flushStatusUpdate()
+            }
         } else {
             self.scheduleStatusUpdate(summary: resumable.phase.rawValue)
         }
     }
 
     private func persistQueuedManifest(_ manifest: TransferManifest, for item: TransferStoredItem) {
-        let itemID = item.manifest.itemID
         if let updated = try? self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL) {
-            self.queuedItems[itemID] = updated
+            self.setQueuedItem(updated)
         } else {
-            self.queuedItems[itemID] = TransferStoredItem(manifest: manifest, directoryURL: item.directoryURL)
+            self.setQueuedItem(TransferStoredItem(manifest: manifest, directoryURL: item.directoryURL))
         }
     }
 
     private func noteResumableChunkBytes(bytes: Int, sourceKey: String) {
         guard bytes > 0 else { return }
         let now = self.clock.wallNow()
+        self.aggregateByteWindow.noteDelivered(bytes: bytes, at: now)
         self.updateSourceState(sourceKey) { state in
             state.byteWindow.noteDelivered(bytes: bytes, at: now)
         }
@@ -1220,7 +1210,6 @@ extension TransferEngine {
             self.persistQueuedManifest(manifest, for: item)
         }
         self.resumableRetryAttemptByItemID.removeValue(forKey: itemID)
-        self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
         self.clearInFlight(itemID: itemID, sourceKey: sourceKey)
         self.scheduleStatusUpdate(summary: "queued")
         self.scheduleWork()
@@ -1237,8 +1226,6 @@ extension TransferEngine {
             var manifest = item.manifest
             manifest.saveThenStart = saveState
             self.persistQueuedManifest(manifest, for: item)
-            let progress = self.queuedItems[itemID].flatMap { self.resumableProgress(for: $0) }
-            self.notifyResumableProgressObserver(itemID: itemID, progress: progress)
         }
         self.lastEventSummary = summary
         self.pendingStatusSnapshot = self.snapshot()
@@ -1262,8 +1249,6 @@ extension TransferEngine {
             manifest.saveThenStart = saveState
         }
         self.persistQueuedManifest(manifest, for: item)
-        let progress = self.queuedItems[itemID].flatMap { self.resumableProgress(for: $0) }
-        self.notifyResumableProgressObserver(itemID: itemID, progress: progress)
         let retryDetail = reason.retryDetail
         self.noteError(sourceKey: item.manifest.sourceKey, detail: retryDetail)
         self.emit(
@@ -1322,8 +1307,6 @@ extension TransferEngine {
             var manifest = item.manifest
             manifest.saveThenStart = saveState
             self.persistQueuedManifest(manifest, for: item)
-            let progress = self.queuedItems[itemID].flatMap { self.resumableProgress(for: $0) }
-            self.notifyResumableProgressObserver(itemID: itemID, progress: progress)
         }
         let currentAttempts = self.attemptCountByItemID[itemID, default: 0]
         if currentAttempts > 1 {
@@ -1385,7 +1368,6 @@ extension TransferEngine {
         }
         self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
         self.resumableRetryAttemptByItemID.removeValue(forKey: itemID)
-        self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
         if var saveState = item.manifest.saveThenStart, var resumable = saveState.resumable {
             if clearUploadSession {
                 resumable.uploadID = nil
@@ -1432,7 +1414,6 @@ extension TransferEngine {
             }
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
             self.resumableRetryAttemptByItemID.removeValue(forKey: itemID)
-            self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
             saveState.savedInstanceID = endpoint.dispatchOwner?.journalInstanceID ?? saveState.savedInstanceID
             saveState.resumable = nil
             var manifest = item.manifest.replacingNextAttemptAt(nil)
@@ -1441,7 +1422,7 @@ extension TransferEngine {
                 self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: .transport("save receipt write failed"))
                 return
             }
-            self.queuedItems[itemID] = updated
+            self.setQueuedItem(updated)
             self.spool.removeBodyCache(for: item)
             self.emit(
                 item: self.queuedItems[itemID] ?? item,
@@ -1485,8 +1466,7 @@ extension TransferEngine {
         }
         self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
         self.resumableRetryAttemptByItemID.removeValue(forKey: itemID)
-        self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
-        self.queuedItems.removeValue(forKey: itemID)
+        _ = self.removeQueuedItem(id: itemID)
         self.counters.queuedCount -= 1
         self.counters.deliveredCount += 1
         let deliveredAt = self.clock.wallNow()

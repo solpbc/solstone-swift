@@ -102,31 +102,31 @@ ios.app.enrolledcontent = 打开 iOS 的“设置”以管理麦克风权限。
 
 ios.app.enrollingsubtextpaired = 正在准备。正在连接你的 journal。
 
-ios.app.finishsyncingbutton = 为这次同步启用后台运行
+ios.app.finishsyncingbutton = 在后台继续同步
 
-ios.app.finishsyncingcardheadline = 仍在同步到你的 journal
+ios.app.finishsyncingcardheadline = 在后台完成同步
 
-ios.app.finishsyncingcompleted = 完成。所有内容都在你的 journal 里。
+ios.app.finishsyncingcompleted = 这里等待的所有内容都已进入你的 journal。
 
-ios.app.finishsyncinginprogress = 正在后台完成同步。你可以切换到其他应用。只要 ios 允许，solstone 应用就会继续同步。
+ios.app.finishsyncinginprogress = 你可以切换到其他应用。只要系统允许，同步就会继续进行。
 
-ios.app.finishsyncinginterruptedfallback = 同步完成前已停止。剩余内容留在这台设备上。只要 solstone 应用打开，就会继续尝试同步。
+ios.app.finishsyncinginterruptedfallback = 剩余内容留在这台设备上，solstone 应用打开时会继续同步。
 
 ios.app.finishsyncingsystemdonetitle = 同步已完成
 
 ios.app.finishsyncingsystempausedtitle = 同步已暂停
 
-ios.app.finishsyncingsystemtitle = 正在完成同步
+ios.app.finishsyncingsystemtitle = 正在同步到你的 journal
 
-ios.app.finishsyncingunavailablefallback = 无法启动后台同步。
+ios.app.finishsyncingunavailablefallback = 后台同步未能启动
 
-ios.app.finishsyncingunavailableimmediateineligible = ios 现在无法启动后台同步。
+ios.app.finishsyncingunavailableimmediateineligible = 后台同步现在无法启动
 
-ios.app.finishsyncingunavailablenotpermitted = ios 目前不允许在后台完成同步。
+ios.app.finishsyncingunavailablenotpermitted = 系统目前不允许后台同步
 
-ios.app.finishsyncingunavailabletoomanypending = ios 已有太多后台任务在等待。
+ios.app.finishsyncingunavailabletoomanypending = 后台同步现在无法启动
 
-ios.app.finishsyncingunavailableunavailable = 后台同步现在不可用。
+ios.app.finishsyncingunavailableunavailable = 后台同步现在不可用
 
 ios.app.formattedduration.native = { $value0 } 分{ $slot0 }{ $value1 } 秒
 
@@ -2689,18 +2689,10 @@ ios.plural.sourceintakeformatting.n140 = { $count ->
    *[other] { $value0 } 英里
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 =
-    { $count ->
-   *[other] { $value0 } 段还没送达。轻点即可在离开 solstone 应用后继续在后台同步。
-}
 
-ios.plural.sourcevocabularyfinishsyncing.n21 =
-    { $count ->
-   *[other] 同步已停止，还有 { $value0 } 项等待发送。这些内容仍在这台设备上，solstone 应用打开时会继续同步。
-}
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-   *[other] { $value0 } 项仍在等待你的 journal
+   *[other] { $value0 } 项等待中
 }
 
 ios.plural.sourcevocabulary.n710 = { $count ->
@@ -3281,29 +3273,17 @@ ios.app.importcancelconfirm = 取消导入
 
 ios.app.importcancelkeep = 继续发送
 
-ios.app.importbgsystemtitle = 正在发送到你的 journal
 
-ios.app.importbgsystemsubtitle = { $filename } · { $sent } / { $total }
 
-ios.app.importbgsystemchecking = { $filename } · 正在检查文件
 
-ios.app.importbgsystemdonetitle = 发送已完成
 
-ios.app.importbgsystempausedtitle = 导入已暂停
 
-ios.app.importbgsystempausedsubtitle = { $filename } · 暂停于 { $sent } / { $total }
 
-ios.app.importbgcardheadline = 正在发送一个大文件
 
-ios.app.importbgcardbody = 切换到其他应用后，系统会在允许的时间内继续这次传输。
 
-ios.app.importbgbutton = 在后台继续发送
 
-ios.app.importbginprogress = 正在后台发送。即使切换到其他应用，系统也会继续这次传输。
 
-ios.app.importbgcompleted = 发送已完成。
 
-ios.app.importbgpaused = 传输完成前已暂停。文件留在这台设备上，solstone 应用打开时会从停下的地方继续发送。
 
 ios.screenshots.whatittakesin.withphotos = 打开“截图”后，solstone 应用会收下你截取的截图。你的 journal 会把每张截图归在截取时的那一分钟。其他照片会留在原处，除非你打开“照片”来源。
 
@@ -3389,7 +3369,7 @@ ios.photos.action.checknow = 立即检查
 
 ios.app.exportbgsystemtitle = 正在保存 journal 副本
 
-ios.app.exportbgsystemchecking = 正在检查已保存的副本
+ios.app.exportbgsystemchecking = 正在检查副本
 
 ios.app.exportbgsystemdonetitle = journal 副本已保存
 
@@ -3944,3 +3924,18 @@ ios.app.importrecentcompletelabel = { $name }，导入已完成，{ $relative }�
 ios.app.importrecentfailedopen = { $name }，导入失败，{ $relative }。在你的 journal 里打开。
 
 ios.app.importrecentfailedlabel = { $name }，导入失败，{ $relative }。
+
+ios.app.backgroundsynccardbody = 切换到其他应用后，只要系统允许，同步可以继续进行。
+ios.app.finishsyncinginprogressheadline = 正在后台同步
+ios.app.finishsyncingcompletedheadline = 同步已完成
+ios.app.finishsyncingpausedheadline = 后台同步已暂停
+ios.app.finishsyncingunavailablebody = 保持 solstone 应用打开以完成同步。
+ios.app.finishsyncingsystembytesubtitle = { $sent } / { $total }
+ios.app.finishsyncingsystemchecking = 正在检查传输
+ios.app.finishsyncingsystemdonesubtitle = 在你的 journal 里
+ios.app.finishsyncingsystempausedfallback = 在这台设备上
+ios.app.exportbgsystembytesubtitle = { $written } / { $total }
+ios.app.exportbgsystempreparing = 正在准备副本
+ios.app.exportbgsystemdonesubtitle = 在你选择的文件夹中
+ios.app.exportbgsystempausedfallback = 打开 solstone 应用以继续
+ios.app.exportbgsystemstoppedsubtitle = 未保存

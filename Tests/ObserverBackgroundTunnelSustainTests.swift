@@ -226,8 +226,8 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
             },
             setPacingMode: { _ in },
             isConnected: { rig.tunnelManager.state.isConnected },
-            isSiblingSustaining: {
-                isBackgroundTunnelSustained(
+            shouldDisconnectOnExit: {
+                !isBackgroundTunnelSustained(
                     locationSustaining: rig.locationManager.isSustainingBackground,
                     finishSyncingActive: false,
                     observerAudioSustaining: rig.observerManager.isSustainingBackground
@@ -1055,7 +1055,7 @@ private final class ManualFinishSyncingScheduling: FinishSyncingScheduling {
         true
     }
 
-    func submit(identifier: String, title: String, subtitle: String) throws {}
+    func submit(identifier: String, title: String, subtitle: String) async throws {}
 }
 
 @MainActor

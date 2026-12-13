@@ -1,0 +1,16 @@
+{
+  "description": "Privacy-safe Lock Screen and Dynamic Island subtitle fallback when a journal copy export pauses before size is known.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "exportbackgrounddownloadcoordinatorswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "fdc364e303b89e1e877e081bfdc227f85d10d155b19aefe98d7feffa63d397bf",
+  "risk": "routine",
+  "auto_merge": true
+}

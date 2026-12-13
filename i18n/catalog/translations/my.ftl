@@ -102,31 +102,31 @@ ios.app.enrolledcontent = မိုက်ခရိုဖုန်း အသု�
 
 ios.app.enrollingsubtextpaired = ပြင်ဆင်နေသည်။ ဂျာနယ်နှင့် ချိတ်ဆက်နေသည်။
 
-ios.app.finishsyncingbutton = ယင်းကို နောက်ကွယ်တွင် ထပ်တူညှိရန် ဖွင့်
+ios.app.finishsyncingbutton = နောက်ကွယ်တွင် ဆက်ပို့
 
-ios.app.finishsyncingcardheadline = သင့်ဂျာနယ်ထဲ ပို့နေဆဲ
+ios.app.finishsyncingcardheadline = နောက်ကွယ်တွင် အပြီးပို့ရန်
 
-ios.app.finishsyncingcompleted = ပြီးပြီ။ အားလုံး သင့်ဂျာနယ်ထဲတွင် ရှိသည်။
+ios.app.finishsyncingcompleted = ဤနေရာတွင် စောင့်နေသမျှ အားလုံး သင့်ဂျာနယ်ထဲ ရောက်သွားပြီ။
 
-ios.app.finishsyncinginprogress = နောက်ကွယ်တွင် အပြီးလုပ်နေသည်။ အခြားအက်ပ်ကို ပြောင်းသုံးနိုင်သည်။ ios က ခွင့်ပြုသရွေ့ solstone အက်ပ်က ဆက်လက် ထပ်တူညှိသည်။
+ios.app.finishsyncinginprogress = အခြားအက်ပ်သို့ ပြောင်းသုံးနိုင်သည်။ စနစ်က ခွင့်ပြုသရွေ့ ဆက်ပို့နေမည်။
 
-ios.app.finishsyncinginterruptedfallback = အားလုံး ထပ်တူမညှိရသေးဘဲ ရပ်သွားသည်။ ကျန်သည့်အရာများ ဤစက်တွင် ရှိပြီး solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ဆက်ကြိုးစားသည်။
+ios.app.finishsyncinginterruptedfallback = ကျန်သည့်အရာများ ဤစက်တွင် ရှိနေပြီး solstone အက်ပ် ဖွင့်ထားချိန်တွင် ဆက်ပို့သည်။
 
-ios.app.finishsyncingsystemdonetitle = ထပ်တူညှိပြီး
+ios.app.finishsyncingsystemdonetitle = ပို့ပြီး
 
-ios.app.finishsyncingsystempausedtitle = ထပ်တူညှိမှု ခဏရပ်ထားသည်
+ios.app.finishsyncingsystempausedtitle = ပို့မှု ခဏရပ်ထားသည်
 
-ios.app.finishsyncingsystemtitle = ထပ်တူညှိမှု အပြီးလုပ်နေသည်
+ios.app.finishsyncingsystemtitle = သင့်ဂျာနယ်ထဲ ပို့နေသည်
 
-ios.app.finishsyncingunavailablefallback = ထပ်တူညှိမှု အပြီးလုပ်ရန် စတင်မရပါ။
+ios.app.finishsyncingunavailablefallback = နောက်ကွယ်တွင် ပို့ခြင်းကို စတင်မရခဲ့ပါ
 
-ios.app.finishsyncingunavailableimmediateineligible = ios က ထပ်တူညှိမှု အပြီးလုပ်ခြင်းကို ယခု စတင်မပေးနိုင်သေးပါ။
+ios.app.finishsyncingunavailableimmediateineligible = နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု စတင်မရပါ
 
-ios.app.finishsyncingunavailablenotpermitted = ios က ထပ်တူညှိမှု အပြီးလုပ်ခြင်းကို ယခု ခွင့်မပြုသေးပါ။
+ios.app.finishsyncingunavailablenotpermitted = စနစ်က နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု ခွင့်မပြုပါ
 
-ios.app.finishsyncingunavailabletoomanypending = ios တွင် စောင့်နေသည့် နောက်ကွယ်လုပ်ငန်းများ များလွန်းနေပြီ။
+ios.app.finishsyncingunavailabletoomanypending = နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု စတင်မရပါ
 
-ios.app.finishsyncingunavailableunavailable = နောက်ကွယ်တွင် ထပ်တူညှိခြင်းကို ယခု အသုံးပြုမရပါ။
+ios.app.finishsyncingunavailableunavailable = နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု အသုံးပြုမရပါ
 
 ios.app.formattedduration.native = { $value0 } မိနစ်{ $slot0 }{ $value1 } စက္ကန့်
 
@@ -2699,20 +2699,11 @@ ios.plural.sourceintakeformatting.n140 =
        *[other] { $value0 } မိုင်
     }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 =
-    { $count ->
-       *[other] အပိုင်း { $value0 } ခု မရောက်သေးပါ။ solstone အက်ပ်မှ အခြားအက်ပ်ကို ပြောင်းသုံးပြီးနောက် နောက်ကွယ်တွင် ဆက်ထပ်တူညှိရန် နှိပ်ပါ။
-    }
 
-ios.plural.sourcevocabularyfinishsyncing.n21 =
-    { $count ->
-       *[other] ရပ်သွားသည်။ { $value0 } ခု စောင့်နေဆဲဖြစ်သည်။ ဤစက်တွင် ရှိနေပြီး solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ဆက်ထပ်တူညှိမည်။
-    }
 
-ios.plural.sourcevocabularyfinishsyncing.n36 =
-    { $count ->
-       *[other] အရာ { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့ရန် စောင့်နေဆဲဖြစ်သည်
-    }
+ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
+   *[other] အရာ { $value0 } ခု စောင့်နေသည်
+}
 
 ios.plural.sourcevocabulary.n710 =
     { $count ->
@@ -3326,29 +3317,17 @@ ios.app.importcancelconfirm = ထည့်သွင်းမှု ပယ်ဖ�
 
 ios.app.importcancelkeep = ဆက်ပို့
 
-ios.app.importbgsystemtitle = သင့်ဂျာနယ်ထဲ ပို့နေသည်
 
-ios.app.importbgsystemsubtitle = { $filename } · { $total } အနက် { $sent }
 
-ios.app.importbgsystemchecking = { $filename } · ဖိုင် စစ်ဆေးနေသည်
 
-ios.app.importbgsystemdonetitle = ပို့ပြီး
 
-ios.app.importbgsystempausedtitle = ထည့်သွင်းမှု ခဏရပ်ထားသည်
 
-ios.app.importbgsystempausedsubtitle = { $filename } · { $total } အနက် { $sent } တွင် ခဏရပ်ထားသည်
 
-ios.app.importbgcardheadline = ဖိုင်ကြီးတစ်ဖိုင် ပို့နေသည်
 
-ios.app.importbgcardbody = အခြားနေရာသို့ ပြောင်းသုံးပြီးနောက် စနစ်က ခွင့်ပြုသရွေ့ ဤပို့ဆောင်မှုကို ဆက်လုပ်ပါ။
 
-ios.app.importbgbutton = နောက်ကွယ်တွင် ဆက်ပို့
 
-ios.app.importbginprogress = နောက်ကွယ်တွင် ပို့နေသည်။ စနစ်က ဤပို့ဆောင်မှုကို ဆက်လုပ်နေစဉ် အခြားနေရာသို့ ပြောင်းသုံးနိုင်သည်။
 
-ios.app.importbgcompleted = ပို့ပြီး။
 
-ios.app.importbgpaused = ပို့ဆောင်မှု မပြီးမီ ခဏရပ်ထားသည်။ ဖိုင်က ဤစက်တွင် ရှိနေမည်။ solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ရပ်ခဲ့သည့်နေရာမှ ဆက်ပို့မည်။
 
 ios.screenshots.whatittakesin.withphotos = မျက်နှာပြင်ပုံများ ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ကိုယ်တိုင် ရိုက်ထားသည့် မျက်နှာပြင်ပုံများကို လက်ခံပြီး ဂျာနယ်က ပုံတစ်ပုံစီကို ရိုက်ခဲ့သည့် မိနစ်အတိအကျတွင် သိမ်းထားသည်။ ဓာတ်ပုံများကို မဖွင့်မချင်း အခြားဓာတ်ပုံများ မူလနေရာတွင်သာ ရှိသည်။
 
@@ -3435,7 +3414,7 @@ ios.photos.action.checknow = ယခု စစ်ဆေးပါ
 
 ios.app.exportbgsystemtitle = ဂျာနယ်မိတ္တူ သိမ်းနေသည်
 
-ios.app.exportbgsystemchecking = သိမ်းထားသည့် မိတ္တူကို စစ်ဆေးနေသည်
+ios.app.exportbgsystemchecking = မိတ္တူ စစ်ဆေးနေသည်
 
 ios.app.exportbgsystemdonetitle = ဂျာနယ် မိတ္တူ သိမ်းပြီး
 
@@ -3996,3 +3975,18 @@ ios.app.importrecentcompletelabel = { $name }၊ ထည့်သွင်းပ�
 ios.app.importrecentfailedopen = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
 
 ios.app.importrecentfailedlabel = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။
+
+ios.app.backgroundsynccardbody = အခြားအက်ပ်သို့ ပြောင်းသုံးပြီးနောက် စနစ်က ခွင့်ပြုသရွေ့ ဂျာနယ်ထဲ ဆက်ပို့နိုင်သည်။
+ios.app.finishsyncinginprogressheadline = နောက်ကွယ်တွင် ပို့နေသည်
+ios.app.finishsyncingcompletedheadline = ပို့ပြီး
+ios.app.finishsyncingpausedheadline = နောက်ကွယ်ပို့မှု ခဏရပ်ထားသည်
+ios.app.finishsyncingunavailablebody = အပြီးပို့ရန် solstone အက်ပ်ကို ဖွင့်ထားပါ။
+ios.app.finishsyncingsystembytesubtitle = { $total } အနက် { $sent }
+ios.app.finishsyncingsystemchecking = ပို့ဆောင်မှု စစ်ဆေးနေသည်
+ios.app.finishsyncingsystemdonesubtitle = သင့်ဂျာနယ်ထဲတွင်
+ios.app.finishsyncingsystempausedfallback = ဤစက်တွင်
+ios.app.exportbgsystembytesubtitle = { $total } အနက် { $written }
+ios.app.exportbgsystempreparing = မိတ္တူ ပြင်ဆင်နေသည်
+ios.app.exportbgsystemdonesubtitle = သင်ရွေးထားသည့် ဖိုင်တွဲတွင်
+ios.app.exportbgsystempausedfallback = ဆက်လုပ်ရန် solstone အက်ပ်ကို ဖွင့်ပါ
+ios.app.exportbgsystemstoppedsubtitle = မသိမ်းထားပါ

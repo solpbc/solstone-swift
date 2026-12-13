@@ -1,0 +1,16 @@
+{
+  "description": "Privacy-safe Lock Screen and Dynamic Island subtitle after a journal copy export saves to the owner chosen folder.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "exportbackgrounddownloadcoordinatorswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "5363311665a271ad81c3c5932e4c8b2ed26a52495bd8ed56482dba16eaf2d9e6",
+  "risk": "routine",
+  "auto_merge": true
+}

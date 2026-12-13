@@ -102,31 +102,31 @@ ios.app.enrolledcontent = opens ios settings for microphone access.
 
 ios.app.enrollingsubtextpaired = getting ready. connecting to your journal.
 
-ios.app.finishsyncingbutton = enable background for this sync
+ios.app.finishsyncingbutton = keep syncing in the background
 
-ios.app.finishsyncingcardheadline = still syncing to your journal
+ios.app.finishsyncingcardheadline = finish in the background
 
-ios.app.finishsyncingcompleted = done. everything is in your journal.
+ios.app.finishsyncingcompleted = everything waiting here reached your journal.
 
-ios.app.finishsyncinginprogress = finishing up in the background. you can switch away. the solstone app keeps syncing for as long as ios allows.
+ios.app.finishsyncinginprogress = you can switch away. syncing continues for as long as the system allows.
 
-ios.app.finishsyncinginterruptedfallback = stopped before everything synced. what's left is on this device and keeps trying whenever the solstone app is open.
+ios.app.finishsyncinginterruptedfallback = what's left stays on this device, and syncing picks up again while the solstone app is open.
 
 ios.app.finishsyncingsystemdonetitle = sync finished
 
 ios.app.finishsyncingsystempausedtitle = sync paused
 
-ios.app.finishsyncingsystemtitle = finishing sync
+ios.app.finishsyncingsystemtitle = syncing to your journal
 
-ios.app.finishsyncingunavailablefallback = finish syncing couldn't start.
+ios.app.finishsyncingunavailablefallback = background syncing couldn't start
 
-ios.app.finishsyncingunavailableimmediateineligible = ios can't start finish syncing right now.
+ios.app.finishsyncingunavailableimmediateineligible = background syncing can't start right now
 
-ios.app.finishsyncingunavailablenotpermitted = ios isn't allowing finish syncing right now.
+ios.app.finishsyncingunavailablenotpermitted = the system isn't allowing background syncing right now
 
-ios.app.finishsyncingunavailabletoomanypending = ios already has too many background tasks waiting.
+ios.app.finishsyncingunavailabletoomanypending = background syncing can't start right now
 
-ios.app.finishsyncingunavailableunavailable = background syncing isn't available right now.
+ios.app.finishsyncingunavailableunavailable = background syncing isn't available right now
 
 ios.app.formattedduration.native = { $value0 }m{ $slot0 }{ $value1 }s
 
@@ -2705,19 +2705,11 @@ ios.plural.sourceintakeformatting.n140 = { $count ->
    *[other] { $value0 } miles
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 segment hasn't landed yet. tap to keep this syncing in the background after you switch away from the solstone app.
-   *[other] { $value0 } segments haven't landed yet. tap to keep this syncing in the background after you switch away from the solstone app.
-}
 
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] stopped. 1 still waiting. it's on this device and will keep syncing whenever the solstone app is open.
-   *[other] stopped. { $value0 } still waiting. they're on this device and will keep syncing whenever the solstone app is open.
-}
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] 1 item still waiting for your journal
-   *[other] { $value0 } items still waiting for your journal
+    [one] 1 item waiting
+   *[other] { $value0 } items waiting
 }
 
 ios.plural.sourcevocabulary.n710 = { $count ->
@@ -3344,29 +3336,17 @@ ios.app.importcancelconfirm = cancel import
 
 ios.app.importcancelkeep = keep sending
 
-ios.app.importbgsystemtitle = sending to your journal
 
-ios.app.importbgsystemsubtitle = { $filename } · { $sent } of { $total }
 
-ios.app.importbgsystemchecking = { $filename } · checking file
 
-ios.app.importbgsystemdonetitle = finished sending
 
-ios.app.importbgsystempausedtitle = import paused
 
-ios.app.importbgsystempausedsubtitle = { $filename } · paused at { $sent } of { $total }
 
-ios.app.importbgcardheadline = sending a large file
 
-ios.app.importbgcardbody = keep this transfer running after you switch away, for as long as the system allows.
 
-ios.app.importbgbutton = keep sending in the background
 
-ios.app.importbginprogress = sending in the background. you can switch away while the system keeps this transfer running.
 
-ios.app.importbgcompleted = finished sending.
 
-ios.app.importbgpaused = paused before the transfer finished. the file stays on this device, and sending picks up where it left off whenever the solstone app is open.
 
 ios.screenshots.whatittakesin.withphotos = while screenshots is on, the solstone app takes in the screenshots you take, and your journal keeps each one at the minute you took it. other photos stay where they are unless you turn on photos.
 
@@ -3453,7 +3433,7 @@ ios.photos.action.checknow = check now
 
 ios.app.exportbgsystemtitle = saving journal copy
 
-ios.app.exportbgsystemchecking = checking saved copy
+ios.app.exportbgsystemchecking = checking copy
 
 ios.app.exportbgsystemdonetitle = journal copy saved
 
@@ -4108,3 +4088,31 @@ ios.glow.state.openfailed = glow couldn't open right now. try again in a moment.
 ios.glow.state.savefailed.generic = a glow couldn't be saved on this device. try again in a moment.
 ios.glow.state.savefailed.storagefull = a glow couldn't be saved because storage is full. free up space on this device and try again.
 ios.glow.state.sendconflict = a glow couldn't be added to your journal and stayed on this device.
+
+ios.app.backgroundsynccardbody = syncing can keep going after you switch away, for as long as the system allows.
+
+ios.app.finishsyncinginprogressheadline = syncing in the background
+
+ios.app.finishsyncingcompletedheadline = finished syncing
+
+ios.app.finishsyncingpausedheadline = background sync paused
+
+ios.app.finishsyncingunavailablebody = keep the solstone app open to finish syncing.
+
+ios.app.finishsyncingsystembytesubtitle = { $sent } of { $total }
+
+ios.app.finishsyncingsystemchecking = checking transfer
+
+ios.app.finishsyncingsystemdonesubtitle = in your journal
+
+ios.app.finishsyncingsystempausedfallback = on this device
+
+ios.app.exportbgsystembytesubtitle = { $written } of { $total }
+
+ios.app.exportbgsystempreparing = preparing copy
+
+ios.app.exportbgsystemdonesubtitle = in your chosen folder
+
+ios.app.exportbgsystempausedfallback = open the solstone app to resume
+
+ios.app.exportbgsystemstoppedsubtitle = not saved

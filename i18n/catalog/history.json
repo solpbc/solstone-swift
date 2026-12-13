@@ -821,6 +821,18 @@
       "selector": null
     },
     {
+      "id": "ios.app.backgroundsynccardbody",
+      "resource": "m696f732e6170702e6261636b67726f756e6473796e6363617264626f6479",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.base",
       "resource": "m696f732e6170702e62617365",
       "namespace": "ios.app",
@@ -1379,8 +1391,47 @@
       "selector": null
     },
     {
+      "id": "ios.app.exportbgsystembytesubtitle",
+      "resource": "m696f732e6170702e6578706f7274626773797374656d627974657375627469746c65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "written",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.exportbgsystemchecking",
       "resource": "m696f732e6170702e6578706f7274626773797374656d636865636b696e67",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.exportbgsystemdonesubtitle",
+      "resource": "m696f732e6170702e6578706f7274626773797374656d646f6e657375627469746c65",
       "namespace": "ios.app",
       "owner": "ios",
       "tombstone": false,
@@ -1403,8 +1454,44 @@
       "selector": null
     },
     {
+      "id": "ios.app.exportbgsystempausedfallback",
+      "resource": "m696f732e6170702e6578706f7274626773797374656d70617573656466616c6c6261636b",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.exportbgsystempausedtitle",
       "resource": "m696f732e6170702e6578706f7274626773797374656d7061757365647469746c65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.exportbgsystempreparing",
+      "resource": "m696f732e6170702e6578706f7274626773797374656d707265706172696e67",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.exportbgsystemstoppedsubtitle",
+      "resource": "m696f732e6170702e6578706f7274626773797374656d73746f707065647375627469746c65",
       "namespace": "ios.app",
       "owner": "ios",
       "tombstone": false,
@@ -1512,8 +1599,32 @@
       "selector": null
     },
     {
+      "id": "ios.app.finishsyncingcompletedheadline",
+      "resource": "m696f732e6170702e66696e69736873796e63696e67636f6d706c65746564686561646c696e65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.finishsyncinginprogress",
       "resource": "m696f732e6170702e66696e69736873796e63696e67696e70726f6772657373",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.finishsyncinginprogressheadline",
+      "resource": "m696f732e6170702e66696e69736873796e63696e67696e70726f6772657373686561646c696e65",
       "namespace": "ios.app",
       "owner": "ios",
       "tombstone": false,
@@ -1573,8 +1684,83 @@
       "selector": null
     },
     {
+      "id": "ios.app.finishsyncingpausedheadline",
+      "resource": "m696f732e6170702e66696e69736873796e63696e67706175736564686561646c696e65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.finishsyncingsystembytesubtitle",
+      "resource": "m696f732e6170702e66696e69736873796e63696e6773797374656d627974657375627469746c65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "sent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.finishsyncingsystemchecking",
+      "resource": "m696f732e6170702e66696e69736873796e63696e6773797374656d636865636b696e67",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.finishsyncingsystemdonesubtitle",
+      "resource": "m696f732e6170702e66696e69736873796e63696e6773797374656d646f6e657375627469746c65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.finishsyncingsystemdonetitle",
       "resource": "m696f732e6170702e66696e69736873796e63696e6773797374656d646f6e657469746c65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.finishsyncingsystempausedfallback",
+      "resource": "m696f732e6170702e66696e69736873796e63696e6773797374656d70617573656466616c6c6261636b",
       "namespace": "ios.app",
       "owner": "ios",
       "tombstone": false,
@@ -1636,6 +1822,18 @@
     {
       "id": "ios.app.finishsyncingsystemtitle",
       "resource": "m696f732e6170702e66696e69736873796e63696e6773797374656d7469746c65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.finishsyncingunavailablebody",
+      "resource": "m696f732e6170702e66696e69736873796e63696e67756e617661696c61626c65626f6479",
       "namespace": "ios.app",
       "owner": "ios",
       "tombstone": false,
@@ -26150,7 +26348,7 @@
       "resource": "m696f732e706c7572616c2e736f75726365766f636162756c61727966696e69736873796e63696e672e6e3231",
       "namespace": "ios.plural.sourcevocabularyfinishsyncing",
       "owner": "ios",
-      "tombstone": false,
+      "tombstone": true,
       "replacement": null,
       "format_intent": "cardinal",
       "arguments": [

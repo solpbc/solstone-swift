@@ -101,16 +101,24 @@ nonisolated final class TransferTransport: @unchecked Sendable {
         item: TransferStoredItem,
         bodyURL: URL,
         endpoint: TransferResolvedEndpoint,
-        phase: TransferEndpointPhase
+        phase: TransferEndpointPhase,
+        onBytesSent: (@Sendable (Int64, Int64) -> Void)? = nil
     ) async -> TransferHTTPResult {
-        await self.send(item: item, body: .file(bodyURL), endpoint: endpoint, phase: phase)
+        await self.send(
+            item: item,
+            body: .file(bodyURL),
+            endpoint: endpoint,
+            phase: phase,
+            onBytesSent: onBytesSent
+        )
     }
 
     func send(
         item: TransferStoredItem,
         body: TransferUploadBody,
         endpoint: TransferResolvedEndpoint,
-        phase: TransferEndpointPhase
+        phase: TransferEndpointPhase,
+        onBytesSent: (@Sendable (Int64, Int64) -> Void)? = nil
     ) async -> TransferHTTPResult {
         guard await self.admission(endpoint) else {
             return TransferHTTPResult(statusCode: nil, issue: .cancelled)
@@ -156,18 +164,32 @@ nonisolated final class TransferTransport: @unchecked Sendable {
                         request.attachJournalLocale(language: self.localeLanguage())
                         switch body {
                         case .file(let bodyURL):
-                            let task = self.session.uploadTask(with: request, fromFile: bodyURL) { data, response, error in
-                                upload.finish(Self.result(data: data, response: response, error: error))
-                            }
+                            // Delegate-handled uploadTask guarantees URLSessionTaskDelegate
+                            // didSendBodyData callbacks and enforces maximumResponseBytes.
+                            let task = self.session.uploadTask(with: request, fromFile: bodyURL)
+                            let taskID = task.taskIdentifier
+                            self.sessionDelegate.register(
+                                taskID: taskID,
+                                body: nil,
+                                upload: upload,
+                                onBytesSent: onBytesSent
+                            )
                             // The production admission callback holds the credential
                             // mutation lock through task publication, without an await
                             // between the ownership check and this resume.
-                            upload.start(task)
+                            upload.start(task, onCancel: { [sessionDelegate = self.sessionDelegate] in
+                                sessionDelegate.cancel(taskID: taskID)
+                            })
                         case .streamed(let streamedBody):
                             request.setValue("\(streamedBody.contentLength)", forHTTPHeaderField: "Content-Length")
                             let task = self.session.uploadTask(withStreamedRequest: request)
                             let taskID = task.taskIdentifier
-                            self.sessionDelegate.register(taskID: taskID, body: streamedBody, upload: upload)
+                            self.sessionDelegate.register(
+                                taskID: taskID,
+                                body: streamedBody,
+                                upload: upload,
+                                onBytesSent: onBytesSent
+                            )
                             upload.start(task, onCancel: { [sessionDelegate = self.sessionDelegate] in
                                 sessionDelegate.cancel(taskID: taskID)
                             })
@@ -299,10 +321,15 @@ private nonisolated final class TransferOutputStreamBox: @unchecked Sendable {
 
 private nonisolated final class TransferTransportSessionDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private static let maximumResponseBytes = 1024 * 1024
+    private static let progressMinBytesDelta: Int64 = 64 * 1024
+    private static let progressMinIntervalNs: UInt64 = 250_000_000
 
     private struct StreamedTaskEntry {
         let body: TransferStreamedBody?
         let upload: TransferTaskContinuation
+        let onBytesSent: (@Sendable (Int64, Int64) -> Void)?
+        var lastEmittedBytes: Int64 = 0
+        var lastEmittedUptimeNs: UInt64 = 0
         var handedOver = false
         var inputStream: InputStream?
         var response: URLResponse?
@@ -313,10 +340,51 @@ private nonisolated final class TransferTransportSessionDelegate: NSObject, URLS
     private let lock = NSLock()
     private var streamedTasks: [Int: StreamedTaskEntry] = [:]
 
-    func register(taskID: Int, body: TransferStreamedBody?, upload: TransferTaskContinuation) {
+    func register(
+        taskID: Int,
+        body: TransferStreamedBody?,
+        upload: TransferTaskContinuation,
+        onBytesSent: (@Sendable (Int64, Int64) -> Void)? = nil
+    ) {
         self.lock.withLock {
-            self.streamedTasks[taskID] = StreamedTaskEntry(body: body, upload: upload)
+            self.streamedTasks[taskID] = StreamedTaskEntry(
+                body: body,
+                upload: upload,
+                onBytesSent: onBytesSent
+            )
         }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didSendBodyData bytesSent: Int64,
+        totalBytesSent: Int64,
+        totalBytesExpectedToSend: Int64
+    ) {
+        let nowNs = DispatchTime.now().uptimeNanoseconds
+        let callback: (@Sendable (Int64, Int64) -> Void)? = self.lock.withLock {
+            guard var entry = self.streamedTasks[task.taskIdentifier],
+                  let handler = entry.onBytesSent,
+                  totalBytesSent > entry.lastEmittedBytes
+            else {
+                return nil
+            }
+            let bytesDelta = totalBytesSent - entry.lastEmittedBytes
+            let elapsedNs = nowNs >= entry.lastEmittedUptimeNs ? (nowNs - entry.lastEmittedUptimeNs) : Self.progressMinIntervalNs
+            let finishedBody = totalBytesExpectedToSend > 0 && totalBytesSent >= totalBytesExpectedToSend
+            guard bytesDelta >= Self.progressMinBytesDelta
+                    || elapsedNs >= Self.progressMinIntervalNs
+                    || finishedBody
+            else {
+                return nil
+            }
+            entry.lastEmittedBytes = totalBytesSent
+            entry.lastEmittedUptimeNs = nowNs
+            self.streamedTasks[task.taskIdentifier] = entry
+            return handler
+        }
+        callback?(totalBytesSent, totalBytesExpectedToSend)
     }
 
     func urlSession(

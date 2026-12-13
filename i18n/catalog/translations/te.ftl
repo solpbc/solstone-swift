@@ -102,31 +102,31 @@ ios.app.enrolledcontent = మైక్రోఫోన్ యాక్సెస�
 
 ios.app.enrollingsubtextpaired = సిద్ధమవుతోంది. మీ జర్నల్‌కు కనెక్ట్ అవుతోంది.
 
-ios.app.finishsyncingbutton = ఈ సింక్ కోసం బ్యాక్‌గ్రౌండ్‌ను ఎనేబుల్ చేయండి
+ios.app.finishsyncingbutton = బ్యాక్‌గ్రౌండ్‌లో సింక్ కొనసాగించండి
 
-ios.app.finishsyncingcardheadline = ఇంకా మీ జర్నల్‌కు సింక్ అవుతోంది
+ios.app.finishsyncingcardheadline = బ్యాక్‌గ్రౌండ్‌లో పూర్తి చేయండి
 
-ios.app.finishsyncingcompleted = పూర్తి. అంతా మీ జర్నల్‌లో ఉంది.
+ios.app.finishsyncingcompleted = ఇక్కడ వేచి ఉన్నదంతా మీ జర్నల్‌కు చేరింది.
 
-ios.app.finishsyncinginprogress = సింక్ బ్యాక్‌గ్రౌండ్‌లో ముగుస్తోంది. మీరు మరో యాప్‌కు మారవచ్చు. ios అనుమతించినంత సేపు solstone యాప్ సింక్ చేస్తూనే ఉంటుంది.
+ios.app.finishsyncinginprogress = మీరు వేరే యాప్‌కు మారవచ్చు. సిస్టమ్ అనుమతించినంత సేపు సింక్ కొనసాగుతుంది.
 
-ios.app.finishsyncinginterruptedfallback = అంతా సింక్ అవకముందే సింక్ ఆగింది. మిగిలినది ఈ పరికరంలోనే ఉంది. solstone యాప్ తెరిచి ఉన్నప్పుడల్లా మళ్ళీ ప్రయత్నిస్తుంది.
+ios.app.finishsyncinginterruptedfallback = మిగిలినవి ఈ పరికరంలోనే ఉంటాయి, solstone యాప్ తెరిచి ఉన్నప్పుడు సింక్ మళ్ళీ కొనసాగుతుంది.
 
 ios.app.finishsyncingsystemdonetitle = సింక్ పూర్తయింది
 
 ios.app.finishsyncingsystempausedtitle = సింక్ పాజ్ అయి ఉంది
 
-ios.app.finishsyncingsystemtitle = సింక్ ముగుస్తోంది
+ios.app.finishsyncingsystemtitle = మీ జర్నల్‌కు సింక్ అవుతోంది
 
-ios.app.finishsyncingunavailablefallback = సింక్ చివరి దశ మొదలవలేదు.
+ios.app.finishsyncingunavailablefallback = బ్యాక్‌గ్రౌండ్ సింక్ ప్రారంభం కాలేదు
 
-ios.app.finishsyncingunavailableimmediateineligible = ios ఇప్పుడు సింక్ చివరి దశను మొదలుపెట్టలేకపోతోంది.
+ios.app.finishsyncingunavailableimmediateineligible = బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు ప్రారంభం కాలేకపోతోంది
 
-ios.app.finishsyncingunavailablenotpermitted = ios ఇప్పుడు సింక్ పూర్తి చేయడాన్ని అనుమతించడం లేదు.
+ios.app.finishsyncingunavailablenotpermitted = సిస్టమ్ ఇప్పుడు బ్యాక్‌గ్రౌండ్ సింక్‌ను అనుమతించడం లేదు
 
-ios.app.finishsyncingunavailabletoomanypending = ios‌లో ఇప్పటికే చాలా బ్యాక్‌గ్రౌండ్ టాస్క్‌లు వేచి ఉన్నాయి.
+ios.app.finishsyncingunavailabletoomanypending = బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు ప్రారంభం కాలేకపోతోంది
 
-ios.app.finishsyncingunavailableunavailable = బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు అందుబాటులో లేదు.
+ios.app.finishsyncingunavailableunavailable = బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు అందుబాటులో లేదు
 
 ios.app.formattedduration.native = { $value0 } ని{ $slot0 }{ $value1 } సె
 
@@ -2691,19 +2691,11 @@ ios.plural.sourceintakeformatting.n140 = { $count ->
    *[other] { $value0 } మైళ్లు
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 సెగ్మెంట్ ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి.
-   *[other] { $value0 } సెగ్మెంట్‌లు ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి.
-}
 
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] ఆగింది. 1 ఇంకా వేచి ఉంది. అది ఈ పరికరంలో ఉంది, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటుంది.
-   *[other] ఆగింది. { $value0 } ఇంకా వేచి ఉన్నాయి. అవి ఈ పరికరంలో ఉన్నాయి, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటాయి.
-}
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] 1 అంశం ఇంకా మీ జర్నల్ కోసం వేచి ఉంది
-   *[other] { $value0 } అంశాలు ఇంకా మీ జర్నల్ కోసం వేచి ఉన్నాయి
+    [one] 1 అంశం వేచి ఉంది
+   *[other] { $value0 } అంశాలు వేచి ఉన్నాయి
 }
 
 ios.plural.sourcevocabulary.n710 = { $count ->
@@ -3319,29 +3311,17 @@ ios.app.importcancelconfirm = దిగుమతి రద్దు చేయం
 
 ios.app.importcancelkeep = పంపడం కొనసాగించండి
 
-ios.app.importbgsystemtitle = మీ జర్నల్‌కు పంపుతోంది
 
-ios.app.importbgsystemsubtitle = { $filename } · మొత్తం { $total }లో { $sent }
 
-ios.app.importbgsystemchecking = { $filename } · ఫైల్‌ను సరిచూస్తోంది
 
-ios.app.importbgsystemdonetitle = పంపడం పూర్తయింది
 
-ios.app.importbgsystempausedtitle = దిగుమతి పాజ్ అయింది
 
-ios.app.importbgsystempausedsubtitle = { $filename } · మొత్తం { $total }లో { $sent } వద్ద పాజ్ అయింది
 
-ios.app.importbgcardheadline = పెద్ద ఫైల్‌ను పంపుతోంది
 
-ios.app.importbgcardbody = మీరు ఈ యాప్ నుండి మారిన తర్వాత కూడా సిస్టమ్ అనుమతించినంత సేపు ఈ బదిలీని కొనసాగించండి.
 
-ios.app.importbgbutton = బ్యాక్‌గ్రౌండ్‌లో పంపడం కొనసాగించండి
 
-ios.app.importbginprogress = బ్యాక్‌గ్రౌండ్‌లో పంపుతోంది. సిస్టమ్ ఈ బదిలీని కొనసాగిస్తుండగా మీరు ఈ యాప్ నుండి మారవచ్చు.
 
-ios.app.importbgcompleted = పంపడం పూర్తయింది.
 
-ios.app.importbgpaused = బదిలీ పూర్తవకముందే పాజ్ అయింది. ఫైల్ ఈ పరికరంలోనే ఉంటుంది. solstone యాప్ తెరిచినప్పుడు ఆగిన చోటు నుండే పంపడం కొనసాగుతుంది.
 
 ios.screenshots.whatittakesin.withphotos = స్క్రీన్‌షాట్‌లు ఆన్‌లో ఉన్నప్పుడు మీరు తీసిన స్క్రీన్‌షాట్‌లను solstone యాప్ స్వీకరిస్తుంది. ప్రతి దాన్ని మీరు తీసిన నిమిషంలోనే మీ జర్నల్ ఉంచుతుంది. మీరు ఫోటోలను ఆన్ చేయకపోతే ఇతర ఫోటోలు ఉన్న చోటే ఉంటాయి.
 
@@ -3415,7 +3395,7 @@ ios.photos.reason.journaltooold = జర్నల్ అప్‌డేట్ �
 
 ios.app.exportbgsystemtitle = జర్నల్ కాపీని సేవ్ చేస్తోంది
 
-ios.app.exportbgsystemchecking = సేవ్ చేసిన కాపీని సరిచూస్తోంది
+ios.app.exportbgsystemchecking = కాపీని సరిచూస్తోంది
 
 ios.app.exportbgsystemdonetitle = జర్నల్ కాపీ సేవ్ అయింది
 
@@ -4020,3 +4000,18 @@ ios.app.importrecentcompletelabel = { $name }, దిగుమతి పూర�
 ios.app.importrecentfailedopen = { $name }, దిగుమతి విఫలమైంది, { $relative }. మీ జర్నల్‌లో తెరవండి.
 
 ios.app.importrecentfailedlabel = { $name }, దిగుమతి విఫలమైంది, { $relative }.
+
+ios.app.backgroundsynccardbody = మీరు వేరే యాప్‌కు మారిన తర్వాత కూడా సిస్టమ్ అనుమతించినంత సేపు సింక్ కొనసాగవచ్చు.
+ios.app.finishsyncinginprogressheadline = బ్యాక్‌గ్రౌండ్‌లో సింక్ అవుతోంది
+ios.app.finishsyncingcompletedheadline = సింక్ పూర్తయింది
+ios.app.finishsyncingpausedheadline = బ్యాక్‌గ్రౌండ్ సింక్ పాజ్ అయింది
+ios.app.finishsyncingunavailablebody = సింక్ పూర్తి చేయడానికి solstone యాప్‌ను తెరిచి ఉంచండి.
+ios.app.finishsyncingsystembytesubtitle = మొత్తం { $total }లో { $sent }
+ios.app.finishsyncingsystemchecking = బదిలీని సరిచూస్తోంది
+ios.app.finishsyncingsystemdonesubtitle = మీ జర్నల్‌లో
+ios.app.finishsyncingsystempausedfallback = ఈ పరికరంలో
+ios.app.exportbgsystembytesubtitle = మొత్తం { $total }లో { $written }
+ios.app.exportbgsystempreparing = కాపీని సిద్ధం చేస్తోంది
+ios.app.exportbgsystemdonesubtitle = మీరు ఎంచుకున్న ఫోల్డర్‌లో
+ios.app.exportbgsystempausedfallback = కొనసాగించడానికి solstone యాప్‌ను తెరవండి
+ios.app.exportbgsystemstoppedsubtitle = సేవ్ కాలేదు

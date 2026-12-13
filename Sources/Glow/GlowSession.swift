@@ -9,6 +9,9 @@ import UIKit
 @Observable
 final class GlowSession {
     private let engine: TransferEngine
+    private let draftRoot: URL
+    private let isEnabled: () -> Bool
+    private let enqueueDraft: @Sendable (URL, TransferEngine) async throws -> Void
     private var lease: (GlowIsolation, Int32)?
     private var owner: UUID?
     private var observer: ObserverManager?
@@ -18,12 +21,28 @@ final class GlowSession {
     private let mirror: TransferStatusMirror
     var pendingCount: Int { self.mirror.sources["glow"]?.queuedCount ?? 0 }
     var failedCount: Int { self.mirror.sources["glow"]?.attentionCount ?? 0 }
+    var refusalPacedCount: Int { self.mirror.sources["glow"]?.refusalPacedCount ?? 0 }
+    var unsendableCount: Int {
+        guard let source = self.mirror.sources["glow"], source.authHeld else { return 0 }
+        return source.queuedCount
+    }
     var waiting: Int { self.pendingCount }
     var needsAttention: Bool { self.failedCount > 0 }
 
-    init(engine: TransferEngine, mirror: TransferStatusMirror) {
+    init(
+        engine: TransferEngine,
+        mirror: TransferStatusMirror,
+        draftRoot: URL = GlowDraft.root,
+        isEnabled: @escaping () -> Bool = { GlowFeature.enabled },
+        enqueueDraft: @escaping @Sendable (URL, TransferEngine) async throws -> Void = { url, engine in
+            try await GlowDraft(recovering: url).enqueue(on: engine)
+        }
+    ) {
         self.mirror = mirror
         self.engine = engine
+        self.draftRoot = draftRoot
+        self.isEnabled = isEnabled
+        self.enqueueDraft = enqueueDraft
         Task { [weak self] in
             await engine.registerAttentionHook(sourceKey: "glow") { [weak self] _ in
                 await self?.reportConflict()
@@ -36,17 +55,18 @@ final class GlowSession {
     }
 
     func recover() {
-        guard GlowFeature.enabled, self.owner == nil, self.recovering == nil else { return }
+        guard self.isEnabled(), self.owner == nil, self.recovering == nil else { return }
+        let root = self.draftRoot
+        let enqueueDraft = self.enqueueDraft
         self.recovering = Task { [engine] in
             defer { self.recovering = nil }
             let issue = await Task.detached { () -> String? in
                 var issue: String?
-                let root = GlowDraft.root
                 guard FileManager.default.fileExists(atPath: root.path) else { return nil }
                 do {
                     for url in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
                         where UUID(uuidString: url.lastPathComponent) != nil {
-                        do { try await GlowDraft(recovering: url).enqueue(on: engine) }
+                        do { try await enqueueDraft(url, engine) }
                         catch { issue = GlowCapture.saveNotice(error) }
                     }
                 } catch { issue = GlowCapture.saveNotice(error) }
@@ -54,6 +74,11 @@ final class GlowSession {
             }.value
             if let issue { self.issue = issue }
         }
+    }
+
+    func recoverAndWait() async {
+        self.recover()
+        await self.recovering?.value
     }
 
     func acquire(_ id: UUID, observer: ObserverManager) async -> Bool {

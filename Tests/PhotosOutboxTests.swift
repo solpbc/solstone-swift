@@ -1234,7 +1234,7 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
         let started = ContinuousClock.now
         await coordinator.runTask(handle)
         XCTAssertLessThan(ContinuousClock.now - started, settle)
-        XCTAssertEqual(coordinator.lastOutcome, .interrupted(remaining: 2))
+        XCTAssertEqual(coordinator.lastOutcome, .paused)
         XCTAssertEqual(handle.completedSuccess, false)
         XCTAssertEqual(TransferURLProtocol.requests.count, 0)
         rig.close()

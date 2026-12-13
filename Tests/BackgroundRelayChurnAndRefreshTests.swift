@@ -35,7 +35,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
     func testIsBackgroundAutoReconnectPermittedTruthTable() {
         XCTAssertFalse(isBackgroundAutoReconnectPermitted(finishSyncingActive: false))
         XCTAssertTrue(isBackgroundAutoReconnectPermitted(finishSyncingActive: true))
-        XCTAssertTrue(isBackgroundAutoReconnectPermitted(finishSyncingActive: false, importUploadActive: true))
+        XCTAssertTrue(isBackgroundAutoReconnectPermitted(finishSyncingActive: false, syncProcessingActive: true))
         XCTAssertTrue(isBackgroundAutoReconnectPermitted(finishSyncingActive: false, observerAudioSustaining: true))
         XCTAssertTrue(isBackgroundAutoReconnectPermitted(finishSyncingActive: false, exportDownloadActive: true))
         XCTAssertTrue(isBackgroundAutoReconnectPermitted(finishSyncingActive: false, photosRefreshActive: true))

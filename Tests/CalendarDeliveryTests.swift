@@ -373,7 +373,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         XCTAssertEqual(rig.watch.pendingCount + rig.watch.failedCount, 0, "finish-syncing waited for the retry")
         XCTAssertGreaterThanOrEqual(CalendarIngestURLProtocol.watchRequests, 2)
         XCTAssertFalse(endpointEverHeld)
-        XCTAssertEqual(coordinator.lastOutcome, .interrupted(remaining: 2))
+        XCTAssertEqual(coordinator.lastOutcome, .paused)
         XCTAssertEqual(handle.completedSuccess, false)
         XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 0)
     }
@@ -409,7 +409,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let started = ContinuousClock.now
         await coordinator.runTask(handle)
         XCTAssertLessThan(ContinuousClock.now - started, settle, "nothing it could send was left to wait on")
-        XCTAssertEqual(coordinator.lastOutcome, .interrupted(remaining: 4), "the owner's count keeps them")
+        XCTAssertEqual(coordinator.lastOutcome, .paused, "the owner's count keeps them")
         XCTAssertEqual(handle.completedSuccess, false)
 
         // The same while the calendar cannot be read.
@@ -433,21 +433,21 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let neverRegistered = CalendarBackgroundRefresh(
             engine: rig.harness.engine, registrationStandIn: { true }, submitter: { _ in submitted += 1 }
         )
-        neverRegistered.schedule()
+        await neverRegistered.scheduleAsync()
         XCTAssertEqual(submitted, 0, "a launch that never registered asks for nothing")
 
         let refused = CalendarBackgroundRefresh(
             engine: rig.harness.engine, registrationStandIn: { false }, submitter: { _ in submitted += 1 }
         )
         refused.register()
-        refused.schedule()
+        await refused.scheduleAsync()
         XCTAssertEqual(submitted, 0, "a registration iOS refused asks for nothing")
 
         let registered = CalendarBackgroundRefresh(
             engine: rig.harness.engine, registrationStandIn: { true }, submitter: { _ in submitted += 1 }
         )
         registered.register()
-        registered.schedule()
+        await registered.scheduleAsync()
         XCTAssertEqual(submitted, 1, "a registered refresh is asked for")
     }
 
@@ -461,13 +461,13 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         refresh.photos = PhotosRefreshOpportunity(wantsRefresh: { true }, hasBacklog: { pending },
                                                   connect: { true }, deliver: { true }, release: {})
         refresh.register()
-        refresh.schedule()
+        await refresh.scheduleAsync()
         XCTAssertEqual(requests.map(\.identifier), [CalendarBackgroundRefresh.photosProcessingIdentifier,
                                                     CalendarBackgroundRefresh.identifier])
         XCTAssertEqual((requests.first as? BGProcessingTaskRequest)?.requiresNetworkConnectivity, true)
         pending = false
         requests.removeAll()
-        refresh.schedule()
+        await refresh.scheduleAsync()
         XCTAssertEqual(requests.map(\.identifier), [CalendarBackgroundRefresh.identifier])
     }
 
@@ -505,7 +505,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let future = Date().addingTimeInterval(600)
         earliestDate = future
         requests.removeAll()
-        refresh.schedule()
+        await refresh.scheduleAsync()
         let cooled = requests.compactMap { $0 as? BGProcessingTaskRequest }.first
         XCTAssertEqual(cooled?.earliestBeginDate, future)
     }
@@ -528,7 +528,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
                 ageGate: AgeSignalGate(isEnabled: true, store: ageStore)
             )
             refresh.register()
-            refresh.schedule()
+            await refresh.scheduleAsync()
         }
         XCTAssertEqual(submitted, 1, "only the settled check asks")
     }
@@ -541,6 +541,8 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let permitted = info.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
         XCTAssertTrue(permitted?.contains(CalendarBackgroundRefresh.identifier) == true)
         XCTAssertTrue(permitted?.contains(CalendarBackgroundRefresh.photosProcessingIdentifier) == true)
+        XCTAssertTrue(permitted?.contains(CalendarBackgroundRefresh.syncProcessingIdentifier) == true)
+        XCTAssertFalse(permitted?.contains("app.solstone.swift.import-upload.*") == true)
         let modes = info.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
         XCTAssertTrue(modes?.contains("fetch") == true)
     }
@@ -912,5 +914,5 @@ final class CalendarNoScheduling: FinishSyncingScheduling {
         true
     }
 
-    func submit(identifier: String, title: String, subtitle: String) throws {}
+    func submit(identifier: String, title: String, subtitle: String) async throws {}
 }

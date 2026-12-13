@@ -515,14 +515,16 @@ final class JournalExportHostTests: XCTestCase {
             settleInterval: .milliseconds(5)
         )
 
-        coordinator.submitIfNeeded(target: ExportBackgroundDownloadTarget(
+        await coordinator.submitIfNeeded(target: ExportBackgroundDownloadTarget(
             exportID: "exp_bg_1",
             filename: "solstone-journal-2026-11-26.zip",
             bytesWritten: 0,
             bytesTotal: 262_144,
             phase: "transferring"
-        ))
+        ))?.value
         XCTAssertTrue(scheduling.registeredIdentifier?.hasPrefix(ExportBackgroundDownloadCoordinator.taskIdentifierPrefix + ".") == true)
+        XCTAssertFalse(scheduling.submitTitle?.contains("solstone-journal-2026-11-26.zip") == true)
+        XCTAssertFalse(scheduling.submitSubtitle?.contains("solstone-journal-2026-11-26.zip") == true)
 
         let task = Task { @MainActor in
             await coordinator.runTask(handle)
@@ -537,6 +539,10 @@ final class JournalExportHostTests: XCTestCase {
         XCTAssertEqual(coordinator.lastOutcome, .paused)
         XCTAssertEqual(handle.completedSuccess, false)
         XCTAssertEqual(handle.lastTitle, AppStrings.ios_app_exportbgsystempausedtitle())
+        for update in handle.titleUpdates {
+            XCTAssertFalse(update.title.contains("solstone-journal-2026-11-26.zip"))
+            XCTAssertFalse(update.subtitle.contains("solstone-journal-2026-11-26.zip"))
+        }
     }
 
     func testBackgroundDownloadCoordinatorDistinguishesCompletedFromStopped() async {
@@ -573,6 +579,17 @@ final class JournalExportHostTests: XCTestCase {
         XCTAssertEqual(savedCoordinator.lastOutcome, .completed)
         XCTAssertEqual(savedHandle.completedSuccess, true)
         XCTAssertEqual(savedHandle.lastTitle, AppStrings.ios_app_exportbgsystemdonetitle())
+        XCTAssertTrue(
+            savedHandle.titleUpdates.contains {
+                $0.title == AppStrings.ios_app_exportbgsystemtitle()
+                    && $0.subtitle == AppStrings.ios_app_exportbgsystemchecking()
+            },
+            "verifying phase must keep active export title with non-filename checking subtitle"
+        )
+        for update in savedHandle.titleUpdates {
+            XCTAssertFalse(update.title.contains("solstone-journal-2026-11-26.zip"))
+            XCTAssertFalse(update.subtitle.contains("solstone-journal-2026-11-26.zip"))
+        }
 
         // 2. Failure / cancellation ("error" / "idle") -> .stopped + "saving stopped"
         let failedHandle = SpyExportBgTaskHandle()
@@ -607,6 +624,93 @@ final class JournalExportHostTests: XCTestCase {
         XCTAssertEqual(failedCoordinator.lastOutcome, .stopped)
         XCTAssertEqual(failedHandle.completedSuccess, false)
         XCTAssertEqual(failedHandle.lastTitle, AppStrings.ios_app_exportbgsystemstoppedtitle())
+        for update in failedHandle.titleUpdates {
+            XCTAssertFalse(update.title.contains("solstone-journal-2026-11-26.zip"))
+            XCTAssertFalse(update.subtitle.contains("solstone-journal-2026-11-26.zip"))
+        }
+    }
+
+    func testBackgroundDownloadCoordinatorSkipsSubmitWhenBarDisabledAndCancelsUnlaunchedTerminal() async {
+        let barOffScheduling = SpyExportBgScheduling()
+        let barOffCoordinator = ExportBackgroundDownloadCoordinator(
+            activeTarget: { nil },
+            isConnected: { true },
+            onExpirePause: {},
+            isBackgroundRefreshAvailable: { false },
+            scheduling: barOffScheduling
+        )
+        await barOffCoordinator.submitIfNeeded(target: ExportBackgroundDownloadTarget(
+            exportID: "exp_bar_off",
+            filename: "secret-export.zip",
+            bytesWritten: 0,
+            bytesTotal: 1024,
+            phase: "transferring"
+        ))?.value
+        XCTAssertNil(barOffScheduling.submitIdentifier)
+        XCTAssertFalse(barOffCoordinator.isRunning)
+
+        // Unlaunched `.queue` request cancels cleanly if export finishes in foreground.
+        let unlaunchedScheduling = SpyExportBgScheduling()
+        let unlaunchedCoordinator = ExportBackgroundDownloadCoordinator(
+            activeTarget: { nil },
+            isConnected: { true },
+            onExpirePause: {},
+            isBackgroundRefreshAvailable: { true },
+            scheduling: unlaunchedScheduling
+        )
+        await unlaunchedCoordinator.submitIfNeeded(target: ExportBackgroundDownloadTarget(
+            exportID: "exp_unlaunched",
+            filename: "secret-export.zip",
+            bytesWritten: 0,
+            bytesTotal: 1024,
+            phase: "transferring"
+        ))?.value
+        let pendingID = try? XCTUnwrap(unlaunchedScheduling.submitIdentifier)
+        XCTAssertTrue(unlaunchedCoordinator.isRunning)
+        XCTAssertFalse(unlaunchedCoordinator.isSustainingBackground)
+
+        unlaunchedCoordinator.handleProgress(ExportBackgroundDownloadTarget(
+            exportID: "exp_unlaunched",
+            filename: "secret-export.zip",
+            bytesWritten: 1024,
+            bytesTotal: 1024,
+            phase: "saved"
+        ))
+        XCTAssertFalse(unlaunchedCoordinator.isRunning)
+        XCTAssertEqual(unlaunchedScheduling.cancelledIdentifiers, pendingID.map { [$0] } ?? [])
+
+        // Stale launch handler for an abandoned request must complete(false) without running.
+        let staleHandle = SpyExportBgTaskHandle()
+        unlaunchedScheduling.launchHandler?(staleHandle)
+        XCTAssertEqual(staleHandle.completedSuccess, false)
+        XCTAssertFalse(unlaunchedCoordinator.isSustainingBackground)
+
+        // Conversely, when scheduling.submit launches the task synchronously before returning,
+        // cancel must NOT be called.
+        let eagerScheduling = SpyExportBgScheduling()
+        let eagerHandle = SpyExportBgTaskHandle()
+        let eagerCoordinator = ExportBackgroundDownloadCoordinator(
+            activeTarget: { nil },
+            isConnected: { true },
+            onExpirePause: {},
+            isBackgroundRefreshAvailable: { true },
+            scheduling: eagerScheduling,
+            clock: ImmediateExportBgClock(),
+            settleInterval: .milliseconds(5)
+        )
+        eagerScheduling.onSubmit = { [weak eagerScheduling] in
+            eagerScheduling?.launchHandler?(eagerHandle)
+        }
+        await eagerCoordinator.submitIfNeeded(target: ExportBackgroundDownloadTarget(
+            exportID: "exp_eager",
+            filename: "secret-export.zip",
+            bytesWritten: 0,
+            bytesTotal: 1024,
+            phase: "transferring"
+        ))?.value
+        XCTAssertEqual(eagerScheduling.cancelledIdentifiers, [])
+        eagerHandle.fireExpiration()
+        await Task.yield()
     }
 
     private final class IOSAtomicOffsetBox: @unchecked Sendable {
@@ -1362,14 +1466,29 @@ private actor ExportChunkGate {
 private final class SpyExportBgScheduling: FinishSyncingScheduling {
     private(set) var registeredIdentifier: String?
     private(set) var submitIdentifier: String?
+    private(set) var submitTitle: String?
+    private(set) var submitSubtitle: String?
+    private(set) var cancelledIdentifiers: [String] = []
+    private(set) var launchHandler: (@MainActor (any FinishSyncingTaskHandle) -> Void)?
+    var onSubmit: (@MainActor () async -> Void)?
 
     func register(identifier: String, launchHandler: @escaping @MainActor (any FinishSyncingTaskHandle) -> Void) -> Bool {
         self.registeredIdentifier = identifier
+        self.launchHandler = launchHandler
         return true
     }
 
-    func submit(identifier: String, title: String, subtitle: String) throws {
+    func submit(identifier: String, title: String, subtitle: String) async throws {
         self.submitIdentifier = identifier
+        self.submitTitle = title
+        self.submitSubtitle = subtitle
+        if let onSubmit = self.onSubmit {
+            await onSubmit()
+        }
+    }
+
+    func cancel(identifier: String) {
+        self.cancelledIdentifiers.append(identifier)
     }
 }
 
@@ -1380,11 +1499,17 @@ private final class SpyExportBgTaskHandle: FinishSyncingTaskHandle {
     private(set) var progressCompleted = 0
     private(set) var completedSuccess: Bool?
     private(set) var lastTitle: String?
+    private(set) var lastSubtitle: String?
+    private(set) var titleUpdates: [(title: String, subtitle: String)] = []
     private var expirationHandler: (@MainActor () -> Void)?
 
     func setProgressTotal(_ total: Int) { self.progressTotal = total }
     func setProgressCompleted(_ completed: Int) { self.progressCompleted = completed }
-    func updateTitle(_ title: String, subtitle: String) { self.lastTitle = title }
+    func updateTitle(_ title: String, subtitle: String) {
+        self.lastTitle = title
+        self.lastSubtitle = subtitle
+        self.titleUpdates.append((title: title, subtitle: subtitle))
+    }
     func setExpirationHandler(_ handler: @escaping @MainActor () -> Void) { self.expirationHandler = handler }
     func fireExpiration() { self.expirationHandler?() }
     func complete(success: Bool) { self.completedSuccess = success }

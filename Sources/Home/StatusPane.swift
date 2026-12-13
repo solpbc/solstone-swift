@@ -398,6 +398,11 @@ struct StatusPane: View {
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
     @Environment(SafariSourceModel.self) private var safariSource: SafariSourceModel?
     @Environment(SourceIntakeModel.self) private var sourceIntake: SourceIntakeModel?
+    @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator: FinishSyncingCoordinator?
+    @Environment(LocationManager.self) private var locationManager: LocationManager?
+    @Environment(ObserverManager.self) private var observerManager: ObserverManager?
+    @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
+    @Environment(TransferStatusMirror.self) private var transferStatusMirror: TransferStatusMirror?
     @WatchPipelineInputReader private var watchPipelineInputs
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -942,9 +947,52 @@ struct StatusPane: View {
         }
     }
 
+    private var backgroundSyncCardState: FinishSyncingCoordinator.CardState {
+        guard let coordinator = self.finishSyncingCoordinator else { return .hidden }
+        let totals = coordinator.liveSendableTotals()
+        let sendableBytes = coordinator.liveSendableBytes()
+        let isSustaining = (self.locationManager?.isSustainingBackground ?? false)
+            || (self.observerManager?.isSustainingBackground ?? false)
+            || (self.exportBackgroundDownloadCoordinator?.isSustainingBackground ?? false)
+        return FinishSyncingCoordinator.cardState(
+            isPaired: self.appConfig.isPaired,
+            isConnected: self.tunnelManager.state.isConnected,
+            isStalled: self.connectionStallMonitor.isStalled,
+            isSustaining: isSustaining,
+            isCapable: coordinator.isCapable,
+            isBackgroundRefreshAvailable: coordinator.isBackgroundRefreshAvailable,
+            backlog: totals.failed + totals.pending,
+            sendableBytes: sendableBytes,
+            hasLargeImport: self.shareTransferHolder.hasLargeBackgroundImportCandidate,
+            isFinishing: coordinator.isFinishing,
+            lastOutcome: coordinator.lastOutcome,
+            availability: coordinator.availability,
+            awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation
+        )
+    }
+
+    @ViewBuilder
+    private var backgroundSyncSection: some View {
+        if let coordinator = self.finishSyncingCoordinator,
+           self.backgroundSyncCardState != .hidden
+        {
+            Section {
+                BackgroundSyncCard(
+                    state: self.backgroundSyncCardState,
+                    accessibilityPrefix: "shell.pane.status.backgroundSync",
+                    onStart: { coordinator.submit() },
+                    onDismiss: { coordinator.dismissOutcome() }
+                )
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+    }
+
     private var paneContent: some View {
         List {
             self.leadSection
+            self.backgroundSyncSection
             self.whatIsWaitingSection
             self.intakeSection
             if !self.appConfig.isPaired {
@@ -1157,7 +1205,7 @@ struct StatusPane: View {
     private func refreshTransferRate() async {
         while !Task.isCancelled {
             self.transferRate = aggregateTransferBytesPerSecond(
-                mirror: self.mobileSegmentTransferHolder.mirror,
+                mirror: self.transferStatusMirror ?? self.mobileSegmentTransferHolder.mirror,
                 now: Date()
             )
             try? await Task.sleep(for: .seconds(2))

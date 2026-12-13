@@ -292,16 +292,12 @@ final class ShareTransferHolder {
         }
     }
 
-    /// True when at least one active or queued import qualifies for a dedicated large-import
-    /// background continued-processing run (either already resumable or at/above threshold).
+    /// True when at least one sendable active or queued import qualifies for background
+    /// continued-processing (either already resumable or at/above threshold).
     var hasLargeBackgroundImportCandidate: Bool {
-        self.primaryBackgroundImportTarget != nil
-    }
-
-    /// Primary active or queued large import for `ImportBackgroundUploadCoordinator` progress UI.
-    var primaryBackgroundImportTarget: ImportBackgroundUploadTarget? {
+        guard !self.isPairingRefused else { return false }
         let threshold = self.advertisedResumableThresholdBytes
-        let candidates = self.onDeviceItems.filter { item in
+        return self.onDeviceItems.contains { item in
             switch item.phase {
             case .sending, .waiting:
                 if item.resumableProgress != nil { return true }
@@ -311,37 +307,25 @@ final class ShareTransferHolder {
                 return false
             }
         }
-        guard !candidates.isEmpty else { return nil }
-        let chosen = candidates.first(where: {
-            if case .sending = $0.phase, $0.resumableProgress != nil { return true }
-            return false
-        }) ?? candidates.first(where: {
-            $0.resumableProgress != nil
-        }) ?? candidates.first(where: {
-            if case .sending = $0.phase { return true }
-            return false
-        }) ?? candidates[0]
-
-        if let progress = chosen.resumableProgress {
-            return ImportBackgroundUploadTarget(
-                itemID: chosen.id,
-                filename: chosen.filename,
-                bytesSent: progress.bytesSent,
-                bytesTotal: progress.bytesTotal,
-                phase: progress.phase
-            )
-        }
-        return ImportBackgroundUploadTarget(
-            itemID: chosen.id,
-            filename: chosen.filename,
-            bytesSent: 0,
-            bytesTotal: max(Int64(1), chosen.byteCount ?? threshold),
-            phase: chosen.phase == .sending ? .sending : .paused
-        )
     }
 
-    func filename(forItemID itemID: UUID) -> String? {
-        self.liveActiveItems.first(where: { $0.id == itemID })?.filename
+    /// True when at least one import can actually be sent to the journal right now.
+    var hasSendableImport: Bool {
+        !self.isPairingRefused && (self.pendingCount > self.unsendableCount)
+    }
+
+    /// Remaining sendable payload bytes queued for the import/share source only.
+    var sendableQueuedBytes: Int64 {
+        let status = self.status
+        guard !self.isPairingRefused, !status.authHeld else {
+            return 0
+        }
+        return max(0, status.queuedBytes - status.inFlightBytesSent)
+    }
+
+    /// True while any resumable import is verifying its committed bytes on the journal.
+    var hasCheckingResumableImport: Bool {
+        self.mirror.resumableProgressByItemID.values.contains { $0.phase == .checking }
     }
 
     var reviewItems: [ShareImportActiveItem] {

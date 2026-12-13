@@ -1,0 +1,16 @@
+{
+  "description": "Privacy-safe Lock Screen and Dynamic Island subtitle when a journal copy export stops without saving.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "exportbackgrounddownloadcoordinatorswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "f173d8593494f659797e46eafa7c5e37f789f59d3817bfafa40817767476ea7f",
+  "risk": "routine",
+  "auto_merge": true
+}
