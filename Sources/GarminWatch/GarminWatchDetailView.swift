@@ -20,7 +20,7 @@ struct GarminWatchDetailView: View {
             watchAppStatus: self.garminManager.watchAppStatus,
             isLinkStalled: self.garminManager.isLinkStalled,
             isJournalPaired: self.appConfig.isPaired,
-            waitingOnPhoneCount: self.watchUploaderHolder.pendingCount + self.watchUploaderHolder.failedCount,
+            waitingOnPhoneCount: self.watchUploaderHolder.pendingCount,
             now: self.now
         )
 

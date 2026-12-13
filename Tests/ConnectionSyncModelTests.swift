@@ -141,12 +141,12 @@ final class ConnectionSyncModelTests: XCTestCase {
 
     func testSyncingLingerIsPublishedForThePill() async {
         let clock = MockObserverClock()
-        let box = ObservableInputBox(Self.connected(heard: clock.now(), captureBacklog: 1))
+        let box = ObservableInputBox(Self.connected(heard: clock.now(), confirmedTransferCount: 1, captureBacklog: 1))
         let model = ConnectionSyncModel(clock: clock) { box.inputs }
         let task = Task { await model.run() }
         await Self.drainUntilPendingSleeperCount(1, in: clock)
 
-        box.inputs = Self.connected(heard: clock.now(), captureBacklog: 0)
+        box.inputs = Self.connected(heard: clock.now(), confirmedTransferCount: 0, captureBacklog: 0)
         await Self.drain { model.syncingLingers }
         XCTAssertTrue(model.syncingLingers)
 
@@ -154,6 +154,66 @@ final class ConnectionSyncModelTests: XCTestCase {
         clock.advance(by: 1.5)
         await Self.drain { !model.syncingLingers }
         XCTAssertFalse(model.syncingLingers)
+
+        await Self.cancel(task, advancing: clock)
+    }
+
+    func testCompletedTransferThroughputDecaysToCalmWaitingAfterByteWindow() async {
+        let clock = MockObserverClock()
+        let mirror = TransferStatusMirror()
+        var window = TransferByteWindow()
+        let t0 = clock.now()
+        window.noteDelivered(bytes: 15_000, at: t0)
+        mirror.apply(snapshot: TransferStatusSnapshot(
+            counters: TransferCounters(queuedCount: 1, attentionCount: 0, inFlightCount: 0, deliveredCount: 1, droppedCount: 0),
+            paused: false,
+            policyPaused: false,
+            backoffPendingCount: 1,
+            soonestNextAttemptAt: t0.addingTimeInterval(60),
+            endpointHeld: false,
+            lastEventSummary: "delivered",
+            lastUpdatedAt: t0,
+            sources: [:],
+            aggregateBytesPerSecond: window.bytesPerSecond(now: t0),
+            aggregateByteWindow: window
+        ))
+
+        let model = ConnectionSyncModel(clock: clock) {
+            Self.connected(
+                heard: clock.now(),
+                recentBytesPerSecond: aggregateTransferBytesPerSecond(mirror: mirror, now: clock.now()),
+                captureBacklog: mirror.queuedCount
+            )
+        }
+        XCTAssertEqual(model.status, .connectedTransferring)
+        XCTAssertEqual(
+            HomeStatusPillState.resolve(
+                isPaired: true,
+                status: model.status,
+                hasBacklog: true,
+                isStalled: false,
+                awaitingMarkConfirmation: false
+            ),
+            .syncing
+        )
+
+        let task = Task { await model.run() }
+        await Self.drainUntilPendingSleeperCount(1, in: clock)
+        clock.advance(by: TransferByteWindow.windowSeconds + 1)
+        await Self.drain { model.status == .connectedWaiting }
+
+        XCTAssertEqual(aggregateTransferBytesPerSecond(mirror: mirror, now: clock.now()), 0)
+        XCTAssertEqual(model.status, .connectedWaiting)
+        XCTAssertEqual(
+            HomeStatusPillState.resolve(
+                isPaired: true,
+                status: model.status,
+                hasBacklog: true,
+                isStalled: false,
+                awaitingMarkConfirmation: false
+            ),
+            .waiting
+        )
 
         await Self.cancel(task, advancing: clock)
     }
@@ -195,9 +255,16 @@ final class ConnectionSyncModelTests: XCTestCase {
         }
     }
 
-    private static func connected(heard: Date, captureBacklog: Int = 0) -> ConnectionSyncInputs {
+    private static func connected(
+        heard: Date,
+        confirmedTransferCount: Int = 0,
+        recentBytesPerSecond: Double = 0,
+        captureBacklog: Int = 0
+    ) -> ConnectionSyncInputs {
         self.inputs(
             tunnelState: .connected(localPort: 42, via: .lan),
+            confirmedTransferCount: confirmedTransferCount,
+            recentBytesPerSecond: recentBytesPerSecond,
             backlogPending: captureBacklog,
             lastHeardAt: heard,
             captureBacklog: captureBacklog
@@ -208,6 +275,8 @@ final class ConnectionSyncModelTests: XCTestCase {
         tunnelState: TunnelState,
         reconnectCountdown: Int? = nil,
         isNetworkSatisfied: Bool? = true,
+        confirmedTransferCount: Int = 0,
+        recentBytesPerSecond: Double = 0,
         backlogPending: Int = 0,
         lastHeardAt: Date? = nil,
         captureBacklog: Int = 0
@@ -216,8 +285,8 @@ final class ConnectionSyncModelTests: XCTestCase {
             tunnelState: tunnelState,
             reconnectCountdown: reconnectCountdown,
             isNetworkSatisfied: isNetworkSatisfied,
-            confirmedTransferCount: 0,
-            recentBytesPerSecond: 0,
+            confirmedTransferCount: confirmedTransferCount,
+            recentBytesPerSecond: recentBytesPerSecond,
             backlogPending: backlogPending,
             backlogFailed: 0,
             lastHeardAt: lastHeardAt,

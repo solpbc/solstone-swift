@@ -435,9 +435,10 @@ nonisolated final class CalendarPageTests: XCTestCase {
         XCTAssertEqual(model.mode, .waitingForUpdate)
         source.state.waitingForJournalUpdate = false
         source.state.notesNeedingAttention = 2
-        XCTAssertEqual(model.deliveryLine, .needsAttention(2))
-        source.state.notesNeedingAttention = 0
+        XCTAssertEqual(model.deliveryLine, .sending(4))
         source.state.notesWaiting = 0
+        XCTAssertEqual(model.deliveryLine, .quiet)
+        source.state.notesNeedingAttention = 0
         XCTAssertEqual(model.deliveryLine, .quiet)
     }
 

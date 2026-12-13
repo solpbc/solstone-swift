@@ -20,15 +20,8 @@ nonisolated enum LocationDetailPresentation {
     }
 
     static func deliverySummary(
-        pending: Int,
-        failed: Int
+        pending: Int
     ) -> LocationDeliverySummary {
-        if failed > 0 {
-            return LocationDeliverySummary(
-                line: LocationVocabulary.deliveryNeedsAttention(count: failed)
-            )
-        }
-
         if pending > 0 {
             return LocationDeliverySummary(
                 line: LocationVocabulary.deliverySending(count: pending)

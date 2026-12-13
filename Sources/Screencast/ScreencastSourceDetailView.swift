@@ -99,11 +99,8 @@ private extension ScreencastSourceDetailView {
     }
 
     var deliveryBlock: some View {
-        let summary = self.mobileSegmentTransferHolder.summary(for: .screencast)
-        let presentation = ScreencastDetailPresentation.deliverySummary(
-            pending: summary.pendingCount,
-            failed: summary.failedCount
-        )
+        let pending = self.mobileSegmentTransferHolder.primaryPendingCount(for: .screencast)
+        let presentation = ScreencastDetailPresentation.deliverySummary(pending: pending)
 
         return Text(presentation.line)
             .font(.subheadline)

@@ -7,6 +7,14 @@ nonisolated enum MobileSegmentSource: String, Codable, CaseIterable, Sendable {
     case audio
     case location
     case screencast
+
+    /// The owner-recognizable origin source when one segment carries multiple facets.
+    /// Deliberate foreground capture outranks ambient telemetry: screen > audio > location.
+    static let primaryOrder: [MobileSegmentSource] = [.screencast, .audio, .location]
+
+    static func primary(among sources: some Collection<MobileSegmentSource>) -> MobileSegmentSource? {
+        Self.primaryOrder.first { sources.contains($0) }
+    }
 }
 
 typealias MobileSegmentFacet = MobileSegmentSource

@@ -160,16 +160,20 @@ nonisolated private struct TransferStartRequestBody: Encodable {
     let timestamp: String
 }
 
-nonisolated private struct TransferByteSample: Equatable, Sendable {
+nonisolated struct TransferByteSample: Codable, Equatable, Sendable {
     var bytes: Int
     var at: Date
 }
 
-nonisolated struct TransferByteWindow: Equatable, Sendable {
+nonisolated struct TransferByteWindow: Codable, Equatable, Sendable {
     static let windowSeconds: TimeInterval = 15
     static let maxEntries = 256
 
     private var samples: [TransferByteSample] = []
+
+    var isEmpty: Bool {
+        self.samples.isEmpty
+    }
 
     mutating func noteDelivered(bytes: Int, at: Date) {
         guard bytes > 0 else { return }
@@ -183,6 +187,12 @@ nonisolated struct TransferByteWindow: Equatable, Sendable {
             sample.at > threshold ? total + sample.bytes : total
         }
         return Double(total) / Self.windowSeconds
+    }
+
+    func pruned(now: Date) -> TransferByteWindow {
+        var copy = self
+        copy.prune(now: now)
+        return copy
     }
 
     private mutating func prune(now: Date) {
@@ -1347,7 +1357,8 @@ actor TransferEngine {
             aggregateBytesPerSecond: self.aggregateByteWindow.bytesPerSecond(now: now),
             heldItemIDs: Set(self.queuedItems.keys).union(self.attentionItems.keys),
             resumableProgressByItemID: resumableProgressByItemID,
-            advertisedResumableThresholdBytes: self.advertisedResumableThresholdBytes
+            advertisedResumableThresholdBytes: self.advertisedResumableThresholdBytes,
+            aggregateByteWindow: self.aggregateByteWindow.pruned(now: now)
         )
     }
 
@@ -2347,6 +2358,7 @@ actor TransferEngine {
                 detail: detail
             )
             self.firstAttemptAtByItemID.removeValue(forKey: moved.manifest.itemID)
+            self.scheduleStatusUpdate(summary: AppStrings.ios_transfer_needsattention())
         }
     }
 

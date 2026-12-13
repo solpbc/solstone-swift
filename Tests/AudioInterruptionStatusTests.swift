@@ -122,7 +122,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
         XCTAssertEqual(records.filter { $0.kind == .diagnostic }.count, 1)
         XCTAssertFalse(records.contains { $0.kind == .loss })
         XCTAssertFalse(store.hasTombstone(segmentID: segmentID, kind: "empty"))
-        XCTAssertEqual(self.pill(waiting: uploader.pendingCount, gap: false), .syncing)
+        XCTAssertEqual(self.pill(waiting: uploader.pendingCount, gap: false), .waiting)
 
         try uploader.writeUploadedTombstone(segmentID: segmentID)
 
@@ -254,7 +254,9 @@ final class AudioInterruptionStatusTests: XCTestCase {
         let cases: [(ConnectionSyncStatus, Bool, Bool, Bool, HomeStatusPillState)] = [
             (.connectedIdle, false, false, false, .journalGap),
             (.connectedWaiting, false, false, false, .journalGap),
-            (.connectedIdle, true, false, false, .syncing),
+            (.connectedTransferring, true, false, false, .syncing),
+            (.connectedWaiting, true, false, false, .waiting),
+            (.connectedIdle, true, false, false, .waiting),
             (.connectedIdle, false, true, false, .awaitingMarkConfirmation),
             (.connectedIdle, false, false, true, .stalled),
             (.offline, false, false, false, .offline),
@@ -293,6 +295,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
     func testPaneKeepsTheNoticeBesideOtherFacts() {
         let beside: [(HomeStatusPillState, Int)] = [
             (.syncing, 4),
+            (.waiting, 4),
             (.offline, 4),
             (.offline, 0),
             (.awaitingMarkConfirmation, 2),

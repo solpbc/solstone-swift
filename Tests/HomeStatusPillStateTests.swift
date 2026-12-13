@@ -152,6 +152,7 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         let allStates: [HomeStatusPillState] = [
             .caughtUp,
             .syncing,
+            .waiting,
             .connecting,
             .offline,
             .notPaired,
@@ -167,6 +168,42 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
                 XCTAssertFalse(state.shouldPulse(reduceMotion: false), "state=\(state) must not pulse when reduceMotion is false")
             }
         }
+    }
+
+    func testConnectedWaitingResolvesToWaitingAndNeverPulses() {
+        let waiting = HomeStatusPillState.resolve(
+            isPaired: true,
+            status: .connectedWaiting,
+            hasBacklog: true,
+            isStalled: false,
+            awaitingMarkConfirmation: false
+        )
+        XCTAssertEqual(waiting, .waiting)
+        XCTAssertEqual(waiting.label(hasBacklog: true), SourceVocabulary.waitingLabel)
+        XCTAssertFalse(waiting.shouldPulse(reduceMotion: false))
+
+        let transferring = HomeStatusPillState.resolve(
+            isPaired: true,
+            status: .connectedTransferring,
+            hasBacklog: true,
+            isStalled: false,
+            awaitingMarkConfirmation: false
+        )
+        XCTAssertEqual(transferring, .syncing)
+        XCTAssertEqual(transferring.label(hasBacklog: true), SourceVocabulary.syncingLabel)
+        XCTAssertTrue(transferring.shouldPulse(reduceMotion: false))
+    }
+
+    func testSyncingLingersKeepsSyncingStateBrieflyWhenQueueDrained() {
+        let lingering = HomeStatusPillState.resolve(
+            isPaired: true,
+            status: .connectedIdle,
+            hasBacklog: false,
+            syncingLingers: true,
+            isStalled: false,
+            awaitingMarkConfirmation: false
+        )
+        XCTAssertEqual(lingering, .syncing)
     }
 
     func testHomeAndStatusPaneResolvePillStateFromSharedConnectionInputs() throws {
@@ -195,8 +232,10 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
     ) -> HomeStatusPillState {
         guard isPaired else { return .notPaired }
         switch status {
-        case .connectedIdle, .connectedWaiting, .connectedTransferring:
+        case .connectedTransferring:
             return hasBacklog ? .syncing : .caughtUp
+        case .connectedIdle, .connectedWaiting:
+            return hasBacklog ? .waiting : .caughtUp
         case .connecting, .waitingForHome, .reconnecting, .unreachable:
             return .connecting
         case .offline:

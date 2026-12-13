@@ -60,9 +60,22 @@ final class MobileSegmentReconcileTests: XCTestCase {
         XCTAssertEqual(MobileSegmentReconcileURLProtocol.callCount, 2)
         XCTAssertFalse(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.pending, segmentID: finalizedWithFile).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.pending, segmentID: uncleanAudio).path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.failed, segmentID: finalizedMissingFile).path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.failed, segmentID: finalizedMissingFile).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.failed, segmentID: unresolvedNoMarker).path))
-        XCTAssertEqual(try harness.store.readManifest(in: harness.store.segmentDirectoryURL(.failed, segmentID: finalizedMissingFile)).audio.state, .finalizedArtifact)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: harness.store.tombstoneDirectory(kind: "empty").appendingPathComponent("\(finalizedMissingFile.uuidString).json").path))
+        if case .events(let events) = harness.uploader.journalEvents.readEvents() {
+            XCTAssertTrue(
+                events.contains {
+                    $0.kind == .loss
+                        && $0.source == .audio
+                        && $0.reason == "missing_artifact"
+                        && $0.segmentID == finalizedMissingFile.uuidString
+                },
+                "retiring a missing finalized audio artifact must record a durable journal loss before deletion"
+            )
+        } else {
+            XCTFail("expected readable journal events")
+        }
         XCTAssertEqual(try harness.store.list(.active).count, 0)
         XCTAssertTrue(FileManager.default.fileExists(atPath: harness.store.tombstoneDirectory(kind: "empty").appendingPathComponent("\(noArtifact.uuidString).json").path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: harness.store.tombstoneDirectory(kind: "empty").appendingPathComponent("\(unresolvedNoMarker.uuidString).json").path))
@@ -1424,17 +1437,28 @@ final class MobileSegmentReconcileTests: XCTestCase {
         }
         XCTAssertEqual(unseenBefore.map(\.id), [JournalEventStore.lossID(segmentID: interruptedID, source: .audio)])
 
-        // While finalizeFailedCount > 0, the pill is sending. The gap sits beside that lead.
-        let backlog = uploader1.finalizeFailedCount
+        // While real queued backlog is actively transferring, the pill is syncing and the gap
+        // sits beside that lead; when queued without active transfer, the pill is calm waiting.
+        let backlog = 1
         let pillWithBacklog = HomeStatusPillState.resolve(
             isPaired: true,
-            status: .connectedIdle,
+            status: .connectedTransferring,
             hasBacklog: backlog > 0,
             isStalled: false,
             awaitingMarkConfirmation: false,
             hasJournalGap: true
         )
         XCTAssertEqual(pillWithBacklog, .syncing)
+
+        let waitingPillWithBacklog = HomeStatusPillState.resolve(
+            isPaired: true,
+            status: .connectedWaiting,
+            hasBacklog: backlog > 0,
+            isStalled: false,
+            awaitingMarkConfirmation: false,
+            hasJournalGap: true
+        )
+        XCTAssertEqual(waitingPillWithBacklog, .waiting)
 
         let leadWithBacklog = StatusPaneLead.resolve(
             pillState: pillWithBacklog,

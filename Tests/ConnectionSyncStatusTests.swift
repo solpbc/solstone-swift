@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import Foundation
 import XCTest
 
 nonisolated final class ConnectionSyncStatusTests: XCTestCase {
@@ -101,21 +102,40 @@ nonisolated final class ConnectionSyncStatusTests: XCTestCase {
         )
     }
 
-    func testWatchAndImportAggregationCanDriveTransferring() {
-        let confirmedCount = confirmedTransferCount(mobileSegment: 0, watch: 2, share: 3)
-        XCTAssertEqual(confirmedCount, 5)
+    @MainActor
+    func testMirrorAndFoldersAggregationCanDriveTransferring() async {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let mirror = TransferStatusMirror()
+        var window = TransferByteWindow()
+        window.noteDelivered(bytes: 5_760, at: now)
+        mirror.apply(snapshot: TransferStatusSnapshot(
+            counters: TransferCounters(queuedCount: 2, attentionCount: 0, inFlightCount: 2, deliveredCount: 1, droppedCount: 0),
+            paused: false,
+            policyPaused: false,
+            backoffPendingCount: 0,
+            soonestNextAttemptAt: nil,
+            endpointHeld: false,
+            lastEventSummary: "uploading",
+            lastUpdatedAt: now,
+            sources: [:],
+            aggregateBytesPerSecond: window.bytesPerSecond(now: now),
+            aggregateByteWindow: window
+        ))
+
+        let activeCount = activeTransferCount(mirror: mirror, foldersInFlight: 3)
+        XCTAssertEqual(activeCount, 5)
         XCTAssertEqual(
             Self.derive(
                 tunnelState: .connected(localPort: 42, via: .lan),
-                confirmedTransferCount: confirmedCount,
+                confirmedTransferCount: activeCount,
                 recentBytesPerSecond: 0,
                 backlogPending: 1
             ),
             .connectedTransferring
         )
 
-        let recentBytes = recentBytesTotal(mobileSegment: 0, watch: 128, share: 256)
-        XCTAssertEqual(recentBytes, 384)
+        let recentBytes = aggregateTransferBytesPerSecond(mirror: mirror, now: now)
+        XCTAssertEqual(recentBytes, 384, accuracy: 0.001)
         XCTAssertEqual(
             Self.derive(
                 tunnelState: .connected(localPort: 42, via: .lan),
@@ -125,9 +145,13 @@ nonisolated final class ConnectionSyncStatusTests: XCTestCase {
             ),
             .connectedTransferring
         )
+        XCTAssertEqual(
+            aggregateTransferBytesPerSecond(mirror: mirror, now: now.addingTimeInterval(TransferByteWindow.windowSeconds)),
+            0
+        )
     }
 
-    func testBacklogFailedAlsoCountsAsWaitingWork() {
+    func testBacklogFailedDoesNotCountAsWaitingOrSyncingWork() {
         XCTAssertEqual(
             Self.derive(
                 tunnelState: .connected(localPort: 42, via: .lan),
@@ -136,7 +160,7 @@ nonisolated final class ConnectionSyncStatusTests: XCTestCase {
                 backlogPending: 0,
                 backlogFailed: 1
             ),
-            .connectedWaiting
+            .connectedIdle
         )
     }
 

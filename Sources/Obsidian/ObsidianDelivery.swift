@@ -487,7 +487,7 @@ final class ObsidianTransferHolder {
     }
 
     var pendingCount: Int {
-        self.status.queuedCount + self.status.inFlightCount
+        self.status.queuedCount
     }
 
     var failedCount: Int {

@@ -1175,4 +1175,38 @@ final class ObsidianDeliveryTests: XCTestCase {
         let adm4 = await gate.admits(manifest: manifest, endpoint: endpoint)
         XCTAssertTrue(adm4)
     }
+
+    @MainActor
+    func testPendingCountDoesNotDoubleCountInFlightItems() async throws {
+        let rig = try await ObsidianDeliveryRig(activeVaultID: "vault-inflight")
+        let mirror = TransferStatusMirror()
+        let holder = ObsidianTransferHolder(transferEngine: rig.engine, mirror: mirror)
+        let sourceStatus = TransferSourceStatusSnapshot(
+            queuedCount: 2,
+            attentionCount: 1,
+            inFlightCount: 1,
+            deliveredCount: 0,
+            droppedCount: 0,
+            lastDeliveredAt: nil,
+            lastErrorDetail: nil,
+            recentErrorCount: 0,
+            bytesPerSecond: 1024
+        )
+        mirror.apply(snapshot: TransferStatusSnapshot(
+            counters: TransferCounters(queuedCount: 2, attentionCount: 1, inFlightCount: 1, deliveredCount: 0, droppedCount: 0),
+            paused: false,
+            policyPaused: false,
+            backoffPendingCount: 0,
+            soonestNextAttemptAt: nil,
+            endpointHeld: false,
+            lastEventSummary: nil,
+            lastUpdatedAt: Date(),
+            sources: [ObsidianTransfer.sourceKey: sourceStatus],
+            aggregateBytesPerSecond: 1024
+        ))
+
+        XCTAssertEqual(holder.pendingCount, 2, "queuedCount already includes in-flight items")
+        XCTAssertEqual(holder.failedCount, 1)
+        await rig.tearDown()
+    }
 }

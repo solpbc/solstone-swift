@@ -168,7 +168,6 @@ nonisolated enum CalendarEnrolAction: Equatable, Sendable {
 nonisolated enum CalendarDeliveryLine: Equatable, Sendable {
     case quiet
     case sending(Int)
-    case needsAttention(Int)
     /// Replaces the delivery line while the journal does not take calendar notes yet.
     case waitingForJournalUpdate
 }
@@ -268,7 +267,6 @@ final class CalendarPageModel {
     var deliveryLine: CalendarDeliveryLine {
         let state = self.source.state
         if state.waitingForJournalUpdate { return .waitingForJournalUpdate }
-        if state.notesNeedingAttention > 0 { return .needsAttention(state.notesNeedingAttention) }
         if state.notesWaiting > 0 { return .sending(state.notesWaiting) }
         return .quiet
     }

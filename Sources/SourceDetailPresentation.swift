@@ -20,9 +20,8 @@ nonisolated struct AudioDeliverySummary: Equatable, Sendable {
 
 /// The audio pane's delivery line, in audio's own words.
 nonisolated enum AudioDetailPresentation {
-    static func deliverySummary(pending: Int, failed: Int) -> AudioDeliverySummary {
-        if failed > 0 { return AudioDeliverySummary(line: AppStrings.ios_delivery_audio_attention(failed)) }
+    static func deliverySummary(pending: Int) -> AudioDeliverySummary {
         if pending > 0 { return AudioDeliverySummary(line: AppStrings.ios_delivery_audio_sending(pending)) }
         return AudioDeliverySummary(line: LocationVocabulary.deliveryQuietLine)
-}
+    }
 }

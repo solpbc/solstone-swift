@@ -165,11 +165,8 @@ private extension SourceDetailView {
     }
 
     var deliveryBlock: some View {
-        let summary = self.mobileSegmentTransferHolder.summary(for: .audio)
-        let presentation = AudioDetailPresentation.deliverySummary(
-            pending: summary.pendingCount,
-            failed: summary.failedCount
-        )
+        let pending = self.mobileSegmentTransferHolder.primaryPendingCount(for: .audio)
+        let presentation = AudioDetailPresentation.deliverySummary(pending: pending)
 
         return Text(presentation.line)
             .font(.subheadline)

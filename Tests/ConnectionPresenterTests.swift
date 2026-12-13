@@ -194,7 +194,8 @@ nonisolated final class ConnectionPresenterTests: XCTestCase {
 
     func testSyncingLingersAfterTheQueueDrains() {
         var presenter = self.connectedPresenter()
-        presenter.step(Self.connected(heard: self.at(5), captureBacklog: 1), now: self.at(5))
+        presenter.step(Self.connected(heard: self.at(5), confirmedTransferCount: 1, captureBacklog: 1), now: self.at(5))
+        XCTAssertEqual(presenter.shown, .connectedTransferring)
         XCTAssertFalse(presenter.syncingLingers)
 
         presenter.step(Self.connected(heard: self.at(6), captureBacklog: 0), now: self.at(6))
@@ -209,12 +210,24 @@ nonisolated final class ConnectionPresenterTests: XCTestCase {
 
     func testANewItemDuringTheLingerKeepsSyncingContinuous() {
         var presenter = self.connectedPresenter()
-        presenter.step(Self.connected(heard: self.at(5), captureBacklog: 1), now: self.at(5))
+        presenter.step(Self.connected(heard: self.at(5), confirmedTransferCount: 1, captureBacklog: 1), now: self.at(5))
         presenter.step(Self.connected(heard: self.at(6), captureBacklog: 0), now: self.at(6))
-        presenter.step(Self.connected(heard: self.at(6.5), captureBacklog: 1), now: self.at(6.5))
+        presenter.step(Self.connected(heard: self.at(6.5), confirmedTransferCount: 1, captureBacklog: 1), now: self.at(6.5))
         XCTAssertFalse(presenter.syncingLingers)
         presenter.step(Self.connected(heard: self.at(7), captureBacklog: 0), now: self.at(7))
         XCTAssertTrue(presenter.syncingLingers)
+    }
+
+    func testDroppingCalmWaitingBacklogDoesNotFlashSyncingLinger() {
+        var presenter = self.connectedPresenter()
+        presenter.step(Self.connected(heard: self.at(5), captureBacklog: 1), now: self.at(5))
+        XCTAssertEqual(presenter.shown, .connectedWaiting)
+        XCTAssertFalse(presenter.syncingLingers)
+
+        // Dropping or pausing a calm waiting item transitions straight to caught up with no syncing pulse.
+        presenter.step(Self.connected(heard: self.at(6), captureBacklog: 0), now: self.at(6))
+        XCTAssertEqual(presenter.shown, .connectedIdle)
+        XCTAssertFalse(presenter.syncingLingers)
     }
 
     // MARK: - helpers
@@ -237,11 +250,15 @@ nonisolated final class ConnectionPresenterTests: XCTestCase {
     private static func connected(
         heard: Date?,
         isNetworkSatisfied: Bool? = true,
+        confirmedTransferCount: Int = 0,
+        recentBytesPerSecond: Double = 0,
         captureBacklog: Int = 0
     ) -> ConnectionSyncInputs {
         self.inputs(
             .connected(localPort: 42, via: .lan),
             isNetworkSatisfied: isNetworkSatisfied,
+            confirmedTransferCount: confirmedTransferCount,
+            recentBytesPerSecond: recentBytesPerSecond,
             backlogPending: captureBacklog,
             lastHeardAt: heard,
             captureBacklog: captureBacklog
@@ -252,6 +269,8 @@ nonisolated final class ConnectionPresenterTests: XCTestCase {
         _ tunnelState: TunnelState,
         reconnectCountdown: Int? = nil,
         isNetworkSatisfied: Bool? = true,
+        confirmedTransferCount: Int = 0,
+        recentBytesPerSecond: Double = 0,
         backlogPending: Int = 0,
         lastHeardAt: Date? = nil,
         captureBacklog: Int = 0
@@ -260,8 +279,8 @@ nonisolated final class ConnectionPresenterTests: XCTestCase {
             tunnelState: tunnelState,
             reconnectCountdown: reconnectCountdown,
             isNetworkSatisfied: isNetworkSatisfied,
-            confirmedTransferCount: 0,
-            recentBytesPerSecond: 0,
+            confirmedTransferCount: confirmedTransferCount,
+            recentBytesPerSecond: recentBytesPerSecond,
             backlogPending: backlogPending,
             backlogFailed: 0,
             lastHeardAt: lastHeardAt,

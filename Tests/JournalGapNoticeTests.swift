@@ -67,13 +67,24 @@ final class JournalGapNoticeTests: XCTestCase {
         XCTAssertEqual(
             HomeStatusPillState.resolve(
                 isPaired: true,
-                status: .connectedIdle,
+                status: .connectedTransferring,
                 hasBacklog: true,
                 isStalled: false,
                 awaitingMarkConfirmation: false,
                 hasJournalGap: true
             ),
             .syncing
+        )
+        XCTAssertEqual(
+            HomeStatusPillState.resolve(
+                isPaired: true,
+                status: .connectedWaiting,
+                hasBacklog: true,
+                isStalled: false,
+                awaitingMarkConfirmation: false,
+                hasJournalGap: true
+            ),
+            .waiting
         )
         XCTAssertEqual(
             HomeStatusPillState.resolve(

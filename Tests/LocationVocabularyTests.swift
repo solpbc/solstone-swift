@@ -92,9 +92,8 @@ nonisolated final class LocationVocabularyTests: XCTestCase {
             ]
         }
         let presentationStrings = [
-            LocationDetailPresentation.deliverySummary(pending: 0, failed: 1).line,
-            LocationDetailPresentation.deliverySummary(pending: 1, failed: 0).line,
-            LocationDetailPresentation.deliverySummary(pending: 0, failed: 0).line,
+            LocationDetailPresentation.deliverySummary(pending: 1).line,
+            LocationDetailPresentation.deliverySummary(pending: 0).line,
             LocationDetailPresentation.recoveryButtonLabel(for: .openSettings),
             LocationDetailPresentation.recoveryButtonLabel(for: .matchToAllowed(suggestedTier: .light)),
             LocationDetailPresentation.tierFraming,

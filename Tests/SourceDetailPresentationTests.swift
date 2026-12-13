@@ -14,11 +14,9 @@ nonisolated final class SourceDetailPresentationTests: XCTestCase {
     }
 
     func testAudioDeliverySummaryNamesRecordingsNotLocationUpdates() {
-        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 1, failed: 0).line, "1 recording on the way to your journal.")
-        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 3, failed: 0).line, "3 recordings on the way to your journal.")
-        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 2, failed: 1).line, "1 recording needs attention.")
-        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 0, failed: 2).line, "2 recordings need attention.")
-        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 0, failed: 0).line, "nothing waiting right now.")
+        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 1).line, "1 recording on the way to your journal.")
+        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 3).line, "3 recordings on the way to your journal.")
+        XCTAssertEqual(AudioDetailPresentation.deliverySummary(pending: 0).line, "nothing waiting right now.")
     }
 
     func testActiveSourceStateLabelStaysOn() {

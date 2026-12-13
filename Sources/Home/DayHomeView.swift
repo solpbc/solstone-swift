@@ -393,7 +393,7 @@ private extension DayHomeView {
             appleWatchPaired: self.watchLink.isPaired,
             garminManager: self.garminWatchManager,
             isJournalPaired: self.appConfig.isPaired,
-            waitingOnPhoneCount: self.watchUploaderHolder.pendingCount + self.watchUploaderHolder.failedCount,
+            waitingOnPhoneCount: self.watchUploaderHolder.pendingCount,
             now: self.now
         )
         return makeHomeSourceBundle(
@@ -1043,11 +1043,20 @@ private extension DayHomeView {
             calendar: self.calendarTransferHolder,
             safari: self.safariSource,
             obsidian: self.obsidianTransferHolder,
-            foldersPending: self.foldersSourceHandle?.source.waitingCount ?? 0
+            screenshotsPending: self.screenshotsSourceHandle?.source.waitingCount ?? 0,
+            photosPending: self.photosWaitingCount,
+            foldersPending: self.foldersSourceHandle?.source.waitingCount ?? 0,
+            glowPending: self.appConfig.glowSession?.pendingCount ?? 0
         )
-        // Import failures and awaiting-review items are NOT "waiting to sync".
-        let waiting = totals.pending + max(0, totals.failed - self.shareTransferHolder.failedCount)
-        return .known(waiting + (self.appConfig.glowSession?.waiting ?? 0))
+        return .known(totals.pending)
+    }
+
+    private var photosWaitingCount: Int {
+        #if SOLSTONE_PHOTOS_LIBRARY
+        return self.photosSourceHandle?.source.outboxWaitingCount ?? 0
+        #else
+        return 0
+        #endif
     }
 
     var importSummary: HomeImportSummary {
@@ -1064,7 +1073,8 @@ private extension DayHomeView {
         HomeStatusPillState.resolve(
             isPaired: self.appConfig.isPaired,
             status: self.connectionSyncModel.status,
-            hasBacklog: self.backlogCount.knownCount > 0 || self.connectionSyncModel.syncingLingers,
+            hasBacklog: self.backlogCount.knownCount > 0,
+            syncingLingers: self.connectionSyncModel.syncingLingers,
             isStalled: self.connectionStallMonitor.isStalled,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             hasJournalGap: self.mobileSegmentTransferHolder.journalGapNotice.isShowing,
@@ -1119,6 +1129,12 @@ private extension DayHomeView {
         }
         switch self.backlogCount {
         case .known(let count) where count > 0:
+            if self.statusPillState == .syncing {
+                return AppStrings.ios_presentation_dayhomeview_n2("\(count)", "\(SourceVocabulary.syncingLabel)")
+            }
+            if self.statusPillState == .waiting {
+                return AppStrings.ios_presentation_dayhomeview_n2("\(count)", "\(SourceVocabulary.waitingToSync)")
+            }
             return AppStrings.ios_presentation_dayhomeview_n4("\(self.statusPillState.label)", "\(count)", "\(SourceVocabulary.waitingToSync)")
         case .partiallyUnknown(let known, let asOf):
             let status = asOf.map {

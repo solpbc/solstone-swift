@@ -8,15 +8,11 @@ import XCTest
 nonisolated final class LocationDetailPresentationTests: XCTestCase {
     func testDeliverySummaryBranches() {
         XCTAssertEqual(
-            LocationDetailPresentation.deliverySummary(pending: 2, failed: 1),
-            LocationDeliverySummary(line: LocationVocabulary.deliveryNeedsAttention(count: 1))
-        )
-        XCTAssertEqual(
-            LocationDetailPresentation.deliverySummary(pending: 2, failed: 0),
+            LocationDetailPresentation.deliverySummary(pending: 2),
             LocationDeliverySummary(line: LocationVocabulary.deliverySending(count: 2))
         )
         XCTAssertEqual(
-            LocationDetailPresentation.deliverySummary(pending: 0, failed: 0),
+            LocationDetailPresentation.deliverySummary(pending: 0),
             LocationDeliverySummary(line: LocationVocabulary.deliveryQuietLine)
         )
     }
