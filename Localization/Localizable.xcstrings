@@ -67833,6 +67833,390 @@
         }
       }
     },
+    "m696f732e686f6d652e6e6f7469636564656e696564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal didn't allow notification history."
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e6e6f746963656e6f74796574": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this journal doesn't keep notification history yet."
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e6e6f746963656f66666c696e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history opens when this device reaches your journal."
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e6e6f74696365756e6b6e6f776e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this alert didn't say which notice it was."
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e6e6f74696365756e6c6f636b": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unlock your journal to open notification history."
+          }
+        }
+      }
+    },
+    "m696f732e686f6d652e6e6f74696669636174696f6e686973746f7279": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notification history"
+          }
+        }
+      }
+    },
     "m696f732e686f6d652e6f70656e73657474696e6773": {
       "localizations": {
         "de": {

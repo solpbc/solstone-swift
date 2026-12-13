@@ -50,6 +50,11 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
             browsingWebURLs: browsingWebURLs
         )
         ExternalPairLinkQueue.shared.enqueue(collected)
+
+        if let response = connectionOptions.notificationResponse,
+           let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+            appDelegate.tapRouter.intake(response)
+        }
     }
 
     private var snapshotCovers: [UIView] = []
@@ -83,6 +88,11 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
             surface.addSubview(cover)
             snapshotCovers.append(cover)
         }
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) {
+        guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+        appDelegate.pendingRoute.dropScene(id: scene.session.persistentIdentifier)
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {

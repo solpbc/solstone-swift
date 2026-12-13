@@ -92,8 +92,13 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
             from: "private func apply(_ route: NotificationRoute) {",
             to: "\n}\n\nprivate extension SourceState"
         )
-        XCTAssertTrue(apply.contains("self.pendingRoute.route = nil"))
-        XCTAssertTrue(apply.contains("self.presentedPane = nil"))
+        let today = try Self.slice(in: String(apply), from: "case .today:", to: "case .sources:")
+        XCTAssertTrue(today.contains("self.pendingRoute.route = nil"))
+        XCTAssertTrue(today.contains("self.presentedPane = nil"))
+        let journal = try Self.slice(in: String(apply), from: "case .journal:", to: "        }")
+        XCTAssertFalse(journal.contains("self.pendingRoute.route = nil"))
+        XCTAssertFalse(journal.contains("self.presentedPane = nil"))
+        XCTAssertTrue(journal.contains("self.openPendingNotice()"))
         XCTAssertTrue(apply.contains("case .sources:"))
         XCTAssertTrue(apply.contains("self.showingSources = true"))
         XCTAssertFalse(apply.contains("self.showingYourSolstone"))

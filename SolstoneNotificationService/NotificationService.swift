@@ -10,7 +10,7 @@ nonisolated private let log = Logger(subsystem: "app.solstone.swift", category: 
 nonisolated final class NotificationService: UNNotificationServiceExtension, @unchecked Sendable {
     private struct State {
         var contentHandler: ((UNNotificationContent) -> Void)?
-        var hasPending = false
+        var request: UNNotificationRequest?
     }
 
     private let lock = NSLock()
@@ -22,7 +22,7 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
     ) {
         self.lock.withLock {
             self.state.contentHandler = contentHandler
-            self.state.hasPending = true
+            self.state.request = request
         }
 
         let store = PushKeyStore.production()
@@ -36,30 +36,38 @@ nonisolated final class NotificationService: UNNotificationServiceExtension, @un
             self.finish(with: mutated)
         } catch let error as PushEnvelopeError {
             log.error("notification unseal failed: \(error.reasonCode, privacy: .public)")
-            self.finish(with: PushEnvelope.fallbackContent())
+            self.finishFallback()
         } catch {
             log.error("notification unseal failed: unexpected")
-            self.finish(with: PushEnvelope.fallbackContent())
+            self.finishFallback()
         }
     }
 
     override func serviceExtensionTimeWillExpire() {
-        self.lock.withLock {
-            if self.state.hasPending, let handler = self.state.contentHandler {
-                self.state.contentHandler = nil
-                self.state.hasPending = false
-                handler(PushEnvelope.fallbackContent())
-            }
-        }
+        self.finishFallback()
     }
 
     private func finish(with content: UNNotificationContent) {
+        guard let pending = self.takePending() else { return }
+        pending.handler(content)
+    }
+
+    private func finishFallback() {
+        guard let pending = self.takePending() else { return }
+        if let request = pending.request {
+            pending.handler(PushEnvelope.fallbackContent(preserving: request))
+        } else {
+            pending.handler(PushEnvelope.fallbackContent())
+        }
+    }
+
+    private func takePending() -> (handler: (UNNotificationContent) -> Void, request: UNNotificationRequest?)? {
         self.lock.withLock {
-            if let handler = self.state.contentHandler {
-                self.state.contentHandler = nil
-                self.state.hasPending = false
-                handler(content)
-            }
+            guard let handler = self.state.contentHandler else { return nil }
+            let request = self.state.request
+            self.state.contentHandler = nil
+            self.state.request = nil
+            return (handler, request)
         }
     }
 }

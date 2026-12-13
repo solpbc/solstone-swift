@@ -6,9 +6,12 @@ import UIKit
 
 struct NotificationsPane: View {
     @Environment(PushNotificationManager.self) private var pushManager
+    @Environment(AppConfig.self) private var appConfig
+    @Environment(PendingNotificationRouteState.self) private var pendingRoute
     @AccessibilityFocusState private var headingFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
     @State private var testSend: TestSend = .idle
+    @State private var historyNote: String?
 
     enum TestSend: Equatable {
         case idle
@@ -111,6 +114,20 @@ struct NotificationsPane: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
+
+            Section {
+                Button(NoticeCopy.historyTitle()) {
+                    Task { await self.openHistory() }
+                }
+                .accessibilityIdentifier("shell.notifications.history")
+                .hoverEffect(.highlight)
+
+                if let historyNote {
+                    Text(historyNote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("shell.notifications.historyNote")
+                }
+            }
         }
         .task {
             await self.pushManager.refreshPermissionState()
@@ -137,5 +154,21 @@ struct NotificationsPane: View {
             }
         }
         .onAppear { self.headingFocused = true }
+    }
+
+    private func openHistory() async {
+        guard self.appConfig.isPaired, let port = self.pushManager.activeLocalPort else {
+            self.historyNote = NoticeCopy.line(.offline)
+            return
+        }
+        let pair = await NoticeProbe.classify(port: port)
+        switch NoticeRecovery.decideSettings(list: pair.list, ready: pair.ready) {
+        case .url:
+            self.historyNote = nil
+            let generation = self.appConfig.store.snapshot().pairingGeneration
+            self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
+        case .withheld(let limitation):
+            self.historyNote = NoticeCopy.line(limitation)
+        }
     }
 }

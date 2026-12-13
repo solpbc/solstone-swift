@@ -1730,6 +1730,18 @@ nonisolated enum AppStrings {
     static func ios_home_message2_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6d65737361676532") }
     static func ios_home_message3() -> String { render("m696f732e686f6d652e6d65737361676533", []) }
     static func ios_home_message3_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6d65737361676533") }
+    static func ios_home_noticedenied() -> String { render("m696f732e686f6d652e6e6f7469636564656e696564", []) }
+    static func ios_home_noticedenied_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f7469636564656e696564") }
+    static func ios_home_noticenotyet() -> String { render("m696f732e686f6d652e6e6f746963656e6f74796574", []) }
+    static func ios_home_noticenotyet_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f746963656e6f74796574") }
+    static func ios_home_noticeoffline() -> String { render("m696f732e686f6d652e6e6f746963656f66666c696e65", []) }
+    static func ios_home_noticeoffline_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f746963656f66666c696e65") }
+    static func ios_home_noticeunknown() -> String { render("m696f732e686f6d652e6e6f74696365756e6b6e6f776e", []) }
+    static func ios_home_noticeunknown_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f74696365756e6b6e6f776e") }
+    static func ios_home_noticeunlock() -> String { render("m696f732e686f6d652e6e6f74696365756e6c6f636b", []) }
+    static func ios_home_noticeunlock_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f74696365756e6c6f636b") }
+    static func ios_home_notificationhistory() -> String { render("m696f732e686f6d652e6e6f74696669636174696f6e686973746f7279", []) }
+    static func ios_home_notificationhistory_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f74696669636174696f6e686973746f7279") }
     static func ios_home_opensettings() -> String { render("m696f732e686f6d652e6f70656e73657474696e6773", []) }
     static func ios_home_opensettings_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6f70656e73657474696e6773") }
     static func ios_home_opensyourjournalinsidethesolstoneapp() -> String { render("m696f732e686f6d652e6f70656e73796f75726a6f75726e616c696e73696465746865736f6c73746f6e65617070", []) }

@@ -49,8 +49,8 @@ nonisolated final class NotificationTapRouterTests: XCTestCase {
             isPaired: true
         )
 
-        XCTAssertEqual(route, .journal(path: "/app/health"))
-        XCTAssertEqual(route.logLabel, "journal")
+        XCTAssertNotEqual(route, .journal(path: "/app/health"))
+        XCTAssertEqual(route, .today)
         XCTAssertEqual(NotificationRoute.journal(path: "/secret").logLabel, "journal")
     }
 

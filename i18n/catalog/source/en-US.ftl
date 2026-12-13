@@ -1043,6 +1043,18 @@ ios.home.body5 = build
 
 ios.home.body50 = off until you turn it on. your journal encrypts each notification to this device's own key.
 
+ios.home.noticedenied = this journal didn't allow notification history.
+
+ios.home.noticeoffline = notification history opens when this device reaches your journal.
+
+ios.home.noticenotyet = this journal doesn't keep notification history yet.
+
+ios.home.noticeunknown = this alert didn't say which notice it was.
+
+ios.home.noticeunlock = unlock your journal to open notification history.
+
+ios.home.notificationhistory = notification history
+
 ios.home.body51 = on · { $hole1 }
 
 ios.home.body52 = pair a new journal

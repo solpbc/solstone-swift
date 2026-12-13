@@ -1,0 +1,16 @@
+{
+  "description": "this alert didn't say which notice it was.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 42,
+  "source_revision": "6738729fa3f493d844357a838608bc74c810ef75bb3a46f6c697364e7160c139",
+  "risk": "routine",
+  "auto_merge": true
+}

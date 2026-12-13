@@ -1,0 +1,16 @@
+{
+  "description": "notification history opens when this device reaches your journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 65,
+  "source_revision": "41ba21789a556033be4ded7032bfeddc6fcd82b95504506ce2771bcfe74446ce",
+  "risk": "routine",
+  "auto_merge": true
+}

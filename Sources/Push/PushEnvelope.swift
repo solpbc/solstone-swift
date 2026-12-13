@@ -202,6 +202,16 @@ nonisolated enum PushEnvelope {
         return content
     }
 
+    /// Generic title and body, plus a well-formed sealed envelope when the request carried one.
+    /// Delivered routing keys are not copied: the app recovers the path by unsealing.
+    static func fallbackContent(preserving request: UNNotificationRequest) -> UNMutableNotificationContent {
+        let content = self.fallbackContent()
+        if let envelope = request.content.userInfo["e"] as? String, self.decodeBase64URL(envelope) != nil {
+            content.userInfo = ["e": envelope]
+        }
+        return content
+    }
+
     static func mutateContent(
         request: UNNotificationRequest,
         keyStore: PushKeyStore,

@@ -41,12 +41,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             )
         }
     )
-    let pendingRoute = PendingNotificationRouteState()
+    let publishedHost = PublishedNoticeHost()
+    lazy var pendingRoute = PendingNotificationRouteState(publishedHost: self.publishedHost)
     lazy var tapRouter = NotificationTapRouter(
         isPaired: { (try? SPLRuntime.pairingStore.load()) != nil },
         onRoute: { [weak self] route in
             self?.pendingRoute.route = route
-        }
+        },
+        onNotice: { [weak self] intake in
+            guard let self else { return }
+            let snapshot = SPLRuntime.pairingStore.snapshot()
+            let paired = (try? SPLRuntime.pairingStore.load()) != nil
+            self.pendingRoute.accept(intake, pairingGeneration: snapshot.pairingGeneration, paired: paired)
+        },
+        host: self.publishedHost,
+        readSeal: NoticeRecovery.readProductionSeal
     )
 
     nonisolated func application(
@@ -56,6 +65,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // Attach CoreBluetooth state restoration synchronously before didFinishLaunching returns
         // ONLY when a Garmin watch is already linked on disk (strictly no-op otherwise).
         LiveGarminConnectIQAdapter.shared.restoreSynchronouslyIfSavedDevice()
+        MainActor.assumeIsolated {
+            UNUserNotificationCenter.current().delegate = self.tapRouter
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.pendingRoute.retryHeldSeal()
+                }
+            }
+        }
 
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -68,8 +89,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                 }
             }
 #endif
-            let center = UNUserNotificationCenter.current()
-            center.delegate = self.tapRouter
             await self.pushManager.refreshPermissionState()
             self.pushManager.reregisterIfAuthorized()
 

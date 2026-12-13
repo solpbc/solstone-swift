@@ -28,6 +28,13 @@ struct JournalWebView: UIViewRepresentable {
     var exportLiveBaseURL: (@MainActor () -> URL?)? = nil
     var exportTransportKind: (@MainActor () -> String?)? = nil
     var localeLanguage: @Sendable () -> String = { AppStrings.language }
+    var noticeScript: String? = nil
+    var noticeResignScript: String? = nil
+    var onNoticeSelection: (@MainActor (NoticeSelection) -> Bool)? = nil
+    var onNoticePageFailed: (@MainActor () -> Void)? = nil
+    var onNoticePageLoaded: (@MainActor () -> Void)? = nil
+    var onNoticePageLeft: (@MainActor () -> Void)? = nil
+    var expectedNoticePath: String? = nil
 
     /// Stable identity keyed on origin + journal instance so navigating between paths on the
     /// same journal (e.g. `/app/import/` -> `/app/import/<id>`) reuses the existing `WKWebView`
@@ -100,15 +107,26 @@ struct JournalWebView: UIViewRepresentable {
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
         self.reconnectLocation.updateEntry(self.url, ownerID: self.pairingOwnerID)
+        context.coordinator.noticeScript = self.noticeScript
+        context.coordinator.noticeResignScript = self.noticeResignScript
+        context.coordinator.onNoticeSelection = self.onNoticeSelection
+        context.coordinator.onNoticePageFailed = self.onNoticePageFailed
+        context.coordinator.onNoticePageLoaded = self.onNoticePageLoaded
+        context.coordinator.onNoticePageLeft = self.onNoticePageLeft
+        context.coordinator.setExpectedNoticePath(self.expectedNoticePath)
         context.coordinator.requestLoad(
             url: self.url,
             reloadToken: self.reloadToken,
             navigationToken: self.navigationToken,
             webView: uiView
         )
+        context.coordinator.publishNotice(in: uiView, force: false)
     }
 
     static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        if let script = coordinator.noticeResignScript {
+            uiView.evaluateJavaScript(script, completionHandler: nil)
+        }
         coordinator.reconnectLocation?.detach(uiView)
         // Items the page queued stay in the app's queue and keep going to the journal.
         coordinator.importHost?.teardown(controller: uiView.configuration.userContentController)
@@ -130,6 +148,28 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor private var isTornDown = false
         @MainActor private var foregroundObserver: (any NSObjectProtocol)?
         @MainActor var importHost: JournalImportHost?
+        @MainActor var noticeScript: String?
+        @MainActor var noticeResignScript: String?
+        @MainActor var onNoticeSelection: ((NoticeSelection) -> Bool)?
+        @MainActor var onNoticePageFailed: (() -> Void)?
+        @MainActor var onNoticePageLoaded: (() -> Void)?
+        @MainActor var onNoticePageLeft: (() -> Void)?
+        @MainActor var expectedNoticePath: String?
+        @MainActor private weak var boundWebView: WKWebView?
+        @MainActor private var lastNoticeScript: String?
+        @MainActor private var selectionReadGeneration = 0
+        /// Set only once a finished document is somewhere other than the chosen notice.
+        /// An address that has not arrived yet is not a departure.
+        @MainActor private var noticePageDeparted = false
+        @MainActor private var noticePageArrived = false
+
+        @MainActor
+        func setExpectedNoticePath(_ path: String?) {
+            guard path != self.expectedNoticePath else { return }
+            self.expectedNoticePath = path
+            self.noticePageArrived = false
+            self.noticePageDeparted = false
+        }
 
         init(
             diagnosticLog: DiagnosticLog,
@@ -296,6 +336,9 @@ struct JournalWebView: UIViewRepresentable {
                 NotificationCenter.default.removeObserver(foregroundObserver)
                 self.foregroundObserver = nil
             }
+            self.selectionReadGeneration &+= 1
+            self.boundWebView = nil
+            self.noticePageDeparted = true
             self.isTornDown = true
             self.panels.teardown()
             self.activationRouter?.teardown()
@@ -440,6 +483,83 @@ struct JournalWebView: UIViewRepresentable {
             }
         }
 
+        @MainActor
+        func publishNotice(in webView: WKWebView, force: Bool) {
+            guard !self.isTornDown else { return }
+            guard let script = self.noticeScript else { return }
+            guard force || script != self.lastNoticeScript else { return }
+            self.lastNoticeScript = script
+            self.boundWebView = webView
+            self.selectionReadGeneration &+= 1
+            let generation = self.selectionReadGeneration
+            webView.evaluateJavaScript(script) { _, _ in
+                Task { @MainActor in
+                    guard self.expectedNoticePath != nil else { return }
+                    self.readNoticeSelection(generation: generation, reads: 0)
+                }
+            }
+        }
+
+        /// The host script and the page's selection are not the same turn. Layout runs after
+        /// the script callback, so one read there misses the ack and the tap stays pending.
+        @MainActor
+        private func readNoticeSelection(generation: Int, reads: Int) {
+            guard generation == self.selectionReadGeneration, !self.isTornDown else { return }
+            guard let webView = self.boundWebView else { return }
+            guard NoticeRecovery.keepReadingSelection(
+                consumed: false,
+                pageMatches: !self.noticePageDeparted,
+                reads: reads
+            ) else { return }
+            webView.evaluateJavaScript(NoticeRecovery.selectionReadScript) { value, _ in
+                let text = value as? String
+                Task { @MainActor in
+                    self.finishNoticeSelectionRead(generation: generation, reads: reads, text: text)
+                }
+            }
+        }
+
+        @MainActor
+        private func finishNoticeSelectionRead(generation: Int, reads: Int, text: String?) {
+            guard generation == self.selectionReadGeneration, !self.isTornDown else { return }
+            let consumed = NoticeRecovery.parseSelectionJSON(text).map { self.onNoticeSelection?($0) ?? false } ?? false
+            let next = reads + 1
+            guard NoticeRecovery.keepReadingSelection(
+                consumed: consumed,
+                pageMatches: !self.noticePageDeparted,
+                reads: next
+            ) else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                self.readNoticeSelection(generation: generation, reads: next)
+            }
+        }
+
+        @MainActor
+        func noteNoticePageFailed(_ error: any Error) {
+            let nsError = error as NSError
+            if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled { return }
+            self.noticePageDeparted = true
+            self.onNoticePageFailed?()
+        }
+
+        @MainActor
+        func noteLeftNoticeIfNeeded(in webView: WKWebView) {
+            guard let expected = self.expectedNoticePath else { return }
+            let current = webView.url?.path ?? ""
+            guard !current.isEmpty else { return }
+            if NoticeRecovery.pageMatches(current: current, destination: expected) {
+                self.noticePageDeparted = false
+                self.noticePageArrived = true
+                self.onNoticePageLoaded?()
+                return
+            }
+            // A finish while the document is still the previous page is not a departure.
+            guard self.noticePageArrived else { return }
+            self.noticePageDeparted = true
+            self.onNoticePageLeft?()
+        }
+
         private nonisolated static func frame(for targetFrame: WKFrameInfo?) -> JournalWebNavigationPolicy.Frame {
             guard let targetFrame else { return .noTarget }
             return targetFrame.isMainFrame ? .main : .subframe
@@ -472,6 +592,8 @@ struct JournalWebView: UIViewRepresentable {
                 self.existingSession?.didFinish(navigation: navigation)
                 self.importHost?.dashboardNavigationFinished()
                 self.importHost?.ensureDropInteraction()
+                self.publishNotice(in: webView, force: true)
+                self.noteLeftNoticeIfNeeded(in: webView)
             }
         }
 
@@ -483,6 +605,7 @@ struct JournalWebView: UIViewRepresentable {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
                 self.importHost?.dashboardNavigationFinished()
+                self.noteNoticePageFailed(error)
             }
         }
 
@@ -493,6 +616,7 @@ struct JournalWebView: UIViewRepresentable {
         ) {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
+                self.noteNoticePageFailed(error)
             }
         }
 
@@ -726,6 +850,9 @@ struct InAppJournalView: View {
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(ForegroundDrainGate.self) private var foregroundDrainGate: ForegroundDrainGate?
     @Environment(JournalExportTransferManager.self) private var journalExportTransferManager: JournalExportTransferManager?
+    @Environment(PendingNotificationRouteState.self) private var pendingRoute: PendingNotificationRouteState?
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.noticeSceneID) private var noticeSceneID
     @Environment(\.dismiss) private var dismiss
     @Environment(\.paneBesideDeck) private var paneBesideDeck
     @AccessibilityFocusState private var headingFocused: Bool
@@ -735,9 +862,32 @@ struct InAppJournalView: View {
     @State private var previousWebMount: InAppJournalPresentation.WebMount?
     @State private var dashboard = DashboardAdmission()
     @State private var socialJoinGate = SocialJoinGateModel()
+    @State private var noticePageLeft = false
+    @State private var noticeCoverSceneID = ""
 
     private var effectiveReconnectLocation: JournalWebReconnectLocation {
         self.sharedReconnectLocation ?? self.reconnectLocation
+    }
+
+    private var noticeHostState: HostState {
+        _ = self.pendingRoute?.noticeRevision
+        let pending = self.pendingRoute?.notice
+        let claimant = !self.noticeSceneID.isEmpty && self.noticeSceneID == self.pendingRoute?.claimingSceneID()
+        let covered = self.dashboard.covered || self.scenePhase != .active
+        let matches = NoticeRecovery.pageMatches(current: self.path, destination: pending?.destinationPath)
+            && !self.noticePageLeft
+        return NoticeRecovery.hostState(
+            pending: pending,
+            claimant: claimant,
+            covered: covered,
+            pageMatches: matches
+        )
+    }
+
+    private var noticeResignState: HostState {
+        var state = self.noticeHostState
+        state.visible = false
+        return state
     }
 
     private var socialJoinOpenKey: SocialJoinGateModel.OpenKey {
@@ -1092,8 +1242,47 @@ struct InAppJournalView: View {
                                 default:
                                     return nil
                                 }
-                            }
+                            },
+                            noticeScript: NoticeRecovery.script(for: self.noticeHostState),
+                            noticeResignScript: NoticeRecovery.script(for: self.noticeResignState),
+                            onNoticeSelection: { selection in
+                                let covered = self.dashboard.covered || self.scenePhase != .active
+                                return self.pendingRoute?.consume(
+                                    selection,
+                                    sceneID: self.noticeSceneID,
+                                    covered: covered
+                                ) ?? false
+                            },
+                            onNoticePageFailed: {
+                                guard self.pendingRoute?.notePageFailed() == true else { return }
+                                self.pendingRoute?.notePublished(self.noticeResignState, from: self.noticeSceneID)
+                            },
+                            onNoticePageLoaded: {
+                                self.noticePageLeft = false
+                                self.pendingRoute?.notePageLoaded()
+                            },
+                            onNoticePageLeft: {
+                                self.noticePageLeft = true
+                            },
+                            expectedNoticePath: self.pendingRoute?.notice?.destinationPath
                         )
+                        .onChange(of: self.noticeHostState, initial: true) { _, state in
+                            self.pendingRoute?.notePublished(state, from: self.noticeSceneID)
+                        }
+                        .onChange(of: self.noticeSceneID) { _, id in
+                            if !id.isEmpty { self.noticeCoverSceneID = id }
+                        }
+                        .onChange(of: self.dashboard.covered, initial: true) { _, covered in
+                            self.pendingRoute?.reportCovered(id: self.noticeSceneID, covered: covered)
+                        }
+                        .onChange(of: self.path) { _, _ in
+                            self.noticePageLeft = false
+                        }
+                        .onDisappear {
+                            let sceneID = self.noticeSceneID.isEmpty ? self.noticeCoverSceneID : self.noticeSceneID
+                            self.pendingRoute?.notePublished(self.noticeResignState, from: sceneID)
+                            self.pendingRoute?.reportCovered(id: sceneID, covered: false)
+                        }
                         // A changed origin, paired journal, or owner needs a new document. Navigating
                         // between paths on the same journal reuses the existing WKWebView in place,
                         // and staying mounted through a same-port reconnect keeps the document alive.

@@ -87,6 +87,11 @@ struct RootShellView: View {
     /// Owned here so rotation does not drop the visit. It ends when the content hides or the scene leaves active.
     @State private var journalGapVisit = JournalGapVisit()
     @State private var showingSources = false
+    @State private var noticeSceneID = ""
+    @State private var appliedNoticeKey: String?
+    @State private var noticeOpenAttempts: [String: Int] = [:]
+    @State private var noticeLimitation: String?
+    @State private var presentedLimitationKey: String?
     @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
     /// Measured rather than read from a `GeometryReader`: wrapping the whole shell in
@@ -263,11 +268,26 @@ struct RootShellView: View {
         .onChange(of: self.appConfig.deviceID) { priorInstanceID, currentInstanceID in
             self.journalChanged(from: priorInstanceID, to: currentInstanceID)
         }
+        .background {
+            NoticeSceneAnchor(active: self.scenePhase == .active) { id, present, isKey in
+                if present {
+                    self.noticeSceneID = id
+                    self.pendingRoute.reportShell(id: id, active: self.scenePhase == .active, key: isKey)
+                } else {
+                    if self.noticeSceneID == id { self.noticeSceneID = "" }
+                    self.pendingRoute.dropScene(id: id)
+                }
+            }
+        }
+        .environment(\.noticeSceneID, self.noticeSceneID)
         .onAppear {
             self.syncForegroundShellShapeIfVisible()
             if let route = self.pendingRoute.route {
                 self.apply(route)
             }
+            self.pendingRoute.retryHeldSeal()
+            self.openPendingNotice()
+            self.syncNoticeLimitation()
             self.applyPendingJournalOpenIfNeeded()
             if !self.tunnelManager.state.isConnected {
                 mainTabLog.info("showing disconnected shell state")
@@ -292,10 +312,10 @@ struct RootShellView: View {
                 self.journalGapVisit.background()
                 return
             }
+            self.noticeOpenAttempts = [:]
+            self.pendingRoute.retryHeldSeal()
+            self.openPendingNotice()
             Task { await self.beginJournalGapVisit() }
-        }
-        .onChange(of: self.appConfig.journalIdentityEpoch) { _, _ in
-            self.mobileSegmentTransferHolder.refreshJournalGap()
         }
         .task(id: self.scenePhase) {
             await self.recomputeJournalGapAtDayBoundary()
@@ -314,6 +334,31 @@ struct RootShellView: View {
             if let route {
                 self.apply(route)
             }
+        }
+        .onChange(of: self.pendingRoute.noticeRevision) { _, _ in
+            self.openPendingNotice()
+            self.syncNoticeLimitation()
+        }
+        .onChange(of: self.appConfig.isPaired) { _, _ in
+            self.dropNoticeIfPairingChanged()
+        }
+        .onChange(of: self.appConfig.journalIdentityEpoch) { _, _ in
+            self.dropNoticeIfPairingChanged()
+            self.mobileSegmentTransferHolder.refreshJournalGap()
+        }
+        .task(id: self.noticeProbeToken) {
+            await self.resolveNoticeIfNeeded()
+        }
+        .alert(
+            AppStrings.ios_home_shelftitle3(),
+            isPresented: Binding(
+                get: { self.noticeLimitation != nil },
+                set: { if !$0 { self.noticeLimitation = nil } }
+            )
+        ) {
+            Button(AppStrings.ios_home_done()) {}
+        } message: {
+            Text(self.noticeLimitation ?? "")
         }
         .onChange(of: self.pendingJournalOpen.request) { _, _ in
             self.applyPendingJournalOpenIfNeeded()
@@ -1423,6 +1468,69 @@ struct RootShellView: View {
         }
     }
 
+    private var noticeProbeToken: String {
+        guard let notice = self.pendingRoute.notice, notice.open != nil else { return "" }
+        let retryable = notice.destination == nil
+            || notice.shownLimitation == .offline
+            || notice.shownLimitation == .locked
+            || notice.shownLimitation == .denied
+        guard retryable else { return "" }
+        let port = self.tunnelManager.activeConnection?.port ?? 0
+        return "\(notice.intent)|\(port)|\(self.scenePhase)"
+    }
+
+    private func dropNoticeIfPairingChanged() {
+        let generation = self.appConfig.store.snapshot().pairingGeneration
+        self.pendingRoute.notePairing(generation: generation, paired: self.appConfig.isPaired)
+    }
+
+    private func resolveNoticeIfNeeded() async {
+        guard !self.noticeProbeToken.isEmpty else { return }
+        guard let notice = self.pendingRoute.notice, notice.open != nil else { return }
+        let intent = notice.intent
+        guard self.appConfig.isPaired else {
+            self.dropNoticeIfPairingChanged()
+            return
+        }
+        guard let port = self.tunnelManager.activeConnection?.port else {
+            self.pendingRoute.noteProbe(intent: intent, list: .offline, ready: .offline)
+            return
+        }
+        let pair = await NoticeProbe.classify(port: port)
+        self.pendingRoute.noteProbe(intent: intent, list: pair.list, ready: pair.ready)
+    }
+
+    private func openPendingNotice() {
+        guard let notice = self.pendingRoute.notice,
+              let path = notice.destinationPath,
+              self.noticeSceneID == self.pendingRoute.claimingSceneID()
+        else { return }
+        let key = "\(notice.intent)|\(path)"
+        if notice.pageFailed {
+            let attempts = self.noticeOpenAttempts[key] ?? 0
+            guard NoticeRecovery.retryFailedNoticeOpen(attempts: attempts) else { return }
+            self.noticeOpenAttempts[key] = attempts + 1
+        } else if self.appliedNoticeKey == key {
+            return
+        }
+        self.appliedNoticeKey = key
+        self.openJournal(path: path)
+    }
+
+    private func syncNoticeLimitation() {
+        let limitation = self.pendingRoute.notice?.shownLimitation ?? self.pendingRoute.surfaceLimitation
+        guard let limitation, limitation != .pageFailed else {
+            self.noticeLimitation = nil
+            self.presentedLimitationKey = nil
+            return
+        }
+        let intent = self.pendingRoute.notice?.intent ?? "surface"
+        let key = "\(intent)|\(limitation)"
+        guard self.presentedLimitationKey != key else { return }
+        self.presentedLimitationKey = key
+        self.noticeLimitation = NoticeCopy.line(limitation)
+    }
+
     private func apply(_ route: NotificationRoute) {
         switch route {
         case .today:
@@ -1430,23 +1538,25 @@ struct RootShellView: View {
             self.showingSources = false
             self.showingJournalLives = false
             self.presentedPane = nil
+            self.pendingRoute.route = nil
         case .sources:
             self.pendingJournalHandoff = nil
             self.showingJournalLives = false
             self.presentedPane = nil
             self.showingSources = true
+            self.pendingRoute.route = nil
         case .observerActivityRearm:
             self.pendingJournalHandoff = nil
             self.showingSources = false
             self.showingJournalLives = false
             self.presentedPane = nil
+            self.pendingRoute.route = nil
             Task { @MainActor in
                 await self.observerManager.rearmLiveActivity()
             }
-        case .journal(let path):
-            self.openJournal(path: path)
+        case .journal:
+            self.openPendingNotice()
         }
-        self.pendingRoute.route = nil
     }
 }
 
