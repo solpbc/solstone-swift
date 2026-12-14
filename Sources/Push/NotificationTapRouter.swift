@@ -23,7 +23,7 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
     private let readSeal: @Sendable (String) -> SealRead
     /// Live delivery owns the body. True means this identifier is a stored local notice
     /// or a hold while that store cannot be read. The payload is not a destination.
-    private let retainColdTap: (String, [AnyHashable: Any]) -> Bool
+    private let retainColdTap: @Sendable (String, [AnyHashable: Any]) -> Bool
 
     init(
         isPaired: @escaping @Sendable () -> Bool = { false },
@@ -31,7 +31,7 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         onNotice: @escaping @MainActor @Sendable (NoticeIntake) -> Void = { _ in },
         host: PublishedNoticeHost = PublishedNoticeHost(),
         readSeal: @escaping @Sendable (String) -> SealRead = { _ in .rejected },
-        retainColdTap: @escaping (String, [AnyHashable: Any]) -> Bool = { identifier, userInfo in
+        retainColdTap: @escaping @Sendable (String, [AnyHashable: Any]) -> Bool = { identifier, userInfo in
             NoticeLiveRuntime.shared.retainColdTap(identifier: identifier, userInfo: userInfo)
         }
     ) {

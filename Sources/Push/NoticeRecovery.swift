@@ -658,7 +658,7 @@ nonisolated enum RecoveryAction: Equatable, Hashable, Sendable {
     case back
 }
 
-extension NoticeRecovery {
+nonisolated extension NoticeRecovery {
     /// What the history section can honestly say before it offers to open the page.
     static func historyLead(
         pairingKnown: Bool,
@@ -691,7 +691,6 @@ extension NoticeRecovery {
         return ownerEnabled ? .on : .off
     }
 
-    /// Actions on the recovery sheet. Back is always present. A dead-end alert is not.
     /// Working actions only. History is offered when that page can open.
     /// Back is the sheet's one dismiss control, not a second row.
     static func recoveryActions(_ limitation: Limitation) -> [RecoveryAction] {
