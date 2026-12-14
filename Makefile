@@ -13,10 +13,15 @@ BUNDLE_ID ?= app.solstone.swift
 TEAM_ID   ?= 7QCG8V4M6H
 DEVICE    ?= 1776B0A9-E149-52A1-9F6F-04CCDE223940
 SIM       ?= iPhone 17 Pro
-SIM_IPAD  ?= iPad Pro 13-inch (M4)
+# Pin simulator OS to match CI_SIM_RUNTIME / CI_WATCH_SIM_RUNTIME; override (e.g. SIM_OS=27.2 or SIM_OS=) for other runtimes/devices.
+SIM_OS    ?= 26.5
+SIM_IPAD  ?= iPad Pro 13-inch (M5)
 SIM_WATCH ?= Apple Watch Series 11 (46mm)
+SIM_WATCH_OS ?= 26.5
 SIM_UDID ?=
-SIM_DESTINATION ?= $(if $(strip $(SIM_UDID)),platform=iOS Simulator$(comma)id=$(SIM_UDID),platform=iOS Simulator$(comma)name=$(SIM))
+SIM_DESTINATION ?= $(if $(strip $(SIM_UDID)),platform=iOS Simulator$(comma)id=$(SIM_UDID),platform=iOS Simulator$(comma)name=$(SIM)$(if $(strip $(SIM_OS)),$(comma)OS=$(SIM_OS)))
+SIM_IPAD_DESTINATION ?= platform=iOS Simulator$(comma)name=$(SIM_IPAD)$(if $(strip $(SIM_OS)),$(comma)OS=$(SIM_OS))
+SIM_WATCH_DESTINATION ?= platform=watchOS Simulator$(comma)name=$(SIM_WATCH)$(if $(strip $(SIM_WATCH_OS)),$(comma)OS=$(SIM_WATCH_OS))
 SIM_RUN_NAME ?= solstone-swift-manual
 SIM_UDID_FILE ?= build/manual-sim.udid
 SIM_LOG_WINDOW ?= 5m
@@ -243,7 +248,7 @@ sim: deps
 sim-json: deps
 	set -o pipefail; xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 		-skipMacroValidation \
-		-destination 'platform=iOS Simulator,name=$(SIM)' \
+		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		COMPILATION_CACHE_ENABLE_CACHING=YES \
 		$(AGE_SIGNAL_SETTING) \
@@ -253,7 +258,7 @@ sim-json: deps
 sim-ipad: deps
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 		-skipMacroValidation \
-		-destination 'platform=iOS Simulator,name=$(SIM_IPAD)' \
+		-destination '$(SIM_IPAD_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		COMPILATION_CACHE_ENABLE_CACHING=YES \
 		build
@@ -261,7 +266,7 @@ sim-ipad: deps
 sim-ipad-json: deps
 	set -o pipefail; xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 		-skipMacroValidation \
-		-destination 'platform=iOS Simulator,name=$(SIM_IPAD)' \
+		-destination '$(SIM_IPAD_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		COMPILATION_CACHE_ENABLE_CACHING=YES \
 		build 2>&1 | xcsift
@@ -269,7 +274,7 @@ sim-ipad-json: deps
 watch-sim: deps
 	xcodebuild -project $(PROJECT) -scheme SolstoneWatch \
 		-skipMacroValidation \
-		-destination 'platform=watchOS Simulator,name=$(SIM_WATCH)' \
+		-destination '$(SIM_WATCH_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		COMPILATION_CACHE_ENABLE_CACHING=YES \
 		build
@@ -277,7 +282,7 @@ watch-sim: deps
 watch-sim-json: deps
 	set -o pipefail; xcodebuild -project $(PROJECT) -scheme SolstoneWatch \
 		-skipMacroValidation \
-		-destination 'platform=watchOS Simulator,name=$(SIM_WATCH)' \
+		-destination '$(SIM_WATCH_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		COMPILATION_CACHE_ENABLE_CACHING=YES \
 		build 2>&1 | xcsift
@@ -298,7 +303,7 @@ test: deps
 	@rm -rf build/test-results.xcresult
 	xcodebuild test -project $(PROJECT) -scheme $(SCHEME) \
 		-skipMacroValidation \
-		-destination 'platform=iOS Simulator,name=$(SIM)' \
+		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		-resultBundlePath build/test-results.xcresult
 
@@ -306,7 +311,7 @@ ui-test: deps
 	xcodebuild test -project $(PROJECT) -scheme $(SCHEME) \
 		-only-testing:solstone-swiftUITests \
 		-skipMacroValidation \
-		-destination 'platform=iOS Simulator,name=$(SIM)' \
+		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED)
 
 # Three owned-leaves UITests with a pinned result bundle. `ui-test` and
@@ -763,14 +768,14 @@ test-one: deps
 test-build: deps
 	xcodebuild build-for-testing -project $(PROJECT) -scheme $(SCHEME) \
 		-skipMacroValidation \
-		-destination 'platform=iOS Simulator,name=$(SIM)' \
+		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED)
 
 test-fast:
 	xcodebuild test-without-building \
 		-project $(PROJECT) -scheme $(SCHEME) \
 		-skipMacroValidation \
-		-destination 'platform=iOS Simulator,name=$(SIM)' \
+		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED)
 
 # --- Device (requires iPhone connected to Mac) ---
