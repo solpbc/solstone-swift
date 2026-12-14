@@ -265,7 +265,7 @@ nonisolated final class NoticeLiveTests: XCTestCase {
 
     func testForegroundSampleSuppressesOnlyTheRenderedNotice() async {
         let shown = self.idA
-        let rig = self.rig(relevant: { $0 == shown })
+        let rig = self.rig(blob: self.blob([]), relevant: { $0 == shown })
         await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
         let visible = await rig.loop.presentSealed(
             id: self.idA,
@@ -373,8 +373,8 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertEqual(calls.filter { $0.path == "/api/notifications/\(self.idB)" }.count, 1)
         XCTAssertFalse(calls.contains { $0.path == "/api/notifications/\(self.idA)" })
         XCTAssertFalse(calls.contains { $0.path.contains("cursor=") })
-        XCTAssertTrue(calls.contains { $0.path.contains("wait=25") && $0.path.contains("since=13") })
-        XCTAssertFalse(calls.contains { $0.path.contains("since=1") })
+        XCTAssertTrue(calls.contains { $0.path.contains("wait=25") && $0.path.contains("since=13&") })
+        XCTAssertFalse(calls.contains { $0.path.contains("since=1&") })
         let revision = await rig.loop.feedRevision()
         XCTAssertEqual(revision, 13)
     }
@@ -407,8 +407,8 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertEqual(calls.filter { $0.path == "/api/notifications/\(self.idA)" }.count, 1)
         XCTAssertFalse(calls.contains { $0.path == "/api/notifications/\(self.idB)" })
         XCTAssertFalse(calls.contains { $0.path.contains("cursor=") })
-        XCTAssertTrue(calls.contains { $0.path.contains("wait=25") && $0.path.contains("since=13") })
-        XCTAssertFalse(calls.contains { $0.path.contains("since=1") })
+        XCTAssertTrue(calls.contains { $0.path.contains("wait=25") && $0.path.contains("since=13&") })
+        XCTAssertFalse(calls.contains { $0.path.contains("since=1&") })
         let revision = await rig.loop.feedRevision()
         XCTAssertEqual(revision, 13)
     }
