@@ -8,6 +8,9 @@ import Observation
 final class PendingNotificationRouteState {
     var route: NotificationRoute?
     private(set) var noticeRevision = 0
+    /// Increments on every accepted tap, including a second tap of the same notification.
+    /// A probe or a scene wake does not.
+    private(set) var presentSerial = 0
     private(set) var notice: PendingNotice?
     /// Shown when a tap arrives with no journal to open. Not a stored path.
     private(set) var surfaceLimitation: Limitation?
@@ -61,6 +64,7 @@ final class PendingNotificationRouteState {
             self.notice = next
             self.surfaceLimitation = nil
             self.persistSelection()
+            self.presentSerial &+= 1
             self.bump()
         case .paired(let generation, let fingerprint):
             guard let intent = intent ?? NoticeRecovery.makeIntent() else { return }
@@ -78,6 +82,7 @@ final class PendingNotificationRouteState {
             self.notice = next
             self.surfaceLimitation = nil
             self.persistSelection()
+            self.presentSerial &+= 1
             self.bump()
             if next.open == nil, next.heldEnvelope != nil {
                 self.retryHeldSeal(read: read)
@@ -175,6 +180,24 @@ final class PendingNotificationRouteState {
         notice.pageFailed = false
         self.notice = notice
         self.surfaceLimitation = nil
+        self.probeEpoch &+= 1
+        self.bump()
+    }
+
+    /// Probe a held tap again when the journal may have become usable.
+    /// Keeps the limitation already shown, so a dismissed explanation stays dismissed
+    /// until the result changes.
+    func recheckHeldOpen() {
+        guard var notice = self.notice, notice.open != nil else { return }
+        let waiting = notice.destination == nil
+            || notice.shownLimitation == .offline
+            || notice.shownLimitation == .locked
+            || notice.shownLimitation == .denied
+        guard waiting else { return }
+        if notice.destination != nil {
+            notice.destination = nil
+            self.notice = notice
+        }
         self.probeEpoch &+= 1
         self.bump()
     }

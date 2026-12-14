@@ -966,6 +966,38 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         XCTAssertEqual(NoticeRecovery.historyControl(.ready(unread: 3)), .open)
     }
 
+    func testALaterTapPresentsAgainAfterTheJournalCloses() {
+        let key = "intent-1|/app/notifications/\(self.noticeID)"
+        XCTAssertTrue(NoticeRecovery.shouldPresentNotice(
+            key: key, appliedKey: nil, appliedSerial: -1, serial: 1,
+            journalShowing: false, limitation: nil, pageFailed: false, failedAttempts: 0
+        ))
+        XCTAssertFalse(NoticeRecovery.shouldPresentNotice(
+            key: key, appliedKey: key, appliedSerial: 1, serial: 1,
+            journalShowing: false, limitation: nil, pageFailed: false, failedAttempts: 0
+        ))
+        XCTAssertFalse(NoticeRecovery.shouldPresentNotice(
+            key: key, appliedKey: key, appliedSerial: 1, serial: 2,
+            journalShowing: true, limitation: nil, pageFailed: false, failedAttempts: 0
+        ))
+        XCTAssertTrue(NoticeRecovery.shouldPresentNotice(
+            key: key, appliedKey: key, appliedSerial: 1, serial: 2,
+            journalShowing: false, limitation: nil, pageFailed: false, failedAttempts: 0
+        ))
+        XCTAssertFalse(NoticeRecovery.shouldPresentNotice(
+            key: key, appliedKey: nil, appliedSerial: -1, serial: 1,
+            journalShowing: false, limitation: .missingPath, pageFailed: false, failedAttempts: 0
+        ))
+        XCTAssertTrue(NoticeRecovery.shouldPresentNotice(
+            key: key, appliedKey: key, appliedSerial: 1, serial: 1,
+            journalShowing: true, limitation: nil, pageFailed: true, failedAttempts: 0
+        ))
+        XCTAssertFalse(NoticeRecovery.shouldPresentNotice(
+            key: key, appliedKey: key, appliedSerial: 1, serial: 1,
+            journalShowing: false, limitation: nil, pageFailed: true, failedAttempts: 2
+        ))
+    }
+
     func testRecoveryActionsKeepAWayBackAndDoNotUseADeadEnd() {
         XCTAssertEqual(NoticeRecovery.recoveryActions(.offline), [.retry, .connection])
         XCTAssertEqual(NoticeRecovery.recoveryActions(.locked), [.retry])
@@ -1013,6 +1045,32 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         XCTAssertNil(state.notice?.destination)
         XCTAssertNil(state.notice?.shownLimitation)
         XCTAssertEqual(state.notice?.noticeID, self.noticeID)
+    }
+
+    @MainActor
+    func testASecondTapKeepsTheIntentAndAsksToPresentAgain() {
+        let state = PendingNotificationRouteState()
+        let intake = NoticeIntake(fingerprint: "one", open: .notice(id: self.noticeID), heldEnvelope: nil)
+        state.accept(intake, pairingGeneration: 3, paired: true, intent: self.intent)
+        let firstSerial = state.presentSerial
+        let intent = state.notice?.intent
+        state.accept(intake, pairingGeneration: 3, paired: true, intent: self.otherID)
+        XCTAssertEqual(state.notice?.intent, intent)
+        XCTAssertGreaterThan(state.presentSerial, firstSerial)
+        state.noteProbe(intent: intent ?? "", list: .locked, ready: .supported)
+        XCTAssertEqual(state.notice?.shownLimitation, .locked)
+        let epoch = state.probeEpoch
+        let serial = state.presentSerial
+        state.recheckHeldOpen()
+        XCTAssertNil(state.notice?.destination)
+        XCTAssertEqual(state.notice?.shownLimitation, .locked)
+        XCTAssertEqual(state.probeEpoch, epoch &+ 1)
+        XCTAssertEqual(state.presentSerial, serial)
+        state.noteProbe(intent: intent ?? "", list: .supported, ready: .supported)
+        let openedEpoch = state.probeEpoch
+        state.recheckHeldOpen()
+        XCTAssertEqual(state.probeEpoch, openedEpoch)
+        XCTAssertEqual(state.notice?.destinationPath, "/app/notifications/\(self.noticeID)")
     }
 
     @MainActor

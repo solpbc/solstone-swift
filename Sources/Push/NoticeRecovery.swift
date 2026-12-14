@@ -454,6 +454,25 @@ nonisolated enum NoticeRecovery {
         attempts < self.failedNoticeOpenCap
     }
 
+    /// Open the journal for this tap. A missing path stays on its explanation until the
+    /// owner chooses history. The same tap does not open again while that journal is up,
+    /// or on a probe or scene wake. Leaving the journal and tapping the notification again does.
+    static func shouldPresentNotice(
+        key: String,
+        appliedKey: String?,
+        appliedSerial: Int,
+        serial: Int,
+        journalShowing: Bool,
+        limitation: Limitation?,
+        pageFailed: Bool,
+        failedAttempts: Int
+    ) -> Bool {
+        if limitation == .missingPath { return false }
+        if pageFailed { return self.retryFailedNoticeOpen(attempts: failedAttempts) }
+        if appliedKey == key && (appliedSerial == serial || journalShowing) { return false }
+        return true
+    }
+
     static func classifyProbe(_ sample: ProbeSample) -> ProbeClass {
         if sample.transportFailed || sample.status == nil { return .offline }
         let status = sample.status ?? 0

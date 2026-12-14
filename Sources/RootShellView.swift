@@ -89,6 +89,7 @@ struct RootShellView: View {
     @State private var showingSources = false
     @State private var noticeSceneID = ""
     @State private var appliedNoticeKey: String?
+    @State private var appliedPresentSerial = -1
     @State private var noticeOpenAttempts: [String: Int] = [:]
     @State private var noticeLimitation: Limitation?
     @State private var presentedLimitationKey: String?
@@ -314,6 +315,7 @@ struct RootShellView: View {
             }
             self.noticeOpenAttempts = [:]
             self.refreshNoticePairing()
+            self.pendingRoute.recheckHeldOpen()
             self.openPendingNotice()
             Task { await self.beginJournalGapVisit() }
         }
@@ -326,6 +328,7 @@ struct RootShellView: View {
                 if let route = self.pendingRoute.route {
                     self.apply(route)
                 }
+                self.pendingRoute.recheckHeldOpen()
             } else if !isConnected {
                 mainTabLog.info("showing disconnected shell state")
             }
@@ -352,7 +355,14 @@ struct RootShellView: View {
         .sheet(
             isPresented: Binding(
                 get: { self.noticeLimitation != nil },
-                set: { if !$0 { self.noticeLimitation = nil } }
+                set: { presented in
+                    guard !presented else { return }
+                    let held = self.pendingRoute.notice?.shownLimitation
+                    self.noticeLimitation = nil
+                    if held == .offline || held == .locked || held == .denied {
+                        self.pendingRoute.recheckHeldOpen()
+                    }
+                }
             )
         ) {
             if let limitation = self.noticeLimitation {
@@ -1568,14 +1578,23 @@ struct RootShellView: View {
               self.noticeSceneID == self.pendingRoute.claimingSceneID()
         else { return }
         let key = "\(notice.intent)|\(path)"
+        let attempts = self.noticeOpenAttempts[key] ?? 0
+        let journalShowing = self.presentedPane == .journal || self.isJournalOpenInNav
+        guard NoticeRecovery.shouldPresentNotice(
+            key: key,
+            appliedKey: self.appliedNoticeKey,
+            appliedSerial: self.appliedPresentSerial,
+            serial: self.pendingRoute.presentSerial,
+            journalShowing: journalShowing,
+            limitation: notice.shownLimitation,
+            pageFailed: notice.pageFailed,
+            failedAttempts: attempts
+        ) else { return }
         if notice.pageFailed {
-            let attempts = self.noticeOpenAttempts[key] ?? 0
-            guard NoticeRecovery.retryFailedNoticeOpen(attempts: attempts) else { return }
             self.noticeOpenAttempts[key] = attempts + 1
-        } else if self.appliedNoticeKey == key {
-            return
         }
         self.appliedNoticeKey = key
+        self.appliedPresentSerial = self.pendingRoute.presentSerial
         self.openJournal(path: path)
     }
 
