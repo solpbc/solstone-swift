@@ -313,9 +313,8 @@ actor NoticeLiveLoop {
             return .resnapshot
         }
         self.book.links = document.links
-        let allowGap = !document.items.contains(where: \.alert)
         for change in document.items {
-            switch await self.apply(change: change, allowGap: allowGap, epoch: epoch) {
+            switch await self.apply(change: change, epoch: epoch) {
             case .stop: return .stop
             case .retry: return .retry
             case .applied, .immediate, .resnapshot:
@@ -329,7 +328,7 @@ actor NoticeLiveLoop {
         return .applied
     }
 
-    private func apply(change: NoticeLiveChange, allowGap: Bool, epoch: UInt64) async -> NoticeLivePull {
+    private func apply(change: NoticeLiveChange, epoch: UInt64) async -> NoticeLivePull {
         let items = await self.poster.snapshot()
         guard self.epoch == epoch else { return .stop }
         if change.op == .cancel {
@@ -360,8 +359,7 @@ actor NoticeLiveLoop {
                 phase: .parked,
                 consent: self.consent,
                 relevant: false,
-                osItems: items,
-                allowGap: allowGap
+                osItems: items
             )
             var showing = false
             if blind.wantsPost {
@@ -380,8 +378,7 @@ actor NoticeLiveLoop {
                 phase: .parked,
                 consent: self.consent,
                 relevant: showing,
-                osItems: items,
-                allowGap: allowGap
+                osItems: items
             )
             if plan.wantsPost {
                 if self.loadedToken == nil {

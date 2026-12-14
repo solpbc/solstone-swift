@@ -111,21 +111,14 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
         phase: NoticeLivePhase,
         consent: NoticeLiveConsent,
         relevant: Bool,
-        osItems: [NoticeLiveOSItem],
-        allowGap: Bool = true
+        osItems: [NoticeLiveOSItem]
     ) -> NoticeLivePlan {
         let previous = self.current(change.id)
         let explicit = previous?.wasRead == true && !detail.read
         let hasVerifiedOS = self.hasVerifiedOSItem(id: change.id, osItems: osItems)
         let isClosedOrRead = detail.read || detail.state == .resolved || detail.state == .withdrawn
         let seenOnSnapshot = self.snapshotIDs.contains(change.id)
-        let known = self.knownIDs.contains(change.id) || seenOnSnapshot || previous != nil || hasVerifiedOS
-        // The server leaves alert false until this wait is parked. On a response with no
-        // alert=true items, a brand-new occurrence committed before the wait parked still
-        // interrupts once. On a mixed response containing an alert=true item, per-item
-        // alert=false is authoritative and stays quiet.
-        let gap = allowGap && phase == .parked && self.allowsInterrupt && consent.allowsInterrupt && !known && !change.alert && !explicit
-        let alert = change.alert || gap
+        let alert = change.alert
         var arrival = NoticeDecision.Arrival.catchUp
         if phase == .parked, alert, self.allowsInterrupt, consent.allowsInterrupt, !consent.forcesCatchUp {
             arrival = .live

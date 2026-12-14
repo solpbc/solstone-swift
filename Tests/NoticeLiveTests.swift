@@ -173,7 +173,7 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertTrue(calls[4].path.contains("wait=25"))
     }
 
-    func testGapBeforeTheWaitIsParkedInterruptsOnce() async {
+    func testAlertFalseOnParkedWaitStaysQuiet() async {
         let rig = self.rig()
         rig.transport.enqueueHTTP(self.http(self.listObject()))
         rig.transport.enqueueHTTP(self.http(self.readyObject()))
@@ -182,12 +182,11 @@ nonisolated final class NoticeLiveTests: XCTestCase {
             revision: 2,
             items: [self.upsert(self.idA, revision: 2, alert: false)]
         )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Gap")))
+        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Quiet")))
         await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { rig.poster.postsSnapshot().count == 1 }
         await self.started(rig, 6)
-        XCTAssertEqual(rig.poster.postsSnapshot().count, 1)
-        XCTAssertEqual(rig.poster.postsSnapshot().first?.title, "Gap")
+        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
+        XCTAssertEqual(rig.latest()?.feedRevision, 2)
     }
 
     func testMixedBodyInterruptsOnlyTheNewNoticeAndClearsOnlyTheKnownOne() async {
@@ -1853,8 +1852,8 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         rig.transport.enqueueHTTP(self.http(self.listObject()))
         rig.transport.enqueueHTTP(self.http(self.readyObject()))
         rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        // Both idB (alert: false) and idA (alert: true) are brand-new unsettled notices.
-        // Because the response contains an alert=true item, per-item alert=false is authoritative.
+        // Both idB (alert: false) and idA (alert: true) are brand-new unsettled notices;
+        // per-item alert=false stays quiet.
         rig.transport.enqueueHTTP(self.http(self.changesObject(
             revision: 2,
             items: [
