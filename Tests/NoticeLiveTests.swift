@@ -1518,6 +1518,11 @@ private struct LiveRig: Sendable {
     }
 }
 
+private final class ReadyHTTP: @unchecked Sendable {
+    let result: Result<NoticeLiveHTTP, Error>
+    init(_ result: Result<NoticeLiveHTTP, Error>) { self.result = result }
+}
+
 private final class ScriptedTransport: NoticeLiveTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var queue: [Result<NoticeLiveHTTP, Error>] = []
@@ -1543,7 +1548,11 @@ private final class ScriptedTransport: NoticeLiveTransport, @unchecked Sendable 
     func get(path: String, timeout: Duration) async throws -> NoticeLiveHTTP {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<NoticeLiveHTTP, Error>) in
             if let ready = self.takeOrPark(path: path, timeout: timeout, waiter: cont) {
-                cont.resume(with: ready)
+                // Resume after this closure returns. Resuming inline keeps the
+                // caller's actor inside the continuation and the loop never
+                // issues the next request.
+                let box = ReadyHTTP(ready)
+                Task { cont.resume(with: box.result) }
             }
         }
     }
