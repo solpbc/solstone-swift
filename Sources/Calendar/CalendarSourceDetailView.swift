@@ -349,7 +349,6 @@ private struct CalendarSourcePageView: View {
         let line: String = switch self.model.deliveryLine {
         case .quiet: LocationVocabulary.deliveryQuietLine
         case .sending(let count): CalendarVocabulary.deliverySending(count: count)
-        case .needsAttention(let count): CalendarVocabulary.deliveryNeedsAttention(count: count)
         case .waitingForJournalUpdate: CalendarVocabulary.waitingForJournalUpdate
         }
         return Text(line)

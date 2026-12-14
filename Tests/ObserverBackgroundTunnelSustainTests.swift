@@ -900,11 +900,15 @@ private extension ObserverBackgroundTunnelSustainTests {
             tunnelManager.stopNetworkMonitoring()
             await tunnelManager.disconnect()
             await transferEngine.pause()
-            transferTransport.invalidateAndCancel()
+            // A final segment can still be awaiting request admission when the engine pauses.
+            // Keep its session alive until that request has finished.
             let deadline = ContinuousClock.now + .seconds(3)
             while await transferEngine.snapshot().counters.inFlightCount > 0, ContinuousClock.now < deadline {
                 try? await Task.sleep(for: .milliseconds(20))
             }
+            let remaining = await transferEngine.snapshot().counters.inFlightCount
+            XCTAssertEqual(remaining, 0, "Observer transfers did not finish before teardown")
+            transferTransport.invalidateAndCancel()
             TransferURLProtocol.reset()
             defaults.removePersistentDomain(forName: suiteName)
             try? FileManager.default.removeItem(at: tempDirectory)

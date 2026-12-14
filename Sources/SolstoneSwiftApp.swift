@@ -9,6 +9,11 @@ import SwiftUI
 import SPLTunnel
 import os
 
+@MainActor
+private final class WeakFoldersInFlightBox {
+    weak var engine: FoldersEngine?
+}
+
 @main
 struct SolstoneSwiftApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -735,15 +740,14 @@ struct SolstoneSwiftApp: App {
         appConfig.store.registerOnCredentialReplacement {
             (UIApplication.shared.delegate as? AppDelegate)?.pushManager.credentialDidRotate()
         }
+        let foldersInFlightBox = WeakFoldersInFlightBox()
         let tunnel = TunnelManager(
             transport: transport,
             store: appConfig.store,
             activeLocalTransferCountProvider: {
-                confirmedTransferCount(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder
+                activeTransferCount(
+                    mirror: transferStatusMirror,
+                    foldersInFlight: foldersInFlightBox.engine?.inFlightCount ?? 0
                 )
             },
             diagnosticLog: log,
@@ -899,6 +903,7 @@ struct SolstoneSwiftApp: App {
             deviceKind: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
         )
         let foldersSourceHandle = FoldersSourceHandle(source: foldersEngine)
+        foldersInFlightBox.engine = foldersEngine
         foldersEngine.isPairedProvider = { [weak appConfig] in
             appConfig?.isPaired ?? false
         }
@@ -948,28 +953,25 @@ struct SolstoneSwiftApp: App {
                 obsidian: obsidianTransferHolder,
                 screenshotsPending: screenshotsSource.waitingCount,
                 photosPending: photosOutboxPending(),
-                foldersPending: foldersEngine.waitingCount
+                foldersPending: foldersEngine.waitingCount,
+                glowPending: appConfig.glowSession?.pendingCount ?? 0
             )
             return ConnectionSyncInputs(
                 tunnelState: tunnel.state,
                 reconnectCountdown: tunnel.reconnectCountdown,
                 isNetworkSatisfied: tunnel.isNetworkSatisfied,
-                confirmedTransferCount: confirmedTransferCount(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder
+                confirmedTransferCount: activeTransferCount(
+                    mirror: transferStatusMirror,
+                    foldersInFlight: foldersEngine.inFlightCount
                 ),
-                recentBytesPerSecond: recentBytesTotal(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder
+                recentBytesPerSecond: aggregateTransferBytesPerSecond(
+                    mirror: transferStatusMirror,
+                    now: observerClock.now()
                 ),
                 backlogPending: totals.pending,
-                backlogFailed: totals.failed,
+                backlogFailed: 0,
                 lastHeardAt: tunnel.lastHeardAt,
-                captureBacklog: totals.pending + totals.failed
+                captureBacklog: totals.pending
             )
         }
         let locationManager = LocationManager(mobileSegmentEngine: mobileSegmentEngine)

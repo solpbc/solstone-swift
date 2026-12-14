@@ -144,13 +144,13 @@ ios.app.greetingmorning = శుభోదయం
 
 ios.app.hidingthisneverturnsitoff = హోమ్ నుంచి టైల్‌ను తీసివేసినా మూలం ఆఫ్ కాదు. మీరు చూసేవి మాత్రమే హోమ్‌లో ఉంటాయి.
 
-ios.app.importfileshint = ఇంపోర్ట్ చేయడానికి ఫైళ్లను ఎంచుకుంటుంది.
+ios.app.importfileshint = దిగుమతి చేయడానికి ఫైళ్లను ఎంచుకుంటుంది.
 
 ios.app.importfilesrow = ఫైల్‌లు
 
 ios.app.importsubline = ఫోటోలు, ఫైల్‌లు
 
-ios.app.importtitle = ఇంపోర్ట్
+ios.app.importtitle = దిగుమతి
 
 ios.app.init = పంచుకున్న వాటి చరిత్ర కుదించబడింది
 
@@ -228,9 +228,9 @@ ios.app.microphonetakensubtextcompact = మరో యాప్ మైక్ర�
 
 ios.app.migrationheadlineuptodate = మీ జర్నల్ తాజాగా ఉంది
 
-ios.app.moreimportshint = మీ జర్నల్ ఇంపోర్ట్ పేజీని తెరుస్తుంది.
+ios.app.moreimportshint = మీ జర్నల్ దిగుమతి పేజీని తెరుస్తుంది.
 
-ios.app.moreimportsrow = మరిన్ని ఇంపోర్ట్‌లు
+ios.app.moreimportsrow = మరిన్ని దిగుమతులు
 
 ios.app.notconnected = కనెక్ట్ కాలేదు
 
@@ -920,7 +920,7 @@ ios.diagnostics.appversionnote = తిరస్కరించిన అంశ�
 
 ios.diagnostics.body = స్నాప్‌షాట్ కాపీ చేయండి
 
-ios.diagnostics.body2 = ఎక్స్‌పోర్ట్ చేయండి
+ios.diagnostics.body2 = ఎగుమతి చేయండి
 
 ios.diagnostics.body3 = ఫిల్టర్ మరియు చర్యలు
 
@@ -1160,11 +1160,11 @@ ios.intents.text3 = solstone యాప్‌ను తెరవండి
 
 ios.intents.turnonaudio = ఆడియో ఆన్ చేయండి
 
-ios.journalevents.importline = ఇంపోర్ట్: పూర్తయింది, { $imported } ఇంపోర్ట్ అయ్యాయి, { $skipped } దాటవేయబడ్డాయి
+ios.journalevents.importline = దిగుమతి: పూర్తయింది, { $imported } దిగుమతి అయ్యాయి, { $skipped } దాటవేయబడ్డాయి
 
-ios.journalevents.importline2 = ఇంపోర్ట్: విఫలమైంది, { $reason }
+ios.journalevents.importline2 = దిగుమతి: విఫలమైంది, { $reason }
 
-ios.journalevents.importline3 = ఇంపోర్ట్ జరగలేదు
+ios.journalevents.importline3 = దిగుమతి జరగలేదు
 
 ios.journalevents.unreadableline = జర్నల్ ఈవెంట్‌లను చదవడం సాధ్యం కాలేదు
 
@@ -1906,7 +1906,7 @@ ios.share.plainreason4 = రక్షించబడిన ఫైల్
 
 ios.share.plainreason5 = మద్దతు లేని ఫైల్ రకం
 
-ios.share.plainreasontoolarge = ఈ పరికరం నుండి ఇంపోర్ట్ చేయడానికి ఇది మరీ పెద్దది
+ios.share.plainreasontoolarge = ఈ పరికరం నుండి దిగుమతి చేయడానికి ఇది మరీ పెద్దది
 
 ios.shareimportcoordinator.saved = సేవ్ అయింది
 
@@ -2070,9 +2070,9 @@ ios.transfer.finalizeactivesegment2 = మూల ఆర్టిఫ్యాక�
 
 ios.transfer.hookfailed = Hook విఫలమైంది
 
-ios.transfer.importlegacyjournalevents = ఇంపోర్ట్ విఫలమైంది
+ios.transfer.importlegacyjournalevents = దిగుమతి విఫలమైంది
 
-ios.transfer.importlegacyjournalevents2 = జర్నల్ లెగసీ ఇంపోర్ట్ విఫలమైంది
+ios.transfer.importlegacyjournalevents2 = జర్నల్ లెగసీ దిగుమతి విఫలమైంది
 
 ios.transfer.init = non-finite double
 
@@ -3173,7 +3173,7 @@ ios.sharedsources.spokenpair = { $first }, { $second }
 
 ios.sharedsources.spokentriple = { $first }, { $second }, { $third }
 
-ios.app.importmoreimportsdetail = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
+ios.app.importmoreimportsdetail = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, దిగుమతి చరిత్ర
 
 ios.app.importtilewaiting = వేచి ఉంది
 
@@ -3201,7 +3201,7 @@ ios.app.importtileitemscount = { $count ->
    *[other] { $count } అంశాలు
 }
 
-ios.app.importtilespoken = ఇంపోర్ట్, { $status }. { $detail }.
+ios.app.importtilespoken = దిగుమతి, { $status }. { $detail }.
 
 ios.app.importwaitingforreviewheading = మీ సమీక్ష కోసం వేచి ఉంది
 
@@ -3227,13 +3227,13 @@ ios.app.importremoveactionlabel = { $name } తీసివేయండి
 
 ios.app.importtrynowactionlabel = { $name } మళ్ళీ ప్రయత్నించండి
 
-ios.app.importholdunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఈ పరికరంలో వేచి ఉంటాయి.
+ios.app.importholdunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు దిగుమతులు ఈ పరికరంలో వేచి ఉంటాయి.
 
-ios.app.importholdmark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+ios.app.importholdmark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు దిగుమతులు వేచి ఉంటాయి.
 
-ios.app.importholdrefused = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు ఇంపోర్ట్‌లు ఇక్కడ వేచి ఉంటాయి.
+ios.app.importholdrefused = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
 
-ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు దిగుమతులు వేచి ఉంటాయి.
 
 ios.app.importholdoffline = మీ జర్నల్ మళ్ళీ కనెక్ట్ అవ్వడానికి వేచి ఉంది.
 
@@ -3251,7 +3251,7 @@ ios.app.importrecentrowlabelopen = { $name }, జర్నల్‌కు చే
 
 ios.app.importrecentrowlabel = { $name }, జర్నల్‌కు చేరింది, { $relative }.
 
-ios.app.importallhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
+ios.app.importallhistory = మీ జర్నల్‌లో దిగుమతి చరిత్ర అంతా
 
 ios.app.importremovetitle = { $name } తీసివేయాలా?
 
@@ -3269,15 +3269,15 @@ ios.app.importstatuspillready = { $count ->
 }
 
 ios.app.importstatusleadready = { $count ->
-    [one] { $count } ఇంపోర్ట్ సమీక్షించడానికి సిద్ధంగా ఉంది
-   *[other] { $count } ఇంపోర్ట్‌లు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
+    [one] { $count } దిగుమతి సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { $count } దిగుమతులు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
 }
 
-ios.app.importstatusleadreadysubline = సమీక్షించి ప్రారంభించడానికి ఇంపోర్ట్ తెరవండి.
+ios.app.importstatusleadreadysubline = సమీక్షించి ప్రారంభించడానికి దిగుమతి తెరవండి.
 
-ios.app.importstatusleadattention = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
+ios.app.importstatusleadattention = దిగుమతులకు మీ శ్రద్ధ కావాలి
 
-ios.app.importstatusleadattentionsubline = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
+ios.app.importstatusleadattentionsubline = ఎందుకో చూడటానికి దిగుమతి తెరవండి.
 
 ios.app.importtilechecking = ఫైల్‌ను సరిచూస్తోంది
 
@@ -3299,11 +3299,11 @@ ios.app.importrowpaused = మొత్తం { $total }లో { $sent } వద�
 
 ios.app.importrowresuming = మొత్తం { $total }లో { $sent } నుండి కొనసాగుతోంది
 
-ios.app.importfaultspace = మీ జర్నల్ ఉన్న చోట ఈ { $total } ఫైల్‌కు సరిపడా చోటు లేదు. అక్కడ చోటు ఖాళీ చేయండి లేదా ఇతర ఇంపోర్ట్‌లు పూర్తయ్యే వరకు వేచి ఉండండి. ఆపై మళ్ళీ ప్రయత్నించండి.
+ios.app.importfaultspace = మీ జర్నల్ ఉన్న చోట ఈ { $total } ఫైల్‌కు సరిపడా చోటు లేదు. అక్కడ చోటు ఖాళీ చేయండి లేదా ఇతర దిగుమతులు పూర్తయ్యే వరకు వేచి ఉండండి. ఆపై మళ్ళీ ప్రయత్నించండి.
 
 ios.app.importfaultintegrity = ఫైల్ చెక్కుచెదరకుండా చేరలేదు. మళ్ళీ పంపడానికి ప్రయత్నించండి.
 
-ios.app.importfaultexpired = ఈ ఇంపోర్ట్ పూర్తికాకుండా చాలా సేపు వేచి ఉండటంతో గడువు అయింది. మొదటి నుండి ప్రారంభించడానికి మళ్ళీ ప్రయత్నించండి.
+ios.app.importfaultexpired = ఈ దిగుమతి పూర్తికాకుండా చాలా సేపు వేచి ఉండటంతో గడువు అయింది. మొదటి నుండి ప్రారంభించడానికి మళ్ళీ ప్రయత్నించండి.
 
 ios.app.importfaultunreadable = ఈ పరికరంలో ఈ ఫైల్‌ను ఇక చదవలేకపోయింది. దీన్ని తీసివేసి ఫైల్‌ను మళ్ళీ ఎంచుకోండి.
 
@@ -3313,9 +3313,9 @@ ios.app.importcancelactionlabel = రద్దు చేయండి: { $name }
 
 ios.app.importcanceltitle = రద్దు చేయాలా: { $name }?
 
-ios.app.importcancelbody = దీంతో పంపడం ఆగుతుంది, ఈ పరికరంలోని కాపీ తీసివేయబడుతుంది. మీ జర్నల్‌తో కనెక్ట్ అవగలిగితే అందులోని పూర్తి కాని ఇంపోర్ట్ కూడా తీసివేయబడుతుంది.
+ios.app.importcancelbody = దీంతో పంపడం ఆగుతుంది, ఈ పరికరంలోని కాపీ తీసివేయబడుతుంది. మీ జర్నల్‌తో కనెక్ట్ అవగలిగితే అందులోని పూర్తి కాని దిగుమతి కూడా తీసివేయబడుతుంది.
 
-ios.app.importcancelconfirm = ఇంపోర్ట్ రద్దు చేయండి
+ios.app.importcancelconfirm = దిగుమతి రద్దు చేయండి
 
 ios.app.importcancelkeep = పంపడం కొనసాగించండి
 
@@ -3327,7 +3327,7 @@ ios.app.importbgsystemchecking = { $filename } · ఫైల్‌ను సర�
 
 ios.app.importbgsystemdonetitle = పంపడం పూర్తయింది
 
-ios.app.importbgsystempausedtitle = ఇంపోర్ట్ పాజ్ అయింది
+ios.app.importbgsystempausedtitle = దిగుమతి పాజ్ అయింది
 
 ios.app.importbgsystempausedsubtitle = { $filename } · మొత్తం { $total }లో { $sent } వద్ద పాజ్ అయింది
 
@@ -3747,33 +3747,33 @@ ios.source.garmin.heldminutes =
 
 ios.addmore.catalog.loading = మీ జర్నల్‌ను సరిచూస్తోంది…
 
-ios.addmore.fallback.mark.body = జర్నల్ సింక్‌లు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి మీ జర్నల్ మార్క్‌ను నిర్ధారించండి.
+ios.addmore.fallback.mark.body = జర్నల్ సింక్‌లు, యాప్ దిగుమతి సాధనాలు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి మీ జర్నల్ మార్క్‌ను నిర్ధారించండి.
 
 ios.addmore.fallback.offline.body = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. పైనున్న మూలాలు ఇంకా పనిచేస్తాయి, అది మళ్ళీ కనెక్ట్ అయ్యాక మీ జర్నల్‌ను తెరవవచ్చు.
 
-ios.addmore.fallback.openimports = మీ జర్నల్‌లో ఇంపోర్ట్‌లు తెరవండి
+ios.addmore.fallback.openimports = మీ జర్నల్‌లో దిగుమతులు తెరవండి
 
 ios.addmore.fallback.opensources = మీ జర్నల్‌లో మూలాలు తెరవండి
 
 ios.addmore.fallback.unpaired.action = మీ జర్నల్‌ను కనెక్ట్ చేయండి
 
-ios.addmore.fallback.unpaired.body = ఈ పరికరం పెయిర్ అయిన తర్వాత జర్నల్ సింక్‌లు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలు ఇక్కడ కనిపిస్తాయి.
+ios.addmore.fallback.unpaired.body = ఈ పరికరం పెయిర్ అయిన తర్వాత జర్నల్ సింక్‌లు, యాప్ దిగుమతి సాధనాలు, మీ ఇతర పరికరాల్లోని మూలాలు ఇక్కడ కనిపిస్తాయి.
 
 ios.addmore.fallback.unpaired.title = మరిన్ని చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి
 
-ios.addmore.fallback.unsupported.body = సింక్‌లు, ఇంపోర్టర్‌లను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. వాటిని మీ జర్నల్‌లో ఇంకా తెరవవచ్చు.
+ios.addmore.fallback.unsupported.body = సింక్‌లు, దిగుమతి సాధనాలను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. వాటిని మీ జర్నల్‌లో ఇంకా తెరవవచ్చు.
 
-ios.addmore.import.browseall = మీ జర్నల్‌లో అన్ని ఇంపోర్టర్‌లను చూడండి
+ios.addmore.import.browseall = మీ జర్నల్‌లో అన్ని దిగుమతి సాధనాలను చూడండి
 
 ios.addmore.import.browseall.detail = మీ జర్నల్ తీసుకురాగల ప్రతి యాప్, ఆకృతిని చూడండి
 
-ios.addmore.import.choosefiles = ఫైళ్లు లేదా ఎక్స్‌పోర్ట్ ఎంచుకోండి
+ios.addmore.import.choosefiles = ఫైళ్లు లేదా ఎగుమతి ఎంచుకోండి
 
-ios.addmore.import.choosefiles.detail = PDFలు, ఆడియో, ఫోటోలు లేదా యాప్ ఎక్స్‌పోర్ట్
+ios.addmore.import.choosefiles.detail = PDFలు, ఆడియో, ఫోటోలు లేదా యాప్ ఎగుమతి
 
 ios.addmore.import.choosefiles.hint = మీ జర్నల్‌లోకి ఫైళ్లను తీసుకురావడానికి ఫైల్ పికర్‌ను తెరుస్తుంది.
 
-ios.addmore.importer.hint = మీ జర్నల్‌లో { $name } ఇంపోర్ట్‌ను తెరుస్తుంది.
+ios.addmore.importer.hint = మీ జర్నల్‌లో { $name } దిగుమతిని తెరుస్తుంది.
 
 ios.addmore.otherdevices.unavailable = ప్రస్తుతం మీ ఇతర పెయిర్ అయిన పరికరాలను లోడ్ చేయలేకపోయింది.
 
@@ -3783,15 +3783,15 @@ ios.addmore.search.clear = శోధన క్లియర్ చేయండి
 
 ios.addmore.search.empty = "{ $query }" తో ఏదీ సరిపోలడం లేదు.
 
-ios.addmore.search.label = మూలాలు, ఇంపోర్ట్‌లను వెతకండి
+ios.addmore.search.label = మూలాలు, దిగుమతులను వెతకండి
 
-ios.addmore.search.placeholder = పరికరాలు, యాప్‌లు లేదా ఎక్స్‌పోర్ట్‌లను వెతకండి…
+ios.addmore.search.placeholder = పరికరాలు, యాప్‌లు లేదా ఎగుమతులను వెతకండి…
 
 ios.addmore.section.activeipad = ఈ ipad లో ఇప్పటికే ఉంది
 
 ios.addmore.section.activeiphone = ఈ iphone లో ఇప్పటికే ఉంది
 
-ios.addmore.section.importers = మరో యాప్ నుండి ఇంపోర్ట్ చేయండి
+ios.addmore.section.importers = మరో యాప్ నుండి దిగుమతి చేయండి
 
 ios.addmore.section.otherdevices = మీ ఇతర పరికరాల్లో అందుబాటులో ఉన్నాయి
 
@@ -3895,7 +3895,7 @@ ios.photos.tile.scanfailed = మీ లైబ్రరీని స్కాన�
 
 ios.share.folder = ఒక్కసారి పంచుకోవడానికి విడి ఫైళ్లను ఎంచుకోండి. నిరంతర అప్‌డేట్‌ల కోసం, solstone యాప్‌లో ఫోల్డర్‌లను తెరిచి అసలు ఫోల్డర్‌ను ఎంచుకోండి.
 
-ios.share.incompletenote = అన్ని అటాచ్‌మెంట్‌లతో ఈ నోట్ సేవ్ కాలేదు. Markdownగా ఎక్స్‌పోర్ట్ చేసి మొత్తం ఫోల్డర్ పంచుకోండి.
+ios.share.incompletenote = అన్ని అటాచ్‌మెంట్‌లతో ఈ నోట్ సేవ్ కాలేదు. Markdownగా ఎగుమతి చేసి మొత్తం ఫోల్డర్ పంచుకోండి.
 
 ios.share.updatejournal = మీ నోట్ ఈ పరికరంలో సేవ్ అయింది. జర్నల్ అప్‌డేట్ చేసి మళ్ళీ ప్రయత్నించండి.
 
@@ -3921,9 +3921,9 @@ ios.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచు�
 
 ios.folders.photos.chooseolderinjournal = మీ జర్నల్‌లో పాత ఫోటోలను ఎంచుకోండి
 
-ios.folders.photos.exportgeneric = ఇది ఫోటో ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+ios.folders.photos.exportgeneric = ఇది ఫోటో ఎగుమతి లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
 
-ios.folders.photos.exporttakeout = ఇది Google Takeout ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+ios.folders.photos.exporttakeout = ఇది Google Takeout ఎగుమతి లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
 
 ios.folders.photos.futureonlynote = ఇకపై చేరే కొత్త ఫోటోలకు వర్తిస్తుంది. మీరు స్కాన్ చేసి మీ జర్నల్‌లో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
 
@@ -4009,14 +4009,14 @@ ios.folders.photos.useselectionoff = ఇప్పటికే ఉన్న ఫ�
 
 ios.folders.photos.useselectionon = యాప్ పూర్తి ఫైల్‌లను చదివే ముందు ఏ ఫోటోలు తీసుకురావాలో మీ జర్నల్ ఎంచుకోగలిగేలా solstone యాప్ ఫోటో వివరాలను చదువుతుంది.
 
-ios.app.importrecentcomplete = ఇంపోర్ట్ పూర్తయింది · { $relative }
+ios.app.importrecentcomplete = దిగుమతి పూర్తయింది · { $relative }
 
-ios.app.importrecentfailed = ఇంపోర్ట్ విఫలమైంది · { $relative }
+ios.app.importrecentfailed = దిగుమతి విఫలమైంది · { $relative }
 
-ios.app.importrecentcompleteopen = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+ios.app.importrecentcompleteopen = { $name }, దిగుమతి పూర్తయింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
 
-ios.app.importrecentcompletelabel = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }.
+ios.app.importrecentcompletelabel = { $name }, దిగుమతి పూర్తయింది, { $relative }.
 
-ios.app.importrecentfailedopen = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+ios.app.importrecentfailedopen = { $name }, దిగుమతి విఫలమైంది, { $relative }. మీ జర్నల్‌లో తెరవండి.
 
-ios.app.importrecentfailedlabel = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }.
+ios.app.importrecentfailedlabel = { $name }, దిగుమతి విఫలమైంది, { $relative }.

@@ -190,11 +190,16 @@ final class SafariSourceModel {
     func bindTransferMirror(_ mirror: TransferStatusMirror) { self.transferMirror = mirror }
 
     /// The same period may be visible in both stores during adoption. Count its identity once.
+    /// Excludes attention items: only sealed periods queued to send count as waiting.
     var waitingCount: Int {
         let queued = self.transferMirror?.sources["browser"]
         let local = self.snapshot?.pendingPeriodIDs ?? []
-        return (queued?.queuedCount ?? 0) + (queued?.attentionCount ?? 0)
+        return (queued?.queuedCount ?? 0)
             + local.subtracting(self.transferMirror?.heldItemIDs ?? []).count
+    }
+
+    var failedCount: Int {
+        self.transferMirror?.sources["browser"]?.attentionCount ?? 0
     }
 
     var waitingIsKnown: Bool { self.snapshot != nil }

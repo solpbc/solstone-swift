@@ -176,7 +176,7 @@ nonisolated enum StatusPaneStallJournal {
 
 nonisolated struct StatusPaneLead: Equatable, Sendable {
     enum Lead: Equatable, Sendable {
-        case count(count: Int, caption: String, statusLine: String)
+        case count(count: Int, caption: String?, statusLine: String)
         case headline(String)
     }
 
@@ -237,7 +237,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             if case .count(_, _, let statusLine) = resolved.lead {
                 resolved.lead = .headline(statusLine)
             }
-            if pillState == .caughtUp || pillState == .syncing {
+            if pillState == .caughtUp || pillState == .syncing || pillState == .waiting {
                 resolved.lead = .headline(waitingTotal > 0 ? SourceVocabulary.waitingToSync : SourceVocabulary.connectedLabel)
             }
         }
@@ -316,16 +316,17 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         if pillState == .stalled {
             region = .stalled
         } else {
-            let identifier = (pillState == .caughtUp || pillState == .syncing || pillState == .importsNeedAttention || {
+            let identifier = (pillState == .caughtUp || pillState == .syncing || pillState == .waiting || pillState == .importsNeedAttention || {
                 if case .importsReadyToReview = pillState { return true }
                 return false
             }())
                 ? "shell.pane.status.connected"
                 : "shell.pane.status.degraded"
+            let regionTitle = pillState == .waiting ? SourceVocabulary.connectedLabel : pillState.label
             region = .status(
-                title: pillState.label,
+                title: regionTitle,
                 identifier: identifier,
-                accessibilityValue: pillState.label
+                accessibilityValue: regionTitle
             )
         }
 
@@ -333,16 +334,17 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         if waitingTotal > 0 {
             let statusLine: String = switch pillState {
             case .syncing: SourceVocabulary.syncingToYourJournal
-            case .caughtUp, .journalGap, .importsReadyToReview, .importsNeedAttention: SourceVocabulary.connectedLabel
+            case .waiting, .caughtUp, .journalGap, .importsReadyToReview, .importsNeedAttention: SourceVocabulary.connectedLabel
             case .connecting: SourceVocabulary.statusConnectingLabel
             case .offline: SourceVocabulary.heldOnThisDevice
             case .notPaired: SourceVocabulary.dayLocalityNoJournal
             case .stalled: SourceVocabulary.stallCantReachYourJournal
             case .awaitingMarkConfirmation: SourceVocabulary.awaitingMarkConfirmationLine
             }
+            let caption: String? = pillState == .syncing ? nil : SourceVocabulary.waitingToSync
             lead = .count(
                 count: waitingTotal,
-                caption: SourceVocabulary.waitingToSync,
+                caption: caption,
                 statusLine: statusLine
             )
         } else {
@@ -350,7 +352,9 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             case .notPaired: SourceVocabulary.dayLocalityNoJournal
             case .offline: SourceVocabulary.heldOnThisDevice
             case .connecting: SourceVocabulary.statusConnectingLabel
-            case .caughtUp, .syncing: SourceVocabulary.syncedHeadline
+            case .caughtUp: SourceVocabulary.syncedHeadline
+            case .syncing: SourceVocabulary.syncingToYourJournal
+            case .waiting: SourceVocabulary.waitingToSync
             case .importsReadyToReview(let count): AppStrings.ios_app_importstatusleadready(count)
             case .importsNeedAttention: AppStrings.ios_app_importstatusleadattention()
             case .journalGap: SourceVocabulary.journalGapHeadline
@@ -508,16 +512,18 @@ struct StatusPane: View {
                         .font(.system(size: self.heroCountSize, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.primary)
-                    Text(caption)
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
+                    if let caption {
+                        Text(caption)
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                    }
                     HStack(spacing: 6) {
                         HomeStatusDot(state: self.pillState)
                         Text(statusLine)
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(self.leadStatusColor)
                     }
-                    .padding(.top, 8)
+                    .padding(.top, caption == nil ? 4 : 8)
                 case .headline(let headline):
                     HStack(spacing: 8) {
                         HomeStatusDot(state: self.pillState)
@@ -554,17 +560,15 @@ struct StatusPane: View {
     }
 
     /// Every waiting row opens that source, so the breakdown is a way in rather than
-    /// a dead end. Only sources actually holding something appear.
-    ///
-    /// ⛔ A row carries no number. One segment can hold audio, location and screen at once,
-    /// so per-source numbers count it once per source and need not add up to the lead count,
-    /// which is the only number (mobile-shell contract § 2.2; Android's rows match).
+    /// a dead end. Only sources holding queued sealed items appear, and a multi-source
+    /// segment is listed under its primary origin source alone (screen > audio > location).
+    /// A row carries no number: the lead count is the only number on the shell.
     @ViewBuilder
     private var whatIsWaitingSection: some View {
         let nonImportRows = self.waitingRows.filter { $0.source != .import }
         let importSubline = self.importStatusRowSubline
         let glow = self.appConfig.glowSession
-        if !nonImportRows.isEmpty || importSubline != nil || (glow?.waiting ?? 0) > 0 {
+        if !nonImportRows.isEmpty || importSubline != nil || (glow?.pendingCount ?? 0) > 0 {
             Section {
                 ForEach(nonImportRows, id: \.id) { row in
                     NavigationLink(value: row.destination) {
@@ -585,16 +589,13 @@ struct StatusPane: View {
                     .accessibilityIdentifier("shell.pane.status.waiting.\(row.id)")
                     .hoverEffect(.highlight)
                 }
-                if let glow, glow.waiting > 0 {
+                if let glow, glow.pendingCount > 0 {
                     NavigationLink {
                         GlowSettings()
                     } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(AppStrings.ios_glow_settings_title()).font(ShellFont.tileName)
-                            if glow.needsAttention {
-                                Text(AppStrings.ios_glow_state_sendconflict()).font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }.frame(minHeight: 44)
+                        Text(AppStrings.ios_glow_settings_title())
+                            .font(ShellFont.tileName)
+                            .frame(minHeight: 44)
                     }
                     .accessibilityIdentifier("shell.pane.status.waiting.glow")
                 }
@@ -782,7 +783,8 @@ struct StatusPane: View {
         HomeStatusPillState.resolve(
             isPaired: self.appConfig.isPaired,
             status: self.connectionSyncModel.status,
-            hasBacklog: self.waitingTotal > 0 || self.connectionSyncModel.syncingLingers,
+            hasBacklog: self.waitingTotal > 0,
+            syncingLingers: self.connectionSyncModel.syncingLingers,
             isStalled: self.connectionStallMonitor.isStalled,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             hasJournalGap: self.displayedJournalGap.isShowing,
@@ -807,23 +809,19 @@ struct StatusPane: View {
     }
 
     private var waitingPresentation: StatusPaneWaitingPresentation {
-        let audio = self.mobileSegmentTransferHolder.summary(for: .audio)
-        let location = self.mobileSegmentTransferHolder.summary(for: .location)
-        let screencast = self.mobileSegmentTransferHolder.summary(for: .screencast)
-        return StatusPaneWaitingPresentation.build(
-            mobileAggregateCount: self.mobileSegmentTransferHolder.pendingCount
-                + self.mobileSegmentTransferHolder.failedCount,
-            audioCount: audio.pendingCount + audio.failedCount,
-            locationCount: location.pendingCount + location.failedCount,
-            screencastCount: screencast.pendingCount + screencast.failedCount,
-            watchCount: self.watchUploaderHolder.pendingCount + self.watchUploaderHolder.failedCount,
-            calendarCount: (self.calendarTransferHolder?.pendingCount ?? 0) + (self.calendarTransferHolder?.failedCount ?? 0),
-            obsidianCount: (self.obsidianTransferHolder?.pendingCount ?? 0) + (self.obsidianTransferHolder?.failedCount ?? 0),
+        StatusPaneWaitingPresentation.build(
+            mobileAggregateCount: self.mobileSegmentTransferHolder.pendingCount,
+            audioCount: self.mobileSegmentTransferHolder.primaryPendingCount(for: .audio),
+            locationCount: self.mobileSegmentTransferHolder.primaryPendingCount(for: .location),
+            screencastCount: self.mobileSegmentTransferHolder.primaryPendingCount(for: .screencast),
+            watchCount: self.watchUploaderHolder.pendingCount,
+            calendarCount: self.calendarTransferHolder?.pendingCount ?? 0,
+            obsidianCount: self.obsidianTransferHolder?.pendingCount ?? 0,
             screenshotsCount: self.screenshotsSource?.waitingCount ?? 0,
             photosCount: self.photosWaitingCount,
             foldersCount: self.foldersSourceHandle?.source.waitingCount ?? 0,
             safariCount: self.safariSource?.waitingCount ?? 0,
-            glowCount: self.appConfig.glowSession?.waiting ?? 0,
+            glowCount: self.appConfig.glowSession?.pendingCount ?? 0,
             // Import failures and ready-to-review items are never lumped into "waiting to sync".
             importCount: self.shareTransferHolder.pendingCount
         )
@@ -831,7 +829,7 @@ struct StatusPane: View {
 
     private var photosWaitingCount: Int {
         #if SOLSTONE_PHOTOS_LIBRARY
-        return self.photosSource?.waitingCount ?? 0
+        return self.photosSource?.outboxWaitingCount ?? 0
         #else
         return 0
         #endif
@@ -1158,11 +1156,9 @@ struct StatusPane: View {
 
     private func refreshTransferRate() async {
         while !Task.isCancelled {
-            self.transferRate = recentBytesTotal(
-                mobileSegment: self.mobileSegmentTransferHolder,
-                watch: self.watchUploaderHolder,
-                share: self.shareTransferHolder,
-                calendar: self.calendarTransferHolder
+            self.transferRate = aggregateTransferBytesPerSecond(
+                mirror: self.mobileSegmentTransferHolder.mirror,
+                now: Date()
             )
             try? await Task.sleep(for: .seconds(2))
         }

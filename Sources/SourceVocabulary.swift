@@ -209,6 +209,7 @@ nonisolated enum SourceVocabulary {
     // phrase. `connected · syncing` was two of those states at once.
     static let connectedLabel = AppStrings.ios_connection_connectedlabel()
     static let syncingLabel = AppStrings.ios_app_syncinglabel()
+    static let waitingLabel = AppStrings.ios_observer_stallwaitinglabel()
     static let statusConnectingLabel = AppStrings.ios_app_connecting()
     static let statusOfflineLabel = AppStrings.ios_connection_statusofflinelabel()
     static let stallWaitingLabel = AppStrings.ios_observer_stallwaitinglabel()

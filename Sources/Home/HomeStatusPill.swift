@@ -18,8 +18,10 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
     case importsNeedAttention
     /// A journal, reachable, nothing waiting, but something shared will not reach it.
     case journalGap
-    /// Material is moving or queued to move.
+    /// Material is actively transferring right now (or briefly lingering after a transfer finished).
     case syncing
+    /// Connected with sealed items queued to sync, not actively transferring right now.
+    case waiting
     /// Connecting or reconnecting to the journal.
     case connecting
     /// No route to the journal right now.
@@ -35,6 +37,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         isPaired: Bool,
         status: ConnectionSyncStatus,
         hasBacklog: Bool,
+        syncingLingers: Bool = false,
         isStalled: Bool,
         awaitingMarkConfirmation: Bool,
         hasJournalGap: Bool = false,
@@ -52,7 +55,12 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
             if awaitingMarkConfirmation {
                 return .awaitingMarkConfirmation
             }
-            if hasBacklog { return .syncing }
+            if hasBacklog {
+                return status == .connectedTransferring ? .syncing : .waiting
+            }
+            if syncingLingers {
+                return .syncing
+            }
             if hasJournalGap { return .journalGap }
             if importNeedsAttentionCount > 0 { return .importsNeedAttention }
             if importReadyToReviewCount > 0 { return .importsReadyToReview(importReadyToReviewCount) }
@@ -84,6 +92,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         case .importsNeedAttention: SourceVocabulary.connectedLabel
         case .journalGap: SourceVocabulary.journalGapHeadline
         case .syncing: SourceVocabulary.syncingLabel
+        case .waiting: SourceVocabulary.waitingLabel
         case .connecting: SourceVocabulary.statusConnectingLabel
         case .offline: SourceVocabulary.statusOfflineLabel
         case .notPaired: SourceVocabulary.dayLocalityNoJournal
@@ -107,6 +116,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         case .importsNeedAttention: "importsNeedAttention"
         case .journalGap: "journalGap"
         case .syncing: "syncing"
+        case .waiting: "waiting"
         case .connecting: "connecting"
         case .offline: "offline"
         case .notPaired: "notPaired"
@@ -173,7 +183,7 @@ struct HomeStatusDot: View {
         switch self.state {
         case .caughtUp: .solSavedGreen
         case .syncing, .importsReadyToReview: .solOrange
-        case .importsNeedAttention, .journalGap, .connecting, .offline, .notPaired, .stalled, .awaitingMarkConfirmation: .secondary
+        case .waiting, .importsNeedAttention, .journalGap, .connecting, .offline, .notPaired, .stalled, .awaitingMarkConfirmation: .secondary
         }
     }
 }

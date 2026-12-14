@@ -19,6 +19,7 @@ final class MobileSegmentTransferHolder {
     private let uploader: MobileSegmentUploader
     let sourceKey: String
     private var facetTransferCounts: [MobileSegmentSource: MobileSegmentFacetTransferCounts] = [:]
+    private var primaryPendingTransferCounts: [MobileSegmentSource: Int] = [:]
     @ObservationIgnored
     private var facetSummaryRefreshTask: Task<Void, Never>?
     @ObservationIgnored
@@ -128,6 +129,14 @@ final class MobileSegmentTransferHolder {
         )
     }
 
+    /// Queued sealed segments whose primary (owner-recognizable origin) source is `source`.
+    /// Each queued segment is attributed to at most one source (screen > audio > location),
+    /// so per-source waiting counts match the aggregate waiting count without duplicating bundled facets.
+    func primaryPendingCount(for source: MobileSegmentSource) -> Int {
+        self.scheduleFacetSummaryRefreshIfNeeded()
+        return self.uploader.primaryPendingCount(for: source) + (self.primaryPendingTransferCounts[source] ?? 0)
+    }
+
     func refreshFacetSummaries() async {
         let applyCount = self.mirror.applyCount
         let snapshots = await self.transferEngine.itemSnapshots(sourceKey: self.sourceKey)
@@ -165,8 +174,17 @@ final class MobileSegmentTransferHolder {
 
     private func applyFacetTransferCounts(from snapshots: [TransferItemSnapshot]) {
         var counts: [MobileSegmentSource: MobileSegmentFacetTransferCounts] = [:]
+        var primaryPending: [MobileSegmentSource: Int] = [:]
         for snapshot in snapshots {
             let sources = Set(snapshot.manifest.payloadParts.compactMap { MobileSegmentSource(payloadKind: $0.kind) })
+            switch snapshot.state {
+            case .queued, .dispatching, .held, .paused, .salvaged, .staged:
+                if let primary = MobileSegmentSource.primary(among: sources) {
+                    primaryPending[primary, default: 0] += 1
+                }
+            case .attention, .delivered, .dropped:
+                break
+            }
             for source in sources {
                 switch snapshot.state {
                 case .queued, .dispatching, .held, .paused, .salvaged, .staged:
@@ -179,5 +197,6 @@ final class MobileSegmentTransferHolder {
             }
         }
         self.facetTransferCounts = counts
+        self.primaryPendingTransferCounts = primaryPending
     }
 }

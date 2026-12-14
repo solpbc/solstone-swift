@@ -122,17 +122,18 @@ nonisolated final class PaneHostUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["screen"].waitForExistence(timeout: 10))
     }
 
-    /// One queued segment can carry several sources. The aggregate counts it once; the rows
-    /// say which sources are waiting and carry no number, so nothing on the pane can fail to
-    /// add up to the one count (mobile-shell contract § 2.2).
+    /// One queued segment can carry several sources. The aggregate counts it once, and
+    /// `what is waiting` lists only the primary source the owner recognizes as the origin
+    /// (screen > audio > location), never duplicating bundled background sources.
     @MainActor
     func testStatusRowsNameMultiSourceSegmentWithoutRecountingIt() throws {
         continueAfterFailure = true  // each fixture reports, and attaches its pixels, on its own
-        let cases: [(seed: String, rows: [String])] = [
-            ("audio,location", ["audio", "location"]),
-            ("audio,location,screencast", ["audio", "location", "screencast"]),
+        let cases: [(seed: String, expectedRow: String, excludedRows: [String])] = [
+            ("audio,location", "audio", ["location", "screencast"]),
+            ("location,screencast", "screencast", ["audio", "location"]),
+            ("audio,location,screencast", "screencast", ["audio", "location"]),
         ]
-        for (seed, rows) in cases {
+        for (seed, expectedRow, excludedRows) in cases {
             let app = XCUIApplication()
             app.launchArguments = [
                 "--ui-test",
@@ -149,10 +150,15 @@ nonisolated final class PaneHostUITests: XCTestCase {
             pill.tap()
             let lead = app.descendants(matching: .any)["shell.pane.status.lead"]
             XCTAssertTrue(lead.waitForExistence(timeout: 10))
-            for row in rows {
-                XCTAssertTrue(
-                    app.descendants(matching: .any)["shell.pane.status.waiting.\(row)"].waitForExistence(timeout: 10),
-                    "\(row) row missing for \(seed)"
+            let primaryElement = app.descendants(matching: .any)["shell.pane.status.waiting.\(expectedRow)"]
+            XCTAssertTrue(
+                primaryElement.waitForExistence(timeout: 10),
+                "\(expectedRow) row missing for \(seed)"
+            )
+            for excluded in excludedRows {
+                XCTAssertFalse(
+                    app.descendants(matching: .any)["shell.pane.status.waiting.\(excluded)"].exists,
+                    "\(excluded) row must not appear for \(seed)"
                 )
             }
             let shot = XCTAttachment(screenshot: app.screenshot())
@@ -161,12 +167,9 @@ nonisolated final class PaneHostUITests: XCTestCase {
             add(shot)
 
             XCTAssertNotNil(lead.label.range(of: #"^1\D"#, options: .regularExpression), "lead reads \(lead.label) for \(seed)")
-            for row in rows {
-                let element = app.descendants(matching: .any)["shell.pane.status.waiting.\(row)"]
-                let value = element.value as? String ?? ""
-                XCTAssertTrue(value.contains("waiting to sync"), "\(row) row for \(seed) reads \(value)")
-                XCTAssertNil(value.range(of: #"\d"#, options: .regularExpression), "\(row) row for \(seed) reads \(value)")
-            }
+            let value = primaryElement.value as? String ?? ""
+            XCTAssertTrue(value.contains("waiting to sync"), "\(expectedRow) row for \(seed) reads \(value)")
+            XCTAssertNil(value.range(of: #"\d"#, options: .regularExpression), "\(expectedRow) row for \(seed) reads \(value)")
             app.terminate()
         }
     }
@@ -436,12 +439,15 @@ nonisolated final class PaneHostUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["shell.pane.status.degraded"].exists)
         let value = (connected.value as? String) ?? connected.label
         let syncing = app.descendants(matching: .any)["shell.pane.status.leadState.syncing"]
+        let waiting = app.descendants(matching: .any)["shell.pane.status.leadState.waiting"]
         let caughtUp = app.descendants(matching: .any)["shell.pane.status.leadState.caughtUp"]
         let upWord: String
         if syncing.exists {
             upWord = "syncing"
+        } else if waiting.exists {
+            upWord = "connected"
         } else {
-            XCTAssertTrue(caughtUp.waitForExistence(timeout: 2), "the up pane is syncing or caught up")
+            XCTAssertTrue(caughtUp.waitForExistence(timeout: 2), "the up pane is syncing, waiting, or caught up")
             upWord = "connected"
         }
         XCTAssertEqual(value, upWord)

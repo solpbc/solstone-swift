@@ -6,6 +6,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- on iphone and ipad, the status indicator on home and the status screen now agree on what's syncing and what's waiting. the count covers only finished items waiting to go to your journal. status shows "syncing" only while items are moving and "waiting" when they are between transfers. a recording or screen share that also carries location is listed once, under audio or screen.
+- on iphone and ipad, the audio, location, screen, and calendar pages no longer say an item needs attention when there is nothing for you to fix.
+
 ## [2.0.33 (189)] - 2026-12-13
 
 ### Fixed

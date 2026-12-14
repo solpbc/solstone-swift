@@ -203,11 +203,8 @@ private extension LocationSourceDetailView {
     }
 
     var deliveryBlock: some View {
-        let bundleSummary = self.mobileSegmentTransferHolder.summary(for: .location)
-        let summary = LocationDetailPresentation.deliverySummary(
-            pending: bundleSummary.pendingCount,
-            failed: bundleSummary.failedCount
-        )
+        let pending = self.mobileSegmentTransferHolder.primaryPendingCount(for: .location)
+        let summary = LocationDetailPresentation.deliverySummary(pending: pending)
 
         return Text(summary.line)
             .font(.subheadline)

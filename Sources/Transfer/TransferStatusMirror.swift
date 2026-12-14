@@ -122,6 +122,7 @@ nonisolated struct TransferStatusSnapshot: Codable, Equatable, Sendable {
     var heldItemIDs: Set<UUID> = []
     var resumableProgressByItemID: [UUID: TransferResumableProgress] = [:]
     var advertisedResumableThresholdBytes: Int64 = ResumableImportDefaults.thresholdBytes
+    var aggregateByteWindow: TransferByteWindow = TransferByteWindow()
 }
 
 @MainActor
@@ -145,6 +146,7 @@ final class TransferStatusMirror {
     private(set) var heldItemIDs: Set<UUID> = []
     private(set) var resumableProgressByItemID: [UUID: TransferResumableProgress] = [:]
     private(set) var advertisedResumableThresholdBytes: Int64 = ResumableImportDefaults.thresholdBytes
+    private(set) var aggregateByteWindow = TransferByteWindow()
 
     func apply(snapshot: TransferStatusSnapshot) {
         self.queuedCount = snapshot.counters.queuedCount
@@ -164,6 +166,7 @@ final class TransferStatusMirror {
         self.heldItemIDs = snapshot.heldItemIDs
         self.resumableProgressByItemID = snapshot.resumableProgressByItemID
         self.advertisedResumableThresholdBytes = snapshot.advertisedResumableThresholdBytes
+        self.aggregateByteWindow = snapshot.aggregateByteWindow
         self.applyCount += 1
     }
 }

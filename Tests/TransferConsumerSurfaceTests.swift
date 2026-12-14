@@ -191,16 +191,8 @@ final class TransferConsumerSurfaceTests: XCTestCase {
                 tunnelState: .connected(localPort: 7071, via: .lan),
                 reconnectCountdown: nil,
                 isNetworkSatisfied: true,
-                confirmedTransferCount: confirmedTransferCount(
-                    mobileSegment: zeroSurfaces.mobileSegmentHolder,
-                    watch: harness.watch,
-                    share: zeroSurfaces.shareHolder
-                ),
-                recentBytesPerSecond: recentBytesTotal(
-                    mobileSegment: zeroSurfaces.mobileSegmentHolder,
-                    watch: harness.watch,
-                    share: zeroSurfaces.shareHolder
-                ),
+                confirmedTransferCount: activeTransferCount(mirror: harness.mirror),
+                recentBytesPerSecond: aggregateTransferBytesPerSecond(mirror: harness.mirror, now: clock.wallNow()),
                 backlogPending: totals.pending,
                 backlogFailed: totals.failed,
                 lastHeardAt: .distantFuture
@@ -354,16 +346,8 @@ final class TransferConsumerSurfaceTests: XCTestCase {
             watch: harness.watch,
             share: shareHolder
         ), clock.wallNow())
-        XCTAssertEqual(confirmedTransferCount(
-            mobileSegment: mobileHolder,
-            watch: harness.watch,
-            share: shareHolder
-        ), 1)
-        XCTAssertGreaterThan(recentBytesTotal(
-            mobileSegment: mobileHolder,
-            watch: harness.watch,
-            share: shareHolder
-        ), 0)
+        XCTAssertEqual(activeTransferCount(mirror: harness.mirror), 1)
+        XCTAssertGreaterThan(aggregateTransferBytesPerSecond(mirror: harness.mirror, now: clock.wallNow()), 0)
 
         let syncModel = ConnectionSyncModel(clock: MockObserverClock()) {
             let totals = uploadTotals(
@@ -375,16 +359,8 @@ final class TransferConsumerSurfaceTests: XCTestCase {
                 tunnelState: .connected(localPort: 7071, via: .lan),
                 reconnectCountdown: nil,
                 isNetworkSatisfied: true,
-                confirmedTransferCount: confirmedTransferCount(
-                    mobileSegment: mobileHolder,
-                    watch: harness.watch,
-                    share: shareHolder
-                ),
-                recentBytesPerSecond: recentBytesTotal(
-                    mobileSegment: mobileHolder,
-                    watch: harness.watch,
-                    share: shareHolder
-                ),
+                confirmedTransferCount: activeTransferCount(mirror: harness.mirror),
+                recentBytesPerSecond: aggregateTransferBytesPerSecond(mirror: harness.mirror, now: clock.wallNow()),
                 backlogPending: totals.pending,
                 backlogFailed: totals.failed,
                 lastHeardAt: .distantFuture

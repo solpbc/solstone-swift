@@ -72,28 +72,16 @@ import XCTest
 
     func testScreencastDeliverySummary() {
         XCTAssertEqual(
-            ScreencastDetailPresentation.deliverySummary(pending: 0, failed: 0).line,
+            ScreencastDetailPresentation.deliverySummary(pending: 0).line,
             "nothing waiting right now."
         )
         XCTAssertEqual(
-            ScreencastDetailPresentation.deliverySummary(pending: 1, failed: 0).line,
+            ScreencastDetailPresentation.deliverySummary(pending: 1).line,
             "1 stretch of screen on the way to your journal."
         )
         XCTAssertEqual(
-            ScreencastDetailPresentation.deliverySummary(pending: 3, failed: 0).line,
+            ScreencastDetailPresentation.deliverySummary(pending: 3).line,
             "3 stretches of screen on the way to your journal."
-        )
-        XCTAssertEqual(
-            ScreencastDetailPresentation.deliverySummary(pending: 0, failed: 1).line,
-            "1 stretch of screen needs attention."
-        )
-        XCTAssertEqual(
-            ScreencastDetailPresentation.deliverySummary(pending: 0, failed: 4).line,
-            "4 stretches of screen need attention."
-        )
-        XCTAssertEqual(
-            ScreencastDetailPresentation.deliverySummary(pending: 5, failed: 2).line,
-            "2 stretches of screen need attention."
         )
     }
 

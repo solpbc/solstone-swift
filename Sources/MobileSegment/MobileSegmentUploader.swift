@@ -98,6 +98,7 @@ nonisolated struct MobileSegmentStoreCounts: Sendable, Equatable {
     var finalizeFailedCount = 0
     var facetPending: [MobileSegmentSource: Int] = [:]
     var facetFailed: [MobileSegmentSource: Int] = [:]
+    var primaryPending: [MobileSegmentSource: Int] = [:]
 
     static let empty = MobileSegmentStoreCounts()
 }
@@ -110,6 +111,7 @@ final class MobileSegmentUploader {
     private(set) var finalizeFailedCount = 0
     private(set) var facetPendingCounts: [MobileSegmentSource: Int] = [:]
     private(set) var facetFailedCounts: [MobileSegmentSource: Int] = [:]
+    private(set) var primaryPendingCounts: [MobileSegmentSource: Int] = [:]
     /// Unseen losses inside the notice window. The pill and the widgets follow this value.
     private(set) var journalGapNotice: JournalGapNotice = .absent
     var lastUploadAt: Date?
@@ -889,6 +891,7 @@ final class MobileSegmentUploader {
                 await finishDeferredExit()
                 return
             }
+            let failedCountBeforePending = (try? self.store.list(.failed).count) ?? 0
             let pending = try self.store.list(.pending)
             for directory in pending {
                 if Task.isCancelled {
@@ -902,6 +905,9 @@ final class MobileSegmentUploader {
                 }
                 guard let segmentID = UUID(uuidString: directory.lastPathComponent) else { continue }
                 await self.enqueuePendingSegmentIntoTransfer(segmentID: segmentID)
+            }
+            if !Task.isCancelled, ((try? self.store.list(.failed).count) ?? 0) > failedCountBeforePending {
+                await self.resolveFinalizeFailurePile()
             }
         } catch {
             let diagnostic = AppStrings.ios_transfer_diagnostic10()
@@ -940,7 +946,21 @@ final class MobileSegmentUploader {
             if Task.isCancelled { break }
             guard let segmentID = UUID(uuidString: directory.lastPathComponent) else { continue }
             do {
-                let manifest = try self.store.readManifest(in: directory)
+                var manifest = try self.store.readManifest(in: directory)
+                let failureStageMatches = self.store.loadFailure(in: directory)
+                    .map { Self.finalizeFailureStages.contains($0.stage) } ?? false
+                if manifest.hasFinalizeFailure || failureStageMatches {
+                    let now = self.clock.now()
+                    for source in manifest.declaredSources
+                        where manifest.resolution(for: source).state == .finalizedArtifact
+                        && !self.store.fileExists(self.store.artifactURL(in: directory, source: source))
+                    {
+                        let prior = manifest.resolution(for: source)
+                        let resolution = Self.missingArtifactResolution(preserving: prior, now: now)
+                        try self.store.writeOutcome(resolution, source: source, manifest: &manifest, in: directory, now: now)
+                        manifest = try self.store.readManifest(in: directory)
+                    }
+                }
                 guard manifest.hasFinalizeFailure else { continue }
                 let result = try await self.resolveFinalizeFailure(segmentID: segmentID, directory: directory, lifecycle: .failed)
                 if result == .repend {
@@ -1577,24 +1597,43 @@ final class MobileSegmentUploader {
             case .screencast:
                 let screenURL = self.store.screenURL(in: directory)
                 let screenPartURL = self.store.screenPartURL(in: directory)
-                let removal = try self.prepareScreenRemoval(
-                    urls: [screenURL, screenPartURL],
-                    source: .screencast,
-                    reason: "screencast_removed",
-                    segmentID: segmentID,
-                    captureAt: manifest.startedAt,
-                    now: now
-                )
-                guard removal == .proceed else { return .deferred }
+                let priorResolution = manifest.resolution(for: .screencast)
+                let recordedMissingArtifact = !self.store.fileExists(screenURL)
+                    && Self.hadProvenFinalizedMedia(priorResolution)
+                if recordedMissingArtifact {
+                    if self.store.fileExists(screenPartURL),
+                       case .unreadableSize = self.store.boxedFileExistence(at: screenPartURL, rule: .screen, acceptedFrames: 0)
+                    {
+                        return .deferred
+                    }
+                    try self.journalEvents.recordLoss(
+                        segmentID: segmentID,
+                        source: .screencast,
+                        reason: "missing_artifact",
+                        captureAt: manifest.startedAt,
+                        now: now
+                    )
+                } else {
+                    let removal = try self.prepareScreenRemoval(
+                        urls: [screenURL, screenPartURL],
+                        source: .screencast,
+                        reason: "screencast_removed",
+                        segmentID: segmentID,
+                        captureAt: manifest.startedAt,
+                        now: now
+                    )
+                    guard removal == .proceed else { return .deferred }
+                }
                 self.store.removeIfExists(screenURL)
                 self.store.removeIfExists(screenPartURL)
                 let resolution = MobileSegmentSourceResolution(
                     state: .removed,
-                    reason: "screencast_removed",
+                    reason: recordedMissingArtifact ? "missing_artifact" : "screencast_removed",
                     lastAttemptAt: now
                 )
                 try self.store.writeOutcome(resolution, source: .screencast, manifest: &manifest, in: directory, now: now)
             case .audio:
+                let priorAudioResolution = manifest.resolution(for: .audio)
                 let result = try await self.deriveAudioArtifact(
                     directory: directory,
                     manifest: &manifest,
@@ -1603,11 +1642,12 @@ final class MobileSegmentUploader {
                 switch result {
                 case .missingFile:
                     let frames = self.phoneAcceptedFrames(in: directory, segmentID: segmentID)
-                    if frames > 0 {
+                    let hadFinalizedMedia = Self.hadProvenFinalizedMedia(priorAudioResolution)
+                    if frames > 0 || hadFinalizedMedia {
                         try self.journalEvents.recordLoss(
                             segmentID: segmentID,
                             source: .audio,
-                            reason: "audio_no_local_data",
+                            reason: hadFinalizedMedia ? "missing_artifact" : "audio_no_local_data",
                             captureAt: manifest.startedAt,
                             now: now
                         )
@@ -1623,7 +1663,7 @@ final class MobileSegmentUploader {
                     self.store.removeIfExists(self.store.audioURL(in: directory))
                     let resolution = MobileSegmentSourceResolution(
                         state: .removed,
-                        reason: "audio_no_local_data",
+                        reason: hadFinalizedMedia ? "missing_artifact" : "audio_no_local_data",
                         lastAttemptAt: now
                     )
                     try self.store.writeOutcome(resolution, source: .audio, manifest: &manifest, in: directory, now: now)
@@ -1814,6 +1854,11 @@ final class MobileSegmentUploader {
         )
     }
 
+    func primaryPendingCount(for source: MobileSegmentSource) -> Int {
+        guard self.guardStorageAvailable() else { return 0 }
+        return self.primaryPendingCounts[source] ?? 0
+    }
+
     nonisolated static let failedSegmentExportLimit = 20
 
     /// The failed segments the owner sees as needing attention, newest first, with what each
@@ -1917,9 +1962,28 @@ final class MobileSegmentUploader {
         var counts = MobileSegmentStoreCounts()
         for lifecycle in [MobileSegmentLifecycle.pending, .failed] {
             for directory in listDirectories(for: lifecycle) where !isDeliveredResidue(directory) {
+                let manifestURL = directory.appendingPathComponent("manifest.json", isDirectory: false)
+                let manifest = (try? Data(contentsOf: manifestURL))
+                    .flatMap { try? decoder.decode(MobileSegmentManifest.self, from: $0) }
                 switch lifecycle {
                 case .pending:
-                    counts.pendingCount += 1
+                    guard let manifest else { continue }
+                    var finalizedPendingSources: [MobileSegmentSource] = []
+                    for source in MobileSegmentSource.allCases {
+                        let resolution = manifest.resolution(for: source)
+                        guard resolution.state == .finalizedArtifact || resolution.state == .failedToFinalize else { continue }
+                        counts.facetPending[source, default: 0] += 1
+                        if resolution.state == .finalizedArtifact {
+                            finalizedPendingSources.append(source)
+                        }
+                    }
+                    if manifest.isFullyResolved,
+                       !manifest.hasFinalizeFailure,
+                       let primary = MobileSegmentSource.primary(among: finalizedPendingSources)
+                    {
+                        counts.pendingCount += 1
+                        counts.primaryPending[primary, default: 0] += 1
+                    }
                 case .failed:
                     counts.failedCount += 1
                     let failureURL = directory.appendingPathComponent("failure.json", isDirectory: false)
@@ -1930,25 +1994,14 @@ final class MobileSegmentUploader {
                     {
                         counts.finalizeFailedCount += 1
                     }
+                    guard let manifest else { continue }
+                    for source in MobileSegmentSource.allCases {
+                        let resolution = manifest.resolution(for: source)
+                        guard resolution.state == .finalizedArtifact || resolution.state == .failedToFinalize else { continue }
+                        counts.facetFailed[source, default: 0] += 1
+                    }
                 case .active:
                     break
-                }
-
-                let manifestURL = directory.appendingPathComponent("manifest.json", isDirectory: false)
-                guard let manifestData = try? Data(contentsOf: manifestURL),
-                      let manifest = try? decoder.decode(MobileSegmentManifest.self, from: manifestData)
-                else { continue }
-                for source in MobileSegmentSource.allCases {
-                    let resolution = manifest.resolution(for: source)
-                    guard resolution.state == .finalizedArtifact || resolution.state == .failedToFinalize else { continue }
-                    switch lifecycle {
-                    case .pending:
-                        counts.facetPending[source, default: 0] += 1
-                    case .failed:
-                        counts.facetFailed[source, default: 0] += 1
-                    case .active:
-                        break
-                    }
                 }
             }
         }
@@ -1961,6 +2014,7 @@ final class MobileSegmentUploader {
         self.finalizeFailedCount = counts.finalizeFailedCount
         self.facetPendingCounts = counts.facetPending
         self.facetFailedCounts = counts.facetFailed
+        self.primaryPendingCounts = counts.primaryPending
     }
 
     private func resetDisabledCounts() {
@@ -2892,23 +2946,59 @@ private extension MobileSegmentUploader {
         segmentID: UUID
     ) throws -> [MobileSegmentDeclaredPart] {
         var parts: [MobileSegmentDeclaredPart] = []
+        var missingSources: [MobileSegmentSource] = []
         for source in manifest.declaredSources where manifest.resolution(for: source).state == .finalizedArtifact {
             let artifactURL = self.store.artifactURL(in: directory, source: source)
-            guard self.store.fileExists(artifactURL) else {
-                try self.failPendingSegment(
-                    segmentID: segmentID,
-                    reason: AppStrings.ios_transfer_declaredtransferparts("\(source.rawValue)"),
-                    stage: "schedule-gate"
-                )
-                return []
+            if self.store.fileExists(artifactURL) {
+                parts.append(MobileSegmentDeclaredPart(
+                    source: source,
+                    descriptor: self.transferPartDescriptor(for: source),
+                    artifactURL: artifactURL
+                ))
+            } else {
+                missingSources.append(source)
             }
-            parts.append(MobileSegmentDeclaredPart(
-                source: source,
-                descriptor: self.transferPartDescriptor(for: source),
-                artifactURL: artifactURL
-            ))
+        }
+        if let firstMissing = missingSources.first {
+            let now = self.clock.now()
+            var updatedManifest = manifest
+            for missing in missingSources {
+                let prior = updatedManifest.resolution(for: missing)
+                let resolution = Self.missingArtifactResolution(preserving: prior, now: now)
+                try self.store.writeOutcome(resolution, source: missing, manifest: &updatedManifest, in: directory, now: now)
+                updatedManifest = try self.store.readManifest(in: directory)
+            }
+            try self.failPendingSegment(
+                segmentID: segmentID,
+                reason: AppStrings.ios_transfer_declaredtransferparts("\(firstMissing.rawValue)"),
+                stage: "schedule-gate"
+            )
+            return []
         }
         return parts
+    }
+
+    private static func missingArtifactResolution(
+        preserving prior: MobileSegmentSourceResolution,
+        now: Date
+    ) -> MobileSegmentSourceResolution {
+        MobileSegmentSourceResolution(
+            state: .failedToFinalize,
+            artifactFilename: prior.artifactFilename,
+            bytes: prior.bytes,
+            startedAt: prior.startedAt,
+            endedAt: prior.endedAt,
+            durationS: prior.durationS,
+            reason: "missing_artifact",
+            stage: "schedule-gate",
+            lastAttemptAt: now,
+            mode: prior.mode,
+            fixCount: prior.fixCount
+        )
+    }
+
+    private static func hadProvenFinalizedMedia(_ resolution: MobileSegmentSourceResolution) -> Bool {
+        resolution.reason == "missing_artifact" && ((resolution.bytes ?? 0) > 0 || (resolution.durationS ?? 0) > 0)
     }
 
     private func transferPartDescriptor(for source: MobileSegmentSource) -> TransferPayloadPartDescriptor {

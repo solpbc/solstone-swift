@@ -9,11 +9,9 @@ nonisolated struct ScreencastDeliverySummary: Equatable, Sendable {
 
 nonisolated enum ScreencastDetailPresentation {
     static func deliverySummary(
-        pending: Int,
-        failed: Int
+        pending: Int
     ) -> ScreencastDeliverySummary {
-        if failed > 0 { return ScreencastDeliverySummary(line: AppStrings.ios_delivery_screen_attention(failed)) }
         if pending > 0 { return ScreencastDeliverySummary(line: AppStrings.ios_delivery_screen_sending(pending)) }
         return ScreencastDeliverySummary(line: LocationVocabulary.deliveryQuietLine)
-}
+    }
 }

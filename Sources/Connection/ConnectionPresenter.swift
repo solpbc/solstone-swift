@@ -90,12 +90,13 @@ nonisolated struct ConnectionPresenter: Sendable {
     mutating func step(_ inputs: ConnectionSyncInputs, now: Date) -> Bool {
         let before = (self.shown, self.syncingLingers)
 
+        let wasTransferring = self.shown == .connectedTransferring || inputs.recentBytesPerSecond > 0
+
         if inputs.isNetworkSatisfied == true, self.lastNetworkSatisfied == false {
             self.restartAttempt(now: now)
         }
         self.lastNetworkSatisfied = inputs.isNetworkSatisfied
         self.lastHeardAt = inputs.lastHeardAt
-        self.foldBacklog(inputs.captureBacklog, now: now)
 
         var target = Self.target(inputs, now: now, policy: self.policy)
         let reachable = isJournalReachable(target)
@@ -129,6 +130,12 @@ nonisolated struct ConnectionPresenter: Sendable {
         if let hold = self.holdUntil, now >= hold {
             self.holdUntil = nil
         }
+        self.foldBacklog(
+            inputs.captureBacklog,
+            wasTransferring: wasTransferring,
+            reachable: isJournalReachable(self.shown),
+            now: now
+        )
 
         return before != (self.shown, self.syncingLingers)
     }
@@ -191,11 +198,16 @@ nonisolated struct ConnectionPresenter: Sendable {
         }
     }
 
-    private mutating func foldBacklog(_ backlog: Int, now: Date) {
-        if backlog > 0 {
+    private mutating func foldBacklog(
+        _ backlog: Int,
+        wasTransferring: Bool,
+        reachable: Bool,
+        now: Date
+    ) {
+        if !reachable || backlog > 0 {
             self.drainedAt = nil
             self.syncingLingers = false
-        } else if self.lastCaptureBacklog > 0 {
+        } else if self.lastCaptureBacklog > 0, wasTransferring {
             self.drainedAt = now
             self.syncingLingers = true
         } else if let drained = self.drainedAt,

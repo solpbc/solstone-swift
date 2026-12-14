@@ -36,15 +36,17 @@ final class SafariSourceStatusTests: XCTestCase {
         source.refresh()
         XCTAssertEqual(source.waitingCount, 1)
         browser.queuedCount = 0
+        browser.attentionCount = 2
         transfer.sources = ["browser": browser]
         transfer.heldItemIDs = []
         mirror.apply(snapshot: transfer)
-        XCTAssertEqual(source.waitingCount, 0)
+        XCTAssertEqual(source.waitingCount, 0, "attention items must not inflate Safari waitingCount")
+        XCTAssertEqual(source.failedCount, 2)
         XCTAssertTrue(source.waitingIsKnown)
         local = nil
         source.refresh()
         XCTAssertFalse(source.waitingIsKnown)
-        for state in [HomeStatusPillState.caughtUp, .syncing] {
+        for state in [HomeStatusPillState.caughtUp, .syncing, .waiting] {
             let lead = StatusPaneLead.resolve(pillState: state, waitingTotal: 0,
                 showsConnectionDetails: true, waitingIsKnown: source.waitingIsKnown)
             XCTAssertEqual(lead.lead, .headline(SourceVocabulary.connectedLabel))
@@ -55,7 +57,7 @@ final class SafariSourceStatusTests: XCTestCase {
     }
 
     func testUnreadableSafariWithholdsPartialTotalInEveryConnectionState() {
-        let states: [HomeStatusPillState] = [.caughtUp, .journalGap, .syncing, .connecting,
+        let states: [HomeStatusPillState] = [.caughtUp, .journalGap, .syncing, .waiting, .connecting,
             .offline, .notPaired, .stalled, .awaitingMarkConfirmation]
         for state in states {
             for knownWaiting in [0, 2] {

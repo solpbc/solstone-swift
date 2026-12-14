@@ -16,11 +16,10 @@ final class GlowSession {
     var issue: String?
 
     private let mirror: TransferStatusMirror
-    var waiting: Int {
-        guard let source = self.mirror.sources["glow"] else { return 0 }
-        return source.queuedCount + source.attentionCount
-    }
-    var needsAttention: Bool { (self.mirror.sources["glow"]?.attentionCount ?? 0) > 0 }
+    var pendingCount: Int { self.mirror.sources["glow"]?.queuedCount ?? 0 }
+    var failedCount: Int { self.mirror.sources["glow"]?.attentionCount ?? 0 }
+    var waiting: Int { self.pendingCount }
+    var needsAttention: Bool { self.failedCount > 0 }
 
     init(engine: TransferEngine, mirror: TransferStatusMirror) {
         self.mirror = mirror

@@ -870,7 +870,7 @@ struct AddMoreView: View {
 
     private var localRows: [SourcesViewRow] {
         let watchLane = self.watchPipelineInputs.assembly(now: self.now).lane
-        let waitingCount = (self.watchUploaderHolder?.pendingCount ?? 0) + (self.watchUploaderHolder?.failedCount ?? 0)
+        let waitingCount = self.watchUploaderHolder?.pendingCount ?? 0
         let effectiveWatch = effectiveWatchSourceModel(
             watchLane: watchLane,
             appleWatchPaired: self.watchLink.isPaired,

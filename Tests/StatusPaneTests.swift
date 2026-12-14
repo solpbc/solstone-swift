@@ -287,6 +287,44 @@ nonisolated final class StatusPaneTests: XCTestCase {
         XCTAssertFalse(stalledLead.showsStandingSyncFootnote)
     }
 
+    func testStatusPaneLeadSeparatesActiveSyncingFromCalmWaiting() {
+        let syncingLead = StatusPaneLead.resolve(
+            pillState: .syncing,
+            waitingTotal: 2,
+            showsConnectionDetails: true
+        )
+        XCTAssertEqual(
+            syncingLead.lead,
+            .count(count: 2, caption: nil, statusLine: SourceVocabulary.syncingToYourJournal)
+        )
+        XCTAssertEqual(syncingLead.region.accessibilityIdentifier, "shell.pane.status.connected")
+
+        let lingeringLead = StatusPaneLead.resolve(
+            pillState: .syncing,
+            waitingTotal: 0,
+            showsConnectionDetails: true
+        )
+        XCTAssertEqual(lingeringLead.lead, .headline(SourceVocabulary.syncingToYourJournal))
+
+        let waitingLead = StatusPaneLead.resolve(
+            pillState: .waiting,
+            waitingTotal: 2,
+            showsConnectionDetails: true
+        )
+        XCTAssertEqual(
+            waitingLead.lead,
+            .count(count: 2, caption: SourceVocabulary.waitingToSync, statusLine: SourceVocabulary.connectedLabel)
+        )
+        XCTAssertEqual(
+            waitingLead.region,
+            .status(
+                title: SourceVocabulary.connectedLabel,
+                identifier: "shell.pane.status.connected",
+                accessibilityValue: SourceVocabulary.connectedLabel
+            )
+        )
+    }
+
     func testStatusPaneAwaitingMarkConfirmationMarkup() throws {
         let text = try StringCatalogTestSource.read(
             StringLiteralGrepSupport.worktreeRoot()

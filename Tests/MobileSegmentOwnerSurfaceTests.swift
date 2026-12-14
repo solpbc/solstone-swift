@@ -51,6 +51,9 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         XCTAssertEqual(harness.mobileSegmentHolder.summary(for: .audio).pendingCount, 1)
         XCTAssertEqual(harness.mobileSegmentHolder.summary(for: .location).pendingCount, 1)
         XCTAssertEqual(harness.mobileSegmentHolder.summary(for: .screencast).pendingCount, 1)
+        XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .screencast), 1)
+        XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .audio), 0)
+        XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .location), 0)
 
         let totals = uploadTotals(
             mobileSegment: harness.mobileSegmentHolder,
@@ -58,7 +61,92 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
             share: harness.shareHolder
         )
         XCTAssertEqual(totals.pending, 1)
+    }
 
+    @MainActor
+    func testPrimaryPendingCountAttributesEachBundleToSingleOriginAndExcludesAttention() async throws {
+        XCTAssertEqual(MobileSegmentSource.primary(among: [.screencast, .audio, .location]), .screencast)
+        XCTAssertEqual(MobileSegmentSource.primary(among: [.screencast, .location]), .screencast)
+        XCTAssertEqual(MobileSegmentSource.primary(among: [.audio, .location]), .audio)
+        XCTAssertEqual(MobileSegmentSource.primary(among: [.location]), .location)
+        XCTAssertNil(MobileSegmentSource.primary(among: []))
+
+        let harness = self.makeHarness()
+        try await harness.transferEngine.start()
+        await harness.transferEngine.pause()
+
+        // 1. screen + location queued -> only screen counted
+        let screenLocManifest = self.mobileTransferManifest(
+            itemID: UUID(),
+            segmentID: UUID(),
+            sources: [.location, .screencast]
+        )
+        _ = try await harness.transferEngine.enqueue(
+            manifest: screenLocManifest,
+            payloads: ["location": Data("{}".utf8), "screencast": Data("mp4".utf8)]
+        )
+
+        // 2. audio + location queued -> only audio counted
+        let audioLocManifest = self.mobileTransferManifest(
+            itemID: UUID(),
+            segmentID: UUID(),
+            sources: [.audio, .location]
+        )
+        _ = try await harness.transferEngine.enqueue(
+            manifest: audioLocManifest,
+            payloads: ["audio": Data("m4a".utf8), "location": Data("{}".utf8)]
+        )
+
+        // 3. location only queued -> location counted
+        let locOnlyManifest = self.mobileTransferManifest(
+            itemID: UUID(),
+            segmentID: UUID(),
+            sources: [.location]
+        )
+        _ = try await harness.transferEngine.enqueue(
+            manifest: locOnlyManifest,
+            payloads: ["location": Data("{}".utf8)]
+        )
+
+        // 4. screen + location moved to attention -> excluded from primaryPendingCount
+        let stuckID = UUID()
+        let stuckManifest = self.mobileTransferManifest(
+            itemID: stuckID,
+            segmentID: UUID(),
+            sources: [.location, .screencast]
+        )
+        _ = try await harness.transferEngine.enqueue(
+            manifest: stuckManifest,
+            payloads: ["location": Data("{}".utf8), "screencast": Data("mp4".utf8)]
+        )
+        let stuckSnapshotOpt = await harness.transferEngine.itemSnapshot(itemID: stuckID)
+        let stuckSnapshot = try XCTUnwrap(stuckSnapshotOpt)
+        let stuckQueuedURL = self.tempDirectory
+            .appendingPathComponent(TransferSpool.rootDirectoryName, isDirectory: true)
+            .appendingPathComponent(TransferSpool.queuedDirectoryName, isDirectory: true)
+            .appendingPathComponent(stuckID.uuidString, isDirectory: true)
+        await harness.transferEngine.moveToAttention(
+            item: TransferStoredItem(
+                manifest: stuckSnapshot.manifest,
+                directoryURL: stuckQueuedURL
+            ),
+            reason: .httpClientError(statusCode: 400, detail: "bad"),
+            detail: "bad"
+        )
+        try await self.waitFor("stuck item moved to attention") {
+            harness.mobileSegmentHolder.failedCount == 1 && harness.mobileSegmentHolder.pendingCount == 3
+        }
+
+        await harness.mobileSegmentHolder.refreshFacetSummaries()
+        XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .screencast), 1)
+        XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .audio), 1)
+        XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .location), 1)
+        XCTAssertEqual(
+            harness.mobileSegmentHolder.primaryPendingCount(for: .screencast)
+                + harness.mobileSegmentHolder.primaryPendingCount(for: .audio)
+                + harness.mobileSegmentHolder.primaryPendingCount(for: .location),
+            harness.mobileSegmentHolder.pendingCount
+        )
     }
 
     @MainActor
@@ -342,12 +430,16 @@ private extension MobileSegmentOwnerSurfaceTests {
     }
 
     func mobileTransferManifest(itemID: UUID, segmentID: UUID, source: MobileSegmentSource) -> TransferManifest {
+        self.mobileTransferManifest(itemID: itemID, segmentID: segmentID, sources: [source])
+    }
+
+    func mobileTransferManifest(itemID: UUID, segmentID: UUID, sources: [MobileSegmentSource]) -> TransferManifest {
         let startedAt = self.fixedNow
         let endedAt = startedAt.addingTimeInterval(60)
         var manifest = MobileSegmentManifest(
             segmentID: segmentID,
             startedAt: startedAt,
-            openedWithSources: [source],
+            openedWithSources: Set(sources),
             activeSourceSetVersion: 1
         )
         manifest.day = "20260628"
@@ -359,8 +451,8 @@ private extension MobileSegmentOwnerSurfaceTests {
             itemID: itemID,
             manifest: manifest,
             now: endedAt,
-            sources: [source],
-            payloadParts: [self.transferPart(for: source)]
+            sources: sources,
+            payloadParts: sources.map { self.transferPart(for: $0) }
         )
     }
 

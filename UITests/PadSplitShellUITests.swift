@@ -551,6 +551,30 @@ final class PadSplitShellUITests: XCTestCase {
         XCTAssertTrue(caughtUp.waitForExistence(timeout: 20))
     }
 
+    /// A queued multi-source segment (screen + location) counts once, lists only its primary
+    /// origin source (`screen`), and keeps both the home status indicator and the status pane
+    /// in calm `waiting` when nothing is actively transferring.
+    @MainActor
+    func testStatusSplitShowsPrimarySourceForMixedBacklogAndCalmWaiting() throws {
+        let app = try self.launchPad(["--ui-test-seed-mixed-backlog=location,screencast"])
+        XCTAssertTrue(app.descendants(matching: .any)["dayHome.surface"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.heading"].waitForExistence(timeout: 15))
+
+        XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.waiting"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.leadState.waiting"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["dayHome.statusPill.state.syncing"].exists)
+
+        let screenRow = app.descendants(matching: .any)["shell.pane.status.waiting.screencast"]
+        XCTAssertTrue(screenRow.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["shell.pane.status.waiting.location"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["shell.pane.status.waiting.audio"].exists)
+        self.attach(app, "ipad-status-mixed-location-screencast")
+
+        screenRow.tap()
+        XCTAssertTrue(app.navigationBars["screen"].waitForExistence(timeout: 10))
+        self.attach(app, "ipad-screen-detail-from-status")
+    }
+
     @MainActor
     private func popPane(in app: XCUIApplication) {
         let back = app.navigationBars.buttons["BackButton"]

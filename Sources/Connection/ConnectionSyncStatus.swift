@@ -47,8 +47,9 @@ nonisolated enum ConnectionSyncStatus: Equatable, Sendable {
         case .connected:
             // A path reading alone never withdraws a tunnel the journal is still answering on:
             // the presenter's lease does that, from evidence.
-            let backlog = inputs.backlogPending + inputs.backlogFailed
-            if backlog == 0 {
+            // Only sealed/finished items queued to send count as sync backlog; held attention
+            // items are excluded so they never drive "waiting" or pulsing "syncing".
+            if inputs.backlogPending == 0 {
                 return .connectedIdle
             }
             let transferActive = inputs.recentBytesPerSecond > 0 || inputs.confirmedTransferCount > 0

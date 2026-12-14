@@ -55,17 +55,18 @@ nonisolated final class ConnectionSyncGrepTests: XCTestCase {
         XCTAssertFalse(body.contains("store.failedCount"))
     }
 
-    func testTransferAggregationUsesFourTransportOwnersOnly() throws {
-        let text = try Self.sourceText("Sources/UploadReach.swift")
-        let countBody = try Self.slice(in: text, from: "func confirmedTransferCount", to: "\n\n@MainActor\nfunc recentBytesTotal")
-        let bytesBody = try Self.slice(in: text, from: "func recentBytesTotal", to: "\n\n@MainActor\nfunc uploadInFlight")
+    func testTransferAggregationUsesMirrorAndFoldersChokepoint() throws {
+        let reachText = try Self.sourceText("Sources/UploadReach.swift")
+        XCTAssertTrue(reachText.contains("func activeTransferCount(mirror: TransferStatusMirror"))
+        XCTAssertTrue(reachText.contains("func aggregateTransferBytesPerSecond(mirror: TransferStatusMirror"))
+        XCTAssertFalse(reachText.contains("func confirmedTransferCount"))
+        XCTAssertFalse(reachText.contains("func recentBytesTotal"))
 
-        for required in ["mobileSegment.", "watch.", "share."] {
-            XCTAssertTrue(countBody.contains(required), required)
-            XCTAssertTrue(bytesBody.contains(required), required)
-        }
-        XCTAssertFalse(countBody.contains("observer."))
-        XCTAssertFalse(bytesBody.contains("observer."))
+        let appText = try Self.sourceText("Sources/SolstoneSwiftApp.swift")
+        XCTAssertTrue(appText.contains("activeTransferCount("))
+        XCTAssertTrue(appText.contains("aggregateTransferBytesPerSecond("))
+        XCTAssertFalse(appText.contains("confirmedTransferCount("))
+        XCTAssertFalse(appText.contains("recentBytesTotal("))
     }
 
     func testShareImportCutoverRemovedLegacyBackgroundUploadMechanics() throws {

@@ -134,7 +134,7 @@ final class MobileSegmentUploaderTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: pendingDirectory.path))
     }
 
-    func testMissingDeclaredFinalizedArtifactRoutesWholeSegmentToScheduleGateFailure() async throws {
+    func testMissingDeclaredFinalizedArtifactSelfHealsHealthySiblingInOneResumePass() async throws {
         let harness = self.makeHarness()
         let segmentID = UUID()
         let pendingDirectory = try self.writeSegment(
@@ -144,17 +144,16 @@ final class MobileSegmentUploaderTests: XCTestCase {
         )
         try FileManager.default.removeItem(at: harness.store.locationURL(in: pendingDirectory))
 
+        try await harness.engine.start()
+        await harness.engine.pause()
         await harness.uploader.resumeFromDisk()
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: pendingDirectory.path))
         let failedDirectory = harness.store.segmentDirectoryURL(.failed, segmentID: segmentID)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: failedDirectory.path))
-        let failure = try XCTUnwrap(harness.store.loadFailure(in: failedDirectory))
-        XCTAssertEqual(failure.stage, "schedule-gate")
-        XCTAssertTrue(failure.reason.contains("finalized artifact missing"))
-        XCTAssertEqual(try harness.store.readManifest(in: failedDirectory).upload, .failed)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: failedDirectory.path))
         let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
-        XCTAssertTrue(snapshots.isEmpty)
+        let matching = try XCTUnwrap(snapshots.first { $0.manifest.observerIngest?.segmentID == segmentID })
+        XCTAssertEqual(matching.manifest.payloadParts.map(\.kind), [.audio])
     }
 
     func testDeliveredTombstoneWriteIsIdempotentAndRetiresResidue() async throws {
@@ -679,7 +678,8 @@ final class MobileSegmentUploaderTests: XCTestCase {
             in: uploadFailedDir
         )
 
-        // 4. Unreadable manifest.json directories in pending/ and failed/ (counted in pendingCount/failedCount)
+        // 4. Unreadable manifest.json directories: pending corrupt dir is excluded from pendingCount
+        // so waiting totals never exceed attributable sealed segments; failed corrupt dir still counts in failedCount.
         let unreadablePendingDir = harness.store.segmentDirectoryURL(.pending, segmentID: UUID())
         try FileManager.default.createDirectory(at: unreadablePendingDir, withIntermediateDirectories: true)
         try Data("{corrupt".utf8).write(to: unreadablePendingDir.appendingPathComponent("manifest.json"))
@@ -694,12 +694,13 @@ final class MobileSegmentUploaderTests: XCTestCase {
         try harness.store.writeTombstone(segmentID: deliveredResidueID, kind: "uploaded", reason: "delivered", now: now)
 
         let scanned = MobileSegmentUploader.scanStoreCounts(rootURL: harness.store.rootURL)
-        XCTAssertEqual(scanned.pendingCount, 2)
+        XCTAssertEqual(scanned.pendingCount, 1)
         XCTAssertEqual(scanned.failedCount, 3)
         XCTAssertEqual(scanned.finalizeFailedCount, 1)
         XCTAssertEqual(scanned.facetPending[.audio], 1)
         XCTAssertEqual(scanned.facetPending[.location], 1)
         XCTAssertEqual(scanned.facetPending[.screencast], 1)
+        XCTAssertEqual(scanned.primaryPending, [.screencast: 1])
         XCTAssertEqual(scanned.facetFailed[.audio], 1)
         XCTAssertEqual(scanned.facetFailed[.location], 1)
         XCTAssertEqual(scanned.facetFailed[.screencast, default: 0], 0)
@@ -707,6 +708,9 @@ final class MobileSegmentUploaderTests: XCTestCase {
         // O(1) memory lookup: refreshCounts() populates cached summaries; deleting manifest.json without refreshing
         // still returns the cached values.
         harness.uploader.refreshCounts()
+        XCTAssertEqual(harness.uploader.primaryPendingCount(for: .screencast), 1)
+        XCTAssertEqual(harness.uploader.primaryPendingCount(for: .audio), 0)
+        XCTAssertEqual(harness.uploader.primaryPendingCount(for: .location), 0)
         XCTAssertEqual(harness.uploader.summary(for: .audio).pendingCount, 1)
         XCTAssertEqual(harness.uploader.summary(for: .audio).failedCount, 1)
         XCTAssertEqual(harness.uploader.summary(for: .location).pendingCount, 1)
@@ -853,6 +857,259 @@ final class MobileSegmentUploaderTests: XCTestCase {
         let result = stats.withLock { $0 }
         XCTAssertEqual(result.count, 1, "resumeFromDisk() must prune journal events exactly once")
         XCTAssertEqual(result.offMain, [true], "pruneForPass must execute off @MainActor")
+    }
+
+    @MainActor
+    func testScheduleGateMissingArtifactSelfHealsAndRependsHealthySiblingFacet() async throws {
+        let harness = self.makeHarness()
+        let now = self.clock.now()
+        try harness.uploader.journalEvents.openGate(now: now)
+
+        // Pre-existing stuck segment in failed/ with stage == "schedule-gate", hasFinalizeFailure == false,
+        // and missing screen.mp4 alongside a healthy location.jsonl.
+        let segmentID = UUID()
+        let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.location, .screencast])
+        try FileManager.default.removeItem(at: harness.store.screenURL(in: pendingDir))
+        let failedDir = try harness.store.move(segmentID: segmentID, from: .pending, to: .failed)
+        try harness.store.writeFailure(
+            MobileSegmentFailureSidecar(
+                reason: "missing screen artifact",
+                httpStatus: nil,
+                transportError: nil,
+                attemptCount: 0,
+                stage: "schedule-gate",
+                lastAttemptAt: now
+            ),
+            in: failedDir
+        )
+
+        try await harness.engine.start()
+        await harness.engine.pause()
+        await harness.uploader.resolveFinalizeFailurePile()
+
+        XCTAssertEqual(harness.uploader.failedCount, 0)
+        XCTAssertEqual(harness.uploader.finalizeFailedCount, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: failedDir.path))
+        let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+        let matching = try XCTUnwrap(snapshots.first { $0.manifest.observerIngest?.segmentID == segmentID })
+        XCTAssertEqual(matching.manifest.payloadParts.map(\.kind), [.location])
+        if case .events(let events) = harness.uploader.journalEvents.readEvents() {
+            XCTAssertTrue(
+                events.contains {
+                    $0.kind == .loss
+                        && $0.source == .screencast
+                        && $0.reason == "missing_artifact"
+                        && $0.segmentID == segmentID.uuidString
+                }
+            )
+        } else {
+            XCTFail("expected readable journal events")
+        }
+    }
+
+    @MainActor
+    func testScheduleGateMissingOnlyArtifactSelfHealsAndRetiresSegment() async throws {
+        let harness = self.makeHarness()
+        let now = self.clock.now()
+        try harness.uploader.journalEvents.openGate(now: now)
+
+        let segmentID = UUID()
+        let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.screencast])
+        try FileManager.default.removeItem(at: harness.store.screenURL(in: pendingDir))
+
+        try await harness.engine.start()
+        await harness.engine.pause()
+        // Single resumeFromDisk pass detects the missing finalized artifact in pending/,
+        // records a durable journal loss, and retires the empty segment without stranding it in failed/.
+        await harness.uploader.resumeFromDisk()
+
+        let failedDir = harness.store.segmentDirectoryURL(.failed, segmentID: segmentID)
+        XCTAssertEqual(harness.uploader.failedCount, 0)
+        XCTAssertEqual(harness.uploader.finalizeFailedCount, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: failedDir.path))
+        XCTAssertTrue(harness.store.hasTombstone(segmentID: segmentID, kind: "empty"))
+        if case .events(let events) = harness.uploader.journalEvents.readEvents() {
+            XCTAssertTrue(
+                events.contains {
+                    $0.kind == .loss
+                        && $0.source == .screencast
+                        && $0.reason == "missing_artifact"
+                        && $0.segmentID == segmentID.uuidString
+                }
+            )
+        } else {
+            XCTFail("expected readable journal events")
+        }
+    }
+
+    @MainActor
+    func testScheduleGateMissingScreenWithZeroBytePartStillRecordsLoss() async throws {
+        let harness = self.makeHarness()
+        let now = self.clock.now()
+        try harness.uploader.journalEvents.openGate(now: now)
+
+        let segmentID = UUID()
+        let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.screencast])
+        try FileManager.default.removeItem(at: harness.store.screenURL(in: pendingDir))
+        try Data().write(to: harness.store.screenPartURL(in: pendingDir))
+
+        try await harness.engine.start()
+        await harness.engine.pause()
+        await harness.uploader.resumeFromDisk()
+
+        XCTAssertEqual(harness.uploader.failedCount, 0)
+        XCTAssertTrue(harness.store.hasTombstone(segmentID: segmentID, kind: "empty"))
+        if case .events(let events) = harness.uploader.journalEvents.readEvents() {
+            XCTAssertTrue(
+                events.contains {
+                    $0.kind == .loss
+                        && $0.source == .screencast
+                        && $0.reason == "missing_artifact"
+                        && $0.segmentID == segmentID.uuidString
+                },
+                "a 0-byte screen.mp4.part beside a missing finalized screen.mp4 must still record a durable loss"
+            )
+        } else {
+            XCTFail("expected readable journal events")
+        }
+    }
+
+    @MainActor
+    func testResolveFinalizeFailureNormalizesSecondMissingFinalizedFacetInOnePass() async throws {
+        let harness = self.makeHarness()
+        let now = self.clock.now()
+        try harness.uploader.journalEvents.openGate(now: now)
+
+        let segmentID = UUID()
+        let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.audio, .screencast, .location])
+        try FileManager.default.removeItem(at: harness.store.audioURL(in: pendingDir))
+        try FileManager.default.removeItem(at: harness.store.screenURL(in: pendingDir))
+        var manifest = try harness.store.readManifest(in: pendingDir)
+        try harness.store.writeOutcome(
+            MobileSegmentSourceResolution(
+                state: .failedToFinalize,
+                reason: "audio_failed",
+                stage: "source-finalize",
+                lastAttemptAt: now
+            ),
+            source: .audio,
+            manifest: &manifest,
+            in: pendingDir,
+            now: now
+        )
+        let failedDir = try harness.store.move(segmentID: segmentID, from: .pending, to: .failed)
+        try harness.store.writeFailure(
+            MobileSegmentFailureSidecar(
+                reason: "source finalize failed",
+                httpStatus: nil,
+                transportError: nil,
+                attemptCount: 0,
+                stage: "source-finalize",
+                lastAttemptAt: now
+            ),
+            in: failedDir
+        )
+
+        try await harness.engine.start()
+        await harness.engine.pause()
+        await harness.uploader.resolveFinalizeFailurePile()
+
+        XCTAssertEqual(harness.uploader.failedCount, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: failedDir.path))
+        let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+        let matching = try XCTUnwrap(snapshots.first { $0.manifest.observerIngest?.segmentID == segmentID })
+        XCTAssertEqual(matching.manifest.payloadParts.map(\.kind), [.location])
+        if case .events(let events) = harness.uploader.journalEvents.readEvents() {
+            XCTAssertTrue(
+                events.contains {
+                    $0.kind == .loss
+                        && $0.source == .screencast
+                        && $0.reason == "missing_artifact"
+                        && $0.segmentID == segmentID.uuidString
+                }
+            )
+        } else {
+            XCTFail("expected readable journal events")
+        }
+    }
+
+    @MainActor
+    func testScheduleGateMissingArtifactStaysOnDiskWhenLossStoreIsUnwritable() async throws {
+        let harness = self.makeHarness()
+        let now = self.clock.now()
+        try harness.uploader.journalEvents.openGate(now: now)
+
+        let segmentID = UUID()
+        let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.screencast])
+        try FileManager.default.removeItem(at: harness.store.screenURL(in: pendingDir))
+        let failedDir = try harness.store.move(segmentID: segmentID, from: .pending, to: .failed)
+        try harness.store.writeFailure(
+            MobileSegmentFailureSidecar(
+                reason: "missing screen artifact",
+                httpStatus: nil,
+                transportError: nil,
+                attemptCount: 0,
+                stage: "schedule-gate",
+                lastAttemptAt: now
+            ),
+            in: failedDir
+        )
+
+        // Block the losses directory with a regular file so recordLoss throws before retirement.
+        let lossesURL = harness.uploader.journalEvents.rootURL.appendingPathComponent("losses", isDirectory: false)
+        try? FileManager.default.removeItem(at: lossesURL)
+        try Data("blocked".utf8).write(to: lossesURL)
+
+        await harness.uploader.resolveFinalizeFailurePile()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: failedDir.path))
+        XCTAssertFalse(harness.store.hasTombstone(segmentID: segmentID, kind: "empty"))
+        XCTAssertEqual(harness.uploader.failedCount, 1)
+        let blockedManifest = try harness.store.readManifest(in: failedDir)
+        XCTAssertEqual(blockedManifest.screencast.state, .failedToFinalize)
+        XCTAssertEqual(blockedManifest.screencast.reason, "missing_artifact")
+        XCTAssertGreaterThan(blockedManifest.screencast.bytes ?? 0, 0)
+
+        // Once the loss store is writable again, preserved evidence lets retry record the loss and retire cleanly.
+        try FileManager.default.removeItem(at: lossesURL)
+        await harness.uploader.resolveFinalizeFailurePile()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: failedDir.path))
+        XCTAssertTrue(harness.store.hasTombstone(segmentID: segmentID, kind: "empty"))
+        XCTAssertEqual(harness.uploader.failedCount, 0)
+        if case .events(let events) = harness.uploader.journalEvents.readEvents() {
+            XCTAssertTrue(
+                events.contains {
+                    $0.kind == .loss
+                        && $0.source == .screencast
+                        && $0.reason == "missing_artifact"
+                        && $0.segmentID == segmentID.uuidString
+                }
+            )
+        } else {
+            XCTFail("expected readable journal events")
+        }
+    }
+
+    @MainActor
+    func testScanStoreCountsPrimaryPendingPrecedenceAndFailedExclusion() async throws {
+        let harness = self.makeHarness()
+        _ = try self.writeSegment(store: harness.store, segmentID: UUID(), sources: [.screencast, .audio, .location])
+        _ = try self.writeSegment(store: harness.store, segmentID: UUID(), sources: [.audio, .location])
+        _ = try self.writeSegment(store: harness.store, segmentID: UUID(), sources: [.location])
+
+        let failedID = UUID()
+        _ = try self.writeSegment(store: harness.store, segmentID: failedID, sources: [.screencast, .location])
+        _ = try harness.store.move(segmentID: failedID, from: .pending, to: .failed)
+
+        let scanned = MobileSegmentUploader.scanStoreCounts(rootURL: harness.store.rootURL)
+        XCTAssertEqual(scanned.pendingCount, 3)
+        XCTAssertEqual(scanned.failedCount, 1)
+        XCTAssertEqual(scanned.primaryPending, [.screencast: 1, .audio: 1, .location: 1])
+
+        harness.uploader.refreshCounts()
+        XCTAssertEqual(harness.uploader.pendingCount, 3)
+        XCTAssertEqual(harness.uploader.primaryPendingCount(for: .screencast), 1)
+        XCTAssertEqual(harness.uploader.primaryPendingCount(for: .audio), 1)
+        XCTAssertEqual(harness.uploader.primaryPendingCount(for: .location), 1)
     }
 
     func testResumeFromDiskFIFOSerializationAndCancellationHandoffSafety() async throws {

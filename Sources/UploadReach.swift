@@ -13,12 +13,13 @@ func uploadTotals(
     obsidian: ObsidianTransferHolder? = nil,
     screenshotsPending: Int = 0,
     photosPending: Int = 0,
-    foldersPending: Int = 0
+    foldersPending: Int = 0,
+    glowPending: Int = 0
 ) -> (failed: Int, pending: Int) {
     (
         failed: mobileSegment.failedCount + watch.failedCount + share.failedCount + (calendar?.failedCount ?? 0) + (obsidian?.failedCount ?? 0),
         pending: mobileSegment.pendingCount + watch.pendingCount + share.pendingCount + (calendar?.pendingCount ?? 0)
-            + (safari?.waitingCount ?? 0) + (obsidian?.pendingCount ?? 0) + screenshotsPending + photosPending + foldersPending
+            + (safari?.waitingCount ?? 0) + (obsidian?.pendingCount ?? 0) + screenshotsPending + photosPending + foldersPending + glowPending
     )
 }
 
@@ -68,50 +69,6 @@ func captureUploadTotals(
         failed: mobileSegment.failedCount + watch.failedCount + (calendar?.failedCount ?? 0) + (obsidian?.failedCount ?? 0),
         pending: mobileSegment.pendingCount + watch.pendingCount + (calendar?.pendingCount ?? 0) + (obsidian?.pendingCount ?? 0)
     )
-}
-
-@MainActor
-func confirmedTransferCount(
-    mobileSegment: MobileSegmentTransferHolder,
-    watch: WatchUploaderHolder,
-    share: ShareTransferHolder,
-    calendar: CalendarTransferHolder? = nil
-) -> Int {
-    confirmedTransferCount(
-        mobileSegment: mobileSegment.confirmedActiveTransferCount,
-        watch: watch.confirmedActiveTransferCount,
-        share: share.confirmedActiveTransferCount
-    ) + (calendar?.confirmedActiveTransferCount ?? 0)
-}
-
-nonisolated func confirmedTransferCount(
-    mobileSegment: Int,
-    watch: Int,
-    share: Int
-) -> Int {
-    mobileSegment + watch + share
-}
-
-@MainActor
-func recentBytesTotal(
-    mobileSegment: MobileSegmentTransferHolder,
-    watch: WatchUploaderHolder,
-    share: ShareTransferHolder,
-    calendar: CalendarTransferHolder? = nil
-) -> Double {
-    recentBytesTotal(
-        mobileSegment: mobileSegment.recentBytesPerSecond,
-        watch: watch.recentBytesPerSecond,
-        share: share.recentBytesPerSecond
-    ) + (calendar?.recentBytesPerSecond ?? 0)
-}
-
-nonisolated func recentBytesTotal(
-    mobileSegment: Double,
-    watch: Double,
-    share: Double
-) -> Double {
-    mobileSegment + watch + share
 }
 
 nonisolated struct TransferBackoffStatus: Equatable, Sendable {
@@ -183,4 +140,26 @@ func lastCaptureSyncedAt(
 @MainActor
 func uploadInFlight(mirror: TransferStatusMirror) -> Int {
     mirror.inFlightCount
+}
+
+/// Active transfers across all send-queue sources plus direct folder uploads.
+@MainActor
+func activeTransferCount(mirror: TransferStatusMirror, foldersInFlight: Int = 0) -> Int {
+    mirror.inFlightCount + foldersInFlight
+}
+
+/// Aggregate throughput across all send-queue sources, evaluated at `now` so
+/// completed transfers decay to zero once `TransferByteWindow.windowSeconds` elapses
+/// even when no further transfer-engine transition fires.
+@MainActor
+func aggregateTransferBytesPerSecond(mirror: TransferStatusMirror, now: Date = Date()) -> Double {
+    if !mirror.aggregateByteWindow.isEmpty {
+        return mirror.aggregateByteWindow.bytesPerSecond(now: now)
+    }
+    guard mirror.aggregateBytesPerSecond > 0, let updatedAt = mirror.lastUpdatedAt else {
+        return 0
+    }
+    return now.timeIntervalSince(updatedAt) < TransferByteWindow.windowSeconds
+        ? mirror.aggregateBytesPerSecond
+        : 0
 }
