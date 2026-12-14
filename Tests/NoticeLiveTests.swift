@@ -124,10 +124,15 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         )))
         transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "HeldViaPushMgr")))
         await manager.handleTunnelConnected(localPort: 8474)
+        // Drain NoticeLiveRuntime's queued noteTunnel task before registering waitForHold so
+        // the initial notePort(8474) releaseHold() cannot cancel the hold waiter early.
+        _ = await runtime.presentationOptions(category: "other", identifier: "flush", userInfo: [:])
         let held = await runtime.loop.waitForHold(count: 1)
         XCTAssertTrue(held)
         // Second scene connects on the same port, bumping PushNotificationManager.registrationGeneration.
         await manager.handleTunnelConnected(localPort: 8474)
+        // Drain the duplicate noteTunnel task while the parked wait is held so the assertion exercises it.
+        _ = await runtime.presentationOptions(category: "other", identifier: "flush", userInfo: [:])
         await runtime.loop.setHoldBeforeApply(false)
         await self.until { poster.postsSnapshot().count == 1 }
         XCTAssertEqual(poster.postsSnapshot().map(\.title), ["HeldViaPushMgr"])
