@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import UIKit
+import UserNotifications
 import os
 
 private let sceneLog = Logger(subsystem: "app.solstone.swift", category: "scene")
@@ -50,6 +51,12 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
             browsingWebURLs: browsingWebURLs
         )
         ExternalPairLinkQueue.shared.enqueue(collected)
+        if let response = connectionOptions.notificationResponse {
+            _ = NoticeLiveRuntime.shared.retainColdTap(
+                identifier: response.notification.request.identifier,
+                userInfo: response.notification.request.content.userInfo
+            )
+        }
     }
 
     private var snapshotCovers: [UIView] = []
@@ -86,6 +93,7 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        NoticeLiveRuntime.shared.storeBecameReadable()
         DashboardLockPreference.shared.refresh()
         for cover in snapshotCovers { cover.removeFromSuperview() }
         snapshotCovers.removeAll()

@@ -39,7 +39,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                 ownerID: ownerID,
                 credentialCID: pairing.fingerprint
             )
-        }
+        },
+        noticeLive: NoticeLiveRuntime.shared
     )
     let pendingRoute = PendingNotificationRouteState()
     lazy var tapRouter = NotificationTapRouter(
@@ -96,7 +97,27 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             }
 #endif
         }
+        MainActor.assumeIsolated {
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                object: nil,
+                queue: .main
+            ) { _ in
+                MainActor.assumeIsolated {
+                    NoticeLiveRuntime.shared.storeBecameReadable()
+                }
+            }
+            NoticeLiveRuntime.shared.storeBecameReadable()
+        }
         return true
+    }
+
+    /// The live store resolved a local identifier. `fingerprint` is the pairing
+    /// fingerprint. The intake fingerprint is the notice id, which is the only
+    /// tap identity the live store has.
+    func acceptResolvedLiveNotice(id: String, pairingGeneration: UInt64, fingerprint: String) {
+        let intake = NoticeIntake(fingerprint: id, open: .notice(id: id), heldEnvelope: nil)
+        self.pendingRoute.accept(intake, pairingGeneration: pairingGeneration, fingerprint: fingerprint)
     }
 
     nonisolated func application(

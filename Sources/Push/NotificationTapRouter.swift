@@ -33,6 +33,13 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let content = response.notification.request.content
+        if NoticeLiveRuntime.shared.retainColdTap(
+            identifier: response.notification.request.identifier,
+            userInfo: content.userInfo
+        ) {
+            completionHandler()
+            return
+        }
         let route = Self.route(
             categoryId: content.categoryIdentifier,
             userInfo: content.userInfo,
@@ -53,6 +60,9 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        _ = notification
+        // The tap handler decides a sealed notice from the published host.
+        // Calling the live presentation decider here would replace that check.
         completionHandler([.banner, .list, .sound])
     }
 
