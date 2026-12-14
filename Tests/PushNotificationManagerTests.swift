@@ -778,7 +778,7 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
             registrationOwner: { owner },
             defaults: self.defaults,
             session: self.session,
-            keyStore: PushKeyStore(service: "test.push.\(UUID().uuidString)"),
+            keyStore: .memory(),
             retryDelays: [],
             sleep: { _ in },
             bundleIdentifierOverride: "app.solstone.swift",
