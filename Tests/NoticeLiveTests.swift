@@ -1709,9 +1709,15 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertEqual(box.deleteCount(), 0)
         XCTAssertEqual(store.token(), 2)
         XCTAssertEqual(store.load(), .readable(second))
+
+        // Corrupt bytes on errSecSuccess recover to empty readable blob so next save overwrites in place.
+        box.setRawStored(Data("not-json".utf8))
+        XCTAssertEqual(store.load(), .readable(.empty(pairing: 0)))
+        XCTAssertEqual(store.save(first), .saved(evicted: []))
+        XCTAssertEqual(store.load(), .readable(first))
     }
 
-    func testPersistFailureDoesNotAdvanceCursor() async {
+    func testPersistFailureDoesNotAdvanceCursor() async throws {
         // Save failure on catchUp keeps feedRevision at 0, keeps needsSnapshot true, and never posts.
         let rig = self.rig()
         rig.store.setFailSaves(true)
@@ -1741,9 +1747,8 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         await self.started(applyRig, 6)
         let applyRevision = await applyRig.loop.feedRevision()
         XCTAssertEqual(applyRevision, 1)
-        if let posted = applyRig.poster.postsSnapshot().first {
-            XCTAssertTrue(applyRig.removedIDs().contains(posted.identifier))
-        }
+        let posted = try XCTUnwrap(applyRig.poster.postsSnapshot().first)
+        XCTAssertTrue(applyRig.removedIDs().contains(posted.identifier))
     }
 
     func testNotePortBeforeUnlockHandlesEmptyAndStalePairingBlobs() async {
@@ -1922,13 +1927,38 @@ nonisolated final class NoticeLiveTests: XCTestCase {
             deliverNotice: { _, _, _ in }
         )
         // Startup sync sets ownerEnabled = true before async permission refresh completes (.notDetermined).
+        // Calling presentationOptions immediately without pre-waiting must flush noteTunnel and banner cleanly.
         runtime.noteTunnel(port: nil, pairing: token, consent: NoticeLiveConsent(ownerEnabled: true, authorization: .notDetermined))
-        await self.until { await runtime.loop.pairingGeneration() == token }
         let sealed = try Self.sealEnvelope(open: "/app/notifications/\(self.idA)", key: key)
         let options = await runtime.presentationOptions(category: "", identifier: "remote-early", userInfo: ["e": sealed])
         XCTAssertTrue(options.contains(.banner))
         XCTAssertTrue(options.contains(.list))
         XCTAssertTrue(options.contains(.sound))
+
+        // After a locked launch (.unreadable) followed by unlock with ownerEnabled == false,
+        // presentationOptions reloads the persisted pairing instead of bypassing deliverSealed.
+        let lockedBlob = NoticeLiveBlob(
+            pairingGeneration: token,
+            journalGeneration: self.generation,
+            feedRevision: 3,
+            references: []
+        )
+        let lockedStore = NoticeLiveMemoryStore(load: .unreadable)
+        let lockedRuntime = NoticeLiveRuntime(
+            store: lockedStore,
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { key },
+            relevant: { _ in false },
+            suppress: { _ in false },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-early-seal") },
+            authorizationProvider: { .authorized },
+            deliverNotice: { _, _, _ in }
+        )
+        lockedStore.setLoad(.readable(lockedBlob))
+        let suppressed = await lockedRuntime.presentationOptions(category: "", identifier: "remote-off", userInfo: ["e": sealed])
+        XCTAssertTrue(suppressed.isEmpty)
     }
 
     func testNoticeProbePreservesStatusCodeWhenBodyIsTruncated() async {
@@ -2659,6 +2689,12 @@ private final class KeychainSeamBox: @unchecked Sendable {
         self.lock.unlock()
     }
 
+    func setRawStored(_ data: Data?) {
+        self.lock.lock()
+        self.stored = data
+        self.lock.unlock()
+    }
+
     func deleteCount() -> Int {
         self.lock.lock()
         defer { self.lock.unlock() }
@@ -2672,16 +2708,12 @@ private final class BlockingSourceClient: NoticeLiveSourceFetching, @unchecked S
     private var didCancel = false
 
     func sourceRequest(localPort: Int, path: String, timeout: Duration) async throws -> (Data, Int) {
-        self.lock.lock()
-        self.didStart = true
-        self.lock.unlock()
+        self.lock.withLock { self.didStart = true }
         do {
             try await Task.sleep(for: .seconds(30))
             return (Data("{}".utf8), 200)
         } catch {
-            self.lock.lock()
-            self.didCancel = true
-            self.lock.unlock()
+            self.lock.withLock { self.didCancel = true }
             throw error
         }
     }

@@ -167,9 +167,9 @@ nonisolated final class NoticeLiveKeychainStore: NoticeLiveStoring, @unchecked S
         let (status, data) = self.seam.copyItem(query)
         if status == errSecInteractionNotAllowed { return .unreadable }
         if status == errSecItemNotFound { return .readable(.empty(pairing: 0)) }
-        guard status == errSecSuccess, let data,
-              let blob = try? NoticeLiveCodec.decode(data) else {
-            return .unreadable
+        guard status == errSecSuccess else { return .unreadable }
+        guard let data, let blob = try? NoticeLiveCodec.decode(data) else {
+            return .readable(.empty(pairing: 0))
         }
         return .readable(blob)
     }

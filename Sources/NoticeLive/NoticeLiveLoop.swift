@@ -162,6 +162,11 @@ actor NoticeLiveLoop {
         self.book.blob.pairingGeneration
     }
 
+    func syncedPairingGeneration() async -> UInt64 {
+        await self.refreshAndReconcile()
+        return self.book.blob.pairingGeneration
+    }
+
     func presentSealed(
         id: String,
         osIdentifier: String,

@@ -53,14 +53,15 @@ nonisolated final class NoticeLivePairedTransport: NoticeLiveTransport, @uncheck
             try Task.checkCancellation()
             return NoticeLiveHTTP(status: status, body: data)
         }
-        self.lock.lock()
-        if Task.isCancelled {
-            self.lock.unlock()
+        let parked = self.lock.withLock { () -> Bool in
+            if Task.isCancelled { return false }
+            self.tasks[id] = requestTask
+            return true
+        }
+        if !parked {
             requestTask.cancel()
             throw CancellationError()
         }
-        self.tasks[id] = requestTask
-        self.lock.unlock()
 
         return try await withTaskCancellationHandler {
             defer { self.removeTask(id: id) }
@@ -184,7 +185,7 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
     private var journal = ""
     private var pendingResolved: (id: String, token: UInt64)?
     private var desiredTunnel: DesiredTunnel?
-    private var drainingTunnel = false
+    private var drainTask: Task<Void, Never>?
 
     init(
         store: any NoticeLiveStoring = NoticeLiveKeychainStore(),
@@ -295,30 +296,34 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
         }
         let journal = self.journal
         self.desiredTunnel = DesiredTunnel(port: port, pairing: pairing, consent: consent)
-        let shouldStart = !self.drainingTunnel
-        if shouldStart { self.drainingTunnel = true }
+        let shouldStart = self.drainTask == nil
+        if shouldStart {
+            self.drainTask = Task { [weak self] in
+                await self?.drainTunnelUpdates()
+            }
+        }
         self.lock.unlock()
         if let pairing, pairing != 0 {
             self.opening.noteScope(pairing: pairing, journal: journal)
             self.publishResolvedIfReady()
         }
-        if shouldStart {
-            Task { [weak self] in
-                await self?.drainTunnelUpdates()
-            }
+    }
+
+    private func flushTunnelUpdates() async {
+        while let task = self.lock.withLock({ self.drainTask }) {
+            await task.value
         }
     }
 
     private func drainTunnelUpdates() async {
-        while true {
-            self.lock.lock()
-            guard let next = self.desiredTunnel else {
-                self.drainingTunnel = false
-                self.lock.unlock()
-                return
+        while let next = self.lock.withLock({ () -> DesiredTunnel? in
+            guard let pending = self.desiredTunnel else {
+                self.drainTask = nil
+                return nil
             }
             self.desiredTunnel = nil
-            self.lock.unlock()
+            return pending
+        }) {
             await self.loop.notePort(port: next.port, pairing: next.pairing, consent: next.consent)
         }
     }
@@ -396,17 +401,18 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
         if NoticeLiveID.isLocalIdentifier(identifier) {
             return NoticeLivePresenter.options(for: .banner)
         }
-        let authenticatedPairing = await self.loop.pairingGeneration()
         var consent = self.currentConsent()
         if consent.authorization == .notDetermined {
             let resolved = await self.authorizationProvider()
             consent.authorization = resolved
-            self.lock.lock()
-            if self.consent.authorization == .notDetermined {
-                self.consent.authorization = resolved
+            self.lock.withLock {
+                if self.consent.authorization == .notDetermined {
+                    self.consent.authorization = resolved
+                }
             }
-            self.lock.unlock()
         }
+        await self.flushTunnelUpdates()
+        let authenticatedPairing = await self.loop.syncedPairingGeneration()
         guard let id = Self.verifiedNoticeID(userInfo: userInfo, key: self.key) else {
             return NoticeLivePresenter.options(for: .banner)
         }

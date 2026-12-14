@@ -54,14 +54,9 @@ struct NotificationsPane: View {
             : AppStrings.ios_home_deviceiphone()
     }
 
-    private var pairingKnown: Bool {
-        if self.appConfig.isPaired { return true }
-        return UIApplication.shared.isProtectedDataAvailable
-    }
-
     private var historyTaskID: String {
         let port = self.pushManager.activeLocalPort ?? 0
-        return "\(self.pairingKnown)|\(self.appConfig.isPaired)|\(port)|\(self.scenePhase)"
+        return "\(UIApplication.shared.isProtectedDataAvailable)|\(self.appConfig.isPaired)|\(port)|\(self.scenePhase)"
     }
 
     var body: some View {
@@ -196,14 +191,45 @@ struct NotificationsPane: View {
         }
     }
 
+    private func currentPairingStatus() -> (known: Bool, paired: Bool) {
+        let protected = UIApplication.shared.isProtectedDataAvailable
+        if protected, !self.appConfig.isPaired {
+            _ = self.appConfig.retrySettleIfNeeded()
+        }
+        let snapshot = self.appConfig.store.snapshot()
+        let reload: PairingReload
+        do {
+            reload = try NoticeRecovery.reloadPairing(protected: protected, snapshotPaired: snapshot.pairing != nil) {
+                guard let pairing = try self.appConfig.store.reloadPairingFromKeychain() else { return nil }
+                let loaded = self.appConfig.store.snapshot()
+                return (generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
+            }
+        } catch {
+            reload = .unavailable
+        }
+        switch NoticeRecovery.classifyRefresh(
+            protectedAvailable: protected,
+            snapshotPaired: snapshot.pairing != nil,
+            generation: snapshot.pairingGeneration,
+            fingerprint: snapshot.pairing?.fingerprint,
+            reload: reload
+        ) {
+        case .paired:
+            return (true, true)
+        case .unpaired:
+            return (true, false)
+        case .protectedUnavailable:
+            return (false, false)
+        }
+    }
+
     private func refreshHistory() async {
-        let known = self.pairingKnown
-        let paired = self.appConfig.isPaired
+        let pairing = self.currentPairingStatus()
         let port = self.pushManager.activeLocalPort
-        guard known, paired, let port else {
+        guard pairing.known, pairing.paired, let port else {
             self.historyLead = NoticeRecovery.historyLead(
-                pairingKnown: known,
-                paired: paired,
+                pairingKnown: pairing.known,
+                paired: pairing.paired,
                 reachable: port != nil,
                 probed: nil,
                 unread: nil

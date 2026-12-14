@@ -1558,13 +1558,17 @@ struct RootShellView: View {
     }
 
     private var noticeProbeToken: String {
-        guard let notice = self.pendingRoute.notice, notice.open != nil else { return "" }
+        guard !self.noticeSceneID.isEmpty,
+              self.noticeSceneID == self.pendingRoute.claimingSceneID(),
+              let notice = self.pendingRoute.notice,
+              notice.open != nil
+        else { return "" }
         let retryable = notice.destination == nil
             || notice.shownLimitation == .offline
             || notice.shownLimitation == .locked
             || notice.shownLimitation == .denied
         guard retryable else { return "" }
-        return "\(notice.intent)|\(self.noticeTunnelStage)|\(self.scenePhase)|\(self.pendingRoute.probeEpoch)"
+        return "\(self.noticeSceneID)|\(notice.intent)|\(self.noticeTunnelStage)|\(self.scenePhase)|\(self.pendingRoute.probeEpoch)"
     }
 
     private func refreshNoticePairing() {
@@ -1617,7 +1621,10 @@ struct RootShellView: View {
     }
 
     private func resolveNoticeIfNeeded() async {
-        guard !self.noticeProbeToken.isEmpty else { return }
+        guard !self.noticeProbeToken.isEmpty,
+              !self.noticeSceneID.isEmpty,
+              self.noticeSceneID == self.pendingRoute.claimingSceneID()
+        else { return }
         guard let notice = self.pendingRoute.notice, notice.open != nil else { return }
         let intent = notice.intent
         guard self.appConfig.isPaired else {
@@ -1688,7 +1695,11 @@ struct RootShellView: View {
     }
 
     private func syncNoticeLimitation() {
-        let limitation = self.pendingRoute.notice?.shownLimitation ?? self.pendingRoute.surfaceLimitation
+        let claimsScene = !self.noticeSceneID.isEmpty
+            && self.noticeSceneID == self.pendingRoute.claimingSceneID()
+        let limitation = claimsScene
+            ? (self.pendingRoute.notice?.shownLimitation ?? self.pendingRoute.surfaceLimitation)
+            : nil
         guard let limitation, limitation != .pageFailed else {
             self.noticeLimitation = nil
             self.presentedLimitationKey = nil
