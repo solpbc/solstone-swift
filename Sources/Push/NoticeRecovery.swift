@@ -869,3 +869,33 @@ nonisolated enum NoticeCopy {
         }
     }
 }
+
+nonisolated extension NoticeRecovery {
+    /// Bounded wait while a cold-launched tunnel is connecting before surfacing `.offline`.
+    static let connectingGraceMilliseconds = 4_000
+    /// Short launch grace while the shell kicks `tunnelManager.connect()` on frame 1.
+    static let launchConnectGraceMilliseconds = 1_500
+
+    /// Returns a bounded wait in milliseconds when no local port exists yet and the tunnel
+    /// may still connect. Already-shown limitations and terminal tunnel errors do not wait.
+    static func connectingGraceMilliseconds(
+        tunnelConnecting: Bool,
+        tunnelDisconnected: Bool,
+        hasShownLimitation: Bool
+    ) -> Int? {
+        guard !hasShownLimitation else { return nil }
+        if tunnelConnecting { return self.connectingGraceMilliseconds }
+        if tunnelDisconnected { return self.launchConnectGraceMilliseconds }
+        return nil
+    }
+
+    /// Key for deduplicating the recovery sheet across background rechecks while allowing
+    /// a fresh repeat tap (`presentSerial` bump) to re-present a dismissed sheet.
+    static func limitationKey(
+        intent: String?,
+        presentSerial: Int,
+        limitation: Limitation
+    ) -> String {
+        "\(intent ?? "surface")|\(presentSerial)|\(limitation)"
+    }
+}

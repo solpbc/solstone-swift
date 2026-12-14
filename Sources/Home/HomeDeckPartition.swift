@@ -218,6 +218,7 @@ nonisolated enum HomeImportTileTapAction: Equatable, Sendable {
 nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
     enum ActiveSheet: Equatable, Sendable {
         case none
+        case noticeRecovery
         case status
         case sources
         case journalLives
@@ -228,6 +229,8 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
         case path(String)
         case socialJoin(PendingSocialJoinState.OpenRequest)
         case journalSetup
+        case status
+        case retryNotice
     }
 
     enum Decision: Equatable, Sendable {
@@ -238,8 +241,10 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
     static func activeSheet(
         presentedPaneIsStatus: Bool,
         showingSources: Bool,
-        showingJournalLives: Bool
+        showingJournalLives: Bool,
+        showingNoticeRecovery: Bool = false
     ) -> ActiveSheet {
+        if showingNoticeRecovery { return .noticeRecovery }
         if presentedPaneIsStatus { return .status }
         if showingSources { return .sources }
         if showingJournalLives { return .journalLives }

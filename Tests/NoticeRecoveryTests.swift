@@ -4,6 +4,8 @@
 @testable import solstone_swift
 import os
 import Security
+import UIKit
+import WebKit
 import XCTest
 
 nonisolated final class NoticeRecoveryTests: XCTestCase {
@@ -1272,6 +1274,183 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
             registered: true,
             historyLead: .ready(unread: 2)
         ))
+    }
+
+    func testConnectingGraceWaitsWhileConnectingAndSkipsAfterErrorOrShownLimitation() {
+        XCTAssertEqual(
+            NoticeRecovery.connectingGraceMilliseconds(
+                tunnelConnecting: true,
+                tunnelDisconnected: false,
+                hasShownLimitation: false
+            ),
+            NoticeRecovery.connectingGraceMilliseconds
+        )
+        XCTAssertEqual(
+            NoticeRecovery.connectingGraceMilliseconds(
+                tunnelConnecting: false,
+                tunnelDisconnected: true,
+                hasShownLimitation: false
+            ),
+            NoticeRecovery.launchConnectGraceMilliseconds
+        )
+        XCTAssertNil(NoticeRecovery.connectingGraceMilliseconds(
+            tunnelConnecting: false,
+            tunnelDisconnected: false,
+            hasShownLimitation: false
+        ))
+        XCTAssertNil(NoticeRecovery.connectingGraceMilliseconds(
+            tunnelConnecting: true,
+            tunnelDisconnected: false,
+            hasShownLimitation: true
+        ))
+        XCTAssertNil(NoticeRecovery.connectingGraceMilliseconds(
+            tunnelConnecting: false,
+            tunnelDisconnected: true,
+            hasShownLimitation: true
+        ))
+    }
+
+    @MainActor
+    func testLimitationKeyChangesOnRepeatTapAndStaysStableOnBackgroundRecheck() {
+        let state = PendingNotificationRouteState()
+        let intake = NoticeIntake(fingerprint: "one", open: .notice(id: self.noticeID), heldEnvelope: nil)
+        state.accept(intake, pairingGeneration: 3, paired: true, intent: self.intent)
+        state.noteProbe(intent: self.intent, list: .offline, ready: .offline)
+        let firstKey = NoticeRecovery.limitationKey(
+            intent: state.notice?.intent,
+            presentSerial: state.presentSerial,
+            limitation: .offline
+        )
+
+        // Dismissing and rechecking keeps the same serial so the dismissed sheet stays quiet.
+        state.recheckHeldOpen()
+        state.noteProbe(intent: self.intent, list: .offline, ready: .offline)
+        let recheckedKey = NoticeRecovery.limitationKey(
+            intent: state.notice?.intent,
+            presentSerial: state.presentSerial,
+            limitation: .offline
+        )
+        XCTAssertEqual(firstKey, recheckedKey)
+
+        // A repeat tap of the same notification bumps presentSerial so recovery can present again.
+        state.accept(intake, pairingGeneration: 3, paired: true, intent: self.otherID)
+        let repeatKey = NoticeRecovery.limitationKey(
+            intent: state.notice?.intent,
+            presentSerial: state.presentSerial,
+            limitation: .offline
+        )
+        XCTAssertNotEqual(firstKey, repeatKey)
+
+        // Repeat taps while unpaired also bump presentSerial so the sheet can re-present.
+        let unpaired = PendingNotificationRouteState()
+        unpaired.accept(intake, pairingGeneration: 0, paired: false)
+        let unpairedFirst = NoticeRecovery.limitationKey(
+            intent: unpaired.notice?.intent,
+            presentSerial: unpaired.presentSerial,
+            limitation: .unpaired
+        )
+        unpaired.accept(intake, pairingGeneration: 0, paired: false)
+        let unpairedSecond = NoticeRecovery.limitationKey(
+            intent: unpaired.notice?.intent,
+            presentSerial: unpaired.presentSerial,
+            limitation: .unpaired
+        )
+        XCTAssertNotEqual(unpairedFirst, unpairedSecond)
+    }
+
+    @MainActor
+    func testCoveredIPadSceneReleasesClaimOnceItsSceneIDResolves() {
+        let state = PendingNotificationRouteState()
+        // Initial mount before NoticeSceneAnchor resolves emits empty id (ignored).
+        state.reportCovered(id: "", covered: true)
+        state.reportShell(id: "ipad-covered", active: true, key: true)
+        state.reportShell(id: "ipad-open", active: true, key: false)
+        // Once noticeSceneID resolves, reporting covered releases the claim to the open scene.
+        state.reportCovered(id: "ipad-covered", covered: true)
+        XCTAssertEqual(state.claimingSceneID(), "ipad-open")
+
+        // Moving the view to a different scene clears the old scene's cover flag.
+        state.reportCovered(id: "ipad-covered", covered: false)
+        state.reportCovered(id: "ipad-open", covered: true)
+        XCTAssertEqual(state.claimingSceneID(), "ipad-covered")
+    }
+
+    @MainActor
+    func testSpaBackURLChangeAfterArrivalMarksDepartureAndIgnoresEarlyURLs() {
+        var loadedCount = 0
+        var leftCount = 0
+        let coordinator = JournalWebView.Coordinator(
+            diagnosticLog: DiagnosticLog(),
+            setState: { _ in }
+        )
+        let expected = "/app/notifications/\(self.noticeID)"
+        coordinator.setExpectedNoticePath(expected)
+        coordinator.onNoticePageLoaded = { loadedCount += 1 }
+        coordinator.onNoticePageLeft = { leftCount += 1 }
+
+        // A URL change before the target document has finished is not a departure.
+        coordinator.noteObservedURL(path: "/app/notifications/")
+        XCTAssertEqual(leftCount, 0)
+
+        // Document finishes on the target notice.
+        coordinator.noteDocumentFinished(path: expected)
+        XCTAssertEqual(loadedCount, 1)
+        XCTAssertEqual(leftCount, 0)
+
+        // SPA Back (history.pushState) changes URL to history without firing didFinish.
+        coordinator.noteObservedURL(path: "/app/notifications/")
+        XCTAssertEqual(leftCount, 1)
+
+        // Duplicate URL observations while departed do not fire repeatedly.
+        coordinator.noteObservedURL(path: "/app/notifications/")
+        XCTAssertEqual(leftCount, 1)
+    }
+
+    @MainActor
+    func testWKWebViewPushStateBackTriggersObserveURLDeparture() async throws {
+        let loaded = XCTestExpectation(description: "notice page finished loading")
+        let departed = XCTestExpectation(description: "SPA pushState Back triggered departure")
+        let coordinator = JournalWebView.Coordinator(
+            diagnosticLog: DiagnosticLog(),
+            setState: { _ in }
+        )
+        let expected = "/app/notifications/\(self.noticeID)"
+        coordinator.setExpectedNoticePath(expected)
+        coordinator.onNoticePageLoaded = { loaded.fulfill() }
+        coordinator.onNoticePageLeft = { departed.fulfill() }
+
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: WKWebViewConfiguration())
+        webView.navigationDelegate = coordinator
+        coordinator.observeURL(of: webView)
+        defer {
+            coordinator.teardown()
+            webView.stopLoading()
+            webView.navigationDelegate = nil
+        }
+
+        let baseURL = try XCTUnwrap(URL(string: "http://127.0.0.1:7071\(expected)"))
+        webView.loadHTMLString("<!doctype html><html><body>week</body></html>", baseURL: baseURL)
+        await self.fulfillment(of: [loaded], timeout: 10)
+
+        _ = try await webView.evaluateJavaScript("history.pushState(null, '', '/app/notifications/'); window.location.pathname;")
+        await self.fulfillment(of: [departed], timeout: 5)
+    }
+
+    @MainActor
+    func testWindowKeyNotificationReReportsSceneClaimState() {
+        let probe = NoticeSceneProbe()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        var reports = 0
+        probe.onWindow = { reports += 1 }
+        window.addSubview(probe)
+        let baseline = reports
+        NotificationCenter.default.post(name: UIWindow.didBecomeKeyNotification, object: window)
+        XCTAssertEqual(reports, baseline + 1)
+        NotificationCenter.default.post(name: UIWindow.didResignKeyNotification, object: window)
+        XCTAssertEqual(reports, baseline + 2)
+        probe.removeFromSuperview()
+        NotificationCenter.default.post(name: UIWindow.didBecomeKeyNotification, object: window)
+        XCTAssertEqual(reports, baseline + 2)
     }
 
     private func notice(open: NoticeOpen) -> PendingNotice {

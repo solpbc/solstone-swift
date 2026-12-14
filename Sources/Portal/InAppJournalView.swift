@@ -107,6 +107,7 @@ struct JournalWebView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
         context.coordinator.observeForeground(of: webView)
+        context.coordinator.observeURL(of: webView)
         let resumeURL = self.reconnectLocation.attach(webView, entryURL: self.url, ownerID: self.pairingOwnerID)
         context.coordinator.requestLoad(
             url: self.url,
@@ -163,6 +164,7 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor private var latestLoad: (url: URL, reloadToken: Int, navigationToken: Int)?
         @MainActor private var isTornDown = false
         @MainActor private var foregroundObserver: (any NSObjectProtocol)?
+        @MainActor private var urlObservation: NSKeyValueObservation?
         @MainActor var importHost: JournalImportHost?
         @MainActor var noticeScript: String?
         @MainActor var noticeResignScript: String?
@@ -276,6 +278,8 @@ struct JournalWebView: UIViewRepresentable {
                     }
                 }
 
+                self.noticePageArrived = false
+                self.noticePageDeparted = false
                 self.creatingSession(for: webView).requestLoad(
                     url: targetURL,
                     reloadToken: reloadToken,
@@ -348,11 +352,24 @@ struct JournalWebView: UIViewRepresentable {
         }
 
         @MainActor
+        func observeURL(of webView: WKWebView) {
+            self.urlObservation?.invalidate()
+            self.urlObservation = webView.observe(\.url, options: [.new]) { [weak self, weak webView] _, _ in
+                Task { @MainActor in
+                    guard let self, let webView, !self.isTornDown else { return }
+                    self.noteObservedURL(path: webView.url?.path ?? "")
+                }
+            }
+        }
+
+        @MainActor
         func teardown() {
             if let foregroundObserver = self.foregroundObserver {
                 NotificationCenter.default.removeObserver(foregroundObserver)
                 self.foregroundObserver = nil
             }
+            self.urlObservation?.invalidate()
+            self.urlObservation = nil
             self.selectionReadGeneration &+= 1
             self.boundWebView = nil
             self.noticePageDeparted = true
@@ -565,8 +582,12 @@ struct JournalWebView: UIViewRepresentable {
 
         @MainActor
         func noteLeftNoticeIfNeeded(in webView: WKWebView) {
+            self.noteDocumentFinished(path: webView.url?.path ?? "")
+        }
+
+        @MainActor
+        func noteDocumentFinished(path current: String) {
             guard let expected = self.expectedNoticePath else { return }
-            let current = webView.url?.path ?? ""
             guard !current.isEmpty else { return }
             if NoticeRecovery.pageMatches(current: current, destination: expected) {
                 self.noticePageDeparted = false
@@ -577,6 +598,21 @@ struct JournalWebView: UIViewRepresentable {
             // A finish while the document is still the previous page is not a departure.
             guard self.noticePageArrived else { return }
             self.noticePageDeparted = true
+            self.selectionReadGeneration &+= 1
+            self.onNoticePageLeft?()
+        }
+
+        /// SPA navigation (such as Back to `/app/notifications/`) updates `webView.url`
+        /// via `history.pushState` without firing `didFinish`. Mark departure immediately
+        /// once the target document has arrived so host intent and selection reads stop.
+        @MainActor
+        func noteObservedURL(path current: String) {
+            guard let expected = self.expectedNoticePath, self.noticePageArrived else { return }
+            guard !current.isEmpty else { return }
+            guard !NoticeRecovery.pageMatches(current: current, destination: expected) else { return }
+            guard !self.noticePageDeparted else { return }
+            self.noticePageDeparted = true
+            self.selectionReadGeneration &+= 1
             self.onNoticePageLeft?()
         }
 
@@ -1288,13 +1324,26 @@ struct InAppJournalView: View {
                         .onChange(of: self.noticeHostState, initial: true) { _, state in
                             self.pendingRoute?.notePublished(state, from: self.noticeSceneID)
                         }
-                        .onChange(of: self.noticeSceneID) { _, id in
-                            if !id.isEmpty { self.noticeCoverSceneID = id }
+                        .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
+                            if !oldID.isEmpty, oldID != id {
+                                self.pendingRoute?.reportCovered(id: oldID, covered: false)
+                            }
+                            if !id.isEmpty {
+                                self.noticeCoverSceneID = id
+                                self.pendingRoute?.reportCovered(id: id, covered: self.dashboard.covered)
+                                self.pendingRoute?.notePublished(self.noticeHostState, from: id)
+                            }
                         }
                         .onChange(of: self.dashboard.covered, initial: true) { _, covered in
                             self.pendingRoute?.reportCovered(id: self.noticeSceneID, covered: covered)
+                            if !self.noticeSceneID.isEmpty {
+                                self.pendingRoute?.notePublished(self.noticeHostState, from: self.noticeSceneID)
+                            }
                         }
                         .onChange(of: self.path) { _, _ in
+                            self.noticePageLeft = false
+                        }
+                        .onChange(of: self.openID) { _, _ in
                             self.noticePageLeft = false
                         }
                         .onDisappear {

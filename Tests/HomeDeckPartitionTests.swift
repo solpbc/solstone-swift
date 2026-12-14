@@ -435,6 +435,22 @@ nonisolated final class HomeDeckPartitionTests: XCTestCase {
             .dismissSheetFirst(.journalLives)
         )
 
+        let recoveryActive = PhoneJournalSheetHandoff.activeSheet(
+            presentedPaneIsStatus: false,
+            showingSources: false,
+            showingJournalLives: false,
+            showingNoticeRecovery: true
+        )
+        XCTAssertEqual(recoveryActive, .noticeRecovery)
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.decision(isPhoneShell: true, activeSheet: recoveryActive),
+            .dismissSheetFirst(.noticeRecovery)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.decision(isPhoneShell: false, activeSheet: recoveryActive),
+            .presentJournalNow
+        )
+
         let noneActive = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: false,
             showingSources: false,

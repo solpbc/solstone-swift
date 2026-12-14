@@ -47,6 +47,7 @@ final class PendingNotificationRouteState {
             self.notice = nil
             self.surfaceLimitation = .unpaired
             self.persistSelection()
+            self.presentSerial &+= 1
             self.bump()
         case .protectedUnavailable:
             guard let intent = intent ?? NoticeRecovery.makeIntent() else { return }
@@ -136,6 +137,7 @@ final class PendingNotificationRouteState {
             self.notice = nil
             self.surfaceLimitation = .unpaired
             self.persistSelection()
+            self.presentSerial &+= 1
             self.bump()
         case .paired(let generation, let fingerprint):
             if var notice = self.notice {

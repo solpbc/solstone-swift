@@ -357,13 +357,19 @@ struct RootShellView: View {
                 get: { self.noticeLimitation != nil },
                 set: { presented in
                     guard !presented else { return }
-                    let held = self.pendingRoute.notice?.shownLimitation
                     self.noticeLimitation = nil
-                    if held == .offline || held == .locked || held == .denied {
-                        self.pendingRoute.recheckHeldOpen()
-                    }
                 }
-            )
+            ),
+            onDismiss: {
+                if self.pendingJournalHandoff != nil {
+                    self.resumePendingJournalHandoffIfNeeded()
+                    return
+                }
+                let held = self.pendingRoute.notice?.shownLimitation
+                if held == .offline || held == .locked || held == .denied {
+                    self.pendingRoute.recheckHeldOpen()
+                }
+            }
         ) {
             if let limitation = self.noticeLimitation {
                 NoticeRecoverySheet(
@@ -372,8 +378,13 @@ struct RootShellView: View {
                     onRetry: { self.retryPresentedNotice() },
                     onHistory: { Task { await self.openHistoryFromRecovery() } },
                     onConnection: {
-                        self.noticeLimitation = nil
-                        self.openStatus()
+                        if self.isPhoneShell {
+                            self.pendingJournalHandoff = .status
+                            self.noticeLimitation = nil
+                        } else {
+                            self.noticeLimitation = nil
+                            self.openStatus()
+                        }
                     },
                     onBack: { self.noticeLimitation = nil }
                 )
@@ -827,10 +838,15 @@ struct RootShellView: View {
         self.journalSocialJoinRequest = nil
         self.journalOpenID = UUID()
         self.pendingJournalOpen.noteNavigation()
+        if self.isPhoneShell, self.pendingJournalHandoff != nil {
+            self.pendingJournalHandoff = .path(path)
+            return
+        }
         let active = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: self.presentedPane == .status,
             showingSources: self.showingSources,
-            showingJournalLives: self.showingJournalLives
+            showingJournalLives: self.showingJournalLives,
+            showingNoticeRecovery: self.noticeLimitation != nil
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
@@ -853,10 +869,15 @@ struct RootShellView: View {
         self.journalSocialJoinRequest = request
         self.journalOpenID = request.id
         self.pendingJournalOpen.noteNavigation()
+        if self.isPhoneShell, self.pendingJournalHandoff != nil {
+            self.pendingJournalHandoff = .socialJoin(request)
+            return
+        }
         let active = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: self.presentedPane == .status,
             showingSources: self.showingSources,
-            showingJournalLives: self.showingJournalLives
+            showingJournalLives: self.showingJournalLives,
+            showingNoticeRecovery: self.noticeLimitation != nil
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
@@ -874,6 +895,8 @@ struct RootShellView: View {
 
     private func dismissSheetForJournalHandoff(_ sheet: PhoneJournalSheetHandoff.ActiveSheet) {
         switch sheet {
+        case .noticeRecovery:
+            self.noticeLimitation = nil
         case .status:
             self.presentedPane = nil
         case .sources:
@@ -895,6 +918,11 @@ struct RootShellView: View {
             self.openSocialJoin(request)
         case .journalSetup:
             self.openJournalSetup()
+        case .status:
+            self.openStatus()
+        case .retryNotice:
+            self.presentedLimitationKey = nil
+            self.pendingRoute.retryOpen()
         }
     }
 
@@ -1496,6 +1524,22 @@ struct RootShellView: View {
         }
     }
 
+    private var noticeTunnelStage: String {
+        if let port = self.tunnelManager.activeConnection?.port {
+            return "port:\(port)"
+        }
+        switch self.tunnelManager.state {
+        case .connecting, .waitingForHome:
+            return "connecting"
+        case .disconnected:
+            return "disconnected"
+        case .connected(let port, _):
+            return "port:\(port)"
+        case .error:
+            return "error"
+        }
+    }
+
     private var noticeProbeToken: String {
         guard let notice = self.pendingRoute.notice, notice.open != nil else { return "" }
         let retryable = notice.destination == nil
@@ -1503,8 +1547,7 @@ struct RootShellView: View {
             || notice.shownLimitation == .locked
             || notice.shownLimitation == .denied
         guard retryable else { return "" }
-        let port = self.tunnelManager.activeConnection?.port ?? 0
-        return "\(notice.intent)|\(port)|\(self.scenePhase)|\(self.pendingRoute.probeEpoch)"
+        return "\(notice.intent)|\(self.noticeTunnelStage)|\(self.scenePhase)|\(self.pendingRoute.probeEpoch)"
     }
 
     private func refreshNoticePairing() {
@@ -1565,10 +1608,39 @@ struct RootShellView: View {
             return
         }
         guard let port = self.tunnelManager.activeConnection?.port else {
+            let connecting: Bool
+            let disconnected: Bool
+            switch self.tunnelManager.state {
+            case .connecting, .waitingForHome:
+                connecting = true
+                disconnected = false
+            case .disconnected:
+                connecting = false
+                disconnected = true
+            case .connected, .error:
+                connecting = false
+                disconnected = false
+            }
+            if let graceMs = NoticeRecovery.connectingGraceMilliseconds(
+                tunnelConnecting: connecting,
+                tunnelDisconnected: disconnected,
+                hasShownLimitation: notice.shownLimitation != nil
+            ) {
+                try? await Task.sleep(for: .milliseconds(graceMs))
+                guard !Task.isCancelled else { return }
+                guard let current = self.pendingRoute.notice, current.intent == intent else { return }
+                if let connectedPort = self.tunnelManager.activeConnection?.port {
+                    let pair = await NoticeProbe.classify(port: connectedPort)
+                    guard !Task.isCancelled else { return }
+                    self.pendingRoute.noteProbe(intent: intent, list: pair.list, ready: pair.ready)
+                    return
+                }
+            }
             self.pendingRoute.noteProbe(intent: intent, list: .offline, ready: .offline)
             return
         }
         let pair = await NoticeProbe.classify(port: port)
+        guard !Task.isCancelled else { return }
         self.pendingRoute.noteProbe(intent: intent, list: pair.list, ready: pair.ready)
     }
 
@@ -1605,8 +1677,11 @@ struct RootShellView: View {
             self.presentedLimitationKey = nil
             return
         }
-        let intent = self.pendingRoute.notice?.intent ?? "surface"
-        let key = "\(intent)|\(limitation)"
+        let key = NoticeRecovery.limitationKey(
+            intent: self.pendingRoute.notice?.intent,
+            presentSerial: self.pendingRoute.presentSerial,
+            limitation: limitation
+        )
         guard self.presentedLimitationKey != key else { return }
         self.presentedLimitationKey = key
         self.noticeLimitation = limitation
@@ -1614,6 +1689,16 @@ struct RootShellView: View {
 
     /// Try the open again. Dismissing the sheet does not drop the pending notice.
     private func retryPresentedNotice() {
+        if self.tunnelManager.activeConnection == nil {
+            Task { await self.tunnelManager.retryNow() }
+        }
+        if self.isPhoneShell, self.noticeLimitation != nil {
+            // Defer the probe until the recovery sheet finishes dismissing so a fast
+            // loopback reply cannot race the journal sheet against the dismiss animation.
+            self.pendingJournalHandoff = .retryNotice
+            self.noticeLimitation = nil
+            return
+        }
         self.presentedLimitationKey = nil
         self.noticeLimitation = nil
         self.pendingRoute.retryOpen()
@@ -1633,9 +1718,8 @@ struct RootShellView: View {
             return
         }
         let generation = self.appConfig.store.snapshot().pairingGeneration
-        self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
-        self.noticeLimitation = nil
         self.presentedLimitationKey = nil
+        self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
     }
 
     private func apply(_ route: NotificationRoute) {

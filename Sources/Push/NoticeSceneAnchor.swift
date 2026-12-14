@@ -64,11 +64,39 @@ final class NoticeSceneProbe: UIView {
     var onWindow: @MainActor () -> Void = {}
     var lastSceneID = ""
 
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        if let oldWindow = self.window, oldWindow !== newWindow {
+            NotificationCenter.default.removeObserver(self, name: UIWindow.didBecomeKeyNotification, object: oldWindow)
+            NotificationCenter.default.removeObserver(self, name: UIWindow.didResignKeyNotification, object: oldWindow)
+        }
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        NotificationCenter.default.removeObserver(self, name: UIWindow.didBecomeKeyNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: UIWindow.didResignKeyNotification, object: nil)
+        if let window = self.window {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(self.windowKeyDidChange(_:)),
+                name: UIWindow.didBecomeKeyNotification,
+                object: window
+            )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(self.windowKeyDidChange(_:)),
+                name: UIWindow.didResignKeyNotification,
+                object: window
+            )
+        }
         let onWindow = self.onWindow
         Task { @MainActor in
             onWindow()
         }
+    }
+
+    @objc private func windowKeyDidChange(_ notification: Notification) {
+        self.onWindow()
     }
 }
