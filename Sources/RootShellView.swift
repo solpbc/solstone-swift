@@ -1517,13 +1517,12 @@ struct RootShellView: View {
 
     /// Nil from a readable keychain is a confirmed unpair. A throw is not.
     private func pairingReload(protected: Bool, snapshotPaired: Bool) -> PairingReload {
-        guard protected, !snapshotPaired else { return .notNeeded }
         do {
-            guard let pairing = try self.appConfig.store.reloadPairingFromKeychain() else {
-                return .absent
+            return try NoticeRecovery.reloadPairing(protected: protected, snapshotPaired: snapshotPaired) {
+                guard let pairing = try self.appConfig.store.reloadPairingFromKeychain() else { return nil }
+                let loaded = self.appConfig.store.snapshot()
+                return (generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
             }
-            let loaded = self.appConfig.store.snapshot()
-            return .present(generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
         } catch {
             mainTabLog.error("pairing read unavailable: \(String(describing: error), privacy: .public)")
             return .unavailable

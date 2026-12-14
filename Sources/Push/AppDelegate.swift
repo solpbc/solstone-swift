@@ -94,13 +94,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     private func pairingReload(protected: Bool, snapshotPaired: Bool) -> PairingReload {
-        guard protected, !snapshotPaired else { return .notNeeded }
         do {
-            guard let pairing = try SPLRuntime.pairingStore.reloadPairingFromKeychain() else {
-                return .absent
+            return try NoticeRecovery.reloadPairing(protected: protected, snapshotPaired: snapshotPaired) {
+                guard let pairing = try SPLRuntime.pairingStore.reloadPairingFromKeychain() else { return nil }
+                let loaded = SPLRuntime.pairingStore.snapshot()
+                return (generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
             }
-            let loaded = SPLRuntime.pairingStore.snapshot()
-            return .present(generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
         } catch {
             noticeTapLog.error("pairing read unavailable: \(String(describing: error), privacy: .public)")
             return .unavailable

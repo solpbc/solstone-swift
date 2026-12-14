@@ -35,6 +35,8 @@ struct JournalWebView: UIViewRepresentable {
     var onNoticePageLoaded: (@MainActor () -> Void)? = nil
     var onNoticePageLeft: (@MainActor () -> Void)? = nil
     var expectedNoticePath: String? = nil
+    /// True only while a matching item tap is the trusted page. A cover does not watch.
+    var watchNoticeSelection: Bool = false
 
     /// Stable identity keyed on origin + journal instance so navigating between paths on the
     /// same journal (e.g. `/app/import/` -> `/app/import/<id>`) reuses the existing `WKWebView`
@@ -124,6 +126,7 @@ struct JournalWebView: UIViewRepresentable {
         context.coordinator.onNoticePageLoaded = self.onNoticePageLoaded
         context.coordinator.onNoticePageLeft = self.onNoticePageLeft
         context.coordinator.setExpectedNoticePath(self.expectedNoticePath)
+        context.coordinator.watchNoticeSelection = self.watchNoticeSelection
         context.coordinator.requestLoad(
             url: self.url,
             reloadToken: self.reloadToken,
@@ -167,6 +170,7 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor var expectedNoticePath: String?
         @MainActor private weak var boundWebView: WKWebView?
         @MainActor private var lastNoticeScript: String?
+        @MainActor var watchNoticeSelection = false
         @MainActor private var selectionReadGeneration = 0
         /// Set only once a finished document is somewhere other than the chosen notice.
         /// An address that has not arrived yet is not a departure.
@@ -504,18 +508,18 @@ struct JournalWebView: UIViewRepresentable {
             let generation = self.selectionReadGeneration
             webView.evaluateJavaScript(script) { _, _ in
                 Task { @MainActor in
-                    guard self.expectedNoticePath != nil else { return }
+                    guard self.watchNoticeSelection, self.expectedNoticePath != nil else { return }
                     self.readNoticeSelection(generation: generation, reads: 0)
                 }
             }
         }
 
-        /// The host script and the page's selection are not the same turn. Layout runs after
-        /// the script callback, so one read there misses the ack and the tap stays pending.
+        /// The host script and the page's selection are not the same turn. A week can
+        /// lay out seconds later. The schedule is fast, then about once a second.
         @MainActor
         private func readNoticeSelection(generation: Int, reads: Int) {
             guard generation == self.selectionReadGeneration, !self.isTornDown else { return }
-            guard let webView = self.boundWebView else { return }
+            guard self.watchNoticeSelection, let webView = self.boundWebView else { return }
             guard NoticeRecovery.keepReadingSelection(
                 consumed: false,
                 pageMatches: !self.noticePageDeparted,
@@ -534,13 +538,16 @@ struct JournalWebView: UIViewRepresentable {
             guard generation == self.selectionReadGeneration, !self.isTornDown else { return }
             let consumed = NoticeRecovery.parseSelectionJSON(text).map { self.onNoticeSelection?($0) ?? false } ?? false
             let next = reads + 1
-            guard NoticeRecovery.keepReadingSelection(
-                consumed: consumed,
-                pageMatches: !self.noticePageDeparted,
-                reads: next
-            ) else { return }
+            guard self.watchNoticeSelection,
+                  NoticeRecovery.keepReadingSelection(
+                    consumed: consumed,
+                    pageMatches: !self.noticePageDeparted,
+                    reads: next
+                  ),
+                  let delay = NoticeRecovery.selectionReadDelayMilliseconds(afterCompleted: next)
+            else { return }
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(300))
+                try? await Task.sleep(for: .milliseconds(delay))
                 self.readNoticeSelection(generation: generation, reads: next)
             }
         }
@@ -1272,7 +1279,8 @@ struct InAppJournalView: View {
                             onNoticePageLeft: {
                                 self.noticePageLeft = true
                             },
-                            expectedNoticePath: self.pendingRoute?.notice?.destinationPath
+                            expectedNoticePath: self.pendingRoute?.notice?.destinationPath,
+                            watchNoticeSelection: NoticeRecovery.watchesSelection(self.noticeHostState)
                         )
                         .onChange(of: self.noticeHostState, initial: true) { _, state in
                             self.pendingRoute?.notePublished(state, from: self.noticeSceneID)

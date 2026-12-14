@@ -140,9 +140,9 @@ struct NotificationsPane: View {
                 Text(AppStrings.ios_home_historyconnection())
             }
             .accessibilityIdentifier("shell.notifications.connection")
-        case .older, .denied:
+        case .unknown, .locked, .older, .denied:
             EmptyView()
-        case .unknown, .locked, .ready:
+        case .ready:
             Button(AppStrings.ios_home_historyopen()) {
                 Task { await self.openHistory() }
             }
@@ -275,6 +275,7 @@ struct NoticeRecoverySheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppStrings.ios_home_taprecoveryback(), action: self.onBack)
+                        .accessibilityIdentifier("shell.notifications.recovery.back")
                 }
             }
         }

@@ -348,6 +348,18 @@ nonisolated enum NoticeRecovery {
         }
     }
 
+    /// One pairing reload for the delegate and the shell. A nil read is a confirmed
+    /// absence. The caller turns a throw into `.unavailable` and does not treat it as an unpair.
+    static func reloadPairing(
+        protected: Bool,
+        snapshotPaired: Bool,
+        read: () throws -> (generation: UInt64, fingerprint: String)?
+    ) rethrows -> PairingReload {
+        guard protected, !snapshotPaired else { return .notNeeded }
+        guard let loaded = try read() else { return .absent }
+        return .present(generation: loaded.generation, fingerprint: loaded.fingerprint)
+    }
+
     static func unsealHeld(_ current: PendingNotice, read: SealRead) -> PendingNotice? {
         guard current.heldEnvelope != nil, current.open == nil else { return current }
         switch read {
@@ -400,14 +412,38 @@ nonisolated enum NoticeRecovery {
         return nil
     }
 
-    /// How many times the host reads the page's selection after publishing one script.
-    /// The page sets its selection after layout, which is later than the script callback.
-    static let selectionReadLimit = 10
+    /// Last selection read, measured from the script callback. Inside 30–45 seconds.
+    static let selectionReadHorizonMilliseconds = 40_000
 
-    /// Keep reading while the page may still lay the selection out. Stop when it matches,
-    /// the page has left, or the bound is spent.
+    /// When this read happens. Fast at first, then about once a second.
+    /// Nil means the horizon is spent. Index 0 is the script callback itself.
+    static func selectionReadTimeMilliseconds(_ index: Int) -> Int? {
+        guard index >= 0 else { return nil }
+        let fast = [0, 100, 250, 500, 1_000, 2_000, 3_000]
+        if index < fast.count { return fast[index] }
+        let time = 4_000 + (index - fast.count) * 1_000
+        guard time <= self.selectionReadHorizonMilliseconds else { return nil }
+        return time
+    }
+
+    /// Gap before the read at `completed`. Nil when that read is not on the schedule.
+    static func selectionReadDelayMilliseconds(afterCompleted completed: Int) -> Int? {
+        guard completed >= 1,
+              let current = self.selectionReadTimeMilliseconds(completed - 1),
+              let next = self.selectionReadTimeMilliseconds(completed)
+        else { return nil }
+        return next - current
+    }
+
+    /// An item id is on the trusted page. A cover, a list, or an idle sheet is not.
+    static func watchesSelection(_ state: HostState) -> Bool {
+        state.id != nil
+    }
+
+    /// Keep reading while this item may still lay its selection out.
+    /// `reads` is the index about to run. Stop on a match, a departure, or the horizon.
     static func keepReadingSelection(consumed: Bool, pageMatches: Bool, reads: Int) -> Bool {
-        !consumed && pageMatches && reads < self.selectionReadLimit
+        !consumed && pageMatches && self.selectionReadTimeMilliseconds(reads) != nil
     }
 
     /// A chosen page that fails to load is opened again until this many failures.
@@ -656,18 +692,22 @@ extension NoticeRecovery {
     }
 
     /// Actions on the recovery sheet. Back is always present. A dead-end alert is not.
+    /// Working actions only. History is offered when that page can open.
+    /// Back is the sheet's one dismiss control, not a second row.
     static func recoveryActions(_ limitation: Limitation) -> [RecoveryAction] {
         switch limitation {
         case .offline:
-            return [.retry, .history, .connection, .back]
+            return [.retry, .connection]
         case .locked:
-            return [.retry, .history, .back]
+            return [.retry]
         case .unpaired:
-            return [.pair, .back]
-        case .notYet, .missingPath, .denied:
-            return [.history, .back]
+            return [.pair]
+        case .missingPath:
+            return [.history]
+        case .notYet, .denied:
+            return []
         case .pageFailed:
-            return [.retry, .back]
+            return [.retry]
         }
     }
 

@@ -318,10 +318,12 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
 
     func testSelectionReadStopsWhenThePageConfirmsOrTheBoundIsSpent() {
         XCTAssertTrue(NoticeRecovery.keepReadingSelection(consumed: false, pageMatches: true, reads: 0))
-        XCTAssertTrue(NoticeRecovery.keepReadingSelection(consumed: false, pageMatches: true, reads: 9))
-        XCTAssertFalse(NoticeRecovery.keepReadingSelection(consumed: false, pageMatches: true, reads: 10))
+        XCTAssertNotNil(NoticeRecovery.selectionReadTimeMilliseconds(1))
         XCTAssertFalse(NoticeRecovery.keepReadingSelection(consumed: true, pageMatches: true, reads: 1))
         XCTAssertFalse(NoticeRecovery.keepReadingSelection(consumed: false, pageMatches: false, reads: 1))
+        let pastHorizon = NoticeRecovery.selectionReadHorizonMilliseconds / 1_000 + 20
+        XCTAssertNil(NoticeRecovery.selectionReadTimeMilliseconds(pastHorizon))
+        XCTAssertFalse(NoticeRecovery.keepReadingSelection(consumed: false, pageMatches: true, reads: pastHorizon))
         XCTAssertTrue(NoticeRecovery.retryFailedNoticeOpen(attempts: 0))
         XCTAssertTrue(NoticeRecovery.retryFailedNoticeOpen(attempts: 1))
         XCTAssertFalse(NoticeRecovery.retryFailedNoticeOpen(attempts: 2))
@@ -903,12 +905,15 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
     }
 
     func testRecoveryActionsKeepAWayBackAndDoNotUseADeadEnd() {
-        XCTAssertEqual(NoticeRecovery.recoveryActions(.offline), [.retry, .history, .connection, .back])
-        XCTAssertEqual(NoticeRecovery.recoveryActions(.locked), [.retry, .history, .back])
-        XCTAssertEqual(NoticeRecovery.recoveryActions(.unpaired), [.pair, .back])
-        XCTAssertEqual(NoticeRecovery.recoveryActions(.notYet), [.history, .back])
-        XCTAssertEqual(NoticeRecovery.recoveryActions(.missingPath), [.history, .back])
-        XCTAssertEqual(NoticeRecovery.recoveryActions(.pageFailed), [.retry, .back])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.offline), [.retry, .connection])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.locked), [.retry])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.unpaired), [.pair])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.notYet), [])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.denied), [])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.missingPath), [.history])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.pageFailed), [.retry])
+        XCTAssertFalse(NoticeRecovery.recoveryActions(.locked).contains(.history))
+        XCTAssertFalse(NoticeRecovery.recoveryActions(.offline).contains(.history))
     }
 
     func testDisplayTitleDropsUnsafeAlertText() {
@@ -978,6 +983,93 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         state.notePairing(generation: 2, paired: true)
         XCTAssertNil(state.surfaceLimitation)
         XCTAssertNil(state.notice)
+    }
+
+    @MainActor
+    func testALateWeeklySelectionIsReadBeforeBackAndDoesNotReplay() throws {
+        let (store, _) = NoticeSelectionStore.memory()
+        let state = PendingNotificationRouteState(selectionStore: store)
+        state.accept(
+            NoticeIntake(fingerprint: "week", open: .notice(id: self.noticeID), heldEnvelope: nil),
+            pairingGeneration: 4,
+            paired: true,
+            pairingFingerprint: "pair-a",
+            intent: self.intent
+        )
+        state.reportShell(id: "phone", active: true, key: true)
+        state.noteProbe(intent: self.intent, list: .supported, ready: .supported)
+        XCTAssertNotNil(try store.load())
+        let page = "/app/notifications/\(self.noticeID)"
+        XCTAssertTrue(NoticeRecovery.watchesSelection(NoticeRecovery.hostState(
+            pending: state.notice, claimant: true, covered: false, shellPath: page
+        )))
+        XCTAssertFalse(NoticeRecovery.watchesSelection(NoticeRecovery.hostState(
+            pending: state.notice, claimant: true, covered: true, shellPath: page
+        )))
+        let appeared = 4_000
+        let back = 10_000
+        var consumedAt: Int?
+        var index = 0
+        var clock = 0
+        while let time = NoticeRecovery.selectionReadTimeMilliseconds(index) {
+            if index > 0 {
+                let delay = try XCTUnwrap(NoticeRecovery.selectionReadDelayMilliseconds(afterCompleted: index))
+                clock += delay
+                XCTAssertEqual(clock, time)
+            }
+            if time >= appeared && time < back {
+                XCTAssertTrue(NoticeRecovery.watchesSelection(HostState(visible: true, intent: self.intent, id: self.noticeID)))
+                XCTAssertTrue(state.consume(
+                    NoticeSelection(v: 1, intent: self.intent, id: self.noticeID),
+                    sceneID: "phone",
+                    covered: false
+                ))
+                consumedAt = time
+                break
+            }
+            index += 1
+        }
+        let seen = try XCTUnwrap(consumedAt)
+        XCTAssertGreaterThanOrEqual(seen, appeared)
+        XCTAssertLessThan(seen, back)
+        XCTAssertNil(state.notice)
+        XCTAssertNil(try store.load())
+        var last = 0
+        var cursor = 0
+        while let time = NoticeRecovery.selectionReadTimeMilliseconds(cursor) {
+            last = time
+            cursor += 1
+        }
+        XCTAssertGreaterThanOrEqual(last, 30_000)
+        XCTAssertLessThanOrEqual(last, 45_000)
+        let restarted = PendingNotificationRouteState(selectionStore: store)
+        restarted.resolveUnlock(gate: .paired(generation: 4, fingerprint: "pair-a"))
+        XCTAssertNil(restarted.notice)
+        XCTAssertNil(try store.load())
+        XCTAssertFalse(NoticeRecovery.watchesSelection(.idle))
+    }
+
+    func testReloadPairingIsTheSameDecisionForANilAndAThrow() throws {
+        XCTAssertEqual(
+            try NoticeRecovery.reloadPairing(protected: false, snapshotPaired: false, read: { nil }),
+            .notNeeded
+        )
+        XCTAssertEqual(
+            try NoticeRecovery.reloadPairing(protected: true, snapshotPaired: true, read: { nil }),
+            .notNeeded
+        )
+        XCTAssertEqual(
+            try NoticeRecovery.reloadPairing(protected: true, snapshotPaired: false, read: { nil }),
+            .absent
+        )
+        XCTAssertEqual(
+            try NoticeRecovery.reloadPairing(protected: true, snapshotPaired: false, read: { (generation: 3, fingerprint: "pair-a") }),
+            .present(generation: 3, fingerprint: "pair-a")
+        )
+        struct FailedRead: Error {}
+        XCTAssertThrowsError(try NoticeRecovery.reloadPairing(protected: true, snapshotPaired: false) {
+            throw FailedRead()
+        })
     }
 
     @MainActor
