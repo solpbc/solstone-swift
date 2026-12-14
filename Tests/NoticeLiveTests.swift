@@ -730,20 +730,28 @@ nonisolated final class NoticeLiveTests: XCTestCase {
     }
 
     func testOwnerOffClearsAndDoesNotPostWhileTheLoopRuns() async {
+        let idC = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
         let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")]))
+        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-c", verifiedNoticeID: idC, category: "", liveActivity: false))
+        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-keep", verifiedNoticeID: self.idB, category: "", liveActivity: false))
         let consent = NoticeLiveConsent(ownerEnabled: false, authorization: .authorized)
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
+        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA, idC, self.idB])))
         rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
+        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [idC, self.idB])))
         rig.transport.enqueueHTTP(self.http(self.changesObject(
             revision: 2,
-            items: [self.upsert(self.idB, revision: 2, alert: true)]
+            items: [
+                self.upsert(self.idB, revision: 2, alert: true),
+                self.cancel(idC, revision: 2),
+            ]
         )))
         rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 2, title: "Off")))
         await rig.loop.notePort(port: 9, pairing: 7, consent: consent)
         await self.started(rig, 6)
         XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
         XCTAssertTrue(rig.removedIDs().contains("os-a"))
+        XCTAssertTrue(rig.removedIDs().contains("apns-c"))
+        XCTAssertFalse(rig.removedIDs().contains("apns-keep"))
         XCTAssertTrue(rig.transport.snapshot().contains { $0.path.contains("/changes") })
     }
 
@@ -1830,6 +1838,112 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertFalse(rig.removedIDs().contains("apns-unrecorded"))
     }
 
+    func testMixedBodyDoesNotPromoteUnsettledAlertFalseItem() async {
+        let rig = self.rig()
+        rig.transport.enqueueHTTP(self.http(self.listObject()))
+        rig.transport.enqueueHTTP(self.http(self.readyObject()))
+        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
+        // Both idB (alert: false) and idA (alert: true) are brand-new unsettled notices.
+        // Because the response contains an alert=true item, per-item alert=false is authoritative.
+        rig.transport.enqueueHTTP(self.http(self.changesObject(
+            revision: 2,
+            items: [
+                self.upsert(self.idB, revision: 2, alert: false),
+                self.upsert(self.idA, revision: 2, alert: true),
+            ]
+        )))
+        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 2, title: "QuietNew")))
+        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "LoudNew")))
+        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
+        await self.started(rig, 7)
+        XCTAssertEqual(rig.poster.postsSnapshot().map(\.title), ["LoudNew"])
+    }
+
+    @MainActor
+    func testUnresolvedLocalNoticeTapIsDroppedInsteadOfRoutingToToday() async {
+        let store = NoticeLiveMemoryStore(load: .readable(self.blob([self.reference(self.idA, os: "solstone.notice.\(self.idA)", settled: true)])))
+        let opening = NoticeLiveOpening(store: store, pairing: 8, journal: self.otherGeneration) { _ in
+            XCTFail("stale local tap must not open")
+        }
+        let routeCalls = SampleLog()
+        let noticeCalls = SampleLog()
+        let router = NotificationTapRouter(
+            isPaired: { true },
+            onRoute: { route in routeCalls.add(route.logLabel) },
+            onNotice: { intake in noticeCalls.add(intake.fingerprint) },
+            retainColdTap: { identifier, userInfo in opening.retain(identifier: identifier, userInfo: userInfo) }
+        )
+        // Stale post-re-pair local notice identifier
+        router.intake(
+            identifier: "solstone.notice.\(self.idA)",
+            action: "default",
+            deliveredAt: 1,
+            categoryId: NoticeLivePresenter.noticeCategory,
+            userInfo: ["solstone.open": "/app/notifications/\(self.idA)"],
+            title: "Stale"
+        )
+        // Unknown local notice identifier
+        router.intake(
+            identifier: "solstone.notice.\(self.idB)",
+            action: "default",
+            deliveredAt: 1,
+            categoryId: "",
+            userInfo: [:],
+            title: "Unknown"
+        )
+        // SOLSTONE_NOTICE category without sealed envelope
+        router.intake(
+            identifier: "unlisted-local-id",
+            action: "default",
+            deliveredAt: 1,
+            categoryId: NoticeLivePresenter.noticeCategory,
+            userInfo: [:],
+            title: "CategoryOnly"
+        )
+        try? await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(routeCalls.snapshot().isEmpty)
+        XCTAssertTrue(noticeCalls.snapshot().isEmpty)
+    }
+
+    @MainActor
+    func testPresentationOptionsResolvesAuthorizationBeforeRefreshCompletes() async throws {
+        let key = Data(0..<32)
+        let token = NoticeLiveID.pairingToken(ownerID: UUID(), credentialCID: "pair-early-seal")
+        let runtime = NoticeLiveRuntime(
+            store: NoticeLiveMemoryStore(load: .readable(.empty(pairing: 0))),
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { key },
+            relevant: { _ in false },
+            suppress: { _ in false },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-early-seal") },
+            authorizationProvider: { .authorized },
+            deliverNotice: { _, _, _ in }
+        )
+        // Startup sync sets ownerEnabled = true before async permission refresh completes (.notDetermined).
+        runtime.noteTunnel(port: nil, pairing: token, consent: NoticeLiveConsent(ownerEnabled: true, authorization: .notDetermined))
+        await self.until { await runtime.loop.pairingGeneration() == token }
+        let sealed = try Self.sealEnvelope(open: "/app/notifications/\(self.idA)", key: key)
+        let options = await runtime.presentationOptions(category: "", identifier: "remote-early", userInfo: ["e": sealed])
+        XCTAssertTrue(options.contains(.banner))
+        XCTAssertTrue(options.contains(.list))
+        XCTAssertTrue(options.contains(.sound))
+    }
+
+    func testNoticeProbePreservesStatusCodeWhenBodyIsTruncated() async {
+        let stub = StubProbeClient { path in
+            if path.contains("/api/notifications") {
+                return (nil, 404, true)
+            }
+            return (nil, 200, true)
+        }
+        let result = await NoticeProbe.classify(port: 8474, client: stub)
+        XCTAssertEqual(result.list, .unsupported)
+        XCTAssertEqual(result.ready, .offline)
+        XCTAssertNil(result.unread)
+    }
+
     @MainActor
     func testRepairWithEmptyJournalRejectsStaleColdTapOnUnlock() {
         let token1 = NoticeLiveID.pairingToken(ownerID: UUID(), credentialCID: "pair-old")
@@ -2582,5 +2696,18 @@ private final class BlockingSourceClient: NoticeLiveSourceFetching, @unchecked S
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.didCancel
+    }
+}
+
+private struct StubProbeClient: NoticeProbeFetching {
+    let handler: @Sendable (String) -> (Data?, Int, Bool)
+
+    func cappedSourceRequest(
+        localPort: Int,
+        path: String,
+        timeout: Duration,
+        maxBytes: Int
+    ) async throws -> (data: Data?, status: Int, truncated: Bool) {
+        self.handler(path)
     }
 }

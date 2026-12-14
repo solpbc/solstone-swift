@@ -108,6 +108,11 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
             log.info("retained local notice tap")
             return
         }
+        if NoticeLiveID.isLocalIdentifier(identifier)
+            || (categoryId == NoticeLivePresenter.noticeCategory && userInfo["e"] == nil) {
+            log.info("dropped unresolved local notice tap")
+            return
+        }
         let decision = NoticeRecovery.interpret(
             categoryId: categoryId,
             userInfo: userInfo,

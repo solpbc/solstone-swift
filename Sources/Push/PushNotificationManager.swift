@@ -112,6 +112,7 @@ final class PushNotificationManager {
         self.profileBytes = profileBytes
         self.noticeLive = noticeLive
         self.restorePersistedState()
+        self.syncNoticeLive()
     }
 
     func refreshPermissionState() async {

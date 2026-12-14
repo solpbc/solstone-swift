@@ -255,7 +255,7 @@ actor NoticeLiveLoop {
                     break
                 }
             }
-            switch await self.pull(wait: 25, epoch: epoch, pairing: pairing) {
+            switch await self.pull(epoch: epoch, pairing: pairing) {
             case .stop: return
             case .retry:
                 await self.clock.sleep(self.backoff)
@@ -265,15 +265,14 @@ actor NoticeLiveLoop {
         }
     }
 
-    private func pull(wait: Int, epoch: UInt64, pairing: UInt64) async -> NoticeLivePull {
+    private func pull(epoch: UInt64, pairing: UInt64) async -> NoticeLivePull {
         let generation = self.book.blob.journalGeneration
-        guard let path = NoticeLiveDocuments.changesPath(generation: generation, since: self.book.blob.feedRevision, wait: wait) else {
+        guard let path = NoticeLiveDocuments.changesPath(generation: generation, since: self.book.blob.feedRevision, wait: 25) else {
             return .retry
         }
-        let timeout = wait >= 25 ? self.holdTimeout : self.probeTimeout
         let response: NoticeLiveHTTP
         do {
-            response = try await self.transport.get(path: path, timeout: timeout)
+            response = try await self.transport.get(path: path, timeout: self.holdTimeout)
         } catch {
             return self.epoch == epoch ? .retry : .stop
         }
@@ -309,9 +308,9 @@ actor NoticeLiveLoop {
             return .resnapshot
         }
         self.book.links = document.links
-        let phase: NoticeLivePhase = wait == 0 ? .snapshot : .parked
+        let allowGap = !document.items.contains(where: \.alert)
         for change in document.items {
-            switch await self.apply(change: change, phase: phase, epoch: epoch) {
+            switch await self.apply(change: change, allowGap: allowGap, epoch: epoch) {
             case .stop: return .stop
             case .retry: return .retry
             case .applied, .immediate, .resnapshot:
@@ -320,13 +319,12 @@ actor NoticeLiveLoop {
         }
         var staged = self.book
         staged.advance(to: document.revision)
-        if wait == 0 { staged.needsSnapshot = false }
         guard await self.commitBook(staged) else { return .retry }
-        if document.items.isEmpty, wait >= 25 { return .immediate }
+        if document.items.isEmpty { return .immediate }
         return .applied
     }
 
-    private func apply(change: NoticeLiveChange, phase: NoticeLivePhase, epoch: UInt64) async -> NoticeLivePull {
+    private func apply(change: NoticeLiveChange, allowGap: Bool, epoch: UInt64) async -> NoticeLivePull {
         let items = await self.poster.snapshot()
         guard self.epoch == epoch else { return .stop }
         if change.op == .cancel {
@@ -354,10 +352,11 @@ actor NoticeLiveLoop {
             let blind = probe.planUpsert(
                 change: change,
                 detail: detail,
-                phase: phase,
+                phase: .parked,
                 consent: self.consent,
                 relevant: false,
-                osItems: items
+                osItems: items,
+                allowGap: allowGap
             )
             var showing = false
             if blind.wantsPost {
@@ -373,10 +372,11 @@ actor NoticeLiveLoop {
             let plan = staged.planUpsert(
                 change: change,
                 detail: detail,
-                phase: phase,
+                phase: .parked,
                 consent: self.consent,
                 relevant: showing,
-                osItems: items
+                osItems: items,
+                allowGap: allowGap
             )
             if plan.wantsPost {
                 if self.loadedToken == nil {
@@ -393,6 +393,15 @@ actor NoticeLiveLoop {
                     return .stop
                 }
                 await self.refreshAndReconcile()
+                let alreadySettled = self.book.blob.reference(
+                    id: change.id,
+                    pairing: self.book.blob.pairingGeneration,
+                    journal: self.book.blob.journalGeneration
+                )?.settled == true
+                if self.consent.clearsOutstanding || alreadySettled {
+                    await self.poster.remove([identifier])
+                    return .applied
+                }
                 var afterPost = self.book
                 afterPost.commit(change: change, detail: detail, plan: plan, osIdentifier: identifier)
                 guard await self.commitBook(afterPost) else {

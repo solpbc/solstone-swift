@@ -6,13 +6,24 @@ import os
 
 nonisolated private let noticeProbeLog = Logger(subsystem: "app.solstone.swift", category: "notice")
 
+nonisolated protocol NoticeProbeFetching: Sendable {
+    func cappedSourceRequest(
+        localPort: Int,
+        path: String,
+        timeout: Duration,
+        maxBytes: Int
+    ) async throws -> (data: Data?, status: Int, truncated: Bool)
+}
+
+extension AuthenticatedHomeClient: NoticeProbeFetching {}
+
 nonisolated enum NoticeProbe {
     private static let maxBytes = 65_536
     private static let timeout: Duration = .seconds(5)
 
     static func classify(
         port: Int,
-        client: any NoticeLiveSourceFetching = AuthenticatedHomeClient()
+        client: any NoticeProbeFetching = AuthenticatedHomeClient()
     ) async -> (list: ProbeClass, ready: ProbeClass, unread: Int?) {
         async let list = self.sample(path: "/api/notifications?limit=1", port: port, client: client)
         async let ready = self.sample(path: "/app/notifications/ready.json", port: port, client: client)
@@ -25,11 +36,15 @@ nonisolated enum NoticeProbe {
     private static func sample(
         path: String,
         port: Int,
-        client: any NoticeLiveSourceFetching
+        client: any NoticeProbeFetching
     ) async -> ProbeSample {
         do {
-            let (data, status) = try await client.sourceRequest(localPort: port, path: path, timeout: self.timeout)
-            let truncated = data.count > self.maxBytes
+            let (data, status, truncated) = try await client.cappedSourceRequest(
+                localPort: port,
+                path: path,
+                timeout: self.timeout,
+                maxBytes: self.maxBytes
+            )
             noticeProbeLog.info("notice probe status \(status, privacy: .public)")
             return ProbeSample(
                 transportFailed: false,

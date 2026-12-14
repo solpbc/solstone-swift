@@ -287,6 +287,42 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         return (data, response.statusCode)
     }
 
+    /// Bounded GET that preserves the HTTP status code when the body exceeds `maxBytes`.
+    func cappedSourceRequest(
+        localPort: Int,
+        path: String,
+        timeout: Duration = .seconds(5),
+        maxBytes: Int = AuthenticatedHomeClient.maxBodyBytes
+    ) async throws -> (data: Data?, status: Int, truncated: Bool) {
+        guard (1...65535).contains(localPort),
+              let url = URL(string: "http://127.0.0.1:\(localPort)\(path)") else { throw URLError(.badURL) }
+        let session = self.sessionFactory(timeout)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        request.attachLoopbackCapability()
+        let (asyncBytes, response) = try await session.bytes(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            asyncBytes.task.cancel()
+            throw URLError(.badServerResponse)
+        }
+        var data = Data()
+        data.reserveCapacity(min(4096, maxBytes))
+        do {
+            for try await byte in asyncBytes {
+                data.append(byte)
+                if data.count > maxBytes {
+                    asyncBytes.task.cancel()
+                    return (nil, httpResponse.statusCode, true)
+                }
+            }
+        } catch {
+            asyncBytes.task.cancel()
+            throw error
+        }
+        return (data, httpResponse.statusCode, false)
+    }
+
     /// Resume the PUT inside the same ownership lock that admits the other paired uploads.
     @MainActor
     func declareSources(localPort: Int, body: Data, admit: (@Sendable () -> Void) -> Bool) async throws -> Int {

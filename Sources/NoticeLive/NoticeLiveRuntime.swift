@@ -177,6 +177,7 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
     private let delivery: DeliverySink
     private let key: @Sendable () -> Data?
     private let pairingProvider: @Sendable () -> PairingSnapshot
+    private let authorizationProvider: @Sendable () async -> NoticeLiveAuthorization
     private let deliverNotice: @MainActor @Sendable (String, UInt64, String) -> Void
     private var consent = NoticeLiveConsent(ownerEnabled: false, authorization: .notDetermined)
     private var scopeToken: UInt64 = 0
@@ -195,6 +196,7 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
         relevant: (@Sendable (String) async -> Bool)? = nil,
         suppress: (@Sendable (String) async -> Bool)? = nil,
         pairingProvider: @escaping @Sendable () -> PairingSnapshot = NoticeLiveRuntime.defaultPairingSnapshot,
+        authorizationProvider: @escaping @Sendable () async -> NoticeLiveAuthorization = NoticeLiveRuntime.defaultAuthorization,
         deliverNotice: @escaping @MainActor @Sendable (String, UInt64, String) -> Void = { id, generation, fingerprint in
             (UIApplication.shared.delegate as? AppDelegate)?
                 .acceptResolvedLiveNotice(id: id, pairingGeneration: generation, fingerprint: fingerprint)
@@ -203,6 +205,7 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
         self.store = store
         self.key = key
         self.pairingProvider = pairingProvider
+        self.authorizationProvider = authorizationProvider
         self.deliverNotice = deliverNotice
         let resolvedTransport: any NoticeLiveTransport
         if let transport {
@@ -247,6 +250,22 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
         }
         delivery.handler = { [weak self] id in
             self?.deliverResolved(id)
+        }
+    }
+
+    static func defaultAuthorization() async -> NoticeLiveAuthorization {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .ephemeral:
+            return .authorized
+        case .provisional:
+            return .provisional
+        case .denied:
+            return .denied
+        case .notDetermined:
+            return .notDetermined
+        @unknown default:
+            return .notDetermined
         }
     }
 
@@ -378,7 +397,16 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
             return NoticeLivePresenter.options(for: .banner)
         }
         let authenticatedPairing = await self.loop.pairingGeneration()
-        let consent = self.currentConsent()
+        var consent = self.currentConsent()
+        if consent.authorization == .notDetermined {
+            let resolved = await self.authorizationProvider()
+            consent.authorization = resolved
+            self.lock.lock()
+            if self.consent.authorization == .notDetermined {
+                self.consent.authorization = resolved
+            }
+            self.lock.unlock()
+        }
         guard let id = Self.verifiedNoticeID(userInfo: userInfo, key: self.key) else {
             return NoticeLivePresenter.options(for: .banner)
         }
