@@ -180,7 +180,7 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
         let text = try Self.sourceText("Sources/RootShellView.swift")
         let sheet = try Self.slice(
             in: text,
-            from: ".sheet(isPresented: self.isJournalPresented)",
+            from: ".sheet(isPresented: self.isJournalPresented",
             to: ".sheet(isPresented: self.$showingSources"
         )
         XCTAssertTrue(sheet.contains(".presentationDetents([.large])"))
