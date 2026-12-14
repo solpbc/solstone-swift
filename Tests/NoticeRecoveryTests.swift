@@ -20,9 +20,38 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         let both = NoticeRecovery.decide(open: .missing, list: .supported, ready: .supported)
         XCTAssertEqual(both, .url("/app/notifications/", limitation: .missingPath))
         let old = NoticeRecovery.decide(open: .missing, list: .unsupported, ready: .unsupported)
-        XCTAssertEqual(old, .withheld(.notYet))
+        XCTAssertEqual(old, .today)
         let noPage = NoticeRecovery.decide(open: .missing, list: .supported, ready: .unsupported)
-        XCTAssertEqual(noPage, .withheld(.notYet))
+        XCTAssertEqual(noPage, .today)
+        let offline = NoticeRecovery.decide(open: .missing, list: .offline, ready: .unsupported)
+        XCTAssertEqual(offline, .withheld(.offline))
+        XCTAssertEqual(
+            NoticeRecovery.decide(open: .notice(id: self.noticeID), list: .unsupported, ready: .unsupported),
+            .withheld(.notYet)
+        )
+        XCTAssertEqual(
+            NoticeRecovery.decide(open: .historyList, list: .unsupported, ready: .unsupported),
+            .withheld(.notYet)
+        )
+    }
+
+    @MainActor
+    func testPathlessSealedTapOnOlderJournalRoutesToTodayWithoutRecoverySheet() {
+        let html404 = self.probe(status: 404, body: "<html><body>Not Found</body></html>")
+        XCTAssertEqual(html404, .unsupported)
+
+        let state = PendingNotificationRouteState()
+        state.accept(
+            NoticeIntake(fingerprint: "fp-legacy-test", open: .missing, heldEnvelope: nil, displayTitle: "solstone"),
+            pairingGeneration: 7,
+            paired: true,
+            intent: self.intent
+        )
+        state.noteProbe(intent: self.intent, list: html404, ready: html404)
+
+        XCTAssertNil(state.notice)
+        XCTAssertNil(state.surfaceLimitation)
+        XCTAssertEqual(state.route, .today)
     }
 
     func testSealedNoticeIDWinsOverARawPath() {
@@ -1276,6 +1305,109 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         ))
     }
 
+    func testTestModeOffersLegacyBroadcastOnlyForConfirmedNoAPI() {
+        struct Case {
+            var owner: Bool = true
+            var denied: Bool = false
+            var paired: Bool = true
+            var registered: Bool = true
+            var lead: HistoryLead
+            var list: ProbeClass?
+            var ready: ProbeClass?
+            var status: Int?
+            var expected: NoticeTestMode
+            var line: UInt = #line
+        }
+        let cases: [Case] = [
+            // Ready journal uses paired /api/notifications/test.
+            Case(lead: .ready(unread: 0), list: .supported, ready: .supported, status: 200, expected: .paired),
+            // Explicit list HTTP 404 or 501 with no hold confirms no notifications API.
+            Case(lead: .older, list: .unsupported, ready: .unsupported, status: 404, expected: .legacyBroadcast),
+            Case(lead: .older, list: .unsupported, ready: .unsupported, status: 501, expected: .legacyBroadcast),
+            // Malformed 200 maps to .unsupported but must NEVER fall back to legacy broadcast.
+            Case(lead: .older, list: .unsupported, ready: .unsupported, status: 200, expected: .none),
+            // API-only journal (list supported, ready.json absent) must NOT use legacy broadcast.
+            Case(lead: .older, list: .supported, ready: .unsupported, status: 200, expected: .none),
+            // Missing/uncertain probe or ready hold -> none.
+            Case(lead: .older, list: nil, ready: nil, status: nil, expected: .none),
+            Case(lead: .older, list: .unsupported, ready: .offline, status: 404, expected: .none),
+            Case(lead: .older, list: .unsupported, ready: .locked, status: 404, expected: .none),
+            // Non-ready, non-older leads never offer legacy broadcast.
+            Case(lead: .unknown, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+            Case(paired: false, lead: .unpaired, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+            Case(lead: .offline, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+            Case(lead: .locked, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+            Case(lead: .denied, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+            // Disabled, permission-denied, unpaired, or unregistered never offer legacy broadcast.
+            Case(owner: false, lead: .older, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+            Case(denied: true, lead: .older, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+            Case(registered: false, lead: .older, list: .unsupported, ready: .unsupported, status: 404, expected: .none),
+        ]
+        for row in cases {
+            XCTAssertEqual(
+                NoticeRecovery.testMode(
+                    ownerEnabled: row.owner,
+                    permissionDenied: row.denied,
+                    paired: row.paired,
+                    registered: row.registered,
+                    historyLead: row.lead,
+                    listProbe: row.list,
+                    readyProbe: row.ready,
+                    listStatus: row.status
+                ),
+                row.expected,
+                line: row.line
+            )
+        }
+    }
+
+    func testLocalAlertsCopyOmitsHistoryAndClearPromisesWhenJournalNotReady() {
+        let readyOn = NoticeCopy.localStatus(
+            historyLead: .ready(unread: 0),
+            ownerEnabled: true,
+            registration: .registered(token: "deadbeef"),
+            device: "this iphone"
+        )
+        XCTAssertEqual(readyOn, AppStrings.ios_home_localon("this iphone"))
+        let readyOff = NoticeCopy.localStatus(
+            historyLead: .ready(unread: 0),
+            ownerEnabled: false,
+            registration: .idle,
+            device: "this iphone"
+        )
+        XCTAssertEqual(readyOff, AppStrings.ios_home_localoff())
+        XCTAssertFalse(NoticeCopy.showsLegacyPrivacyFooter(.ready(unread: 0)))
+        XCTAssertEqual(NoticeCopy.testButtonLabel(.paired), AppStrings.ios_home_localtest())
+        XCTAssertEqual(NoticeCopy.testSuccessMessage(.paired, device: "this iphone"), AppStrings.ios_home_testrequested("this iphone"))
+
+        for lead: HistoryLead in [.older, .unknown, .unpaired, .offline, .locked, .denied] {
+            let on = NoticeCopy.localStatus(historyLead: lead, ownerEnabled: true, registration: .registered(token: "deadbeef"), device: "this iphone")
+            let off = NoticeCopy.localStatus(historyLead: lead, ownerEnabled: false, registration: .idle, device: "this iphone")
+            XCTAssertEqual(on, AppStrings.ios_app_on())
+            XCTAssertEqual(off, AppStrings.ios_app_off())
+            XCTAssertFalse(on.localizedCaseInsensitiveContains("next sync"))
+            XCTAssertFalse(off.localizedCaseInsensitiveContains("history"))
+            XCTAssertTrue(NoticeCopy.showsLegacyPrivacyFooter(lead))
+        }
+        XCTAssertEqual(
+            NoticeCopy.localStatus(historyLead: .older, ownerEnabled: true, registration: .registering, device: "this iphone"),
+            AppStrings.ios_home_statustext2()
+        )
+        XCTAssertEqual(
+            NoticeCopy.localStatus(historyLead: .older, ownerEnabled: true, registration: .failed(reason: "err"), device: "this iphone"),
+            AppStrings.ios_home_statustext()
+        )
+        XCTAssertEqual(
+            NoticeCopy.localStatus(historyLead: .older, ownerEnabled: true, registration: .idle, device: "this iphone"),
+            AppStrings.ios_home_statustext3()
+        )
+        XCTAssertEqual(NoticeCopy.testButtonLabel(.legacyBroadcast), AppStrings.ios_home_body57())
+        let legacySent = NoticeCopy.testSuccessMessage(.legacyBroadcast, device: "this iphone")
+        XCTAssertEqual(legacySent, AppStrings.ios_home_message3())
+        XCTAssertNotEqual(legacySent, AppStrings.ios_home_testrequested("this iphone"))
+        XCTAssertNil(NoticeCopy.testSuccessMessage(.none, device: "this iphone"))
+    }
+
     func testConnectingGraceWaitsWhileConnectingAndSkipsAfterErrorOrShownLimitation() {
         XCTAssertEqual(
             NoticeRecovery.connectingGraceMilliseconds(
@@ -1533,6 +1665,8 @@ private extension Destination {
         switch self {
         case .url(_, let limitation):
             limitation
+        case .today:
+            nil
         case .withheld(let limitation):
             limitation
         }

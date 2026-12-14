@@ -1395,6 +1395,16 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertLessThan(ContinuousClock.now - startTimeout, .seconds(2))
     }
 
+    func testUnsupportedJournal404HTMLProbesOnceWithoutSleepOrReprobeOnSamePort() async {
+        let rig = self.rig()
+        rig.transport.enqueueHTTP(NoticeLiveHTTP(status: 404, body: Data("<html>404 Not Found</html>".utf8)))
+        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
+        await self.until { await rig.loop.isUnsupported() }
+        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
+        XCTAssertEqual(rig.transport.snapshot().map(\.path), ["/api/notifications?limit=1"])
+        XCTAssertTrue(rig.clock.sleepsSnapshot().isEmpty)
+    }
+
     func testDetailGenerationMismatchHoldsCursorWithoutPosting() async {
         let rig = self.rig()
         rig.transport.enqueueHTTP(self.http(self.listObject()))
@@ -1976,6 +1986,25 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertEqual(result.list, .unsupported)
         XCTAssertEqual(result.ready, .offline)
         XCTAssertNil(result.unread)
+        XCTAssertEqual(result.listStatus, 404)
+
+        let malformedStub = StubProbeClient { _ in (Data("{}".utf8), 200, false) }
+        let malformed = await NoticeProbe.classify(port: 8474, client: malformedStub)
+        XCTAssertEqual(malformed.list, .unsupported)
+        XCTAssertEqual(malformed.listStatus, 200)
+        XCTAssertEqual(
+            NoticeRecovery.testMode(
+                ownerEnabled: true,
+                permissionDenied: false,
+                paired: true,
+                registered: true,
+                historyLead: .older,
+                listProbe: malformed.list,
+                readyProbe: malformed.ready,
+                listStatus: malformed.listStatus
+            ),
+            .none
+        )
     }
 
     @MainActor

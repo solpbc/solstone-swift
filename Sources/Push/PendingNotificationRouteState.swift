@@ -208,15 +208,24 @@ final class PendingNotificationRouteState {
     func noteProbe(intent: String, list: ProbeClass, ready: ProbeClass) {
         guard var notice = self.notice, notice.intent == intent, let open = notice.open else { return }
         let destination = NoticeRecovery.decide(open: open, list: list, ready: ready)
-        notice.destination = destination
         switch destination {
         case .url(_, let limitation):
+            notice.destination = destination
             notice.shownLimitation = limitation
+            self.notice = notice
+            self.bump()
         case .withheld(let limitation):
+            notice.destination = destination
             notice.shownLimitation = limitation
+            self.notice = notice
+            self.bump()
+        case .today:
+            self.notice = nil
+            self.surfaceLimitation = nil
+            self.persistSelection()
+            self.route = .today
+            self.bump()
         }
-        self.notice = notice
-        self.bump()
     }
 
     func storeSettingsOpen(pairingGeneration: UInt64, intent: String? = nil) {

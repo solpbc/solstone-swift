@@ -25,7 +25,7 @@ final class PushNotificationManager {
         case provisional
     }
 
-    enum RegistrationState: Equatable {
+    nonisolated enum RegistrationState: Equatable, Sendable {
         case idle
         case registering
         case registered(token: String)
@@ -322,15 +322,49 @@ final class PushNotificationManager {
     }
 
     func sendTestNotification() async -> Bool {
+        await self.postTestNotification(
+            path: "/api/notifications/test",
+            body: Data(#"{"delivery":"paired"}"#.utf8),
+            contentType: "application/json",
+            label: "paired test"
+        ) { statusCode, data in
+            statusCode == 200 && Self.pairedTestWasRequested(data)
+        }
+    }
+
+    /// Legacy all-device push test for journals confirmed to lack `/api/notifications` (HTTP 404/501).
+    /// Never called as a fallback after `/api/notifications/test` fails.
+    func sendLegacyBroadcastTestNotification() async -> Bool {
+        await self.postTestNotification(
+            path: "/api/push/test",
+            body: nil,
+            contentType: nil,
+            label: "legacy push test"
+        ) { statusCode, data in
+            guard 200..<300 ~= statusCode else { return false }
+            // The journal answers 200 once any device is registered, listing an outcome per
+            // device. Only this device's own "sent" means the owner should expect it here.
+            let ownToken = self.defaults.string(forKey: DefaultsKey.lastRegisteredToken) ?? self.deviceToken
+            return Self.testWasSentToThisDevice(data, token: ownToken)
+        }
+    }
+
+    private func postTestNotification(
+        path: String,
+        body: Data?,
+        contentType: String?,
+        label: String,
+        accept: (Int, Data) -> Bool
+    ) async -> Bool {
         guard self.journalSendAllowed() else {
-            log.error("push test failed: journal send not allowed")
+            log.error("\(label, privacy: .public) failed: journal send not allowed")
             return false
         }
 
         guard let localPort = self.activeLocalPort,
-              let url = PushServerURL.url(path: "/api/notifications/test", localPort: localPort)
+              let url = PushServerURL.url(path: path, localPort: localPort)
         else {
-            log.error("paired test failed: missing active local port")
+            log.error("\(label, privacy: .public) failed: missing active local port")
             return false
         }
         let generation = self.registrationGeneration
@@ -340,25 +374,27 @@ final class PushNotificationManager {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Data(#"{"delivery":"paired"}"#.utf8)
+        if let contentType {
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        }
+        request.httpBody = body
 
         do {
             request.attachLoopbackCapability()
             let (data, response) = try await self.session.data(for: request)
             guard self.registrationIsCurrent(generation, owner: owner, port: localPort) else { return false }
             guard let http = response as? HTTPURLResponse else {
-                log.error("paired test failed: invalid response")
+                log.error("\(label, privacy: .public) failed: invalid response")
                 return false
             }
-            guard http.statusCode == 200, Self.pairedTestWasRequested(data) else {
-                log.error("paired test failed: HTTP \(http.statusCode)")
+            guard accept(http.statusCode, data) else {
+                log.error("\(label, privacy: .public) failed: HTTP \(http.statusCode)")
                 return false
             }
-            log.info("paired test answered on port \(localPort)")
+            log.info("\(label, privacy: .public) answered on port \(localPort)")
             return true
         } catch {
-            log.error("paired test failed: \(error.localizedDescription, privacy: .public)")
+            log.error("\(label, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             return false
         }
     }

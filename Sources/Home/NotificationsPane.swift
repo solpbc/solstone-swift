@@ -12,11 +12,12 @@ struct NotificationsPane: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var testSend: TestSend = .idle
     @State private var historyLead: HistoryLead = .unknown
+    @State private var lastProbe: (list: ProbeClass, ready: ProbeClass, listStatus: Int?)?
 
     enum TestSend: Equatable {
         case idle
         case sending
-        case sent
+        case sent(NoticeTestMode)
         case failed
 
         var message: String? {
@@ -48,6 +49,19 @@ struct NotificationsPane: View {
         return false
     }
 
+    private var testMode: NoticeTestMode {
+        NoticeRecovery.testMode(
+            ownerEnabled: self.pushManager.ownerEnabled,
+            permissionDenied: self.pushManager.permissionState == .denied,
+            paired: self.appConfig.isPaired,
+            registered: self.isRegistered,
+            historyLead: self.historyLead,
+            listProbe: self.lastProbe?.list,
+            readyProbe: self.lastProbe?.ready,
+            listStatus: self.lastProbe?.listStatus
+        )
+    }
+
     private var deviceNoun: String {
         UIDevice.current.userInterfaceIdiom == .pad
             ? AppStrings.ios_home_deviceipad()
@@ -56,7 +70,7 @@ struct NotificationsPane: View {
 
     private var historyTaskID: String {
         let port = self.pushManager.activeLocalPort ?? 0
-        return "\(UIApplication.shared.isProtectedDataAvailable)|\(self.appConfig.isPaired)|\(port)|\(self.scenePhase)"
+        return "\(UIApplication.shared.isProtectedDataAvailable)|\(self.appConfig.isPaired)|\(self.appConfig.journalIdentityEpoch)|\(port)|\(self.scenePhase)"
     }
 
     var body: some View {
@@ -78,6 +92,16 @@ struct NotificationsPane: View {
                 Text(UIDevice.current.userInterfaceIdiom == .pad
                     ? AppStrings.ios_home_localsectionipad()
                     : AppStrings.ios_home_localsectioniphone())
+            } footer: {
+                if NoticeCopy.showsLegacyPrivacyFooter(self.historyLead) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(AppStrings.ios_home_body64())
+                        Text(AppStrings.ios_home_body2())
+                        Text(AppStrings.ios_home_body50())
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
             }
         }
         .task {
@@ -87,6 +111,19 @@ struct NotificationsPane: View {
             await self.refreshHistory()
         }
         .onChange(of: self.pushManager.ownerEnabled) {
+            self.testSend = .idle
+        }
+        .onChange(of: self.pushManager.activeLocalPort) {
+            self.lastProbe = nil
+            self.testSend = .idle
+        }
+        .onChange(of: self.appConfig.isPaired) {
+            self.lastProbe = nil
+            self.testSend = .idle
+        }
+        .onChange(of: self.appConfig.journalIdentityEpoch) {
+            self.lastProbe = nil
+            self.historyLead = .unknown
             self.testSend = .idle
         }
         .onChange(of: self.scenePhase) { _, phase in
@@ -150,25 +187,36 @@ struct NotificationsPane: View {
         case .on, .off:
             Toggle(AppStrings.ios_home_localtoggle(), isOn: self.ownerSwitch)
                 .accessibilityIdentifier("shell.notifications.journalToggle")
-            Text(self.pushManager.ownerEnabled
-                ? AppStrings.ios_home_localon(self.deviceNoun)
-                : AppStrings.ios_home_localoff())
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("shell.notifications.journalStatus")
-            if NoticeRecovery.canOfferPairedTest(
+            Text(NoticeCopy.localStatus(
+                historyLead: self.historyLead,
                 ownerEnabled: self.pushManager.ownerEnabled,
-                permissionDenied: self.pushManager.permissionState == .denied,
-                paired: self.appConfig.isPaired,
-                registered: self.isRegistered,
-                historyLead: self.historyLead
-            ) {
-                Button(AppStrings.ios_home_localtest()) {
+                registration: self.pushManager.registrationState,
+                device: self.deviceNoun
+            ))
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("shell.notifications.journalStatus")
+            let activeMode = self.testMode
+            if activeMode != .none {
+                Button(NoticeCopy.testButtonLabel(activeMode)) {
                     self.testSend = .sending
+                    let port = self.pushManager.activeLocalPort
+                    let epoch = self.appConfig.journalIdentityEpoch
                     Task {
-                        let sent = await self.pushManager.sendTestNotification()
-                        self.testSend = sent ? .sent : .failed
+                        let sent: Bool
+                        switch activeMode {
+                        case .paired:
+                            sent = await self.pushManager.sendTestNotification()
+                        case .legacyBroadcast:
+                            sent = await self.pushManager.sendLegacyBroadcastTestNotification()
+                        case .none:
+                            sent = false
+                        }
+                        guard self.pushManager.activeLocalPort == port,
+                              self.appConfig.journalIdentityEpoch == epoch
+                        else { return }
+                        self.testSend = sent ? .sent(activeMode) : .failed
                         let message = sent
-                            ? AppStrings.ios_home_testrequested(self.deviceNoun)
+                            ? NoticeCopy.testSuccessMessage(activeMode, device: self.deviceNoun)
                             : self.testSend.message
                         if let message {
                             UIAccessibility.post(notification: .announcement, argument: message)
@@ -178,8 +226,9 @@ struct NotificationsPane: View {
                 .accessibilityIdentifier("shell.notifications.sendTest")
                 .disabled(self.pushManager.activeLocalPort == nil || self.testSend == .sending)
                 .hoverEffect(.highlight)
-                if self.testSend == .sent {
-                    Text(AppStrings.ios_home_testrequested(self.deviceNoun))
+                if case .sent(let sentMode) = self.testSend,
+                   let message = NoticeCopy.testSuccessMessage(sentMode, device: self.deviceNoun) {
+                    Text(message)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("shell.notifications.testResult")
                 } else if let message = self.testSend.message {
@@ -227,6 +276,7 @@ struct NotificationsPane: View {
         let pairing = self.currentPairingStatus()
         let port = self.pushManager.activeLocalPort
         guard pairing.known, pairing.paired, let port else {
+            self.lastProbe = nil
             self.historyLead = NoticeRecovery.historyLead(
                 pairingKnown: pairing.known,
                 paired: pairing.paired,
@@ -236,9 +286,11 @@ struct NotificationsPane: View {
             )
             return
         }
+        let epoch = self.appConfig.journalIdentityEpoch
         let report = await NoticeProbe.classify(port: port)
         guard !Task.isCancelled,
               self.appConfig.isPaired,
+              self.appConfig.journalIdentityEpoch == epoch,
               self.pushManager.activeLocalPort == port
         else { return }
         let destination = NoticeRecovery.decideSettings(list: report.list, ready: report.ready)
@@ -246,6 +298,7 @@ struct NotificationsPane: View {
             if case .url = destination { return report.unread }
             return nil
         }()
+        self.lastProbe = (list: report.list, ready: report.ready, listStatus: report.listStatus)
         self.historyLead = NoticeRecovery.historyLead(
             pairingKnown: true,
             paired: true,
