@@ -48,6 +48,7 @@ final class PushNotificationManager {
     var activeLocalPort: Int? {
         didSet {
             if oldValue != self.activeLocalPort { self.registrationGeneration &+= 1 }
+            self.syncNoticeLive()
         }
     }
 
@@ -65,6 +66,7 @@ final class PushNotificationManager {
     @ObservationIgnored private let profileBytes: @Sendable () -> Data?
     @ObservationIgnored private var tokenContinuations: [UUID: AsyncStream<String>.Continuation] = [:]
     @ObservationIgnored private var registrationGeneration: UInt64 = 0
+    @ObservationIgnored private let noticeLive: (any NoticeLiveTunneling)?
 
     init(
         journalSendAllowed: @escaping @Sendable () -> Bool,
@@ -93,7 +95,8 @@ final class PushNotificationManager {
         profileBytes: @escaping @Sendable () -> Data? = {
             guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") else { return nil }
             return try? Data(contentsOf: url)
-        }
+        },
+        noticeLive: (any NoticeLiveTunneling)? = nil
     ) {
         self.journalSendAllowed = journalSendAllowed
         self.registrationOwner = registrationOwner
@@ -107,7 +110,9 @@ final class PushNotificationManager {
         self.register = register
         self.isSimulator = isSimulator
         self.profileBytes = profileBytes
+        self.noticeLive = noticeLive
         self.restorePersistedState()
+        self.syncNoticeLive()
     }
 
     func refreshPermissionState() async {
@@ -124,6 +129,7 @@ final class PushNotificationManager {
         @unknown default:
             .notDetermined
         }
+        self.syncNoticeLive()
     }
 
     func reregisterIfAuthorized() {
@@ -295,6 +301,7 @@ final class PushNotificationManager {
         {
             await self.unregisterPending(localPort: localPort)
         }
+        self.syncNoticeLive()
     }
 
     func credentialDidRotate() {
@@ -321,9 +328,9 @@ final class PushNotificationManager {
         }
 
         guard let localPort = self.activeLocalPort,
-              let url = PushServerURL.url(path: "/api/push/test", localPort: localPort)
+              let url = PushServerURL.url(path: "/api/notifications/test", localPort: localPort)
         else {
-            log.error("push test failed: missing active local port")
+            log.error("paired test failed: missing active local port")
             return false
         }
         let generation = self.registrationGeneration
@@ -333,29 +340,41 @@ final class PushNotificationManager {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data(#"{"delivery":"paired"}"#.utf8)
 
         do {
             request.attachLoopbackCapability()
             let (data, response) = try await self.session.data(for: request)
             guard self.registrationIsCurrent(generation, owner: owner, port: localPort) else { return false }
             guard let http = response as? HTTPURLResponse else {
-                log.error("push test failed: invalid response")
+                log.error("paired test failed: invalid response")
                 return false
             }
-            guard 200..<300 ~= http.statusCode else {
-                log.error("push test failed: HTTP \(http.statusCode)")
+            guard http.statusCode == 200, Self.pairedTestWasRequested(data) else {
+                log.error("paired test failed: HTTP \(http.statusCode)")
                 return false
             }
-            // The journal answers 200 once any device is registered, listing an outcome per
-            // device. Only this device's own "sent" means the owner should expect it here.
-            let ownToken = self.defaults.string(forKey: DefaultsKey.lastRegisteredToken) ?? self.deviceToken
-            let sentHere = Self.testWasSentToThisDevice(data, token: ownToken)
-            log.info("push test answered on port \(localPort): sent to this device \(sentHere)")
-            return sentHere
+            log.info("paired test answered on port \(localPort)")
+            return true
         } catch {
-            log.error("push test failed: \(error.localizedDescription, privacy: .public)")
+            log.error("paired test failed: \(error.localizedDescription, privacy: .public)")
             return false
         }
+    }
+
+    /// Success is only the paired-test response. The old all-device body is not success.
+    nonisolated static func pairedTestWasRequested(_ data: Data) -> Bool {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let version = object["v"] as? NSNumber,
+              CFGetTypeID(version) != CFBooleanGetTypeID(),
+              Int(exactly: version) == 1,
+              let requested = object["requested"] as? NSNumber,
+              CFGetTypeID(requested) == CFBooleanGetTypeID(),
+              requested.boolValue,
+              let id = object["id"] as? String
+        else { return false }
+        return NoticeRecovery.isNoticeID(id)
     }
 
     nonisolated private struct TestResponse: Decodable {
@@ -420,6 +439,7 @@ final class PushNotificationManager {
 #if DEBUG
     func setPermissionStateForTesting(_ permissionState: PermissionState) {
         self.permissionState = permissionState
+        self.syncNoticeLive()
     }
 
     func setOwnerEnabledForTesting(_ enabled: Bool) {
@@ -455,6 +475,25 @@ private extension PushNotificationManager {
         self.ownerEnabled = enabled
         self.defaults.set(enabled, forKey: DefaultsKey.ownerEnabled)
         if !enabled { self.registrationState = .idle }
+        self.syncNoticeLive()
+    }
+
+    func syncNoticeLive() {
+        guard let noticeLive = self.noticeLive else { return }
+        let authorization: NoticeLiveAuthorization = switch self.permissionState {
+        case .notDetermined: .notDetermined
+        case .authorized: .authorized
+        case .denied: .denied
+        case .provisional: .provisional
+        }
+        let pairing = self.registrationOwner?().map {
+            NoticeLiveID.pairingToken(ownerID: $0.ownerID, credentialCID: $0.credentialCID)
+        }
+        noticeLive.noteTunnel(
+            port: self.activeLocalPort,
+            pairing: pairing,
+            consent: NoticeLiveConsent(ownerEnabled: self.ownerEnabled, authorization: authorization)
+        )
     }
 
     func registrationIsCurrent(

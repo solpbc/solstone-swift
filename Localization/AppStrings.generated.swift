@@ -1729,18 +1729,58 @@ nonisolated enum AppStrings {
     static func ios_home_body9() -> String { render("m696f732e686f6d652e626f647939", []) }
     static func ios_home_body9_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e626f647939") }
     static func ios_home_composedtext_native(_ value0: String, _ value1: String) -> String { render("m696f732e686f6d652e636f6d706f736564746578742e6e6174697665", [value0, value1]) }
+    static func ios_home_deviceipad() -> String { render("m696f732e686f6d652e64657669636569706164", []) }
+    static func ios_home_deviceipad_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e64657669636569706164") }
+    static func ios_home_deviceiphone() -> String { render("m696f732e686f6d652e6465766963656970686f6e65", []) }
+    static func ios_home_deviceiphone_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6465766963656970686f6e65") }
     static func ios_home_done() -> String { render("m696f732e686f6d652e646f6e65", []) }
     static func ios_home_done_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e646f6e65") }
     static func ios_home_haptics() -> String { render("m696f732e686f6d652e68617074696373", []) }
     static func ios_home_haptics_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e68617074696373") }
     static func ios_home_headingfocused() -> String { render("m696f732e686f6d652e68656164696e67666f6375736564", []) }
     static func ios_home_headingfocused_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e68656164696e67666f6375736564") }
+    static func ios_home_historyconnection() -> String { render("m696f732e686f6d652e686973746f7279636f6e6e656374696f6e", []) }
+    static func ios_home_historyconnection_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f7279636f6e6e656374696f6e") }
+    static func ios_home_historylocked() -> String { render("m696f732e686f6d652e686973746f72796c6f636b6564", []) }
+    static func ios_home_historylocked_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f72796c6f636b6564") }
+    static func ios_home_historyoffline() -> String { render("m696f732e686f6d652e686973746f72796f66666c696e65", []) }
+    static func ios_home_historyoffline_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f72796f66666c696e65") }
+    static func ios_home_historyolder() -> String { render("m696f732e686f6d652e686973746f72796f6c646572", []) }
+    static func ios_home_historyolder_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f72796f6c646572") }
+    static func ios_home_historyopen() -> String { render("m696f732e686f6d652e686973746f72796f70656e", []) }
+    static func ios_home_historyopen_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f72796f70656e") }
+    static func ios_home_historypair() -> String { render("m696f732e686f6d652e686973746f727970616972", []) }
+    static func ios_home_historypair_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f727970616972") }
+    static func ios_home_historyunpaired() -> String { render("m696f732e686f6d652e686973746f7279756e706169726564", []) }
+    static func ios_home_historyunpaired_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f7279756e706169726564") }
+    static func ios_home_historyunread(_ count: String) -> String { render("m696f732e686f6d652e686973746f7279756e72656164", [count]) }
+    static func ios_home_historyzero() -> String { render("m696f732e686f6d652e686973746f72797a65726f", []) }
+    static func ios_home_historyzero_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e686973746f72797a65726f") }
+    static func ios_home_localdenied() -> String { render("m696f732e686f6d652e6c6f63616c64656e696564", []) }
+    static func ios_home_localdenied_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6c6f63616c64656e696564") }
+    static func ios_home_localoff() -> String { render("m696f732e686f6d652e6c6f63616c6f6666", []) }
+    static func ios_home_localoff_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6c6f63616c6f6666") }
+    static func ios_home_localon(_ device: String) -> String { render("m696f732e686f6d652e6c6f63616c6f6e", [device]) }
+    static func ios_home_localsectionipad() -> String { render("m696f732e686f6d652e6c6f63616c73656374696f6e69706164", []) }
+    static func ios_home_localsectionipad_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6c6f63616c73656374696f6e69706164") }
+    static func ios_home_localsectioniphone() -> String { render("m696f732e686f6d652e6c6f63616c73656374696f6e6970686f6e65", []) }
+    static func ios_home_localsectioniphone_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6c6f63616c73656374696f6e6970686f6e65") }
+    static func ios_home_localtest() -> String { render("m696f732e686f6d652e6c6f63616c74657374", []) }
+    static func ios_home_localtest_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6c6f63616c74657374") }
+    static func ios_home_localtoggle() -> String { render("m696f732e686f6d652e6c6f63616c746f67676c65", []) }
+    static func ios_home_localtoggle_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6c6f63616c746f67676c65") }
     static func ios_home_message() -> String { render("m696f732e686f6d652e6d657373616765", []) }
     static func ios_home_message_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6d657373616765") }
     static func ios_home_message2() -> String { render("m696f732e686f6d652e6d65737361676532", []) }
     static func ios_home_message2_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6d65737361676532") }
     static func ios_home_message3() -> String { render("m696f732e686f6d652e6d65737361676533", []) }
     static func ios_home_message3_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6d65737361676533") }
+    static func ios_home_noticedenied() -> String { render("m696f732e686f6d652e6e6f7469636564656e696564", []) }
+    static func ios_home_noticedenied_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f7469636564656e696564") }
+    static func ios_home_noticeunknown() -> String { render("m696f732e686f6d652e6e6f74696365756e6b6e6f776e", []) }
+    static func ios_home_noticeunknown_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f74696365756e6b6e6f776e") }
+    static func ios_home_notificationhistory() -> String { render("m696f732e686f6d652e6e6f74696669636174696f6e686973746f7279", []) }
+    static func ios_home_notificationhistory_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6e6f74696669636174696f6e686973746f7279") }
     static func ios_home_opensettings() -> String { render("m696f732e686f6d652e6f70656e73657474696e6773", []) }
     static func ios_home_opensettings_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e6f70656e73657474696e6773") }
     static func ios_home_opensyourjournalinsidethesolstoneapp() -> String { render("m696f732e686f6d652e6f70656e73796f75726a6f75726e616c696e73696465746865736f6c73746f6e65617070", []) }
@@ -1797,8 +1837,18 @@ nonisolated enum AppStrings {
     static func ios_home_statustext2_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e7374617475737465787432") }
     static func ios_home_statustext3() -> String { render("m696f732e686f6d652e7374617475737465787433", []) }
     static func ios_home_statustext3_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e7374617475737465787433") }
+    static func ios_home_taprecoveryback() -> String { render("m696f732e686f6d652e7461707265636f766572796261636b", []) }
+    static func ios_home_taprecoveryback_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e7461707265636f766572796261636b") }
+    static func ios_home_taprecoveryoffline() -> String { render("m696f732e686f6d652e7461707265636f766572796f66666c696e65", []) }
+    static func ios_home_taprecoveryoffline_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e7461707265636f766572796f66666c696e65") }
+    static func ios_home_taprecoveryolder() -> String { render("m696f732e686f6d652e7461707265636f766572796f6c646572", []) }
+    static func ios_home_taprecoveryolder_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e7461707265636f766572796f6c646572") }
+    static func ios_home_taprecoveryretry() -> String { render("m696f732e686f6d652e7461707265636f766572797265747279", []) }
+    static func ios_home_taprecoveryretry_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e7461707265636f766572797265747279") }
+    static func ios_home_taprecoverytitle(_ title: String) -> String { render("m696f732e686f6d652e7461707265636f766572797469746c65", [title]) }
     static func ios_home_taptotestconnectionhealth() -> String { render("m696f732e686f6d652e746170746f74657374636f6e6e656374696f6e6865616c7468", []) }
     static func ios_home_taptotestconnectionhealth_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e746170746f74657374636f6e6e656374696f6e6865616c7468") }
+    static func ios_home_testrequested(_ device: String) -> String { render("m696f732e686f6d652e74657374726571756573746564", [device]) }
     static func ios_home_throughtherelay() -> String { render("m696f732e686f6d652e7468726f75676874686572656c6179", []) }
     static func ios_home_throughtherelay_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e7468726f75676874686572656c6179") }
     static func ios_home_tile_a11y_hint() -> String { render("m696f732e686f6d652e74696c652e613131792e68696e74", []) }

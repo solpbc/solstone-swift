@@ -4,6 +4,7 @@
 mod download;
 mod folder;
 mod import;
+mod notice;
 
 use solstone_core_structured_exports::{MAX_STRUCTURED_EXPORT_BYTES, recognize_mobile};
 use std::sync::Mutex;

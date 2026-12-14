@@ -87,6 +87,12 @@ struct RootShellView: View {
     /// Owned here so rotation does not drop the visit. It ends when the content hides or the scene leaves active.
     @State private var journalGapVisit = JournalGapVisit()
     @State private var showingSources = false
+    @State private var noticeSceneID = ""
+    @State private var appliedNoticeKey: String?
+    @State private var appliedPresentSerial = -1
+    @State private var noticeOpenAttempts: [String: Int] = [:]
+    @State private var noticeLimitation: Limitation?
+    @State private var presentedLimitationKey: String?
     @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
     /// Measured rather than read from a `GeometryReader`: wrapping the whole shell in
@@ -182,7 +188,9 @@ struct RootShellView: View {
     private var shellWithSheets: some View {
         self.shellLayers
         .modifier(WebTileCoverHost())
-        .sheet(isPresented: self.isJournalPresented) {
+        .sheet(isPresented: self.isJournalPresented, onDismiss: {
+            self.resumePendingJournalHandoffIfNeeded()
+        }) {
             InAppJournalView(
                 mark: self.journalMark,
                 presentation: .phoneModal,
@@ -263,11 +271,26 @@ struct RootShellView: View {
         .onChange(of: self.appConfig.deviceID) { priorInstanceID, currentInstanceID in
             self.journalChanged(from: priorInstanceID, to: currentInstanceID)
         }
+        .background {
+            NoticeSceneAnchor(active: self.scenePhase == .active) { id, present, isKey in
+                if present {
+                    self.noticeSceneID = id
+                    self.pendingRoute.reportShell(id: id, active: self.scenePhase == .active, key: isKey)
+                } else {
+                    if self.noticeSceneID == id { self.noticeSceneID = "" }
+                    self.pendingRoute.dropScene(id: id)
+                }
+            }
+        }
+        .environment(\.noticeSceneID, self.noticeSceneID)
         .onAppear {
             self.syncForegroundShellShapeIfVisible()
             if let route = self.pendingRoute.route {
                 self.apply(route)
             }
+            self.refreshNoticePairing()
+            self.openPendingNotice()
+            self.syncNoticeLimitation()
             self.applyPendingJournalOpenIfNeeded()
             if !self.tunnelManager.state.isConnected {
                 mainTabLog.info("showing disconnected shell state")
@@ -292,10 +315,11 @@ struct RootShellView: View {
                 self.journalGapVisit.background()
                 return
             }
+            self.noticeOpenAttempts = [:]
+            self.refreshNoticePairing()
+            self.pendingRoute.recheckHeldOpen()
+            self.openPendingNotice()
             Task { await self.beginJournalGapVisit() }
-        }
-        .onChange(of: self.appConfig.journalIdentityEpoch) { _, _ in
-            self.mobileSegmentTransferHolder.refreshJournalGap()
         }
         .task(id: self.scenePhase) {
             await self.recomputeJournalGapAtDayBoundary()
@@ -306,6 +330,7 @@ struct RootShellView: View {
                 if let route = self.pendingRoute.route {
                     self.apply(route)
                 }
+                self.pendingRoute.recheckHeldOpen()
             } else if !isConnected {
                 mainTabLog.info("showing disconnected shell state")
             }
@@ -313,6 +338,62 @@ struct RootShellView: View {
         .onChange(of: self.pendingRoute.route) { _, route in
             if let route {
                 self.apply(route)
+            }
+        }
+        .onChange(of: self.pendingRoute.noticeRevision) { _, _ in
+            self.openPendingNotice()
+            self.syncNoticeLimitation()
+        }
+        .onChange(of: self.appConfig.isPaired) { _, _ in
+            self.dropNoticeIfPairingChanged()
+        }
+        .onChange(of: self.appConfig.journalIdentityEpoch) { _, _ in
+            self.dropNoticeIfPairingChanged()
+            self.mobileSegmentTransferHolder.refreshJournalGap()
+        }
+        .task(id: self.noticeProbeToken) {
+            await self.resolveNoticeIfNeeded()
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { self.noticeLimitation != nil },
+                set: { presented in
+                    guard !presented else { return }
+                    self.noticeLimitation = nil
+                }
+            ),
+            onDismiss: {
+                if self.pendingJournalHandoff != nil {
+                    self.resumePendingJournalHandoffIfNeeded()
+                    return
+                }
+                let held = self.pendingRoute.notice?.shownLimitation
+                if held == .offline || held == .locked || held == .denied {
+                    self.pendingRoute.recheckHeldOpen()
+                }
+            }
+        ) {
+            if let limitation = self.noticeLimitation {
+                NoticeRecoverySheet(
+                    title: self.pendingRoute.notice?.displayTitle,
+                    limitation: limitation,
+                    onRetry: { self.retryPresentedNotice() },
+                    onHistory: { Task { await self.openHistoryFromRecovery() } },
+                    onConnection: {
+                        if self.isPhoneShell {
+                            self.pendingJournalHandoff = .status
+                            self.noticeLimitation = nil
+                        } else {
+                            self.pendingJournalHandoff = nil
+                            self.noticeLimitation = nil
+                            self.openStatus()
+                        }
+                    },
+                    onBack: {
+                        self.pendingJournalHandoff = nil
+                        self.noticeLimitation = nil
+                    }
+                )
             }
         }
         .onChange(of: self.pendingJournalOpen.request) { _, _ in
@@ -763,10 +844,16 @@ struct RootShellView: View {
         self.journalSocialJoinRequest = nil
         self.journalOpenID = UUID()
         self.pendingJournalOpen.noteNavigation()
+        if self.isPhoneShell, self.pendingJournalHandoff != nil {
+            self.pendingJournalHandoff = .path(path)
+            return
+        }
         let active = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: self.presentedPane == .status,
             showingSources: self.showingSources,
-            showingJournalLives: self.showingJournalLives
+            showingJournalLives: self.showingJournalLives,
+            showingNoticeRecovery: self.noticeLimitation != nil,
+            presentedPaneIsJournal: self.presentedPane == .journal
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
@@ -789,10 +876,16 @@ struct RootShellView: View {
         self.journalSocialJoinRequest = request
         self.journalOpenID = request.id
         self.pendingJournalOpen.noteNavigation()
+        if self.isPhoneShell, self.pendingJournalHandoff != nil {
+            self.pendingJournalHandoff = .socialJoin(request)
+            return
+        }
         let active = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: self.presentedPane == .status,
             showingSources: self.showingSources,
-            showingJournalLives: self.showingJournalLives
+            showingJournalLives: self.showingJournalLives,
+            showingNoticeRecovery: self.noticeLimitation != nil,
+            presentedPaneIsJournal: self.presentedPane == .journal
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
@@ -810,6 +903,12 @@ struct RootShellView: View {
 
     private func dismissSheetForJournalHandoff(_ sheet: PhoneJournalSheetHandoff.ActiveSheet) {
         switch sheet {
+        case .journal:
+            if self.presentedPane == .journal {
+                self.presentedPane = nil
+            }
+        case .noticeRecovery:
+            self.noticeLimitation = nil
         case .status:
             self.presentedPane = nil
         case .sources:
@@ -831,6 +930,19 @@ struct RootShellView: View {
             self.openSocialJoin(request)
         case .journalSetup:
             self.openJournalSetup()
+        case .status:
+            self.openStatus()
+        case .sources:
+            self.presentedPane = nil
+            self.showingSources = true
+        case .noticeRecovery:
+            self.syncNoticeLimitation()
+        case .retryNotice:
+            self.presentedLimitationKey = nil
+            if self.tunnelManager.activeConnection == nil {
+                Task { await self.tunnelManager.retryNow() }
+            }
+            self.pendingRoute.retryOpen()
         }
     }
 
@@ -1146,7 +1258,7 @@ struct RootShellView: View {
 
     private var journalGapOtherSheetPresented: Bool {
         let paneCovers = self.presentedPane != nil && self.presentedPane != .status
-        return paneCovers || self.showingSources || self.showingJournalLives
+        return paneCovers || self.showingSources || self.showingJournalLives || self.noticeLimitation != nil
     }
 
     private var journalGapSurfaceTransition: JournalGapSurfaceTransition {
@@ -1432,6 +1544,228 @@ struct RootShellView: View {
         }
     }
 
+    private var noticeTunnelStage: String {
+        if let port = self.tunnelManager.activeConnection?.port {
+            return "port:\(port)"
+        }
+        switch self.tunnelManager.state {
+        case .connecting, .waitingForHome:
+            return "connecting"
+        case .disconnected:
+            return "disconnected"
+        case .connected:
+            return "closed"
+        case .error:
+            return "error"
+        }
+    }
+
+    private var noticeProbeToken: String {
+        guard !self.noticeSceneID.isEmpty,
+              self.noticeSceneID == self.pendingRoute.claimingSceneID(),
+              let notice = self.pendingRoute.notice,
+              notice.open != nil
+        else { return "" }
+        let retryable = notice.destination == nil
+            || notice.shownLimitation == .offline
+            || notice.shownLimitation == .locked
+            || notice.shownLimitation == .denied
+        guard retryable else { return "" }
+        return "\(self.noticeSceneID)|\(notice.intent)|\(self.noticeTunnelStage)|\(self.scenePhase)|\(self.pendingRoute.probeEpoch)"
+    }
+
+    private func refreshNoticePairing() {
+        let protected = UIApplication.shared.isProtectedDataAvailable
+        // Same gate as AppDelegate. A thrown read is not an unpair, so a held tap survives it.
+        if protected, !self.appConfig.isPaired {
+            _ = self.appConfig.retrySettleIfNeeded()
+        }
+        let snapshot = self.appConfig.store.snapshot()
+        let reload = self.pairingReload(protected: protected, snapshotPaired: snapshot.pairing != nil)
+        let gate = NoticeRecovery.classifyRefresh(
+            protectedAvailable: protected,
+            snapshotPaired: snapshot.pairing != nil,
+            generation: snapshot.pairingGeneration,
+            fingerprint: snapshot.pairing?.fingerprint,
+            reload: reload
+        )
+        self.pendingRoute.resolveUnlock(gate: gate)
+    }
+
+    /// Nil from a readable keychain is a confirmed unpair. A throw is not.
+    private func pairingReload(protected: Bool, snapshotPaired: Bool) -> PairingReload {
+        do {
+            return try NoticeRecovery.reloadPairing(protected: protected, snapshotPaired: snapshotPaired) {
+                guard let pairing = try self.appConfig.store.reloadPairingFromKeychain() else { return nil }
+                let loaded = self.appConfig.store.snapshot()
+                return (generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
+            }
+        } catch {
+            mainTabLog.error("pairing read unavailable: \(String(describing: error), privacy: .public)")
+            return .unavailable
+        }
+    }
+
+    private func dropNoticeIfPairingChanged() {
+        let protected = UIApplication.shared.isProtectedDataAvailable
+        let snapshot = self.appConfig.store.snapshot()
+        if snapshot.pairing != nil {
+            self.pendingRoute.notePairing(generation: snapshot.pairingGeneration, paired: true)
+            return
+        }
+        switch self.pairingReload(protected: protected, snapshotPaired: false) {
+        case .absent:
+            self.pendingRoute.notePairing(generation: snapshot.pairingGeneration, paired: false)
+        case .present(let generation, _):
+            self.pendingRoute.notePairing(generation: generation, paired: true)
+        case .unavailable, .notNeeded:
+            return
+        }
+    }
+
+    private func resolveNoticeIfNeeded() async {
+        guard !self.noticeProbeToken.isEmpty,
+              !self.noticeSceneID.isEmpty,
+              self.noticeSceneID == self.pendingRoute.claimingSceneID()
+        else { return }
+        guard let notice = self.pendingRoute.notice, notice.open != nil else { return }
+        let intent = notice.intent
+        guard self.appConfig.isPaired else {
+            self.dropNoticeIfPairingChanged()
+            return
+        }
+        guard let port = self.tunnelManager.activeConnection?.port else {
+            let connecting: Bool
+            let disconnected: Bool
+            switch self.tunnelManager.state {
+            case .connecting, .waitingForHome:
+                connecting = true
+                disconnected = false
+            case .disconnected:
+                connecting = false
+                disconnected = true
+            case .connected, .error:
+                connecting = false
+                disconnected = false
+            }
+            if let graceMs = NoticeRecovery.connectingGraceMilliseconds(
+                tunnelConnecting: connecting,
+                tunnelDisconnected: disconnected,
+                hasShownLimitation: notice.shownLimitation != nil
+            ) {
+                try? await Task.sleep(for: .milliseconds(graceMs))
+                guard !Task.isCancelled else { return }
+                guard let current = self.pendingRoute.notice, current.intent == intent else { return }
+                if let connectedPort = self.tunnelManager.activeConnection?.port {
+                    let pair = await NoticeProbe.classify(port: connectedPort)
+                    guard !Task.isCancelled else { return }
+                    self.pendingRoute.noteProbe(intent: intent, list: pair.list, ready: pair.ready)
+                    return
+                }
+            }
+            self.pendingRoute.noteProbe(intent: intent, list: .offline, ready: .offline)
+            return
+        }
+        let pair = await NoticeProbe.classify(port: port)
+        guard !Task.isCancelled else { return }
+        self.pendingRoute.noteProbe(intent: intent, list: pair.list, ready: pair.ready)
+    }
+
+    private func openPendingNotice() {
+        guard let notice = self.pendingRoute.notice,
+              let path = notice.destinationPath,
+              self.noticeSceneID == self.pendingRoute.claimingSceneID()
+        else { return }
+        let key = "\(notice.intent)|\(path)"
+        let attempts = self.noticeOpenAttempts[key] ?? 0
+        let journalShowing = self.presentedPane == .journal || self.isJournalOpenInNav
+        guard NoticeRecovery.shouldPresentNotice(
+            key: key,
+            appliedKey: self.appliedNoticeKey,
+            appliedSerial: self.appliedPresentSerial,
+            serial: self.pendingRoute.presentSerial,
+            journalShowing: journalShowing,
+            limitation: notice.shownLimitation,
+            pageFailed: notice.pageFailed,
+            failedAttempts: attempts
+        ) else { return }
+        if notice.pageFailed {
+            self.noticeOpenAttempts[key] = attempts + 1
+        }
+        self.appliedNoticeKey = key
+        self.appliedPresentSerial = self.pendingRoute.presentSerial
+        self.openJournal(path: path)
+    }
+
+    private func syncNoticeLimitation() {
+        let claimsScene = !self.noticeSceneID.isEmpty
+            && self.noticeSceneID == self.pendingRoute.claimingSceneID()
+        let limitation = claimsScene
+            ? (self.pendingRoute.notice?.shownLimitation ?? self.pendingRoute.surfaceLimitation)
+            : nil
+        guard let limitation, limitation != .pageFailed else {
+            self.noticeLimitation = nil
+            self.presentedLimitationKey = nil
+            if self.pendingJournalHandoff == .noticeRecovery {
+                self.pendingJournalHandoff = nil
+            }
+            return
+        }
+        guard self.pendingJournalHandoff == nil else { return }
+        let key = NoticeRecovery.limitationKey(
+            intent: self.pendingRoute.notice?.intent,
+            presentSerial: self.pendingRoute.presentSerial,
+            limitation: limitation
+        )
+        guard self.presentedLimitationKey != key else { return }
+        let active = PhoneJournalSheetHandoff.activeSheet(
+            presentedPaneIsStatus: self.presentedPane == .status,
+            showingSources: self.showingSources,
+            showingJournalLives: self.showingJournalLives,
+            showingNoticeRecovery: self.noticeLimitation != nil,
+            presentedPaneIsJournal: self.presentedPane == .journal
+        )
+        switch PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
+        case .presentJournalNow:
+            self.presentedLimitationKey = key
+            self.noticeLimitation = limitation
+        case .dismissSheetFirst(let sheet):
+            self.pendingJournalHandoff = .noticeRecovery
+            self.dismissSheetForJournalHandoff(sheet)
+        }
+    }
+
+    /// Try the open again. Dismissing the sheet does not drop the pending notice.
+    private func retryPresentedNotice() {
+        guard self.noticeLimitation != nil else { return }
+        // Defer reconnect and probe until the recovery sheet finishes dismissing so
+        // neither a fast loopback reply nor a reconnect races the dismiss animation.
+        self.pendingJournalHandoff = .retryNotice
+        self.noticeLimitation = nil
+    }
+
+    /// Opening history is the explicit abandonment of a pending item. A probe that
+    /// cannot offer the page leaves the recovery sheet and the pending notice in place.
+    private func openHistoryFromRecovery() async {
+        guard self.noticeLimitation != nil,
+              self.appConfig.isPaired,
+              let port = self.tunnelManager.activeConnection?.port
+        else { return }
+        let report = await NoticeProbe.classify(port: port)
+        guard !Task.isCancelled, self.noticeLimitation != nil else { return }
+        let destination = NoticeRecovery.decideSettings(list: report.list, ready: report.ready)
+        guard case .url = destination else {
+            if case .withheld(let limitation) = destination {
+                self.presentedLimitationKey = nil
+                self.noticeLimitation = limitation
+            }
+            return
+        }
+        let generation = self.appConfig.store.snapshot().pairingGeneration
+        self.presentedLimitationKey = nil
+        self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
+    }
+
     private func apply(_ route: NotificationRoute) {
         switch route {
         case .today:
@@ -1439,23 +1773,41 @@ struct RootShellView: View {
             self.showingSources = false
             self.showingJournalLives = false
             self.presentedPane = nil
+            self.noticeLimitation = nil
+            self.pendingRoute.route = nil
         case .sources:
-            self.pendingJournalHandoff = nil
-            self.showingJournalLives = false
-            self.presentedPane = nil
-            self.showingSources = true
+            self.pendingRoute.route = nil
+            let active = PhoneJournalSheetHandoff.activeSheet(
+                presentedPaneIsStatus: self.presentedPane == .status,
+                showingSources: self.showingSources,
+                showingJournalLives: self.showingJournalLives,
+                showingNoticeRecovery: self.noticeLimitation != nil,
+                presentedPaneIsJournal: self.presentedPane == .journal
+            )
+            switch PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
+            case .presentJournalNow:
+                self.pendingJournalHandoff = nil
+                self.showingJournalLives = false
+                self.presentedPane = nil
+                self.noticeLimitation = nil
+                self.showingSources = true
+            case .dismissSheetFirst(let sheet):
+                self.pendingJournalHandoff = .sources
+                self.dismissSheetForJournalHandoff(sheet)
+            }
         case .observerActivityRearm:
             self.pendingJournalHandoff = nil
             self.showingSources = false
             self.showingJournalLives = false
             self.presentedPane = nil
+            self.noticeLimitation = nil
+            self.pendingRoute.route = nil
             Task { @MainActor in
                 await self.observerManager.rearmLiveActivity()
             }
-        case .journal(let path):
-            self.openJournal(path: path)
+        case .journal:
+            self.openPendingNotice()
         }
-        self.pendingRoute.route = nil
     }
 }
 

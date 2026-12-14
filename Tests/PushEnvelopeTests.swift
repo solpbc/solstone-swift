@@ -280,6 +280,33 @@ private struct PushVector: Decodable {
         XCTAssertEqual(fallback.categoryIdentifier, "")
     }
 
+    func testFallbackContentPreservesAValidEnvelopeAndDropsRouting() throws {
+        let key = Data(repeating: 7, count: 32)
+        let envelope = try self.sealPlaintext(
+            "{\"v\":1,\"kind\":\"test\",\"title\":\"t\",\"body\":\"b\",\"open\":\"/app/health\"}",
+            key: key
+        )
+        let content = UNMutableNotificationContent()
+        content.title = "delivered title"
+        content.body = "delivered body"
+        content.userInfo = [
+            "e": envelope,
+            "solstone.open": "/app/other",
+            "data": ["action": "open"],
+        ]
+        let request = UNNotificationRequest(identifier: "fallback", content: content, trigger: nil)
+        let fallback = PushEnvelope.fallbackContent(preserving: request)
+        XCTAssertEqual(fallback.title, "solstone")
+        XCTAssertEqual(fallback.body, "you have a new notification.")
+        XCTAssertEqual(fallback.userInfo["e"] as? String, envelope)
+        XCTAssertNil(fallback.userInfo["solstone.open"])
+        XCTAssertNil(fallback.userInfo["data"])
+
+        content.userInfo = ["e": "not-an-envelope", "solstone.open": "/app/health"]
+        let invalid = UNNotificationRequest(identifier: "invalid", content: content, trigger: nil)
+        XCTAssertTrue(PushEnvelope.fallbackContent(preserving: invalid).userInfo.isEmpty)
+    }
+
     func testOpenPathValidation() {
         XCTAssertTrue(isValidOpenPath("/app/health"))
         XCTAssertTrue(isValidOpenPath("/app/network/devices"))

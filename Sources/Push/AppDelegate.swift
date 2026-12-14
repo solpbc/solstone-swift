@@ -6,6 +6,8 @@ import UIKit
 import UserNotifications
 import os
 
+private let noticeTapLog = Logger(subsystem: "app.solstone.swift", category: "notice-tap")
+
 #if DEBUG
 nonisolated private let appIntentProbeLog = Logger(subsystem: "app.solstone.swift", category: "app-intents")
 #endif
@@ -39,15 +41,70 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                 ownerID: ownerID,
                 credentialCID: pairing.fingerprint
             )
-        }
+        },
+        noticeLive: NoticeLiveRuntime.shared
     )
-    let pendingRoute = PendingNotificationRouteState()
+    let publishedHost = PublishedNoticeHost()
+    lazy var pendingRoute = PendingNotificationRouteState(
+        publishedHost: self.publishedHost,
+        selectionStore: NoticeSelectionStore.production()
+    )
     lazy var tapRouter = NotificationTapRouter(
         isPaired: { (try? SPLRuntime.pairingStore.load()) != nil },
         onRoute: { [weak self] route in
             self?.pendingRoute.route = route
-        }
+        },
+        onNotice: { [weak self] intake in
+            guard let self else { return }
+            switch self.currentPairingGate() {
+            case .paired(let generation, let fingerprint):
+                self.pendingRoute.accept(
+                    intake,
+                    pairingGeneration: generation,
+                    paired: true,
+                    pairingFingerprint: fingerprint
+                )
+            case .unpaired:
+                self.pendingRoute.accept(intake, pairingGeneration: 0, paired: false)
+            case .protectedUnavailable:
+                self.pendingRoute.accept(
+                    intake,
+                    pairingGeneration: 0,
+                    paired: false,
+                    protectedAvailable: false
+                )
+            }
+        },
+        readSeal: NoticeRecovery.readProductionSeal
     )
+
+    /// An empty snapshot at launch is not an unpair when the keychain is still locked.
+    /// `load()` only rereads that snapshot. A nil reload, once protected data is readable,
+    /// is the confirmed unpair. A thrown reload is not.
+    private func currentPairingGate() -> PairingGate {
+        let snapshot = SPLRuntime.pairingStore.snapshot()
+        let protected = UIApplication.shared.isProtectedDataAvailable
+        return NoticeRecovery.classifyRefresh(
+            protectedAvailable: protected,
+            snapshotPaired: snapshot.pairing != nil,
+            generation: snapshot.pairingGeneration,
+            fingerprint: snapshot.pairing?.fingerprint,
+            reload: self.pairingReload(protected: protected, snapshotPaired: snapshot.pairing != nil)
+        )
+    }
+
+    private func pairingReload(protected: Bool, snapshotPaired: Bool) -> PairingReload {
+        do {
+            return try NoticeRecovery.reloadPairing(protected: protected, snapshotPaired: snapshotPaired) {
+                guard let pairing = try SPLRuntime.pairingStore.reloadPairingFromKeychain() else { return nil }
+                let loaded = SPLRuntime.pairingStore.snapshot()
+                return (generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
+            }
+        } catch {
+            noticeTapLog.error("pairing read unavailable: \(String(describing: error), privacy: .public)")
+            return .unavailable
+        }
+    }
 
     nonisolated func application(
         _ application: UIApplication,
@@ -56,6 +113,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // Attach CoreBluetooth state restoration synchronously before didFinishLaunching returns
         // ONLY when a Garmin watch is already linked on disk (strictly no-op otherwise).
         LiveGarminConnectIQAdapter.shared.restoreSynchronouslyIfSavedDevice()
+        MainActor.assumeIsolated {
+            UNUserNotificationCenter.current().delegate = self.tapRouter
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let gate = self.currentPairingGate()
+                    NoticeLiveRuntime.shared.storeBecameReadable()
+                    self.pendingRoute.resolveUnlock(gate: gate)
+                }
+            }
+            let gate = self.currentPairingGate()
+            NoticeLiveRuntime.shared.storeBecameReadable()
+            self.pendingRoute.resolveUnlock(gate: gate)
+        }
 
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -68,8 +143,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                 }
             }
 #endif
-            let center = UNUserNotificationCenter.current()
-            center.delegate = self.tapRouter
             await self.pushManager.refreshPermissionState()
             self.pushManager.reregisterIfAuthorized()
 
@@ -97,6 +170,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 #endif
         }
         return true
+    }
+
+    /// The live store resolved a local identifier. `fingerprint` is the pairing
+    /// fingerprint. The intake fingerprint is the notice id, which is the only
+    /// tap identity the live store has.
+    func acceptResolvedLiveNotice(id: String, pairingGeneration: UInt64, fingerprint: String) {
+        let intake = NoticeIntake(fingerprint: id, open: .notice(id: id), heldEnvelope: nil)
+        self.pendingRoute.accept(intake, pairingGeneration: pairingGeneration, fingerprint: fingerprint)
     }
 
     nonisolated func application(

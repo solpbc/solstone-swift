@@ -11,6 +11,7 @@ crate-type = ["staticlib"]
 [dependencies]
 solstone-import-transfer = { version = "0.1.0", path = "../vendor/solstone-import-transfer" }
 solstone-core-structured-exports = { version = "0.1.0", path = "../vendor/solstone-core-structured-exports" }
+solstone-notice-presentation = { version = "0.1.0", path = "../vendor/solstone-notice-presentation" }
 
 [profile.release]
 opt-level = "s"

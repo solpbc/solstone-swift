@@ -1,0 +1,16 @@
+{
+  "description": "your journal isn't reachable right now. this notification stays unread until it opens.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 86,
+  "source_revision": "9e80985f92ba8bf9c59c1dada6edfb91d03fd0c54ba3bd6f2e422ef9c06d930d",
+  "risk": "routine",
+  "auto_merge": true
+}

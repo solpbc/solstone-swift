@@ -3,6 +3,7 @@
 #include "download.h"
 #include "Import.h"
 #include "folder.h"
+#include "notice.h"
 #include <stddef.h>
 #include <stdint.h>
 

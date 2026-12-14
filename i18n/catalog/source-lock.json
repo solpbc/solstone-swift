@@ -55609,6 +55609,48 @@
       ]
     },
     {
+      "id": "ios.home.noticedenied",
+      "source": "0ce538257e67decdd82db339f091deff10a7ade1dfacf4d2eb0868b4554b24eb",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.home.noticenotyet",
+      "source": "74ac6fed37a83f8a4f3673cf5ccfbe5339254dcc3d366fa8300945b1cec812ff",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.home.noticeoffline",
+      "source": "41ba21789a556033be4ded7032bfeddc6fcd82b95504506ce2771bcfe74446ce",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.home.noticeunknown",
+      "source": "6738729fa3f493d844357a838608bc74c810ef75bb3a46f6c697364e7160c139",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.home.noticeunlock",
+      "source": "65065af08740fb98f5c992ab957b2469db34a8a6c03cc3e891880c6420fdb5b4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.home.notificationhistory",
+      "source": "38d34967e9fc1e05b888c9f5949f441032b71632e02f0e33ee35e25b40299a42",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.home.opensettings",
       "source": "33374347f1a911a0c05f2b7613b89ffbfcf5d4ca37138429f8e5e044b9e45795",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

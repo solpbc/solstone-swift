@@ -435,6 +435,60 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
         ))
     }
 
+    func testPairedTestAcceptsOnlyTheRequestedResponse() {
+        let id = "0123456789abcdef0123456789abcdef"
+        XCTAssertTrue(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"id":"\#(id)","requested":true}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"items":[{"platform":"ios","target":"...1234","outcome":"sent"}],"total":1,"cursor":null}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"id":"\#(id)","requested":false}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"id":"0123456789ABCDEF0123456789ABCDEF","requested":true}"#.utf8)
+        ))
+    }
+
+    @MainActor
+    func testPairedTestPostsOnceAndDoesNotUseTheAllDeviceRoute() async {
+        let calls = OSAllocatedUnfairLock(initialState: [String]())
+        PushManagerURLProtocol.handler = { request in
+            let path = request.url?.path ?? ""
+            calls.withLock { $0.append(path) }
+            XCTAssertEqual(requestBody(from: request), Data(#"{"delivery":"paired"}"#.utf8))
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            let payload = Data(#"{"items":[{"platform":"ios","target":"...beef","outcome":"sent"}]}"#.utf8)
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                payload
+            )
+        }
+        let manager = self.makeManager(journalSendAllowed: { true })
+        manager.activeLocalPort = 8474
+        let sent = await manager.sendTestNotification()
+        XCTAssertFalse(sent)
+        XCTAssertEqual(calls.withLock { $0 }, ["/api/notifications/test"])
+    }
+
+    @MainActor
+    func testPairedTestSucceedsWhenTheJournalRequestedIt() async {
+        let id = "0123456789abcdef0123456789abcdef"
+        PushManagerURLProtocol.handler = { request in
+            XCTAssertEqual(request.url?.path, "/api/notifications/test")
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data(#"{"v":1,"id":"\#(id)","requested":true}"#.utf8)
+            )
+        }
+        let manager = self.makeManager(journalSendAllowed: { true })
+        manager.activeLocalPort = 8474
+        let sent = await manager.sendTestNotification()
+        XCTAssertTrue(sent)
+        XCTAssertEqual(PushManagerURLProtocol.callCount, 1)
+    }
+
     @MainActor
     func testForgettingTheJournalEndsTheTurnOnSoTheNextJournalIsNotRegistered() async {
         PushManagerURLProtocol.handler = { request in
@@ -698,6 +752,52 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
         await manager.submitToken(Data([0xde, 0xad, 0xbe, 0xef]))
     }
 
+    func testPairedTestResponseRejectsBooleanNumbersAndAcceptsExactJSON() {
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        XCTAssertTrue(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"requested":true,"id":"\#(id)"}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":true,"requested":true,"id":"\#(id)"}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"requested":1,"id":"\#(id)"}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"requested":false,"id":"\#(id)"}"#.utf8)
+        ))
+    }
+
+    @MainActor func testSyncNoticeLivePassesStableNonZeroTokenEvenWhenPairingGenerationIsZero() {
+        let ownerID = UUID()
+        let secondOwnerID = UUID()
+        let recorded = NoticeLiveTunnelRecorder()
+        let owner = PushRegistrationOwner(pairingGeneration: 0, ownerID: ownerID, credentialCID: "fp-a")
+        let manager = PushNotificationManager(
+            journalSendAllowed: { true },
+            registrationOwner: { owner },
+            defaults: self.defaults,
+            session: self.session,
+            keyStore: .memory(),
+            retryDelays: [],
+            sleep: { _ in },
+            bundleIdentifierOverride: "app.solstone.swift",
+            environmentOverride: "development",
+            register: {},
+            isSimulator: false,
+            profileBytes: { nil },
+            noticeLive: recorded
+        )
+        manager.activeLocalPort = 8474
+        let expected = NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-a")
+        XCTAssertNotEqual(expected, 0)
+        XCTAssertEqual(expected, NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-a"))
+        XCTAssertNotEqual(expected, NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-b"))
+        XCTAssertNotEqual(expected, NoticeLiveID.pairingToken(ownerID: secondOwnerID, credentialCID: "fp-a"))
+        XCTAssertEqual(recorded.last()?.port, 8474)
+        XCTAssertEqual(recorded.last()?.pairing, expected)
+    }
+
     nonisolated private static func profileBytes(environment: String) -> Data {
         Data(
             """
@@ -788,5 +888,23 @@ private actor DelayRecorder {
 
     func values() -> [UInt64] {
         self.valuesStore
+    }
+}
+
+private final class NoticeLiveTunnelRecorder: NoticeLiveTunneling, @unchecked Sendable {
+    struct Call: Equatable {
+        var port: Int?
+        var pairing: UInt64?
+        var consent: NoticeLiveConsent
+    }
+
+    private let calls = OSAllocatedUnfairLock<[Call]>(initialState: [])
+
+    func noteTunnel(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent) {
+        self.calls.withLock { $0.append(Call(port: port, pairing: pairing, consent: consent)) }
+    }
+
+    func last() -> Call? {
+        self.calls.withLock { $0.last }
     }
 }

@@ -160,7 +160,9 @@ nonisolated enum PushEnvelope {
             throw PushEnvelopeError.badPlaintext
         }
 
-        guard let version = dict["v"] as? Int, version == 1,
+        guard let rawVersion = dict["v"] as? NSNumber,
+              CFGetTypeID(rawVersion) != CFBooleanGetTypeID(),
+              let version = Int(exactly: rawVersion), version == 1,
               let kind = dict["kind"] as? String,
               let title = dict["title"] as? String,
               let body = dict["body"] as? String
@@ -199,6 +201,16 @@ nonisolated enum PushEnvelope {
         content.title = self.fallbackTitle
         content.body = self.fallbackBody
         content.sound = .default
+        return content
+    }
+
+    /// Generic title and body, plus a well-formed sealed envelope when the request carried one.
+    /// Delivered routing keys are not copied: the app recovers the path by unsealing.
+    static func fallbackContent(preserving request: UNNotificationRequest) -> UNMutableNotificationContent {
+        let content = self.fallbackContent()
+        if let envelope = request.content.userInfo["e"] as? String, self.decodeBase64URL(envelope) != nil {
+            content.userInfo = ["e": envelope]
+        }
         return content
     }
 

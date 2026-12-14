@@ -50,6 +50,11 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
             browsingWebURLs: browsingWebURLs
         )
         ExternalPairLinkQueue.shared.enqueue(collected)
+
+        if let response = connectionOptions.notificationResponse,
+           let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+            appDelegate.tapRouter.intake(response)
+        }
     }
 
     private var snapshotCovers: [UIView] = []
@@ -85,7 +90,18 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
         }
     }
 
+    func sceneDidDisconnect(_ scene: UIScene) {
+        guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+        appDelegate.pendingRoute.dropScene(id: scene.session.persistentIdentifier)
+    }
+
     func sceneDidBecomeActive(_ scene: UIScene) {
+        NoticeLiveRuntime.shared.storeBecameReadable()
+        if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+            Task { @MainActor in
+                await appDelegate.pushManager.refreshPermissionState()
+            }
+        }
         DashboardLockPreference.shared.refresh()
         for cover in snapshotCovers { cover.removeFromSuperview() }
         snapshotCovers.removeAll()

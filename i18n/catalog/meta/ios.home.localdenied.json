@@ -1,0 +1,16 @@
+{
+  "description": "alerts are turned off in system settings. open Settings > Notifications > solstone to turn them back on.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 104,
+  "source_revision": "8294e919c46d210bc1e2ab0f233f2f347689aa8f7ced9fb5b18124e3e03a257c",
+  "risk": "routine",
+  "auto_merge": true
+}

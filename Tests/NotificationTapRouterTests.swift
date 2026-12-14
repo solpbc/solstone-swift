@@ -42,15 +42,15 @@ nonisolated final class NotificationTapRouterTests: XCTestCase {
     }
 
     @MainActor
-    func testValidOpenPathWhenPairedRoutesToJournal() {
+    func testRawOpenPathWhenPairedStaysOnToday() {
         let route = NotificationTapRouter.route(
             categoryId: "",
             userInfo: ["solstone.open": "/app/health"],
             isPaired: true
         )
 
-        XCTAssertEqual(route, .journal(path: "/app/health"))
-        XCTAssertEqual(route.logLabel, "journal")
+        XCTAssertNotEqual(route, .journal(path: "/app/health"))
+        XCTAssertEqual(route, .today)
         XCTAssertEqual(NotificationRoute.journal(path: "/secret").logLabel, "journal")
     }
 

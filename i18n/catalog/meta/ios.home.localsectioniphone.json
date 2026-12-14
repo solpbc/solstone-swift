@@ -1,0 +1,16 @@
+{
+  "description": "notifications on this iphone",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 28,
+  "source_revision": "816f9d08f369e5253e82c53665c3435a16b480026f84305496706829e4238282",
+  "risk": "routine",
+  "auto_merge": true
+}

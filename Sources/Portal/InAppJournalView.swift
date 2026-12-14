@@ -28,6 +28,15 @@ struct JournalWebView: UIViewRepresentable {
     var exportLiveBaseURL: (@MainActor () -> URL?)? = nil
     var exportTransportKind: (@MainActor () -> String?)? = nil
     var localeLanguage: @Sendable () -> String = { AppStrings.language }
+    var noticeScript: String? = nil
+    var noticeResignScript: String? = nil
+    var onNoticeSelection: (@MainActor (NoticeSelection) -> Bool)? = nil
+    var onNoticePageFailed: (@MainActor () -> Void)? = nil
+    var onNoticePageLoaded: (@MainActor () -> Void)? = nil
+    var onNoticePageLeft: (@MainActor () -> Void)? = nil
+    var expectedNoticePath: String? = nil
+    /// True only while a matching item tap is the trusted page. A cover does not watch.
+    var watchNoticeSelection: Bool = false
 
     /// Stable identity keyed on origin + journal instance so navigating between paths on the
     /// same journal (e.g. `/app/import/` -> `/app/import/<id>`) reuses the existing `WKWebView`
@@ -68,6 +77,16 @@ struct JournalWebView: UIViewRepresentable {
                 )
             )
         }
+        // Once per web view, before page code. Idle only: a later publish carries a live id.
+        if let idle = NoticeRecovery.script(for: .idle) {
+            configuration.userContentController.addUserScript(
+                WKUserScript(
+                    source: idle,
+                    injectionTime: .atDocumentStart,
+                    forMainFrameOnly: true
+                )
+            )
+        }
         let importHost = self.importIntake.flatMap {
             JournalImportHost(
                 entryURL: self.url,
@@ -80,6 +99,7 @@ struct JournalWebView: UIViewRepresentable {
         importHost?.dashboard = self.admission
         importHost?.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        NoticeJournalSurface.attach(webView, admission: self.admission)
         importHost?.attach(to: webView)
         context.coordinator.importHost = importHost
         context.coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
@@ -87,6 +107,7 @@ struct JournalWebView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
         context.coordinator.observeForeground(of: webView)
+        context.coordinator.observeURL(of: webView)
         let resumeURL = self.reconnectLocation.attach(webView, entryURL: self.url, ownerID: self.pairingOwnerID)
         context.coordinator.requestLoad(
             url: self.url,
@@ -99,16 +120,30 @@ struct JournalWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
+        NoticeJournalSurface.attach(uiView, admission: self.admission)
         self.reconnectLocation.updateEntry(self.url, ownerID: self.pairingOwnerID)
+        context.coordinator.noticeScript = self.noticeScript
+        context.coordinator.noticeResignScript = self.noticeResignScript
+        context.coordinator.onNoticeSelection = self.onNoticeSelection
+        context.coordinator.onNoticePageFailed = self.onNoticePageFailed
+        context.coordinator.onNoticePageLoaded = self.onNoticePageLoaded
+        context.coordinator.onNoticePageLeft = self.onNoticePageLeft
+        context.coordinator.setExpectedNoticePath(self.expectedNoticePath)
+        context.coordinator.watchNoticeSelection = self.watchNoticeSelection
         context.coordinator.requestLoad(
             url: self.url,
             reloadToken: self.reloadToken,
             navigationToken: self.navigationToken,
             webView: uiView
         )
+        context.coordinator.publishNotice(in: uiView, force: false)
     }
 
     static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        NoticeJournalSurface.detach(uiView)
+        if let script = coordinator.noticeResignScript {
+            uiView.evaluateJavaScript(script, completionHandler: nil)
+        }
         coordinator.reconnectLocation?.detach(uiView)
         // Items the page queued stay in the app's queue and keep going to the journal.
         coordinator.importHost?.teardown(controller: uiView.configuration.userContentController)
@@ -129,7 +164,31 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor private var latestLoad: (url: URL, reloadToken: Int, navigationToken: Int)?
         @MainActor private var isTornDown = false
         @MainActor private var foregroundObserver: (any NSObjectProtocol)?
+        @MainActor private var urlObservation: NSKeyValueObservation?
         @MainActor var importHost: JournalImportHost?
+        @MainActor var noticeScript: String?
+        @MainActor var noticeResignScript: String?
+        @MainActor var onNoticeSelection: ((NoticeSelection) -> Bool)?
+        @MainActor var onNoticePageFailed: (() -> Void)?
+        @MainActor var onNoticePageLoaded: (() -> Void)?
+        @MainActor var onNoticePageLeft: (() -> Void)?
+        @MainActor var expectedNoticePath: String?
+        @MainActor private weak var boundWebView: WKWebView?
+        @MainActor private var lastNoticeScript: String?
+        @MainActor var watchNoticeSelection = false
+        @MainActor private var selectionReadGeneration = 0
+        /// Set only once a finished document is somewhere other than the chosen notice.
+        /// An address that has not arrived yet is not a departure.
+        @MainActor private var noticePageDeparted = false
+        @MainActor private var noticePageArrived = false
+
+        @MainActor
+        func setExpectedNoticePath(_ path: String?) {
+            guard path != self.expectedNoticePath else { return }
+            self.expectedNoticePath = path
+            self.noticePageArrived = false
+            self.noticePageDeparted = false
+        }
 
         init(
             diagnosticLog: DiagnosticLog,
@@ -219,6 +278,8 @@ struct JournalWebView: UIViewRepresentable {
                     }
                 }
 
+                self.noticePageArrived = false
+                self.noticePageDeparted = false
                 self.creatingSession(for: webView).requestLoad(
                     url: targetURL,
                     reloadToken: reloadToken,
@@ -291,11 +352,27 @@ struct JournalWebView: UIViewRepresentable {
         }
 
         @MainActor
+        func observeURL(of webView: WKWebView) {
+            self.urlObservation?.invalidate()
+            self.urlObservation = webView.observe(\.url, options: [.new]) { [weak self, weak webView] _, _ in
+                Task { @MainActor in
+                    guard let self, let webView, !self.isTornDown else { return }
+                    self.noteObservedURL(path: webView.url?.path ?? "")
+                }
+            }
+        }
+
+        @MainActor
         func teardown() {
             if let foregroundObserver = self.foregroundObserver {
                 NotificationCenter.default.removeObserver(foregroundObserver)
                 self.foregroundObserver = nil
             }
+            self.urlObservation?.invalidate()
+            self.urlObservation = nil
+            self.selectionReadGeneration &+= 1
+            self.boundWebView = nil
+            self.noticePageDeparted = true
             self.isTornDown = true
             self.panels.teardown()
             self.activationRouter?.teardown()
@@ -440,6 +517,105 @@ struct JournalWebView: UIViewRepresentable {
             }
         }
 
+        @MainActor
+        func publishNotice(in webView: WKWebView, force: Bool) {
+            guard !self.isTornDown else { return }
+            guard let script = self.noticeScript else { return }
+            guard force || script != self.lastNoticeScript else { return }
+            self.lastNoticeScript = script
+            self.boundWebView = webView
+            self.selectionReadGeneration &+= 1
+            let generation = self.selectionReadGeneration
+            webView.evaluateJavaScript(script) { _, _ in
+                Task { @MainActor in
+                    guard self.watchNoticeSelection, self.expectedNoticePath != nil else { return }
+                    self.readNoticeSelection(generation: generation, reads: 0)
+                }
+            }
+        }
+
+        /// The host script and the page's selection are not the same turn. A week can
+        /// lay out seconds later. The schedule is fast, then about once a second.
+        @MainActor
+        private func readNoticeSelection(generation: Int, reads: Int) {
+            guard generation == self.selectionReadGeneration, !self.isTornDown else { return }
+            guard self.watchNoticeSelection, let webView = self.boundWebView else { return }
+            guard NoticeRecovery.keepReadingSelection(
+                consumed: false,
+                pageMatches: !self.noticePageDeparted,
+                reads: reads
+            ) else { return }
+            webView.evaluateJavaScript(NoticeRecovery.selectionReadScript) { value, _ in
+                let text = value as? String
+                Task { @MainActor in
+                    self.finishNoticeSelectionRead(generation: generation, reads: reads, text: text)
+                }
+            }
+        }
+
+        @MainActor
+        private func finishNoticeSelectionRead(generation: Int, reads: Int, text: String?) {
+            guard generation == self.selectionReadGeneration, !self.isTornDown else { return }
+            let consumed = NoticeRecovery.parseSelectionJSON(text).map { self.onNoticeSelection?($0) ?? false } ?? false
+            let next = reads + 1
+            guard self.watchNoticeSelection,
+                  NoticeRecovery.keepReadingSelection(
+                    consumed: consumed,
+                    pageMatches: !self.noticePageDeparted,
+                    reads: next
+                  ),
+                  let delay = NoticeRecovery.selectionReadDelayMilliseconds(afterCompleted: next)
+            else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(delay))
+                self.readNoticeSelection(generation: generation, reads: next)
+            }
+        }
+
+        @MainActor
+        func noteNoticePageFailed(_ error: any Error) {
+            let nsError = error as NSError
+            if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled { return }
+            self.noticePageDeparted = true
+            self.onNoticePageFailed?()
+        }
+
+        @MainActor
+        func noteLeftNoticeIfNeeded(in webView: WKWebView) {
+            self.noteDocumentFinished(path: webView.url?.path ?? "")
+        }
+
+        @MainActor
+        func noteDocumentFinished(path current: String) {
+            guard let expected = self.expectedNoticePath else { return }
+            guard !current.isEmpty else { return }
+            if NoticeRecovery.pageMatches(current: current, destination: expected) {
+                self.noticePageDeparted = false
+                self.noticePageArrived = true
+                self.onNoticePageLoaded?()
+                return
+            }
+            // A finish while the document is still the previous page is not a departure.
+            guard self.noticePageArrived else { return }
+            self.noticePageDeparted = true
+            self.selectionReadGeneration &+= 1
+            self.onNoticePageLeft?()
+        }
+
+        /// SPA navigation (such as Back to `/app/notifications/`) updates `webView.url`
+        /// via `history.pushState` without firing `didFinish`. Mark departure immediately
+        /// once the target document has arrived so host intent and selection reads stop.
+        @MainActor
+        func noteObservedURL(path current: String) {
+            guard let expected = self.expectedNoticePath, self.noticePageArrived else { return }
+            guard !current.isEmpty else { return }
+            guard !NoticeRecovery.pageMatches(current: current, destination: expected) else { return }
+            guard !self.noticePageDeparted else { return }
+            self.noticePageDeparted = true
+            self.selectionReadGeneration &+= 1
+            self.onNoticePageLeft?()
+        }
+
         private nonisolated static func frame(for targetFrame: WKFrameInfo?) -> JournalWebNavigationPolicy.Frame {
             guard let targetFrame else { return .noTarget }
             return targetFrame.isMainFrame ? .main : .subframe
@@ -472,6 +648,8 @@ struct JournalWebView: UIViewRepresentable {
                 self.existingSession?.didFinish(navigation: navigation)
                 self.importHost?.dashboardNavigationFinished()
                 self.importHost?.ensureDropInteraction()
+                self.publishNotice(in: webView, force: true)
+                self.noteLeftNoticeIfNeeded(in: webView)
             }
         }
 
@@ -483,6 +661,7 @@ struct JournalWebView: UIViewRepresentable {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
                 self.importHost?.dashboardNavigationFinished()
+                self.noteNoticePageFailed(error)
             }
         }
 
@@ -493,6 +672,7 @@ struct JournalWebView: UIViewRepresentable {
         ) {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
+                self.noteNoticePageFailed(error)
             }
         }
 
@@ -726,6 +906,9 @@ struct InAppJournalView: View {
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(ForegroundDrainGate.self) private var foregroundDrainGate: ForegroundDrainGate?
     @Environment(JournalExportTransferManager.self) private var journalExportTransferManager: JournalExportTransferManager?
+    @Environment(PendingNotificationRouteState.self) private var pendingRoute: PendingNotificationRouteState?
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.noticeSceneID) private var noticeSceneID
     @Environment(\.dismiss) private var dismiss
     @Environment(\.paneBesideDeck) private var paneBesideDeck
     @AccessibilityFocusState private var headingFocused: Bool
@@ -735,9 +918,30 @@ struct InAppJournalView: View {
     @State private var previousWebMount: InAppJournalPresentation.WebMount?
     @State private var dashboard = DashboardAdmission()
     @State private var socialJoinGate = SocialJoinGateModel()
+    @State private var noticePageLeft = false
+    @State private var noticeCoverSceneID = ""
 
     private var effectiveReconnectLocation: JournalWebReconnectLocation {
         self.sharedReconnectLocation ?? self.reconnectLocation
+    }
+
+    private var noticeHostState: HostState {
+        _ = self.pendingRoute?.noticeRevision
+        let pending = self.pendingRoute?.notice
+        let claimant = !self.noticeSceneID.isEmpty && self.noticeSceneID == self.pendingRoute?.claimingSceneID()
+        let covered = self.dashboard.covered || self.scenePhase != .active
+        return NoticeRecovery.hostState(
+            pending: pending,
+            claimant: claimant,
+            covered: covered,
+            shellPath: self.path,
+            pageLeft: self.noticePageLeft
+        )
+    }
+
+    private var noticeResignState: HostState {
+        // A covered, failed, or disappearing sheet must not keep the notice id.
+        .idle
     }
 
     private var socialJoinOpenKey: SocialJoinGateModel.OpenKey {
@@ -1092,8 +1296,65 @@ struct InAppJournalView: View {
                                 default:
                                     return nil
                                 }
-                            }
+                            },
+                            noticeScript: NoticeRecovery.script(for: self.noticeHostState),
+                            noticeResignScript: NoticeRecovery.script(for: self.noticeResignState),
+                            onNoticeSelection: { selection in
+                                let covered = self.dashboard.covered || self.scenePhase != .active
+                                return self.pendingRoute?.consume(
+                                    selection,
+                                    sceneID: self.noticeSceneID,
+                                    covered: covered
+                                ) ?? false
+                            },
+                            onNoticePageFailed: {
+                                guard self.pendingRoute?.notePageFailed() == true else { return }
+                                self.pendingRoute?.notePublished(self.noticeResignState, from: self.noticeSceneID)
+                            },
+                            onNoticePageLoaded: {
+                                self.noticePageLeft = false
+                                self.pendingRoute?.notePageLoaded()
+                            },
+                            onNoticePageLeft: {
+                                self.noticePageLeft = true
+                            },
+                            expectedNoticePath: self.pendingRoute?.notice?.destinationPath,
+                            watchNoticeSelection: NoticeRecovery.watchesSelection(self.noticeHostState)
                         )
+                        .onChange(of: self.noticeHostState, initial: true) { _, state in
+                            self.pendingRoute?.notePublished(state, from: self.noticeSceneID)
+                        }
+                        .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
+                            if !id.isEmpty {
+                                self.noticeCoverSceneID = id
+                            }
+                            Self.syncNoticeScene(
+                                route: self.pendingRoute,
+                                oldID: oldID,
+                                newID: id,
+                                covered: self.dashboard.covered,
+                                hostState: self.noticeHostState
+                            )
+                        }
+                        .onChange(of: self.dashboard.covered, initial: true) { _, covered in
+                            Self.syncNoticeCover(
+                                route: self.pendingRoute,
+                                sceneID: self.noticeSceneID,
+                                covered: covered,
+                                hostState: self.noticeHostState
+                            )
+                        }
+                        .onChange(of: self.path) { _, _ in
+                            self.noticePageLeft = false
+                        }
+                        .onChange(of: self.openID) { _, _ in
+                            self.noticePageLeft = false
+                        }
+                        .onDisappear {
+                            let sceneID = self.noticeSceneID.isEmpty ? self.noticeCoverSceneID : self.noticeSceneID
+                            self.pendingRoute?.notePublished(self.noticeResignState, from: sceneID)
+                            self.pendingRoute?.reportCovered(id: sceneID, covered: false)
+                        }
                         // A changed origin, paired journal, or owner needs a new document. Navigating
                         // between paths on the same journal reuses the existing WKWebView in place,
                         // and staying mounted through a same-port reconnect keeps the document alive.
@@ -1399,6 +1660,39 @@ struct InAppJournalView: View {
             return
         }
         self.reloadToken += 1
+    }
+
+    @MainActor
+    static func syncNoticeScene(
+        route: PendingNotificationRouteState?,
+        oldID: String,
+        newID: String,
+        covered: Bool,
+        hostState: HostState
+    ) {
+        if !oldID.isEmpty, oldID != newID {
+            route?.reportCovered(id: oldID, covered: false)
+        }
+        if !newID.isEmpty {
+            route?.reportCovered(id: newID, covered: covered)
+            route?.notePublished(hostState, from: newID)
+        }
+    }
+
+    @MainActor
+    static func syncNoticeCover(
+        route: PendingNotificationRouteState?,
+        sceneID: String,
+        covered: Bool,
+        hostState: HostState
+    ) {
+        if covered, !sceneID.isEmpty {
+            route?.notePublished(hostState, from: sceneID)
+        }
+        route?.reportCovered(id: sceneID, covered: covered)
+        if !covered, !sceneID.isEmpty {
+            route?.notePublished(hostState, from: sceneID)
+        }
     }
 
 }

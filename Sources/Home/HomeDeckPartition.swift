@@ -218,6 +218,8 @@ nonisolated enum HomeImportTileTapAction: Equatable, Sendable {
 nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
     enum ActiveSheet: Equatable, Sendable {
         case none
+        case journal
+        case noticeRecovery
         case status
         case sources
         case journalLives
@@ -228,6 +230,10 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
         case path(String)
         case socialJoin(PendingSocialJoinState.OpenRequest)
         case journalSetup
+        case status
+        case sources
+        case noticeRecovery
+        case retryNotice
     }
 
     enum Decision: Equatable, Sendable {
@@ -238,11 +244,15 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
     static func activeSheet(
         presentedPaneIsStatus: Bool,
         showingSources: Bool,
-        showingJournalLives: Bool
+        showingJournalLives: Bool,
+        showingNoticeRecovery: Bool = false,
+        presentedPaneIsJournal: Bool = false
     ) -> ActiveSheet {
         if presentedPaneIsStatus { return .status }
         if showingSources { return .sources }
         if showingJournalLives { return .journalLives }
+        if presentedPaneIsJournal { return .journal }
+        if showingNoticeRecovery { return .noticeRecovery }
         return .none
     }
 
@@ -250,9 +260,46 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
         isPhoneShell: Bool,
         activeSheet: ActiveSheet
     ) -> Decision {
-        guard isPhoneShell, activeSheet != .none else {
+        guard isPhoneShell else {
             return .presentJournalNow
         }
-        return .dismissSheetFirst(activeSheet)
+        switch activeSheet {
+        case .none, .journal:
+            return .presentJournalNow
+        case .noticeRecovery, .status, .sources, .journalLives:
+            return .dismissSheetFirst(activeSheet)
+        }
+    }
+
+    /// Presents `NoticeRecoverySheet` directly unless another phone sheet is already up.
+    static func recoveryDecision(
+        isPhoneShell: Bool,
+        activeSheet: ActiveSheet
+    ) -> Decision {
+        guard isPhoneShell else {
+            return .presentJournalNow
+        }
+        switch activeSheet {
+        case .none, .noticeRecovery:
+            return .presentJournalNow
+        case .journal, .status, .sources, .journalLives:
+            return .dismissSheetFirst(activeSheet)
+        }
+    }
+
+    /// Presents `SourcesView` directly unless another sheet is already up.
+    /// `NoticeRecoverySheet` is a modal `.sheet` on both iPhone and iPad.
+    static func sourcesDecision(
+        isPhoneShell: Bool,
+        activeSheet: ActiveSheet
+    ) -> Decision {
+        switch activeSheet {
+        case .none, .sources:
+            return .presentJournalNow
+        case .noticeRecovery:
+            return .dismissSheetFirst(.noticeRecovery)
+        case .journal, .status, .journalLives:
+            return isPhoneShell ? .dismissSheetFirst(activeSheet) : .presentJournalNow
+        }
     }
 }

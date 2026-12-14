@@ -1043,6 +1043,37 @@ ios.home.body5 = build
 
 ios.home.body50 = off until you turn it on. your journal encrypts each notification to this device's own key.
 
+ios.home.noticedenied = this journal didn't allow notification history.
+
+ios.home.noticeunknown = this alert didn't say which notice it was.
+
+ios.home.notificationhistory = notification history
+
+ios.home.historyopen = open notification history
+ios.home.historyzero = all caught up. works even when alerts are off.
+ios.home.historyunpaired = pair a journal first to read notification history.
+ios.home.historypair = pair a journal
+ios.home.historyoffline = your journal isn't reachable right now.
+ios.home.historyconnection = connection details
+ios.home.historylocked = your journal is locked.
+ios.home.historyolder = update your journal to read notification history.
+ios.home.historyunread = { $count } unread in your journal. works even when alerts are off.
+ios.home.localsectioniphone = notifications on this iphone
+ios.home.localsectionipad = notifications on this ipad
+ios.home.localtoggle = alerts from your journal
+ios.home.localon = on. new notifications appear on { $device } and clear on your next sync after you read them elsewhere.
+ios.home.localoff = off. you can still read every notification in notification history.
+ios.home.localdenied = alerts are turned off in system settings. open Settings > Notifications > solstone to turn them back on.
+ios.home.localtest = send test notification
+ios.home.deviceiphone = this iphone
+ios.home.deviceipad = this ipad
+ios.home.testrequested = test requested for { $device }.
+ios.home.taprecoverytitle = couldn't open "{ $title }"
+ios.home.taprecoveryoffline = your journal isn't reachable right now. this notification stays unread until it opens.
+ios.home.taprecoveryolder = your journal needs an update before this notification can open.
+ios.home.taprecoveryretry = try again
+ios.home.taprecoveryback = back
+
 ios.home.body51 = on · { $hole1 }
 
 ios.home.body52 = pair a new journal

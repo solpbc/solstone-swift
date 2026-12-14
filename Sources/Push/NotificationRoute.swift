@@ -3,7 +3,7 @@
 
 import Foundation
 
-enum NotificationRoute: Sendable, Equatable {
+nonisolated enum NotificationRoute: Sendable, Equatable {
     case today
     case sources
     case observerActivityRearm

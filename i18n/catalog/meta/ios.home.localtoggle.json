@@ -1,0 +1,16 @@
+{
+  "description": "alerts from your journal",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "f946f504989ac984fa90bccedef0c06570bb70ee41ad381fcbf543ac84646973",
+  "risk": "routine",
+  "auto_merge": true
+}

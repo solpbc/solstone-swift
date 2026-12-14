@@ -7,6 +7,7 @@ shasum -a 256 -c vendor/solstone-folder-eligibility.sha256
 cmp Rust/include/folder.h vendor/solstone-folder-eligibility/ffi/folder.h
 shasum -a 256 -c vendor/solstone-core-structured-exports.sha256
 shasum -a 256 -c vendor/solstone-import-transfer.sha256
+shasum -a 256 -c vendor/solstone-notice-presentation.sha256
 cd Rust
 lock=$(shasum -a 256 Cargo.lock)
 grep -Fqx "Cargo.lock SHA-256 ${lock%% *}" notices/RustNotices.txt || {
@@ -39,7 +40,8 @@ with (cache / "mobile.lock").open("a") as lock:
         # Keep registry dependencies. Invalidate local crates in both profiles.
         # Include each Cargo.toml path dependency here. Inline modules build with solstone-mobile.
         clean = ["cargo", "clean", "--locked", "-p", "solstone-mobile",
-                 "-p", "solstone-import-transfer", "-p", "solstone-core-structured-exports"]
+                 "-p", "solstone-import-transfer", "-p", "solstone-core-structured-exports",
+                 "-p", "solstone-notice-presentation"]
         targets = re.search(r"targets\s*=\s*\[([^]]+)\]", Path("rust-toolchain.toml").read_text())
         for target in re.findall(r'"([^"]+)"', targets.group(1)):
             clean.extend(["--target", target])
@@ -52,6 +54,7 @@ if [[ ${1:-} == test ]]; then
     cargo fmt --check
     cargo clippy --locked --all-targets -- -D warnings
     cargo test --locked
+    cargo test --locked -p solstone-notice-presentation
     exit
 fi
 archive() {
