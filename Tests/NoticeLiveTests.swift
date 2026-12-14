@@ -1134,11 +1134,11 @@ nonisolated final class NoticeLiveTests: XCTestCase {
     }
 
     func testStaleBodyAfterRepairIsDiscarded() async {
-        let rig = self.rig()
+        let rig = self.rig(blob: self.blob([self.reference(self.idB, os: "os-old-pair", settled: true)], feed: 1))
         await rig.loop.setHoldBeforeApply(true)
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
+        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idB])))
         rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
+        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idB])))
         rig.transport.enqueueHTTP(self.http(self.changesObject(
             revision: 2,
             items: [self.upsert(self.idA, revision: 2, alert: true)]
@@ -1152,6 +1152,7 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 3, items: [])))
         await rig.loop.notePort(port: 9, pairing: 8, consent: self.on, dropHold: true)
         await self.started(rig, 8)
+        XCTAssertTrue(rig.removedIDs().contains("os-old-pair"))
         XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
         XCTAssertFalse(rig.transport.snapshot().contains { $0.path == "/api/notifications/\(self.idA)" })
         XCTAssertNil(rig.latest()?.reference(id: self.idA, pairing: 8, journal: self.generation))
@@ -1703,14 +1704,130 @@ nonisolated final class NoticeLiveTests: XCTestCase {
     }
 
     func testPersistFailureDoesNotAdvanceCursor() async {
+        // Save failure on catchUp keeps feedRevision at 0, keeps needsSnapshot true, and never posts.
         let rig = self.rig()
         rig.store.setFailSaves(true)
-        self.enqueueInterrupt(rig, title: "Unpersisted")
+        rig.transport.enqueueHTTP(self.http(self.listObject()))
+        rig.transport.enqueueHTTP(self.http(self.readyObject()))
+        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
         await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
         await self.started(rig, 4)
-        try? await Task.sleep(for: .milliseconds(50))
-        let revision = await rig.loop.feedRevision()
-        XCTAssertLessThan(revision, 2)
+        let catchUpRevision = await rig.loop.feedRevision()
+        XCTAssertEqual(catchUpRevision, 0)
+        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
+        XCTAssertEqual(rig.transport.snapshot().last?.path, "/api/notifications?limit=1")
+
+        // Save failure during apply withdraws any newly posted alert and holds the cursor.
+        let applyRig = self.rig()
+        applyRig.transport.enqueueHTTP(self.http(self.listObject()))
+        applyRig.transport.enqueueHTTP(self.http(self.readyObject()))
+        applyRig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
+        await applyRig.loop.notePort(port: 9, pairing: 7, consent: self.on)
+        await self.started(applyRig, 4)
+        applyRig.store.setFailSaves(true)
+        applyRig.transport.enqueueHTTP(self.http(self.changesObject(
+            revision: 2,
+            items: [self.upsert(self.idA, revision: 2, alert: true)]
+        )))
+        applyRig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Unpersisted")))
+        await self.started(applyRig, 6)
+        let applyRevision = await applyRig.loop.feedRevision()
+        XCTAssertEqual(applyRevision, 1)
+        if let posted = applyRig.poster.postsSnapshot().first {
+            XCTAssertTrue(applyRig.removedIDs().contains(posted.identifier))
+        }
+    }
+
+    func testNotePortBeforeUnlockHandlesEmptyAndStalePairingBlobs() async {
+        // Case 1: first install (.empty(pairing: 0)) after notePort started while unreadable.
+        let emptyStore = NoticeLiveMemoryStore(load: .unreadable)
+        let emptyTransport = ScriptedTransport()
+        let emptyPoster = ScriptedPoster()
+        let emptyLoop = NoticeLiveLoop(
+            transport: emptyTransport,
+            poster: emptyPoster,
+            store: emptyStore,
+            clock: ScriptedClock(),
+            consent: self.on
+        )
+        await emptyLoop.notePort(port: 9, pairing: 7, consent: self.on)
+        await self.until { emptyTransport.snapshot().count >= 1 }
+        emptyStore.setLoad(.readable(.empty(pairing: 0)))
+        await emptyLoop.storeBecameReadable()
+        emptyTransport.enqueueHTTP(self.http(self.listObject()))
+        emptyTransport.enqueueHTTP(self.http(self.readyObject()))
+        emptyTransport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
+        emptyTransport.enqueueHTTP(self.http(self.changesObject(
+            revision: 2,
+            items: [self.upsert(self.idA, revision: 2, alert: true)]
+        )))
+        emptyTransport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "FirstInstall")))
+        await self.until { emptyPoster.postsSnapshot().count == 1 }
+        XCTAssertEqual(emptyPoster.postsSnapshot().map(\.title), ["FirstInstall"])
+        let emptyPairing = await emptyLoop.pairingGeneration()
+        XCTAssertEqual(emptyPairing, 7)
+
+        // Case 2: re-pair before unlock (stored blob has old pairing 6, active is 7).
+        let staleBlob = NoticeLiveBlob(
+            pairingGeneration: 6,
+            journalGeneration: self.generation,
+            feedRevision: 9,
+            references: [
+                NoticeLiveReference(
+                    pairingGeneration: 6,
+                    journalGeneration: self.generation,
+                    id: self.idA,
+                    feedRevision: 9,
+                    settled: true,
+                    wasRead: false,
+                    osIdentifier: "os-stale-6"
+                ),
+            ]
+        )
+        let staleStore = NoticeLiveMemoryStore(load: .unreadable)
+        let staleTransport = ScriptedTransport()
+        let stalePoster = ScriptedPoster()
+        let staleLoop = NoticeLiveLoop(
+            transport: staleTransport,
+            poster: stalePoster,
+            store: staleStore,
+            clock: ScriptedClock(),
+            consent: self.on
+        )
+        await staleLoop.notePort(port: 9, pairing: 7, consent: self.on)
+        await self.until { staleTransport.snapshot().count >= 1 }
+        staleStore.setLoad(.readable(staleBlob))
+        await staleLoop.storeBecameReadable()
+        XCTAssertTrue(Set(stalePoster.removedSnapshot().flatMap { $0 }).contains("os-stale-6"))
+        let stalePairing = await staleLoop.pairingGeneration()
+        XCTAssertEqual(stalePairing, 7)
+    }
+
+    func testSnapshotRowWithAlertTrueDoesNotInterruptLater() async {
+        let rig = self.rig()
+        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
+        rig.transport.enqueueHTTP(self.http(self.readyObject()))
+        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 5, ids: [self.idA])))
+        rig.transport.enqueueHTTP(self.http(self.changesObject(
+            revision: 6,
+            items: [self.upsert(self.idA, revision: 6, alert: true)]
+        )))
+        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 6, title: "AlreadyOnSnapshot")))
+        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
+        await self.started(rig, 6)
+        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
+    }
+
+    func testOfflineOwnerOffStillClearsRecordedLocalAlert() async {
+        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-local-a", settled: true)], feed: 2))
+        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-unrecorded", verifiedNoticeID: self.idB, category: "", liveActivity: false))
+        await rig.loop.notePort(
+            port: nil,
+            pairing: 7,
+            consent: NoticeLiveConsent(ownerEnabled: false, authorization: .authorized)
+        )
+        XCTAssertTrue(rig.removedIDs().contains("os-local-a"))
+        XCTAssertFalse(rig.removedIDs().contains("apns-unrecorded"))
     }
 
     @MainActor

@@ -82,25 +82,31 @@ actor NoticeLiveLoop {
         }
     }
 
-    func storeBecameReadable() {
-        self.refresh()
+    func storeBecameReadable() async {
+        await self.refreshAndReconcile()
         self.publishScope()
     }
 
     func notePort(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent, dropHold: Bool = false) async {
-        self.refresh()
         self.consent = consent
+        await self.refreshAndReconcile(targetPairing: pairing)
         if let pairing, pairing != 0 {
             if self.book.blob.pairingGeneration != 0, self.book.blob.pairingGeneration != pairing {
-                let removed = self.book.reset(pairing: pairing)
-                await self.poster.remove(removed)
-                _ = await self.persist()
+                var staged = self.book
+                let removed = staged.reset(pairing: pairing)
+                if await self.commitBook(staged) {
+                    await self.poster.remove(removed)
+                } else {
+                    self.book = staged
+                    await self.poster.remove(removed)
+                }
             } else if self.book.blob.pairingGeneration == 0 {
                 self.book.blob.pairingGeneration = pairing
             }
         }
         guard let port, let pairing, pairing != 0 else {
             await self.stop()
+            await self.applyConsent()
             return
         }
         if self.task != nil, self.port == port, self.pairing == pairing {
@@ -163,7 +169,7 @@ actor NoticeLiveLoop {
         osItems: [NoticeLiveOSItem],
         authenticatedPairing: UInt64? = nil
     ) async -> NoticeLiveShown {
-        self.refresh()
+        await self.refreshAndReconcile()
         let current = self.book.blob.pairingGeneration
         let pairing = authenticatedPairing ?? current
         if pairing == 0 || current == 0 {
@@ -174,22 +180,22 @@ actor NoticeLiveLoop {
         }
         // Unknown, including a sample that misses its bound, stays eligible.
         let showing = await self.relevant(id)
-        self.refresh()
+        await self.refreshAndReconcile()
         let after = self.book.blob.pairingGeneration
         if after != pairing {
             return .quiet
         }
-        let shown = self.book.deliverSealed(
+        var staged = self.book
+        let shown = staged.deliverSealed(
             id: id,
             osIdentifier: osIdentifier,
             consent: consent,
             relevant: showing,
             osItems: osItems
         )
-        if !shown.remove.isEmpty {
+        if await self.commitBook(staged), !shown.remove.isEmpty {
             await self.poster.remove(shown.remove)
         }
-        _ = await self.persist()
         return shown
     }
 
@@ -274,7 +280,7 @@ actor NoticeLiveLoop {
         guard self.epoch == epoch else { return .stop }
         await self.waitIfHolding()
         guard self.epoch == epoch else { return .stop }
-        self.refresh()
+        await self.refreshAndReconcile()
         switch NoticeLiveProbe.classify(transportFailed: false, status: response.status, body: response.body) {
         case .unsupported:
             self.book.unsupported = true
@@ -289,7 +295,8 @@ actor NoticeLiveLoop {
             || (!self.book.blob.journalGeneration.isEmpty && self.book.blob.journalGeneration != document.generation) {
             let generationChanged = !self.book.blob.journalGeneration.isEmpty
                 && self.book.blob.journalGeneration != document.generation
-            var removed = self.book.noteReset(pairing: pairing, generation: document.generation)
+            var staged = self.book
+            var removed = staged.noteReset(pairing: pairing, generation: document.generation)
             if generationChanged {
                 let osItems = await self.poster.snapshot()
                 guard self.epoch == epoch else { return .stop }
@@ -297,8 +304,8 @@ actor NoticeLiveLoop {
                     removed.insert(item.identifier)
                 }
             }
+            guard await self.commitBook(staged) else { return .retry }
             await self.poster.remove(removed)
-            guard await self.persist() else { return .retry }
             return .resnapshot
         }
         self.book.links = document.links
@@ -311,9 +318,10 @@ actor NoticeLiveLoop {
                 break
             }
         }
-        self.book.advance(to: document.revision)
-        if wait == 0 { self.book.needsSnapshot = false }
-        guard await self.persist() else { return .retry }
+        var staged = self.book
+        staged.advance(to: document.revision)
+        if wait == 0 { staged.needsSnapshot = false }
+        guard await self.commitBook(staged) else { return .retry }
         if document.items.isEmpty, wait >= 25 { return .immediate }
         return .applied
     }
@@ -322,10 +330,11 @@ actor NoticeLiveLoop {
         let items = await self.poster.snapshot()
         guard self.epoch == epoch else { return .stop }
         if change.op == .cancel {
-            let plan = self.book.planCancel(change: change, consent: self.consent, osItems: items)
-            self.book.commit(change: change, detail: nil, plan: plan, osIdentifier: nil)
+            var staged = self.book
+            let plan = staged.planCancel(change: change, consent: self.consent, osItems: items)
+            staged.commit(change: change, detail: nil, plan: plan, osIdentifier: nil)
+            guard await self.commitBook(staged) else { return .retry }
             await self.poster.remove(plan.remove)
-            guard await self.persist() else { return .retry }
             return .applied
         }
         switch await self.fetchDetail(id: change.id, epoch: epoch) {
@@ -334,13 +343,15 @@ actor NoticeLiveLoop {
         case .hold:
             return .retry
         case .missing:
-            let remove = self.book.withdraw(id: change.id, osItems: items)
+            var staged = self.book
+            let remove = staged.withdraw(id: change.id, osItems: items)
+            guard await self.commitBook(staged) else { return .retry }
             await self.poster.remove(remove)
-            guard await self.persist() else { return .retry }
             return .applied
         case .ready(let detail):
-            self.refresh()
-            let blind = self.book.planUpsert(
+            await self.refreshAndReconcile()
+            var probe = self.book
+            let blind = probe.planUpsert(
                 change: change,
                 detail: detail,
                 phase: phase,
@@ -358,7 +369,8 @@ actor NoticeLiveLoop {
                       self.book.blob.journalGeneration == journal
                 else { return .stop }
             }
-            let plan = self.book.planUpsert(
+            var staged = self.book
+            let plan = staged.planUpsert(
                 change: change,
                 detail: detail,
                 phase: phase,
@@ -367,22 +379,34 @@ actor NoticeLiveLoop {
                 osItems: items
             )
             if plan.wantsPost {
+                if self.loadedToken == nil {
+                    await self.refreshAndReconcile()
+                    return .retry
+                }
                 let identifier = self.mint()
                 let posted = await self.poster.post(NoticeLivePost(
                     identifier: identifier, title: plan.title, body: plan.body
                 ))
-                guard self.epoch == epoch else { return .stop }
                 if !posted { return .retry }
-                self.refresh()
-                self.book.commit(change: change, detail: detail, plan: plan, osIdentifier: identifier)
+                guard self.epoch == epoch else {
+                    await self.poster.remove([identifier])
+                    return .stop
+                }
+                await self.refreshAndReconcile()
+                var afterPost = self.book
+                afterPost.commit(change: change, detail: detail, plan: plan, osIdentifier: identifier)
+                guard await self.commitBook(afterPost) else {
+                    await self.poster.remove([identifier])
+                    return .retry
+                }
                 var remove = plan.remove
                 remove.remove(identifier)
                 await self.poster.remove(remove)
             } else {
-                self.book.commit(change: change, detail: detail, plan: plan, osIdentifier: nil)
+                staged.commit(change: change, detail: detail, plan: plan, osIdentifier: nil)
+                guard await self.commitBook(staged) else { return .retry }
                 await self.poster.remove(plan.remove)
             }
-            guard await self.persist() else { return .retry }
             return .applied
         }
     }
@@ -414,16 +438,18 @@ actor NoticeLiveLoop {
         if !self.book.blob.journalGeneration.isEmpty, self.book.blob.journalGeneration != page.generation {
             let osItems = await self.poster.snapshot()
             guard self.epoch == epoch else { return .stop }
-            var removed = self.book.reset(pairing: pairing)
+            var staged = self.book
+            var removed = staged.reset(pairing: pairing)
             for item in osItems where item.verifiedNoticeID != nil && !item.liveActivity {
                 removed.insert(item.identifier)
             }
-            self.book.blob.journalGeneration = page.generation
-            self.book.blob.feedRevision = page.revision
-            self.book.knownIDs.formUnion(page.rows.map(\.id))
-            self.book.needsSnapshot = false
+            staged.blob.journalGeneration = page.generation
+            staged.blob.feedRevision = page.revision
+            staged.knownIDs.formUnion(page.rows.map(\.id))
+            staged.snapshotIDs.formUnion(page.rows.map(\.id))
+            staged.needsSnapshot = false
+            guard await self.commitBook(staged) else { return .retry }
             await self.poster.remove(removed)
-            guard await self.persist() else { return .retry }
             return .applied
         }
         self.book.adoptJournalIfEmpty(page.generation)
@@ -433,10 +459,12 @@ actor NoticeLiveLoop {
         case .applied, .immediate, .resnapshot: break
         }
         guard self.epoch == epoch else { return .stop }
-        self.book.blob.feedRevision = page.revision
-        self.book.knownIDs.formUnion(page.rows.map(\.id))
-        self.book.needsSnapshot = false
-        guard await self.persist() else { return .retry }
+        var staged = self.book
+        staged.blob.feedRevision = page.revision
+        staged.knownIDs.formUnion(page.rows.map(\.id))
+        staged.snapshotIDs.formUnion(page.rows.map(\.id))
+        staged.needsSnapshot = false
+        guard await self.commitBook(staged) else { return .retry }
         return .applied
     }
 
@@ -485,9 +513,10 @@ actor NoticeLiveLoop {
     private func clearHandle(id: String, read: Bool, epoch: UInt64) async -> NoticeLivePull {
         let items = await self.poster.snapshot()
         guard self.epoch == epoch else { return .stop }
-        let remove = self.book.withdraw(id: id, osItems: items, read: read)
+        var staged = self.book
+        let remove = staged.withdraw(id: id, osItems: items, read: read)
+        guard await self.commitBook(staged) else { return .retry }
         await self.poster.remove(remove)
-        guard await self.persist() else { return .retry }
         return .applied
     }
 
@@ -513,38 +542,64 @@ actor NoticeLiveLoop {
     }
 
     private func applyConsent() async {
-        let remove = self.book.withdrawForConsent(self.consent)
+        var staged = self.book
+        let remove = staged.withdrawForConsent(self.consent)
         guard !remove.isEmpty else { return }
+        guard await self.commitBook(staged) else { return }
         await self.poster.remove(remove)
-        _ = await self.persist()
     }
 
-    private func refresh() {
+    private func refreshAndReconcile(targetPairing: UInt64? = nil) async {
         let token = self.store.token()
         if let loaded = self.loadedToken, loaded == token { return }
-        if case .readable(let blob) = self.store.load() {
-            let ready = self.book.ready
-            let links = self.book.links
-            let needs = self.book.needsSnapshot
-            let unsupported = self.book.unsupported
-            let known = self.book.knownIDs
-            self.book = NoticeLiveBook(blob: blob)
-            self.book.ready = ready
-            self.book.links = links
-            self.book.needsSnapshot = needs
-            self.book.unsupported = unsupported
-            self.book.knownIDs = known.union(self.book.knownIDs)
-            self.loadedToken = token
+        guard case .readable(let blob) = self.store.load() else { return }
+        let ready = self.book.ready
+        let links = self.book.links
+        let needs = self.book.needsSnapshot
+        let unsupported = self.book.unsupported
+        let known = self.book.knownIDs
+        let snapshot = self.book.snapshotIDs
+        let activePairing = (targetPairing.flatMap { $0 != 0 ? $0 : nil })
+            ?? self.pairing
+            ?? self.book.blob.pairingGeneration
+        var loadedBook = NoticeLiveBook(blob: blob)
+        loadedBook.ready = ready
+        loadedBook.links = links
+        loadedBook.needsSnapshot = needs
+        loadedBook.unsupported = unsupported
+        loadedBook.knownIDs = known.union(loadedBook.knownIDs)
+        loadedBook.snapshotIDs = snapshot
+        self.loadedToken = token
+        if activePairing != 0 {
+            if loadedBook.blob.pairingGeneration == 0 {
+                loadedBook.blob.pairingGeneration = activePairing
+                loadedBook.needsSnapshot = true
+                self.book = loadedBook
+            } else if loadedBook.blob.pairingGeneration != activePairing {
+                let removed = loadedBook.reset(pairing: activePairing)
+                loadedBook.needsSnapshot = true
+                if await self.commitBook(loadedBook) {
+                    await self.poster.remove(removed)
+                } else {
+                    self.book = loadedBook
+                    await self.poster.remove(removed)
+                }
+            } else {
+                self.book = loadedBook
+            }
+        } else {
+            self.book = loadedBook
         }
     }
 
     @discardableResult
-    private func persist() async -> Bool {
-        if self.loadedToken == nil {
-            self.refresh()
-            guard self.loadedToken != nil else { return false }
+    private func commitBook(_ candidate: NoticeLiveBook) async -> Bool {
+        guard self.loadedToken != nil else {
+            await self.refreshAndReconcile()
+            return false
         }
-        guard case .saved(let evicted) = self.store.save(self.book.blob) else { return false }
+        guard case .saved(let evicted) = self.store.save(candidate.blob) else { return false }
+        self.book = candidate
         if case .readable(let blob) = self.store.load() {
             self.book.blob = blob
             self.book.knownIDs.formUnion(blob.references.map(\.id))

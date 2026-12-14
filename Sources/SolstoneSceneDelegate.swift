@@ -97,6 +97,11 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         NoticeLiveRuntime.shared.storeBecameReadable()
+        if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+            Task { @MainActor in
+                await appDelegate.pushManager.refreshPermissionState()
+            }
+        }
         DashboardLockPreference.shared.refresh()
         for cover in snapshotCovers { cover.removeFromSuperview() }
         snapshotCovers.removeAll()

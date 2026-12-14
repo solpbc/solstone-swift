@@ -32,6 +32,7 @@ nonisolated struct NoticeLiveShown: Equatable, Sendable {
 nonisolated struct NoticeLiveBook: Equatable, Sendable {
     var blob: NoticeLiveBlob
     var knownIDs: Set<String>
+    var snapshotIDs: Set<String>
     var ready: Bool
     var links: Bool
     var needsSnapshot: Bool
@@ -40,6 +41,7 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
     init(blob: NoticeLiveBlob) {
         self.blob = blob
         self.knownIDs = Set(blob.references.map(\.id))
+        self.snapshotIDs = []
         self.ready = false
         self.links = false
         self.needsSnapshot = true
@@ -52,6 +54,7 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
         let remove = Set(self.blob.references.compactMap { $0.osIdentifier.isEmpty ? nil : $0.osIdentifier })
         self.blob = .empty(pairing: pairing)
         self.knownIDs = []
+        self.snapshotIDs = []
         self.needsSnapshot = true
         self.links = false
         return remove
@@ -114,7 +117,8 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
         let explicit = previous?.wasRead == true && !detail.read
         let hasVerifiedOS = self.hasVerifiedOSItem(id: change.id, osItems: osItems)
         let isClosedOrRead = detail.read || detail.state == .resolved || detail.state == .withdrawn
-        let known = self.knownIDs.contains(change.id) || previous != nil || hasVerifiedOS
+        let seenOnSnapshot = self.snapshotIDs.contains(change.id)
+        let known = self.knownIDs.contains(change.id) || seenOnSnapshot || previous != nil || hasVerifiedOS
         // The server leaves alert false until this wait is parked. A new occurrence on the
         // held response is still one interruption. A snapshot, a known row, and a mixed
         // alert=false update are not.
@@ -126,6 +130,7 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
         }
         // An unrecorded sealed alert delivered while asleep stays up when interruption is
         // merely off, never double-posts on wake, and still clears when read or closed.
+        // Rows already present on the connect snapshot stay settled and never re-interrupt.
         let decision = self.decide(
             revision: self.compare(stored: previous?.feedRevision, incoming: change.revision),
             arrival: arrival,
@@ -133,7 +138,7 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
             alert: alert,
             read: detail.read,
             explicitUnread: explicit,
-            settled: (previous?.settled ?? false) || hasVerifiedOS,
+            settled: (previous?.settled ?? false) || hasVerifiedOS || seenOnSnapshot,
             outstanding: self.outstanding(previous) || (isClosedOrRead && hasVerifiedOS),
             consent: consent,
             relevant: relevant
