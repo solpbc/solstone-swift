@@ -99,6 +99,7 @@ struct JournalWebView: UIViewRepresentable {
         importHost?.dashboard = self.admission
         importHost?.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        NoticeJournalSurface.attach(webView)
         importHost?.attach(to: webView)
         context.coordinator.importHost = importHost
         context.coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
@@ -137,6 +138,7 @@ struct JournalWebView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        NoticeJournalSurface.detach(uiView)
         if let script = coordinator.noticeResignScript {
             uiView.evaluateJavaScript(script, completionHandler: nil)
         }

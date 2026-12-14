@@ -1,0 +1,539 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+import Foundation
+
+nonisolated private enum NoticeLiveDetailFetch: Sendable {
+    case ready(NoticeLiveDetail)
+    case missing
+    case hold
+    case stale
+}
+
+nonisolated private enum NoticeLivePull: Sendable {
+    case applied
+    case retry
+    case resnapshot
+    case stop
+    case immediate
+}
+
+actor NoticeLiveLoop {
+    let holdTimeout: Duration
+    let probeTimeout: Duration
+    let backoff: Duration
+
+    private let transport: any NoticeLiveTransport
+    private let poster: any NoticeLivePosting
+    private let store: any NoticeLiveStoring
+    private let clock: any NoticeLiveClock
+    private let mint: @Sendable () -> String
+    private let relevant: @Sendable (String) async -> Bool
+    /// Page sample for an arrival that would otherwise post. The presentation
+    /// callback uses `relevant` with its own short bound.
+    private let suppress: @Sendable (String) async -> Bool
+    private var onScope: (@Sendable (UInt64, String) -> Void)?
+
+    private var book: NoticeLiveBook
+    private var consent: NoticeLiveConsent
+    private var pairing: UInt64?
+    private var port: Int?
+    private var epoch: UInt64 = 0
+    private var task: Task<Void, Never>?
+    private var loadedToken: UInt64 = 0
+    private var holdBeforeApply = false
+    private var heldCount = 0
+    private var holdTarget = 0
+    private var holdWaiter: CheckedContinuation<Void, Never>?
+    private var applyHold: CheckedContinuation<Void, Never>?
+
+    init(
+        transport: any NoticeLiveTransport,
+        poster: any NoticeLivePosting,
+        store: any NoticeLiveStoring,
+        clock: any NoticeLiveClock,
+        consent: NoticeLiveConsent,
+        mint: @escaping @Sendable () -> String = { NoticeLiveID.localIdentifier() },
+        relevant: @escaping @Sendable (String) async -> Bool = { _ in false },
+        suppress: (@Sendable (String) async -> Bool)? = nil,
+        onScope: (@Sendable (UInt64, String) -> Void)? = nil,
+        holdTimeout: Duration = .seconds(30),
+        probeTimeout: Duration = .seconds(10),
+        backoff: Duration = .seconds(2)
+    ) {
+        self.transport = transport
+        self.poster = poster
+        self.store = store
+        self.clock = clock
+        self.consent = consent
+        self.mint = mint
+        self.relevant = relevant
+        self.suppress = suppress ?? relevant
+        self.onScope = onScope
+        self.holdTimeout = holdTimeout
+        self.probeTimeout = probeTimeout
+        self.backoff = backoff
+        if case .readable(let blob) = store.load() {
+            self.book = NoticeLiveBook(blob: blob)
+            self.loadedToken = store.token()
+        } else {
+            self.book = NoticeLiveBook(blob: .empty(pairing: 0))
+        }
+    }
+
+    func notePort(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent, dropHold: Bool = false) async {
+        self.consent = consent
+        guard let port, let pairing, pairing != 0 else {
+            await self.stop()
+            return
+        }
+        if self.task != nil, self.port == port, self.pairing == pairing {
+            await self.applyConsent()
+            return
+        }
+        if self.book.blob.pairingGeneration != 0, self.book.blob.pairingGeneration != pairing {
+            let removed = self.book.reset(pairing: pairing)
+            await self.poster.remove(removed)
+            await self.persist()
+        } else {
+            self.book.blob.pairingGeneration = pairing
+        }
+        self.port = port
+        self.pairing = pairing
+        self.book.unsupported = false
+        self.epoch &+= 1
+        self.transport.cancelWaiters()
+        self.task?.cancel()
+        if dropHold { self.holdBeforeApply = false }
+        self.releaseHold()
+        let epoch = self.epoch
+        self.task = Task { await self.run(epoch: epoch, pairing: pairing) }
+    }
+
+    func stop() async {
+        self.book.needsSnapshot = true
+        self.epoch &+= 1
+        self.port = nil
+        self.pairing = nil
+        self.transport.cancelWaiters()
+        self.task?.cancel()
+        self.task = nil
+        self.releaseHold()
+    }
+
+    /// Push registration bumps its own generation when a second scene connects.
+    /// That counter is not a token for this wait.
+    func externalRegistrationGenerationChanged() {}
+
+    func setHoldBeforeApply(_ hold: Bool) {
+        self.holdBeforeApply = hold
+        if !hold { self.releaseHold() }
+    }
+
+    /// Resumes once `count` bodies have been held before they are applied.
+    func waitForHold(count: Int) async {
+        if self.heldCount >= count { return }
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            self.holdTarget = count
+            self.holdWaiter = cont
+        }
+    }
+
+    func releaseOneHold() {
+        let held = self.applyHold
+        self.applyHold = nil
+        held?.resume()
+    }
+
+    func releaseApplyHold() {
+        self.holdBeforeApply = false
+        self.releaseHold()
+    }
+
+    func pairingGeneration() -> UInt64 {
+        self.book.blob.pairingGeneration
+    }
+
+    func presentSealed(
+        id: String,
+        osIdentifier: String,
+        consent: NoticeLiveConsent,
+        osItems: [NoticeLiveOSItem],
+        authenticatedPairing: UInt64? = nil
+    ) async -> NoticeLiveShown {
+        self.refresh()
+        let current = self.book.blob.pairingGeneration
+        let pairing = authenticatedPairing ?? current
+        if pairing == 0 || current == 0 {
+            return .banner
+        }
+        if pairing != current {
+            return .quiet
+        }
+        // Unknown, including a sample that misses its bound, stays eligible.
+        let showing = await self.relevant(id)
+        self.refresh()
+        let after = self.book.blob.pairingGeneration
+        if after != pairing {
+            return .quiet
+        }
+        let shown = self.book.deliverSealed(
+            id: id,
+            osIdentifier: osIdentifier,
+            consent: consent,
+            relevant: showing,
+            osItems: osItems
+        )
+        if !shown.remove.isEmpty {
+            await self.poster.remove(shown.remove)
+        }
+        await self.persist()
+        return shown
+    }
+
+    func feedRevision() -> UInt64 { self.book.blob.feedRevision }
+
+    func isUnsupported() -> Bool { self.book.unsupported }
+
+    private func run(epoch: UInt64, pairing: UInt64) async {
+        while self.epoch == epoch, !Task.isCancelled {
+            let list: NoticeLiveHTTP
+            do {
+                list = try await self.transport.get(path: "/api/notifications?limit=1", timeout: self.probeTimeout)
+            } catch {
+                guard self.epoch == epoch else { return }
+                await self.clock.sleep(self.backoff)
+                continue
+            }
+            guard self.epoch == epoch else { return }
+            switch NoticeLiveProbe.classify(transportFailed: false, status: list.status, body: list.body) {
+            case .unsupported:
+                self.book.unsupported = true
+                return
+            case .offline, .denied, .locked:
+                await self.clock.sleep(self.backoff)
+                continue
+            case .supported:
+                break
+            }
+            guard let listed = NoticeLiveDocuments.list(list.body) else {
+                await self.clock.sleep(self.backoff)
+                continue
+            }
+            do {
+                let ready = try await self.transport.get(path: "/app/notifications/ready.json", timeout: self.probeTimeout)
+                guard self.epoch == epoch else { return }
+                self.book.ready = NoticeLiveProbe.classify(transportFailed: false, status: ready.status, body: ready.body) == .supported
+            } catch {
+                guard self.epoch == epoch else { return }
+                self.book.ready = false
+            }
+            self.book.adoptJournalIfEmpty(listed.generation)
+            await self.applyConsent()
+            if self.book.needsSnapshot {
+                switch await self.catchUp(epoch: epoch, pairing: pairing) {
+                case .stop: return
+                case .retry:
+                    await self.clock.sleep(self.backoff)
+                    continue
+                case .resnapshot:
+                    continue
+                case .applied, .immediate:
+                    break
+                }
+            }
+            switch await self.pull(wait: 25, epoch: epoch, pairing: pairing) {
+            case .stop: return
+            case .retry:
+                await self.clock.sleep(self.backoff)
+            case .resnapshot, .applied, .immediate:
+                break
+            }
+        }
+    }
+
+    private func pull(wait: Int, epoch: UInt64, pairing: UInt64) async -> NoticeLivePull {
+        let generation = self.book.blob.journalGeneration
+        guard let path = NoticeLiveDocuments.changesPath(generation: generation, since: self.book.blob.feedRevision, wait: wait) else {
+            return .retry
+        }
+        let timeout = wait >= 25 ? self.holdTimeout : self.probeTimeout
+        let response: NoticeLiveHTTP
+        do {
+            response = try await self.transport.get(path: path, timeout: timeout)
+        } catch {
+            return self.epoch == epoch ? .retry : .stop
+        }
+        guard self.epoch == epoch else { return .stop }
+        await self.waitIfHolding()
+        guard self.epoch == epoch else { return .stop }
+        self.refresh()
+        switch NoticeLiveProbe.classify(transportFailed: false, status: response.status, body: response.body) {
+        case .unsupported:
+            self.book.unsupported = true
+            return .stop
+        case .offline, .denied, .locked:
+            return .retry
+        case .supported:
+            break
+        }
+        guard let document = NoticeLiveDocuments.changes(response.body) else { return .retry }
+        if document.reset
+            || (!self.book.blob.journalGeneration.isEmpty && self.book.blob.journalGeneration != document.generation) {
+            let removed = self.book.noteReset(pairing: pairing, generation: document.generation)
+            await self.poster.remove(removed)
+            await self.persist()
+            return .resnapshot
+        }
+        self.book.links = document.links
+        let phase: NoticeLivePhase = wait == 0 ? .snapshot : .parked
+        for change in document.items {
+            switch await self.apply(change: change, phase: phase, epoch: epoch) {
+            case .stop: return .stop
+            case .retry: return .retry
+            case .applied, .immediate, .resnapshot:
+                break
+            }
+        }
+        self.book.advance(to: document.revision)
+        if wait == 0 { self.book.needsSnapshot = false }
+        await self.persist()
+        if document.items.isEmpty, wait >= 25 { return .immediate }
+        return .applied
+    }
+
+    private func apply(change: NoticeLiveChange, phase: NoticeLivePhase, epoch: UInt64) async -> NoticeLivePull {
+        let items = await self.poster.snapshot()
+        guard self.epoch == epoch else { return .stop }
+        if change.op == .cancel {
+            let plan = self.book.planCancel(change: change, consent: self.consent, osItems: items)
+            self.book.commit(change: change, detail: nil, plan: plan, osIdentifier: nil)
+            await self.poster.remove(plan.remove)
+            await self.persist()
+            return .applied
+        }
+        switch await self.fetchDetail(id: change.id, epoch: epoch) {
+        case .stale:
+            return .stop
+        case .hold:
+            return .retry
+        case .missing:
+            let remove = self.book.withdraw(id: change.id, osItems: items)
+            await self.poster.remove(remove)
+            await self.persist()
+            return .applied
+        case .ready(let detail):
+            self.refresh()
+            let blind = self.book.planUpsert(
+                change: change,
+                detail: detail,
+                phase: phase,
+                consent: self.consent,
+                relevant: false,
+                osItems: items
+            )
+            var showing = false
+            if blind.wantsPost {
+                let pairing = self.book.blob.pairingGeneration
+                let journal = self.book.blob.journalGeneration
+                showing = await self.suppress(change.id)
+                guard self.epoch == epoch,
+                      self.book.blob.pairingGeneration == pairing,
+                      self.book.blob.journalGeneration == journal
+                else { return .stop }
+            }
+            let plan = self.book.planUpsert(
+                change: change,
+                detail: detail,
+                phase: phase,
+                consent: self.consent,
+                relevant: showing,
+                osItems: items
+            )
+            if plan.wantsPost {
+                let identifier = self.mint()
+                let posted = await self.poster.post(NoticeLivePost(
+                    identifier: identifier, title: plan.title, body: plan.body
+                ))
+                guard self.epoch == epoch else { return .stop }
+                if !posted { return .retry }
+                self.refresh()
+                self.book.commit(change: change, detail: detail, plan: plan, osIdentifier: identifier)
+                var remove = plan.remove
+                remove.remove(identifier)
+                await self.poster.remove(remove)
+            } else {
+                self.book.commit(change: change, detail: detail, plan: plan, osIdentifier: nil)
+                await self.poster.remove(plan.remove)
+            }
+            await self.persist()
+            return .applied
+        }
+    }
+
+    /// The first collection page is the catch-up snapshot. Its collection revision is
+    /// the next `since`. A row or detail content revision is not that cursor and is
+    /// not compared with the stored feed revision: a read at collection 13 still
+    /// removes a handle posted at 12 when the content revision is 1. Outstanding
+    /// handles on the page clear only when the row is read or withdrawn. Handles
+    /// absent from it are checked by id before any clear. No later page is read.
+    private func catchUp(epoch: UInt64, pairing: UInt64) async -> NoticeLivePull {
+        let response: NoticeLiveHTTP
+        do {
+            response = try await self.transport.get(path: "/api/notifications?limit=50", timeout: self.probeTimeout)
+        } catch {
+            return self.epoch == epoch ? .retry : .stop
+        }
+        guard self.epoch == epoch else { return .stop }
+        switch NoticeLiveProbe.classify(transportFailed: false, status: response.status, body: response.body) {
+        case .unsupported:
+            self.book.unsupported = true
+            return .stop
+        case .offline, .denied, .locked:
+            return .retry
+        case .supported:
+            break
+        }
+        guard let page = NoticeLiveDocuments.list(response.body) else { return .retry }
+        if !self.book.blob.journalGeneration.isEmpty, self.book.blob.journalGeneration != page.generation {
+            let removed = self.book.reset(pairing: pairing)
+            self.book.blob.journalGeneration = page.generation
+            self.book.blob.feedRevision = page.revision
+            self.book.needsSnapshot = false
+            await self.poster.remove(removed)
+            await self.persist()
+            return .applied
+        }
+        self.book.adoptJournalIfEmpty(page.generation)
+        switch await self.reconcile(rows: page.rows, epoch: epoch) {
+        case .stop: return .stop
+        case .retry: return .retry
+        case .applied, .immediate, .resnapshot: break
+        }
+        guard self.epoch == epoch else { return .stop }
+        self.book.blob.feedRevision = page.revision
+        self.book.knownIDs.formUnion(page.rows.map(\.id))
+        self.book.needsSnapshot = false
+        await self.persist()
+        return .applied
+    }
+
+    private func reconcile(rows: [NoticeLiveListRow], epoch: UInt64) async -> NoticeLivePull {
+        let onPage = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let outstanding = self.book.blob.references.filter { !$0.osIdentifier.isEmpty }
+        for ref in outstanding {
+            if let row = onPage[ref.id] {
+                if row.read || row.state == .resolved || row.state == .withdrawn {
+                    await self.clearHandle(id: ref.id, read: row.read)
+                }
+                continue
+            }
+            switch await self.fetchDetail(id: ref.id, epoch: epoch) {
+            case .stale:
+                return .stop
+            case .hold:
+                return .retry
+            case .missing:
+                await self.clearHandle(id: ref.id, read: false)
+            case .ready(let detail):
+                if detail.read || detail.state == .resolved || detail.state == .withdrawn {
+                    await self.clearHandle(id: ref.id, read: detail.read)
+                }
+            }
+        }
+        return .applied
+    }
+
+    private func clearHandle(id: String, read: Bool) async {
+        let items = await self.poster.snapshot()
+        let remove = self.book.withdraw(id: id, osItems: items, read: read)
+        await self.poster.remove(remove)
+        await self.persist()
+    }
+
+    private func fetchDetail(id: String, epoch: UInt64) async -> NoticeLiveDetailFetch {
+        guard NoticeLiveID.isNotice(id) else { return .hold }
+        do {
+            let response = try await self.transport.get(
+                path: "/api/notifications/\(id)",
+                timeout: self.probeTimeout
+            )
+            guard self.epoch == epoch else { return .stale }
+            if response.status == 404 { return .missing }
+            if response.status == 423 || (500...599).contains(response.status) { return .hold }
+            guard NoticeLiveProbe.classify(transportFailed: false, status: response.status, body: response.body) == .supported,
+                  let detail = NoticeLiveDocuments.detail(response.body),
+                  detail.id == id
+            else { return .hold }
+            return .ready(detail)
+        } catch {
+            return self.epoch == epoch ? .hold : .stale
+        }
+    }
+
+    private func applyConsent() async {
+        let remove = self.book.withdrawForConsent(self.consent)
+        guard !remove.isEmpty else { return }
+        await self.poster.remove(remove)
+        await self.persist()
+    }
+
+    private func refresh() {
+        let token = self.store.token()
+        guard token != self.loadedToken else { return }
+        if case .readable(let blob) = self.store.load() {
+            let ready = self.book.ready
+            let links = self.book.links
+            let needs = self.book.needsSnapshot
+            let unsupported = self.book.unsupported
+            let known = self.book.knownIDs
+            self.book = NoticeLiveBook(blob: blob)
+            self.book.ready = ready
+            self.book.links = links
+            self.book.needsSnapshot = needs
+            self.book.unsupported = unsupported
+            self.book.knownIDs = known.union(self.book.knownIDs)
+            self.loadedToken = token
+        }
+    }
+
+    private func persist() async {
+        let evicted = self.store.save(self.book.blob)
+        if case .readable(let blob) = self.store.load() {
+            self.book.blob = blob
+            self.book.knownIDs.formUnion(blob.references.map(\.id))
+            self.loadedToken = self.store.token()
+        }
+        if !evicted.isEmpty {
+            await self.poster.remove(Set(evicted))
+        }
+        self.publishScope()
+    }
+
+    private func publishScope() {
+        let pairing = self.book.blob.pairingGeneration
+        let journal = self.book.blob.journalGeneration
+        guard pairing != 0, NoticeLiveID.isNotice(journal) else { return }
+        self.onScope?(pairing, journal)
+    }
+
+    private func waitIfHolding() async {
+        guard self.holdBeforeApply else { return }
+        self.heldCount += 1
+        if self.heldCount >= self.holdTarget {
+            let waiter = self.holdWaiter
+            self.holdWaiter = nil
+            waiter?.resume()
+        }
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            self.applyHold = cont
+        }
+    }
+
+    private func releaseHold() {
+        self.applyHold?.resume()
+        self.applyHold = nil
+        self.holdWaiter?.resume()
+        self.holdWaiter = nil
+    }
+}

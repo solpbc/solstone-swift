@@ -7,6 +7,30 @@ import os
 
 nonisolated private let log = Logger(subsystem: "app.solstone.swift", category: "router")
 
+/// The notification payload crosses a task boundary once. It is only read.
+nonisolated private final class PresentedUserInfo: @unchecked Sendable {
+    let userInfo: [AnyHashable: Any]
+    init(_ userInfo: [AnyHashable: Any]) { self.userInfo = userInfo }
+}
+
+/// Completes the system callback exactly once.
+nonisolated private final class PresentedFinish: @unchecked Sendable {
+    private let lock = NSLock()
+    private var finish: ((UNNotificationPresentationOptions) -> Void)?
+
+    init(_ finish: @escaping (UNNotificationPresentationOptions) -> Void) {
+        self.finish = finish
+    }
+
+    func call(_ options: UNNotificationPresentationOptions) {
+        self.lock.lock()
+        let finish = self.finish
+        self.finish = nil
+        self.lock.unlock()
+        finish?(options)
+    }
+}
+
 final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     nonisolated static let sourcesCategoryIdentifier = NoticeRecovery.sourcesCategoryIdentifier
     nonisolated static let observerActivityRearmCategoryIdentifier = NoticeRecovery.observerActivityRearmCategoryIdentifier
@@ -19,7 +43,6 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
     private let isPaired: @Sendable () -> Bool
     private let onRoute: @MainActor @Sendable (NotificationRoute) -> Void
     private let onNotice: @MainActor @Sendable (NoticeIntake) -> Void
-    private let host: PublishedNoticeHost
     private let readSeal: @Sendable (String) -> SealRead
     /// Live delivery owns the body. True means this identifier is a stored local notice
     /// or a hold while that store cannot be read. The payload is not a destination.
@@ -29,7 +52,6 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         isPaired: @escaping @Sendable () -> Bool = { false },
         onRoute: @escaping @MainActor @Sendable (NotificationRoute) -> Void,
         onNotice: @escaping @MainActor @Sendable (NoticeIntake) -> Void = { _ in },
-        host: PublishedNoticeHost = PublishedNoticeHost(),
         readSeal: @escaping @Sendable (String) -> SealRead = { _ in .rejected },
         retainColdTap: @escaping @Sendable (String, [AnyHashable: Any]) -> Bool = { identifier, userInfo in
             NoticeLiveRuntime.shared.retainColdTap(identifier: identifier, userInfo: userInfo)
@@ -38,7 +60,6 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         self.isPaired = isPaired
         self.onRoute = onRoute
         self.onNotice = onNotice
-        self.host = host
         self.readSeal = readSeal
         self.retainColdTap = retainColdTap
     }
@@ -100,16 +121,20 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        let host = self.host.read()
-        let incoming = NoticeRecovery.sealedNoticeID(
-            userInfo: notification.request.content.userInfo,
-            readSeal: self.readSeal
-        )
-        switch NoticeRecovery.presentation(host: host, incomingSealedID: incoming) {
-        case .quiet:
-            completionHandler([])
-        case .banner:
-            completionHandler([.banner, .list, .sound])
+        let content = notification.request.content
+        let category = content.categoryIdentifier
+        let identifier = notification.request.identifier
+        let userInfo = PresentedUserInfo(content.userInfo)
+        let finish = PresentedFinish(completionHandler)
+        // One decision, the same one a live arrival uses. The callback is
+        // completed from this task and does not wait on the network or layout.
+        Task {
+            let options = await NoticeLiveRuntime.shared.presentationOptions(
+                category: category,
+                identifier: identifier,
+                userInfo: userInfo.userInfo
+            )
+            finish.call(options)
         }
     }
 

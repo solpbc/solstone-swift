@@ -48,6 +48,7 @@ final class PushNotificationManager {
     var activeLocalPort: Int? {
         didSet {
             if oldValue != self.activeLocalPort { self.registrationGeneration &+= 1 }
+            self.syncNoticeLive()
         }
     }
 
@@ -65,6 +66,7 @@ final class PushNotificationManager {
     @ObservationIgnored private let profileBytes: @Sendable () -> Data?
     @ObservationIgnored private var tokenContinuations: [UUID: AsyncStream<String>.Continuation] = [:]
     @ObservationIgnored private var registrationGeneration: UInt64 = 0
+    @ObservationIgnored private let noticeLive: (any NoticeLiveTunneling)?
 
     init(
         journalSendAllowed: @escaping @Sendable () -> Bool,
@@ -93,7 +95,8 @@ final class PushNotificationManager {
         profileBytes: @escaping @Sendable () -> Data? = {
             guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") else { return nil }
             return try? Data(contentsOf: url)
-        }
+        },
+        noticeLive: (any NoticeLiveTunneling)? = nil
     ) {
         self.journalSendAllowed = journalSendAllowed
         self.registrationOwner = registrationOwner
@@ -107,6 +110,7 @@ final class PushNotificationManager {
         self.register = register
         self.isSimulator = isSimulator
         self.profileBytes = profileBytes
+        self.noticeLive = noticeLive
         self.restorePersistedState()
     }
 
@@ -124,6 +128,7 @@ final class PushNotificationManager {
         @unknown default:
             .notDetermined
         }
+        self.syncNoticeLive()
     }
 
     func reregisterIfAuthorized() {
@@ -295,6 +300,7 @@ final class PushNotificationManager {
         {
             await self.unregisterPending(localPort: localPort)
         }
+        self.syncNoticeLive()
     }
 
     func credentialDidRotate() {
@@ -428,6 +434,7 @@ final class PushNotificationManager {
 #if DEBUG
     func setPermissionStateForTesting(_ permissionState: PermissionState) {
         self.permissionState = permissionState
+        self.syncNoticeLive()
     }
 
     func setOwnerEnabledForTesting(_ enabled: Bool) {
@@ -463,6 +470,22 @@ private extension PushNotificationManager {
         self.ownerEnabled = enabled
         self.defaults.set(enabled, forKey: DefaultsKey.ownerEnabled)
         if !enabled { self.registrationState = .idle }
+        self.syncNoticeLive()
+    }
+
+    func syncNoticeLive() {
+        guard let noticeLive = self.noticeLive else { return }
+        let authorization: NoticeLiveAuthorization = switch self.permissionState {
+        case .notDetermined: .notDetermined
+        case .authorized: .authorized
+        case .denied: .denied
+        case .provisional: .provisional
+        }
+        noticeLive.noteTunnel(
+            port: self.activeLocalPort,
+            pairing: self.registrationOwner?()?.pairingGeneration,
+            consent: NoticeLiveConsent(ownerEnabled: self.ownerEnabled, authorization: authorization)
+        )
     }
 
     func registrationIsCurrent(
