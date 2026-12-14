@@ -74,11 +74,9 @@ enum NoticeJournalSurface {
         guard appState == .active else { return false }
         guard !(admission?.covered ?? DashboardAdmission().covered) else { return false }
         guard !page.isHidden else { return false }
-        if let window = page.window {
-            guard !window.isHidden else { return false }
-            if let scene = window.windowScene, scene.activationState != .foregroundActive {
-                return false
-            }
+        guard let window = page.window, !window.isHidden else { return false }
+        if let scene = window.windowScene, scene.activationState != .foregroundActive {
+            return false
         }
         return true
     }

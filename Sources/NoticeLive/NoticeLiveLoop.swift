@@ -40,7 +40,7 @@ actor NoticeLiveLoop {
     private var port: Int?
     private var epoch: UInt64 = 0
     private var task: Task<Void, Never>?
-    private var loadedToken: UInt64 = 0
+    private var loadedToken: UInt64?
     private var holdBeforeApply = false
     private var heldCount = 0
     private var holdTarget = 0
@@ -78,16 +78,23 @@ actor NoticeLiveLoop {
             self.loadedToken = store.token()
         } else {
             self.book = NoticeLiveBook(blob: .empty(pairing: 0))
+            self.loadedToken = nil
         }
     }
 
+    func storeBecameReadable() {
+        self.refresh()
+        self.publishScope()
+    }
+
     func notePort(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent, dropHold: Bool = false) async {
+        self.refresh()
         self.consent = consent
         if let pairing, pairing != 0 {
             if self.book.blob.pairingGeneration != 0, self.book.blob.pairingGeneration != pairing {
                 let removed = self.book.reset(pairing: pairing)
                 await self.poster.remove(removed)
-                await self.persist()
+                _ = await self.persist()
             } else if self.book.blob.pairingGeneration == 0 {
                 self.book.blob.pairingGeneration = pairing
             }
@@ -102,6 +109,7 @@ actor NoticeLiveLoop {
         }
         self.port = port
         self.pairing = pairing
+        self.book.needsSnapshot = true
         self.book.unsupported = false
         self.epoch &+= 1
         self.transport.cancelWaiters()
@@ -123,10 +131,6 @@ actor NoticeLiveLoop {
         self.releaseHold()
     }
 
-    /// Push registration bumps its own generation when a second scene connects.
-    /// That counter is not a token for this wait.
-    func externalRegistrationGenerationChanged() {}
-
     func setHoldBeforeApply(_ hold: Bool) {
         self.holdBeforeApply = hold
         if !hold { self.releaseHold() }
@@ -146,17 +150,6 @@ actor NoticeLiveLoop {
                 self.timeoutHoldWaiter(target: target)
             }
         }
-    }
-
-    func releaseOneHold() {
-        let held = self.applyHold
-        self.applyHold = nil
-        held?.resume()
-    }
-
-    func releaseApplyHold() {
-        self.holdBeforeApply = false
-        self.releaseHold()
     }
 
     func pairingGeneration() -> UInt64 {
@@ -196,7 +189,7 @@ actor NoticeLiveLoop {
         if !shown.remove.isEmpty {
             await self.poster.remove(shown.remove)
         }
-        await self.persist()
+        _ = await self.persist()
         return shown
     }
 
@@ -305,7 +298,7 @@ actor NoticeLiveLoop {
                 }
             }
             await self.poster.remove(removed)
-            await self.persist()
+            guard await self.persist() else { return .retry }
             return .resnapshot
         }
         self.book.links = document.links
@@ -320,7 +313,7 @@ actor NoticeLiveLoop {
         }
         self.book.advance(to: document.revision)
         if wait == 0 { self.book.needsSnapshot = false }
-        await self.persist()
+        guard await self.persist() else { return .retry }
         if document.items.isEmpty, wait >= 25 { return .immediate }
         return .applied
     }
@@ -332,7 +325,7 @@ actor NoticeLiveLoop {
             let plan = self.book.planCancel(change: change, consent: self.consent, osItems: items)
             self.book.commit(change: change, detail: nil, plan: plan, osIdentifier: nil)
             await self.poster.remove(plan.remove)
-            await self.persist()
+            guard await self.persist() else { return .retry }
             return .applied
         }
         switch await self.fetchDetail(id: change.id, epoch: epoch) {
@@ -343,7 +336,7 @@ actor NoticeLiveLoop {
         case .missing:
             let remove = self.book.withdraw(id: change.id, osItems: items)
             await self.poster.remove(remove)
-            await self.persist()
+            guard await self.persist() else { return .retry }
             return .applied
         case .ready(let detail):
             self.refresh()
@@ -389,7 +382,7 @@ actor NoticeLiveLoop {
                 self.book.commit(change: change, detail: detail, plan: plan, osIdentifier: nil)
                 await self.poster.remove(plan.remove)
             }
-            await self.persist()
+            guard await self.persist() else { return .retry }
             return .applied
         }
     }
@@ -430,7 +423,7 @@ actor NoticeLiveLoop {
             self.book.knownIDs.formUnion(page.rows.map(\.id))
             self.book.needsSnapshot = false
             await self.poster.remove(removed)
-            await self.persist()
+            guard await self.persist() else { return .retry }
             return .applied
         }
         self.book.adoptJournalIfEmpty(page.generation)
@@ -443,7 +436,7 @@ actor NoticeLiveLoop {
         self.book.blob.feedRevision = page.revision
         self.book.knownIDs.formUnion(page.rows.map(\.id))
         self.book.needsSnapshot = false
-        await self.persist()
+        guard await self.persist() else { return .retry }
         return .applied
     }
 
@@ -466,7 +459,8 @@ actor NoticeLiveLoop {
         for id in candidateIDs {
             if let row = onPage[id] {
                 if row.read || row.state == .resolved || row.state == .withdrawn {
-                    await self.clearHandle(id: id, read: row.read)
+                    let result = await self.clearHandle(id: id, read: row.read, epoch: epoch)
+                    if result != .applied { return result }
                 }
                 continue
             }
@@ -476,21 +470,25 @@ actor NoticeLiveLoop {
             case .hold:
                 return .retry
             case .missing:
-                await self.clearHandle(id: id, read: false)
+                let result = await self.clearHandle(id: id, read: false, epoch: epoch)
+                if result != .applied { return result }
             case .ready(let detail):
                 if detail.read || detail.state == .resolved || detail.state == .withdrawn {
-                    await self.clearHandle(id: id, read: detail.read)
+                    let result = await self.clearHandle(id: id, read: detail.read, epoch: epoch)
+                    if result != .applied { return result }
                 }
             }
         }
         return .applied
     }
 
-    private func clearHandle(id: String, read: Bool) async {
+    private func clearHandle(id: String, read: Bool, epoch: UInt64) async -> NoticeLivePull {
         let items = await self.poster.snapshot()
+        guard self.epoch == epoch else { return .stop }
         let remove = self.book.withdraw(id: id, osItems: items, read: read)
         await self.poster.remove(remove)
-        await self.persist()
+        guard await self.persist() else { return .retry }
+        return .applied
     }
 
     private func fetchDetail(id: String, epoch: UInt64) async -> NoticeLiveDetailFetch {
@@ -518,12 +516,12 @@ actor NoticeLiveLoop {
         let remove = self.book.withdrawForConsent(self.consent)
         guard !remove.isEmpty else { return }
         await self.poster.remove(remove)
-        await self.persist()
+        _ = await self.persist()
     }
 
     private func refresh() {
         let token = self.store.token()
-        guard token != self.loadedToken else { return }
+        if let loaded = self.loadedToken, loaded == token { return }
         if case .readable(let blob) = self.store.load() {
             let ready = self.book.ready
             let links = self.book.links
@@ -540,8 +538,13 @@ actor NoticeLiveLoop {
         }
     }
 
-    private func persist() async {
-        let evicted = self.store.save(self.book.blob)
+    @discardableResult
+    private func persist() async -> Bool {
+        if self.loadedToken == nil {
+            self.refresh()
+            guard self.loadedToken != nil else { return false }
+        }
+        guard case .saved(let evicted) = self.store.save(self.book.blob) else { return false }
         if case .readable(let blob) = self.store.load() {
             self.book.blob = blob
             self.book.knownIDs.formUnion(blob.references.map(\.id))
@@ -551,6 +554,7 @@ actor NoticeLiveLoop {
             await self.poster.remove(Set(evicted))
         }
         self.publishScope()
+        return true
     }
 
     private func publishScope() {

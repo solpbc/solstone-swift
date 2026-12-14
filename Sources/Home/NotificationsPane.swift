@@ -211,6 +211,10 @@ struct NotificationsPane: View {
             return
         }
         let report = await NoticeProbe.classify(port: port)
+        guard !Task.isCancelled,
+              self.appConfig.isPaired,
+              self.pushManager.activeLocalPort == port
+        else { return }
         let destination = NoticeRecovery.decideSettings(list: report.list, ready: report.ready)
         let unread: Int? = {
             if case .url = destination { return report.unread }

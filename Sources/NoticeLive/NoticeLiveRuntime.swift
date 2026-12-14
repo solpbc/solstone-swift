@@ -22,11 +22,11 @@ nonisolated struct NoticeLiveSystemClock: NoticeLiveClock {
     }
 }
 
-/// One paired transport. A cleared port or a replaced wait resumes in flight calls as cancelled.
+/// One paired transport. A cleared port or a replaced wait cancels in-flight calls directly.
 nonisolated final class NoticeLivePairedTransport: NoticeLiveTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var port: Int?
-    private var waiters: [UUID: CheckedContinuation<NoticeLiveHTTP, Error>] = [:]
+    private var tasks: [UUID: Task<NoticeLiveHTTP, Error>] = [:]
     private let client: any NoticeLiveSourceFetching
 
     init(client: any NoticeLiveSourceFetching = AuthenticatedHomeClient()) {
@@ -40,28 +40,33 @@ nonisolated final class NoticeLivePairedTransport: NoticeLiveTransport, @uncheck
     }
 
     func get(path: String, timeout: Duration) async throws -> NoticeLiveHTTP {
+        guard !Task.isCancelled else { throw CancellationError() }
         guard let port = self.currentPort() else { throw CancellationError() }
         let id = UUID()
+        let client = self.client
+        let requestTask = Task<NoticeLiveHTTP, Error> {
+            let (data, status) = try await client.sourceRequest(
+                localPort: port,
+                path: path,
+                timeout: timeout
+            )
+            try Task.checkCancellation()
+            return NoticeLiveHTTP(status: status, body: data)
+        }
+        self.lock.lock()
+        if Task.isCancelled {
+            self.lock.unlock()
+            requestTask.cancel()
+            throw CancellationError()
+        }
+        self.tasks[id] = requestTask
+        self.lock.unlock()
+
         return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<NoticeLiveHTTP, Error>) in
-                self.park(id: id, continuation: cont)
-                Task {
-                    let result: Result<NoticeLiveHTTP, Error>
-                    do {
-                        let (data, status) = try await self.client.sourceRequest(
-                            localPort: port,
-                            path: path,
-                            timeout: timeout
-                        )
-                        result = .success(NoticeLiveHTTP(status: status, body: data))
-                    } catch {
-                        result = .failure(error)
-                    }
-                    self.finish(id: id, result: result)
-                }
-            }
+            defer { self.removeTask(id: id) }
+            return try await requestTask.value
         } onCancel: {
-            self.finish(id: id, result: .failure(CancellationError()))
+            self.cancelTask(id: id)
         }
     }
 
@@ -71,27 +76,27 @@ nonisolated final class NoticeLivePairedTransport: NoticeLiveTransport, @uncheck
         return self.port
     }
 
-    private func park(id: UUID, continuation: CheckedContinuation<NoticeLiveHTTP, Error>) {
+    private func removeTask(id: UUID) {
         self.lock.lock()
-        self.waiters[id] = continuation
+        self.tasks.removeValue(forKey: id)
         self.lock.unlock()
+    }
+
+    private func cancelTask(id: UUID) {
+        self.lock.lock()
+        let task = self.tasks.removeValue(forKey: id)
+        self.lock.unlock()
+        task?.cancel()
     }
 
     func cancelWaiters() {
         self.lock.lock()
-        let pending = self.waiters
-        self.waiters.removeAll()
+        let pending = Array(self.tasks.values)
+        self.tasks.removeAll()
         self.lock.unlock()
-        for (_, continuation) in pending {
-            continuation.resume(throwing: CancellationError())
+        for task in pending {
+            task.cancel()
         }
-    }
-
-    private func finish(id: UUID, result: Result<NoticeLiveHTTP, Error>) {
-        self.lock.lock()
-        let continuation = self.waiters.removeValue(forKey: id)
-        self.lock.unlock()
-        continuation?.resume(with: result)
     }
 }
 
@@ -156,19 +161,10 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
         var handler: (@Sendable (String) -> Void)?
     }
 
-    private final class OpenedSink: @unchecked Sendable {
-        private let lock = NSLock()
-        private var id: String?
-        func record(_ id: String) {
-            self.lock.lock()
-            self.id = id
-            self.lock.unlock()
-        }
-        func current() -> String? {
-            self.lock.lock()
-            defer { self.lock.unlock() }
-            return self.id
-        }
+    private struct DesiredTunnel: Sendable {
+        var port: Int?
+        var pairing: UInt64?
+        var consent: NoticeLiveConsent
     }
 
     private let lock = NSLock()
@@ -177,7 +173,6 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
     private let poster: any NoticeLivePosting
     let loop: NoticeLiveLoop
     private let opening: NoticeLiveOpening
-    private let opened: OpenedSink
     private let scope: ScopeSink
     private let delivery: DeliverySink
     private let key: @Sendable () -> Data?
@@ -187,6 +182,8 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
     private var scopeToken: UInt64 = 0
     private var journal = ""
     private var pendingResolved: (id: String, token: UInt64)?
+    private var desiredTunnel: DesiredTunnel?
+    private var drainingTunnel = false
 
     init(
         store: any NoticeLiveStoring = NoticeLiveKeychainStore(),
@@ -224,8 +221,6 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
         self.scope = scope
         let delivery = DeliverySink()
         self.delivery = delivery
-        let opened = OpenedSink()
-        self.opened = opened
         let relevantCheck: @Sendable (String) async -> Bool = relevant ?? { id in
             await NoticeJournalSurface.matched(id, budget: NoticeJournalSurface.foregroundBudget)
         }
@@ -245,7 +240,6 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
             }
         )
         self.opening = NoticeLiveOpening(store: store, pairing: 0, journal: "") { id in
-            opened.record(id)
             delivery.handler?(id)
         }
         scope.handler = { [weak self] pairing, journal in
@@ -281,13 +275,32 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
             self.scopeToken = pairing
         }
         let journal = self.journal
+        self.desiredTunnel = DesiredTunnel(port: port, pairing: pairing, consent: consent)
+        let shouldStart = !self.drainingTunnel
+        if shouldStart { self.drainingTunnel = true }
         self.lock.unlock()
         if let pairing, pairing != 0 {
             self.opening.noteScope(pairing: pairing, journal: journal)
             self.publishResolvedIfReady()
         }
-        Task {
-            await self.loop.notePort(port: port, pairing: pairing, consent: consent)
+        if shouldStart {
+            Task { [weak self] in
+                await self?.drainTunnelUpdates()
+            }
+        }
+    }
+
+    private func drainTunnelUpdates() async {
+        while true {
+            self.lock.lock()
+            guard let next = self.desiredTunnel else {
+                self.drainingTunnel = false
+                self.lock.unlock()
+                return
+            }
+            self.desiredTunnel = nil
+            self.lock.unlock()
+            await self.loop.notePort(port: next.port, pairing: next.pairing, consent: next.consent)
         }
     }
 
@@ -303,6 +316,9 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
             } else {
                 self.adopt(pairing: current.token, journal: "")
             }
+        }
+        Task { [loop = self.loop] in
+            await loop.storeBecameReadable()
         }
         self.opening.storeBecameReadable()
         self.publishResolvedIfReady()
@@ -348,10 +364,6 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
                 deliver(id, generation, fingerprint)
             }
         }
-    }
-
-    func openedNoticeID() -> String? {
-        self.opened.current()
     }
 
     func presentationOptions(

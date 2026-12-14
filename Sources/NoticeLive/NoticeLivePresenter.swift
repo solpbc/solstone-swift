@@ -10,19 +10,6 @@ nonisolated enum NoticeLivePresenter {
     static let noticeCategory = "SOLSTONE_NOTICE"
     static let tokenKey = "solstone.notice.token"
 
-    static func show(category: String, effect: NoticeLiveEffect?, owned: Bool) -> NoticeLiveShown {
-        if category == self.sourcesCategory || category == self.observerCategory {
-            return .banner
-        }
-        guard owned, let effect else { return .banner }
-        switch effect {
-        case .ignore, .inline, .clear, .reset:
-            return .quiet
-        case .sealed, .local:
-            return .banner
-        }
-    }
-
     static func options(for shown: NoticeLiveShown) -> UNNotificationPresentationOptions {
         var options: UNNotificationPresentationOptions = []
         if shown.banner { options.insert(.banner) }

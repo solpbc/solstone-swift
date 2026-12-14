@@ -31,7 +31,6 @@ nonisolated final class NoticeLiveOpening: @unchecked Sendable {
     private var pairing: UInt64
     private var journal: String
     private var heldIdentifier: String?
-    private var openedIdentifiers: Set<String> = []
 
     init(store: any NoticeLiveStoring, pairing: UInt64, journal: String, opener: @escaping @Sendable (String) -> Void) {
         self.store = store
@@ -54,8 +53,10 @@ nonisolated final class NoticeLiveOpening: @unchecked Sendable {
             }
             return true
         case .readable(let blob):
-            if self.journal.isEmpty {
+            if self.pairing == 0 {
                 self.pairing = blob.pairingGeneration
+                self.journal = blob.journalGeneration
+            } else if self.pairing == blob.pairingGeneration, self.journal.isEmpty {
                 self.journal = blob.journalGeneration
             }
             return self.openIfResolved(identifier: identifier, userInfo: userInfo, blob: blob)
@@ -65,11 +66,11 @@ nonisolated final class NoticeLiveOpening: @unchecked Sendable {
     func noteScope(pairing: UInt64, journal: String) {
         self.lock.lock()
         defer { self.lock.unlock() }
-        let hadJournal = !self.journal.isEmpty
-        let changed = pairing != self.pairing || journal != self.journal
+        let pairingChanged = self.pairing != 0 && pairing != self.pairing
+        let journalChanged = !self.journal.isEmpty && journal != self.journal
         self.pairing = pairing
         self.journal = journal
-        if hadJournal && changed {
+        if pairingChanged || journalChanged {
             self.heldIdentifier = nil
         }
     }
@@ -94,7 +95,6 @@ nonisolated final class NoticeLiveOpening: @unchecked Sendable {
             return false
         }
         self.heldIdentifier = nil
-        guard self.openedIdentifiers.insert(identifier).inserted else { return true }
         let opener = self.opener
         self.lock.unlock()
         opener(id)
