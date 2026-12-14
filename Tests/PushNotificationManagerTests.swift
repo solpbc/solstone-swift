@@ -490,6 +490,53 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testPairedTestNeverFallsBackToLegacyPushTestOn404() async {
+        let calls = OSAllocatedUnfairLock(initialState: [String]())
+        PushManagerURLProtocol.handler = { request in
+            calls.withLock { $0.append(request.url?.path ?? "") }
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!,
+                Data("<html><body>Not Found</body></html>".utf8)
+            )
+        }
+        self.defaults.set("deadbeef", forKey: "push.lastRegisteredToken")
+        let manager = self.makeManager(journalSendAllowed: { true })
+        manager.activeLocalPort = 8474
+        let sent = await manager.sendTestNotification()
+        XCTAssertFalse(sent)
+        XCTAssertEqual(calls.withLock { $0 }, ["/api/notifications/test"])
+    }
+
+    @MainActor
+    func testLegacyBroadcastTestPostsPushTestAndValidatesOwnDeviceToken() async {
+        let calls = OSAllocatedUnfairLock(initialState: [String]())
+        let respondWithOwnDevice = OSAllocatedUnfairLock(initialState: true)
+        PushManagerURLProtocol.handler = { request in
+            calls.withLock { $0.append(request.url?.path ?? "") }
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertTrue(requestBody(from: request)?.isEmpty ?? true)
+            let target = respondWithOwnDevice.withLock { $0 } ? "...beef" : "...9999"
+            let payload = Data(#"{"items":[{"platform":"ios","target":"\#(target)","outcome":"sent"}],"total":1,"cursor":null}"#.utf8)
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                payload
+            )
+        }
+        self.defaults.set("deadbeef", forKey: "push.lastRegisteredToken")
+        let manager = self.makeManager(journalSendAllowed: { true })
+        manager.activeLocalPort = 8474
+
+        let sentOwn = await manager.sendLegacyBroadcastTestNotification()
+        XCTAssertTrue(sentOwn)
+
+        respondWithOwnDevice.withLock { $0 = false }
+        let sentOtherOnly = await manager.sendLegacyBroadcastTestNotification()
+        XCTAssertFalse(sentOtherOnly)
+
+        XCTAssertEqual(calls.withLock { $0 }, ["/api/push/test", "/api/push/test"])
+    }
+
+    @MainActor
     func testForgettingTheJournalEndsTheTurnOnSoTheNextJournalIsNotRegistered() async {
         PushManagerURLProtocol.handler = { request in
             (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())

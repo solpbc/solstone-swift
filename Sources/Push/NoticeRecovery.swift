@@ -40,6 +40,7 @@ nonisolated enum Limitation: Equatable, Sendable {
 
 nonisolated enum Destination: Equatable, Sendable {
     case url(String, limitation: Limitation?)
+    case today
     case withheld(Limitation)
 }
 
@@ -392,7 +393,9 @@ nonisolated enum NoticeRecovery {
         switch open {
         case .legacy(let path):
             return .url(path, limitation: nil)
-        case .notice, .historyList, .missing:
+        case .missing:
+            return .today
+        case .notice, .historyList:
             return .withheld(.notYet)
         }
     }
@@ -708,6 +711,8 @@ nonisolated extension NoticeRecovery {
         switch probed {
         case .url:
             return .ready(unread: unread)
+        case .today:
+            return .older
         case .withheld(let limitation):
             switch limitation {
             case .offline: return .offline
@@ -756,6 +761,37 @@ nonisolated extension NoticeRecovery {
             && self.historyControl(historyLead) == .open
     }
 
+    /// Which test notification route Settings may offer.
+    /// Paired `/api/notifications/test` requires a ready notifications journal.
+    /// Legacy broadcast `/api/push/test` is offered ONLY when the history list probe explicitly
+    /// returned HTTP 404 or 501 (confirmed no `/api/notifications` API, with no offline/locked/denied
+    /// hold) — never on malformed 200, API-only journals, uncertainty, unknown pairing, or unpaired state.
+    static func testMode(
+        ownerEnabled: Bool,
+        permissionDenied: Bool,
+        paired: Bool,
+        registered: Bool,
+        historyLead: HistoryLead,
+        listProbe: ProbeClass?,
+        readyProbe: ProbeClass?,
+        listStatus: Int?
+    ) -> NoticeTestMode {
+        guard ownerEnabled, !permissionDenied, paired, registered else { return .none }
+        if self.historyControl(historyLead) == .open {
+            return .paired
+        }
+        guard historyLead == .older,
+              let listProbe,
+              let readyProbe,
+              self.hold(listProbe, readyProbe) == nil,
+              listProbe == .unsupported,
+              listStatus == 404 || listStatus == 501
+        else {
+            return .none
+        }
+        return .legacyBroadcast
+    }
+
     /// Working actions only. History is offered when that page can open.
     /// Back is the sheet's one dismiss control, not a second row.
     static func recoveryActions(_ limitation: Limitation) -> [RecoveryAction] {
@@ -794,6 +830,12 @@ nonisolated extension NoticeRecovery {
         guard trimmed.unicodeScalars.allSatisfy({ $0.value >= 0x20 && !rejected.contains($0) }) else { return nil }
         return trimmed
     }
+}
+
+nonisolated enum NoticeTestMode: Equatable, Sendable {
+    case none
+    case paired
+    case legacyBroadcast
 }
 
 nonisolated enum NoticeCopy {
@@ -866,6 +908,56 @@ nonisolated enum NoticeCopy {
             } else {
                 nil
             }
+        }
+    }
+
+    static func localStatus(
+        historyLead: HistoryLead,
+        ownerEnabled: Bool,
+        registration: PushNotificationManager.RegistrationState,
+        device: String
+    ) -> String {
+        if NoticeRecovery.historyControl(historyLead) == .open {
+            return ownerEnabled
+                ? AppStrings.ios_home_localon(device)
+                : AppStrings.ios_home_localoff()
+        }
+        guard ownerEnabled else {
+            return AppStrings.ios_app_off()
+        }
+        switch registration {
+        case .registered:
+            return AppStrings.ios_app_on()
+        case .registering:
+            return AppStrings.ios_home_statustext2()
+        case .failed:
+            return AppStrings.ios_home_statustext()
+        case .idle:
+            return AppStrings.ios_home_statustext3()
+        }
+    }
+
+    static func showsLegacyPrivacyFooter(_ lead: HistoryLead) -> Bool {
+        NoticeRecovery.historyControl(lead) != .open
+    }
+
+    static func testButtonLabel(_ mode: NoticeTestMode) -> String {
+        switch mode {
+        case .paired, .none:
+            AppStrings.ios_home_localtest()
+        case .legacyBroadcast:
+            AppStrings.ios_home_body57()
+        }
+    }
+
+    static func testSuccessMessage(_ mode: NoticeTestMode, device: String) -> String? {
+        switch mode {
+        case .paired:
+            AppStrings.ios_home_testrequested(device)
+        case .legacyBroadcast:
+            AppStrings.ios_home_message3()
+        case .none:
+            nil
         }
     }
 }
