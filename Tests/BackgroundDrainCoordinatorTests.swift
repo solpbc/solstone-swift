@@ -407,7 +407,7 @@ nonisolated final class BackgroundDrainCoordinatorTests: XCTestCase {
             clock: MockObserverClock()
         )
         finishSyncing.registerLaunchHandler()
-        finishSyncing.submit()
+        await finishSyncing.submit()?.value
         XCTAssertTrue(finishSyncing.isFinishing)
         XCTAssertFalse(finishSyncing.isSustainingBackground)
 
@@ -470,7 +470,7 @@ nonisolated final class BackgroundDrainCoordinatorTests: XCTestCase {
             settleInterval: .milliseconds(1)
         )
         finishSyncing.registerLaunchHandler()
-        finishSyncing.submit()
+        await finishSyncing.submit()?.value
         XCTAssertFalse(finishSyncing.isSustainingBackground)
 
         scheduling.launchHandler?(handle)
@@ -840,7 +840,7 @@ private final class InlineFinishSyncingScheduling: FinishSyncingScheduling {
         return true
     }
 
-    func submit(identifier: String, title: String, subtitle: String) throws {}
+    func submit(identifier: String, title: String, subtitle: String) async throws {}
 }
 
 @MainActor

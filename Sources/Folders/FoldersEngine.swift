@@ -41,6 +41,9 @@ final class FoldersEngine {
     private var pairingGeneration: UInt64 = 0
     var isPairedProvider: @MainActor () -> Bool = { false }
     var isConnectedProvider: @MainActor () -> Bool = { true }
+    /// Notified on the main actor after each uploaded folder segment settles so background
+    /// progress observers advance monotonically during multi-segment folder drains.
+    @ObservationIgnored var onProgressChanged: (@MainActor () -> Void)? = nil
 
     /// Monotonic counter incremented on every state mutation so SwiftUI views observe all changes.
     private(set) var revision: UInt64 = 0
@@ -350,6 +353,23 @@ final class FoldersEngine {
                     return acc + folder.pending.count
                 }
                 return acc
+            }
+    }
+
+    /// Pending content bytes waiting to upload across deliverable folders that are not blocked by
+    /// capability or attention faults. Excludes `.metadata`-only and `.removed` events whose file
+    /// bytes are not uploaded.
+    var sendableWaitingBytes: Int64 {
+        _ = self.revision
+        guard self.capabilityListed != false else { return 0 }
+        return self.store.ledger.folders
+            .filter { $0.canDeliver && $0.attention == nil }
+            .reduce(Int64(0)) { total, folder in
+                let folderBytes = folder.pending.reduce(Int64(0)) { acc, event in
+                    guard event.verb != .removed, event.delivery == .content else { return acc }
+                    return acc &+ Int64(clamping: event.metadata.sizeBytes)
+                }
+                return total &+ folderBytes
             }
     }
 
@@ -2494,6 +2514,7 @@ final class FoldersEngine {
                 self.inFlightCount = 0
                 guard self.pairingGeneration == generation else { break }
                 self.recordOutcome(delivery: delivery, outcome: outcome)
+                self.onProgressChanged?()
                 if case .hold = outcome {
                     break
                 }

@@ -1,0 +1,16 @@
+{
+  "description": "Headline on the background sync card when a background sync run paused before finishing.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "backgroundsynccardswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "e1a74fa18d5030decb71d3e031d3ba640e68459514354380a992fb6a4a99cf01",
+  "risk": "routine",
+  "auto_merge": true
+}

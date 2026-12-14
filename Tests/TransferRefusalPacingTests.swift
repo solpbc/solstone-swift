@@ -948,7 +948,8 @@ extension TransferRefusalPacingTests {
             transferEngine: engine
         )
         XCTAssertEqual(onThisPhoneMigration(snapshot: aggregate).needsAttention, count, "still listed on this phone")
-        let backlog = finishSyncingBacklogCount(snapshot: aggregate)
+        let sendableTotals = sendableUploadTotals(mobileSegment: mobile, watch: watch, share: share)
+        let backlog = sendableTotals.failed + sendableTotals.pending
         XCTAssertEqual(backlog, 0)
         XCTAssertEqual(
             FinishSyncingCoordinator.cardState(
@@ -959,7 +960,7 @@ extension TransferRefusalPacingTests {
                 backlog: backlog,
                 isFinishing: false,
                 lastOutcome: nil,
-                threshold: FinishSyncingCoordinator.backlogThreshold,
+                itemThreshold: FinishSyncingCoordinator.backlogThreshold,
                 awaitingMarkConfirmation: false
             ),
             .hidden

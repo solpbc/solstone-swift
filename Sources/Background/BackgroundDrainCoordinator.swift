@@ -82,17 +82,18 @@ func resumeShareImports(
 }
 
 /// Returns whether another background owner (location-Always sustain, an active
-/// continued-processing sync, an active large-import upload, an active journal export
-/// download, or phone-microphone audio) is already keeping the tunnel alive in the background.
+/// continued-processing sync, an active journal export download, phone-microphone audio,
+/// or an active background refresh/processing grant) is already keeping the tunnel alive
+/// in the background.
 nonisolated func isBackgroundTunnelSustained(
     locationSustaining: Bool,
     finishSyncingActive: Bool,
-    importUploadActive: Bool = false,
     observerAudioSustaining: Bool = false,
     exportDownloadActive: Bool = false,
-    photosRefreshActive: Bool = false
+    photosRefreshActive: Bool = false,
+    syncProcessingActive: Bool = false
 ) -> Bool {
-    locationSustaining || finishSyncingActive || importUploadActive || observerAudioSustaining || exportDownloadActive || photosRefreshActive
+    locationSustaining || finishSyncingActive || observerAudioSustaining || exportDownloadActive || photosRefreshActive || syncProcessingActive
 }
 
 /// Returns whether a non-suspendable background activity is active and allowed to trigger
@@ -104,12 +105,12 @@ nonisolated func isBackgroundTunnelSustained(
 /// when the 10-second assertion expires.
 nonisolated func isBackgroundAutoReconnectPermitted(
     finishSyncingActive: Bool,
-    importUploadActive: Bool = false,
     observerAudioSustaining: Bool = false,
     exportDownloadActive: Bool = false,
-    photosRefreshActive: Bool = false
+    photosRefreshActive: Bool = false,
+    syncProcessingActive: Bool = false
 ) -> Bool {
-    finishSyncingActive || importUploadActive || observerAudioSustaining || exportDownloadActive || photosRefreshActive
+    finishSyncingActive || observerAudioSustaining || exportDownloadActive || photosRefreshActive || syncProcessingActive
 }
 
 @MainActor

@@ -1,0 +1,16 @@
+{
+  "description": "Headline on the background sync card while a background sync run is active.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "backgroundsynccardswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "b53f50a6082c1e1f10e1329a9b26236f49d6634e515c53eebf74d567f6da93c2",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -43,6 +43,10 @@ nonisolated struct TransferSourceStatusSnapshot: Codable, Equatable, Sendable {
     /// `true` when the journal refused this device's pairing (`401`/`403`) on this source,
     /// holding queued items in place until a new connection or pairing change clears the hold.
     var authHeld = false
+    /// Total queued payload bytes across non-conflicted, non-auth-held items for this source.
+    var queuedBytes: Int64 = 0
+    /// Live in-flight bytes already sent for this source (confirmed resumable chunks + single-POST `didSendBodyData`).
+    var inFlightBytesSent: Int64 = 0
     /// When `lastErrorDetail` happened, and the times of the errors since the source's last delivery.
     var lastErrorAt: Date?
     var errorTimesSinceDelivery: [Date]?
@@ -123,6 +127,8 @@ nonisolated struct TransferStatusSnapshot: Codable, Equatable, Sendable {
     var resumableProgressByItemID: [UUID: TransferResumableProgress] = [:]
     var advertisedResumableThresholdBytes: Int64 = ResumableImportDefaults.thresholdBytes
     var aggregateByteWindow: TransferByteWindow = TransferByteWindow()
+    /// Monotonic engine snapshot sequence; `0` denotes an unsequenced test fixture snapshot.
+    var sequence: UInt64 = 0
 }
 
 @MainActor
@@ -147,8 +153,13 @@ final class TransferStatusMirror {
     private(set) var resumableProgressByItemID: [UUID: TransferResumableProgress] = [:]
     private(set) var advertisedResumableThresholdBytes: Int64 = ResumableImportDefaults.thresholdBytes
     private(set) var aggregateByteWindow = TransferByteWindow()
+    @ObservationIgnored private var lastAppliedSequence: UInt64 = 0
 
     func apply(snapshot: TransferStatusSnapshot) {
+        if snapshot.sequence > 0 {
+            guard snapshot.sequence > self.lastAppliedSequence else { return }
+            self.lastAppliedSequence = snapshot.sequence
+        }
         self.queuedCount = snapshot.counters.queuedCount
         self.attentionCount = snapshot.counters.attentionCount
         self.inFlightCount = snapshot.counters.inFlightCount

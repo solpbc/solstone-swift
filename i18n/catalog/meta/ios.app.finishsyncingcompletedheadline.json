@@ -1,0 +1,16 @@
+{
+  "description": "Headline on the background sync card after all waiting items on this device reached the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "backgroundsynccardswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "fa47a617be5288050a61cb415064cd27e30d89ad60ef2c9df9325e62a63a4eb7",
+  "risk": "routine",
+  "auto_merge": true
+}

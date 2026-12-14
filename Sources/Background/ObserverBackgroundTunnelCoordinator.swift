@@ -31,6 +31,7 @@ final class ObserverBackgroundTunnelCoordinator {
 
     private var bootstrapTask: Task<Void, Never>?
     private var didCompleteBootstrap = false
+    var hasBootstrappedTransfer: Bool { self.didCompleteBootstrap }
     private(set) var backgroundDrainTask: Task<Void, Never>?
     private(set) var sustainStartTask: Task<Void, Never>?
     private var tunnelStateSyncTask: Task<Void, Never>?
@@ -123,6 +124,24 @@ final class ObserverBackgroundTunnelCoordinator {
         }
         self.bootstrapTask = task
         await task.value
+    }
+
+    /// Ensures `transferEndpointResolver` and `transferEngine` have observed the currently
+    /// connected tunnel epoch before a background refresh or processing grant begins draining.
+    func syncCurrentConnectionToTransferEngine() async {
+        await self.tunnelStateSyncTask?.value
+        guard self.tunnelManager.state.isConnected,
+              let connection = self.tunnelManager.activeConnection
+        else {
+            return
+        }
+        let pairingIdentity = self.tunnelManager.dialedPairingIdentity
+        await self.transferEndpointResolver.update(
+            activeLocalPort: connection.port,
+            connectionEpoch: connection.epoch
+        )
+        await self.transferEngine.noteNewConnectionEstablished(pairingIdentity: pairingIdentity)
+        await self.transferEngine.endpointAvailabilityChanged()
     }
 
     func cancelBackgroundDrain() {

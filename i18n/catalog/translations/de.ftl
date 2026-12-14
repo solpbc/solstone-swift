@@ -180,7 +180,7 @@ ios.app.enrolledcontent = öffnet die iOS-Einstellungen für den Mikrofonzugriff
 
 ios.app.enrollingsubtextpaired = wird vorbereitet. wird mit deinem Journal verbunden.
 
-ios.app.exportbgsystemchecking = gespeicherte Kopie wird geprüft
+ios.app.exportbgsystemchecking = Kopie wird geprüft
 
 ios.app.exportbgsystemdonetitle = Kopie des Journals gespeichert
 
@@ -190,31 +190,31 @@ ios.app.exportbgsystemstoppedtitle = Speichern gestoppt
 
 ios.app.exportbgsystemtitle = Kopie des Journals wird gespeichert
 
-ios.app.finishsyncingbutton = Hintergrund für diesen Abgleich aktivieren
+ios.app.finishsyncingbutton = im Hintergrund weiter abgleichen
 
-ios.app.finishsyncingcardheadline = wird noch mit deinem Journal abgeglichen
+ios.app.finishsyncingcardheadline = im Hintergrund abschließen
 
-ios.app.finishsyncingcompleted = fertig. alles ist in deinem Journal.
+ios.app.finishsyncingcompleted = alles, was hier gewartet hat, hat dein Journal erreicht.
 
-ios.app.finishsyncinginprogress = Abschluss im Hintergrund. du kannst die App wechseln. die solstone-App gleicht weiter ab, solange iOS es zulässt.
+ios.app.finishsyncinginprogress = du kannst die App wechseln. der Abgleich läuft weiter, solange das System es zulässt.
 
-ios.app.finishsyncinginterruptedfallback = der Abgleich wurde vorzeitig gestoppt. der Rest bleibt auf diesem Gerät. die solstone-App versucht es weiter, solange sie offen ist.
+ios.app.finishsyncinginterruptedfallback = was noch fehlt, bleibt auf diesem Gerät, und der Abgleich geht weiter, solange die solstone-App offen ist.
 
 ios.app.finishsyncingsystemdonetitle = Abgleich fertig
 
 ios.app.finishsyncingsystempausedtitle = Abgleich pausiert
 
-ios.app.finishsyncingsystemtitle = Abgleich wird fertig
+ios.app.finishsyncingsystemtitle = Abgleich mit deinem Journal
 
-ios.app.finishsyncingunavailablefallback = der letzte Schritt des Abgleichs konnte nicht gestartet werden.
+ios.app.finishsyncingunavailablefallback = Abgleich im Hintergrund konnte nicht starten
 
-ios.app.finishsyncingunavailableimmediateineligible = iOS kann den letzten Schritt des Abgleichs gerade nicht starten.
+ios.app.finishsyncingunavailableimmediateineligible = Abgleich im Hintergrund kann gerade nicht starten
 
-ios.app.finishsyncingunavailablenotpermitted = iOS erlaubt das Abschließen des Abgleichs gerade nicht.
+ios.app.finishsyncingunavailablenotpermitted = das System erlaubt den Abgleich im Hintergrund gerade nicht
 
-ios.app.finishsyncingunavailabletoomanypending = iOS hat schon zu viele wartende Hintergrundaufgaben.
+ios.app.finishsyncingunavailabletoomanypending = Abgleich im Hintergrund kann gerade nicht starten
 
-ios.app.finishsyncingunavailableunavailable = Abgleich im Hintergrund ist gerade nicht verfügbar.
+ios.app.finishsyncingunavailableunavailable = Abgleich im Hintergrund ist gerade nicht verfügbar
 
 ios.app.formattedduration.native = { $value0 } min{ $slot0 }{ $value1 } s
 
@@ -234,29 +234,17 @@ ios.app.hidingthisneverturnsitoff = wenn du eine Kachel von Start entfernst, ble
 
 ios.app.importallhistory = der gesamte Importverlauf in deinem Journal
 
-ios.app.importbgbutton = im Hintergrund weitersenden
 
-ios.app.importbgcardbody = lass diese Übertragung weiterlaufen, wenn du die App verlässt, solange das System es zulässt.
 
-ios.app.importbgcardheadline = große Datei wird gesendet
 
-ios.app.importbgcompleted = fertig gesendet.
 
-ios.app.importbginprogress = wird im Hintergrund gesendet. Du kannst die App verlassen, während das System diese Übertragung fortsetzt.
 
-ios.app.importbgpaused = die Übertragung wurde vor dem Abschluss pausiert. Die Datei bleibt auf diesem Gerät. Sobald die solstone-App geöffnet ist, wird das Senden an dieser Stelle fortgesetzt.
 
-ios.app.importbgsystemchecking = { $filename } · Datei wird geprüft
 
-ios.app.importbgsystemdonetitle = fertig gesendet
 
-ios.app.importbgsystempausedsubtitle = { $filename } · bei { $sent } von { $total } pausiert
 
-ios.app.importbgsystempausedtitle = Import pausiert
 
-ios.app.importbgsystemsubtitle = { $filename } · { $sent } von { $total }
 
-ios.app.importbgsystemtitle = wird an dein Journal gesendet
 
 ios.app.importcancelaction = abbrechen
 
@@ -2652,19 +2640,11 @@ ios.plural.sourcevocabulary.n801 = { $count ->
    *[other] { $value0 } Segmente werden mit deinem Journal abgeglichen
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 Segment ist noch nicht angekommen. tippe, damit dieser Abgleich im Hintergrund weiterläuft, nachdem du die solstone-App verlässt.
-   *[other] { $value0 } Segmente sind noch nicht angekommen. tippe, damit dieser Abgleich im Hintergrund weiterläuft, nachdem du die solstone-App verlässt.
-}
 
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] gestoppt. 1 wartet noch. es ist auf diesem Gerät und wird weiter abgeglichen, immer wenn die solstone-App offen ist.
-   *[other] gestoppt. { $value0 } warten noch. sie sind auf diesem Gerät und werden weiter abgeglichen, immer wenn die solstone-App offen ist.
-}
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] 1 Element wartet noch auf dein Journal
-   *[other] { $value0 } Elemente warten noch auf dein Journal
+    [one] 1 Element wartet
+   *[other] { $value0 } Elemente warten
 }
 
 ios.plural.watchelapsedduration.n23 = { $count ->
@@ -4015,3 +3995,18 @@ ios.app.importrecentcompletelabel = { $name }, Import abgeschlossen, { $relative
 ios.app.importrecentfailedopen = { $name }, Import fehlgeschlagen, { $relative }. in deinem Journal öffnen.
 
 ios.app.importrecentfailedlabel = { $name }, Import fehlgeschlagen, { $relative }.
+
+ios.app.backgroundsynccardbody = der Abgleich kann weiterlaufen, wenn du die App verlässt, solange das System es zulässt.
+ios.app.finishsyncinginprogressheadline = Abgleich im Hintergrund
+ios.app.finishsyncingcompletedheadline = Abgleich fertig
+ios.app.finishsyncingpausedheadline = Abgleich im Hintergrund pausiert
+ios.app.finishsyncingunavailablebody = lass die solstone-App offen, um den Abgleich abzuschließen.
+ios.app.finishsyncingsystembytesubtitle = { $sent } von { $total }
+ios.app.finishsyncingsystemchecking = Übertragung wird geprüft
+ios.app.finishsyncingsystemdonesubtitle = in deinem Journal
+ios.app.finishsyncingsystempausedfallback = auf diesem Gerät
+ios.app.exportbgsystembytesubtitle = { $written } von { $total }
+ios.app.exportbgsystempreparing = Kopie wird vorbereitet
+ios.app.exportbgsystemdonesubtitle = in deinem gewählten Ordner
+ios.app.exportbgsystempausedfallback = öffne die solstone-App zum Fortsetzen
+ios.app.exportbgsystemstoppedsubtitle = nicht gespeichert

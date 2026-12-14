@@ -1,0 +1,16 @@
+{
+  "description": "Body text on the background sync card explaining that syncing continues after switching away while the system allows.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "backgroundsynccardswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "eab6d977dd5b1ca86be1c2dc21397a90a7c2fbdc33d300ed6529924d95df3afb",
+  "risk": "routine",
+  "auto_merge": true
+}

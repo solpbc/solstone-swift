@@ -4657,6 +4657,70 @@
         }
       }
     },
+    "m696f732e6170702e6261636b67726f756e6473796e6363617264626f6479": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der Abgleich kann weiterlaufen, wenn du die App verlässt, solange das System es zulässt."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "syncing can keep going after you switch away, for as long as the system allows."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la sincronización puede seguir después de que salgas de la app, por el tiempo que el sistema permita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la synchronisation peut continuer une fois que tu as quitté l’app, tant que le système le permet."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दूसरे ऐप पर जाने के बाद भी, सिस्टम की अनुमति रहने तक सिंक जारी रह सकता है।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la sincronizzazione può continuare quando cambi app, finché il sistema lo consente."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အခြားအက်ပ်သို့ ပြောင်းသုံးပြီးနောက် စနစ်က ခွင့်ပြုသရွေ့ ဂျာနယ်ထဲ ဆက်ပို့နိုင်သည်။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీరు వేరే యాప్‌కు మారిన తర్వాత కూడా సిస్టమ్ అనుమతించినంత సేపు సింక్ కొనసాగవచ్చు."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์ทำต่อได้หลังจากคุณสลับแอป เท่าที่ระบบอนุญาต"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换到其他应用后，只要系统允许，同步可以继续进行。"
+          }
+        }
+      }
+    },
     "m696f732e6170702e626f6479": {
       "localizations": {
         "de": {
@@ -6321,66 +6385,194 @@
         }
       }
     },
-    "m696f732e6170702e6578706f7274626773797374656d636865636b696e67": {
+    "m696f732e6170702e6578706f7274626773797374656d627974657375627469746c65": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "gespeicherte Kopie wird geprüft"
+            "value": "⁨%1$@⁩ von ⁨%2$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking saved copy"
+            "value": "%1$@ of %2$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "revisando la copia guardada"
+            "value": "⁨%1$@⁩ de ⁨%2$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "vérification de la copie enregistrée"
+            "value": "⁨%1$@⁩ sur ⁨%2$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सहेजी गई कॉपी की जाँच जारी है"
+            "value": "⁨%2$@⁩ में से ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "controllo della copia salvata"
+            "value": "⁨%1$@⁩ su ⁨%2$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သိမ်းထားသည့် မိတ္တူကို စစ်ဆေးနေသည်"
+            "value": "⁨%2$@⁩ အနက် ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సేవ్ చేసిన కాపీని సరిచూస్తోంది"
+            "value": "మొత్తం ⁨%2$@⁩లో ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "กำลังตรวจสอบสำเนาที่บันทึกไว้"
+            "value": "⁨%1$@⁩ จาก ⁨%2$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在检查已保存的副本"
+            "value": "⁨%1$@⁩ / ⁨%2$@⁩"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6578706f7274626773797374656d636865636b696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopie wird geprüft"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking copy"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "revisando la copia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vérification de la copie"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कॉपी की जाँच जारी है"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "controllo della copia"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မိတ္တူ စစ်ဆေးနေသည်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "కాపీని సరిచూస్తోంది"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังตรวจสอบสำเนา"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查副本"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6578706f7274626773797374656d646f6e657375627469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in deinem gewählten Ordner"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in your chosen folder"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en tu carpeta elegida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dans le dossier choisi"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके चुने हुए फ़ोल्डर में"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nella cartella scelta"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင်ရွေးထားသည့် ဖိုင်တွဲတွင်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీరు ఎంచుకున్న ఫోల్డర్‌లో"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ในโฟลเดอร์ที่คุณเลือก"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你选择的文件夹中"
           }
         }
       }
@@ -6449,6 +6641,70 @@
         }
       }
     },
+    "m696f732e6170702e6578706f7274626773797374656d70617573656466616c6c6261636b": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "öffne die solstone-App zum Fortsetzen"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open the solstone app to resume"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abre la app de solstone para reanudar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ouvre l’app solstone pour reprendre"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जारी रखने के लिए solstone ऐप खोलें"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "apri l'app di solstone per riprendere"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဆက်လုပ်ရန် solstone အက်ပ်ကို ဖွင့်ပါ"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "కొనసాగించడానికి solstone యాప్‌ను తెరవండి"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดแอป solstone เพื่อทำต่อ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 solstone 应用以继续"
+          }
+        }
+      }
+    },
     "m696f732e6170702e6578706f7274626773797374656d7061757365647469746c65": {
       "localizations": {
         "de": {
@@ -6509,6 +6765,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存已暂停"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6578706f7274626773797374656d707265706172696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopie wird vorbereitet"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing copy"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparando la copia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "préparation de la copie"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कॉपी तैयार हो रही है"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparazione della copia"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မိတ္တူ ပြင်ဆင်နေသည်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "కాపీని సిద్ధం చేస్తోంది"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังเตรียมสำเนา"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备副本"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6578706f7274626773797374656d73746f707065647375627469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht gespeichert"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not saved"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no se guardó"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "copie non enregistrée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजा नहीं गया"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "copia non salvata"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မသိမ်းထားပါ"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "సేవ్ కాలేదు"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่ได้บันทึก"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存"
           }
         }
       }
@@ -6646,61 +7030,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hintergrund für diesen Abgleich aktivieren"
+            "value": "im Hintergrund weiter abgleichen"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "enable background for this sync"
+            "value": "keep syncing in the background"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "activar el segundo plano para esta sincronización"
+            "value": "seguir sincronizando en segundo plano"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "autoriser cette synchro en arrière-plan"
+            "value": "poursuivre la synchronisation en arrière-plan"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस सिंक को बैकग्राउंड में चालू रखें"
+            "value": "बैकग्राउंड में सिंक जारी रखें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "attiva l'esecuzione in secondo piano per questa sincronizzazione"
+            "value": "continua a sincronizzare in secondo piano"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ယင်းကို နောက်ကွယ်တွင် ထပ်တူညှိရန် ဖွင့်"
+            "value": "နောက်ကွယ်တွင် ဆက်ပို့"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ సింక్ కోసం బ్యాక్‌గ్రౌండ్‌ను ఎనేబుల్ చేయండి"
+            "value": "బ్యాక్‌గ్రౌండ్‌లో సింక్ కొనసాగించండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิดการซิงก์ครั้งนี้ในเบื้องหลัง"
+            "value": "ซิงก์ต่อในเบื้องหลัง"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "为这次同步启用后台运行"
+            "value": "在后台继续同步"
           }
         }
       }
@@ -6710,61 +7094,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wird noch mit deinem Journal abgeglichen"
+            "value": "im Hintergrund abschließen"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "still syncing to your journal"
+            "value": "finish in the background"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "todavía sincronizando con tu diario"
+            "value": "terminar en segundo plano"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "synchronisation en cours vers ton journal"
+            "value": "terminer en arrière-plan"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल में सिंक अब भी जारी है"
+            "value": "बैकग्राउंड में पूरा करें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sincronizzazione con il tuo diario ancora in corso"
+            "value": "completa in secondo piano"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်ထဲ ပို့နေဆဲ"
+            "value": "နောက်ကွယ်တွင် အပြီးပို့ရန်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఇంకా మీ జర్నల్‌కు సింక్ అవుతోంది"
+            "value": "బ్యాక్‌గ్రౌండ్‌లో పూర్తి చేయండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ยังซิงก์ไปยัง journal ของคุณอยู่"
+            "value": "ซิงก์ต่อให้เสร็จในเบื้องหลัง"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仍在同步到你的 journal"
+            "value": "在后台完成同步"
           }
         }
       }
@@ -6774,61 +7158,125 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "fertig. alles ist in deinem Journal."
+            "value": "alles, was hier gewartet hat, hat dein Journal erreicht."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "done. everything is in your journal."
+            "value": "everything waiting here reached your journal."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "listo. todo está en tu diario."
+            "value": "todo lo que esperaba aquí llegó a tu diario."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "terminé. tout est dans ton journal."
+            "value": "tout ce qui attendait ici a rejoint ton journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "हो गया। सब कुछ आपके जर्नल में है।"
+            "value": "यहाँ प्रतीक्षा में मौजूद सब कुछ आपके जर्नल में पहुँच गया।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "fatto. tutto è nel tuo diario."
+            "value": "tutto ciò che era in attesa qui è arrivato nel tuo diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ပြီးပြီ။ အားလုံး သင့်ဂျာနယ်ထဲတွင် ရှိသည်။"
+            "value": "ဤနေရာတွင် စောင့်နေသမျှ အားလုံး သင့်ဂျာနယ်ထဲ ရောက်သွားပြီ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "పూర్తి. అంతా మీ జర్నల్‌లో ఉంది."
+            "value": "ఇక్కడ వేచి ఉన్నదంతా మీ జర్నల్‌కు చేరింది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เสร็จแล้ว ทุกอย่างอยู่ใน journal ของคุณ"
+            "value": "ทุกอย่างที่รออยู่ตรงนี้ถึง journal ของคุณแล้ว"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "完成。所有内容都在你的 journal 里。"
+            "value": "这里等待的所有内容都已进入你的 journal。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e67636f6d706c65746564686561646c696e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich fertig"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "finished syncing"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronización terminada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "synchronisation terminée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सिंक पूरा हुआ"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronizzazione terminata"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပို့ပြီး"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "సింక్ పూర్తయింది"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซิงก์เสร็จแล้ว"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步已完成"
           }
         }
       }
@@ -6838,61 +7286,125 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abschluss im Hintergrund. du kannst die App wechseln. die solstone-App gleicht weiter ab, solange iOS es zulässt."
+            "value": "du kannst die App wechseln. der Abgleich läuft weiter, solange das System es zulässt."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "finishing up in the background. you can switch away. the solstone app keeps syncing for as long as ios allows."
+            "value": "you can switch away. syncing continues for as long as the system allows."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "terminando en segundo plano. puedes cambiar de app. la app de solstone sigue sincronizando mientras ios lo permita."
+            "value": "puedes cambiar de app. la sincronización continúa por el tiempo que el sistema permita."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "synchronisation en cours en arrière-plan. tu peux quitter cet écran. l’app solstone poursuit la synchronisation tant qu’ios le permet."
+            "value": "tu peux quitter cet écran. la synchronisation continue tant que le système le permet."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "बैकग्राउंड में काम पूरा हो रहा है। आप दूसरी जगह जा सकते हैं। iOS की अनुमति रहने तक solstone ऐप सिंक करता रहेगा।"
+            "value": "आप दूसरे ऐप पर जा सकते हैं। सिस्टम की अनुमति रहने तक सिंक जारी रहता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la sincronizzazione si conclude in secondo piano. puoi passare a un'altra app. l'app di solstone continua a sincronizzare finché ios lo consente."
+            "value": "puoi cambiare app. la sincronizzazione continua finché il sistema lo consente."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "နောက်ကွယ်တွင် အပြီးလုပ်နေသည်။ အခြားအက်ပ်ကို ပြောင်းသုံးနိုင်သည်။ ios က ခွင့်ပြုသရွေ့ solstone အက်ပ်က ဆက်လက် ထပ်တူညှိသည်။"
+            "value": "အခြားအက်ပ်သို့ ပြောင်းသုံးနိုင်သည်။ စနစ်က ခွင့်ပြုသရွေ့ ဆက်ပို့နေမည်။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సింక్ బ్యాక్‌గ్రౌండ్‌లో ముగుస్తోంది. మీరు మరో యాప్‌కు మారవచ్చు. ios అనుమతించినంత సేపు solstone యాప్ సింక్ చేస్తూనే ఉంటుంది."
+            "value": "మీరు వేరే యాప్‌కు మారవచ్చు. సిస్టమ్ అనుమతించినంత సేపు సింక్ కొనసాగుతుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "กำลังซิงก์ให้เสร็จในเบื้องหลัง คุณสลับแอปได้ แอป solstone จะซิงก์ต่อเท่าที่ ios อนุญาต"
+            "value": "คุณสลับแอปได้ การซิงก์จะทำต่อเท่าที่ระบบอนุญาต"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在后台完成同步。你可以切换到其他应用。只要 ios 允许，solstone 应用就会继续同步。"
+            "value": "你可以切换到其他应用。只要系统允许，同步就会继续进行。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e67696e70726f6772657373686561646c696e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich im Hintergrund"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "syncing in the background"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronizando en segundo plano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "synchronisation en arrière-plan"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बैकग्राउंड में सिंक जारी है"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronizzazione in secondo piano"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ကွယ်တွင် ပို့နေသည်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "బ్యాక్‌గ్రౌండ్‌లో సింక్ అవుతోంది"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังซิงก์ในเบื้องหลัง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在后台同步"
           }
         }
       }
@@ -6902,61 +7414,317 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Abgleich wurde vorzeitig gestoppt. der Rest bleibt auf diesem Gerät. die solstone-App versucht es weiter, solange sie offen ist."
+            "value": "was noch fehlt, bleibt auf diesem Gerät, und der Abgleich geht weiter, solange die solstone-App offen ist."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "stopped before everything synced. what's left is on this device and keeps trying whenever the solstone app is open."
+            "value": "what's left stays on this device, and syncing picks up again while the solstone app is open."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la sincronización se detuvo antes de terminar. lo pendiente queda en este dispositivo. la app de solstone reintenta mientras está abierta."
+            "value": "lo que falta se queda en este dispositivo y la sincronización se reanuda mientras la app de solstone está abierta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "la synchronisation s’est arrêtée avant la fin. le reste est sur cet appareil et une nouvelle tentative a lieu chaque fois que l’app solstone est ouverte."
+            "value": "ce qui reste demeure sur cet appareil et la synchronisation reprend dès que l’app solstone est ouverte."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सब कुछ सिंक होने से पहले रुक गया। बाकी डेटा इस डिवाइस पर है और solstone ऐप खुला होने पर उसे भेजने की कोशिश जारी रहेगी।"
+            "value": "जो बचा है वह इस डिवाइस पर रहता है, और solstone ऐप खुला होने पर सिंक फिर से शुरू हो जाता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la sincronizzazione si è interrotta prima di finire. il resto rimane su questo dispositivo. l'app di solstone riprova ogni volta che è aperta."
+            "value": "ciò che resta rimane su questo dispositivo e la sincronizzazione riprende mentre l'app di solstone è aperta."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "အားလုံး ထပ်တူမညှိရသေးဘဲ ရပ်သွားသည်။ ကျန်သည့်အရာများ ဤစက်တွင် ရှိပြီး solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ဆက်ကြိုးစားသည်။"
+            "value": "ကျန်သည့်အရာများ ဤစက်တွင် ရှိနေပြီး solstone အက်ပ် ဖွင့်ထားချိန်တွင် ဆက်ပို့သည်။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "అంతా సింక్ అవకముందే సింక్ ఆగింది. మిగిలినది ఈ పరికరంలోనే ఉంది. solstone యాప్ తెరిచి ఉన్నప్పుడల్లా మళ్ళీ ప్రయత్నిస్తుంది."
+            "value": "మిగిలినవి ఈ పరికరంలోనే ఉంటాయి, solstone యాప్ తెరిచి ఉన్నప్పుడు సింక్ మళ్ళీ కొనసాగుతుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หยุดก่อนซิงก์ครบ ข้อมูลที่เหลืออยู่บนอุปกรณ์นี้และจะลองซิงก์ต่อทุกครั้งที่เปิดแอป solstone"
+            "value": "ส่วนที่เหลือยังอยู่บนอุปกรณ์นี้ และการซิงก์จะทำต่อขณะที่แอป solstone เปิดอยู่"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "同步完成前已停止。剩余内容留在这台设备上。只要 solstone 应用打开，就会继续尝试同步。"
+            "value": "剩余内容留在这台设备上，solstone 应用打开时会继续同步。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e67706175736564686561646c696e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich im Hintergrund pausiert"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "background sync paused"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronización en segundo plano en pausa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "synchronisation en arrière-plan en pause"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बैकग्राउंड सिंक रुका है"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronizzazione in secondo piano in pausa"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ကွယ်ပို့မှု ခဏရပ်ထားသည်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "బ్యాక్‌గ్రౌండ్ సింక్ పాజ్ అయింది"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พักการซิงก์ในเบื้องหลังแล้ว"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台同步已暂停"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e6773797374656d627974657375627469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ von ⁨%2$@⁩"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ de ⁨%2$@⁩"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ sur ⁨%2$@⁩"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%2$@⁩ में से ⁨%1$@⁩"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ su ⁨%2$@⁩"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%2$@⁩ အနက် ⁨%1$@⁩"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మొత్తం ⁨%2$@⁩లో ⁨%1$@⁩"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ จาก ⁨%2$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ / ⁨%2$@⁩"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e6773797374656d636865636b696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übertragung wird geprüft"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking transfer"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "revisando la transferencia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vérification du transfert"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ट्रांसफ़र की जाँच जारी है"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "controllo del trasferimento"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပို့ဆောင်မှု စစ်ဆေးနေသည်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "బదిలీని సరిచూస్తోంది"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังตรวจสอบการส่งข้อมูล"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查传输"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e6773797374656d646f6e657375627469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in deinem Journal"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in your journal"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en tu diario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dans ton journal"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके जर्नल में"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nel tuo diario"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင့်ဂျာနယ်ထဲတွင်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీ జర్నల్‌లో"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อยู่ใน journal ของคุณแล้ว"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你的 journal 里"
           }
         }
       }
@@ -7002,7 +7770,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ထပ်တူညှိပြီး"
+            "value": "ပို့ပြီး"
           }
         },
         "te": {
@@ -7021,6 +7789,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "同步已完成"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e6773797374656d70617573656466616c6c6261636b": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf diesem Gerät"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur cet appareil"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस पर"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "su questo dispositivo"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤစက်တွင်"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఈ పరికరంలో"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อยู่บนอุปกรณ์นี้"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台设备上"
           }
         }
       }
@@ -7066,7 +7898,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ထပ်တူညှိမှု ခဏရပ်ထားသည်"
+            "value": "ပို့မှု ခဏရပ်ထားသည်"
           }
         },
         "te": {
@@ -7094,61 +7926,125 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abgleich wird fertig"
+            "value": "Abgleich mit deinem Journal"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "finishing sync"
+            "value": "syncing to your journal"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "terminando la sincronización"
+            "value": "sincronizando con tu diario"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "finalisation de la synchronisation"
+            "value": "synchronisation vers ton journal"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सिंक पूरा हो रहा है"
+            "value": "आपके जर्नल में सिंक हो रहा है"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sincronizzazione in completamento"
+            "value": "sincronizzazione con il tuo diario"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ထပ်တူညှိမှု အပြီးလုပ်နေသည်"
+            "value": "သင့်ဂျာနယ်ထဲ ပို့နေသည်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సింక్ ముగుస్తోంది"
+            "value": "మీ జర్నల్‌కు సింక్ అవుతోంది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "กำลังซิงก์ให้เสร็จ"
+            "value": "กำลังซิงก์ไปยัง journal ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在完成同步"
+            "value": "正在同步到你的 journal"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e66696e69736873796e63696e67756e617661696c61626c65626f6479": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lass die solstone-App offen, um den Abgleich abzuschließen."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keep the solstone app open to finish syncing."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mantén abierta la app de solstone para terminar de sincronizar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "garde l’app solstone ouverte pour terminer la synchronisation."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सिंक पूरा करने के लिए solstone ऐप खुला रखें।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tieni aperta l'app di solstone per terminare la sincronizzazione."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အပြီးပို့ရန် solstone အက်ပ်ကို ဖွင့်ထားပါ။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "సింక్ పూర్తి చేయడానికి solstone యాప్‌ను తెరిచి ఉంచండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดแอป solstone ค้างไว้เพื่อซิงก์ให้เสร็จ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持 solstone 应用打开以完成同步。"
           }
         }
       }
@@ -7158,61 +8054,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der letzte Schritt des Abgleichs konnte nicht gestartet werden."
+            "value": "Abgleich im Hintergrund konnte nicht starten"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "finish syncing couldn't start."
+            "value": "background syncing couldn't start"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo iniciar el paso final de la sincronización."
+            "value": "no se pudo iniciar la sincronización en segundo plano"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossible de lancer la finalisation de la synchronisation."
+            "value": "impossible de démarrer la synchronisation en arrière-plan"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सिंक पूरा करने का काम शुरू नहीं हो सका।"
+            "value": "बैकग्राउंड सिंक शुरू नहीं हो सका"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'ultima fase della sincronizzazione non è partita."
+            "value": "la sincronizzazione in secondo piano non è partita"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ထပ်တူညှိမှု အပြီးလုပ်ရန် စတင်မရပါ။"
+            "value": "နောက်ကွယ်တွင် ပို့ခြင်းကို စတင်မရခဲ့ပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సింక్ చివరి దశ మొదలవలేదు."
+            "value": "బ్యాక్‌గ్రౌండ్ సింక్ ప్రారంభం కాలేదు"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เริ่มซิงก์ต่อให้เสร็จไม่ได้"
+            "value": "เริ่มซิงก์ในเบื้องหลังไม่สำเร็จ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法启动后台同步。"
+            "value": "后台同步未能启动"
           }
         }
       }
@@ -7222,61 +8118,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS kann den letzten Schritt des Abgleichs gerade nicht starten."
+            "value": "Abgleich im Hintergrund kann gerade nicht starten"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios can't start finish syncing right now."
+            "value": "background syncing can't start right now"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios no puede iniciar el paso final de la sincronización ahora."
+            "value": "la sincronización en segundo plano no puede iniciarse ahora"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios ne peut pas lancer la finalisation de la synchronisation pour le moment."
+            "value": "la synchronisation en arrière-plan ne peut pas démarrer pour le moment"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS अभी सिंक पूरा करने का काम शुरू नहीं कर सकता।"
+            "value": "बैकग्राउंड सिंक अभी शुरू नहीं हो सकता"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios non può avviare l'ultima fase della sincronizzazione ora."
+            "value": "la sincronizzazione in secondo piano non può avviarsi in questo momento"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios က ထပ်တူညှိမှု အပြီးလုပ်ခြင်းကို ယခု စတင်မပေးနိုင်သေးပါ။"
+            "value": "နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု စတင်မရပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios ఇప్పుడు సింక్ చివరి దశను మొదలుపెట్టలేకపోతోంది."
+            "value": "బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు ప్రారంభం కాలేకపోతోంది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios เริ่มซิงก์ต่อให้เสร็จตอนนี้ไม่ได้"
+            "value": "เริ่มซิงก์ในเบื้องหลังตอนนี้ไม่ได้"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios 现在无法启动后台同步。"
+            "value": "后台同步现在无法启动"
           }
         }
       }
@@ -7286,61 +8182,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS erlaubt das Abschließen des Abgleichs gerade nicht."
+            "value": "das System erlaubt den Abgleich im Hintergrund gerade nicht"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios isn't allowing finish syncing right now."
+            "value": "the system isn't allowing background syncing right now"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios no permite terminar la sincronización ahora."
+            "value": "el sistema no permite la sincronización en segundo plano ahora"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios n’autorise pas la finalisation de la synchronisation pour le moment."
+            "value": "le système n’autorise pas la synchronisation en arrière-plan pour le moment"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS अभी सिंक पूरा करने की अनुमति नहीं दे रहा है।"
+            "value": "सिस्टम अभी बैकग्राउंड सिंक की अनुमति नहीं दे रहा है"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios non consente il completamento della sincronizzazione in questo momento."
+            "value": "il sistema non consente la sincronizzazione in secondo piano in questo momento"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios က ထပ်တူညှိမှု အပြီးလုပ်ခြင်းကို ယခု ခွင့်မပြုသေးပါ။"
+            "value": "စနစ်က နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု ခွင့်မပြုပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios ఇప్పుడు సింక్ పూర్తి చేయడాన్ని అనుమతించడం లేదు."
+            "value": "సిస్టమ్ ఇప్పుడు బ్యాక్‌గ్రౌండ్ సింక్‌ను అనుమతించడం లేదు"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios ยังไม่อนุญาตให้ซิงก์ต่อให้เสร็จตอนนี้"
+            "value": "ระบบยังไม่อนุญาตให้ซิงก์ในเบื้องหลังตอนนี้"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios 目前不允许在后台完成同步。"
+            "value": "系统目前不允许后台同步"
           }
         }
       }
@@ -7350,61 +8246,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS hat schon zu viele wartende Hintergrundaufgaben."
+            "value": "Abgleich im Hintergrund kann gerade nicht starten"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios already has too many background tasks waiting."
+            "value": "background syncing can't start right now"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios ya tiene demasiadas tareas en segundo plano en espera."
+            "value": "la sincronización en segundo plano no puede iniciarse ahora"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios a déjà trop de tâches en arrière-plan en attente."
+            "value": "la synchronisation en arrière-plan ne peut pas démarrer pour le moment"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS में पहले से बहुत सारे बैकग्राउंड काम प्रतीक्षा में हैं।"
+            "value": "बैकग्राउंड सिंक अभी शुरू नहीं हो सकता"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios ha già troppe attività in secondo piano in attesa."
+            "value": "la sincronizzazione in secondo piano non può avviarsi in questo momento"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios တွင် စောင့်နေသည့် နောက်ကွယ်လုပ်ငန်းများ များလွန်းနေပြီ။"
+            "value": "နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု စတင်မရပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios‌లో ఇప్పటికే చాలా బ్యాక్‌గ్రౌండ్ టాస్క్‌లు వేచి ఉన్నాయి."
+            "value": "బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు ప్రారంభం కాలేకపోతోంది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios มีงานเบื้องหลังรออยู่มากเกินไป"
+            "value": "เริ่มซิงก์ในเบื้องหลังตอนนี้ไม่ได้"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios 已有太多后台任务在等待。"
+            "value": "后台同步现在无法启动"
           }
         }
       }
@@ -7414,49 +8310,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abgleich im Hintergrund ist gerade nicht verfügbar."
+            "value": "Abgleich im Hintergrund ist gerade nicht verfügbar"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "background syncing isn't available right now."
+            "value": "background syncing isn't available right now"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la sincronización en segundo plano no está disponible ahora."
+            "value": "la sincronización en segundo plano no está disponible ahora"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "la synchronisation en arrière-plan est indisponible pour le moment."
+            "value": "la synchronisation en arrière-plan n’est pas disponible pour le moment"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अभी बैकग्राउंड में सिंक उपलब्ध नहीं है।"
+            "value": "अभी बैकग्राउंड सिंक उपलब्ध नहीं है"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la sincronizzazione in secondo piano non è disponibile in questo momento."
+            "value": "la sincronizzazione in secondo piano non è disponibile in questo momento"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "နောက်ကွယ်တွင် ထပ်တူညှိခြင်းကို ယခု အသုံးပြုမရပါ။"
+            "value": "နောက်ကွယ်တွင် ပို့ခြင်းကို ယခု အသုံးပြုမရပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు అందుబాటులో లేదు."
+            "value": "బ్యాక్‌గ్రౌండ్ సింక్ ఇప్పుడు అందుబాటులో లేదు"
           }
         },
         "th": {
@@ -7468,7 +8364,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "后台同步现在不可用。"
+            "value": "后台同步现在不可用"
           }
         }
       }
@@ -8045,774 +8941,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的 journal 里的全部导入历史"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f72746267627574746f6e": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "im Hintergrund weitersenden"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "keep sending in the background"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "seguir enviando en segundo plano"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "poursuivre l’envoi en arrière-plan"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "बैकग्राउंड में भेजना जारी रखें"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "continua l'invio in secondo piano"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "နောက်ကွယ်တွင် ဆက်ပို့"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "బ్యాక్‌గ్రౌండ్‌లో పంపడం కొనసాగించండి"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ส่งต่อในเบื้องหลัง"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在后台继续发送"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626763617264626f6479": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lass diese Übertragung weiterlaufen, wenn du die App verlässt, solange das System es zulässt."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "keep this transfer running after you switch away, for as long as the system allows."
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "mantén la transferencia en curso cuando salgas de la app, por el tiempo que permita el sistema."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "garde ce transfert en cours après avoir quitté l’écran, tant que le système le permet."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "दूसरी जगह जाने के बाद भी सिस्टम की अनुमति रहने तक यह ट्रांसफ़र जारी रखें।"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "mantieni attivo il trasferimento quando cambi app, finché il sistema lo consente."
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "အခြားနေရာသို့ ပြောင်းသုံးပြီးနောက် စနစ်က ခွင့်ပြုသရွေ့ ဤပို့ဆောင်မှုကို ဆက်လုပ်ပါ။"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "మీరు ఈ యాప్ నుండి మారిన తర్వాత కూడా సిస్టమ్ అనుమతించినంత సేపు ఈ బదిలీని కొనసాగించండి."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ส่งข้อมูลนี้ต่อหลังจากสลับแอป เท่าที่ระบบอนุญาต"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切换到其他应用后，系统会在允许的时间内继续这次传输。"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626763617264686561646c696e65": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "große Datei wird gesendet"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sending a large file"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "enviando un archivo grande"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "envoi d’un gros fichier"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "बड़ी फ़ाइल भेजी जा रही है"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "invio di un file di grandi dimensioni"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ဖိုင်ကြီးတစ်ဖိုင် ပို့နေသည်"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "పెద్ద ఫైల్‌ను పంపుతోంది"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังส่งไฟล์ขนาดใหญ่"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在发送一个大文件"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f72746267636f6d706c65746564": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "fertig gesendet."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "finished sending."
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "envío finalizado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "envoi terminé."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "भेजना पूरा हुआ।"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "invio completato."
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ပို့ပြီး။"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "పంపడం పూర్తయింది."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ส่งเสร็จแล้ว"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发送已完成。"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f72746267696e70726f6772657373": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wird im Hintergrund gesendet. Du kannst die App verlassen, während das System diese Übertragung fortsetzt."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sending in the background. you can switch away while the system keeps this transfer running."
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "enviando en segundo plano. puedes salir de la app mientras el sistema mantiene la transferencia en curso."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "envoi en arrière-plan. tu peux quitter l’écran pendant que le système poursuit le transfert."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "बैकग्राउंड में भेजा जा रहा है। सिस्टम यह ट्रांसफ़र जारी रखेगा, आप दूसरी जगह जा सकते हैं।"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "invio in secondo piano. puoi cambiare app mentre il sistema continua il trasferimento."
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "နောက်ကွယ်တွင် ပို့နေသည်။ စနစ်က ဤပို့ဆောင်မှုကို ဆက်လုပ်နေစဉ် အခြားနေရာသို့ ပြောင်းသုံးနိုင်သည်။"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "బ్యాక్‌గ్రౌండ్‌లో పంపుతోంది. సిస్టమ్ ఈ బదిలీని కొనసాగిస్తుండగా మీరు ఈ యాప్ నుండి మారవచ్చు."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังส่งในเบื้องหลัง คุณสลับแอปได้ขณะที่ระบบส่งข้อมูลนี้ต่อ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在后台发送。即使切换到其他应用，系统也会继续这次传输。"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f72746267706175736564": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "die Übertragung wurde vor dem Abschluss pausiert. Die Datei bleibt auf diesem Gerät. Sobald die solstone-App geöffnet ist, wird das Senden an dieser Stelle fortgesetzt."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "paused before the transfer finished. the file stays on this device, and sending picks up where it left off whenever the solstone app is open."
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el envío se pausó antes de terminar. el archivo se queda en este dispositivo y el envío se reanuda desde donde quedó cada vez que la app de solstone está abierta."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "l’envoi s’est mis en pause avant la fin. le fichier reste sur cet appareil et l’envoi reprend au même point dès que l’app solstone est ouverte."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ट्रांसफ़र पूरा होने से पहले रुक गया। फ़ाइल इस डिवाइस पर रहती है और solstone ऐप खुलने पर भेजना वहीं से जारी होता है।"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "trasferimento in pausa prima del completamento. il file resta su questo dispositivo e l'invio riprende da dove si era interrotto quando l'app di solstone è aperta."
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ပို့ဆောင်မှု မပြီးမီ ခဏရပ်ထားသည်။ ဖိုင်က ဤစက်တွင် ရှိနေမည်။ solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ရပ်ခဲ့သည့်နေရာမှ ဆက်ပို့မည်။"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "బదిలీ పూర్తవకముందే పాజ్ అయింది. ఫైల్ ఈ పరికరంలోనే ఉంటుంది. solstone యాప్ తెరిచినప్పుడు ఆగిన చోటు నుండే పంపడం కొనసాగుతుంది."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "พักก่อนส่งเสร็จ ไฟล์จะอยู่บนอุปกรณ์นี้และจะเริ่มส่งต่อจากจุดเดิมทุกครั้งที่แอป solstone เปิดอยู่"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "传输完成前已暂停。文件留在这台设备上，solstone 应用打开时会从停下的地方继续发送。"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626773797374656d636865636b696e67": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · Datei wird geprüft"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · checking file"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · revisando el archivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · vérification du fichier en cours"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · फ़ाइल की जाँच जारी है"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · controllo del file"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ဖိုင် စစ်ဆေးနေသည်"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ఫైల్‌ను సరిచూస్తోంది"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · กำลังตรวจสอบไฟล์"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · 正在检查文件"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626773797374656d646f6e657469746c65": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "fertig gesendet"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "finished sending"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "envío finalizado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "envoi terminé"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "भेजना पूरा हुआ"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "invio completato"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ပို့ပြီး"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "పంపడం పూర్తయింది"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ส่งเสร็จแล้ว"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发送已完成"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626773797374656d7061757365647375627469746c65": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · bei ⁨%2$@⁩ von ⁨%3$@⁩ pausiert"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · paused at %2$@ of %3$@"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · en pausa en ⁨%2$@⁩ de ⁨%3$@⁩"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · en pause à ⁨%2$@⁩ sur ⁨%3$@⁩"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%3$@⁩ में से ⁨%2$@⁩ पर रुका है"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · in pausa a ⁨%2$@⁩ su ⁨%3$@⁩"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%3$@⁩ အနက် ⁨%2$@⁩ တွင် ခဏရပ်ထားသည်"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · మొత్తం ⁨%3$@⁩లో ⁨%2$@⁩ వద్ద పాజ్ అయింది"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · พักที่ ⁨%2$@⁩ จาก ⁨%3$@⁩"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · 暂停于 ⁨%2$@⁩ / ⁨%3$@⁩"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626773797374656d7061757365647469746c65": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import pausiert"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "import paused"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "importación en pausa"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "importation en pause"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इंपोर्ट रुका है"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "importazione in pausa"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ထည့်သွင်းမှု ခဏရပ်ထားသည်"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "దిగుమతి పాజ్ అయింది"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "พักการนำเข้าอยู่"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入已暂停"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626773797374656d7375627469746c65": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%2$@⁩ von ⁨%3$@⁩"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@ of %3$@"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%2$@⁩ de ⁨%3$@⁩"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%2$@⁩ sur ⁨%3$@⁩"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%3$@⁩ में से ⁨%2$@⁩"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%2$@⁩ su ⁨%3$@⁩"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%3$@⁩ အနက် ⁨%2$@⁩"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · మొత్తం ⁨%3$@⁩లో ⁨%2$@⁩"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%2$@⁩ จาก ⁨%3$@⁩"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁨%1$@⁩ · ⁨%2$@⁩ / ⁨%3$@⁩"
-          }
-        }
-      }
-    },
-    "m696f732e6170702e696d706f7274626773797374656d7469746c65": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wird an dein Journal gesendet"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sending to your journal"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "enviando a tu diario"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "envoi vers ton journal"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपके जर्नल में भेजा जा रहा है"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "invio in corso al tuo diario"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "သင့်ဂျာနယ်ထဲ ပို့နေသည်"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "మీ జర్నల్‌కు పంపుతోంది"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังส่งเข้า journal ของคุณ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在发送到你的 journal"
           }
         }
       }
@@ -101953,574 +102081,6 @@
         }
       }
     },
-    "m696f732e706c7572616c2e736f75726365766f636162756c61727966696e69736873796e63696e672e6e3131": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "1 Segment ist noch nicht angekommen. tippe, damit dieser Abgleich im Hintergrund weiterläuft, nachdem du die solstone-App verlässt."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ Segmente sind noch nicht angekommen. tippe, damit dieser Abgleich im Hintergrund weiterläuft, nachdem du die solstone-App verlässt."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "1 segment hasn't landed yet. tap to keep this syncing in the background after you switch away from the solstone app."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%2$@ segments haven't landed yet. tap to keep this syncing in the background after you switch away from the solstone app."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ de segmentos todavía no llegan. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra."
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "1 segmento todavía no llega. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ segmentos todavía no llegan. toca para que la sincronización siga en segundo plano cuando cambies de la app de solstone a otra."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ de segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone."
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "1 segment n’est pas encore arrivé. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ segments ne sont pas encore arrivés. appuie pour poursuivre la synchronisation en arrière-plan après avoir quitté l’app solstone."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "1 खंड अभी नहीं पहुँचा। solstone ऐप से दूसरी जगह जाने के बाद भी बैकग्राउंड में सिंक जारी रखने के लिए टैप करें।"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ खंड अभी नहीं पहुँचे। solstone ऐप से दूसरी जगह जाने के बाद भी बैकग्राउंड में सिंक जारी रखने के लिए टैप करें।"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ di segmenti non sono ancora arrivati. tocca per continuare la sincronizzazione in secondo piano quando passi dall'app di solstone a un'altra app."
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "1 segmento non è ancora arrivato. tocca per continuare la sincronizzazione in secondo piano quando passi dall'app di solstone a un'altra app."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ segmenti non sono ancora arrivati. tocca per continuare la sincronizzazione in secondo piano quando passi dall'app di solstone a un'altra app."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "အပိုင်း ⁨%2$@⁩ ခု မရောက်သေးပါ။ solstone အက်ပ်မှ အခြားအက်ပ်ကို ပြောင်းသုံးပြီးနောက် နောက်ကွယ်တွင် ဆက်ထပ်တူညှိရန် နှိပ်ပါ။"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "1 సెగ్మెంట్ ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ సెగ్మెంట్‌లు ఇంకా చేరలేదు. solstone యాప్ నుండి బయటకు వెళ్లిన తర్వాత ఈ సింక్ బ్యాక్‌గ్రౌండ్‌లో కొనసాగేందుకు నొక్కండి."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "มี ⁨%2$@⁩ ช่วงที่ยังส่งไม่ถึง แตะเพื่อซิงก์ต่อในเบื้องหลังหลังจากออกจากแอป solstone"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ 段还没送达。轻点即可在离开 solstone 应用后继续在后台同步。"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "m696f732e706c7572616c2e736f75726365766f636162756c61727966696e69736873796e63696e672e6e3231": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "gestoppt. 1 wartet noch. es ist auf diesem Gerät und wird weiter abgeglichen, immer wenn die solstone-App offen ist."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "gestoppt. ⁨%2$@⁩ warten noch. sie sind auf diesem Gerät und werden weiter abgeglichen, immer wenn die solstone-App offen ist."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "stopped. 1 still waiting. it's on this device and will keep syncing whenever the solstone app is open."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "stopped. %2$@ still waiting. they're on this device and will keep syncing whenever the solstone app is open."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "se detuvo. ⁨%2$@⁩ todavía en espera. están en este dispositivo y seguirán sincronizándose mientras la app de solstone esté abierta."
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "se detuvo. 1 todavía en espera. está en este dispositivo y seguirá sincronizándose mientras la app de solstone esté abierta."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "se detuvo. ⁨%2$@⁩ todavía en espera. están en este dispositivo y seguirán sincronizándose mientras la app de solstone esté abierta."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "synchronisation arrêtée. il en reste ⁨%2$@⁩ en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte."
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "synchronisation arrêtée. 1 élément attend encore sur cet appareil et la synchronisation reprend chaque fois que l’app solstone est ouverte."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "synchronisation arrêtée. il en reste ⁨%2$@⁩ en attente sur cet appareil. la synchronisation reprend chaque fois que l’app solstone est ouverte."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "रुक गया। 1 अभी प्रतीक्षा में है। यह इस डिवाइस पर है और solstone ऐप खुला रहने पर सिंक जारी रहेगा।"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "रुक गया। ⁨%2$@⁩ अभी प्रतीक्षा में हैं। ये इस डिवाइस पर हैं और solstone ऐप खुला रहने पर सिंक जारी रहेगा।"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "fermata. ⁨%2$@⁩ ancora in attesa. sono su questo dispositivo e continueranno la sincronizzazione ogni volta che l'app di solstone è aperta."
-                    }
-                  },
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "fermata. 1 ancora in attesa. è su questo dispositivo e continuerà la sincronizzazione ogni volta che l'app di solstone è aperta."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "fermata. ⁨%2$@⁩ ancora in attesa. sono su questo dispositivo e continueranno la sincronizzazione ogni volta che l'app di solstone è aperta."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "ရပ်သွားသည်။ ⁨%2$@⁩ ခု စောင့်နေဆဲဖြစ်သည်။ ဤစက်တွင် ရှိနေပြီး solstone အက်ပ် ဖွင့်ထားချိန်တိုင်း ဆက်ထပ်တူညှိမည်။"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "ఆగింది. 1 ఇంకా వేచి ఉంది. అది ఈ పరికరంలో ఉంది, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటుంది."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "ఆగింది. ⁨%2$@⁩ ఇంకా వేచి ఉన్నాయి. అవి ఈ పరికరంలో ఉన్నాయి, solstone యాప్ తెరిచి ఉన్నప్పుడల్లా సింక్ అవుతూనే ఉంటాయి."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "หยุดแล้ว ยังรออยู่ ⁨%2$@⁩ รายการบนอุปกรณ์นี้ ระบบจะซิงก์ต่อทุกครั้งที่แอป solstone เปิดอยู่"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@quantity@"
-          },
-          "substitutions": {
-            "quantity": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "同步已停止，还有 ⁨%2$@⁩ 项等待发送。这些内容仍在这台设备上，solstone 应用打开时会继续同步。"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "m696f732e706c7572616c2e736f75726365766f636162756c61727966696e69736873796e63696e672e6e3336": {
       "localizations": {
         "de": {
@@ -102537,13 +102097,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 Element wartet noch auf dein Journal"
+                      "value": "1 Element wartet"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ Elemente warten noch auf dein Journal"
+                      "value": "⁨%2$@⁩ Elemente warten"
                     }
                   }
                 }
@@ -102565,13 +102125,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 item still waiting for your journal"
+                      "value": "1 item waiting"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%2$@ items still waiting for your journal"
+                      "value": "%2$@ items waiting"
                     }
                   }
                 }
@@ -102593,19 +102153,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ de elementos todavía en espera de tu diario"
+                      "value": "⁨%2$@⁩ de elementos en espera"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 elemento todavía en espera de tu diario"
+                      "value": "1 elemento en espera"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ elementos todavía en espera de tu diario"
+                      "value": "⁨%2$@⁩ elementos en espera"
                     }
                   }
                 }
@@ -102627,19 +102187,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ d’éléments attendent encore ton journal"
+                      "value": "⁨%2$@⁩ d’éléments en attente"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ élément attend encore ton journal"
+                      "value": "⁨%2$@⁩ élément en attente"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ éléments attendent encore ton journal"
+                      "value": "⁨%2$@⁩ éléments en attente"
                     }
                   }
                 }
@@ -102661,13 +102221,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ आइटम अब भी आपके जर्नल की प्रतीक्षा में"
+                      "value": "⁨%2$@⁩ आइटम प्रतीक्षा में"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ आइटम अब भी आपके जर्नल की प्रतीक्षा में"
+                      "value": "⁨%2$@⁩ आइटम प्रतीक्षा में"
                     }
                   }
                 }
@@ -102689,19 +102249,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ di elementi ancora in attesa del tuo diario"
+                      "value": "⁨%2$@⁩ di elementi in attesa"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 elemento ancora in attesa del tuo diario"
+                      "value": "1 elemento in attesa"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ elementi ancora in attesa del tuo diario"
+                      "value": "⁨%2$@⁩ elementi in attesa"
                     }
                   }
                 }
@@ -102723,7 +102283,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "အရာ ⁨%2$@⁩ ခု သင့်ဂျာနယ်ထဲ ပို့ရန် စောင့်နေဆဲဖြစ်သည်"
+                      "value": "အရာ ⁨%2$@⁩ ခု စောင့်နေသည်"
                     }
                   }
                 }
@@ -102745,13 +102305,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 అంశం ఇంకా మీ జర్నల్ కోసం వేచి ఉంది"
+                      "value": "1 అంశం వేచి ఉంది"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ అంశాలు ఇంకా మీ జర్నల్ కోసం వేచి ఉన్నాయి"
+                      "value": "⁨%2$@⁩ అంశాలు వేచి ఉన్నాయి"
                     }
                   }
                 }
@@ -102773,7 +102333,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "ยังรอส่งเข้า journal ของคุณ ⁨%2$@⁩ รายการ"
+                      "value": "รออยู่ ⁨%2$@⁩ รายการ"
                     }
                   }
                 }
@@ -102795,7 +102355,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ 项仍在等待你的 journal"
+                      "value": "⁨%2$@⁩ 项等待中"
                     }
                   }
                 }

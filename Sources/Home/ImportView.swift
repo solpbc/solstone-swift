@@ -172,6 +172,69 @@ nonisolated struct ImportRecentReceiptRowPresentation: Equatable, Sendable {
     }
 }
 
+nonisolated enum ImportBackgroundSyncPolicy {
+    static func cardState(
+        isPaired: Bool,
+        isConnected: Bool,
+        isStalled: Bool,
+        isSustaining: Bool,
+        isCapable: Bool,
+        isBackgroundRefreshAvailable: Bool,
+        importSendableBacklog: Int,
+        importSendableBytes: Int64,
+        hasLargeImport: Bool,
+        isFinishing: Bool,
+        lastOutcome: FinishSyncingCoordinator.Outcome?,
+        availability: FinishSyncingCoordinator.Availability,
+        activeRunIncludesImport: Bool,
+        awaitingMarkConfirmation: Bool
+    ) -> FinishSyncingCoordinator.CardState {
+        let raw = FinishSyncingCoordinator.cardState(
+            isPaired: isPaired,
+            isConnected: isConnected,
+            isStalled: isStalled,
+            isSustaining: isSustaining,
+            isCapable: isCapable,
+            isBackgroundRefreshAvailable: isBackgroundRefreshAvailable,
+            backlog: importSendableBacklog,
+            sendableBytes: importSendableBytes,
+            hasLargeImport: hasLargeImport,
+            isFinishing: isFinishing,
+            lastOutcome: activeRunIncludesImport ? lastOutcome : nil,
+            availability: availability,
+            awaitingMarkConfirmation: awaitingMarkConfirmation
+        )
+        switch raw {
+        case .hidden:
+            return .hidden
+        case .idle:
+            return .idle
+        case .inProgress, .completed, .paused, .unavailable:
+            return activeRunIncludesImport ? raw : .hidden
+        }
+    }
+
+    static func shouldAutoSubmitOnImport(
+        didSaveAtLeastOne: Bool,
+        hasLargeImport: Bool,
+        importSendableBytes: Int64,
+        isPaired: Bool,
+        isConnected: Bool,
+        isStalled: Bool,
+        isSustaining: Bool,
+        awaitingMarkConfirmation: Bool,
+        byteThreshold: Int64 = FinishSyncingCoordinator.byteThreshold
+    ) -> Bool {
+        didSaveAtLeastOne
+            && (hasLargeImport || importSendableBytes >= byteThreshold)
+            && isPaired
+            && isConnected
+            && !isStalled
+            && !isSustaining
+            && !awaitingMarkConfirmation
+    }
+}
+
 struct ImportView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
@@ -182,8 +245,9 @@ struct ImportView: View {
     @Environment(ForegroundDrainGate.self) private var foregroundDrainGate
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @Environment(ScreenshotsSourceHandle.self) private var screenshotsSourceHandle: ScreenshotsSourceHandle?
-    @Environment(ImportBackgroundUploadCoordinator.self) private var importBackgroundUploadCoordinator: ImportBackgroundUploadCoordinator?
     @Environment(LocationManager.self) private var locationManager: LocationManager?
+    @Environment(ObserverManager.self) private var observerManager: ObserverManager?
+    @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
     @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator: FinishSyncingCoordinator?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -252,19 +316,33 @@ struct ImportView: View {
         )
     }
 
-    private var backgroundUploadCardState: ImportBackgroundUploadCoordinator.CardState {
-        guard let coordinator = self.importBackgroundUploadCoordinator else { return .hidden }
-        let isSustaining = (self.locationManager?.isSustainingBackground ?? false)
-            || (self.finishSyncingCoordinator?.isSustainingBackground ?? false)
-        return ImportBackgroundUploadCoordinator.cardState(
+    private var isOtherBackgroundSustainerActive: Bool {
+        (self.locationManager?.isSustainingBackground ?? false)
+            || (self.observerManager?.isSustainingBackground ?? false)
+            || (self.exportBackgroundDownloadCoordinator?.isSustainingBackground ?? false)
+    }
+
+    private var importSendableBacklog: Int {
+        guard self.shareTransferHolder.hasSendableImport else { return 0 }
+        return max(0, self.shareTransferHolder.pendingCount - self.shareTransferHolder.unsendableCount)
+    }
+
+    private var backgroundUploadCardState: FinishSyncingCoordinator.CardState {
+        guard let coordinator = self.finishSyncingCoordinator else { return .hidden }
+        return ImportBackgroundSyncPolicy.cardState(
             isPaired: self.appConfig.isPaired,
-            isConnected: self.tunnelManager.state.isConnected && !self.connectionStallMonitor.isStalled,
-            isSustaining: isSustaining,
+            isConnected: self.tunnelManager.state.isConnected,
+            isStalled: self.connectionStallMonitor.isStalled,
+            isSustaining: self.isOtherBackgroundSustainerActive,
             isCapable: coordinator.isCapable,
+            isBackgroundRefreshAvailable: coordinator.isBackgroundRefreshAvailable,
+            importSendableBacklog: self.importSendableBacklog,
+            importSendableBytes: self.shareTransferHolder.sendableQueuedBytes,
             hasLargeImport: self.shareTransferHolder.hasLargeBackgroundImportCandidate,
-            isPairingRefused: self.shareTransferHolder.isPairingRefused,
-            isRunning: coordinator.isRunning,
+            isFinishing: coordinator.isFinishing,
             lastOutcome: coordinator.lastOutcome,
+            availability: coordinator.availability,
+            activeRunIncludesImport: coordinator.activeRunIncludesImport,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation
         )
     }
@@ -330,12 +408,14 @@ struct ImportView: View {
 
                 SourceIntakeFacts(source: .imports)
 
-                if let coordinator = self.importBackgroundUploadCoordinator,
+                if let coordinator = self.finishSyncingCoordinator,
                    self.backgroundUploadCardState != .hidden
                 {
-                    ImportBackgroundUploadCard(
-                        coordinator: coordinator,
-                        state: self.backgroundUploadCardState
+                    BackgroundSyncCard(
+                        state: self.backgroundUploadCardState,
+                        accessibilityPrefix: "import.backgroundUpload",
+                        onStart: { coordinator.submit(includesImport: true) },
+                        onDismiss: { coordinator.dismissOutcome() }
                     )
                 }
 
@@ -1067,136 +1147,27 @@ struct ImportView: View {
             }
             await drainGate.requestDrain()
             await self.shareTransferHolder.refreshActiveItems()
+            let didSaveAtLeastOne = results.contains {
+                if case .success = $0 { return true }
+                return false
+            }
+            if ImportBackgroundSyncPolicy.shouldAutoSubmitOnImport(
+                didSaveAtLeastOne: didSaveAtLeastOne,
+                hasLargeImport: self.shareTransferHolder.hasLargeBackgroundImportCandidate,
+                importSendableBytes: self.shareTransferHolder.sendableQueuedBytes,
+                isPaired: self.appConfig.isPaired,
+                isConnected: self.tunnelManager.state.isConnected,
+                isStalled: self.connectionStallMonitor.isStalled,
+                isSustaining: self.isOtherBackgroundSustainerActive,
+                awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation
+            ) {
+                self.finishSyncingCoordinator?.submitAutoForUserAction(includesImport: true)
+            }
         }
     }
 
     private func finish(_ text: String) {
         self.intake = .finished(text)
         AccessibilityNotification.Announcement(text).post()
-    }
-}
-
-private struct ImportBackgroundUploadCard: View {
-    let coordinator: ImportBackgroundUploadCoordinator
-    let state: ImportBackgroundUploadCoordinator.CardState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            switch self.state {
-            case .hidden:
-                EmptyView()
-            case .idle:
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "arrow.up.circle")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(Color.solOrangeAdaptive)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(AppStrings.ios_app_importbgcardheadline())
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(AppStrings.ios_app_importbgcardbody())
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-
-                let unavailableReason: String? = {
-                    if case .unavailable(let reason) = self.coordinator.availability { return reason }
-                    return nil
-                }()
-                Button {
-                    self.coordinator.submit()
-                } label: {
-                    Text(AppStrings.ios_app_importbgbutton())
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(BrandProminentButtonStyle())
-                .disabled(unavailableReason != nil)
-                .accessibilityIdentifier("import.backgroundUpload.start")
-
-                if let unavailableReason {
-                    Text(unavailableReason)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("import.backgroundUpload.unavailable")
-                }
-
-            case .inProgress:
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(Color.solOrangeAdaptive)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(AppStrings.ios_app_importbgcardheadline())
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(AppStrings.ios_app_importbginprogress())
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("import.backgroundUpload.inProgress")
-
-            case .completed:
-                HStack(alignment: .center, spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(Color.solSavedGreen)
-                        .accessibilityHidden(true)
-                    Text(AppStrings.ios_app_importbgcompleted())
-                        .font(.subheadline)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    self.dismissButton
-                }
-                .accessibilityIdentifier("import.backgroundUpload.completed")
-
-            case .paused:
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "pause.circle")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    Text(AppStrings.ios_app_importbgpaused())
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    self.dismissButton
-                }
-                .accessibilityIdentifier("import.backgroundUpload.paused")
-            }
-        }
-        .padding(ShellMetrics.surfacePadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.deckSurface, in: ShellMetrics.cardShape)
-        .overlay {
-            ShellMetrics.cardShape.stroke(
-                self.state == .idle || self.state == .inProgress ? Color.solOrange.opacity(0.45) : Color.deckHairline,
-                lineWidth: self.state == .idle || self.state == .inProgress ? 1 : 0.5
-            )
-        }
-    }
-
-    private var dismissButton: some View {
-        Button {
-            self.coordinator.dismissOutcome()
-        } label: {
-            Image(systemName: "xmark")
-                .font(.footnote.weight(.bold))
-                .frame(minWidth: 44, minHeight: 44)
-        }
-        .buttonStyle(BrandQuietButtonStyle())
-        .accessibilityLabel(AppStrings.ios_app_dismiss())
-        .accessibilityIdentifier("import.backgroundUpload.dismiss")
     }
 }

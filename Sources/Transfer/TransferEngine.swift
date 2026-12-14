@@ -277,10 +277,13 @@ actor TransferEngine {
     /// refusal was made under is known even before a connection names its own.
     private var followedPairingIdentity: String?
 
-    var queuedItems: [UUID: TransferStoredItem] = [:]
+    private(set) var queuedItems: [UUID: TransferStoredItem] = [:]
+    private var queuedByteCountByItemID: [UUID: Int64] = [:]
     private var attentionItems: [UUID: TransferStoredItem] = [:]
     var inFlight: Set<UUID> = []
     private var inFlightSourceKeys: [UUID: String] = [:]
+    private var inFlightAttemptTokenByItemID: [UUID: UUID] = [:]
+    private var inFlightBytesSentByItemID: [UUID: Int64] = [:]
     var droppedItemIDs: Set<UUID> = []
     private var conflictedItemIDs: Set<UUID> = []
     var attemptCountByItemID: [UUID: Int] = [:]
@@ -290,7 +293,8 @@ actor TransferEngine {
     var resumableRetryAttemptByItemID: [UUID: Int] = [:]
     var resumableResumingItemIDs: Set<UUID> = []
     var advertisedResumableThresholdBytes: Int64 = ResumableImportDefaults.thresholdBytes
-    var resumableProgressObserver: (@Sendable (UUID, TransferResumableProgress?) async -> Void)?
+    var uploadProgressObserver: (@Sendable () async -> Void)?
+    private var statusSnapshotSequence: UInt64 = 0
     private var attentionRetryArmed = false
     private var connectedPairingIdentity: String?
     private var sourceCursorByBand: [TransferPriorityBand: Int] = [:]
@@ -302,7 +306,7 @@ actor TransferEngine {
     var authHeldSources: Set<String> = []
     var counters = TransferCounters.empty
     var sourceStates: [String: TransferSourceRuntimeState] = [:]
-    private var aggregateByteWindow = TransferByteWindow()
+    var aggregateByteWindow = TransferByteWindow()
     typealias GlowCapability = @Sendable (Int) async -> Bool?
     private nonisolated static func liveGlowProbe() -> GlowCapability? {
         guard GlowFeature.enabled else { return nil }
@@ -375,17 +379,67 @@ actor TransferEngine {
         self.audioInspector = audioInspector
     }
 
-    func setResumableProgressObserver(_ observer: (@Sendable (UUID, TransferResumableProgress?) async -> Void)?) {
-        self.resumableProgressObserver = observer
+    func setUploadProgressObserver(_ observer: (@Sendable () async -> Void)?) {
+        self.uploadProgressObserver = observer
+    }
+
+    func notifyUploadProgressObserver() async {
+        guard let observer = self.uploadProgressObserver else { return }
+        await observer()
+    }
+
+    func setQueuedItem(_ item: TransferStoredItem) {
+        let itemID = item.manifest.itemID
+        let previousParts = self.queuedItems[itemID]?.manifest.payloadParts
+        self.queuedItems[itemID] = item
+        if previousParts != item.manifest.payloadParts || self.queuedByteCountByItemID[itemID] == nil {
+            self.queuedByteCountByItemID[itemID] = Int64(max(0, self.deliveredByteCount(for: item)))
+        }
+    }
+
+    @discardableResult
+    func removeQueuedItem(id itemID: UUID) -> TransferStoredItem? {
+        self.queuedByteCountByItemID.removeValue(forKey: itemID)
+        return self.queuedItems.removeValue(forKey: itemID)
+    }
+
+    private func replaceAllQueuedItems(_ items: [TransferStoredItem]) {
+        self.queuedItems.removeAll(keepingCapacity: true)
+        self.queuedByteCountByItemID.removeAll(keepingCapacity: true)
+        for item in items {
+            self.setQueuedItem(item)
+        }
+    }
+
+    func activeAttemptToken(for itemID: UUID) -> UUID? {
+        self.inFlightAttemptTokenByItemID[itemID]
+    }
+
+    func noteInFlightBytesSent(itemID: UUID, attemptToken: UUID, bytesSent: Int64) async {
+        guard self.inFlight.contains(itemID),
+              self.inFlightAttemptTokenByItemID[itemID] == attemptToken,
+              let total = self.queuedByteCountByItemID[itemID],
+              total > 0
+        else {
+            return
+        }
+        let clamped = min(max(Int64(0), bytesSent), total)
+        let existing = self.inFlightBytesSentByItemID[itemID] ?? 0
+        guard clamped > existing else { return }
+        self.inFlightBytesSentByItemID[itemID] = clamped
+        self.pendingStatusSnapshot = self.snapshot()
+        await self.flushStatusUpdate()
     }
 
     func initialize() throws {
         guard !self.initializedForLaunch else { return }
         let snapshot = try self.spool.initialize(now: self.clock.wallNow())
-        self.queuedItems = Dictionary(uniqueKeysWithValues: snapshot.queued.map { ($0.manifest.itemID, $0) })
+        self.replaceAllQueuedItems(snapshot.queued)
         self.attentionItems = Dictionary(uniqueKeysWithValues: snapshot.attention.map { ($0.manifest.itemID, $0) })
         self.inFlight = []
         self.inFlightSourceKeys = [:]
+        self.inFlightAttemptTokenByItemID = [:]
+        self.inFlightBytesSentByItemID = [:]
         self.droppedItemIDs = []
         self.conflictedItemIDs = snapshot.conflictedItemIDs
         self.attemptCountByItemID = [:]
@@ -569,7 +623,7 @@ actor TransferEngine {
             of: item, to: "\(clock)_\(measuredLength)", form: "date-prefixed", now: self.clock.wallNow()
         ) else { return .writeFailure }
         if self.queuedItems[item.manifest.itemID] == item {
-            self.queuedItems[item.manifest.itemID] = repaired
+            self.setQueuedItem(repaired)
         } else if self.attentionItems[item.manifest.itemID] == item {
             self.attentionItems[item.manifest.itemID] = repaired
         }
@@ -708,7 +762,7 @@ actor TransferEngine {
                 detail: detail,
                 now: self.clock.wallNow()
             )
-            self.queuedItems.removeValue(forKey: committed.manifest.itemID)
+            _ = self.removeQueuedItem(id: committed.manifest.itemID)
             self.attentionItems[moved.manifest.itemID] = moved
             self.counters.queuedCount -= 1
             self.counters.attentionCount += 1
@@ -727,7 +781,7 @@ actor TransferEngine {
             self.scheduleStatusUpdate(summary: AppStrings.ios_transfer_needsattention())
             return moved.manifest.itemID
         } catch {
-            self.queuedItems.removeValue(forKey: committed.manifest.itemID)
+            _ = self.removeQueuedItem(id: committed.manifest.itemID)
             self.counters.queuedCount -= 1
             self.updateSourceState(committed.manifest.sourceKey) { state in
                 state.counters.queuedCount -= 1
@@ -751,7 +805,7 @@ actor TransferEngine {
         )
         self.legacyAudioIssues.removeValue(forKey: committed.manifest.itemID)
         self.droppedItemIDs.remove(committed.manifest.itemID)
-        self.queuedItems[committed.manifest.itemID] = committed
+        self.setQueuedItem(committed)
         self.counters.queuedCount += 1
         self.updateSourceState(committed.manifest.sourceKey) { state in
             state.counters.queuedCount += 1
@@ -917,10 +971,10 @@ actor TransferEngine {
             for item in self.queuedItems.values where item.manifest.saveThenStart?.phase == .startPending || item.manifest.saveThenStart?.resumable != nil {
                 var manifest = item.manifest.replacingNextAttemptAt(nil)
                 manifest.saveThenStart = TransferSaveThenStartState(phase: .savePending)
-                self.queuedItems[item.manifest.itemID] = try self.spool.updateQueuedManifest(
+                self.setQueuedItem(try self.spool.updateQueuedManifest(
                     manifest,
                     directoryURL: item.directoryURL
-                )
+                ))
             }
             if let moveError {
                 throw moveError
@@ -1242,7 +1296,7 @@ actor TransferEngine {
                 continue
             }
             self.attentionItems.removeValue(forKey: item.manifest.itemID)
-            self.queuedItems[moved.manifest.itemID] = moved
+            self.setQueuedItem(moved)
             self.counters.attentionCount -= 1
             self.counters.queuedCount += 1
             self.updateSourceState(moved.manifest.sourceKey) { state in
@@ -1279,10 +1333,9 @@ actor TransferEngine {
         self.resumableTaskEndpointByItemID.removeValue(forKey: itemID)
         self.resumableRetryAttemptByItemID.removeValue(forKey: itemID)
         self.resumableResumingItemIDs.remove(itemID)
-        self.notifyResumableProgressObserver(itemID: itemID, progress: nil)
         self.legacyAudioIssues.removeValue(forKey: itemID)
         self.droppedItemIDs.insert(itemID)
-        if let item = self.queuedItems.removeValue(forKey: itemID) {
+        if let item = self.removeQueuedItem(id: itemID) {
             self.counters.queuedCount -= 1
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
             self.counters.droppedCount += 1
@@ -1344,6 +1397,7 @@ actor TransferEngine {
                 resumableProgressByItemID[item.manifest.itemID] = progress
             }
         }
+        self.statusSnapshotSequence &+= 1
         return TransferStatusSnapshot(
             counters: self.counters,
             paused: self.paused,
@@ -1358,7 +1412,8 @@ actor TransferEngine {
             heldItemIDs: Set(self.queuedItems.keys).union(self.attentionItems.keys),
             resumableProgressByItemID: resumableProgressByItemID,
             advertisedResumableThresholdBytes: self.advertisedResumableThresholdBytes,
-            aggregateByteWindow: self.aggregateByteWindow.pruned(now: now)
+            aggregateByteWindow: self.aggregateByteWindow.pruned(now: now),
+            sequence: self.statusSnapshotSequence
         )
     }
 
@@ -1751,7 +1806,15 @@ actor TransferEngine {
             return
         }
         if await self.holdAttachedNoteIfNeeded(item: bodyItem, phase: phase, endpoint: endpoint) { return }
-        Task {
+        let attemptToken = UUID()
+        self.inFlightAttemptTokenByItemID[itemID] = attemptToken
+        self.inFlightBytesSentByItemID.removeValue(forKey: itemID)
+        let progressHandler = self.makeInFlightProgressHandler(
+            itemID: itemID,
+            attemptToken: attemptToken,
+            phase: phase
+        )
+        Task<Void, Never> {
             if phase != .observerIngest {
                 let current = await self.endpointResolver.isCurrent(endpoint)
                 guard current, !self.paused, self.inFlight.contains(itemID), self.importStillCurrent(itemID, phase: phase, pairing: pairing, endpoint: endpoint) else {
@@ -1760,7 +1823,13 @@ actor TransferEngine {
                     return
                 }
             }
-            let result = await self.transport.send(item: bodyItem, body: uploadBody, endpoint: endpoint, phase: phase)
+            let result = await self.transport.send(
+                item: bodyItem,
+                body: uploadBody,
+                endpoint: endpoint,
+                phase: phase,
+                onBytesSent: progressHandler
+            )
             await self.handleCompletion(
                 itemID: itemID,
                 result: result,
@@ -1769,6 +1838,26 @@ actor TransferEngine {
                 heardIdentity: heardIdentity,
                 pairing: pairing
             )
+        }
+    }
+
+    private func makeInFlightProgressHandler(
+        itemID: UUID,
+        attemptToken: UUID,
+        phase: TransferEndpointPhase
+    ) -> (@Sendable (Int64, Int64) -> Void)? {
+        if case .start = phase {
+            return nil
+        }
+        return { [weak self] totalBytesSent, _ in
+            guard let engine = self else { return }
+            Task<Void, Never> {
+                await engine.noteInFlightBytesSent(
+                    itemID: itemID,
+                    attemptToken: attemptToken,
+                    bytesSent: totalBytesSent
+                )
+            }
         }
     }
 
@@ -1923,8 +2012,8 @@ actor TransferEngine {
                     // durably keep its progress before we retire these bytes.
                     self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
                     let held = item.manifest.replacingNextAttemptAt(self.clock.wallNow().addingTimeInterval(60))
-                    self.queuedItems[itemID] = (try? self.spool.updateQueuedManifest(held, directoryURL: item.directoryURL))
-                        ?? TransferStoredItem(manifest: held, directoryURL: item.directoryURL)
+                    self.setQueuedItem((try? self.spool.updateQueuedManifest(held, directoryURL: item.directoryURL))
+                        ?? TransferStoredItem(manifest: held, directoryURL: item.directoryURL))
                     self.scheduleStatusUpdate(summary: "retrying")
                     self.scheduleWork()
                     return
@@ -1954,7 +2043,7 @@ actor TransferEngine {
             }
 
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
-            self.queuedItems.removeValue(forKey: itemID)
+            _ = self.removeQueuedItem(id: itemID)
             self.counters.queuedCount -= 1
             self.counters.deliveredCount += 1
             let deliveredBytes = self.deliveredByteCount(for: item)
@@ -2028,11 +2117,11 @@ actor TransferEngine {
             var retryDetail = reason.retryDetail
             do {
                 let updated = try self.spool.updateQueuedManifest(updatedManifest, directoryURL: item.directoryURL)
-                self.queuedItems[itemID] = updated
+                self.setQueuedItem(updated)
                 retryItem = updated
             } catch {
                 retryItem = TransferStoredItem(manifest: updatedManifest, directoryURL: item.directoryURL)
-                self.queuedItems[itemID] = retryItem
+                self.setQueuedItem(retryItem)
                 retryDetail = AppStrings.ios_transfer_retrydetail()
                 transferLog.notice("transfer retry persistence failed \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)")
             }
@@ -2085,7 +2174,7 @@ actor TransferEngine {
                 self.pauseUnstartedItemForTransientRetry(itemID: itemID, reason: .transport("save receipt write failed"))
                 return
             }
-            self.queuedItems[itemID] = updated
+            self.setQueuedItem(updated)
             self.spool.removeBodyCache(for: item)
             self.emit(
                 item: item,
@@ -2244,7 +2333,7 @@ actor TransferEngine {
                 detail: detail,
                 now: self.clock.wallNow()
             )
-            self.queuedItems.removeValue(forKey: itemID)
+            _ = self.removeQueuedItem(id: itemID)
             self.attentionItems[moved.manifest.itemID] = moved
             self.counters.queuedCount -= 1
             self.counters.attentionCount += 1
@@ -2277,12 +2366,12 @@ actor TransferEngine {
             var retryDetail = AppStrings.ios_transfer_retrydetail()
             do {
                 let updated = try self.spool.updateQueuedManifest(updatedManifest, directoryURL: item.directoryURL)
-                self.queuedItems[itemID] = updated
+                self.setQueuedItem(updated)
                 retryItem = updated
                 retryDetail = transientOutcome.retryDetail
             } catch {
                 retryItem = TransferStoredItem(manifest: updatedManifest, directoryURL: item.directoryURL)
-                self.queuedItems[itemID] = retryItem
+                self.setQueuedItem(retryItem)
                 transferLog.notice("transfer retry persistence failed \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)")
             }
             self.emit(
@@ -2341,7 +2430,7 @@ actor TransferEngine {
             retryable: reason.retryable,
             now: self.clock.wallNow()
         ) {
-            self.queuedItems.removeValue(forKey: item.manifest.itemID)
+            _ = self.removeQueuedItem(id: item.manifest.itemID)
             self.attentionItems[moved.manifest.itemID] = moved
             self.counters.queuedCount -= 1
             self.counters.attentionCount += 1
@@ -2411,6 +2500,8 @@ extension TransferEngine {
     /// double-decrement.
     func clearInFlight(itemID: UUID, sourceKey: String) {
         self.inFlightSourceKeys.removeValue(forKey: itemID)
+        self.inFlightAttemptTokenByItemID.removeValue(forKey: itemID)
+        self.inFlightBytesSentByItemID.removeValue(forKey: itemID)
         guard self.inFlight.remove(itemID) != nil else {
             self.counters.inFlightCount = self.inFlight.count
             return
@@ -2425,6 +2516,34 @@ extension TransferEngine {
         var pacedBySource: [String: Int] = [:]
         var readyToReviewBySource: [String: Int] = [:]
         var reviewExpiredBySource: [String: Int] = [:]
+        var queuedBytesBySource: [String: Int64] = [:]
+        var inFlightBytesBySource: [String: Int64] = [:]
+        for item in self.queuedItems.values {
+            let itemID = item.manifest.itemID
+            let sourceKey = item.manifest.sourceKey
+            guard !self.conflictedItemIDs.contains(itemID),
+                  !self.authHeldSources.contains(sourceKey)
+            else {
+                continue
+            }
+            let cachedBytes = self.queuedByteCountByItemID[itemID] ?? 0
+            let itemTotal: Int64
+            let itemSent: Int64
+            if item.manifest.saveThenStart?.phase == .startPending {
+                // Payload bytes are already stored on the journal; only the tiny `/start`
+                // confirmation remains, so remaining upload bytes stay at 0 without regression.
+                itemTotal = cachedBytes
+                itemSent = cachedBytes
+            } else if let resumable = self.resumableProgress(for: item) {
+                itemTotal = max(resumable.bytesTotal, cachedBytes)
+                itemSent = min(max(Int64(0), resumable.bytesSent), itemTotal)
+            } else {
+                itemTotal = cachedBytes
+                itemSent = min(max(Int64(0), self.inFlightBytesSentByItemID[itemID] ?? 0), itemTotal)
+            }
+            queuedBytesBySource[sourceKey, default: 0] &+= itemTotal
+            inFlightBytesBySource[sourceKey, default: 0] &+= itemSent
+        }
         for item in self.attentionItems.values {
             let sourceKey = item.manifest.sourceKey
             if let reviewState = item.manifest.attention?.importReviewState {
@@ -2450,6 +2569,8 @@ extension TransferEngine {
             snapshot.readyToReviewCount = readyToReviewBySource[sourceKey, default: 0]
             snapshot.reviewExpiredCount = reviewExpiredBySource[sourceKey, default: 0]
             snapshot.authHeld = self.authHeldSources.contains(sourceKey)
+            snapshot.queuedBytes = queuedBytesBySource[sourceKey, default: 0]
+            snapshot.inFlightBytesSent = inFlightBytesBySource[sourceKey, default: 0]
             return (sourceKey, snapshot)
         })
     }
@@ -2797,6 +2918,12 @@ extension TransferEngine {
         }
     }
 
+    private func applyStatusSnapshot(_ snapshot: TransferStatusSnapshot) async {
+        guard let statusMirror = self.statusMirror else { return }
+        await statusMirror.apply(snapshot: snapshot)
+        await self.notifyUploadProgressObserver()
+    }
+
     /// Applies one snapshot per coalescing window. Changes that arrive while it
     /// applies wait for the next window, so a burst costs the main actor one
     /// update per window rather than one per item.
@@ -2806,9 +2933,7 @@ extension TransferEngine {
             return
         }
         self.pendingStatusSnapshot = nil
-        if let statusMirror = self.statusMirror {
-            await statusMirror.apply(snapshot: snapshot)
-        }
+        await self.applyStatusSnapshot(snapshot)
         self.statusUpdateScheduled = false
         if self.pendingStatusSnapshot != nil {
             self.armScheduledStatusUpdate()
@@ -2821,9 +2946,7 @@ extension TransferEngine {
     func flushStatusUpdate() async {
         while let snapshot = self.pendingStatusSnapshot {
             self.pendingStatusSnapshot = nil
-            if let statusMirror = self.statusMirror {
-                await statusMirror.apply(snapshot: snapshot)
-            }
+            await self.applyStatusSnapshot(snapshot)
         }
     }
 
@@ -2930,7 +3053,7 @@ extension TransferEngine {
                 if receipt || reset {
                     manifest.meta = finish && receipt ? .string("received") :
                         .object(["pairing": .string(key), "next": .int(reset ? 0 : index + 1)])
-                    self.queuedItems[id] = try self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL)
+                    self.setQueuedItem(try self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL))
                     if !finish && receipt {
                         self.attemptCountByItemID[id] = 0
                         self.clearInFlight(itemID: id, sourceKey: manifest.sourceKey)

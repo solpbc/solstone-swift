@@ -176,7 +176,7 @@ ios.app.enrolledcontent = เปิดการตั้งค่า ios เพ�
 
 ios.app.enrollingsubtextpaired = กำลังเตรียม กำลังเชื่อมต่อกับ journal ของคุณ
 
-ios.app.exportbgsystemchecking = กำลังตรวจสอบสำเนาที่บันทึกไว้
+ios.app.exportbgsystemchecking = กำลังตรวจสอบสำเนา
 
 ios.app.exportbgsystemdonetitle = บันทึกสำเนา journal แล้ว
 
@@ -186,29 +186,29 @@ ios.app.exportbgsystemstoppedtitle = หยุดบันทึกแล้ว
 
 ios.app.exportbgsystemtitle = กำลังบันทึกสำเนา journal
 
-ios.app.finishsyncingbutton = เปิดการซิงก์ครั้งนี้ในเบื้องหลัง
+ios.app.finishsyncingbutton = ซิงก์ต่อในเบื้องหลัง
 
-ios.app.finishsyncingcardheadline = ยังซิงก์ไปยัง journal ของคุณอยู่
+ios.app.finishsyncingcardheadline = ซิงก์ต่อให้เสร็จในเบื้องหลัง
 
-ios.app.finishsyncingcompleted = เสร็จแล้ว ทุกอย่างอยู่ใน journal ของคุณ
+ios.app.finishsyncingcompleted = ทุกอย่างที่รออยู่ตรงนี้ถึง journal ของคุณแล้ว
 
-ios.app.finishsyncinginprogress = กำลังซิงก์ให้เสร็จในเบื้องหลัง คุณสลับแอปได้ แอป solstone จะซิงก์ต่อเท่าที่ ios อนุญาต
+ios.app.finishsyncinginprogress = คุณสลับแอปได้ การซิงก์จะทำต่อเท่าที่ระบบอนุญาต
 
-ios.app.finishsyncinginterruptedfallback = หยุดก่อนซิงก์ครบ ข้อมูลที่เหลืออยู่บนอุปกรณ์นี้และจะลองซิงก์ต่อทุกครั้งที่เปิดแอป solstone
+ios.app.finishsyncinginterruptedfallback = ส่วนที่เหลือยังอยู่บนอุปกรณ์นี้ และการซิงก์จะทำต่อขณะที่แอป solstone เปิดอยู่
 
 ios.app.finishsyncingsystemdonetitle = ซิงก์เสร็จแล้ว
 
 ios.app.finishsyncingsystempausedtitle = พักการซิงก์แล้ว
 
-ios.app.finishsyncingsystemtitle = กำลังซิงก์ให้เสร็จ
+ios.app.finishsyncingsystemtitle = กำลังซิงก์ไปยัง journal ของคุณ
 
-ios.app.finishsyncingunavailablefallback = เริ่มซิงก์ต่อให้เสร็จไม่ได้
+ios.app.finishsyncingunavailablefallback = เริ่มซิงก์ในเบื้องหลังไม่สำเร็จ
 
-ios.app.finishsyncingunavailableimmediateineligible = ios เริ่มซิงก์ต่อให้เสร็จตอนนี้ไม่ได้
+ios.app.finishsyncingunavailableimmediateineligible = เริ่มซิงก์ในเบื้องหลังตอนนี้ไม่ได้
 
-ios.app.finishsyncingunavailablenotpermitted = ios ยังไม่อนุญาตให้ซิงก์ต่อให้เสร็จตอนนี้
+ios.app.finishsyncingunavailablenotpermitted = ระบบยังไม่อนุญาตให้ซิงก์ในเบื้องหลังตอนนี้
 
-ios.app.finishsyncingunavailabletoomanypending = ios มีงานเบื้องหลังรออยู่มากเกินไป
+ios.app.finishsyncingunavailabletoomanypending = เริ่มซิงก์ในเบื้องหลังตอนนี้ไม่ได้
 
 ios.app.finishsyncingunavailableunavailable = ตอนนี้ซิงก์ในเบื้องหลังไม่ได้
 
@@ -230,29 +230,17 @@ ios.app.hidingthisneverturnsitoff = การนำไทล์ออกจา�
 
 ios.app.importallhistory = ประวัติการนำเข้าทั้งหมดใน journal ของคุณ
 
-ios.app.importbgbutton = ส่งต่อในเบื้องหลัง
 
-ios.app.importbgcardbody = ส่งข้อมูลนี้ต่อหลังจากสลับแอป เท่าที่ระบบอนุญาต
 
-ios.app.importbgcardheadline = กำลังส่งไฟล์ขนาดใหญ่
 
-ios.app.importbgcompleted = ส่งเสร็จแล้ว
 
-ios.app.importbginprogress = กำลังส่งในเบื้องหลัง คุณสลับแอปได้ขณะที่ระบบส่งข้อมูลนี้ต่อ
 
-ios.app.importbgpaused = พักก่อนส่งเสร็จ ไฟล์จะอยู่บนอุปกรณ์นี้และจะเริ่มส่งต่อจากจุดเดิมทุกครั้งที่แอป solstone เปิดอยู่
 
-ios.app.importbgsystemchecking = { $filename } · กำลังตรวจสอบไฟล์
 
-ios.app.importbgsystemdonetitle = ส่งเสร็จแล้ว
 
-ios.app.importbgsystempausedsubtitle = { $filename } · พักที่ { $sent } จาก { $total }
 
-ios.app.importbgsystempausedtitle = พักการนำเข้าอยู่
 
-ios.app.importbgsystemsubtitle = { $filename } · { $sent } จาก { $total }
 
-ios.app.importbgsystemtitle = กำลังส่งเข้า journal ของคุณ
 
 ios.app.importcancelaction = ยกเลิก
 
@@ -2589,16 +2577,10 @@ ios.plural.sourcevocabulary.n801 = { $count ->
     *[other] กำลังซิงก์ { $value0 } ช่วงไปยัง journal ของคุณ
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    *[other] มี { $value0 } ช่วงที่ยังส่งไม่ถึง แตะเพื่อซิงก์ต่อในเบื้องหลังหลังจากออกจากแอป solstone
-}
 
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    *[other] หยุดแล้ว ยังรออยู่ { $value0 } รายการบนอุปกรณ์นี้ ระบบจะซิงก์ต่อทุกครั้งที่แอป solstone เปิดอยู่
-}
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    *[other] ยังรอส่งเข้า journal ของคุณ { $value0 } รายการ
+   *[other] รออยู่ { $value0 } รายการ
 }
 
 ios.plural.watchelapsedduration.n23 = { $count ->
@@ -3929,3 +3911,18 @@ ios.app.importrecentcompletelabel = { $name } นำเข้าเสร็จ�
 ios.app.importrecentfailedopen = { $name } นำเข้าไม่สำเร็จ { $relative } เปิดใน journal ของคุณ
 
 ios.app.importrecentfailedlabel = { $name } นำเข้าไม่สำเร็จ { $relative }
+
+ios.app.backgroundsynccardbody = การซิงก์ทำต่อได้หลังจากคุณสลับแอป เท่าที่ระบบอนุญาต
+ios.app.finishsyncinginprogressheadline = กำลังซิงก์ในเบื้องหลัง
+ios.app.finishsyncingcompletedheadline = ซิงก์เสร็จแล้ว
+ios.app.finishsyncingpausedheadline = พักการซิงก์ในเบื้องหลังแล้ว
+ios.app.finishsyncingunavailablebody = เปิดแอป solstone ค้างไว้เพื่อซิงก์ให้เสร็จ
+ios.app.finishsyncingsystembytesubtitle = { $sent } จาก { $total }
+ios.app.finishsyncingsystemchecking = กำลังตรวจสอบการส่งข้อมูล
+ios.app.finishsyncingsystemdonesubtitle = อยู่ใน journal ของคุณแล้ว
+ios.app.finishsyncingsystempausedfallback = อยู่บนอุปกรณ์นี้
+ios.app.exportbgsystembytesubtitle = { $written } จาก { $total }
+ios.app.exportbgsystempreparing = กำลังเตรียมสำเนา
+ios.app.exportbgsystemdonesubtitle = ในโฟลเดอร์ที่คุณเลือก
+ios.app.exportbgsystempausedfallback = เปิดแอป solstone เพื่อทำต่อ
+ios.app.exportbgsystemstoppedsubtitle = ไม่ได้บันทึก

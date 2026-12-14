@@ -4,6 +4,7 @@
 import BackgroundTasks
 import Foundation
 import Observation
+import UIKit
 import os
 
 private let exportBgLog = Logger(subsystem: "app.solstone.swift", category: "export-background")
@@ -19,8 +20,9 @@ nonisolated struct ExportBackgroundDownloadTarget: Equatable, Sendable {
 
 /// Manages a dedicated `BGContinuedProcessingTask` for native journal export downloads on
 /// iPhone and iPad. Keeps the SPL tunnel alive across brief background transitions, updates
-/// `task.progress` on confirmed written bytes, and pauses cleanly on OS expiration without
-/// removing the resumable `.part` file in the owner's chosen folder.
+/// `task.progress` on confirmed written bytes with privacy-safe Lock Screen copy (never showing
+/// file names), and pauses cleanly on OS expiration without removing the resumable `.part` file
+/// in the owner's chosen folder.
 @MainActor
 @Observable
 final class ExportBackgroundDownloadCoordinator {
@@ -31,6 +33,13 @@ final class ExportBackgroundDownloadCoordinator {
         case completed
         case paused
         case stopped
+    }
+
+    private struct AppliedSystemState: Equatable {
+        let completedUnits: Int
+        let totalUnits: Int
+        let title: String
+        let subtitle: String
     }
 
     private(set) var isRunning = false
@@ -44,14 +53,19 @@ final class ExportBackgroundDownloadCoordinator {
     @ObservationIgnored private let onExpirePause: () -> Void
     @ObservationIgnored private let shouldDisconnectOnExit: () -> Bool
     @ObservationIgnored private let disconnect: () async -> Void
+    @ObservationIgnored private let isBackgroundRefreshAvailable: () -> Bool
     @ObservationIgnored private let scheduling: any FinishSyncingScheduling
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let settleInterval: Duration
     @ObservationIgnored private let reconnectGraceTimeout: TimeInterval
 
     @ObservationIgnored private var expired = false
+    @ObservationIgnored private var submitGeneration: UInt64 = 0
+    @ObservationIgnored private var pendingTaskIdentifier: String?
+    @ObservationIgnored private var launchedTaskIdentifier: String?
     @ObservationIgnored private var activeTaskHandle: (any FinishSyncingTaskHandle)?
     @ObservationIgnored private var lastObservedTarget: ExportBackgroundDownloadTarget?
+    @ObservationIgnored private var lastAppliedSystemState: AppliedSystemState?
     @ObservationIgnored private var lastProgressTotalUnits = 1
 
     init(
@@ -60,6 +74,9 @@ final class ExportBackgroundDownloadCoordinator {
         onExpirePause: @escaping () -> Void,
         shouldDisconnectOnExit: @escaping () -> Bool = { false },
         disconnect: @escaping () async -> Void = {},
+        isBackgroundRefreshAvailable: @escaping () -> Bool = {
+            UIApplication.shared.backgroundRefreshStatus == .available
+        },
         scheduling: any FinishSyncingScheduling = BGTaskSchedulerAdapter(),
         clock: any ObserverClock = SystemObserverClock(),
         settleInterval: Duration = .seconds(1),
@@ -70,6 +87,7 @@ final class ExportBackgroundDownloadCoordinator {
         self.onExpirePause = onExpirePause
         self.shouldDisconnectOnExit = shouldDisconnectOnExit
         self.disconnect = disconnect
+        self.isBackgroundRefreshAvailable = isBackgroundRefreshAvailable
         self.scheduling = scheduling
         self.clock = clock
         self.settleInterval = settleInterval
@@ -88,48 +106,102 @@ final class ExportBackgroundDownloadCoordinator {
         return (clamped, totalKiB)
     }
 
-    func submitIfNeeded(target: ExportBackgroundDownloadTarget) {
+    @discardableResult
+    func submitIfNeeded(target: ExportBackgroundDownloadTarget) -> Task<Void, Never>? {
         self.lastObservedTarget = target
         guard !self.isRunning else {
             if let handle = self.activeTaskHandle {
                 self.applyProgress(to: handle, target: target)
             }
-            return
+            return nil
+        }
+        guard self.isBackgroundRefreshAvailable() else {
+            exportBgLog.info("export-background: skipping submit; background refresh unavailable")
+            return nil
         }
         self.lastOutcome = nil
         let identifier = Self.taskIdentifierPrefix + "." + UUID().uuidString
+        self.submitGeneration &+= 1
+        let generation = self.submitGeneration
+        self.isRunning = true
+        self.pendingTaskIdentifier = identifier
+        self.launchedTaskIdentifier = nil
+
         let didRegister = self.scheduling.register(identifier: identifier) { [weak self] handle in
-            guard let self else { return }
+            guard let self else {
+                handle.complete(success: false)
+                return
+            }
+            guard self.submitGeneration == generation else {
+                handle.complete(success: false)
+                return
+            }
+            self.launchedTaskIdentifier = identifier
+            self.pendingTaskIdentifier = nil
+            self.isSustainingBackground = true
             Task { @MainActor in
                 await self.runTask(handle)
             }
         }
         guard didRegister else {
+            self.isRunning = false
+            self.pendingTaskIdentifier = nil
             exportBgLog.notice("export-background: dynamic registration unavailable for \(identifier, privacy: .public)")
-            return
+            return nil
         }
-        do {
-            try self.scheduling.submit(
-                identifier: identifier,
-                title: AppStrings.ios_app_exportbgsystemtitle(),
-                subtitle: target.filename
-            )
-            self.isRunning = true
-            exportBgLog.info("export-background: submitted id=\(identifier, privacy: .public)")
-        } catch {
-            exportBgLog.notice("export-background: submit declined: \(String(describing: error), privacy: .public)")
+
+        let title = AppStrings.ios_app_exportbgsystemtitle()
+        let subtitle = Self.activeSubtitle(for: target)
+        return Task { @MainActor [weak self] in
+            guard let self, self.submitGeneration == generation else { return }
+            do {
+                try await self.scheduling.submit(
+                    identifier: identifier,
+                    title: title,
+                    subtitle: subtitle
+                )
+                if self.submitGeneration != generation && self.launchedTaskIdentifier != identifier {
+                    self.scheduling.cancel(identifier: identifier)
+                } else {
+                    exportBgLog.info("export-background: submitted id=\(identifier, privacy: .public)")
+                }
+            } catch {
+                guard self.submitGeneration == generation,
+                      self.launchedTaskIdentifier != identifier,
+                      !self.isSustainingBackground
+                else {
+                    return
+                }
+                self.isRunning = false
+                self.pendingTaskIdentifier = nil
+                exportBgLog.notice("export-background: submit declined: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 
     func handleProgress(_ target: ExportBackgroundDownloadTarget) {
         self.lastObservedTarget = target
-        guard let handle = self.activeTaskHandle else { return }
-        self.applyProgress(to: handle, target: target)
+        if let handle = self.activeTaskHandle {
+            self.applyProgress(to: handle, target: target)
+            return
+        }
+        // Clean up an unlaunched `.queue` request if the download reached a terminal phase
+        // in the foreground before iOS ever launched `runTask`.
+        let isTerminalPhase = target.phase != "transferring" && target.phase != "verifying"
+        if isTerminalPhase && self.isRunning && !self.isSustainingBackground && self.launchedTaskIdentifier == nil {
+            if let pendingID = self.pendingTaskIdentifier {
+                self.scheduling.cancel(identifier: pendingID)
+            }
+            self.submitGeneration &+= 1
+            self.pendingTaskIdentifier = nil
+            self.isRunning = false
+        }
     }
 
     func runTask(_ handle: any FinishSyncingTaskHandle) async {
         exportBgLog.info("export-background: runTask started")
         self.expired = false
+        self.pendingTaskIdentifier = nil
         handle.setExpirationHandler { [weak self] in
             self?.expired = true
             self?.onExpirePause()
@@ -137,8 +209,11 @@ final class ExportBackgroundDownloadCoordinator {
         self.isRunning = true
         self.isSustainingBackground = true
         self.activeTaskHandle = handle
+        self.lastAppliedSystemState = nil
         defer {
             self.activeTaskHandle = nil
+            self.lastAppliedSystemState = nil
+            self.launchedTaskIdentifier = nil
             self.isSustainingBackground = false
             self.isRunning = false
         }
@@ -150,7 +225,10 @@ final class ExportBackgroundDownloadCoordinator {
             self.lastProgressTotalUnits = 1
             handle.setProgressTotal(1)
             handle.setProgressCompleted(0)
-            handle.updateTitle(AppStrings.ios_app_exportbgsystemtitle(), subtitle: "")
+            handle.updateTitle(
+                AppStrings.ios_app_exportbgsystemtitle(),
+                subtitle: AppStrings.ios_app_exportbgsystempreparing()
+            )
         }
 
         var disconnectedSince: Date?
@@ -183,21 +261,32 @@ final class ExportBackgroundDownloadCoordinator {
         if completedCleanly {
             handle.setProgressTotal(self.lastProgressTotalUnits)
             handle.setProgressCompleted(self.lastProgressTotalUnits)
-            handle.updateTitle(AppStrings.ios_app_exportbgsystemdonetitle(), subtitle: finalTarget?.filename ?? "")
+            handle.updateTitle(
+                AppStrings.ios_app_exportbgsystemdonetitle(),
+                subtitle: AppStrings.ios_app_exportbgsystemdonesubtitle()
+            )
             self.lastOutcome = .completed
         } else if resumablePause {
             if self.expired || handle.isCancelled {
                 self.onExpirePause()
             }
-            handle.updateTitle(AppStrings.ios_app_exportbgsystempausedtitle(), subtitle: finalTarget?.filename ?? "")
+            handle.updateTitle(
+                AppStrings.ios_app_exportbgsystempausedtitle(),
+                subtitle: Self.pausedSubtitle(for: finalTarget)
+            )
             self.lastOutcome = .paused
         } else {
-            handle.updateTitle(AppStrings.ios_app_exportbgsystemstoppedtitle(), subtitle: finalTarget?.filename ?? "")
+            handle.updateTitle(
+                AppStrings.ios_app_exportbgsystemstoppedtitle(),
+                subtitle: AppStrings.ios_app_exportbgsystemstoppedsubtitle()
+            )
             self.lastOutcome = .stopped
         }
 
         handle.complete(success: completedCleanly)
         self.activeTaskHandle = nil
+        self.lastAppliedSystemState = nil
+        self.launchedTaskIdentifier = nil
         self.isSustainingBackground = false
         if self.shouldDisconnectOnExit() {
             await self.disconnect()
@@ -208,12 +297,44 @@ final class ExportBackgroundDownloadCoordinator {
     private func applyProgress(to handle: any FinishSyncingTaskHandle, target: ExportBackgroundDownloadTarget) {
         guard target.phase == "transferring" || target.phase == "verifying" else { return }
         let units = Self.progressUnits(bytesWritten: target.bytesWritten, bytesTotal: target.bytesTotal)
+        let title = AppStrings.ios_app_exportbgsystemtitle()
+        let subtitle = Self.activeSubtitle(for: target)
+        let nextState = AppliedSystemState(
+            completedUnits: units.completed,
+            totalUnits: units.total,
+            title: title,
+            subtitle: subtitle
+        )
+        guard nextState != self.lastAppliedSystemState else { return }
+        self.lastAppliedSystemState = nextState
         self.lastProgressTotalUnits = units.total
         handle.setProgressTotal(units.total)
         handle.setProgressCompleted(units.completed)
-        let title = target.phase == "verifying"
-            ? AppStrings.ios_app_exportbgsystemchecking()
-            : AppStrings.ios_app_exportbgsystemtitle()
-        handle.updateTitle(title, subtitle: target.filename)
+        handle.updateTitle(title, subtitle: subtitle)
+    }
+
+    private nonisolated static func activeSubtitle(for target: ExportBackgroundDownloadTarget) -> String {
+        if target.phase == "verifying" {
+            return AppStrings.ios_app_exportbgsystemchecking()
+        }
+        if target.bytesTotal > 0 {
+            let written = min(max(Int64(0), target.bytesWritten), target.bytesTotal)
+            return AppStrings.ios_app_exportbgsystembytesubtitle(
+                ImportByteFormat.bytes(written),
+                ImportByteFormat.bytes(target.bytesTotal)
+            )
+        }
+        return AppStrings.ios_app_exportbgsystempreparing()
+    }
+
+    private nonisolated static func pausedSubtitle(for target: ExportBackgroundDownloadTarget?) -> String {
+        if let target, target.bytesTotal > 0 {
+            let written = min(max(Int64(0), target.bytesWritten), target.bytesTotal)
+            return AppStrings.ios_app_exportbgsystembytesubtitle(
+                ImportByteFormat.bytes(written),
+                ImportByteFormat.bytes(target.bytesTotal)
+            )
+        }
+        return AppStrings.ios_app_exportbgsystempausedfallback()
     }
 }

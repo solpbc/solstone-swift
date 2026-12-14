@@ -141,6 +141,8 @@ nonisolated enum AppStrings {
     static func ios_app_awaitingmarkconfirmationline_resource() -> LocalizedStringResource { resource("m696f732e6170702e6177616974696e676d61726b636f6e6669726d6174696f6e6c696e65") }
     static func ios_app_awaitingmarkconfirmationsubline() -> String { render("m696f732e6170702e6177616974696e676d61726b636f6e6669726d6174696f6e7375626c696e65", []) }
     static func ios_app_awaitingmarkconfirmationsubline_resource() -> LocalizedStringResource { resource("m696f732e6170702e6177616974696e676d61726b636f6e6669726d6174696f6e7375626c696e65") }
+    static func ios_app_backgroundsynccardbody() -> String { render("m696f732e6170702e6261636b67726f756e6473796e6363617264626f6479", []) }
+    static func ios_app_backgroundsynccardbody_resource() -> LocalizedStringResource { resource("m696f732e6170702e6261636b67726f756e6473796e6363617264626f6479") }
     static func ios_app_body() -> String { render("m696f732e6170702e626f6479", []) }
     static func ios_app_body_resource() -> LocalizedStringResource { resource("m696f732e6170702e626f6479") }
     static func ios_app_body2(_ userMessage: String) -> String { render("m696f732e6170702e626f647932", [userMessage]) }
@@ -190,12 +192,21 @@ nonisolated enum AppStrings {
     static func ios_app_enrolledcontent_resource() -> LocalizedStringResource { resource("m696f732e6170702e656e726f6c6c6564636f6e74656e74") }
     static func ios_app_enrollingsubtextpaired() -> String { render("m696f732e6170702e656e726f6c6c696e6773756274657874706169726564", []) }
     static func ios_app_enrollingsubtextpaired_resource() -> LocalizedStringResource { resource("m696f732e6170702e656e726f6c6c696e6773756274657874706169726564") }
+    static func ios_app_exportbgsystembytesubtitle(_ written: String, _ total: String) -> String { render("m696f732e6170702e6578706f7274626773797374656d627974657375627469746c65", [written, total]) }
     static func ios_app_exportbgsystemchecking() -> String { render("m696f732e6170702e6578706f7274626773797374656d636865636b696e67", []) }
     static func ios_app_exportbgsystemchecking_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d636865636b696e67") }
+    static func ios_app_exportbgsystemdonesubtitle() -> String { render("m696f732e6170702e6578706f7274626773797374656d646f6e657375627469746c65", []) }
+    static func ios_app_exportbgsystemdonesubtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d646f6e657375627469746c65") }
     static func ios_app_exportbgsystemdonetitle() -> String { render("m696f732e6170702e6578706f7274626773797374656d646f6e657469746c65", []) }
     static func ios_app_exportbgsystemdonetitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d646f6e657469746c65") }
+    static func ios_app_exportbgsystempausedfallback() -> String { render("m696f732e6170702e6578706f7274626773797374656d70617573656466616c6c6261636b", []) }
+    static func ios_app_exportbgsystempausedfallback_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d70617573656466616c6c6261636b") }
     static func ios_app_exportbgsystempausedtitle() -> String { render("m696f732e6170702e6578706f7274626773797374656d7061757365647469746c65", []) }
     static func ios_app_exportbgsystempausedtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d7061757365647469746c65") }
+    static func ios_app_exportbgsystempreparing() -> String { render("m696f732e6170702e6578706f7274626773797374656d707265706172696e67", []) }
+    static func ios_app_exportbgsystempreparing_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d707265706172696e67") }
+    static func ios_app_exportbgsystemstoppedsubtitle() -> String { render("m696f732e6170702e6578706f7274626773797374656d73746f707065647375627469746c65", []) }
+    static func ios_app_exportbgsystemstoppedsubtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d73746f707065647375627469746c65") }
     static func ios_app_exportbgsystemstoppedtitle() -> String { render("m696f732e6170702e6578706f7274626773797374656d73746f707065647469746c65", []) }
     static func ios_app_exportbgsystemstoppedtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e6578706f7274626773797374656d73746f707065647469746c65") }
     static func ios_app_exportbgsystemtitle() -> String { render("m696f732e6170702e6578706f7274626773797374656d7469746c65", []) }
@@ -206,16 +217,31 @@ nonisolated enum AppStrings {
     static func ios_app_finishsyncingcardheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e6763617264686561646c696e65") }
     static func ios_app_finishsyncingcompleted() -> String { render("m696f732e6170702e66696e69736873796e63696e67636f6d706c65746564", []) }
     static func ios_app_finishsyncingcompleted_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67636f6d706c65746564") }
+    static func ios_app_finishsyncingcompletedheadline() -> String { render("m696f732e6170702e66696e69736873796e63696e67636f6d706c65746564686561646c696e65", []) }
+    static func ios_app_finishsyncingcompletedheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67636f6d706c65746564686561646c696e65") }
     static func ios_app_finishsyncinginprogress() -> String { render("m696f732e6170702e66696e69736873796e63696e67696e70726f6772657373", []) }
     static func ios_app_finishsyncinginprogress_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67696e70726f6772657373") }
+    static func ios_app_finishsyncinginprogressheadline() -> String { render("m696f732e6170702e66696e69736873796e63696e67696e70726f6772657373686561646c696e65", []) }
+    static func ios_app_finishsyncinginprogressheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67696e70726f6772657373686561646c696e65") }
     static func ios_app_finishsyncinginterruptedfallback() -> String { render("m696f732e6170702e66696e69736873796e63696e67696e74657272757074656466616c6c6261636b", []) }
     static func ios_app_finishsyncinginterruptedfallback_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67696e74657272757074656466616c6c6261636b") }
+    static func ios_app_finishsyncingpausedheadline() -> String { render("m696f732e6170702e66696e69736873796e63696e67706175736564686561646c696e65", []) }
+    static func ios_app_finishsyncingpausedheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67706175736564686561646c696e65") }
+    static func ios_app_finishsyncingsystembytesubtitle(_ sent: String, _ total: String) -> String { render("m696f732e6170702e66696e69736873796e63696e6773797374656d627974657375627469746c65", [sent, total]) }
+    static func ios_app_finishsyncingsystemchecking() -> String { render("m696f732e6170702e66696e69736873796e63696e6773797374656d636865636b696e67", []) }
+    static func ios_app_finishsyncingsystemchecking_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e6773797374656d636865636b696e67") }
+    static func ios_app_finishsyncingsystemdonesubtitle() -> String { render("m696f732e6170702e66696e69736873796e63696e6773797374656d646f6e657375627469746c65", []) }
+    static func ios_app_finishsyncingsystemdonesubtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e6773797374656d646f6e657375627469746c65") }
     static func ios_app_finishsyncingsystemdonetitle() -> String { render("m696f732e6170702e66696e69736873796e63696e6773797374656d646f6e657469746c65", []) }
     static func ios_app_finishsyncingsystemdonetitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e6773797374656d646f6e657469746c65") }
+    static func ios_app_finishsyncingsystempausedfallback() -> String { render("m696f732e6170702e66696e69736873796e63696e6773797374656d70617573656466616c6c6261636b", []) }
+    static func ios_app_finishsyncingsystempausedfallback_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e6773797374656d70617573656466616c6c6261636b") }
     static func ios_app_finishsyncingsystempausedtitle() -> String { render("m696f732e6170702e66696e69736873796e63696e6773797374656d7061757365647469746c65", []) }
     static func ios_app_finishsyncingsystempausedtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e6773797374656d7061757365647469746c65") }
     static func ios_app_finishsyncingsystemtitle() -> String { render("m696f732e6170702e66696e69736873796e63696e6773797374656d7469746c65", []) }
     static func ios_app_finishsyncingsystemtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e6773797374656d7469746c65") }
+    static func ios_app_finishsyncingunavailablebody() -> String { render("m696f732e6170702e66696e69736873796e63696e67756e617661696c61626c65626f6479", []) }
+    static func ios_app_finishsyncingunavailablebody_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67756e617661696c61626c65626f6479") }
     static func ios_app_finishsyncingunavailablefallback() -> String { render("m696f732e6170702e66696e69736873796e63696e67756e617661696c61626c6566616c6c6261636b", []) }
     static func ios_app_finishsyncingunavailablefallback_resource() -> LocalizedStringResource { resource("m696f732e6170702e66696e69736873796e63696e67756e617661696c61626c6566616c6c6261636b") }
     static func ios_app_finishsyncingunavailableimmediateineligible() -> String { render("m696f732e6170702e66696e69736873796e63696e67756e617661696c61626c65696d6d656469617465696e656c696769626c65", []) }
@@ -243,27 +269,6 @@ nonisolated enum AppStrings {
     static func ios_app_hidingthisneverturnsitoff_resource() -> LocalizedStringResource { resource("m696f732e6170702e686964696e67746869736e657665727475726e7369746f6666") }
     static func ios_app_importallhistory() -> String { render("m696f732e6170702e696d706f7274616c6c686973746f7279", []) }
     static func ios_app_importallhistory_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f7274616c6c686973746f7279") }
-    static func ios_app_importbgbutton() -> String { render("m696f732e6170702e696d706f72746267627574746f6e", []) }
-    static func ios_app_importbgbutton_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f72746267627574746f6e") }
-    static func ios_app_importbgcardbody() -> String { render("m696f732e6170702e696d706f7274626763617264626f6479", []) }
-    static func ios_app_importbgcardbody_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f7274626763617264626f6479") }
-    static func ios_app_importbgcardheadline() -> String { render("m696f732e6170702e696d706f7274626763617264686561646c696e65", []) }
-    static func ios_app_importbgcardheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f7274626763617264686561646c696e65") }
-    static func ios_app_importbgcompleted() -> String { render("m696f732e6170702e696d706f72746267636f6d706c65746564", []) }
-    static func ios_app_importbgcompleted_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f72746267636f6d706c65746564") }
-    static func ios_app_importbginprogress() -> String { render("m696f732e6170702e696d706f72746267696e70726f6772657373", []) }
-    static func ios_app_importbginprogress_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f72746267696e70726f6772657373") }
-    static func ios_app_importbgpaused() -> String { render("m696f732e6170702e696d706f72746267706175736564", []) }
-    static func ios_app_importbgpaused_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f72746267706175736564") }
-    static func ios_app_importbgsystemchecking(_ filename: String) -> String { render("m696f732e6170702e696d706f7274626773797374656d636865636b696e67", [filename]) }
-    static func ios_app_importbgsystemdonetitle() -> String { render("m696f732e6170702e696d706f7274626773797374656d646f6e657469746c65", []) }
-    static func ios_app_importbgsystemdonetitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f7274626773797374656d646f6e657469746c65") }
-    static func ios_app_importbgsystempausedsubtitle(_ filename: String, _ sent: String, _ total: String) -> String { render("m696f732e6170702e696d706f7274626773797374656d7061757365647375627469746c65", [filename, sent, total]) }
-    static func ios_app_importbgsystempausedtitle() -> String { render("m696f732e6170702e696d706f7274626773797374656d7061757365647469746c65", []) }
-    static func ios_app_importbgsystempausedtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f7274626773797374656d7061757365647469746c65") }
-    static func ios_app_importbgsystemsubtitle(_ filename: String, _ sent: String, _ total: String) -> String { render("m696f732e6170702e696d706f7274626773797374656d7375627469746c65", [filename, sent, total]) }
-    static func ios_app_importbgsystemtitle() -> String { render("m696f732e6170702e696d706f7274626773797374656d7469746c65", []) }
-    static func ios_app_importbgsystemtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f7274626773797374656d7469746c65") }
     static func ios_app_importcancelaction() -> String { render("m696f732e6170702e696d706f727463616e63656c616374696f6e", []) }
     static func ios_app_importcancelaction_resource() -> LocalizedStringResource { resource("m696f732e6170702e696d706f727463616e63656c616374696f6e") }
     static func ios_app_importcancelactionlabel(_ name: String) -> String { render("m696f732e6170702e696d706f727463616e63656c616374696f6e6c6162656c", [name]) }
@@ -2510,8 +2515,6 @@ nonisolated enum AppStrings {
     static func ios_plural_sourcevocabulary_n774(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e736f75726365766f636162756c6172792e6e373734", [Int64(count), value0, String(count)]) }
     static func ios_plural_sourcevocabulary_n796(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e736f75726365766f636162756c6172792e6e373936", [Int64(count), value0, String(count)]) }
     static func ios_plural_sourcevocabulary_n801(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e736f75726365766f636162756c6172792e6e383031", [Int64(count), value0, String(count)]) }
-    static func ios_plural_sourcevocabularyfinishsyncing_n11(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e736f75726365766f636162756c61727966696e69736873796e63696e672e6e3131", [Int64(count), value0, String(count)]) }
-    static func ios_plural_sourcevocabularyfinishsyncing_n21(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e736f75726365766f636162756c61727966696e69736873796e63696e672e6e3231", [Int64(count), value0, String(count)]) }
     static func ios_plural_sourcevocabularyfinishsyncing_n36(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e736f75726365766f636162756c61727966696e69736873796e63696e672e6e3336", [Int64(count), value0, String(count)]) }
     static func ios_plural_watchelapsedduration_n23(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e7761746368656c61707365646475726174696f6e2e6e3233", [Int64(count), value0, String(count)]) }
     static func ios_plural_watchelapsedduration_n27(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e7761746368656c61707365646475726174696f6e2e6e3237", [Int64(count), value0, String(count)]) }

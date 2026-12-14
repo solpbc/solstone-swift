@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstonePhotosCore
 
 @MainActor
 func uploadTotals(
@@ -14,47 +15,60 @@ func uploadTotals(
     screenshotsPending: Int = 0,
     photosPending: Int = 0,
     foldersPending: Int = 0,
-    glowPending: Int = 0
+    glowPending: Int = 0,
+    glowFailed: Int = 0
 ) -> (failed: Int, pending: Int) {
     (
-        failed: mobileSegment.failedCount + watch.failedCount + share.failedCount + (calendar?.failedCount ?? 0) + (obsidian?.failedCount ?? 0),
+        failed: mobileSegment.failedCount + watch.failedCount + share.failedCount + (calendar?.failedCount ?? 0)
+            + (safari?.failedCount ?? 0) + (obsidian?.failedCount ?? 0) + glowFailed,
         pending: mobileSegment.pendingCount + watch.pendingCount + share.pendingCount + (calendar?.pendingCount ?? 0)
-            + (safari?.waitingCount ?? 0) + (obsidian?.pendingCount ?? 0) + screenshotsPending + photosPending + foldersPending + glowPending
+            + (safari?.waitingCount ?? 0) + (obsidian?.pendingCount ?? 0) + screenshotsPending + photosPending
+            + foldersPending + glowPending
     )
 }
 
 /// What the background drain and finish-syncing wait on: `uploadTotals` less the refusals the
-/// engine is pacing and the calendar files no drain sends: those held until the journal takes
-/// them, and import files held while calendar is paused or cannot read. The owner's held count
-/// stays `uploadTotals`.
+/// engine is pacing and the source files no drain sends: those held until the journal takes
+/// them, and items held while a source is paused, auth-held, or cannot read. The owner's held
+/// count stays `uploadTotals`.
 @MainActor
 func sendableUploadTotals(
     mobileSegment: MobileSegmentTransferHolder,
     watch: WatchUploaderHolder,
     share: ShareTransferHolder,
     calendar: CalendarTransferHolder? = nil,
+    safari: SafariSourceModel? = nil,
     obsidian: ObsidianTransferHolder? = nil,
     screenshotsPending: Int = 0,
     screenshotsUnsendable: Int = 0,
     photosPending: Int = 0,
     photosUnsendable: Int = 0,
     foldersPending: Int = 0,
-    foldersUnsendable: Int = 0
+    foldersUnsendable: Int = 0,
+    glowPending: Int = 0,
+    glowFailed: Int = 0,
+    glowRefusalPaced: Int = 0,
+    glowUnsendable: Int = 0
 ) -> (failed: Int, pending: Int) {
     let totals = uploadTotals(
         mobileSegment: mobileSegment,
         watch: watch,
         share: share,
         calendar: calendar,
+        safari: safari,
         obsidian: obsidian,
         screenshotsPending: screenshotsPending,
         photosPending: photosPending,
-        foldersPending: foldersPending
+        foldersPending: foldersPending,
+        glowPending: glowPending,
+        glowFailed: glowFailed
     )
     let paced = mobileSegment.refusalPacedCount + watch.refusalPacedCount + share.refusalPacedCount
-        + (calendar?.refusalPacedCount ?? 0) + (obsidian?.refusalPacedCount ?? 0)
-    let held = share.unsendableCount + (calendar?.unsendableCount ?? 0) + (obsidian?.unsendableCount ?? 0) + screenshotsUnsendable
-        + photosUnsendable + foldersUnsendable
+        + (calendar?.refusalPacedCount ?? 0) + (safari?.refusalPacedCount ?? 0)
+        + (obsidian?.refusalPacedCount ?? 0) + glowRefusalPaced
+    let held = share.unsendableCount + (calendar?.unsendableCount ?? 0) + (safari?.unsendableCount ?? 0)
+        + (obsidian?.unsendableCount ?? 0) + screenshotsUnsendable + photosUnsendable + foldersUnsendable
+        + glowUnsendable
     return (failed: max(0, totals.failed - paced), pending: max(0, totals.pending - held))
 }
 
@@ -162,4 +176,63 @@ func aggregateTransferBytesPerSecond(mirror: TransferStatusMirror, now: Date = D
     return now.timeIntervalSince(updatedAt) < TransferByteWindow.windowSeconds
         ? mirror.aggregateBytesPerSecond
         : 0
+}
+
+/// Queued and remaining sendable payload bytes across all send-queue sources (excluding
+/// unsendable/sourceGate-blocked sources) plus direct deliverable folder content bytes.
+@MainActor
+func sendableUploadBytes(
+    mirror: TransferStatusMirror,
+    excludedSourceKeys: Set<String> = [],
+    foldersSendableBytes: Int64 = 0
+) -> (totalBytes: Int64, remainingBytes: Int64) {
+    var total: Int64 = max(0, foldersSendableBytes)
+    var sent: Int64 = 0
+    for (sourceKey, status) in mirror.sources {
+        guard !excludedSourceKeys.contains(sourceKey), !status.authHeld else { continue }
+        let sourceTotal = max(Int64(0), status.queuedBytes)
+        let sourceSent = min(max(Int64(0), status.inFlightBytesSent), sourceTotal)
+        total &+= sourceTotal
+        sent &+= sourceSent
+    }
+    return (totalBytes: total, remainingBytes: max(0, total - sent))
+}
+
+@MainActor
+func sendableUploadBytes(
+    mirror: TransferStatusMirror,
+    share: ShareTransferHolder? = nil,
+    calendar: CalendarTransferHolder? = nil,
+    safari: SafariSourceModel? = nil,
+    obsidian: ObsidianTransferHolder? = nil,
+    screenshotsPending: Int = 0,
+    screenshotsUnsendable: Int = 0,
+    photosPending: Int = 0,
+    photosUnsendable: Int = 0,
+    foldersSendableBytes: Int64 = 0
+) -> (totalBytes: Int64, remainingBytes: Int64) {
+    var excluded: Set<String> = []
+    if let share, share.isPairingRefused || (share.pendingCount > 0 && share.pendingCount <= share.unsendableCount) {
+        excluded.insert(ObserverAudioTransferSource.share)
+    }
+    if let calendar, calendar.pendingCount > 0 && calendar.pendingCount <= calendar.unsendableCount {
+        excluded.insert(CalendarTransfer.sourceKey)
+    }
+    if let safari, safari.waitingCount > 0 && !safari.hasSendableBacklog {
+        excluded.insert("browser")
+    }
+    if let obsidian, obsidian.pendingCount > 0 && obsidian.pendingCount <= obsidian.unsendableCount {
+        excluded.insert(ObsidianTransfer.sourceKey)
+    }
+    if screenshotsPending > 0 && screenshotsPending <= screenshotsUnsendable {
+        excluded.insert(ScreenshotsWire.sourceKey)
+    }
+    if photosPending > 0 && photosPending <= photosUnsendable {
+        excluded.insert(PhotosLibraryWire.sourceKey)
+    }
+    return sendableUploadBytes(
+        mirror: mirror,
+        excludedSourceKeys: excluded,
+        foldersSendableBytes: foldersSendableBytes
+    )
 }

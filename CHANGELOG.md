@@ -6,10 +6,18 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on iphone and ipad, the status screen now offers "keep syncing in the background" when a large batch or large file is waiting for your journal, and picking or dropping a large import starts background syncing right away when the system allows.
+- on iphone and ipad, background sync progress now shows transfer size instead of whole items, and background syncing waits through brief connection drops so transfers can continue once your journal reconnects.
+
 ### Fixed
 
 - on iphone and ipad, the status indicator on home and the status screen now agree on what's syncing and what's waiting. the count covers only finished items waiting to go to your journal. status shows "syncing" only while items are moving and "waiting" when they are between transfers. a recording or screen share that also carries location is listed once, under audio or screen.
 - on iphone and ipad, the audio, location, screen, and calendar pages no longer say an item needs attention when there is nothing for you to fix.
+- on iphone and ipad, syncing an import in the background and saving a journal copy no longer show file names on the lock screen or Dynamic Island.
+- on iphone and ipad, finishing a background sync while the solstone app was open could close the connection to your journal.
+- on iphone and ipad, checking calendars, folders, screenshots, and Obsidian in the background did not connect to your journal when photos was off; background sync now connects and catches up on waiting items across your enabled sources when the system gives the app background time.
 
 ## [2.0.33 (189)] - 2026-12-13
 

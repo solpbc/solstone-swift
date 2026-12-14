@@ -202,6 +202,22 @@ final class SafariSourceModel {
         self.transferMirror?.sources["browser"]?.attentionCount ?? 0
     }
 
+    var refusalPacedCount: Int {
+        self.transferMirror?.sources["browser"]?.refusalPacedCount ?? 0
+    }
+
+    /// Waiting items that no background drain can send right now (queued and unadopted local
+    /// periods while `"browser"` is auth-held).
+    var unsendableCount: Int {
+        let queued = self.transferMirror?.sources["browser"]
+        guard queued?.authHeld == true else { return 0 }
+        return self.waitingCount
+    }
+
+    var hasSendableBacklog: Bool {
+        self.waitingCount > self.unsendableCount
+    }
+
     var waitingIsKnown: Bool { self.snapshot != nil }
 
     func refreshExtensionState() async {

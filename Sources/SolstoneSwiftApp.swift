@@ -70,7 +70,6 @@ struct SolstoneSwiftApp: App {
     @State private var pairingHandoff = PairingHandoffState()
     @State private var shellNav = ShellNavModel()
     @State private var finishSyncingCoordinator: FinishSyncingCoordinator
-    @State private var importBackgroundUploadCoordinator: ImportBackgroundUploadCoordinator
     @State private var journalExportTransferManager: JournalExportTransferManager
     @State private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator
     @State private var foregroundDrainGate: ForegroundDrainGate
@@ -741,6 +740,10 @@ struct SolstoneSwiftApp: App {
             (UIApplication.shared.delegate as? AppDelegate)?.pushManager.credentialDidRotate()
         }
         let foldersInFlightBox = WeakFoldersInFlightBox()
+        weak var finishSyncingRef: FinishSyncingCoordinator?
+        weak var exportBackgroundDownloadRef: ExportBackgroundDownloadCoordinator?
+        weak var observerManagerRef: ObserverManager?
+        weak var observerBackgroundTunnelRef: ObserverBackgroundTunnelCoordinator?
         let tunnel = TunnelManager(
             transport: transport,
             store: appConfig.store,
@@ -755,6 +758,17 @@ struct SolstoneSwiftApp: App {
             homeJobs: homeJobs,
             migrationCoordinator: migrationCoordinator,
             automaticallyReconnectOnCredentialReplacement: !(Self.isIntegrationMode || Self.isUITest || Self.isUnitTest)
+        )
+        let backgroundRefreshLedger = BackgroundTunnelGrantLedger.make(
+            tunnel: tunnel,
+            syncConnectedEndpoint: {
+                await observerBackgroundTunnelRef?.syncCurrentConnectionToTransferEngine()
+            },
+            isOtherSustainerActive: {
+                (finishSyncingRef?.isSustainingBackground ?? false)
+                    || (observerManagerRef?.isSustainingBackground ?? false)
+                    || (exportBackgroundDownloadRef?.isSustainingBackground ?? false)
+            }
         )
         deviceMigrationOwner.bindActiveConnection { [weak tunnel] port, epoch in
             guard let active = tunnel?.activeConnection else { return false }
@@ -831,7 +845,8 @@ struct SolstoneSwiftApp: App {
             nextProcessingEarliestDate: { photosLibraryEngine.nextProcessingEarliestDate },
             deliverWithMode: { allowLargeRescan in
                 await photosLibraryEngine.backgroundRefresh(allowLargeRescan: allowLargeRescan)
-            }
+            },
+            ledger: backgroundRefreshLedger
         )
         let photosLibrarySourceHandle = PhotosLibrarySourceHandle(source: photosLibraryEngine)
         photosLibraryEngine.isPaired = { [weak appConfig] in
@@ -1015,119 +1030,98 @@ struct SolstoneSwiftApp: App {
         AppDependencyManager.shared.add(dependency: observerManager)
         AppDependencyManager.shared.add(dependency: observerManager as any ObserverSessionControlling)
         ObserverManagerDependencyRegistrationWitness.recordRegistration(of: observerManager)
-        weak var importBackgroundUploadRef: ImportBackgroundUploadCoordinator?
-        weak var exportBackgroundDownloadRef: ExportBackgroundDownloadCoordinator?
         let journalExportTransferManager = JournalExportTransferManager()
         appConfig.store.registerOnNewPairing { [weak journalExportTransferManager] in
             journalExportTransferManager?.cancelForUnpair()
         }
-        let finishSyncing = FinishSyncingCoordinator(
-            totals: {
-                sendableUploadTotals(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder,
-                    obsidian: obsidianTransferHolder,
-                    screenshotsPending: screenshotsSource.waitingCount,
-                    screenshotsUnsendable: screenshotsSource.unsendableCount,
-                    photosPending: photosOutboxPending(),
-                    photosUnsendable: photosOutboxUnsendable(),
-                    foldersPending: foldersEngine.waitingCount,
-                    foldersUnsendable: foldersEngine.unsendableCount
-                )
-            },
-            heldTotals: {
-                uploadTotals(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder,
-                    obsidian: obsidianTransferHolder,
-                    screenshotsPending: screenshotsSource.waitingCount,
-                    photosPending: photosOutboxPending(),
-                    foldersPending: foldersEngine.waitingCount
-                )
-            },
-            inFlight: {
-                uploadInFlight(mirror: transferStatusMirror) + foldersEngine.inFlightCount
-            },
-            backoff: {
-                uploadBackoff(mirror: transferStatusMirror)
-            },
-            drive: {
-                await driveUploadDrain(
-                    mobileSegment: mobileSegmentUploader,
-                    transferEngine: transferEngine,
-                    shareImportStore: shareImportStore,
-                    shareTransferHolder: shareTransferHolder,
-                    diagnosticLog: log,
-                    watchDrain: watchSegmentDrain
-                )
-                await foldersEngine.drainPending()
-            },
-            setPacingMode: { mode in
-                await transferEngine.setPacingMode(mode)
-            },
-            isConnected: {
-                tunnel.state.isConnected
-            },
-            isSiblingSustaining: {
-                isBackgroundTunnelSustained(
-                    locationSustaining: locationManager.isSustainingBackground,
-                    finishSyncingActive: false,
-                    importUploadActive: importBackgroundUploadRef?.isSustainingBackground ?? false,
-                    observerAudioSustaining: observerManager.isSustainingBackground,
-                    exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false,
-                    photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
-                )
-            },
-            disconnect: {
-                guard !isBackgroundTunnelSustained(
-                    locationSustaining: locationManager.isSustainingBackground,
-                    finishSyncingActive: false,
-                    importUploadActive: importBackgroundUploadRef?.isSustainingBackground ?? false,
-                    observerAudioSustaining: observerManager.isSustainingBackground,
-                    exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false,
-                    photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
-                ) else {
-                    return
-                }
-                tunnel.cancelConnect()
-                tunnel.cancelReconnect()
-                tunnel.stopNetworkMonitoring()
-                await tunnel.disconnect()
+        observerManagerRef = observerManager
+
+        let allSendableTotals: @MainActor () -> (failed: Int, pending: Int) = {
+            sendableUploadTotals(
+                mobileSegment: mobileSegmentTransferHolder,
+                watch: watchUploaderHolder,
+                share: shareTransferHolder,
+                calendar: calendarTransferHolder,
+                safari: safariSource,
+                obsidian: obsidianTransferHolder,
+                screenshotsPending: screenshotsSource.waitingCount,
+                screenshotsUnsendable: screenshotsSource.unsendableCount,
+                photosPending: photosOutboxPending(),
+                photosUnsendable: photosOutboxUnsendable(),
+                foldersPending: foldersEngine.waitingCount,
+                foldersUnsendable: foldersEngine.unsendableCount,
+                glowPending: appConfig.glowSession?.pendingCount ?? 0,
+                glowFailed: appConfig.glowSession?.failedCount ?? 0,
+                glowRefusalPaced: appConfig.glowSession?.refusalPacedCount ?? 0,
+                glowUnsendable: appConfig.glowSession?.unsendableCount ?? 0
+            )
+        }
+        let allHeldTotals: @MainActor () -> (failed: Int, pending: Int) = {
+            uploadTotals(
+                mobileSegment: mobileSegmentTransferHolder,
+                watch: watchUploaderHolder,
+                share: shareTransferHolder,
+                calendar: calendarTransferHolder,
+                safari: safariSource,
+                obsidian: obsidianTransferHolder,
+                screenshotsPending: screenshotsSource.waitingCount,
+                photosPending: photosOutboxPending(),
+                foldersPending: foldersEngine.waitingCount,
+                glowPending: appConfig.glowSession?.pendingCount ?? 0,
+                glowFailed: appConfig.glowSession?.failedCount ?? 0
+            )
+        }
+        let allSendableByteProgress: @MainActor () -> FinishSyncingByteSnapshot = {
+            let bytes = sendableUploadBytes(
+                mirror: transferStatusMirror,
+                share: shareTransferHolder,
+                calendar: calendarTransferHolder,
+                safari: safariSource,
+                obsidian: obsidianTransferHolder,
+                screenshotsPending: screenshotsSource.waitingCount,
+                screenshotsUnsendable: screenshotsSource.unsendableCount,
+                photosPending: photosOutboxPending(),
+                photosUnsendable: photosOutboxUnsendable(),
+                foldersSendableBytes: foldersEngine.sendableWaitingBytes
+            )
+            return FinishSyncingByteSnapshot(
+                totalBytes: bytes.totalBytes,
+                remainingBytes: bytes.remainingBytes,
+                isChecking: shareTransferHolder.hasCheckingResumableImport
+            )
+        }
+        let allInFlight: @MainActor () -> Int = {
+            uploadInFlight(mirror: transferStatusMirror) + foldersEngine.inFlightCount
+        }
+        let driveAllSourcesOnce: @MainActor () async -> Void = {
+            await appConfig.glowSession?.recoverAndWait()
+            await driveUploadDrain(
+                mobileSegment: mobileSegmentUploader,
+                transferEngine: transferEngine,
+                shareImportStore: shareImportStore,
+                shareTransferHolder: shareTransferHolder,
+                diagnosticLog: log,
+                watchDrain: watchSegmentDrain
+            )
+            if SafariSourceModel.isBundled {
+                _ = await SafariBrowserDelivery.drain(engine: transferEngine)
+                await safariSource?.refreshAsync()
             }
-        )
-        let importBackgroundUpload = ImportBackgroundUploadCoordinator(
-            activeTarget: {
-                shareTransferHolder.primaryBackgroundImportTarget
+            await foldersEngine.drainPending(allowCloudFetch: false)
+        }
+
+        let finishSyncing = FinishSyncingCoordinator(
+            totals: allSendableTotals,
+            heldTotals: allHeldTotals,
+            byteProgress: allSendableByteProgress,
+            hasSendableImport: {
+                shareTransferHolder.hasSendableImport
             },
-            filenameForItem: { itemID in
-                shareTransferHolder.filename(forItemID: itemID)
-            },
-            pendingSendableCount: {
-                max(0, shareTransferHolder.pendingCount - shareTransferHolder.unsendableCount)
-            },
-            inFlightCount: {
-                shareTransferHolder.inFlightCount
-            },
-            isPairingRefused: {
-                shareTransferHolder.isPairingRefused
-            },
+            inFlight: allInFlight,
             backoff: {
                 uploadBackoff(mirror: transferStatusMirror)
             },
-            drive: {
-                await resumeShareImports(
-                    shareImportStore: shareImportStore,
-                    transferEngine: transferEngine,
-                    diagnosticLog: log
-                )
-                if shareTransferHolder.pendingCount > 0 {
-                    await transferEngine.kick()
-                }
-            },
+            drive: driveAllSourcesOnce,
             setPacingMode: { mode in
                 await transferEngine.setPacingMode(mode)
             },
@@ -1138,11 +1132,11 @@ struct SolstoneSwiftApp: App {
                 UIApplication.shared.applicationState == .background
                     && !isBackgroundTunnelSustained(
                         locationSustaining: locationManager.isSustainingBackground,
-                        finishSyncingActive: finishSyncing.isSustainingBackground,
-                        importUploadActive: false,
+                        finishSyncingActive: false,
                         observerAudioSustaining: observerManager.isSustainingBackground,
                         exportDownloadActive: exportBackgroundDownloadRef?.isSustainingBackground ?? false,
-                        photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
+                        photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true,
+                        syncProcessingActive: calendarBackgroundRefresh.isUsingTunnel
                     )
             },
             disconnect: {
@@ -1150,9 +1144,17 @@ struct SolstoneSwiftApp: App {
                 tunnel.cancelReconnect()
                 tunnel.stopNetworkMonitoring()
                 await tunnel.disconnect()
+            },
+            onPausedWithBacklog: {
+                await calendarBackgroundRefresh.scheduleSyncProcessingIfNeededAsync(
+                    earliestBeginDate: Date(timeIntervalSinceNow: CalendarBackgroundRefresh.syncProcessingRetryDelay)
+                )
             }
         )
-        importBackgroundUploadRef = importBackgroundUpload
+        finishSyncingRef = finishSyncing
+        foldersEngine.onProgressChanged = { [weak finishSyncing] in
+            finishSyncing?.handleProgressUpdate()
+        }
         let exportBackgroundDownload = ExportBackgroundDownloadCoordinator(
             activeTarget: { [weak journalExportTransferManager] in
                 journalExportTransferManager?.activeBackgroundTarget
@@ -1168,10 +1170,10 @@ struct SolstoneSwiftApp: App {
                     && !isBackgroundTunnelSustained(
                         locationSustaining: locationManager.isSustainingBackground,
                         finishSyncingActive: finishSyncing.isSustainingBackground,
-                        importUploadActive: importBackgroundUpload.isSustainingBackground,
                         observerAudioSustaining: observerManager.isSustainingBackground,
                         exportDownloadActive: false,
-                        photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
+                        photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true,
+                        syncProcessingActive: calendarBackgroundRefresh.isUsingTunnel
                     )
             },
             disconnect: {
@@ -1232,7 +1234,6 @@ struct SolstoneSwiftApp: App {
         )
         if !Self.isIntegrationMode && !Self.isUITest && !Self.isUnitTest {
             finishSyncing.registerLaunchHandler()
-            importBackgroundUpload.registerLaunchHandler()
             calendarBackgroundRefresh.register()
         }
 #if DEBUG && targetEnvironment(simulator)
@@ -1274,13 +1275,13 @@ struct SolstoneSwiftApp: App {
         if ageSignal.presentation == .stopped || ageSignal.presentation == .held {
             ageSignal.onBlocked()
         }
-        let backgroundAutoReconnectAllowed: @MainActor () -> Bool = { [weak calendarBackgroundRefresh, weak finishSyncing, weak importBackgroundUpload, weak exportBackgroundDownload, weak observerManager] in
+        let backgroundAutoReconnectAllowed: @MainActor () -> Bool = { [weak calendarBackgroundRefresh, weak finishSyncing, weak exportBackgroundDownload, weak observerManager] in
             isBackgroundAutoReconnectPermitted(
                 finishSyncingActive: finishSyncing?.isSustainingBackground ?? false,
-                importUploadActive: importBackgroundUpload?.isSustainingBackground ?? false,
                 observerAudioSustaining: observerManager?.isSustainingBackground ?? false,
                 exportDownloadActive: exportBackgroundDownload?.isSustainingBackground ?? false,
-                photosRefreshActive: calendarBackgroundRefresh?.photos?.isUsingTunnel == true
+                photosRefreshActive: calendarBackgroundRefresh?.photos?.isUsingTunnel == true,
+                syncProcessingActive: calendarBackgroundRefresh?.isUsingTunnel == true
             )
         }
         tunnel.isBackgroundAutoReconnectAllowed = backgroundAutoReconnectAllowed
@@ -1300,7 +1301,7 @@ struct SolstoneSwiftApp: App {
                     mobileSegmentUploader: mobileSegmentUploader,
                     shareImportStore: shareImportStore,
                     shareTransferHolder: shareTransferHolder,
-                    importBackgroundUpload: importBackgroundUpload,
+                    finishSyncing: finishSyncing,
                     calendarSource: calendarSource,
                     calendarTransferHolder: calendarTransferHolder,
                     obsidianSource: obsidianSource,
@@ -1349,45 +1350,79 @@ struct SolstoneSwiftApp: App {
                 isBackgroundTunnelSustained(
                     locationSustaining: locationManager.isSustainingBackground,
                     finishSyncingActive: finishSyncing.isSustainingBackground,
-                    importUploadActive: importBackgroundUpload.isSustainingBackground,
                     observerAudioSustaining: observerManager.isSustainingBackground,
                     exportDownloadActive: exportBackgroundDownload.isSustainingBackground,
-                    photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true
+                    photosRefreshActive: calendarBackgroundRefresh.photos?.isUsingTunnel == true,
+                    syncProcessingActive: calendarBackgroundRefresh.isUsingTunnel
                 )
             },
             isBackgroundAutoReconnectAllowed: backgroundAutoReconnectAllowed,
-            totals: {
-                sendableUploadTotals(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchUploaderHolder,
-                    share: shareTransferHolder,
-                    calendar: calendarTransferHolder,
-                    obsidian: obsidianTransferHolder,
-                    screenshotsPending: screenshotsSource.waitingCount,
-                    screenshotsUnsendable: screenshotsSource.unsendableCount,
-                    photosPending: photosOutboxPending(),
-                    photosUnsendable: photosOutboxUnsendable()
-                )
-            },
-            inFlight: {
-                uploadInFlight(mirror: transferStatusMirror)
-            },
+            totals: allSendableTotals,
+            inFlight: allInFlight,
             backoff: {
                 uploadBackoff(mirror: transferStatusMirror)
             },
-            driveDrain: {
-                await driveUploadDrain(
-                    mobileSegment: mobileSegmentUploader,
-                    transferEngine: transferEngine,
-                    shareImportStore: shareImportStore,
-                    shareTransferHolder: shareTransferHolder,
-                    diagnosticLog: log,
-                    watchDrain: watchSegmentDrain
-                )
-            },
+            driveDrain: driveAllSourcesOnce,
             clock: observerClock,
             isIntegrationMode: Self.isIntegrationMode,
             isUITest: Self.isUITest
+        )
+        observerBackgroundTunnelRef = observerBackgroundTunnelCoordinator
+        calendarBackgroundRefresh.sync = BackgroundSyncOpportunity(
+            canSync: {
+                appConfig.isPaired && appConfig.journalSendConfirmed
+            },
+            isBootstrapped: { [weak observerBackgroundTunnelCoordinator] in
+                observerBackgroundTunnelCoordinator?.hasBootstrappedTransfer ?? false
+            },
+            hasBacklog: {
+                let totals = allSendableTotals()
+                return (totals.failed + totals.pending) > 0 || allInFlight() > 0
+            },
+            bootstrap: { [weak observerBackgroundTunnelCoordinator] in
+                await observerBackgroundTunnelCoordinator?.bootstrapTransferIfNeeded()
+                await appConfig.glowSession?.recoverAndWait()
+                await transferEngine.flushStatusUpdate()
+                if SafariSourceModel.isBundled {
+                    await safariSource?.refreshAsync()
+                }
+            },
+            drainLoop: {
+                let initial = allSendableTotals()
+                var previous = initial.failed + initial.pending
+                var stalledRounds = 0
+                drainLoop: while !Task.isCancelled && tunnel.state.isConnected {
+                    await driveAllSourcesOnce()
+                    if Task.isCancelled { break drainLoop }
+                    let current = allSendableTotals()
+                    let total = current.failed + current.pending
+                    let backoff = uploadBackoff(mirror: transferStatusMirror)
+                    switch evaluateDrainRound(DrainRoundInput(
+                        previousTotal: previous,
+                        currentTotal: total,
+                        inFlight: allInFlight(),
+                        stalledRounds: stalledRounds,
+                        backoffPendingCount: backoff.backoffPendingCount,
+                        endpointHeld: backoff.endpointHeld
+                    )) {
+                    case .finished:
+                        return true
+                    case .stalled:
+                        return total == 0
+                    case .keepGoing(let nextPrevious, let nextStalledRounds):
+                        previous = nextPrevious
+                        stalledRounds = nextStalledRounds
+                        do {
+                            try await observerClock.sleep(for: .seconds(2))
+                        } catch {
+                            break drainLoop
+                        }
+                    }
+                }
+                let final = allSendableTotals()
+                return !Task.isCancelled && (final.failed + final.pending) == 0
+            },
+            ledger: backgroundRefreshLedger
         )
         let garminSpool = GarminSlabSpool(rootURL: GarminSlabSpool.defaultRootURL()) { [transferEnqueuer, sourceIntakeStore] segment in
             do {
@@ -1477,7 +1512,6 @@ struct SolstoneSwiftApp: App {
         )
         self._pendingSocialJoin = State(initialValue: pendingSocialJoin)
         self._finishSyncingCoordinator = State(initialValue: finishSyncing)
-        self._importBackgroundUploadCoordinator = State(initialValue: importBackgroundUpload)
         self._journalExportTransferManager = State(initialValue: journalExportTransferManager)
         self._exportBackgroundDownloadCoordinator = State(initialValue: exportBackgroundDownload)
         self._foregroundDrainGate = State(initialValue: foregroundDrainGate)
@@ -1524,7 +1558,8 @@ struct SolstoneSwiftApp: App {
                 .environment(self.connectionStallMonitor)
                 .environment(self.connectionSyncModel)
                 .environment(self.finishSyncingCoordinator)
-                .environment(self.importBackgroundUploadCoordinator)
+                .environment(self.exportBackgroundDownloadCoordinator)
+                .environment(self.transferStatusMirror)
                 .environment(self.journalExportTransferManager)
                 .environment(self.foregroundDrainGate)
                 .environment(self.mobileSegmentTransferHolder)
@@ -1872,6 +1907,7 @@ struct SolstoneSwiftApp: App {
         self.connectionSyncModel.setInBackground(newPhase == .background)
         switch newPhase {
         case .active:
+            self.finishSyncingCoordinator.refreshAvailability()
             self.mobileSegmentTransferHolder.refreshJournalGap()
             self.sourceIntakeModel.reload()
             if let safariSource = self.safariSource {
@@ -1986,7 +2022,7 @@ struct SolstoneSwiftApp: App {
         mobileSegmentUploader: MobileSegmentUploader,
         shareImportStore: ShareImportStore,
         shareTransferHolder: ShareTransferHolder,
-        importBackgroundUpload: ImportBackgroundUploadCoordinator,
+        finishSyncing: FinishSyncingCoordinator,
         calendarSource: CalendarSourceEngine,
         calendarTransferHolder: CalendarTransferHolder,
         obsidianSource: ObsidianSourceEngine,
@@ -2016,9 +2052,9 @@ struct SolstoneSwiftApp: App {
         await transferEngine.registerAttentionHook(sourceKey: ObserverAudioTransferSource.share) { [weak shareTransferHolder] _ in
             await shareTransferHolder?.refreshActiveItems()
         }
-        await transferEngine.setResumableProgressObserver { [weak coordinator = importBackgroundUpload] itemID, progress in
+        await transferEngine.setUploadProgressObserver { [weak coordinator = finishSyncing] in
             await MainActor.run {
-                coordinator?.handleResumableProgress(itemID: itemID, progress: progress)
+                coordinator?.handleProgressUpdate()
             }
         }
         // A calendar file reaching the journal, or one the owner removed there, leaves room for

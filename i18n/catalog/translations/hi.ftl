@@ -102,31 +102,31 @@ ios.app.enrolledcontent = माइक्रोफ़ोन की अनुम�
 
 ios.app.enrollingsubtextpaired = तैयारी जारी है। आपके जर्नल से कनेक्शन बन रहा है।
 
-ios.app.finishsyncingbutton = इस सिंक को बैकग्राउंड में चालू रखें
+ios.app.finishsyncingbutton = बैकग्राउंड में सिंक जारी रखें
 
-ios.app.finishsyncingcardheadline = आपके जर्नल में सिंक अब भी जारी है
+ios.app.finishsyncingcardheadline = बैकग्राउंड में पूरा करें
 
-ios.app.finishsyncingcompleted = हो गया। सब कुछ आपके जर्नल में है।
+ios.app.finishsyncingcompleted = यहाँ प्रतीक्षा में मौजूद सब कुछ आपके जर्नल में पहुँच गया।
 
-ios.app.finishsyncinginprogress = बैकग्राउंड में काम पूरा हो रहा है। आप दूसरी जगह जा सकते हैं। iOS की अनुमति रहने तक solstone ऐप सिंक करता रहेगा।
+ios.app.finishsyncinginprogress = आप दूसरे ऐप पर जा सकते हैं। सिस्टम की अनुमति रहने तक सिंक जारी रहता है।
 
-ios.app.finishsyncinginterruptedfallback = सब कुछ सिंक होने से पहले रुक गया। बाकी डेटा इस डिवाइस पर है और solstone ऐप खुला होने पर उसे भेजने की कोशिश जारी रहेगी।
+ios.app.finishsyncinginterruptedfallback = जो बचा है वह इस डिवाइस पर रहता है, और solstone ऐप खुला होने पर सिंक फिर से शुरू हो जाता है।
 
 ios.app.finishsyncingsystemdonetitle = सिंक पूरा हुआ
 
 ios.app.finishsyncingsystempausedtitle = सिंक रुका है
 
-ios.app.finishsyncingsystemtitle = सिंक पूरा हो रहा है
+ios.app.finishsyncingsystemtitle = आपके जर्नल में सिंक हो रहा है
 
-ios.app.finishsyncingunavailablefallback = सिंक पूरा करने का काम शुरू नहीं हो सका।
+ios.app.finishsyncingunavailablefallback = बैकग्राउंड सिंक शुरू नहीं हो सका
 
-ios.app.finishsyncingunavailableimmediateineligible = iOS अभी सिंक पूरा करने का काम शुरू नहीं कर सकता।
+ios.app.finishsyncingunavailableimmediateineligible = बैकग्राउंड सिंक अभी शुरू नहीं हो सकता
 
-ios.app.finishsyncingunavailablenotpermitted = iOS अभी सिंक पूरा करने की अनुमति नहीं दे रहा है।
+ios.app.finishsyncingunavailablenotpermitted = सिस्टम अभी बैकग्राउंड सिंक की अनुमति नहीं दे रहा है
 
-ios.app.finishsyncingunavailabletoomanypending = iOS में पहले से बहुत सारे बैकग्राउंड काम प्रतीक्षा में हैं।
+ios.app.finishsyncingunavailabletoomanypending = बैकग्राउंड सिंक अभी शुरू नहीं हो सकता
 
-ios.app.finishsyncingunavailableunavailable = अभी बैकग्राउंड में सिंक उपलब्ध नहीं है।
+ios.app.finishsyncingunavailableunavailable = अभी बैकग्राउंड सिंक उपलब्ध नहीं है
 
 ios.app.formattedduration.native = { $value0 } मिनट{ $slot0 }{ $value1 } सेकंड
 
@@ -2699,19 +2699,11 @@ ios.plural.sourceintakeformatting.n140 = { $count ->
     *[other] { $value0 } मील
 }
 
-ios.plural.sourcevocabularyfinishsyncing.n11 = { $count ->
-    [one] 1 खंड अभी नहीं पहुँचा। solstone ऐप से दूसरी जगह जाने के बाद भी बैकग्राउंड में सिंक जारी रखने के लिए टैप करें।
-    *[other] { $value0 } खंड अभी नहीं पहुँचे। solstone ऐप से दूसरी जगह जाने के बाद भी बैकग्राउंड में सिंक जारी रखने के लिए टैप करें।
-}
 
-ios.plural.sourcevocabularyfinishsyncing.n21 = { $count ->
-    [one] रुक गया। 1 अभी प्रतीक्षा में है। यह इस डिवाइस पर है और solstone ऐप खुला रहने पर सिंक जारी रहेगा।
-    *[other] रुक गया। { $value0 } अभी प्रतीक्षा में हैं। ये इस डिवाइस पर हैं और solstone ऐप खुला रहने पर सिंक जारी रहेगा।
-}
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
-    [one] { $value0 } आइटम अब भी आपके जर्नल की प्रतीक्षा में
-    *[other] { $value0 } आइटम अब भी आपके जर्नल की प्रतीक्षा में
+    [one] { $value0 } आइटम प्रतीक्षा में
+   *[other] { $value0 } आइटम प्रतीक्षा में
 }
 
 ios.plural.sourcevocabulary.n710 = { $count ->
@@ -3327,29 +3319,17 @@ ios.app.importcancelconfirm = इंपोर्ट रद्द करें
 
 ios.app.importcancelkeep = भेजना जारी रखें
 
-ios.app.importbgsystemtitle = आपके जर्नल में भेजा जा रहा है
 
-ios.app.importbgsystemsubtitle = { $filename } · { $total } में से { $sent }
 
-ios.app.importbgsystemchecking = { $filename } · फ़ाइल की जाँच जारी है
 
-ios.app.importbgsystemdonetitle = भेजना पूरा हुआ
 
-ios.app.importbgsystempausedtitle = इंपोर्ट रुका है
 
-ios.app.importbgsystempausedsubtitle = { $filename } · { $total } में से { $sent } पर रुका है
 
-ios.app.importbgcardheadline = बड़ी फ़ाइल भेजी जा रही है
 
-ios.app.importbgcardbody = दूसरी जगह जाने के बाद भी सिस्टम की अनुमति रहने तक यह ट्रांसफ़र जारी रखें।
 
-ios.app.importbgbutton = बैकग्राउंड में भेजना जारी रखें
 
-ios.app.importbginprogress = बैकग्राउंड में भेजा जा रहा है। सिस्टम यह ट्रांसफ़र जारी रखेगा, आप दूसरी जगह जा सकते हैं।
 
-ios.app.importbgcompleted = भेजना पूरा हुआ।
 
-ios.app.importbgpaused = ट्रांसफ़र पूरा होने से पहले रुक गया। फ़ाइल इस डिवाइस पर रहती है और solstone ऐप खुलने पर भेजना वहीं से जारी होता है।
 
 ios.screenshots.whatittakesin.withphotos = स्क्रीनशॉट चालू रहने पर solstone ऐप वे स्क्रीनशॉट लेता है जो आपने लिए हैं। आपका जर्नल हर स्क्रीनशॉट को उसी मिनट में रखता है जिसमें आपने उसे लिया। बाकी फ़ोटो अपनी जगह रहती हैं, जब तक आप फ़ोटो चालू न करें।
 
@@ -3436,7 +3416,7 @@ ios.photos.action.checknow = अभी जाँचें
 
 ios.app.exportbgsystemtitle = जर्नल की कॉपी सहेजी जा रही है
 
-ios.app.exportbgsystemchecking = सहेजी गई कॉपी की जाँच जारी है
+ios.app.exportbgsystemchecking = कॉपी की जाँच जारी है
 
 ios.app.exportbgsystemdonetitle = जर्नल की कॉपी सहेज दी गई
 
@@ -4011,3 +3991,18 @@ ios.app.importrecentcompletelabel = { $name }, इंपोर्ट पूर�
 ios.app.importrecentfailedopen = { $name }, इंपोर्ट विफल, { $relative }। अपने जर्नल में खोलें।
 
 ios.app.importrecentfailedlabel = { $name }, इंपोर्ट विफल, { $relative }।
+
+ios.app.backgroundsynccardbody = दूसरे ऐप पर जाने के बाद भी, सिस्टम की अनुमति रहने तक सिंक जारी रह सकता है।
+ios.app.finishsyncinginprogressheadline = बैकग्राउंड में सिंक जारी है
+ios.app.finishsyncingcompletedheadline = सिंक पूरा हुआ
+ios.app.finishsyncingpausedheadline = बैकग्राउंड सिंक रुका है
+ios.app.finishsyncingunavailablebody = सिंक पूरा करने के लिए solstone ऐप खुला रखें।
+ios.app.finishsyncingsystembytesubtitle = { $total } में से { $sent }
+ios.app.finishsyncingsystemchecking = ट्रांसफ़र की जाँच जारी है
+ios.app.finishsyncingsystemdonesubtitle = आपके जर्नल में
+ios.app.finishsyncingsystempausedfallback = इस डिवाइस पर
+ios.app.exportbgsystembytesubtitle = { $total } में से { $written }
+ios.app.exportbgsystempreparing = कॉपी तैयार हो रही है
+ios.app.exportbgsystemdonesubtitle = आपके चुने हुए फ़ोल्डर में
+ios.app.exportbgsystempausedfallback = जारी रखने के लिए solstone ऐप खोलें
+ios.app.exportbgsystemstoppedsubtitle = सहेजा नहीं गया

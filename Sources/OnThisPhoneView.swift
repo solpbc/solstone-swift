@@ -117,6 +117,7 @@ struct OnThisPhoneMomentsView: View {
     @Environment(ConnectionStallMonitor.self) private var connectionStallMonitor
     @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator
     @Environment(LocationManager.self) private var locationManager
+    @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var heroCountSize: CGFloat = 56
@@ -547,141 +548,39 @@ private extension OnThisPhoneMomentsView {
         .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
-    private var finishSyncingBacklog: Int {
-        guard let displayAggregate = self.displayAggregate else { return 0 }
-        return finishSyncingBacklogCount(snapshot: displayAggregate)
-    }
-
     private var finishSyncingCardState: FinishSyncingCoordinator.CardState {
-        FinishSyncingCoordinator.cardState(
+        let totals = self.finishSyncingCoordinator.liveSendableTotals()
+        let sendableBytes = self.finishSyncingCoordinator.liveSendableBytes()
+        let isSustaining = self.locationManager.isSustainingBackground
+            || self.observerManager.isSustainingBackground
+            || (self.exportBackgroundDownloadCoordinator?.isSustainingBackground ?? false)
+        return FinishSyncingCoordinator.cardState(
             isPaired: self.appConfig.isPaired,
             isConnected: self.tunnelManager.state.isConnected,
-            isSustaining: self.locationManager.isSustainingBackground,
+            isStalled: self.connectionStallMonitor.isStalled,
+            isSustaining: isSustaining,
             isCapable: self.finishSyncingCoordinator.isCapable,
-            backlog: self.finishSyncingBacklog,
+            isBackgroundRefreshAvailable: self.finishSyncingCoordinator.isBackgroundRefreshAvailable,
+            backlog: totals.failed + totals.pending,
+            sendableBytes: sendableBytes,
+            hasLargeImport: self.shareTransferHolder.hasLargeBackgroundImportCandidate,
             isFinishing: self.finishSyncingCoordinator.isFinishing,
             lastOutcome: self.finishSyncingCoordinator.lastOutcome,
-            threshold: FinishSyncingCoordinator.backlogThreshold,
+            availability: self.finishSyncingCoordinator.availability,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation
         )
     }
 
-    private var finishSyncingUnavailableReason: String? {
-        if case .unavailable(let reason) = self.finishSyncingCoordinator.availability {
-            return reason
-        }
-        return nil
-    }
-
     @ViewBuilder
     var finishSyncingCard: some View {
-        switch self.finishSyncingCardState {
-        case .hidden:
-            EmptyView()
-        case .idle:
-            self.finishSyncingIdleCard
-        case .inProgress:
-            self.finishSyncingCardChrome(icon: "arrow.up.circle") {
-                Text(SourceVocabulary.finishSyncingInProgress)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } trailing: {
-                EmptyView()
-            }
-        case .completed:
-            self.finishSyncingCardChrome(icon: "checkmark.circle") {
-                Text(SourceVocabulary.finishSyncingCompleted)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } trailing: {
-                self.finishSyncingDismissButton
-            }
-        case .interrupted(let remaining):
-            self.finishSyncingCardChrome(icon: "info.circle") {
-                Text(
-                    remaining > 0
-                        ? SourceVocabulary.finishSyncingInterrupted(count: remaining)
-                        : SourceVocabulary.finishSyncingInterruptedFallback
-                )
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            } trailing: {
-                self.finishSyncingDismissButton
-            }
+        if self.finishSyncingCardState != .hidden {
+            BackgroundSyncCard(
+                state: self.finishSyncingCardState,
+                accessibilityPrefix: "onThisPhone.finishSyncing",
+                onStart: { self.finishSyncingCoordinator.submit() },
+                onDismiss: { self.finishSyncingCoordinator.dismissOutcome() }
+            )
         }
-    }
-
-    private var finishSyncingIdleCard: some View {
-        let unavailableReason = self.finishSyncingUnavailableReason
-        return self.finishSyncingCardChrome(icon: "arrow.up.circle") {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(SourceVocabulary.finishSyncingCardHeadline)
-                    .font(.subheadline.weight(.semibold))
-                Text(SourceVocabulary.finishSyncingCardBody(count: self.finishSyncingBacklog))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } trailing: {
-            VStack(alignment: .trailing, spacing: 6) {
-                Button(SourceVocabulary.finishSyncingButton) {
-                    self.finishSyncingCoordinator.submit()
-                }
-                .buttonStyle(BrandProminentButtonStyle())
-                .controlSize(.regular)
-                .frame(minWidth: 44, minHeight: 44)
-                .disabled(unavailableReason != nil)
-                .accessibilityIdentifier("onThisPhone.finishSyncing.start")
-
-                if let unavailableReason {
-                    Text(unavailableReason)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    private var finishSyncingDismissButton: some View {
-        Button {
-            self.finishSyncingCoordinator.dismissOutcome()
-        } label: {
-            Image(systemName: "xmark")
-                .font(.footnote.weight(.bold))
-                .frame(width: 32, height: 32)
-        }
-        .buttonStyle(BrandQuietButtonStyle())
-        .controlSize(.regular)
-        .accessibilityLabel(AppStrings.ios_app_dismiss())
-        .accessibilityIdentifier("onThisPhone.finishSyncing.dismiss")
-    }
-
-    private func finishSyncingCardChrome<Content: View, Trailing: View>(
-        icon: String,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder trailing: () -> Trailing
-    ) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-
-            content()
-
-            Spacer(minLength: 0)
-
-            trailing()
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("onThisPhone.finishSyncing")
     }
 
     func agedBacklogNudge(count: Int) -> some View {
