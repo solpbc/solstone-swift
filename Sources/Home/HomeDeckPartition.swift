@@ -218,6 +218,7 @@ nonisolated enum HomeImportTileTapAction: Equatable, Sendable {
 nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
     enum ActiveSheet: Equatable, Sendable {
         case none
+        case journal
         case noticeRecovery
         case status
         case sources
@@ -230,6 +231,7 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
         case socialJoin(PendingSocialJoinState.OpenRequest)
         case journalSetup
         case status
+        case noticeRecovery
         case retryNotice
     }
 
@@ -242,12 +244,14 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
         presentedPaneIsStatus: Bool,
         showingSources: Bool,
         showingJournalLives: Bool,
-        showingNoticeRecovery: Bool = false
+        showingNoticeRecovery: Bool = false,
+        presentedPaneIsJournal: Bool = false
     ) -> ActiveSheet {
-        if showingNoticeRecovery { return .noticeRecovery }
         if presentedPaneIsStatus { return .status }
         if showingSources { return .sources }
         if showingJournalLives { return .journalLives }
+        if presentedPaneIsJournal { return .journal }
+        if showingNoticeRecovery { return .noticeRecovery }
         return .none
     }
 
@@ -255,9 +259,30 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
         isPhoneShell: Bool,
         activeSheet: ActiveSheet
     ) -> Decision {
-        guard isPhoneShell, activeSheet != .none else {
+        guard isPhoneShell else {
             return .presentJournalNow
         }
-        return .dismissSheetFirst(activeSheet)
+        switch activeSheet {
+        case .none, .journal:
+            return .presentJournalNow
+        case .noticeRecovery, .status, .sources, .journalLives:
+            return .dismissSheetFirst(activeSheet)
+        }
+    }
+
+    /// Presents `NoticeRecoverySheet` directly unless another phone sheet is already up.
+    static func recoveryDecision(
+        isPhoneShell: Bool,
+        activeSheet: ActiveSheet
+    ) -> Decision {
+        guard isPhoneShell else {
+            return .presentJournalNow
+        }
+        switch activeSheet {
+        case .none, .noticeRecovery:
+            return .presentJournalNow
+        case .journal, .status, .sources, .journalLives:
+            return .dismissSheetFirst(activeSheet)
+        }
     }
 }

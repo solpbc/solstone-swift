@@ -1361,18 +1361,69 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
     @MainActor
     func testCoveredIPadSceneReleasesClaimOnceItsSceneIDResolves() {
         let state = PendingNotificationRouteState()
+        let visibleHost = HostState(visible: true, intent: self.intent, id: self.noticeID)
+
         // Initial mount before NoticeSceneAnchor resolves emits empty id (ignored).
-        state.reportCovered(id: "", covered: true)
+        InAppJournalView.syncNoticeCover(route: state, sceneID: "", covered: true, hostState: .idle)
         state.reportShell(id: "ipad-covered", active: true, key: true)
         state.reportShell(id: "ipad-open", active: true, key: false)
-        // Once noticeSceneID resolves, reporting covered releases the claim to the open scene.
-        state.reportCovered(id: "ipad-covered", covered: true)
-        XCTAssertEqual(state.claimingSceneID(), "ipad-open")
-
-        // Moving the view to a different scene clears the old scene's cover flag.
-        state.reportCovered(id: "ipad-covered", covered: false)
-        state.reportCovered(id: "ipad-open", covered: true)
         XCTAssertEqual(state.claimingSceneID(), "ipad-covered")
+
+        // Once noticeSceneID resolves, syncNoticeScene reports covered and releases claim to ipad-open.
+        InAppJournalView.syncNoticeScene(
+            route: state,
+            oldID: "",
+            newID: "ipad-covered",
+            covered: true,
+            hostState: .idle
+        )
+        XCTAssertEqual(state.claimingSceneID(), "ipad-open")
+        XCTAssertEqual(state.publishedHost.read(), .idle)
+
+        // Moving the view to ipad-open clears ipad-covered's cover flag and publishes visible state if claiming.
+        InAppJournalView.syncNoticeScene(
+            route: state,
+            oldID: "ipad-covered",
+            newID: "ipad-open",
+            covered: true,
+            hostState: .idle
+        )
+        XCTAssertEqual(state.claimingSceneID(), "ipad-covered")
+
+        // Uncovering ipad-covered via syncNoticeCover publishes its visible host state.
+        InAppJournalView.syncNoticeCover(route: state, sceneID: "ipad-covered", covered: false, hostState: visibleHost)
+        XCTAssertEqual(state.publishedHost.read(), visibleHost)
+    }
+
+    @MainActor
+    func testTwoSceneCoverAndKeyHandoffClearsPublishedHostToIdle() {
+        let state = PendingNotificationRouteState()
+        let visibleHost = HostState(visible: true, intent: self.intent, id: self.noticeID)
+        state.reportShell(id: "ipad-a", active: true, key: true)
+        state.reportShell(id: "ipad-b", active: true, key: false)
+        state.notePublished(visibleHost, from: "ipad-a")
+        XCTAssertEqual(state.publishedHost.read(), visibleHost)
+
+        // Covering ipad-a transfers claim to ipad-b (which has no journal mounted) and clears publishedHost to idle.
+        InAppJournalView.syncNoticeCover(route: state, sceneID: "ipad-a", covered: true, hostState: .idle)
+        XCTAssertEqual(state.claimingSceneID(), "ipad-b")
+        XCTAssertEqual(state.publishedHost.read(), .idle)
+
+        // Restoring ipad-a and handing key status to ipad-b also clears publishedHost to idle.
+        InAppJournalView.syncNoticeCover(route: state, sceneID: "ipad-a", covered: false, hostState: visibleHost)
+        XCTAssertEqual(state.claimingSceneID(), "ipad-a")
+        XCTAssertEqual(state.publishedHost.read(), visibleHost)
+        state.reportShell(id: "ipad-a", active: true, key: false)
+        state.reportShell(id: "ipad-b", active: true, key: true)
+        XCTAssertEqual(state.claimingSceneID(), "ipad-b")
+        XCTAssertEqual(state.publishedHost.read(), .idle)
+
+        // Dropping the publishing scene clears publishedHost to idle even when another scene claims.
+        state.notePublished(visibleHost, from: "ipad-b")
+        XCTAssertEqual(state.publishedHost.read(), visibleHost)
+        state.dropScene(id: "ipad-b")
+        XCTAssertEqual(state.claimingSceneID(), "ipad-a")
+        XCTAssertEqual(state.publishedHost.read(), .idle)
     }
 
     @MainActor

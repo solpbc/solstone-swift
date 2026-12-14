@@ -1325,20 +1325,24 @@ struct InAppJournalView: View {
                             self.pendingRoute?.notePublished(state, from: self.noticeSceneID)
                         }
                         .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
-                            if !oldID.isEmpty, oldID != id {
-                                self.pendingRoute?.reportCovered(id: oldID, covered: false)
-                            }
                             if !id.isEmpty {
                                 self.noticeCoverSceneID = id
-                                self.pendingRoute?.reportCovered(id: id, covered: self.dashboard.covered)
-                                self.pendingRoute?.notePublished(self.noticeHostState, from: id)
                             }
+                            Self.syncNoticeScene(
+                                route: self.pendingRoute,
+                                oldID: oldID,
+                                newID: id,
+                                covered: self.dashboard.covered,
+                                hostState: self.noticeHostState
+                            )
                         }
                         .onChange(of: self.dashboard.covered, initial: true) { _, covered in
-                            self.pendingRoute?.reportCovered(id: self.noticeSceneID, covered: covered)
-                            if !self.noticeSceneID.isEmpty {
-                                self.pendingRoute?.notePublished(self.noticeHostState, from: self.noticeSceneID)
-                            }
+                            Self.syncNoticeCover(
+                                route: self.pendingRoute,
+                                sceneID: self.noticeSceneID,
+                                covered: covered,
+                                hostState: self.noticeHostState
+                            )
                         }
                         .onChange(of: self.path) { _, _ in
                             self.noticePageLeft = false
@@ -1656,6 +1660,39 @@ struct InAppJournalView: View {
             return
         }
         self.reloadToken += 1
+    }
+
+    @MainActor
+    static func syncNoticeScene(
+        route: PendingNotificationRouteState?,
+        oldID: String,
+        newID: String,
+        covered: Bool,
+        hostState: HostState
+    ) {
+        if !oldID.isEmpty, oldID != newID {
+            route?.reportCovered(id: oldID, covered: false)
+        }
+        if !newID.isEmpty {
+            route?.reportCovered(id: newID, covered: covered)
+            route?.notePublished(hostState, from: newID)
+        }
+    }
+
+    @MainActor
+    static func syncNoticeCover(
+        route: PendingNotificationRouteState?,
+        sceneID: String,
+        covered: Bool,
+        hostState: HostState
+    ) {
+        if covered, !sceneID.isEmpty {
+            route?.notePublished(hostState, from: sceneID)
+        }
+        route?.reportCovered(id: sceneID, covered: covered)
+        if !covered, !sceneID.isEmpty {
+            route?.notePublished(hostState, from: sceneID)
+        }
     }
 
 }

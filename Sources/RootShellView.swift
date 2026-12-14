@@ -188,7 +188,9 @@ struct RootShellView: View {
     private var shellWithSheets: some View {
         self.shellLayers
         .modifier(WebTileCoverHost())
-        .sheet(isPresented: self.isJournalPresented) {
+        .sheet(isPresented: self.isJournalPresented, onDismiss: {
+            self.resumePendingJournalHandoffIfNeeded()
+        }) {
             InAppJournalView(
                 mark: self.journalMark,
                 presentation: .phoneModal,
@@ -382,11 +384,15 @@ struct RootShellView: View {
                             self.pendingJournalHandoff = .status
                             self.noticeLimitation = nil
                         } else {
+                            self.pendingJournalHandoff = nil
                             self.noticeLimitation = nil
                             self.openStatus()
                         }
                     },
-                    onBack: { self.noticeLimitation = nil }
+                    onBack: {
+                        self.pendingJournalHandoff = nil
+                        self.noticeLimitation = nil
+                    }
                 )
             }
         }
@@ -846,7 +852,8 @@ struct RootShellView: View {
             presentedPaneIsStatus: self.presentedPane == .status,
             showingSources: self.showingSources,
             showingJournalLives: self.showingJournalLives,
-            showingNoticeRecovery: self.noticeLimitation != nil
+            showingNoticeRecovery: self.noticeLimitation != nil,
+            presentedPaneIsJournal: self.presentedPane == .journal
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
@@ -877,7 +884,8 @@ struct RootShellView: View {
             presentedPaneIsStatus: self.presentedPane == .status,
             showingSources: self.showingSources,
             showingJournalLives: self.showingJournalLives,
-            showingNoticeRecovery: self.noticeLimitation != nil
+            showingNoticeRecovery: self.noticeLimitation != nil,
+            presentedPaneIsJournal: self.presentedPane == .journal
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
@@ -895,6 +903,10 @@ struct RootShellView: View {
 
     private func dismissSheetForJournalHandoff(_ sheet: PhoneJournalSheetHandoff.ActiveSheet) {
         switch sheet {
+        case .journal:
+            if self.presentedPane == .journal {
+                self.presentedPane = nil
+            }
         case .noticeRecovery:
             self.noticeLimitation = nil
         case .status:
@@ -920,8 +932,13 @@ struct RootShellView: View {
             self.openJournalSetup()
         case .status:
             self.openStatus()
+        case .noticeRecovery:
+            self.syncNoticeLimitation()
         case .retryNotice:
             self.presentedLimitationKey = nil
+            if self.tunnelManager.activeConnection == nil {
+                Task { await self.tunnelManager.retryNow() }
+            }
             self.pendingRoute.retryOpen()
         }
     }
@@ -1533,8 +1550,8 @@ struct RootShellView: View {
             return "connecting"
         case .disconnected:
             return "disconnected"
-        case .connected(let port, _):
-            return "port:\(port)"
+        case .connected:
+            return "closed"
         case .error:
             return "error"
         }
@@ -1675,32 +1692,48 @@ struct RootShellView: View {
         guard let limitation, limitation != .pageFailed else {
             self.noticeLimitation = nil
             self.presentedLimitationKey = nil
+            if self.pendingJournalHandoff == .noticeRecovery {
+                self.pendingJournalHandoff = nil
+            }
             return
         }
+        guard self.pendingJournalHandoff == nil else { return }
         let key = NoticeRecovery.limitationKey(
             intent: self.pendingRoute.notice?.intent,
             presentSerial: self.pendingRoute.presentSerial,
             limitation: limitation
         )
         guard self.presentedLimitationKey != key else { return }
-        self.presentedLimitationKey = key
-        self.noticeLimitation = limitation
+        let active = PhoneJournalSheetHandoff.activeSheet(
+            presentedPaneIsStatus: self.presentedPane == .status,
+            showingSources: self.showingSources,
+            showingJournalLives: self.showingJournalLives,
+            showingNoticeRecovery: self.noticeLimitation != nil,
+            presentedPaneIsJournal: self.presentedPane == .journal
+        )
+        switch PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
+        case .presentJournalNow:
+            self.presentedLimitationKey = key
+            self.noticeLimitation = limitation
+        case .dismissSheetFirst(let sheet):
+            self.pendingJournalHandoff = .noticeRecovery
+            self.dismissSheetForJournalHandoff(sheet)
+        }
     }
 
     /// Try the open again. Dismissing the sheet does not drop the pending notice.
     private func retryPresentedNotice() {
-        if self.tunnelManager.activeConnection == nil {
-            Task { await self.tunnelManager.retryNow() }
-        }
-        if self.isPhoneShell, self.noticeLimitation != nil {
-            // Defer the probe until the recovery sheet finishes dismissing so a fast
-            // loopback reply cannot race the journal sheet against the dismiss animation.
+        if self.noticeLimitation != nil {
+            // Defer reconnect and probe until the recovery sheet finishes dismissing so
+            // neither a fast loopback reply nor a reconnect races the dismiss animation.
             self.pendingJournalHandoff = .retryNotice
             self.noticeLimitation = nil
             return
         }
         self.presentedLimitationKey = nil
-        self.noticeLimitation = nil
+        if self.tunnelManager.activeConnection == nil {
+            Task { await self.tunnelManager.retryNow() }
+        }
         self.pendingRoute.retryOpen()
     }
 

@@ -451,6 +451,48 @@ nonisolated final class HomeDeckPartitionTests: XCTestCase {
             .presentJournalNow
         )
 
+        // Child sheets take precedence over recovery so a blocked recovery state never stalls handoff.
+        let journalWithRecovery = PhoneJournalSheetHandoff.activeSheet(
+            presentedPaneIsStatus: false,
+            showingSources: false,
+            showingJournalLives: false,
+            showingNoticeRecovery: true,
+            presentedPaneIsJournal: true
+        )
+        XCTAssertEqual(journalWithRecovery, .journal)
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.decision(isPhoneShell: true, activeSheet: journalWithRecovery),
+            .presentJournalNow
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: true, activeSheet: .journal),
+            .dismissSheetFirst(.journal)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: true, activeSheet: .status),
+            .dismissSheetFirst(.status)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: true, activeSheet: .sources),
+            .dismissSheetFirst(.sources)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: true, activeSheet: .journalLives),
+            .dismissSheetFirst(.journalLives)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: true, activeSheet: .noticeRecovery),
+            .presentJournalNow
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: true, activeSheet: .none),
+            .presentJournalNow
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: false, activeSheet: .journal),
+            .presentJournalNow
+        )
+
         let noneActive = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: false,
             showingSources: false,

@@ -17,6 +17,7 @@ final class PendingNotificationRouteState {
     @ObservationIgnored let publishedHost: PublishedNoticeHost
     @ObservationIgnored let selectionStore: NoticeSelectionStore?
     @ObservationIgnored private var bids: [String: SceneBid] = [:]
+    @ObservationIgnored private var publishedSceneID: String?
     private(set) var probeEpoch = 0
 
     init(
@@ -282,6 +283,7 @@ final class PendingNotificationRouteState {
         bid.key = key
         guard bid != previous else { return }
         self.bids[id] = bid
+        self.invalidatePublishedIfClaimChanged()
         self.bump()
     }
 
@@ -291,11 +293,13 @@ final class PendingNotificationRouteState {
         guard bid.covered != covered else { return }
         bid.covered = covered
         self.bids[id] = bid
+        self.invalidatePublishedIfClaimChanged()
         self.bump()
     }
 
     func dropScene(id: String) {
         guard !id.isEmpty, self.bids.removeValue(forKey: id) != nil else { return }
+        self.invalidatePublishedIfClaimChanged()
         self.bump()
     }
 
@@ -307,10 +311,21 @@ final class PendingNotificationRouteState {
         let claimant = self.claimingSceneID()
         if state.visible {
             guard sceneID == claimant else { return }
-        } else if let claimant, sceneID != claimant {
+            self.publishedSceneID = sceneID
+        } else if let claimant, sceneID != claimant, sceneID != self.publishedSceneID {
             return
+        } else if self.publishedSceneID == sceneID {
+            self.publishedSceneID = nil
         }
         self.publishedHost.write(state)
+    }
+
+    private func invalidatePublishedIfClaimChanged() {
+        guard let published = self.publishedSceneID else { return }
+        if self.claimingSceneID() != published {
+            self.publishedSceneID = nil
+            self.publishedHost.write(.idle)
+        }
     }
 
     @discardableResult
