@@ -129,20 +129,20 @@ struct NotificationsPane: View {
     }
 
     @ViewBuilder private var historyActions: some View {
-        switch self.historyLead {
-        case .unpaired:
+        switch NoticeRecovery.historyControl(self.historyLead) {
+        case .pair:
             NavigationLink(value: ShellDestination.pairFlow) {
                 Text(AppStrings.ios_home_historypair())
             }
             .accessibilityIdentifier("shell.notifications.pair")
-        case .offline:
+        case .connection:
             NavigationLink(value: ShellDestination.status) {
                 Text(AppStrings.ios_home_historyconnection())
             }
             .accessibilityIdentifier("shell.notifications.connection")
-        case .unknown, .locked, .older, .denied:
+        case .none:
             EmptyView()
-        case .ready:
+        case .open:
             Button(AppStrings.ios_home_historyopen()) {
                 Task { await self.openHistory() }
             }
@@ -233,7 +233,7 @@ struct NotificationsPane: View {
 
     private func openHistory() async {
         await self.refreshHistory()
-        guard case .ready = self.historyLead else { return }
+        guard NoticeRecovery.historyControl(self.historyLead) == .open else { return }
         let generation = self.appConfig.store.snapshot().pairingGeneration
         self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
     }

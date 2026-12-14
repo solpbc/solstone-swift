@@ -644,6 +644,14 @@ nonisolated enum HistoryLead: Equatable, Sendable {
     case ready(unread: Int?)
 }
 
+/// What the history section offers. Open only when the journal is ready.
+nonisolated enum HistoryControl: Equatable, Sendable {
+    case none
+    case pair
+    case connection
+    case open
+}
+
 nonisolated enum LocalAlerts: Equatable, Sendable {
     case denied
     case on
@@ -683,6 +691,21 @@ nonisolated extension NoticeRecovery {
             case .unpaired: return .unpaired
             case .missingPath, .pageFailed: return .ready(unread: nil)
             }
+        }
+    }
+
+    /// Open only when the journal is ready. A lock, an older journal, a refusal,
+    /// and an unknown pairing offer no history action.
+    static func historyControl(_ lead: HistoryLead) -> HistoryControl {
+        switch lead {
+        case .unpaired:
+            return .pair
+        case .offline:
+            return .connection
+        case .unknown, .locked, .older, .denied:
+            return .none
+        case .ready:
+            return .open
         }
     }
 

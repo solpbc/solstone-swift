@@ -904,6 +904,68 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         )
     }
 
+    func testSettingsOffersOpenOnlyWhenTheJournalIsReady() {
+        func door(
+            pairingKnown: Bool = true,
+            paired: Bool = true,
+            reachable: Bool = true,
+            list: ProbeClass? = nil,
+            ready: ProbeClass? = nil
+        ) -> (HistoryLead, HistoryControl) {
+            let probed: Destination? = {
+                guard let list, let ready else { return nil }
+                return NoticeRecovery.decideSettings(list: list, ready: ready)
+            }()
+            let lead = NoticeRecovery.historyLead(
+                pairingKnown: pairingKnown,
+                paired: paired,
+                reachable: reachable,
+                probed: probed,
+                unread: nil
+            )
+            return (lead, NoticeRecovery.historyControl(lead))
+        }
+
+        let unknown = door(pairingKnown: false, paired: false, reachable: false)
+        XCTAssertEqual(unknown.0, .unknown)
+        XCTAssertEqual(unknown.1, .none)
+
+        let unpaired = door(paired: false, reachable: true)
+        XCTAssertEqual(unpaired.0, .unpaired)
+        XCTAssertEqual(unpaired.1, .pair)
+
+        let noPort = door(reachable: false)
+        XCTAssertEqual(noPort.0, .offline)
+        XCTAssertEqual(noPort.1, .connection)
+
+        let locked = door(list: .locked, ready: .supported)
+        XCTAssertEqual(locked.0, .locked)
+        XCTAssertEqual(locked.1, .none)
+        XCTAssertEqual(door(list: .supported, ready: .locked).1, .none)
+
+        let denied = door(list: .denied, ready: .supported)
+        XCTAssertEqual(denied.0, .denied)
+        XCTAssertEqual(denied.1, .none)
+
+        let older = door(list: .supported, ready: .unsupported)
+        XCTAssertEqual(older.0, .older)
+        XCTAssertEqual(older.1, .none)
+
+        let offline = door(list: .offline, ready: .supported)
+        XCTAssertEqual(offline.0, .offline)
+        XCTAssertEqual(offline.1, .connection)
+
+        let ready = door(list: .supported, ready: .supported)
+        XCTAssertEqual(ready.0, .ready(unread: nil))
+        XCTAssertEqual(ready.1, .open)
+
+        let closed: [HistoryLead] = [.unknown, .unpaired, .offline, .older, .locked, .denied]
+        for lead in closed {
+            XCTAssertNotEqual(NoticeRecovery.historyControl(lead), .open)
+        }
+        XCTAssertEqual(NoticeRecovery.historyControl(.ready(unread: 3)), .open)
+    }
+
     func testRecoveryActionsKeepAWayBackAndDoNotUseADeadEnd() {
         XCTAssertEqual(NoticeRecovery.recoveryActions(.offline), [.retry, .connection])
         XCTAssertEqual(NoticeRecovery.recoveryActions(.locked), [.retry])
