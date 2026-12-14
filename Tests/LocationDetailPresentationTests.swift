@@ -86,6 +86,14 @@ nonisolated final class LocationDetailPresentationTests: XCTestCase {
         XCTAssertTrue(locationShowsPauseControl(state: .needsAttention, isEnabled: true))
     }
 
+    func testRecoveryActionsForGrantBelowTierIncludeBothOpenSettingsAndMatchToAllowed() {
+        XCTAssertEqual(locationRecoveryActions(for: .locationGrantBelowTier), [.openSettings, .matchToAllowed])
+        XCTAssertEqual(locationRecoveryActions(for: .locationDenied), [.openSettings])
+        XCTAssertEqual(locationRecoveryActions(for: .locationNotDetermined), [.requestPermission])
+        XCTAssertEqual(locationRecoveryActions(for: .locationRestricted), [])
+        XCTAssertEqual(locationRecoveryActions(for: nil), [])
+    }
+
     @MainActor
     private func makeManager(capability: LocationCapability) -> LocationManager {
         let provider = MockLocationProvider()

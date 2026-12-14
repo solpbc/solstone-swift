@@ -14,6 +14,7 @@ nonisolated enum ScreencastReconcileReason: String, Equatable, Sendable {
     case mobileSegmentResume
     case startingTimeout
     case livenessWatchdog
+    case manualRetry
 }
 
 nonisolated enum ScreencastScenePhase: String, Equatable, Sendable {
@@ -732,6 +733,45 @@ final class ScreencastManager {
         self.state = .off
     }
 
+    func dismissAttention() {
+        guard case .needsAttention = self.state else { return }
+        if let root = try? self.rootURLProvider() {
+            let runtime = self.readRuntime(root: root)
+            let handoff = self.readHandoff(root: root)
+            let diagnostic = self.readDiagnostic(root: root, runtime: runtime, handoff: handoff)
+            if let runtime {
+                // Only record priorTerminal when the session is actually terminal (matching
+                // beginStarting()), so a live non-terminal broadcast is never blacklisted from
+                // adopting late video frames or finalizing. Keep non-orphan diagnostic files on
+                // disk so diagnosticLines(captured:) retains diagnostic=<reason> for export.
+                if runtime.state == .failed || runtime.state == .finalized || diagnostic != nil {
+                    self.defaults?.set(runtime.sessionID.uuidString, forKey: Key.priorTerminal)
+                }
+            } else {
+                if let sessionID = handoff?.sessionID ?? diagnostic?.sessionID {
+                    self.defaults?.set(sessionID.uuidString, forKey: Key.priorTerminal)
+                }
+                if let diagnostic {
+                    if let segmentID = diagnostic.segmentID {
+                        let segmentDiagnosticURL = MobileSegmentScreencastPaths.url(
+                            root: root,
+                            relativePath: MobileSegmentScreencastPaths.screenDiagnosticRelativePath(segmentID: segmentID)
+                        )
+                        try? FileManager.default.removeItem(at: segmentDiagnosticURL)
+                    }
+                    let runtimeDiagnosticURL = MobileSegmentScreencastPaths.url(
+                        root: root,
+                        relativePath: MobileSegmentScreencastPaths.runtimeDiagnosticRelativePath(sessionID: diagnostic.sessionID)
+                    )
+                    try? FileManager.default.removeItem(at: runtimeDiagnosticURL)
+                }
+            }
+        }
+        self.clearAttention()
+        self.state = .off
+        self.syncWatchdog()
+    }
+
     func concludeDeadScreencastSession(
         sessionID: UUID,
         runtime: MobileSegmentScreencastRuntimeRecord?,
@@ -746,8 +786,11 @@ final class ScreencastManager {
         }
 
         switch self.state {
-        case .needsAttention, .unavailable:
+        case .needsAttention, .unavailable(.extensionUnavailable):
             break
+        case .unavailable(.appGroupUnavailable):
+            self.clearAttention()
+            self.state = .off
         case .starting:
             break
         case .off, .active:
@@ -814,6 +857,10 @@ final class ScreencastManager {
             // result is still on disk until the next extension writes its start.
             if self.engine.currentScreencastSources.contains(.screencast) {
                 try? await self.engine.stopScreencast(at: self.clock.now())
+            }
+            if case .unavailable(.appGroupUnavailable) = self.state {
+                self.clearAttention()
+                self.state = .off
             }
             return
         }
@@ -902,6 +949,10 @@ final class ScreencastManager {
             self.persistProcessed(runtime: runtime, handoff: handoff)
             if let runtime {
                 try await self.updateRecordingState(runtime, root: root, filesystem: filesystem, scan: scanResult)
+            }
+            if case .unavailable(.appGroupUnavailable) = self.state {
+                self.clearAttention()
+                self.state = .off
             }
         } catch {
             screencastLog.error("screencast reconcile failed: \(String(describing: error), privacy: .public)")
@@ -1379,6 +1430,11 @@ extension ScreencastManager {
     func persistAttention(_ attention: ScreencastAttention) {
         self.defaults?.set(attention.rawValue, forKey: Key.lastAttentionReason)
         self.defaults?.set(self.clock.now(), forKey: Key.lastAttentionAt)
+    }
+
+    func clearAttention() {
+        self.defaults?.removeObject(forKey: Key.lastAttentionReason)
+        self.defaults?.removeObject(forKey: Key.lastAttentionAt)
     }
 }
 

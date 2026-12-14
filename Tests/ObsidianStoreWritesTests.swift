@@ -227,4 +227,49 @@ final class ObsidianStoreWritesTests: XCTestCase {
         XCTAssertEqual(reopened.status.deliveredNotesCount, 2)
         XCTAssertTrue(reopened.isAcceptedForSameName(vaultID: "v"))
     }
+
+    func testRetryStoreLoadAndRetrySaveRecoverFromFaultsAndHideChooseVault() async throws {
+        // 1. Corrupt store triggers privateStoreFault, hides choose-vault, and exposes retryStoreLoad.
+        let storeFile = self.root.appendingPathComponent("store.json")
+        try Data("{corrupt".utf8).write(to: storeFile)
+        let store = ObsidianStore(rootURL: self.root)
+        XCTAssertTrue(store.hasFault)
+        XCTAssertFalse(store.isLoaded)
+
+        let delivery = RecordingObsidianDelivery()
+        let engine = ObsidianSourceEngine(store: store, delivery: delivery)
+        engine.isPairedProvider = { true }
+        XCTAssertEqual(engine.status.attention, .privateStoreFault)
+        XCTAssertTrue(engine.status.showsRetryStoreLoad)
+        XCTAssertFalse(engine.status.allowsChooseVaultInSetup)
+
+        // Replace store.json with a valid enabled vault holding one closed pending change;
+        // retryStoreLoad must load the store AND run post-load delivery bootstrap.
+        let repaired = ObsidianStore(rootURL: self.root.appendingPathComponent("repaired", isDirectory: true))
+        repaired.document.vaults["vault"] = self.backlog(noteCount: 1, textBytes: 64)
+        repaired.document.selectedVaultID = "vault"
+        repaired.document.enabled = true
+        try repaired.save()
+        try FileManager.default.removeItem(at: storeFile)
+        try FileManager.default.copyItem(at: repaired.storeFileURL, to: storeFile)
+
+        await engine.retryStoreLoad()
+        XCTAssertTrue(store.isLoaded)
+        XCTAssertNil(engine.status.attention)
+        XCTAssertFalse(engine.status.showsRetryStoreLoad)
+        XCTAssertTrue(engine.status.allowsChooseVaultInSetup)
+        XCTAssertEqual(delivery.delivered.count, 1)
+
+        // 2. privateSaveFault clears via retrySave even when the source is turned off.
+        engine.turnOff()
+        XCTAssertFalse(engine.status.isEnabled)
+        store.testFailNextSave = true
+        engine.restartFirstSetup()
+        XCTAssertEqual(engine.status.attention, .privateSaveFault)
+        XCTAssertTrue(engine.status.showsRetrySave)
+
+        await engine.retrySave()
+        XCTAssertNil(engine.status.attention)
+        XCTAssertFalse(engine.status.showsRetrySave)
+    }
 }

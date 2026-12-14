@@ -3,9 +3,18 @@
 
 @testable import solstone_swift
 import Foundation
+import os
 import XCTest
 
 final class SafariSourceStatusTests: XCTestCase {
+    private func isolatedDefaults(_ name: String) -> UserDefaults {
+        let suite = "SafariSourceStatusTests.\(name).\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        self.addTeardownBlock { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        return defaults
+    }
+
     private func snapshot(contact: Bool = true, full: Bool = false, confirmed: Bool = true, accepted: Bool = true) -> SafariBrowserSnapshot {
         SafariBrowserSnapshot(confirmed: confirmed, heldBytes: 0, queuedBytes: 0, lastAccepted: accepted ? Date() : nil,
             lastContact: contact ? Date() : nil, full: full)
@@ -19,7 +28,7 @@ final class SafariSourceStatusTests: XCTestCase {
         let source = SafariSourceModel(load: {
             guard let local else { throw SafariBrowserError.storage }
             return local
-        })
+        }, defaults: self.isolatedDefaults("waiting"))
         let mirror = TransferStatusMirror()
         source.bindTransferMirror(mirror)
         XCTAssertEqual(source.waitingCount, 2)
@@ -141,6 +150,7 @@ final class SafariSourceStatusTests: XCTestCase {
         let activeSnap = self.snapshot()
         let deferred = SafariSourceModel(
             loadAsync: { activeSnap },
+            defaults: self.isolatedDefaults("deferred"),
             deferInitialLoad: true
         )
         XCTAssertFalse(deferred.hasLoaded)
@@ -165,6 +175,7 @@ final class SafariSourceStatusTests: XCTestCase {
         // Read failure after load transitions to .needsAttention / unreadable.
         let failing = SafariSourceModel(
             loadAsync: { throw SafariBrowserError.storage },
+            defaults: self.isolatedDefaults("failing"),
             deferInitialLoad: true
         )
         await failing.refreshAsync()
@@ -201,6 +212,7 @@ final class SafariSourceStatusTests: XCTestCase {
                 }
                 return newerSnap
             },
+            defaults: self.isolatedDefaults("ordered"),
             deferInitialLoad: true
         )
         let slowTask = Task { await ordered.refreshAsync() }
@@ -223,6 +235,7 @@ final class SafariSourceStatusTests: XCTestCase {
                 await TestSemaphore.wait(slow2Release)
                 return olderSnap
             },
+            defaults: self.isolatedDefaults("syncBeats"),
             deferInitialLoad: true
         )
         let slow2Task = Task { await syncBeatsAsync.refreshAsync() }
@@ -240,12 +253,295 @@ final class SafariSourceStatusTests: XCTestCase {
         let seeded = SafariSourceModel(load: {
             customLoadCalls += 1
             return seededSnap
-        })
+        }, defaults: self.isolatedDefaults("seeded"))
         XCTAssertEqual(customLoadCalls, 1)
         await seeded.refreshAsync()
         XCTAssertEqual(customLoadCalls, 2)
         XCTAssertEqual(seeded.snapshot, seededSnap)
     }
+
+    @MainActor
+    func testUnenrolledSafariStaysReadyToSetUpWhileDiagnosticsKeepErrorAndRealEmptyStoreDoesNotPoison() async throws {
+        let defaults = self.isolatedDefaults("unenrolled")
+
+        // Negative twin against real SafariBrowserStore: creating an empty inbox.sqlite on launch #1
+        // with no extension contact must NOT flip everSetUp to true.
+        let storeRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("safari-empty-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: storeRoot) }
+        let realStoreModel = SafariSourceModel(
+            loadAsync: { try SafariBrowserStore(root: storeRoot).snapshot() },
+            readExtensionOn: { false },
+            defaults: defaults,
+            deferInitialLoad: true
+        )
+        XCTAssertFalse(realStoreModel.everSetUp)
+        XCTAssertEqual(
+            SafariSourceStatus(snapshot: realStoreModel.snapshot, extensionOn: realStoreModel.extensionOn, hasLoaded: realStoreModel.hasLoaded, everSetUp: realStoreModel.everSetUp).sourceState,
+            .readyToSetUp
+        )
+        XCTAssertTrue(SafariSetUpStep.isShown(snapshot: realStoreModel.snapshot, everSetUp: realStoreModel.everSetUp))
+        await realStoreModel.refreshAsync()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: storeRoot.appendingPathComponent(SafariBrowserStore.databaseFilename).path))
+        XCTAssertFalse(realStoreModel.everSetUp, "empty inbox.sqlite created on launch must not poison everSetUp")
+
+        // Read failure when never set up stays .readyToSetUp on Home/Detail while preserving diagnosticLines.
+        let failingFresh = SafariSourceModel(
+            loadAsync: { throw SafariBrowserError.storage },
+            readExtensionOn: { false },
+            defaults: defaults,
+            deferInitialLoad: true
+        )
+        await failingFresh.refreshAsync()
+        XCTAssertTrue(failingFresh.hasLoaded)
+        XCTAssertNil(failingFresh.snapshot)
+        XCTAssertFalse(failingFresh.everSetUp)
+        XCTAssertEqual(
+            SafariSourceStatus(snapshot: failingFresh.snapshot, extensionOn: failingFresh.extensionOn, hasLoaded: failingFresh.hasLoaded, everSetUp: failingFresh.everSetUp).sourceState,
+            .readyToSetUp
+        )
+        XCTAssertFalse(failingFresh.diagnosticLines.isEmpty)
+
+        // If extensionOn == true even with everSetUp == false, unreadable store escalates to .needsAttention.
+        XCTAssertEqual(
+            SafariSourceStatus(snapshot: nil, extensionOn: true, hasLoaded: true, everSetUp: false).sourceState,
+            .needsAttention
+        )
+
+        // Upgrade path: existing sawWorking flag marks everSetUp == true immediately.
+        let upgradeDefaults = self.isolatedDefaults("upgrade")
+        upgradeDefaults.set(true, forKey: SafariSourceModel.sawWorkingKey)
+        let upgraded = SafariSourceModel(
+            loadAsync: { throw SafariBrowserError.storage },
+            defaults: upgradeDefaults,
+            deferInitialLoad: true
+        )
+        XCTAssertTrue(upgraded.everSetUp)
+        XCTAssertEqual(
+            SafariSourceStatus(snapshot: upgraded.snapshot, extensionOn: nil, hasLoaded: upgraded.hasLoaded, everSetUp: upgraded.everSetUp).sourceState,
+            .checking
+        )
+        await upgraded.refreshAsync()
+        XCTAssertEqual(
+            SafariSourceStatus(snapshot: upgraded.snapshot, extensionOn: nil, hasLoaded: upgraded.hasLoaded, everSetUp: upgraded.everSetUp).sourceState,
+            .needsAttention
+        )
+        XCTAssertFalse(SafariSetUpStep.isShown(snapshot: upgraded.snapshot, everSetUp: upgraded.everSetUp))
+    }
+
+    @MainActor
+    func testRetryFullInboxDrainsBeforeRefreshAndBrowserAttentionRetryAndDiscardWorkOnSettledRefusals() async throws {
+        let defaults = self.isolatedDefaults("full")
+
+        let state = SafariFullRetryBox()
+        let model = SafariSourceModel(
+            loadAsync: {
+                state.record("load")
+                return SafariBrowserSnapshot(
+                    confirmed: true,
+                    heldBytes: state.isFull ? 64 * 1024 * 1024 : 0,
+                    queuedBytes: 0,
+                    lastAccepted: Date(),
+                    lastContact: Date(),
+                    full: state.isFull
+                )
+            },
+            defaults: defaults,
+            drainHandler: {
+                state.record("drain")
+                state.clearFull()
+                return true
+            },
+            deferInitialLoad: true
+        )
+        await model.refreshAsync()
+        XCTAssertEqual(model.snapshot?.full, true)
+
+        await model.retryFullInbox()
+        XCTAssertEqual(model.snapshot?.full, false)
+        XCTAssertEqual(state.events, ["load", "drain", "load"])
+
+        // Delivery presentation never claims nothingWaiting or noPageYet while browserAttentionCount > 0
+        // or when the shared store snapshot could not be read.
+        let attentionNoSnapshot = SafariDeliveryPresentation(
+            heldBytes: 0,
+            queuedBytes: 0,
+            browserAttentionCount: 1,
+            hasSnapshot: false,
+            hasLastAccepted: false
+        )
+        XCTAssertEqual(attentionNoSnapshot.mode, .attention)
+        XCTAssertFalse(attentionNoSnapshot.showsNoPageYet)
+        let attentionWithSnapshot = SafariDeliveryPresentation(
+            heldBytes: 0,
+            queuedBytes: 0,
+            browserAttentionCount: 1,
+            hasSnapshot: true,
+            hasLastAccepted: false
+        )
+        XCTAssertEqual(attentionWithSnapshot.mode, .attention)
+        XCTAssertFalse(attentionWithSnapshot.showsNoPageYet)
+        XCTAssertEqual(
+            SafariDeliveryPresentation(heldBytes: 128, queuedBytes: 0, browserAttentionCount: 0).mode,
+            .waiting
+        )
+        let calmEmpty = SafariDeliveryPresentation(
+            heldBytes: 0,
+            queuedBytes: 0,
+            browserAttentionCount: 0,
+            hasSnapshot: true,
+            hasLastAccepted: false
+        )
+        XCTAssertEqual(calmEmpty.mode, .nothingWaiting)
+        XCTAssertTrue(calmEmpty.showsNoPageYet)
+
+        // Real TransferEngine test: manual retryBrowserAttention retries a settled 400 browser refusal
+        // (which automatic retryAttention(source:) skips), and discardBrowserAttention drops permanent attention.
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+        let failBrowser = OSAllocatedUnfairLock(initialState: true)
+        TransferURLProtocol.handler = { request, body in
+            if failBrowser.withLock({ $0 }) {
+                return (transferTestResponse(for: request, statusCode: 400), Data(#"{"error":"invalid"}"#.utf8))
+            }
+            return (
+                transferTestResponse(for: request, statusCode: 200),
+                transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type"))
+            )
+        }
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("safari-attention-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        let harness = makeTransferCutoverHarness(
+            rootURL: tempRoot.appendingPathComponent("Transfers", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: TransferEndpointResolverStub(
+                .available(TransferResolvedEndpoint(baseURL: URL(string: "http://127.0.0.1:7071")!))
+            ),
+            maxConcurrent: 1
+        )
+        try await harness.engine.start()
+        model.bindTransferMirror(harness.mirror)
+        model.bindTransferEngine(harness.engine)
+
+        func enqueueBrowserItem(id: UUID) async throws {
+            let payload = Data(#"{"type":"page"}\n"#.utf8)
+            let start = Date(timeIntervalSince1970: 1_796_000_000)
+            let manifest = TransferManifest(
+                itemID: id,
+                source: "browser",
+                createdAt: start,
+                priority: TransferPriorityInputs(basePriority: .low, sourceKey: "browser"),
+                payloadParts: [
+                    TransferPayloadPartDescriptor(
+                        partID: "browser",
+                        kind: .file,
+                        relativePath: "browser_pages.jsonl",
+                        filename: "browser_pages.jsonl",
+                        contentType: "application/x-ndjson",
+                        byteCount: payload.count,
+                        contentHash: nil
+                    ),
+                ],
+                endpoint: TransferEndpointDescriptor(
+                    destinationKind: .observerIngest,
+                    path: "/app/devices/ingest"
+                ),
+                observerIngest: TransferObserverIngestMetadata(
+                    platform: "ios",
+                    segment: "000000_60",
+                    day: "20261213",
+                    startedAt: start,
+                    durationS: 60,
+                    sources: ["browser"],
+                    ingestProtocolVersion: 3,
+                    tz: "UTC",
+                    utcOffsetSeconds: 0
+                )
+            )
+            _ = try await harness.engine.enqueue(manifest: manifest, payloads: ["browser": payload])
+        }
+
+        try await enqueueBrowserItem(id: UUID())
+        try await transferTestWaitFor("browser item enters attention on 400") {
+            await MainActor.run { model.browserAttentionCount == 1 }
+        }
+
+        failBrowser.withLock { $0 = false }
+        await model.retryBrowserAttention()
+        try await transferTestWaitFor("retryBrowserAttention delivers settled refusal") {
+            let delivered = await harness.engine.snapshot().counters.deliveredCount
+            let attention = await MainActor.run { model.browserAttentionCount }
+            return delivered == 1 && attention == 0
+        }
+
+        failBrowser.withLock { $0 = true }
+        try await enqueueBrowserItem(id: UUID())
+        try await transferTestWaitFor("second browser item enters attention") {
+            await MainActor.run { model.browserAttentionCount == 1 }
+        }
+        // Even if the SQLite snapshot still carries stale queuedBytes from before discard,
+        // liveQueuedBytesForDisplay uses the live transfer mirror so discarding attention
+        // transitions directly to .nothingWaiting instead of flashing .waiting.
+        let staleQueuedModel = SafariSourceModel(
+            loadAsync: {
+                state.record("stale-load")
+                return SafariBrowserSnapshot(
+                    confirmed: true,
+                    heldBytes: 0,
+                    queuedBytes: 4096,
+                    lastAccepted: Date(),
+                    lastContact: Date(),
+                    full: false
+                )
+            },
+            defaults: self.isolatedDefaults("stale-queued"),
+            drainHandler: {
+                state.record("stale-drain")
+                return true
+            },
+            deferInitialLoad: true
+        )
+        await staleQueuedModel.refreshAsync()
+        staleQueuedModel.bindTransferMirror(harness.mirror)
+        staleQueuedModel.bindTransferEngine(harness.engine)
+        XCTAssertEqual(staleQueuedModel.snapshot?.queuedBytes, 4096)
+        XCTAssertEqual(
+            SafariDeliveryPresentation(
+                heldBytes: staleQueuedModel.snapshot?.heldBytes ?? 0,
+                queuedBytes: staleQueuedModel.liveQueuedBytesForDisplay,
+                browserAttentionCount: staleQueuedModel.browserAttentionCount
+            ).mode,
+            .attention
+        )
+        await staleQueuedModel.discardBrowserAttention()
+        try await transferTestWaitFor("discardBrowserAttention drops browser attention") {
+            let dropped = await harness.engine.snapshot().counters.droppedCount
+            let attention = await MainActor.run { staleQueuedModel.browserAttentionCount }
+            return dropped == 1 && attention == 0
+        }
+        XCTAssertEqual(staleQueuedModel.liveQueuedBytesForDisplay, 0)
+        XCTAssertEqual(
+            SafariDeliveryPresentation(
+                heldBytes: staleQueuedModel.snapshot?.heldBytes ?? 0,
+                queuedBytes: staleQueuedModel.liveQueuedBytesForDisplay,
+                browserAttentionCount: staleQueuedModel.browserAttentionCount
+            ).mode,
+            .nothingWaiting
+        )
+        XCTAssertEqual(state.events.suffix(2), ["stale-drain", "stale-load"])
+        await harness.engine.pause()
+    }
+}
+
+private nonisolated final class SafariFullRetryBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _isFull = true
+    private var _events: [String] = []
+    var isFull: Bool { self.lock.withLock { self._isFull } }
+    var events: [String] { self.lock.withLock { self._events } }
+    func clearFull() { self.lock.withLock { self._isFull = false } }
+    func record(_ event: String) { self.lock.withLock { self._events.append(event) } }
 }
 
 private nonisolated final class SafariStatusCounter: @unchecked Sendable {

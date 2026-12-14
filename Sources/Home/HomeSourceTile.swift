@@ -370,7 +370,6 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
         pendingCount: Int,
         activeItems: [ShareImportActiveItem],
         isOfflineOrUnpaired: Bool,
-        isPairingRefused: Bool = false,
         remoteOnlyStagedReviews: [SourcesCatalogPayload.StagedReview] = [],
         remoteActiveUploadsCount: Int = 0
     ) -> HomeImportTileSignal {
@@ -385,13 +384,6 @@ nonisolated enum HomeImportTileSignal: Equatable, Sendable {
             return .needsAttention(detail: detail)
         }
         let queuedOrActiveTotal = max(pendingCount, inFlightCount)
-        if isPairingRefused, queuedOrActiveTotal > 0 {
-            let matching = activeItems.filter(\.isDeviceListItem)
-            let detail = queuedOrActiveTotal == 1
-                ? (matching.first?.filename ?? AppStrings.ios_app_importtileitemscount(1))
-                : AppStrings.ios_app_importtileitemscount(queuedOrActiveTotal)
-            return .needsAttention(detail: detail)
-        }
         let localReadyItems = activeItems.filter {
             if case .readyToReview = $0.phase { return true }
             return false
@@ -570,7 +562,6 @@ struct HomeImportTile: View {
             pendingCount: holder?.pendingCount ?? 0,
             activeItems: holder?.liveActiveItems ?? [],
             isOfflineOrUnpaired: isOfflineOrUnpaired,
-            isPairingRefused: holder?.isPairingRefused ?? false,
             remoteOnlyStagedReviews: summary.remoteOnlyStagedReviews,
             remoteActiveUploadsCount: summary.remoteActiveUploadsCount
         )

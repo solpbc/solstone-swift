@@ -1,0 +1,16 @@
+{
+  "description": "Guidance shown on iPhone/iPad Audio detail when storage is full.",
+  "context": "the solstone app on iPhone and iPad, rendered below storage is full.",
+  "surfaces": [
+    "sourcedetailviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "2c130607e166fbaf0cfb0f83e0436c7c924a3da67a33a20168663397e3d2923c",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -251,7 +251,8 @@ final class ResumableImportPresentationTests: XCTestCase {
         )
         XCTAssertEqual(pausedWaitingSignal, .paused(detail: "\(sentStr) of \(totalStr) · 1 more waiting"))
 
-        // Refused pairing holding waiting imports -> needs attention.
+        // Refused pairing stays calm on the Home import tile (Status pill owns pairing),
+        // while ImportView still exposes the pairing recovery button.
         let refusedSignal = HomeImportTileSignal.resolve(
             failedCount: 0,
             readyToReviewCount: 0,
@@ -259,10 +260,24 @@ final class ResumableImportPresentationTests: XCTestCase {
             inFlightCount: 0,
             pendingCount: 1,
             activeItems: [pausedWaitingItem],
-            isOfflineOrUnpaired: true,
-            isPairingRefused: true
+            isOfflineOrUnpaired: true
         )
-        XCTAssertEqual(refusedSignal, .needsAttention(detail: "archive.zip"))
+        XCTAssertEqual(refusedSignal, .paused(detail: "\(sentStr) of \(totalStr)"))
+
+        let refusedPlainWaiting = HomeImportTileSignal.resolve(
+            failedCount: 0,
+            readyToReviewCount: 0,
+            reviewExpiredCount: 0,
+            inFlightCount: 0,
+            pendingCount: 1,
+            activeItems: [],
+            isOfflineOrUnpaired: true
+        )
+        XCTAssertEqual(refusedPlainWaiting, .waiting(detail: AppStrings.ios_app_importtilewaitingforjournal()))
+
+        XCTAssertEqual(ImportQueueHoldPresentation.pairAction(isPaired: true, isPairingRefused: true), .pairAgain)
+        XCTAssertEqual(ImportQueueHoldPresentation.pairAction(isPaired: false, isPairingRefused: false), .connectJournal)
+        XCTAssertNil(ImportQueueHoldPresentation.pairAction(isPaired: true, isPairingRefused: false))
 
         // Refused pairing with zero waiting imports stays idle.
         let refusedIdle = HomeImportTileSignal.resolve(
@@ -272,8 +287,7 @@ final class ResumableImportPresentationTests: XCTestCase {
             inFlightCount: 0,
             pendingCount: 0,
             activeItems: [],
-            isOfflineOrUnpaired: true,
-            isPairingRefused: true
+            isOfflineOrUnpaired: true
         )
         XCTAssertEqual(refusedIdle, .idle)
     }

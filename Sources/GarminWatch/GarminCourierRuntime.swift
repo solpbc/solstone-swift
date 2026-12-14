@@ -45,10 +45,14 @@ final class GarminWatchManager {
     private(set) var connectionStatus: GarminConnectionStatus
     private(set) var watchAppStatus: GarminInstalledAppStatus
     private(set) var isLinkStalled: Bool = false
+    private(set) var isRetryingStalledLink: Bool = false
     var showsTwoWatchesUnsupportedNotice: Bool = false
     var pendingOpenWatchPage: Bool = false
 
     @ObservationIgnored private var ackInFlight: Bool = false
+    @ObservationIgnored private var sawDisconnectWhileStalled: Bool = false
+    @ObservationIgnored private var ackGeneration: UInt64 = 0
+    @ObservationIgnored private var lastSentAckSeq: Int64 = -1
     @ObservationIgnored private var queuedAck: (device: GarminDeviceDescriptor, ackSeq: Int64, isBgOrigin: Bool)?
     @ObservationIgnored private var doorbellTask: Task<Void, Never>?
     @ObservationIgnored private var ackWatchdogTask: Task<Void, Never>?
@@ -160,7 +164,17 @@ final class GarminWatchManager {
             record.isActivated = true
             record.device = selected
         }
+        self.ackWatchdogTask?.cancel()
+        self.ackWatchdogTask = nil
+        self.doorbellTask?.cancel()
+        self.doorbellTask = nil
+        self.ackGeneration &+= 1
+        self.ackInFlight = false
+        self.queuedAck = nil
+        self.lastSentAckSeq = -1
         self.isLinkStalled = false
+        self.isRetryingStalledLink = false
+        self.sawDisconnectWhileStalled = false
         self.transport.registerDevice(selected)
         self.transport.refreshAppStatus(for: selected)
         self.refreshTransportSnapshot()
@@ -195,6 +209,43 @@ final class GarminWatchManager {
         self.refreshTransportSnapshot()
         if let device = self.contact.device, self.connectionStatus == .ready {
             self.transport.refreshAppStatus(for: device)
+        }
+    }
+
+    /// Re-registers the Connect IQ device channel and sends a fresh probe ACK with a new generation
+    /// token so a wedged prior send cannot interfere with recovery. If the probe times out again,
+    /// `isLinkStalled` returns to `true`.
+    func retryStalledLink() {
+        guard !self.isAgeGateClosed(), let device = self.contact.device else { return }
+        self.ackWatchdogTask?.cancel()
+        self.ackWatchdogTask = nil
+        self.doorbellTask?.cancel()
+        self.doorbellTask = nil
+        self.ackGeneration &+= 1
+        let retryGeneration = self.ackGeneration
+        self.ackInFlight = false
+        self.isLinkStalled = false
+        self.isRetryingStalledLink = true
+        self.sawDisconnectWhileStalled = false
+        self.transport.reconnectDevice(device)
+        self.refreshTransportSnapshot()
+        if Self.isDisconnectedStatus(self.connectionStatus) {
+            self.sawDisconnectWhileStalled = true
+        }
+        self.queuedAck = (device: device, ackSeq: self.lastSentAckSeq, isBgOrigin: false)
+        if self.connectionStatus == .ready {
+            self.flushQueuedAckIfPossible()
+        } else {
+            let watchdogDelay = self.ackWatchdogSeconds
+            self.ackWatchdogTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(watchdogDelay))
+                guard !Task.isCancelled, let self, self.ackGeneration == retryGeneration, !self.ackInFlight else { return }
+                self.isLinkStalled = true
+                self.isRetryingStalledLink = false
+                self.sawDisconnectWhileStalled = self.sawDisconnectWhileStalled || Self.isDisconnectedStatus(self.connectionStatus)
+                self.queuedAck = nil
+                garminLog.error("garmin reconnect retry watchdog expired before link became ready; marking link stalled")
+            }
         }
     }
 
@@ -300,6 +351,15 @@ final class GarminWatchManager {
         }
     }
 
+    private static func isDisconnectedStatus(_ status: GarminConnectionStatus) -> Bool {
+        switch status {
+        case .unlinked, .invalidDevice, .notFound, .bluetoothNotReady, .notConnected:
+            true
+        case .connectedAwaitingCharacteristics, .ready:
+            false
+        }
+    }
+
     private func handleTransportEvent(_ event: GarminTransportEvent) {
         switch event {
         case .connectMobileMissing:
@@ -308,7 +368,21 @@ final class GarminWatchManager {
             self.bluetoothState = state
         case .connectionStatusChanged(_, let status):
             self.connectionStatus = status
-            if status == .ready {
+            switch status {
+            case .unlinked, .invalidDevice, .notFound, .bluetoothNotReady, .notConnected:
+                if self.isLinkStalled || self.isRetryingStalledLink {
+                    self.sawDisconnectWhileStalled = true
+                }
+            case .connectedAwaitingCharacteristics:
+                break
+            case .ready:
+                if self.isLinkStalled && self.sawDisconnectWhileStalled {
+                    self.isLinkStalled = false
+                    self.sawDisconnectWhileStalled = false
+                } else if self.isRetryingStalledLink {
+                    // The retry probe now runs on a fresh `.ready` link; any earlier disconnect was consumed.
+                    self.sawDisconnectWhileStalled = false
+                }
                 if let device = self.contact.device {
                     self.transport.refreshAppStatus(for: device)
                 }
@@ -402,6 +476,9 @@ final class GarminWatchManager {
 
         self.queuedAck = nil
         self.ackInFlight = true
+        self.lastSentAckSeq = next.ackSeq
+        self.ackGeneration &+= 1
+        let generation = self.ackGeneration
 
         let tzInfo = self.tzPointIfNeeded(forHello: next.ackSeq < 0)
         let payload = GarminSlv3Protocol.buildAckPayload(ackSeq: next.ackSeq, tzPointLatLon100: tzInfo.point)
@@ -410,22 +487,31 @@ final class GarminWatchManager {
         self.ackWatchdogTask?.cancel()
         self.ackWatchdogTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(watchdogDelay))
-            guard !Task.isCancelled, let self, self.ackInFlight else { return }
+            guard !Task.isCancelled, let self, self.ackInFlight, self.ackGeneration == generation else { return }
             self.isLinkStalled = true
+            self.isRetryingStalledLink = false
+            self.sawDisconnectWhileStalled = self.sawDisconnectWhileStalled || Self.isDisconnectedStatus(self.connectionStatus)
             self.ackInFlight = false
             self.queuedAck = nil
-            garminLog.error("garmin outbound ACK watchdog expired; marking link stalled until app restart")
+            garminLog.error("garmin outbound ACK watchdog expired; marking link stalled")
             self.finishBackgroundTask(bgTaskID)
         }
 
         self.transport.sendAck(payload, to: next.device) { [weak self] outcome in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                guard self.ackGeneration == generation else {
+                    self.finishBackgroundTask(bgTaskID)
+                    return
+                }
                 self.ackWatchdogTask?.cancel()
                 self.ackWatchdogTask = nil
                 self.ackInFlight = false
                 switch outcome {
                 case .success:
+                    self.isLinkStalled = false
+                    self.isRetryingStalledLink = false
+                    self.sawDisconnectWhileStalled = false
                     if let tzKey = tzInfo.key {
                         self.contact = self.contactStore.update { record in
                             record.lastAckTzKey = tzKey
@@ -433,6 +519,12 @@ final class GarminWatchManager {
                     }
                 case .failure(let reason):
                     garminLog.warning("garmin outbound ACK failed reason=\(reason, privacy: .public)")
+                    if self.isRetryingStalledLink {
+                        self.isRetryingStalledLink = false
+                        self.isLinkStalled = true
+                        self.sawDisconnectWhileStalled = self.sawDisconnectWhileStalled || Self.isDisconnectedStatus(self.connectionStatus)
+                        self.queuedAck = nil
+                    }
                 }
                 self.finishBackgroundTask(bgTaskID)
                 if self.queuedAck != nil {

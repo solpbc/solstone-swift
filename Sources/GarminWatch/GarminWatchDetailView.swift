@@ -19,6 +19,7 @@ struct GarminWatchDetailView: View {
             connectionStatus: self.garminManager.connectionStatus,
             watchAppStatus: self.garminManager.watchAppStatus,
             isLinkStalled: self.garminManager.isLinkStalled,
+            isRetryingStalledLink: self.garminManager.isRetryingStalledLink,
             isJournalPaired: self.appConfig.isPaired,
             waitingOnPhoneCount: self.watchUploaderHolder.pendingCount,
             now: self.now
@@ -122,6 +123,8 @@ struct GarminWatchDetailView: View {
             self.garminManager.requestDeviceSelection()
         case .openStore:
             self.garminManager.openConnectIQStore()
+        case .retryLink:
+            self.garminManager.retryStalledLink()
         }
     }
 }

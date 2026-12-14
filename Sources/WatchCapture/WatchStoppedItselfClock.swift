@@ -8,6 +8,27 @@ nonisolated struct WatchStoppedItselfRecord: Codable, Equatable, Sendable {
     var sessionID: String?
     var firstReceivedAt: Date
     var firstAsOf: Date
+    var dismissed: Bool
+
+    init(
+        sessionID: String?,
+        firstReceivedAt: Date,
+        firstAsOf: Date,
+        dismissed: Bool = false
+    ) {
+        self.sessionID = sessionID
+        self.firstReceivedAt = firstReceivedAt
+        self.firstAsOf = firstAsOf
+        self.dismissed = dismissed
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.sessionID = try container.decodeIfPresent(String.self, forKey: .sessionID)
+        self.firstReceivedAt = try container.decode(Date.self, forKey: .firstReceivedAt)
+        self.firstAsOf = try container.decode(Date.self, forKey: .firstAsOf)
+        self.dismissed = try container.decodeIfPresent(Bool.self, forKey: .dismissed) ?? false
+    }
 
     /// The watch's own publish time bounds the end from above, so the earlier of the two counts.
     var since: Date {
@@ -43,7 +64,7 @@ final class WatchStoppedItselfClock {
                 if let sessionID = context.sessionID {
                     replace = record.sessionID != sessionID
                 } else {
-                    replace = record.sessionID != nil
+                    replace = record.sessionID != nil || (record.dismissed && context.asOf > record.firstAsOf)
                 }
             } else {
                 replace = true
@@ -67,6 +88,26 @@ final class WatchStoppedItselfClock {
         }
     }
 
+    func dismiss(context: WatchStatusContext?, now: Date) {
+        guard let context, Self.isStoppedItself(context) else { return }
+        let firstReceivedAt: Date
+        if let existing = self.record, existing.sessionID == context.sessionID {
+            firstReceivedAt = existing.firstReceivedAt
+        } else {
+            firstReceivedAt = now
+        }
+        self.set(WatchStoppedItselfRecord(
+            sessionID: context.sessionID,
+            firstReceivedAt: firstReceivedAt,
+            firstAsOf: context.asOf,
+            dismissed: true
+        ))
+    }
+
+    func clear() {
+        self.set(nil)
+    }
+
     /// When the stopped-itself day starts for this status: the history's end for its session, else the record.
     static func since(
         context: WatchStatusContext?,
@@ -74,11 +115,20 @@ final class WatchStoppedItselfClock {
         record: WatchStoppedItselfRecord?
     ) -> Date? {
         guard let context, Self.isStoppedItself(context) else { return nil }
+        if let record, record.dismissed, record.sessionID == context.sessionID {
+            let stillMatchesDismissed = context.sessionID != nil || context.asOf <= record.firstAsOf
+            if stillMatchesDismissed {
+                return .distantPast
+            }
+        }
         if let sessionID = context.sessionID,
            let terminalAt = historyEntries.last(where: { $0.sessionID == sessionID })?.terminalAt {
             return terminalAt
         }
         guard let record, record.sessionID == context.sessionID else { return nil }
+        if record.dismissed, context.sessionID == nil, context.asOf > record.firstAsOf {
+            return nil
+        }
         return record.since
     }
 

@@ -86757,6 +86757,70 @@
         }
       }
     },
+    "m696f732e6f627365727665722e6469736b66756c6c2e67756964616e6365": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free up space on this device, then try again."
+          }
+        }
+      }
+    },
     "m696f732e6f627365727665722e6d616b6573616d706c65627566666572": {
       "localizations": {
         "de": {
@@ -89258,61 +89322,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "gespeicherte Obsidian-Änderungen lassen sich gerade nicht lesen. versuch die App erneut zu öffnen."
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved Obsidian changes can't be read right now. try opening the app again."
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "los cambios guardados de Obsidian no se pueden leer ahora mismo. intenta abrir la app de nuevo."
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossible de lire les changements Obsidian enregistrés pour le moment. essaie de rouvrir l’app."
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obsidian के सहेजे हुए बदलाव अभी पढ़े नहीं जा सकते। ऐप दोबारा खोलकर देखें।"
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "non è possibile leggere ora le modifiche salvate di Obsidian. prova ad aprire di nuovo l'app."
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သိမ်းထားသည့် Obsidian အပြောင်းအလဲများကို ယခု ဖတ်မရပါ။ အက်ပ် ပြန်ဖွင့်ကြည့်ပါ။"
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సేవ్ చేసిన Obsidian మార్పులను ప్రస్తుతం చదవడం సాధ్యం కాలేదు. యాప్‌ను మళ్ళీ తెరవడానికి ప్రయత్నించండి."
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ตอนนี้อ่านการเปลี่ยนแปลงของ Obsidian ที่บันทึกไว้ไม่ได้ ลองเปิดแอปอีกครั้ง"
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前无法读取已保存的 Obsidian 更改。再次打开应用。"
+            "value": "saved Obsidian changes can't be read right now. try again to reload them."
           }
         }
       }
@@ -106445,6 +106509,70 @@
         }
       }
     },
+    "m696f732e736166617269736f757263652e64656c6976657279617474656e74696f6e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some Safari pages couldn't go into your journal and stayed on this device."
+          }
+        }
+      }
+    },
     "m696f732e736166617269736f757263652e657874656e73696f6e73": {
       "localizations": {
         "de": {
@@ -115530,61 +115658,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die Bluetooth-Verbindung zu deiner Uhr hängt. Schließe die solstone-App im App-Umschalter und öffne sie erneut, damit Audio weiter übertragen werden kann. Bis dahin bleibt gespeichertes Audio auf deiner Uhr."
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the Bluetooth link to your watch stalled. close the solstone app from the app switcher and open it again so audio can keep moving. saved audio stays on your watch until then."
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "se interrumpió la conexión por Bluetooth con tu reloj. cierra la app de solstone desde el selector de apps y vuelve a abrirla para que siga la transferencia de audio. el audio guardado se queda en tu reloj hasta entonces."
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "la liaison Bluetooth avec ta montre s’est bloquée. ferme l’app solstone depuis le sélecteur d’app et rouvre-la pour que le transfert audio reprenne. l’audio enregistré reste sur ta montre jusque-là."
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपकी घड़ी का Bluetooth कनेक्शन अटक गया। ऐप स्विचर से solstone ऐप बंद करके फिर खोलें, ताकि ऑडियो आता रहे। तब तक सहेजा गया ऑडियो आपकी घड़ी पर रहता है।"
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la connessione Bluetooth con il tuo orologio si è bloccata. chiudi l'app di solstone dal selettore delle app e riaprila per riprendere il trasferimento dell'audio. fino ad allora, l'audio salvato resta sull'orologio."
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "လက်ပတ်နာရီနှင့် Bluetooth ချိတ်ဆက်မှု ရပ်တန့်နေသည်။ အသံ ဆက်ပို့နိုင်ရန် အက်ပ်ပြောင်းရာ မျက်နှာပြင်မှ solstone အက်ပ်ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။ ထိုအချိန်အထိ သိမ်းထားသည့် အသံ လက်ပတ်နာရီတွင် ရှိနေမည်။"
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ వాచ్‌కు Bluetooth లింక్ ఇరుక్కుంది. ఆడియో తరలుతూనే ఉండాలంటే యాప్ స్విచర్ నుండి solstone యాప్‌ను మూసి మళ్ళీ తెరవండి. అప్పటివరకు సేవ్ చేసిన ఆడియో మీ వాచ్‌లోనే ఉంటుంది."
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "การเชื่อมต่อ Bluetooth กับนาฬิกาค้าง ปิดแอป solstone จากตัวสลับแอปแล้วเปิดอีกครั้งเพื่อให้ส่งเสียงต่อได้ ระหว่างนั้นเสียงที่เก็บไว้จะอยู่บนนาฬิกาของคุณ"
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接手表的蓝牙传输卡住了。从 App 切换器中退出 solstone 应用，再重新打开，音频就能继续传输。在此之前，已保存的音频会留在手表上。"
+            "value": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then."
           }
         }
       }
@@ -116033,6 +116161,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "通过手表上的 solstone 应用开始和停止音频。"
+          }
+        }
+      }
+    },
+    "m696f732e736f757263652e6761726d696e2e7374617475732e626c7565746f6f74686f6666": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
           }
         }
       }
@@ -137705,6 +137897,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "诊断发布失败"
+          }
+        }
+      }
+    },
+    "m696f732e77617463682e72656d6f7665646170702e616374696f6e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i removed solstone from my watch"
           }
         }
       }

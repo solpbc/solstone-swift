@@ -92,6 +92,20 @@ final class FoldersEngine {
     private var cloudFileSetAside: [String: Date] = [:]
     /// The last walk's error code per folder id, nil once a walk succeeds. For the diagnostics export.
     @ObservationIgnored private var walkErrors: [String: String] = [:]
+    /// Consecutive transient root-walk failures per folder id; escalates on strike 2.
+    @ObservationIgnored private var transientWalkFailureCount: [String: Int] = [:]
+
+    nonisolated private enum OffMainWalkFailure: Sendable {
+        case bookmarkInvalid
+        case providerRefused
+        case unreadable
+    }
+
+    nonisolated private enum OffMainWalkOutcome: Sendable {
+        case succeeded
+        case cancelled
+        case failed(OffMainWalkFailure)
+    }
 
     /// What the export says about each folder that needs attention. Folder ids, never names.
     var diagnosticLines: [String] {
@@ -668,6 +682,7 @@ final class FoldersEngine {
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
+        self.transientWalkFailureCount[folderID] = 0
         self.store.save()
         self.bump()
 
@@ -718,6 +733,7 @@ final class FoldersEngine {
             }
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
+        self.transientWalkFailureCount[folderID] = 0
         self.store.save()
         self.bump()
     }
@@ -788,6 +804,7 @@ final class FoldersEngine {
         self.store.ledger.folders[idx].backfillTotal = 0
         self.store.ledger.folders[idx].backfillDone = 0
         self.store.ledger.folders[idx].attention = nil
+        self.transientWalkFailureCount[folderID] = 0
         if hadPhotoPath {
             self.bumpPhotoStateEpoch(for: folderID)
             self.store.ledger.pendingPhotoTurnOffs.insert(folderID)
@@ -812,6 +829,7 @@ final class FoldersEngine {
             }
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
+        self.transientWalkFailureCount[folderID] = 0
         self.store.save()
         self.bump()
     }
@@ -821,6 +839,7 @@ final class FoldersEngine {
         self.bumpPhotoStateEpoch(for: folderID)
         self.store.ledger.folders.removeAll { $0.id == folderID }
         self.previewsByFolderID.removeValue(forKey: folderID)
+        self.transientWalkFailureCount.removeValue(forKey: folderID)
         self.photoStates.removeValue(forKey: folderID)
         self.store.deletePhotoSyncState(folderID: folderID)
         if hadPhotoPath {
@@ -836,6 +855,7 @@ final class FoldersEngine {
     /// The confirmed outbox follows the new pairing once its mark is confirmed.
     func restartFirstSetup() {
         self.pairingGeneration &+= 1
+        self.transientWalkFailureCount.removeAll()
         for idx in self.store.ledger.folders.indices {
             if self.store.ledger.folders[idx].mode == .on || self.store.ledger.folders[idx].mode == .paused {
                 self.store.ledger.folders[idx].pausedBeforeSetup = self.store.ledger.folders[idx].mode == .paused
@@ -1332,6 +1352,7 @@ final class FoldersEngine {
         self.store.ledger.folders[freshIdx].pausedBeforeSetup = nil
         self.store.ledger.folders[freshIdx].returning = true
         self.store.ledger.folders[freshIdx].attention = nil
+        self.transientWalkFailureCount[folderID] = 0
         self.store.ledger.folders[freshIdx].lastCheckedMs = prepared.nowMs
         self.store.ledger.folders[freshIdx].cantRead = prepared.unreadable
         self.lastPlaceholdersSkipped = prepared.placeholdersSkipped
@@ -1572,12 +1593,41 @@ final class FoldersEngine {
         merged.itemsTakenIn = max(merged.itemsTakenIn, live.itemsTakenIn)
         merged.lastTakenInMs = [merged.lastTakenInMs, live.lastTakenInMs].compactMap { $0 }.max()
         merged.fallbackToDetails = max(merged.fallbackToDetails, live.fallbackToDetails)
+        var shouldSave = result.changed
+        switch result.walkOutcome {
+        case .succeeded:
+            self.transientWalkFailureCount[folderID] = 0
+        case .cancelled:
+            merged.attention = live.attention
+        case .failed(.bookmarkInvalid):
+            self.transientWalkFailureCount[folderID] = 0
+            merged.attention = .bookmarkInvalid
+            shouldSave = true
+        case .failed(.providerRefused):
+            let streak = (self.transientWalkFailureCount[folderID] ?? 0) + 1
+            self.transientWalkFailureCount[folderID] = streak
+            if streak >= 2 {
+                merged.attention = .providerRefused
+                shouldSave = true
+            } else {
+                merged.attention = live.attention
+            }
+        case .failed(.unreadable):
+            let streak = (self.transientWalkFailureCount[folderID] ?? 0) + 1
+            self.transientWalkFailureCount[folderID] = streak
+            if streak >= 2 {
+                merged.attention = .unreadable
+                shouldSave = true
+            } else {
+                merged.attention = live.attention
+            }
+        }
         if merged.sharedPhotoPathActive {
             merged.downgradePendingPhotoContentToMetadataOnly()
         }
         self.store.ledger.folders[freshIdx] = merged
         self.lastPlaceholdersSkipped = result.placeholdersSkipped
-        if result.changed {
+        if shouldSave {
             self.store.save()
         }
         self.bump()
@@ -1591,7 +1641,7 @@ final class FoldersEngine {
         fileSystem: any FolderFileSystem,
         cloudFetchBudget: TimeInterval,
         cloudSkipPaths: Set<String> = []
-    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?, walkError: String?) {
+    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?, walkError: String?, walkOutcome: OffMainWalkOutcome) {
         var folder = input
         let nowStamp = clock.now()
         let nowMs = nowStamp.ms
@@ -1614,18 +1664,17 @@ final class FoldersEngine {
             switch error {
             case .bookmarkInvalid, .missing:
                 folder.attention = .bookmarkInvalid
+                return (nowMs, folder, 0, true, false, nil, "\(error)", .failed(.bookmarkInvalid))
             case .refusedProvider:
-                folder.attention = .providerRefused
+                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.providerRefused))
             case .refusedLocal:
-                folder.attention = .unreadable
+                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.unreadable))
             case .cancelled:
-                return (nowMs, folder, 0, false, false, nil, nil)
+                return (nowMs, folder, 0, false, false, nil, nil, .cancelled)
             }
-            return (nowMs, folder, 0, true, false, nil, "\(error)")
         } catch {
             folder.lastCheckedMs = nowMs
-            folder.attention = .unreadable
-            return (nowMs, folder, 0, true, false, nil, DiagnosticErrorCode.describe(error))
+            return (nowMs, folder, 0, false, false, nil, DiagnosticErrorCode.describe(error), .failed(.unreadable))
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
@@ -1790,7 +1839,7 @@ final class FoldersEngine {
 
         // 3. Newly appeared files.
         for file in remainingNew {
-            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil) }
+            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled) }
             let noteBytes: Data?
             if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
                file.sizeBytes <= limit
@@ -1875,7 +1924,7 @@ final class FoldersEngine {
 
         // 4. Modified files: note edits coalesce within 5-minute window; already-delivered docs/transcripts cool down 1 hour.
         for file in modifiedCandidates {
-            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil) }
+            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled) }
             let noteBytes: Data?
             if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
                file.sizeBytes <= limit
@@ -2110,7 +2159,7 @@ final class FoldersEngine {
             changed = true
         }
 
-        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath, nil)
+        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath, nil, .succeeded)
     }
 
     /// Decide which iCloud-only files the folder still needs and, when the owner chose to download

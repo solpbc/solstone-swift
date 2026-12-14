@@ -83,9 +83,28 @@ struct ObsidianSourceDetailView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
-                if let attention = self.handle.source.status.attention {
+                let status = self.handle.source.status
+                if let attention = status.attention {
                     SourceDetailReasonLine(message: attention.sentence)
                         .accessibilityIdentifier("obsidian.attention")
+                }
+
+                if status.showsRetryStoreLoad {
+                    Button(AppStrings.ios_migration_offline_action()) {
+                        Task { await self.handle.source.retryStoreLoad() }
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("obsidian.retryStore")
+                } else if status.showsRetrySave {
+                    Button(AppStrings.ios_migration_offline_action()) {
+                        Task { await self.handle.source.retrySave() }
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("obsidian.retrySave")
                 }
 
                 if let refusal = self.refusalSentence {
@@ -93,13 +112,15 @@ struct ObsidianSourceDetailView: View {
                         .accessibilityIdentifier("obsidian.refusal")
                 }
 
-                Button(ObsidianVocabulary.CHOOSE_BUTTON) {
-                    self.showingPicker = true
+                if status.allowsChooseVaultInSetup {
+                    Button(ObsidianVocabulary.CHOOSE_BUTTON) {
+                        self.showingPicker = true
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("obsidian.choose")
                 }
-                .buttonStyle(BrandProminentButtonStyle())
-                .controlSize(.large)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .accessibilityIdentifier("obsidian.choose")
             }
         }
     }
@@ -129,6 +150,24 @@ struct ObsidianSourceDetailView: View {
                 if let attention = status.attention {
                     SourceDetailReasonLine(message: attention.sentence)
                         .accessibilityIdentifier("obsidian.attention")
+                }
+
+                if status.showsRetryStoreLoad {
+                    Button(AppStrings.ios_migration_offline_action()) {
+                        Task { await self.handle.source.retryStoreLoad() }
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("obsidian.retryStore")
+                } else if status.showsRetrySave {
+                    Button(AppStrings.ios_migration_offline_action()) {
+                        Task { await self.handle.source.retrySave() }
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("obsidian.retrySave")
                 }
 
                 // Capability holds

@@ -4,6 +4,7 @@
 @testable import solstone_swift
 import CryptoKit
 import Foundation
+import os
 import UIKit
 import XCTest
 
@@ -252,5 +253,85 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertFalse(GlowWire.received(result, id: id, index: 0, digest: digest))
         XCTAssertFalse(GlowWire.received(result, id: id, index: nil, digest: ""))
         XCTAssertFalse(GlowWire.received(TransferHTTPResult(statusCode: 409, data: data), id: id, index: nil, digest: digest))
+    }
+
+    @MainActor
+    func testGlowSessionRetryAndDiscardAttentionRecoverOrDropConflictedItems() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+
+        let root = try self.scratch()
+        let failAll = OSAllocatedUnfairLock(initialState: true)
+        let activeID = OSAllocatedUnfairLock(initialState: UUID())
+        TransferURLProtocol.handler = { request, body in
+            if failAll.withLock({ $0 }) {
+                return (transferTestResponse(for: request, statusCode: 409), Data("conflict".utf8))
+            }
+            let digest = GlowWire.digest(body)
+            let id = activeID.withLock { $0 }
+            var value: [String: Any] = ["id": id.uuidString.lowercased(), "sha256": digest]
+            if request.url?.path == GlowWire.root + "/part" {
+                value["index"] = 0
+            }
+            let receipt = (try? JSONSerialization.data(withJSONObject: value)) ?? Data()
+            return (transferTestResponse(for: request, statusCode: 201), receipt)
+        }
+
+        let mirror = TransferStatusMirror()
+        let endpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "http://127.0.0.1:7071")!,
+            port: 7071,
+            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "test")
+        )
+        let engine = TransferEngine(
+            spool: TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true)),
+            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
+            statusMirror: mirror,
+            maxConcurrent: 1,
+            glowCapability: { $0 == 7071 }
+        )
+        let session = GlowSession(engine: engine, mirror: mirror)
+        try await engine.start()
+
+        // 1. Enqueue a glow that gets 409 -> enters attention and sets session.needsAttention.
+        let glowID = activeID.withLock { $0 }
+        var draft1 = try GlowDraft(id: glowID, opened: Date(timeIntervalSince1970: 100), root: root.appendingPathComponent("Drafts", isDirectory: true), zone: .gmt)
+        try draft1.edit(text: "hello glow", typing: true, at: 1200)
+        try draft1.close(at: 1700)
+        let (manifest1, files1) = try XCTUnwrap(draft1.freeze())
+        _ = try await engine.enqueueIfAbsent(manifest: manifest1, payloadFileURLs: files1)
+
+        try await transferTestWaitFor("glow enters attention on 409") {
+            await MainActor.run { session.needsAttention }
+        }
+
+        // Retry after server accepts: clears needsAttention & issue.
+        failAll.withLock { $0 = false }
+        await session.retryAttention()
+        try await transferTestWaitFor("glow delivers after retryAttention") {
+            await MainActor.run { !session.needsAttention && session.waiting == 0 }
+        }
+        XCTAssertNil(session.issue)
+
+        // 2. Permanent 409 discarded via discardAttention clears needsAttention cleanly.
+        failAll.withLock { $0 = true }
+        let permanentID = UUID()
+        activeID.withLock { $0 = permanentID }
+        var draft2 = try GlowDraft(id: permanentID, opened: Date(timeIntervalSince1970: 200), root: root.appendingPathComponent("Drafts2", isDirectory: true), zone: .gmt)
+        try draft2.edit(text: "permanent conflict", typing: true, at: 1200)
+        try draft2.close(at: 1700)
+        let (manifest2, files2) = try XCTUnwrap(draft2.freeze())
+        _ = try await engine.enqueueIfAbsent(manifest: manifest2, payloadFileURLs: files2)
+
+        try await transferTestWaitFor("second glow enters attention") {
+            await MainActor.run { session.needsAttention }
+        }
+        await session.discardAttention()
+        try await transferTestWaitFor("discardAttention clears glow attention") {
+            await MainActor.run { !session.needsAttention && session.waiting == 0 }
+        }
+        XCTAssertNil(session.issue)
+        await engine.pause()
     }
 }

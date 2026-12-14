@@ -18,6 +18,8 @@ protocol ObsidianEngineControlling: AnyObject {
     func pause()
     func resume()
     func checkNow() async
+    func retryStoreLoad() async
+    func retrySave() async
     func chooseVault(url: URL) async -> Result<Void, ObsidianLocationRefusal>
     func backgroundRefresh() async -> Bool
     func launch() async
@@ -68,6 +70,24 @@ nonisolated struct ObsidianSourceStatus: Equatable, Sendable {
         if self.isPaused { return .paused }
         return .active
     }
+
+    var showsRetryStoreLoad: Bool {
+        self.attention == .privateStoreFault
+    }
+
+    var showsRetrySave: Bool {
+        self.attention == .privateSaveFault
+    }
+
+    var allowsChooseVaultInSetup: Bool {
+        self.attention != .privateStoreFault
+    }
+}
+
+@MainActor
+extension ObsidianEngineControlling {
+    func retryStoreLoad() async {}
+    func retrySave() async {}
 }
 
 @MainActor
@@ -286,6 +306,41 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         guard !self.persistenceFailed else { return }
         self.replayOnLaunch()
         await self.scanIfPossible()
+    }
+
+    func retryStoreLoad() async {
+        if !self.store.isLoaded {
+            self.store.load()
+        }
+        guard self.store.isLoaded, !self.store.hasFault else {
+            self.refreshStatus()
+            return
+        }
+        self.persistenceFailed = false
+        self.replayOnLaunch()
+        await self.closeDueWindowsAndDeliver()
+        self.refreshStatus()
+        if self.store.document.enabled {
+            self.ensureActiveLoop()
+            if !self.store.document.paused {
+                await self.scanIfPossible()
+            }
+        }
+    }
+
+    func retrySave() async {
+        guard self.store.isLoaded, !self.store.hasFault else {
+            await self.retryStoreLoad()
+            return
+        }
+        self.saveControlState()
+        self.refreshStatus()
+        if !self.persistenceFailed, self.store.document.enabled {
+            self.ensureActiveLoop()
+            if !self.store.document.paused {
+                await self.scanIfPossible()
+            }
+        }
     }
 
     func backgroundRefresh() async -> Bool {

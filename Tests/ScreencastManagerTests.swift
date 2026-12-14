@@ -431,6 +431,168 @@ final class ScreencastManagerTests: XCTestCase {
 
         XCTAssertEqual(manager.state, .needsAttention(.storageLow))
     }
+
+    @MainActor
+    func testDismissAttentionClearsStickyFaultAndIgnoresActiveOrStartingStates() async throws {
+        let log = ScreencastCallLog()
+        let engine = FakeScreencastEngine(sources: [.screencast], callLog: log)
+        let uploader = FakeScreencastUploader(callLog: log)
+        let manager = self.makeManager(engine: engine, uploader: uploader)
+
+        let diagnostic = ScreencastFixtures.diagnostic(reason: .storageLow, segmentID: ScreencastFixtures.segmentID)
+        let diagURL = MobileSegmentScreencastPaths.url(
+            root: self.tempDirectory,
+            relativePath: MobileSegmentScreencastPaths.screenDiagnosticRelativePath(segmentID: ScreencastFixtures.segmentID)
+        )
+        try self.write(diagnostic, relativePath: MobileSegmentScreencastPaths.screenDiagnosticRelativePath(segmentID: ScreencastFixtures.segmentID))
+        try self.write(ScreencastFixtures.runtime(state: .failed, segmentID: ScreencastFixtures.segmentID), relativePath: MobileSegmentScreencastPaths.runtimeRelativePath())
+        try self.write(ScreencastFixtures.handoff(), relativePath: MobileSegmentScreencastPaths.handoffRelativePath())
+
+        await manager.reconcileScreencast(reason: .darwinNotification)
+        XCTAssertEqual(manager.state, .needsAttention(.storageLow))
+
+        manager.dismissAttention()
+        XCTAssertEqual(manager.state, .off)
+        // Non-orphan diagnostic survives on disk for diagnosticLines export.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: diagURL.path))
+        XCTAssertTrue(manager.diagnosticLines(captured: false).contains { $0.contains("diagnostic=storage_low") })
+
+        // Subsequent reconcile must not re-raise the dismissed terminal session.
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .off)
+
+        // Negative twin 1: dismissAttention is a strict no-op while .starting.
+        manager.beginStarting()
+        guard case .starting = manager.state else {
+            return XCTFail("Expected .starting")
+        }
+        manager.dismissAttention()
+        guard case .starting = manager.state else {
+            return XCTFail("dismissAttention must be a no-op during .starting")
+        }
+        manager.cancelStarting()
+
+        // Negative twin 2: live non-terminal broadcast in .needsAttention(.noVideo) is NOT
+        // blacklisted in priorTerminal — late frames still adopt and transition to .active,
+        // and dismissAttention is a strict no-op once .active.
+        let liveSessionID = UUID()
+        let liveSegmentID = UUID()
+        let clock = MockObserverClock(now: ScreencastFixtures.start)
+        let liveManager = self.makeManager(
+            engine: FakeScreencastEngine(sources: [], callLog: log),
+            uploader: FakeScreencastUploader(callLog: log),
+            clock: clock
+        )
+        liveManager.beginStarting()
+        let liveRuntime = MobileSegmentScreencastRuntimeRecord(
+            revision: 1,
+            sessionID: liveSessionID,
+            state: .writerOpen,
+            startedAt: ScreencastFixtures.start,
+            lastSeenAt: ScreencastFixtures.start,
+            currentSegmentID: liveSegmentID,
+            currentHandoffRevision: 1,
+            acceptedFrameCount: 0,
+            droppedFrameCount: 0
+        )
+        try self.write(liveRuntime, relativePath: MobileSegmentScreencastPaths.runtimeRelativePath())
+        try self.write(
+            ScreencastFixtures.handoff(sessionID: liveSessionID, segmentID: liveSegmentID),
+            relativePath: MobileSegmentScreencastPaths.handoffRelativePath()
+        )
+        try self.writePartFile(segmentID: liveSegmentID)
+        clock.advance(by: ScreencastManager.startingTimeoutSeconds + 1)
+        let zeroFrameLiveness = MobileSegmentScreencastSegmentLiveness(
+            sessionID: liveSessionID,
+            segmentID: liveSegmentID,
+            handoffRevision: 1,
+            lastSeenAt: clock.now(),
+            acceptedFrameCount: 0,
+            droppedFrameCount: 0
+        )
+        try self.write(
+            zeroFrameLiveness,
+            relativePath: MobileSegmentScreencastPaths.screenLivenessRelativePath(segmentID: liveSegmentID)
+        )
+        await liveManager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(liveManager.state, .needsAttention(.noVideo))
+
+        liveManager.dismissAttention()
+        XCTAssertEqual(liveManager.state, .off)
+        XCTAssertNotEqual(self.defaults.string(forKey: "screencast.priorTerminal"), liveSessionID.uuidString)
+
+        // Late video frames arrive for the same live session: reconcile must still adopt them.
+        var liveWithFrames = MobileSegmentScreencastRuntimeRecord(
+            revision: 2,
+            sessionID: liveSessionID,
+            state: .writerOpen,
+            startedAt: ScreencastFixtures.start,
+            lastSeenAt: clock.now(),
+            currentSegmentID: liveSegmentID,
+            currentHandoffRevision: 1,
+            acceptedFrameCount: 5,
+            droppedFrameCount: 0
+        )
+        liveWithFrames.sessionHasVideo = true
+        try self.write(liveWithFrames, relativePath: MobileSegmentScreencastPaths.runtimeRelativePath())
+        let activeFrameLiveness = MobileSegmentScreencastSegmentLiveness(
+            sessionID: liveSessionID,
+            segmentID: liveSegmentID,
+            handoffRevision: 1,
+            lastSeenAt: clock.now(),
+            acceptedFrameCount: 5,
+            droppedFrameCount: 0
+        )
+        try self.write(
+            activeFrameLiveness,
+            relativePath: MobileSegmentScreencastPaths.screenLivenessRelativePath(segmentID: liveSegmentID)
+        )
+        await liveManager.reconcileScreencast(reason: .darwinNotification)
+        guard case .active(let activeSessionID, _, _) = liveManager.state else {
+            return XCTFail("Expected live broadcast to transition to .active on late frames, got \(liveManager.state)")
+        }
+        XCTAssertEqual(activeSessionID, liveSessionID)
+
+        // Strict no-op while .active.
+        liveManager.dismissAttention()
+        guard case .active(let stillActiveID, _, _) = liveManager.state else {
+            return XCTFail("dismissAttention must be a no-op during .active")
+        }
+        XCTAssertEqual(stillActiveID, liveSessionID)
+    }
+
+    @MainActor
+    func testUnavailableAppGroupRecoversToOffWhenRootReopensWithNoRuntime() async {
+        var rootAvailable = false
+        let root = self.tempDirectory!
+        let manager = self.makeManager(rootURLProvider: {
+            if !rootAvailable {
+                throw NSError(domain: "AppGroupTest", code: 1)
+            }
+            return root
+        })
+
+        await manager.reconcileScreencast(reason: .launch)
+        XCTAssertEqual(manager.state, .unavailable(.appGroupUnavailable))
+
+        rootAvailable = true
+        await manager.reconcileScreencast(reason: .manualRetry)
+        XCTAssertEqual(manager.state, .off)
+
+        // Also recovers from .unavailable when a prior dismissed runtime is still on disk.
+        let dismissedSessionID = ScreencastFixtures.sessionID
+        self.defaults.set(dismissedSessionID.uuidString, forKey: "screencast.priorTerminal")
+        try? self.write(
+            ScreencastFixtures.runtime(sessionID: dismissedSessionID, state: .failed, segmentID: ScreencastFixtures.segmentID),
+            relativePath: MobileSegmentScreencastPaths.runtimeRelativePath()
+        )
+        rootAvailable = false
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .unavailable(.appGroupUnavailable))
+        rootAvailable = true
+        await manager.reconcileScreencast(reason: .manualRetry)
+        XCTAssertEqual(manager.state, .off)
+    }
 }
 
 private extension ScreencastManagerTests {

@@ -1487,6 +1487,8 @@ ios.observer.makesamplebuffer5 = sample buffer create failed
 
 ios.observer.message = audio session changed while taking in audio
 
+ios.observer.diskfull.guidance = free up space on this device, then try again.
+
 ios.observer.message2 = microphone access is required to take in audio
 
 ios.observer.message3 = storage is full
@@ -1553,7 +1555,7 @@ ios.obsidian.obsidian = Obsidian
 
 ios.obsidian.ofnotesinyourjournal.native = { $value0 }{ $slot0 }of{ $slot1 }{ $value1 }{ $slot2 }notes in your journal
 
-ios.obsidian.savedobsidianchangescantbe = saved Obsidian changes can't be read right now. try opening the app again.
+ios.obsidian.savedobsidianchangescantbe = saved Obsidian changes can't be read right now. try again to reload them.
 
 ios.obsidian.somenotesneedattentionbefore = some notes need attention before they can reach your journal.
 
@@ -1740,6 +1742,8 @@ ios.safarisource.insettingsgotoapps = in Settings, go to Apps, Safari, Extension
 ios.safarisource.itsworking = it's working.
 
 ios.safarisource.nopagesfromsafariyet = no pages from Safari yet. on a site you want in your journal, open solstone from the extensions button in Safari's address bar and add it.
+
+ios.safarisource.deliveryattention = some Safari pages couldn't go into your journal and stayed on this device.
 
 ios.safarisource.nopageyet = no pages from Safari yet. on a site you want in your journal, open solstone from Safari's page menu and add it.
 
@@ -2423,6 +2427,8 @@ ios.watch.notavailableoffwatch = not available off watch
 ios.watch.notpresentinretainedphoneledger = not present in retained phone ledger
 
 ios.watch.notprovided = not provided
+
+ios.watch.removedapp.action = i removed solstone from my watch
 
 ios.watch.observation = not in Apple queue snapshot
 
@@ -3708,7 +3714,9 @@ ios.source.garmin.phonetooold = update the solstone app on this iphone so what's
 
 ios.source.garmin.watchfull = your watch's storage is full. keep your watch near this iphone with the solstone app open so saved audio can move.
 
-ios.source.garmin.linkstalled = the Bluetooth link to your watch stalled. close the solstone app from the app switcher and open it again so audio can keep moving. saved audio stays on your watch until then.
+ios.source.garmin.linkstalled = the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then.
+
+ios.source.garmin.status.bluetoothoff = Bluetooth is off
 
 ios.source.garmin.awaitingfirstcheckin = haven't heard from your watch yet. keep your watch near this iphone and open the solstone app on your watch to check in.
 

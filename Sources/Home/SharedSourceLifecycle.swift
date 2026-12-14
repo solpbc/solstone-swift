@@ -61,7 +61,7 @@ struct SharedSourceLifecycle: ViewModifier {
         if screen.isEnrolled || bundle.screencast.state == .active { sources.append(bundle.screencast) }
         if let watch = bundle.watch { sources.append(watch) }
         if let safari, let snapshot = safari.snapshot {
-            sources.append(safariSourceModel(snapshot: snapshot, extensionOn: safari.extensionOn, isJournalPaired: true))
+            sources.append(safariSourceModel(snapshot: snapshot, extensionOn: safari.extensionOn, isJournalPaired: true, hasLoaded: safari.hasLoaded, everSetUp: safari.everSetUp))
         }
         var declarations = sources.compactMap { SourceDeclaration($0) }
         let vault = obsidian.source.status

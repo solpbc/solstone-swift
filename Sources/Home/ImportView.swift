@@ -4,6 +4,21 @@
 import SwiftUI
 
 nonisolated enum ImportQueueHoldPresentation {
+    enum PairAction: Equatable, Sendable {
+        case pairAgain
+        case connectJournal
+    }
+
+    static func pairAction(isPaired: Bool, isPairingRefused: Bool) -> PairAction? {
+        if !isPaired {
+            return .connectJournal
+        }
+        if isPairingRefused {
+            return .pairAgain
+        }
+        return nil
+    }
+
     static func holdLine(
         isPaired: Bool,
         isPairingRefused: Bool,
@@ -244,6 +259,7 @@ struct ImportView: View {
     @Environment(ShareImportStore.self) private var shareImportStore
     @Environment(ForegroundDrainGate.self) private var foregroundDrainGate
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
+    @Environment(PairFlowRouter.self) private var pairFlowRouter: PairFlowRouter?
     @Environment(ScreenshotsSourceHandle.self) private var screenshotsSourceHandle: ScreenshotsSourceHandle?
     @Environment(LocationManager.self) private var locationManager: LocationManager?
     @Environment(ObserverManager.self) private var observerManager: ObserverManager?
@@ -752,7 +768,11 @@ struct ImportView: View {
     // MARK: - On this device
 
     private var onThisDeviceSection: some View {
-        SourceDetailBlock(
+        let pairAction = ImportQueueHoldPresentation.pairAction(
+            isPaired: self.appConfig.isPaired,
+            isPairingRefused: self.shareTransferHolder.isPairingRefused
+        )
+        return SourceDetailBlock(
             title: SourceVocabulary.onThisPhone,
             titleIdentifier: "import.section.onThisDevice"
         ) {
@@ -763,6 +783,21 @@ struct ImportView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("import.onDevice.holdLine")
+                }
+
+                if let pairAction, let router = self.pairFlowRouter {
+                    Button {
+                        router.present(.ceremony)
+                    } label: {
+                        Text(
+                            pairAction == .pairAgain
+                                ? AppStrings.ios_migration_keyrefused_title()
+                                : AppStrings.ios_intents_connectajournal()
+                        )
+                        .frame(maxWidth: self.dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                    }
+                    .buttonStyle(BrandProminentButtonStyle())
+                    .accessibilityIdentifier("import.onDevice.pairAction")
                 }
 
                 ForEach(Array(self.onDeviceItems.enumerated()), id: \.element.id) { index, item in

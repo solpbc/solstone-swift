@@ -100,6 +100,7 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
     private(set) var walkedOnMainThread = false
     var forceIncomplete = false
     var forceProbeError: Error? = nil
+    var forceWalkError: Error? = nil
     /// Relative paths treated as iCloud-only (dataless): listed with real metadata, unreadable until fetched.
     var placeholders: Set<String> = []
     var fetchSucceeds = true
@@ -120,6 +121,9 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
         let onMain = Thread.isMainThread
         self.lock.withLock {
             if onMain { self.walkedOnMainThread = true }
+        }
+        if let err = self.lock.withLock({ self.forceWalkError }) {
+            throw err
         }
         var outcome = try self.inner.walk(bookmarkData: bookmarkData, fallbackPath: fallbackPath, isCloudProvider: isCloudProvider)
         if self.forceIncomplete {
@@ -1545,5 +1549,80 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(succeeded, .succeeded)
         XCTAssertNil(engine.pickerNotice)
         XCTAssertEqual(engine.folder(id: id)?.name, "FolderB")
+    }
+
+    @MainActor
+    func testTransientWalkFailuresRequireTwoConsecutiveStrikesAndResetOnRecovery() async throws {
+        let root = try self.makeTempDir()
+        let folderA = root.appendingPathComponent("WalkFolderA", isDirectory: true)
+        let folderB = root.appendingPathComponent("WalkFolderB", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderA, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: folderB, withIntermediateDirectories: true)
+        try Data("hello".utf8).write(to: folderA.appendingPathComponent("note.md"))
+
+        let fs = ThreadCheckingFileSystem()
+        let storeFile = root.appendingPathComponent("folders-walk-strikes.json")
+        let store = FoldersStore(fileURL: storeFile)
+        let transport = StubFoldersTransport()
+        let engine = FoldersEngine(
+            store: store,
+            fileSystem: fs,
+            transport: transport,
+            clock: StubFolderClock(ms: 1_795_700_000_000)
+        )
+        engine.isPairedProvider = { true }
+        await engine.refreshJournalMetadata()
+        let pickedID = await engine.handlePickedFolder(url: folderA)
+        let id = try XCTUnwrap(pickedID)
+        engine.setKinds(folderID: id, kinds: FolderKinds(notes: true, other: false))
+        let confirmed = await engine.confirmFolder(folderID: id, range: .everything)
+        XCTAssertTrue(confirmed)
+        XCTAssertNil(engine.folder(id: id)?.attention)
+
+        // Strike 1 of .refusedProvider stays calm both in memory and on disk.
+        fs.forceWalkError = FolderWalkError.refusedProvider
+        await engine.scanAll()
+        XCTAssertNil(engine.folder(id: id)?.attention)
+        XCTAssertNil(FoldersStore(fileURL: storeFile).ledger.folders.first(where: { $0.id == id })?.attention)
+
+        // Strike 2 escalates to .providerRefused.
+        await engine.scanAll()
+        XCTAssertEqual(engine.folder(id: id)?.attention, .providerRefused)
+        XCTAssertEqual(FoldersStore(fileURL: storeFile).ledger.folders.first(where: { $0.id == id })?.attention, .providerRefused)
+
+        // A successful walk clears attention AND resets streak so the next single failure stays calm.
+        fs.forceWalkError = nil
+        await engine.scanAll()
+        XCTAssertNil(engine.folder(id: id)?.attention)
+
+        fs.forceWalkError = FolderWalkError.refusedLocal
+        await engine.scanAll()
+        XCTAssertNil(engine.folder(id: id)?.attention)
+        await engine.scanAll()
+        XCTAssertEqual(engine.folder(id: id)?.attention, .unreadable)
+
+        // rechooseFolderResult resets the streak even while walk failures persist (non-vacuous:
+        // internal scanAll inside rechooseFolderResult is strike 1, so attention stays nil until strike 2).
+        fs.forceWalkError = FolderWalkError.refusedProvider
+        let rechosen = await engine.rechooseFolderResult(folderID: id, url: folderB)
+        XCTAssertEqual(rechosen, .succeeded)
+        XCTAssertNil(engine.folder(id: id)?.attention)
+        await engine.scanAll()
+        XCTAssertEqual(engine.folder(id: id)?.attention, .providerRefused)
+
+        engine.turnOff(folderID: id)
+        fs.forceWalkError = nil
+        engine.turnOn(folderID: id)
+        engine.setKinds(folderID: id, kinds: FolderKinds(notes: true, other: false))
+        let reconfirmed = await engine.confirmFolder(folderID: id, range: .everything)
+        XCTAssertTrue(reconfirmed)
+        fs.forceWalkError = FolderWalkError.refusedProvider
+        await engine.scanAll()
+        XCTAssertNil(engine.folder(id: id)?.attention)
+
+        // Deterministic root loss (.bookmarkInvalid / .missing) still escalates on strike 1.
+        fs.forceWalkError = FolderWalkError.bookmarkInvalid
+        await engine.scanAll()
+        XCTAssertEqual(engine.folder(id: id)?.attention, .bookmarkInvalid)
     }
 }

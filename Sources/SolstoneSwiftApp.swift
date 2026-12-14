@@ -640,6 +640,7 @@ struct SolstoneSwiftApp: App {
         let safariSource = SafariSourceModel.isBundled ? SafariSourceModel(deferInitialLoad: true) : nil
 #endif
         safariSource?.bindTransferMirror(transferStatusMirror)
+        safariSource?.bindTransferEngine(transferEngine)
         let mobileSegmentUploader = MobileSegmentUploader(
             transferEngine: transferEngine,
             store: mobileSegmentStore,

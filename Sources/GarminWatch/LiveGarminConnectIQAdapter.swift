@@ -227,6 +227,16 @@ nonisolated final class LiveGarminConnectIQAdapter: NSObject,
         self.emit(.connectionStatusChanged(deviceUUID: device.uuid, status: mapped))
     }
 
+    func reconnectDevice(_ device: GarminDeviceDescriptor) {
+        self.lock.lock()
+        self.registeredDeviceUUID = nil
+        self.activeIQDevice = nil
+        self.activeIQApp = nil
+        self.characteristicsReadyUUID = nil
+        self.lock.unlock()
+        self.registerDevice(device)
+    }
+
     func refreshAppStatus(for device: GarminDeviceDescriptor) {
         guard let sdk = self.ensureInitialized() else { return }
         let iqApp: IQApp? = {

@@ -90,10 +90,31 @@ nonisolated final class PhoneWatchSourceStateMappingTests: XCTestCase {
             ),
             .installedNeverOpened
         )
+        // Uninstalled after check-in with no watch app update waiting returns to setup.
         XCTAssertEqual(
             watchActivatedReadiness(
                 isPaired: true,
                 isWatchAppInstalled: false,
+                isWatchAppUpdateWaiting: false,
+                facts: Self.facts(watchAppCheckedIn: true)
+            ),
+            .readyToSetUp(.installApp)
+        )
+        XCTAssertEqual(
+            watchActivatedReadiness(
+                isPaired: true,
+                isWatchAppInstalled: false,
+                isWatchAppUpdateWaiting: false,
+                facts: Self.facts(segmentFileReceived: true)
+            ),
+            .readyToSetUp(.installApp)
+        )
+        // Build skew waiting for watch app update keeps installedActive so .watchAppUpdate surfaces.
+        XCTAssertEqual(
+            watchActivatedReadiness(
+                isPaired: true,
+                isWatchAppInstalled: false,
+                isWatchAppUpdateWaiting: true,
                 facts: Self.facts(watchAppCheckedIn: true)
             ),
             .installedActive
@@ -102,6 +123,7 @@ nonisolated final class PhoneWatchSourceStateMappingTests: XCTestCase {
             watchActivatedReadiness(
                 isPaired: true,
                 isWatchAppInstalled: false,
+                isWatchAppUpdateWaiting: true,
                 facts: Self.facts(segmentFileReceived: true)
             ),
             .installedActive

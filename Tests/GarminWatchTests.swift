@@ -17,10 +17,13 @@ private final class MockGarminTransport: GarminTransportAdapting, @unchecked Sen
     var restoreCalls: [GarminDeviceDescriptor] = []
     var selectionRequests: Int = 0
     var registerCalls: [GarminDeviceDescriptor] = []
+    var reconnectCalls: [GarminDeviceDescriptor] = []
     var appStatusRefreshes: Int = 0
     var sentAcks: [(payload: [String: Any], device: GarminDeviceDescriptor)] = []
+    var capturedCompletions: [@Sendable (GarminSendOutcome) -> Void] = []
     var parsedSelectionDevice: GarminDeviceDescriptor?
     var simulateSendStall: Bool = false
+    var reconnectDropsToAwaiting: Bool = false
     var nextSendOutcome: GarminSendOutcome = .success
 
     func restoreIfSavedDevice(_ device: GarminDeviceDescriptor) {
@@ -42,6 +45,13 @@ private final class MockGarminTransport: GarminTransportAdapting, @unchecked Sen
         self.registerCalls.append(device)
     }
 
+    func reconnectDevice(_ device: GarminDeviceDescriptor) {
+        self.reconnectCalls.append(device)
+        if self.reconnectDropsToAwaiting {
+            self.connectionStatus = .connectedAwaitingCharacteristics
+        }
+    }
+
     func refreshAppStatus(for device: GarminDeviceDescriptor) {
         self.appStatusRefreshes += 1
     }
@@ -53,7 +63,8 @@ private final class MockGarminTransport: GarminTransportAdapting, @unchecked Sen
     ) {
         self.sentAcks.append((payload, device))
         if self.simulateSendStall {
-            // Simulate Garmin iOS SDK CIQQA-4834: completion callback never fires.
+            // Simulate Garmin iOS SDK CIQQA-4834: completion callback hangs indefinitely.
+            self.capturedCompletions.append(completion)
             return
         }
         completion(self.nextSendOutcome)
@@ -811,5 +822,328 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertEqual(manager2.connectionStatus, .ready)
         XCTAssertEqual(transport2.sentAcks.count, 1)
         XCTAssertTrue(manager2.isLinkStalled)
+    }
+
+    @MainActor
+    func testRetryStalledLinkReconnectsIgnoresInboundAndStaleCompletionsAndReStallsIfStillWedged() async throws {
+        func waitFor(_ label: String, condition: () -> Bool) async throws {
+            let deadline = ContinuousClock.now + .seconds(3)
+            while !condition(), ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertTrue(condition(), "Timed out waiting for \(label)")
+        }
+
+        let device = GarminDeviceDescriptor(uuid: "B8FAA38F-5B48-1113-B6C9-F887021F5113", friendlyName: "Forerunner 970")
+        let transport = MockGarminTransport()
+        transport.simulateSendStall = true
+        let manager = GarminWatchManager(
+            contactStore: GarminWatchContactStore(fileURL: self.tempRoot.appendingPathComponent("retry-state.json")),
+            spool: GarminSlabSpool(rootURL: self.tempRoot.appendingPathComponent("retry-slabs", isDirectory: true)) { _ in .committed },
+            transport: transport,
+            ackWatchdogSeconds: 0.05,
+            bgDoorbellDelaySeconds: 0.0,
+            startBackgroundTask: { _, _ in .invalid },
+            endBackgroundTask: { _ in }
+        )
+        let slab1 = GarminSlv3Protocol.encodeSlv3(
+            flags: GarminSlv3Protocol.flagSegStart | GarminSlv3Protocol.flagSegEnd | GarminSlv3Protocol.flagAckReq,
+            segId: 1, seq: 0, segEpochSec: 1_796_410_000, tzOffsetMin: -420, relMs: 300_000,
+            payload: Data("OggS-1".utf8)
+        )
+        await manager.processIncomingPayload(device: device, rawData: slab1)
+        try await waitFor("initial stall watchdog") { manager.isLinkStalled }
+        XCTAssertEqual(transport.sentAcks.count, 1)
+        let wedgedCompletion = transport.capturedCompletions.first
+
+        // Negative twin: inbound packet while stalled must NOT clear isLinkStalled or issue sendAck (CIQQA-4834).
+        let statusFrame = GarminSlv3Protocol.encodeSlvs(
+            protoVer: 1, batPct: 80, segId: 1, freeKb: 1024, writeMaxMs: 20,
+            droppedChunks: 0, bgWakeCount: 1, resetCount: 0, txErrs: 0,
+            pendingSlabs: 1, statusFlags: 0, lastEndReason: GarminSlv3Protocol.endNone
+        )
+        await manager.processIncomingPayload(device: device, rawData: statusFrame)
+        XCTAssertTrue(manager.isLinkStalled)
+        XCTAssertEqual(transport.sentAcks.count, 1)
+
+        // Retry when reconnect drops to .connectedAwaitingCharacteristics (matching LiveGarminConnectIQAdapter)
+        // and .ready never arrives: bounded watchdog must re-surface isLinkStalled instead of staying quiet.
+        transport.reconnectDropsToAwaiting = true
+        manager.retryStalledLink()
+        XCTAssertEqual(transport.reconnectCalls, [device])
+        XCTAssertEqual(manager.connectionStatus, .connectedAwaitingCharacteristics)
+        try await waitFor("reconnect awaiting-characteristics watchdog") { manager.isLinkStalled }
+        XCTAssertEqual(transport.sentAcks.count, 1)
+
+        // Inbound-driven .connectedAwaitingCharacteristics -> .ready after a failed retry must NOT
+        // clear isLinkStalled (CIQQA-4834: watch packets keep arriving on an already-connected link).
+        transport.connectionStatus = .ready
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .ready))
+        try await waitFor("connection status reflects ready while staying stalled") { manager.connectionStatus == .ready }
+        XCTAssertTrue(manager.isLinkStalled)
+        XCTAssertEqual(transport.sentAcks.count, 1)
+
+        // A genuine disconnect (.notConnected -> .connectedAwaitingCharacteristics -> .ready) while
+        // stalled DOES clear isLinkStalled once the BLE link re-establishes.
+        transport.connectionStatus = .notConnected
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .notConnected))
+        try await waitFor("genuine disconnect observed") { manager.connectionStatus == .notConnected }
+        XCTAssertTrue(manager.isLinkStalled)
+        transport.connectionStatus = .connectedAwaitingCharacteristics
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .connectedAwaitingCharacteristics))
+        try await waitFor("awaiting characteristics after disconnect") { manager.connectionStatus == .connectedAwaitingCharacteristics }
+        XCTAssertTrue(manager.isLinkStalled)
+        transport.connectionStatus = .ready
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .ready))
+        try await waitFor("genuine reconnect clears isLinkStalled") { !manager.isLinkStalled }
+
+        // Re-stall for the remaining ackGeneration and failure-probe checks.
+        transport.reconnectDropsToAwaiting = false
+        transport.simulateSendStall = true
+        let slab2 = GarminSlv3Protocol.encodeSlv3(
+            flags: GarminSlv3Protocol.flagSegStart | GarminSlv3Protocol.flagSegEnd | GarminSlv3Protocol.flagAckReq,
+            segId: 2, seq: 1, segEpochSec: 1_796_410_300, tzOffsetMin: -420, relMs: 300_000,
+            payload: Data("OggS-2".utf8)
+        )
+        await manager.processIncomingPayload(device: device, rawData: slab2)
+        try await waitFor("second stall watchdog") { manager.isLinkStalled }
+        XCTAssertEqual(transport.sentAcks.count, 2)
+        let wedgedCompletion2 = transport.capturedCompletions.last
+
+        // Non-vacuous ackGeneration check: start a stalled retry probe, deliver the OLD wedged completion
+        // as .success while the new probe is in flight, and confirm the new probe's watchdog STILL trips.
+        manager.retryStalledLink()
+        XCTAssertEqual(transport.sentAcks.count, 3)
+        wedgedCompletion?(.success)
+        wedgedCompletion2?(.success)
+        try await waitFor("second stalled probe ignores stale success and re-stalls") { manager.isLinkStalled }
+
+        // Retry probe receiving transport .failure fails closed back to isLinkStalled == true.
+        transport.simulateSendStall = false
+        transport.nextSendOutcome = .failure("sdk_unavailable")
+        manager.retryStalledLink()
+        try await waitFor("failed retry probe restores isLinkStalled") { transport.sentAcks.count == 4 && manager.isLinkStalled }
+
+        // A disconnect (.notConnected) that occurs while retryStalledLink() is in flight must be
+        // preserved when the reconnect watchdog re-stalls, so a later .ready clears isLinkStalled.
+        transport.reconnectDropsToAwaiting = true
+        transport.simulateSendStall = true
+        manager.retryStalledLink()
+        XCTAssertTrue(manager.isRetryingStalledLink)
+        transport.connectionStatus = .notConnected
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .notConnected))
+        try await waitFor("disconnect during retry observed") { manager.connectionStatus == .notConnected }
+        try await waitFor("reconnect watchdog re-stalls after disconnect") { manager.isLinkStalled && !manager.isRetryingStalledLink }
+        transport.connectionStatus = .connectedAwaitingCharacteristics
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .connectedAwaitingCharacteristics))
+        try await waitFor("awaiting characteristics after retry-window disconnect") { manager.connectionStatus == .connectedAwaitingCharacteristics }
+        XCTAssertTrue(manager.isLinkStalled)
+        transport.connectionStatus = .ready
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .ready))
+        try await waitFor("ready after retry-window disconnect clears isLinkStalled") { !manager.isLinkStalled }
+
+        // Re-stall once more so the remaining recovery-and-switch checks run from a stalled state.
+        transport.reconnectDropsToAwaiting = false
+        transport.simulateSendStall = true
+        let slab3 = GarminSlv3Protocol.encodeSlv3(
+            flags: GarminSlv3Protocol.flagSegStart | GarminSlv3Protocol.flagSegEnd | GarminSlv3Protocol.flagAckReq,
+            segId: 3, seq: 2, segEpochSec: 1_796_410_600, tzOffsetMin: -420, relMs: 300_000,
+            payload: Data("OggS-3".utf8)
+        )
+        await manager.processIncomingPayload(device: device, rawData: slab3)
+        try await waitFor("third stall watchdog") { manager.isLinkStalled }
+        XCTAssertEqual(transport.sentAcks.count, 5)
+
+        // Retry when .ready arrives during reconnect and probe ACK succeeds clears isLinkStalled.
+        transport.reconnectDropsToAwaiting = true
+        transport.simulateSendStall = false
+        transport.nextSendOutcome = .success
+        manager.retryStalledLink()
+        XCTAssertEqual(transport.reconnectCalls.count, 5)
+        transport.connectionStatus = .ready
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: device.uuid, status: .ready))
+        try await waitFor("probe ACK sent after reconnect ready") { transport.sentAcks.count == 6 && !manager.isLinkStalled }
+
+        // Switching watches mid-retry cancels the old retry watchdog and drops the old queued ACK.
+        let newDevice = GarminDeviceDescriptor(uuid: "22222222-3333-4444-5555-666666666666", friendlyName: "Fenix 8")
+        transport.parsedSelectionDevice = newDevice
+        transport.reconnectDropsToAwaiting = true
+        transport.simulateSendStall = true
+        manager.retryStalledLink()
+        let ackCountBeforeSwitch = transport.sentAcks.count
+        manager.handleDeviceSelectionCallback(URL(string: "solstone://garmin-select")!, appleWatchPaired: false)
+        try? await Task.sleep(for: .milliseconds(120))
+        XCTAssertFalse(manager.isLinkStalled, "old retry watchdog must not stall newly selected watch")
+        transport.connectionStatus = .ready
+        transport.onEvent?(.connectionStatusChanged(deviceUUID: newDevice.uuid, status: .ready))
+        try? await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(transport.sentAcks.count, ackCountBeforeSwitch, "old watch queuedAck must not flush to new watch")
+    }
+
+    func testBluetoothOffNeverGrantedNotPairedAndWatchTooOldPresentation() {
+        let now = Date(timeIntervalSince1970: 1_796_400_000)
+        let device = GarminDeviceDescriptor(uuid: "B8FAA38F-5B48-1113-B6C9-F887021F5113", friendlyName: "Forerunner 970")
+        let pairedContact = GarminWatchContactRecord(
+            isActivated: true,
+            device: device,
+            lastContactAt: now.addingTimeInterval(-30),
+            firstReceiptAt: now.addingTimeInterval(-3600),
+            watchProtoVersion: 1,
+            waitingSlabs: 0,
+            storageFull: false,
+            lastEndReason: GarminSlv3Protocol.endNone,
+            lastAckTzKey: nil
+        )
+        let unpairedDeviceContact = GarminWatchContactRecord(
+            isActivated: true,
+            device: nil,
+            lastContactAt: nil,
+            firstReceiptAt: nil,
+            watchProtoVersion: nil,
+            waitingSlabs: 0,
+            storageFull: false,
+            lastEndReason: GarminSlv3Protocol.endNone,
+            lastAckTzKey: nil
+        )
+
+        // Bluetooth off -> calm .off on Home, non-quiet Bluetooth-off Detail headline/symbol.
+        let btOff = GarminWatchPageState.evaluate(
+            contact: pairedContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOff,
+            connectionStatus: .notConnected,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(btOff.deadEnd, .bluetoothOff)
+        XCTAssertFalse(btOff.usesAttentionTint)
+        XCTAssertEqual(btOff.symbolName, "antenna.radiowaves.left.and.right.slash")
+        XCTAssertEqual(btOff.headline, AppStrings.ios_source_garmin_status_bluetoothoff())
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: btOff, isJournalPaired: true).state, .off)
+
+        // Never-granted connectMissing / bluetoothDenied (no paired device) -> calm .readyToSetUp on Home.
+        let neverConnect = GarminWatchPageState.evaluate(
+            contact: unpairedDeviceContact,
+            isConnectMobileInstalled: false,
+            bluetoothState: .poweredOn,
+            connectionStatus: .notConnected,
+            watchAppStatus: .unknown,
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(neverConnect.deadEnd, .connectMissing)
+        XCTAssertFalse(neverConnect.usesAttentionTint)
+        XCTAssertEqual(neverConnect.actionKind, .getConnect)
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: neverConnect, isJournalPaired: true).state, .readyToSetUp)
+
+        let neverBluetooth = GarminWatchPageState.evaluate(
+            contact: unpairedDeviceContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .unauthorized,
+            connectionStatus: .notConnected,
+            watchAppStatus: .unknown,
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(neverBluetooth.deadEnd, .bluetoothDenied)
+        XCTAssertFalse(neverBluetooth.usesAttentionTint)
+        XCTAssertEqual(neverBluetooth.actionKind, .openSettings)
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: neverBluetooth, isJournalPaired: true).state, .readyToSetUp)
+
+        // Once a watch WAS paired, connectMissing and bluetoothDenied remain genuine .needsAttention.
+        let revokedBluetooth = GarminWatchPageState.evaluate(
+            contact: pairedContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .unauthorized,
+            connectionStatus: .notConnected,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertTrue(revokedBluetooth.usesAttentionTint)
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: revokedBluetooth, isJournalPaired: true).state, .needsAttention)
+
+        // .notPaired has calm tint matching .readyToSetUp on Home.
+        let notPaired = GarminWatchPageState.evaluate(
+            contact: unpairedDeviceContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .notConnected,
+            watchAppStatus: .unknown,
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(notPaired.deadEnd, .notPaired)
+        XCTAssertFalse(notPaired.usesAttentionTint)
+        XCTAssertEqual(GarminWatchPageState.sourceModel(pageState: notPaired, isJournalPaired: true).state, .readyToSetUp)
+
+        // .watchTooOld offers Connect IQ Store button; .linkStalled offers retryLink.
+        var oldWatchContact = pairedContact
+        oldWatchContact.watchProtoVersion = 0
+        let watchTooOld = GarminWatchPageState.evaluate(
+            contact: oldWatchContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .ready,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(watchTooOld.deadEnd, .watchTooOld)
+        XCTAssertEqual(watchTooOld.actionKind, .openStore)
+
+        let stalled = GarminWatchPageState.evaluate(
+            contact: pairedContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .ready,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: true,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(stalled.deadEnd, .linkStalled)
+        XCTAssertEqual(stalled.actionKind, .retryLink)
+
+        // While retryStalledLink() is in flight (awaiting characteristics OR probe ACK in flight on .ready),
+        // Home must NOT flip to green .active and Detail must NOT show "linked" or "quiet".
+        for inFlightStatus in [GarminConnectionStatus.connectedAwaitingCharacteristics, GarminConnectionStatus.ready] {
+            let retrying = GarminWatchPageState.evaluate(
+                contact: pairedContact,
+                isConnectMobileInstalled: true,
+                bluetoothState: .poweredOn,
+                connectionStatus: inFlightStatus,
+                watchAppStatus: .installed(version: 1),
+                isLinkStalled: false,
+                isRetryingStalledLink: true,
+                isJournalPaired: true,
+                waitingOnPhoneCount: 0,
+                now: now
+            )
+            XCTAssertEqual(retrying.deadEnd, .reconnectingLink)
+            XCTAssertFalse(retrying.usesAttentionTint)
+            XCTAssertEqual(retrying.headline, SourceVocabulary.sourceStateCheckingLabel)
+            XCTAssertNotEqual(retrying.headline, AppStrings.ios_source_garmin_status_linked())
+            XCTAssertNotEqual(retrying.headline, AppStrings.ios_source_garmin_status_quiet())
+            XCTAssertNil(retrying.actionKind)
+            XCTAssertEqual(
+                GarminWatchPageState.sourceModel(pageState: retrying, isJournalPaired: true).state,
+                .checking
+            )
+        }
     }
 }

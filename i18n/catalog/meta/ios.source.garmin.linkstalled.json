@@ -1,6 +1,6 @@
 {
-  "description": "the Bluetooth link to your watch stalled. close the solstone app from the app switcher and open it again so audio can keep moving. saved audio stays on your watch until then.",
-  "context": "Garmin watch source on iPhone. Dead-end notice when Garmin's iOS SDK outbound sendMessage queue stalls after a Bluetooth drop and requires restarting solstone.",
+  "description": "the Bluetooth link to your watch stalled. try again to reconnect so audio can keep moving. saved audio stays on your watch until then.",
+  "context": "Garmin watch source on iPhone. Notice when Garmin's iOS SDK outbound sendMessage queue stalls after a Bluetooth drop and the owner can tap try again to reconnect.",
   "surfaces": [
     "native-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "649a11f52bc9089c002fb98787778c69178fa534e0c4b62d07a5174c453f2335",
+  "source_revision": "4c32db643697b927cf137bada5412451db44e0775cd80c3f4d270ecfa15f850a",
   "risk": "routine",
   "auto_merge": true
 }

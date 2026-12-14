@@ -201,6 +201,20 @@ final class WatchLink {
         self.refreshWatchStatus()
     }
 
+    func dismissStoppedItself() {
+        self.stoppedItselfClock.dismiss(context: self.watchStatus, now: self.now())
+        self.stoppedItselfRecord = self.stoppedItselfClock.record
+    }
+
+    func resetUninstalledWatchApp() {
+        self.facts.noteWatchAppRemoved(at: self.now())
+        self.watchStatus = nil
+        self.watchDiagnosticsEnvelopeResult = .absent
+        self.clearFreshWatchDiagnostics()
+        self.stoppedItselfClock.clear()
+        self.stoppedItselfRecord = nil
+    }
+
 }
 
 private extension WatchLink {
@@ -212,6 +226,9 @@ private extension WatchLink {
         self.isReachable = self.session.isReachable
         self.isPaired = self.session.isPaired
         self.isWatchAppInstalled = self.session.isWatchAppInstalled
+        if self.isWatchAppInstalled {
+            self.facts.clearWatchAppRemovedReset()
+        }
         self.activationState = self.session.activationState
         if self.activationState == .activated {
             self.activationFailed = false
@@ -235,6 +252,13 @@ private extension WatchLink {
     }
 
     func applyWatchStatus(_ status: WatchStatusContext?, isLiveDelivery: Bool) {
+        if !isLiveDelivery, !self.isWatchAppInstalled, let resetAt = self.facts.uninstalledResetAt {
+            if let status, status.asOf > resetAt {
+                self.facts.clearWatchAppRemovedReset()
+            } else {
+                return
+            }
+        }
         self.watchStatus = status
         self.stoppedItselfClock.note(status, receivedAt: self.now())
         self.stoppedItselfRecord = self.stoppedItselfClock.record

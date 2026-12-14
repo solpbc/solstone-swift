@@ -116,9 +116,37 @@ struct GlowSettings: View {
     @State private var settings = GlowPreferences.load()
     @State private var guide = false
     @State private var saveFailed = false
+    @State private var showingDiscardConfirm = false
 
     var body: some View {
         Form {
+            if let glowSession = self.config.glowSession, glowSession.needsAttention {
+                Section {
+                    Text(AppStrings.ios_glow_state_sendconflict())
+                        .accessibilityIdentifier("glow.settings.sendConflict")
+                    Button(AppStrings.ios_migration_offline_action()) {
+                        Task { await glowSession.retryAttention() }
+                    }
+                    .accessibilityIdentifier("glow.settings.retryAttention")
+                    Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                        self.showingDiscardConfirm = true
+                    }
+                    .accessibilityIdentifier("glow.settings.discardAttention")
+                    .confirmationDialog(
+                        SourceVocabulary.onThisPhoneDropConfirmTitle,
+                        isPresented: self.$showingDiscardConfirm,
+                        titleVisibility: .visible
+                    ) {
+                        Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                            Task { await glowSession.discardAttention() }
+                        }
+                        .accessibilityIdentifier("glow.settings.discardAttention.confirm")
+                        Button(AppStrings.ios_app_importremovecancel(), role: .cancel) {}
+                    } message: {
+                        Text(AppStrings.ios_app_importremovebodylocal())
+                    }
+                }
+            }
             if self.config.glow.bundle == nil {
                 Section {
                     Text(AppStrings.ios_glow_state_notready())

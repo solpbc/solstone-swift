@@ -894,7 +894,7 @@ struct AddMoreView: View {
             screencast: bundle.screencast,
             watch: bundle.watch,
             calendar: self.calendarSourceHandle.map { makeCalendarSource($0.source, isJournalPaired: self.appConfig.isPaired) },
-            safari: self.safariSource.map { safariSourceModel(snapshot: $0.snapshot, extensionOn: $0.extensionOn, isJournalPaired: self.appConfig.isPaired, hasLoaded: $0.hasLoaded) },
+            safari: self.safariSource.map { safariSourceModel(snapshot: $0.snapshot, extensionOn: $0.extensionOn, isJournalPaired: self.appConfig.isPaired, hasLoaded: $0.hasLoaded, everSetUp: $0.everSetUp) },
             obsidian: self.obsidianSourceHandle.map { makeObsidianSource($0.source, isJournalPaired: self.appConfig.isPaired) },
             screenshots: self.screenshotsSourceHandle.map { makeScreenshotsSource($0.source) },
             photos: self.photosRowSource,

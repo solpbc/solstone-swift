@@ -1,0 +1,16 @@
+{
+  "description": "Garmin watch detail headline when Bluetooth is off on iPhone.",
+  "context": "Garmin watch source on iPhone, speaking to the owner in a calm non-alarm state.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "49a41d26fed3af7c9cae76cfcf4c9c6a939e316861fd448bdc818980ca0eaa57",
+  "risk": "routine",
+  "auto_merge": true
+}

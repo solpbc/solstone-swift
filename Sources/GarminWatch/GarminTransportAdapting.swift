@@ -59,12 +59,19 @@ nonisolated protocol GarminTransportAdapting: AnyObject, Sendable {
     func openConnectIQStore(for device: GarminDeviceDescriptor)
     func parseDeviceSelectionCallback(_ url: URL) -> GarminDeviceDescriptor?
     func registerDevice(_ device: GarminDeviceDescriptor)
+    func reconnectDevice(_ device: GarminDeviceDescriptor)
     func refreshAppStatus(for device: GarminDeviceDescriptor)
     func sendAck(
         _ payload: [String: Any],
         to device: GarminDeviceDescriptor,
         completion: @escaping @Sendable (GarminSendOutcome) -> Void
     )
+}
+
+nonisolated extension GarminTransportAdapting {
+    func reconnectDevice(_ device: GarminDeviceDescriptor) {
+        self.registerDevice(device)
+    }
 }
 
 nonisolated final class NoopGarminTransportAdapter: GarminTransportAdapting, @unchecked Sendable {

@@ -22,6 +22,7 @@ final class WatchSourceFacts {
     private(set) var segmentFileReceived: Bool
     private(set) var installTapped: Bool
     private(set) var firstSegmentCelebrationShown: Bool
+    private(set) var uninstalledResetAt: Date?
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -31,6 +32,7 @@ final class WatchSourceFacts {
         self.segmentFileReceived = defaults.bool(forKey: Self.Key.segmentFileReceived)
         self.installTapped = defaults.bool(forKey: Self.Key.installTapped)
         self.firstSegmentCelebrationShown = defaults.bool(forKey: Self.Key.firstSegmentCelebrationShown)
+        self.uninstalledResetAt = defaults.object(forKey: Self.Key.uninstalledResetAt) as? Date
     }
 
     var snapshot: Snapshot {
@@ -70,6 +72,25 @@ final class WatchSourceFacts {
         self.firstSegmentCelebrationShown = true
         self.defaults.set(true, forKey: Self.Key.firstSegmentCelebrationShown)
     }
+
+    func noteWatchAppRemoved(at now: Date) {
+        self.watchAppCheckedIn = false
+        self.segmentFileReceived = false
+        self.installTapped = false
+        self.firstSegmentCelebrationShown = false
+        self.uninstalledResetAt = now
+        self.defaults.removeObject(forKey: Self.Key.watchAppCheckedIn)
+        self.defaults.removeObject(forKey: Self.Key.segmentFileReceived)
+        self.defaults.removeObject(forKey: Self.Key.installTapped)
+        self.defaults.removeObject(forKey: Self.Key.firstSegmentCelebrationShown)
+        self.defaults.set(now, forKey: Self.Key.uninstalledResetAt)
+    }
+
+    func clearWatchAppRemovedReset() {
+        guard self.uninstalledResetAt != nil else { return }
+        self.uninstalledResetAt = nil
+        self.defaults.removeObject(forKey: Self.Key.uninstalledResetAt)
+    }
 }
 
 private extension WatchSourceFacts {
@@ -78,9 +99,11 @@ private extension WatchSourceFacts {
         static let segmentFileReceived = "watchSource.segmentFileReceived"
         static let installTapped = "watchSource.installTapped"
         static let firstSegmentCelebrationShown = "watchSource.firstSegmentCelebrationShown"
+        static let uninstalledResetAt = "watchSource.uninstalledResetAt"
     }
 
     func setWatchAppCheckedIn() {
+        self.clearWatchAppRemovedReset()
         guard !self.watchAppCheckedIn else {
             return
         }

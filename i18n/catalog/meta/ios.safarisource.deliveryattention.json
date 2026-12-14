@@ -1,0 +1,16 @@
+{
+  "description": "Notice shown in Safari detail Delivery section when browser transfers need attention.",
+  "context": "the solstone app, speaking to the owner on Safari source detail.",
+  "surfaces": [
+    "safarisourcedetailviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "0d13292ee0dbe5984ef111bd428285203691de7625bc43b67d63a54f288a72b3",
+  "risk": "routine",
+  "auto_merge": true
+}

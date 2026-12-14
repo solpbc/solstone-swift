@@ -45,18 +45,6 @@ struct WatchPipelineInputReader: DynamicProperty {
 
     func assembly(now: Date) -> WatchPipelineAssembly {
         let factsSnapshot = self.watchSourceFacts.snapshot
-        let sessionReadiness = watchSessionReadiness(
-            isSupported: self.watchLink.isSupported,
-            activationState: self.watchLink.activationState,
-            activationFailed: self.watchLink.activationFailed
-        ) {
-            watchActivatedReadiness(
-                isPaired: self.watchLink.isPaired,
-                isWatchAppInstalled: self.watchLink.isWatchAppInstalled,
-                facts: factsSnapshot
-            )
-        }
-
         let iphoneEnvironment = WatchDiagnosticsIPhoneEnvironment.current()
         let watchRecentUploadError = self.watchUploaderHolder.recentError(now: now)
         let phoneSessionHistory = Self.phoneSessionHistoryInput(from: self.phoneSessionHistoryStore.readSnapshot(asOf: now))
@@ -99,6 +87,19 @@ struct WatchPipelineInputReader: DynamicProperty {
                 record: self.watchLink.stoppedItselfRecord
             )
         )
+        let isWatchAppUpdateWaiting = WatchPipelineReducer.isWatchAppUpdateWaiting(input)
+        let sessionReadiness = watchSessionReadiness(
+            isSupported: self.watchLink.isSupported,
+            activationState: self.watchLink.activationState,
+            activationFailed: self.watchLink.activationFailed
+        ) {
+            watchActivatedReadiness(
+                isPaired: self.watchLink.isPaired,
+                isWatchAppInstalled: self.watchLink.isWatchAppInstalled,
+                isWatchAppUpdateWaiting: isWatchAppUpdateWaiting,
+                facts: factsSnapshot
+            )
+        }
         self.watchLink.noteStuck(input)
         let recordingStatus = watchRecordingStatus(
             context: input.watchStatus,

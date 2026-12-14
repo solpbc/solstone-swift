@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 74,
-  "source_revision": "c4a852f47a080134ae88d880017910ed8bd3beb182a2e65260e50c40b1e418e6",
+  "source_revision": "3a4bb3a4ae48e35728bd0e5a58f8f7fe0c909bd3fbb4368dc31de86e238a20a3",
   "risk": "routine",
   "auto_merge": true
 }

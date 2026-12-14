@@ -48,10 +48,13 @@ enum SafariUITestSource {
         let box = Box(snapshot)
         let extensionOn: Bool? = mode == "off" ? false : nil
         let opens = mode == "chooseEverySiteOpens"
+        let uiTestDefaults = UserDefaults(suiteName: "app.solstone.safari.uitest.\(mode)") ?? .standard
+        uiTestDefaults.removeObject(forKey: SafariSourceModel.everSetUpKey)
+        uiTestDefaults.removeObject(forKey: SafariSourceModel.sawWorkingKey)
         return SafariSourceModel(load: { box.value }, readExtensionOn: { extensionOn }, openSettings: {
             Self.calls.openSettings += 1
             return opens
-        })
+        }, defaults: uiTestDefaults)
     }
 
     private final class Box {

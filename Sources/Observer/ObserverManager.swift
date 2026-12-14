@@ -6,7 +6,7 @@ import Foundation
 import Observation
 import os
 
-private let managerLog = Logger(subsystem: "app.solstone.swift", category: "observer")
+nonisolated private let managerLog = Logger(subsystem: "app.solstone.swift", category: "observer")
 private let observerWatchdogTickPeriod: Duration = .seconds(10)
 private let observerWatchdogStrikeLimit = 2
 
@@ -784,16 +784,17 @@ private extension ObserverManager {
             return (nil, Self.observerError(from: error))
         }
     }
+}
 
+extension ObserverManager {
     nonisolated static func observerError(from error: Error) -> ObserverError {
         if let observerError = error as? ObserverError {
             return observerError
         }
-        return .unavailable(reason: String(describing: error))
+        managerLog.error("observer operation failed: \(String(describing: error), privacy: .public)")
+        return .unavailable(reason: SourceVocabulary.audioAttentionNotRunning)
     }
-}
 
-extension ObserverManager {
     static func segmentString(for date: Date, durationSeconds: Double) -> String {
         ChunkSidecar.segmentString(for: date, durationSeconds: durationSeconds)
     }

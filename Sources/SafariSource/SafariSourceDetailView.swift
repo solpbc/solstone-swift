@@ -21,13 +21,15 @@ struct SafariSourceDetailView: View {
     @State private var wentToSettings = false
     @State private var settingsFailed = false
     @State private var wentToSafari = false
+    @State private var showingDiscardConfirm = false
     @FocusState private var siteFieldFocused: Bool
 
     var body: some View {
         let status = SafariSourceStatus(
             snapshot: self.model.snapshot,
             extensionOn: self.model.extensionOn,
-            hasLoaded: self.model.hasLoaded
+            hasLoaded: self.model.hasLoaded,
+            everSetUp: self.model.everSetUp
         )
         ScrollViewReader { proxy in
             ScrollView {
@@ -39,14 +41,14 @@ struct SafariSourceDetailView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.deckSurface, in: ShellMetrics.cardShape)
                         .accessibilityIdentifier("safari.page.valueLine")
-                    if SafariSetUpStep.isShown(snapshot: self.model.snapshot) {
+                    if SafariSetUpStep.isShown(snapshot: self.model.snapshot, everSetUp: self.model.everSetUp) {
                         self.setUpSteps(status)
                     } else {
                         if self.model.snapshot?.lastAccepted != nil, !self.sawWorking {
                             self.workingBlock
                         }
                         SourceDetailBlock(title: LocationVocabulary.stateBlockTitle) { self.stateBlock(status) }
-                        if self.model.snapshot != nil {
+                        if self.model.snapshot != nil || self.model.browserAttentionCount > 0 {
                             SourceDetailBlock(title: LocationVocabulary.deliveryBlockTitle) { self.deliveryBlock }
                         }
                         if status.sourceState == .active {
@@ -100,7 +102,8 @@ struct SafariSourceDetailView: View {
     private func setUpSteps(_ status: SafariSourceStatus) -> some View {
         let step = SafariSetUpStep(snapshot: self.model.snapshot, extensionOn: self.model.extensionOn)
         let source = safariSourceModel(snapshot: self.model.snapshot, extensionOn: self.model.extensionOn,
-                                       isJournalPaired: self.appConfig.isPaired, hasLoaded: self.model.hasLoaded)
+                                       isJournalPaired: self.appConfig.isPaired, hasLoaded: self.model.hasLoaded,
+                                       everSetUp: self.model.everSetUp)
         return VStack(alignment: .leading, spacing: 0) {
             if status.sourceState == .off, let reason = source.subtext {
                 Text(reason)
@@ -393,7 +396,8 @@ struct SafariSourceDetailView: View {
 
     private func stateBlock(_ status: SafariSourceStatus) -> some View {
         let source = safariSourceModel(snapshot: self.model.snapshot, extensionOn: self.model.extensionOn,
-                                       isJournalPaired: self.appConfig.isPaired, hasLoaded: self.model.hasLoaded)
+                                       isJournalPaired: self.appConfig.isPaired, hasLoaded: self.model.hasLoaded,
+                                       everSetUp: self.model.everSetUp)
         return VStack(alignment: .leading, spacing: 12) {
             SourceDetailVerdictLine(state: status.sourceState)
             if let subtext = status.attention ?? source.subtext {
@@ -401,6 +405,19 @@ struct SafariSourceDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("safari.page.subtext")
+            }
+            if status.sourceState == .needsAttention, self.model.snapshot == nil {
+                Button(AppStrings.ios_migration_offline_action()) {
+                    Task { await self.model.refreshAsync() }
+                }
+                .buttonStyle(JournalSetupPrimaryButtonStyle())
+                .accessibilityIdentifier("safari.page.tryAgain")
+            } else if status.sourceState == .needsAttention, self.model.snapshot?.full == true {
+                Button(AppStrings.ios_migration_offline_action()) {
+                    Task { await self.model.retryFullInbox() }
+                }
+                .buttonStyle(JournalSetupPrimaryButtonStyle())
+                .accessibilityIdentifier("safari.page.tryAgainFull")
             }
             if status.sourceState == .active {
                 Text(SafariVocabulary.whileClosed)
@@ -411,7 +428,7 @@ struct SafariSourceDetailView: View {
             Text(SafariVocabulary.privateBrowsing)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            if self.model.snapshot != nil {
+            if self.model.snapshot != nil || status.sourceState == .needsAttention {
                 self.settingsRow
             }
         }
@@ -440,17 +457,59 @@ struct SafariSourceDetailView: View {
 
     private var deliveryBlock: some View {
         let snapshot = self.model.snapshot
-        let waiting = (snapshot?.heldBytes ?? 0) + (snapshot?.queuedBytes ?? 0) > 0
+        let presentation = SafariDeliveryPresentation(
+            heldBytes: snapshot?.heldBytes ?? 0,
+            queuedBytes: self.model.liveQueuedBytesForDisplay,
+            browserAttentionCount: self.model.browserAttentionCount,
+            hasSnapshot: snapshot != nil,
+            hasLastAccepted: snapshot?.lastAccepted != nil
+        )
         return VStack(alignment: .leading, spacing: 8) {
-            Text(waiting ? SafariVocabulary.waiting : SafariVocabulary.nothingWaiting)
-                .font(.subheadline)
-                .accessibilityIdentifier(waiting ? "safari.page.waiting" : "safari.page.nothingWaiting")
+            switch presentation.mode {
+            case .attention:
+                Text(SafariVocabulary.deliveryAttention)
+                    .font(.subheadline)
+                    .accessibilityIdentifier("safari.page.deliveryAttention")
+                HStack(spacing: 10) {
+                    Button(AppStrings.ios_migration_offline_action()) {
+                        Task { await self.model.retryBrowserAttention() }
+                    }
+                    .buttonStyle(JournalSetupPrimaryButtonStyle())
+                    .accessibilityIdentifier("safari.page.deliveryAttention.retry")
+                    Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                        self.showingDiscardConfirm = true
+                    }
+                    .buttonStyle(JournalSetupSecondaryButtonStyle())
+                    .accessibilityIdentifier("safari.page.deliveryAttention.remove")
+                    .confirmationDialog(
+                        SourceVocabulary.onThisPhoneDropConfirmTitle,
+                        isPresented: self.$showingDiscardConfirm,
+                        titleVisibility: .visible
+                    ) {
+                        Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                            Task { await self.model.discardBrowserAttention() }
+                        }
+                        .accessibilityIdentifier("safari.page.deliveryAttention.remove.confirm")
+                        Button(AppStrings.ios_app_importremovecancel(), role: .cancel) {}
+                    } message: {
+                        Text(AppStrings.ios_app_importremovebodylocal())
+                    }
+                }
+            case .waiting:
+                Text(SafariVocabulary.waiting)
+                    .font(.subheadline)
+                    .accessibilityIdentifier("safari.page.waiting")
+            case .nothingWaiting:
+                Text(SafariVocabulary.nothingWaiting)
+                    .font(.subheadline)
+                    .accessibilityIdentifier("safari.page.nothingWaiting")
+            }
             if let last = snapshot?.lastAccepted {
                 Text(SafariVocabulary.lastPage(last))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("safari.page.lastPage")
-            } else {
+            } else if presentation.showsNoPageYet {
                 Text(self.isPad ? SafariVocabulary.noPageYetPad : SafariVocabulary.noPageYet)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

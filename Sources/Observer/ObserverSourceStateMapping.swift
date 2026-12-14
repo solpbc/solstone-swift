@@ -167,9 +167,9 @@ nonisolated func audioListenButtonKind(_ state: ObserverState) -> AudioListenBut
         .stop
     case .error(let error):
         switch error {
-        case .diskFull, .permissionDenied:
+        case .permissionDenied:
             .start
-        case .audioSessionConflict, .unavailable, .uploadFailed:
+        case .diskFull, .audioSessionConflict, .unavailable, .uploadFailed:
             .retry
         }
     }

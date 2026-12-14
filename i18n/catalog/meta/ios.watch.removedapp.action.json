@@ -1,0 +1,16 @@
+{
+  "description": "Quiet action on Apple Watch detail during watchAppUpdate letting an owner who uninstalled the watch app clear the update alert.",
+  "context": "Apple Watch source detail on iPhone, quiet button below the watch update notice.",
+  "surfaces": [
+    "watchsourcedetailviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "a886c7e154eaaae1b517dfcde6e7e9aed768a9da643f9e4005d038304444059a",
+  "risk": "routine",
+  "auto_merge": true
+}

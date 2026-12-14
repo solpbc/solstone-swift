@@ -8,6 +8,15 @@ nonisolated func locationShowsEnrollment(state: SourceState, hasAttention: Bool)
     (state == .off || state == .readyToSetUp) && !hasAttention
 }
 
+nonisolated func locationRecoveryActions(for fault: SourceFault?) -> [SourceFaultAction] {
+    guard let fault else { return [] }
+    if fault == .locationGrantBelowTier {
+        return [.openSettings, .matchToAllowed]
+    }
+    let action = sourceFaultAction(fault)
+    return action == .none ? [] : [action]
+}
+
 nonisolated func locationShowsPauseControl(state: SourceState, isEnabled: Bool) -> Bool {
     switch state {
     case .active, .paused:
@@ -94,28 +103,43 @@ private extension LocationSourceDetailView {
             tier: self.locationManager.tier,
             paused: sourceState == .paused
         )
-        let action = fault.map(sourceFaultAction) ?? .none
+        let recoveryActions = locationRecoveryActions(for: fault)
+        let isUnavailableRetryable: Bool = if case .error(.unavailable) = self.locationManager.state, recoveryActions.isEmpty {
+            true
+        } else {
+            false
+        }
 
         return VStack(alignment: .leading, spacing: 12) {
             SourceDetailVerdictLine(state: sourceState)
             SourceDetailReasonLine(message: self.locationManager.sourceAttention?.message)
-            SourceFaultActionControl(
-                action: action,
-                title: LocationDetailPresentation.faultActionTitle(action),
-                hint: Self.faultActionHint(action),
-                perform: {
-                    switch action {
-                    case .matchToAllowed:
-                        self.handleRecovery(.matchToAllowed(suggestedTier: self.locationManager.tier))
-                    case .requestPermission:
-                        Task {
-                            await self.locationManager.start(tier: self.locationManager.tier)
-                        }
-                    case .openSettings, .routeToInstallOrOpen, .none:
-                        self.handleRecovery(.openSettings)
+            ForEach(Array(recoveryActions.enumerated()), id: \.offset) { index, action in
+                if index == 0 {
+                    SourceFaultActionControl(
+                        action: action,
+                        title: LocationDetailPresentation.faultActionTitle(action),
+                        hint: Self.faultActionHint(action),
+                        perform: { self.performFaultAction(action) }
+                    )
+                } else {
+                    Button(LocationDetailPresentation.faultActionTitle(action)) {
+                        self.performFaultAction(action)
+                    }
+                    .buttonStyle(BrandQuietButtonStyle())
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .accessibilityHint(Self.faultActionHint(action))
+                }
+            }
+            if isUnavailableRetryable {
+                Button(AppStrings.ios_migration_offline_action()) {
+                    Task {
+                        await self.locationManager.start(tier: self.locationManager.tier)
                     }
                 }
-            )
+                .buttonStyle(BrandProminentButtonStyle())
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier("location.state.tryAgain")
+            }
 
             if let subtext = sourceState.subtext(
                 activeSubtext: LocationVocabulary.activeSubtext(isJournalPaired: self.appConfig.isPaired),
@@ -271,6 +295,19 @@ private extension LocationSourceDetailView {
             await self.locationManager.resume()
         } else {
             await self.locationManager.pause()
+        }
+    }
+
+    func performFaultAction(_ action: SourceFaultAction) {
+        switch action {
+        case .matchToAllowed:
+            self.handleRecovery(.matchToAllowed(suggestedTier: self.locationManager.tier))
+        case .requestPermission:
+            Task {
+                await self.locationManager.start(tier: self.locationManager.tier)
+            }
+        case .openSettings, .routeToInstallOrOpen, .none:
+            self.handleRecovery(.openSettings)
         }
     }
 

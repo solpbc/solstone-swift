@@ -184,6 +184,21 @@ private extension WatchSourceDetailView {
             SourceDetailReasonLine(message: attentionMessage)
             SourceDetailReasonLine(message: presentation.statusReason)
             self.verdictBlock(verdict)
+            if case .installedActive(.stoppedItself) = lane {
+                Button(AppStrings.ios_app_dismiss()) {
+                    self.watchLink.dismissStoppedItself()
+                }
+                .buttonStyle(BrandQuietButtonStyle())
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("watch.stoppedItself.dismiss")
+            } else if case .installedActive(.stuck(.watchAppUpdate)) = lane {
+                Button(AppStrings.ios_watch_removedapp_action()) {
+                    self.watchLink.resetUninstalledWatchApp()
+                }
+                .buttonStyle(BrandQuietButtonStyle())
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("watch.watchAppUpdate.removedApp")
+            }
             if let howTo = verdict.howTo {
                 DisclosureGroup {
                     Text(howTo.body)

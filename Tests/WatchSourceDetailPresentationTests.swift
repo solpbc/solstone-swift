@@ -117,6 +117,17 @@ nonisolated final class WatchSourceDetailPresentationTests: XCTestCase {
             firstSegment: false
         )
         XCTAssertEqual(checkedInAfterUninstall.map(\.state), [.active, .done, .pending])
+
+        // Reinstall setup card after uninstalling an already-used Watch app must keep step 1 active
+        // and expose the Install button instead of marking all 3 steps done with buttonTitle == nil.
+        let reinstall = WatchSourceDetailPresentation.stepStates(
+            lane: .readyToSetUp(.installApp),
+            installed: false,
+            checkedIn: true,
+            firstSegment: true
+        )
+        XCTAssertEqual(reinstall.map(\.state), [.active, .pending, .pending])
+        XCTAssertEqual(reinstall.first?.buttonTitle, SourceVocabulary.watchSetupInstallButton)
     }
 
     func testSetupStepSublinesRemainAcrossGeneratedStates() throws {

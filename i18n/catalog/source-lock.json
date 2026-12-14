@@ -70070,6 +70070,13 @@
       ]
     },
     {
+      "id": "ios.observer.diskfull.guidance",
+      "source": "2c130607e166fbaf0cfb0f83e0436c7c924a3da67a33a20168663397e3d2923c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.observer.makesamplebuffer",
       "source": "d91bd6820f557a88f1d4a73c4d703ce891d3e22f02c3788e47acf7eb6168a45b",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -72489,7 +72496,7 @@
     },
     {
       "id": "ios.obsidian.savedobsidianchangescantbe",
-      "source": "c4a852f47a080134ae88d880017910ed8bd3beb182a2e65260e50c40b1e418e6",
+      "source": "3a4bb3a4ae48e35728bd0e5a58f8f7fe0c909bd3fbb4368dc31de86e238a20a3",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -84454,6 +84461,13 @@
       ]
     },
     {
+      "id": "ios.safarisource.deliveryattention",
+      "source": "0d13292ee0dbe5984ef111bd428285203691de7625bc43b67d63a54f288a72b3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.safarisource.extensions",
       "source": "64f4a018bfc7db3ea13d578452d4ccf81b5876002233bffc395dfa639003f005",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -92825,7 +92839,7 @@
     },
     {
       "id": "ios.source.garmin.linkstalled",
-      "source": "649a11f52bc9089c002fb98787778c69178fa534e0c4b62d07a5174c453f2335",
+      "source": "4c32db643697b927cf137bada5412451db44e0775cd80c3f4d270ecfa15f850a",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -93318,6 +93332,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.source.garmin.status.bluetoothoff",
+      "source": "49a41d26fed3af7c9cae76cfcf4c9c6a939e316861fd448bdc818980ca0eaa57",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.source.garmin.status.linked",
@@ -113034,6 +113055,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.watch.removedapp.action",
+      "source": "a886c7e154eaaae1b517dfcde6e7e9aed768a9da643f9e4005d038304444059a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.watch.reportenvironmentrows",

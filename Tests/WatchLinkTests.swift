@@ -58,6 +58,173 @@ nonisolated final class WatchLinkTests: XCTestCase {
     }
 
     @MainActor
+    func testDismissingStoppedItselfClearsHomeAndDetailAcrossRelaunchAndResurfacesOnNewStop() async throws {
+        let suite = "watch-link-dismiss-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let t0 = Date(timeIntervalSince1970: 1_793_199_600)
+        var clock = t0
+        let watchLink = WatchLink(
+            session: self.session,
+            receiver: nil,
+            facts: Self.facts(),
+            phoneSessionHistoryStore: Self.historyStore(),
+            stoppedItselfClock: WatchStoppedItselfClock(defaults: defaults),
+            now: { clock }
+        )
+
+        func stopped(session: String?, asOf: Date) -> WatchStatusContext {
+            WatchStatusContext(
+                phase: .idle,
+                sessionID: session,
+                startedAt: nil,
+                asOf: asOf,
+                seq: 1,
+                queuedCount: 0,
+                transferringCount: 0,
+                confirmingCount: 0,
+                confirmingHearBackSeconds: 0,
+                audioTerminalReason: .audioInterrupted,
+                audioTerminalDisposition: .detectedStoppedItself
+            )
+        }
+
+        // 1. Named sessionID: dismiss clears both Home and Detail even when historyEntries has terminalAt.
+        let s1 = stopped(session: "history-session", asOf: t0)
+        self.session.deliverApplicationContext(s1.applicationContext())
+        await self.yieldToMainActor()
+        watchLink.dismissStoppedItself()
+
+        let reloadedRecord = WatchStoppedItselfClock(defaults: defaults).record
+        XCTAssertEqual(reloadedRecord?.dismissed, true)
+        let historyEntry = Self.historyEntry(now: t0)
+        let dismissedSince = WatchStoppedItselfClock.since(
+            context: s1,
+            historyEntries: [historyEntry],
+            record: reloadedRecord
+        )
+        XCTAssertEqual(dismissedSince, .distantPast)
+        XCTAssertEqual(
+            watchRecordingStatus(context: s1, now: t0.addingTimeInterval(10), lastReceivedAt: nil, stoppedItselfSince: dismissedSince),
+            .idle
+        )
+
+        // Newer sessionID resurfaces .stoppedItself.
+        clock = t0.addingTimeInterval(60)
+        let s2 = stopped(session: "S2", asOf: clock)
+        self.session.deliverApplicationContext(s2.applicationContext())
+        await self.yieldToMainActor()
+        XCTAssertEqual(watchLink.stoppedItselfRecord?.dismissed, false)
+        let resurfacedSince = WatchStoppedItselfClock.since(context: s2, historyEntries: [], record: watchLink.stoppedItselfRecord)
+        if case .stoppedItself = watchRecordingStatus(context: s2, now: clock.addingTimeInterval(5), lastReceivedAt: nil, stoppedItselfSince: resurfacedSince) {
+            // expected
+        } else {
+            XCTFail("Expected newer stopped-itself session to resurface")
+        }
+
+        // 2. Nil sessionID: dismiss suppresses matching asOf and resurfaces on newer asOf.
+        clock = t0.addingTimeInterval(120)
+        let nilStop1 = stopped(session: nil, asOf: clock)
+        self.session.deliverApplicationContext(nilStop1.applicationContext())
+        await self.yieldToMainActor()
+        watchLink.dismissStoppedItself()
+        XCTAssertEqual(
+            WatchStoppedItselfClock.since(context: nilStop1, historyEntries: [], record: watchLink.stoppedItselfRecord),
+            .distantPast
+        )
+
+        clock = t0.addingTimeInterval(180)
+        let nilStop2 = stopped(session: nil, asOf: clock)
+        self.session.deliverApplicationContext(nilStop2.applicationContext())
+        await self.yieldToMainActor()
+        XCTAssertEqual(watchLink.stoppedItselfRecord?.dismissed, false)
+        XCTAssertEqual(
+            WatchStoppedItselfClock.since(context: nilStop2, historyEntries: [], record: watchLink.stoppedItselfRecord),
+            clock
+        )
+
+        // 3. Backward-compatible decoding of legacy record lacking `dismissed` key.
+        let legacyJSON = try JSONEncoder().encode([
+            "firstReceivedAt": t0.timeIntervalSinceReferenceDate,
+            "firstAsOf": t0.timeIntervalSinceReferenceDate,
+        ])
+        let decoded = try JSONDecoder().decode(WatchStoppedItselfRecord.self, from: legacyJSON)
+        XCTAssertFalse(decoded.dismissed)
+    }
+
+    @MainActor
+    func testResetUninstalledWatchAppClearsUpdateAlertAndSurvivesStaleCachedContext() async throws {
+        let suite = "watch-link-uninstalled-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let t0 = Date(timeIntervalSince1970: 1_793_199_600)
+        var clock = t0
+        let facts = WatchSourceFacts(defaults: defaults)
+        self.session.isSupported = true
+        self.session.isPaired = true
+        self.session.isWatchAppInstalled = false
+        self.session.activationState = .activated
+
+        let envelope = try WatchRelayDiagnosticsEnvelope.makeEncoder().encode(
+            WatchRelayDiagnosticsEnvelope(
+                generatedAt: t0,
+                diagnostics: .available(Self.historyPayload(entries: []))
+            )
+        )
+        let staleStatus = WatchStatusContext(
+            phase: .idle,
+            sessionID: nil,
+            startedAt: nil,
+            asOf: t0,
+            seq: 1,
+            queuedCount: 0,
+            transferringCount: 0,
+            diagnosticsEnvelope: envelope
+        )
+        self.session.receivedApplicationContext = staleStatus.applicationContext()
+
+        let link1 = WatchLink(
+            session: self.session,
+            receiver: nil,
+            facts: facts,
+            phoneSessionHistoryStore: Self.historyStore(),
+            stoppedItselfClock: WatchStoppedItselfClock(defaults: defaults),
+            now: { clock }
+        )
+        link1.activate()
+        XCTAssertTrue(facts.snapshot.hasCheckedIn)
+        XCTAssertNotNil(link1.watchDiagnosticsEnvelopeResult.payload)
+
+        // Owner confirms watch app was removed: clears check-in & diagnostics immediately.
+        clock = t0.addingTimeInterval(30)
+        link1.resetUninstalledWatchApp()
+        XCTAssertFalse(facts.snapshot.hasCheckedIn)
+        XCTAssertNil(link1.watchDiagnosticsEnvelopeResult.payload)
+        XCTAssertNil(link1.watchStatus)
+
+        // Relaunch with the same sticky receivedApplicationContext still ignores stale cache.
+        let reloadedFacts = WatchSourceFacts(defaults: defaults)
+        let link2 = WatchLink(
+            session: self.session,
+            receiver: nil,
+            facts: reloadedFacts,
+            phoneSessionHistoryStore: Self.historyStore(),
+            stoppedItselfClock: WatchStoppedItselfClock(defaults: defaults),
+            now: { clock }
+        )
+        link2.activate()
+        XCTAssertFalse(reloadedFacts.snapshot.hasCheckedIn)
+        XCTAssertNil(link2.watchDiagnosticsEnvelopeResult.payload)
+
+        // Reinstalling the watch app clears the uninstall reset cleanly.
+        self.session.emitWatchState(isPaired: true, isWatchAppInstalled: true, activationState: .activated)
+        await self.yieldToMainActor()
+        XCTAssertNil(reloadedFacts.uninstalledResetAt)
+    }
+
+    @MainActor
     func testWatchStateIsSurfacedAtInit() {
         self.session.isSupported = true
         self.session.isPaired = true

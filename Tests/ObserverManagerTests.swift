@@ -208,7 +208,7 @@ nonisolated final class ObserverManagerTests: XCTestCase {
 
         let outcome = await self.manager.stopSession()
 
-        XCTAssertEqual(outcome, .refused(.error(.unavailable(reason: "stopFailed"))))
+        XCTAssertEqual(outcome, .refused(.error(.unavailable(reason: SourceVocabulary.audioAttentionNotRunning))))
         XCTAssertEqual(self.manager.state, .idle)
         XCTAssertEqual(self.liveActivity.endCalls.count, 1)
         XCTAssertEqual(self.mobileSegmentUploader.pendingCount, 0)
@@ -1362,6 +1362,18 @@ nonisolated final class ObserverManagerTests: XCTestCase {
         XCTAssertEqual(repeatStop, .alreadyStopped)
         XCTAssertEqual(self.manager.state, .idle)
         XCTAssertEqual(self.recorder.startCallCount, 1)
+    }
+
+    func testObserverErrorFromRawErrorNeverLeaksRawText() {
+        let sentinel = NSError(
+            domain: "TestAudioDomain",
+            code: 77,
+            userInfo: [NSLocalizedDescriptionKey: "INTERNAL_AUDIO_SENTINEL"]
+        )
+        let mapped = ObserverManager.observerError(from: sentinel)
+        XCTAssertEqual(mapped, .unavailable(reason: SourceVocabulary.audioAttentionNotRunning))
+        XCTAssertFalse(mapped.message.contains("INTERNAL_AUDIO_SENTINEL"))
+        XCTAssertFalse(mapped.message.contains("TestAudioDomain"))
     }
 }
 

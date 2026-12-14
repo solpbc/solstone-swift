@@ -55,6 +55,7 @@ nonisolated enum SafariVocabulary {
     static let noPageYetPad = AppStrings.ios_safarisource_nopagesfromsafariyet()
     static let waiting = AppStrings.ios_safarisource_waiting()
     static let nothingWaiting = AppStrings.ios_safarisource_nothingwaiting()
+    static let deliveryAttention = AppStrings.ios_safarisource_deliveryattention()
     static let extensionOff = AppStrings.ios_safarisource_theextensionisoffturn()
     static let manageInSettings = AppStrings.ios_safarisource_turnitonoroff()
     static let manageInSettingsPad = AppStrings.ios_safarisource_turnitonoroff2()
@@ -136,8 +137,8 @@ nonisolated enum SafariSetUpStep: Equatable, Sendable {
         self = extensionOn ?? (snapshot?.lastContact != nil) ? .addSite : .turnOn
     }
 
-    static func isShown(snapshot: SafariBrowserSnapshot?) -> Bool {
-        guard let snapshot else { return false }
+    static func isShown(snapshot: SafariBrowserSnapshot?, everSetUp: Bool = true) -> Bool {
+        guard let snapshot else { return !everSetUp }
         return snapshot.lastAccepted == nil && !snapshot.full
     }
 }
@@ -157,13 +158,21 @@ nonisolated private let safariSourceLog = Logger(subsystem: "app.solstone.swift"
 @MainActor
 @Observable
 final class SafariSourceModel {
+    static let everSetUpKey = "safari.source.everSetUp"
+    static let sawWorkingKey = "safari.setup.sawWorking"
+
     /// `nil` when the shared store could not be read or before a deferred initial load completes.
     private(set) var snapshot: SafariBrowserSnapshot?
     /// `false` only while a deferred initial load has not yet completed.
     private(set) var hasLoaded: Bool
     /// `nil` where the system can't say.
     private(set) var extensionOn: Bool?
+    /// `true` once the extension, real snapshot activity, or persisted setup marker shows Safari was ever set up.
+    private(set) var everSetUp: Bool
     private var transferMirror: TransferStatusMirror?
+    @ObservationIgnored private var transferEngine: TransferEngine?
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let drainHandler: (@Sendable () async -> Bool)?
     @ObservationIgnored private let syncLoad: (() throws -> SafariBrowserSnapshot)?
     @ObservationIgnored private let asyncLoad: (@Sendable () async throws -> SafariBrowserSnapshot)?
     @ObservationIgnored private let readExtensionOn: () async -> Bool?
@@ -176,11 +185,20 @@ final class SafariSourceModel {
          loadAsync: (@Sendable () async throws -> SafariBrowserSnapshot)? = nil,
          readExtensionOn: @escaping () async -> Bool? = { await SafariExtensionControl.isOn() },
          openSettings: @escaping () async -> Bool = { await SafariExtensionControl.openSettings() },
+         defaults: UserDefaults = .standard,
+         drainHandler: (@Sendable () async -> Bool)? = nil,
          deferInitialLoad: Bool = false) {
         self.syncLoad = load
         self.asyncLoad = loadAsync
         self.readExtensionOn = readExtensionOn
         self.openSettings = openSettings
+        self.defaults = defaults
+        self.drainHandler = drainHandler
+        let alreadySetUp = defaults.bool(forKey: Self.everSetUpKey) || defaults.bool(forKey: Self.sawWorkingKey)
+        if alreadySetUp, !defaults.bool(forKey: Self.everSetUpKey) {
+            defaults.set(true, forKey: Self.everSetUpKey)
+        }
+        self.everSetUp = alreadySetUp
         self.hasLoaded = !deferInitialLoad
         if !deferInitialLoad {
             self.refresh()
@@ -188,6 +206,26 @@ final class SafariSourceModel {
     }
 
     func bindTransferMirror(_ mirror: TransferStatusMirror) { self.transferMirror = mirror }
+
+    func bindTransferEngine(_ engine: TransferEngine) { self.transferEngine = engine }
+
+    var browserAttentionCount: Int {
+        self.transferMirror?.sources["browser"]?.attentionCount ?? 0
+    }
+
+    /// Live send-queue bytes for Safari delivery display. Once `transferMirror` has received an
+    /// engine snapshot, its live `"browser"` counts prevent stale SQLite `snapshot.queuedBytes`
+    /// from flashing `.waiting` after attention items are dropped or delivered.
+    var liveQueuedBytesForDisplay: Int {
+        guard let mirror = self.transferMirror, mirror.applyCount > 0 else {
+            return self.snapshot?.queuedBytes ?? 0
+        }
+        let browser = mirror.sources["browser"]
+        if (browser?.queuedCount ?? 0) == 0 && (browser?.inFlightCount ?? 0) == 0 {
+            return 0
+        }
+        return max(self.snapshot?.queuedBytes ?? 0, Int(browser?.queuedBytes ?? 0), 1)
+    }
 
     /// The same period may be visible in both stores during adoption. Count its identity once.
     /// Excludes attention items: only sealed periods queued to send count as waiting.
@@ -220,13 +258,59 @@ final class SafariSourceModel {
 
     var waitingIsKnown: Bool { self.snapshot != nil }
 
+    private func markEverSetUp() {
+        if !self.everSetUp {
+            self.everSetUp = true
+        }
+        if !self.defaults.bool(forKey: Self.everSetUpKey) {
+            self.defaults.set(true, forKey: Self.everSetUpKey)
+        }
+    }
+
     func refreshExtensionState() async {
         let next = await self.readExtensionOn()
         if next != self.extensionOn { self.extensionOn = next }
+        if next == true { self.markEverSetUp() }
     }
 
     func openExtensionSettings() async -> Bool {
         await self.openSettings()
+    }
+
+    func retryFullInbox() async {
+        if let drainHandler = self.drainHandler {
+            _ = await drainHandler()
+        } else if let transferEngine = self.transferEngine {
+            _ = await SafariBrowserDelivery.drain(engine: transferEngine)
+        }
+        await self.refreshAsync()
+    }
+
+    func retryBrowserAttention() async {
+        guard let transferEngine = self.transferEngine else { return }
+        let items = await transferEngine.itemSnapshots(sourceKey: "browser")
+        for item in items where item.state == .attention {
+            do {
+                _ = try await transferEngine.retryAttention(itemID: item.itemID)
+            } catch {
+                safariSourceLog.error("safari browser attention retry failed item=\(item.itemID.uuidString, privacy: .public) error=\(DiagnosticErrorCode.describe(error), privacy: .public)")
+            }
+        }
+        await transferEngine.kick()
+    }
+
+    func discardBrowserAttention() async {
+        guard let transferEngine = self.transferEngine else { return }
+        let items = await transferEngine.itemSnapshots(sourceKey: "browser")
+        for item in items where item.state == .attention {
+            await transferEngine.drop(itemID: item.itemID)
+        }
+        if let drainHandler = self.drainHandler {
+            _ = await drainHandler()
+        } else {
+            _ = await SafariBrowserDelivery.drain(engine: transferEngine)
+        }
+        await self.refreshAsync()
     }
 
     func refresh() {
@@ -272,6 +356,9 @@ final class SafariSourceModel {
         switch result {
         case .success(let snapshot):
             self.lastLoadError = nil
+            if snapshot.lastContact != nil || snapshot.lastAccepted != nil || snapshot.heldBytes > 0 {
+                self.markEverSetUp()
+            }
             return snapshot
         case .failure(let error):
             let code = DiagnosticErrorCode.describe(error)
@@ -283,10 +370,15 @@ final class SafariSourceModel {
         }
     }
 
-    /// What the export says when the source needs attention.
+    /// What the export says when the source needs attention or a store read failed.
     var diagnosticLines: [String] {
         SourceDiagnosticLines.safari(
-            attention: SafariSourceStatus(snapshot: self.snapshot, extensionOn: self.extensionOn, hasLoaded: self.hasLoaded).attention,
+            attention: SafariSourceStatus(
+                snapshot: self.snapshot,
+                extensionOn: self.extensionOn,
+                hasLoaded: self.hasLoaded,
+                everSetUp: true
+            ).attention,
             lastLoadError: self.lastLoadError
         )
     }
@@ -299,6 +391,35 @@ final class SafariSourceModel {
         Bundle.main.builtInPlugInsURL.map {
             FileManager.default.fileExists(atPath: $0.appendingPathComponent("SolstoneSafariExtension.appex").path)
         } ?? false
+    }
+}
+
+/// What the Safari delivery block renders, preferring transfer attention over idle copy.
+nonisolated struct SafariDeliveryPresentation: Equatable, Sendable {
+    enum Mode: Equatable, Sendable {
+        case attention
+        case waiting
+        case nothingWaiting
+    }
+
+    let mode: Mode
+    let showsNoPageYet: Bool
+
+    init(
+        heldBytes: Int,
+        queuedBytes: Int,
+        browserAttentionCount: Int,
+        hasSnapshot: Bool = true,
+        hasLastAccepted: Bool = false
+    ) {
+        if browserAttentionCount > 0 {
+            self.mode = .attention
+        } else if heldBytes + queuedBytes > 0 {
+            self.mode = .waiting
+        } else {
+            self.mode = .nothingWaiting
+        }
+        self.showsNoPageYet = hasSnapshot && !hasLastAccepted && self.mode != .attention
     }
 }
 
@@ -315,9 +436,13 @@ nonisolated struct SafariSourceStatus: Equatable, Sendable {
         }
     }
 
-    init(snapshot: SafariBrowserSnapshot?, extensionOn: Bool? = nil, hasLoaded: Bool = true) {
+    init(snapshot: SafariBrowserSnapshot?, extensionOn: Bool? = nil, hasLoaded: Bool = true, everSetUp: Bool = true) {
         guard let snapshot else {
-            if !hasLoaded {
+            let effectiveEverSetUp = everSetUp || extensionOn == true
+            if !effectiveEverSetUp {
+                self.sourceState = .readyToSetUp
+                self.attention = nil
+            } else if !hasLoaded {
                 self.sourceState = .checking
                 self.attention = nil
             } else {
@@ -353,9 +478,15 @@ nonisolated func safariSourceModel(
     snapshot: SafariBrowserSnapshot?,
     extensionOn: Bool? = nil,
     isJournalPaired: Bool,
-    hasLoaded: Bool = true
+    hasLoaded: Bool = true,
+    everSetUp: Bool = true
 ) -> Source {
-    let status = SafariSourceStatus(snapshot: snapshot, extensionOn: extensionOn, hasLoaded: hasLoaded)
+    let status = SafariSourceStatus(
+        snapshot: snapshot,
+        extensionOn: extensionOn,
+        hasLoaded: hasLoaded,
+        everSetUp: everSetUp
+    )
     var subtext = status.compactAttention
     if subtext == nil, status.sourceState == .off {
         subtext = extensionOn == false ? SafariVocabulary.extensionOff

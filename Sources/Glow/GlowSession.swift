@@ -2,7 +2,10 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import os
 import UIKit
+
+nonisolated private let glowSessionLog = Logger(subsystem: "app.solstone.swift", category: "glow")
 
 /// One application-wide owner across all iPad windows.
 @MainActor
@@ -52,6 +55,30 @@ final class GlowSession {
 
     private func reportConflict() {
         self.issue = AppStrings.ios_glow_state_sendconflict()
+    }
+
+    func retryAttention() async {
+        let items = await self.engine.itemSnapshots(sourceKey: "glow")
+        for item in items where item.state == .attention {
+            do {
+                _ = try await self.engine.retryAttention(itemID: item.itemID)
+            } catch {
+                glowSessionLog.error("glow attention retry failed item=\(item.itemID.uuidString, privacy: .public) error=\(DiagnosticErrorCode.describe(error), privacy: .public)")
+            }
+        }
+        await self.engine.kick()
+        let remaining = await self.engine.itemSnapshots(sourceKey: "glow").filter { $0.state == .attention }.count
+        if remaining == 0 {
+            self.issue = nil
+        }
+    }
+
+    func discardAttention() async {
+        let items = await self.engine.itemSnapshots(sourceKey: "glow")
+        for item in items where item.state == .attention {
+            await self.engine.drop(itemID: item.itemID)
+        }
+        self.issue = nil
     }
 
     func recover() {

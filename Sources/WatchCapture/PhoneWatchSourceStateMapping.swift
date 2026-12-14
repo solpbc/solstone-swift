@@ -100,12 +100,16 @@ nonisolated func watchSessionReadiness(
 nonisolated func watchActivatedReadiness(
     isPaired: Bool,
     isWatchAppInstalled: Bool,
+    isWatchAppUpdateWaiting: Bool = false,
     facts: WatchSourceFacts.Snapshot
 ) -> WatchActivatedReadiness {
     guard isPaired else {
         return .noWatchPaired
     }
     if facts.hasCheckedIn {
+        if !isWatchAppInstalled, !isWatchAppUpdateWaiting {
+            return .readyToSetUp(.installApp)
+        }
         return .installedActive
     }
     if isWatchAppInstalled {

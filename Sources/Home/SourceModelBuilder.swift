@@ -104,6 +104,7 @@ func effectiveWatchSourceModel(
             connectionStatus: garmin.connectionStatus,
             watchAppStatus: garmin.watchAppStatus,
             isLinkStalled: garmin.isLinkStalled,
+            isRetryingStalledLink: garmin.isRetryingStalledLink,
             isJournalPaired: isJournalPaired,
             waitingOnPhoneCount: waitingOnPhoneCount,
             now: now

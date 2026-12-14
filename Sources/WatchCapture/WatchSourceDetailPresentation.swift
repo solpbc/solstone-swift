@@ -158,10 +158,11 @@ nonisolated enum WatchSourceDetailPresentation {
             return []
         }
 
+        let needsInstall = lane == .readyToSetUp(.installApp) && !installed
         let done = [
-            installed || firstSegment,
-            checkedIn || firstSegment,
-            firstSegment,
+            needsInstall ? false : (installed || firstSegment),
+            needsInstall ? false : (checkedIn || firstSegment),
+            needsInstall ? false : firstSegment,
         ]
         // Step 1 is index 0, so it is only ever active or done; the first not-done step is always active.
         let activeIndex = done.firstIndex(of: false)
@@ -172,7 +173,7 @@ nonisolated enum WatchSourceDetailPresentation {
                 title: SourceVocabulary.watchSetupInstallTitle,
                 subline: SourceVocabulary.watchSetupInstallSubline,
                 state: self.stepState(index: 0, done: done, activeIndex: activeIndex),
-                buttonTitle: !installed && !checkedIn && !firstSegment
+                buttonTitle: (needsInstall || (!installed && !checkedIn && !firstSegment))
                     ? SourceVocabulary.watchSetupInstallButton
                     : nil,
                 disclosure: WatchSetupDisclosure(

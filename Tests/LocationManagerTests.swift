@@ -1138,6 +1138,37 @@ nonisolated final class LocationManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testUnavailableErrorNeverLeaksRawSwiftErrorText() async {
+        let sentinelError = NSError(
+            domain: "TestDomain",
+            code: 99,
+            userInfo: [NSLocalizedDescriptionKey: "INTERNAL_SENTINEL_42"]
+        )
+        self.provider.capability = .always(accuracy: .full)
+        self.provider.startError = sentinelError
+        let startFailManager = self.makeManager()
+        await startFailManager.start(tier: .balanced)
+        await self.yieldToMainActor()
+
+        XCTAssertEqual(startFailManager.sourceState, .needsAttention)
+        XCTAssertEqual(startFailManager.sourceAttention?.message, LocationVocabulary.locationAttentionNotRunning)
+        XCTAssertFalse(startFailManager.sourceAttention?.message.contains("INTERNAL_SENTINEL_42") ?? true)
+        XCTAssertFalse(startFailManager.sourceAttention?.message.contains("TestDomain") ?? true)
+
+        // Restart path (changeTier) also sanitizes raw errors.
+        self.provider.startError = nil
+        let restartFailManager = self.makeManager()
+        await restartFailManager.start(tier: .balanced)
+        self.provider.startError = sentinelError
+        await restartFailManager.changeTier(.full)
+        await self.yieldToMainActor()
+
+        XCTAssertEqual(restartFailManager.sourceAttention?.message, LocationVocabulary.locationAttentionNotRunning)
+        XCTAssertFalse(restartFailManager.sourceAttention?.message.contains("INTERNAL_SENTINEL_42") ?? true)
+        XCTAssertFalse(restartFailManager.sourceAttention?.message.contains("TestDomain") ?? true)
+    }
+
+    @MainActor
     func testChangeTierSatisfiedFromRelaunchErrorStartsSession() async {
         self.defaults.set(true, forKey: "location.enabled")
         self.defaults.set(false, forKey: "location.paused")

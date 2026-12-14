@@ -485,8 +485,9 @@ private extension LocationManager {
             }
             try await self.provider.startObservation(modes: tier.modes)
         } catch {
+            locationLog.error("location observation failed to start: \(String(describing: error), privacy: .public)")
             self.clearSunArcPresentationCoordinate()
-            self.state = .error(.unavailable(reason: String(describing: error)))
+            self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
             return
         }
 
@@ -519,9 +520,10 @@ private extension LocationManager {
             self.persistEnabled(true)
             self.persistPaused(false)
         } catch {
+            locationLog.error("location segment recording failed to start: \(String(describing: error), privacy: .public)")
             await self.provider.stopObservation()
             self.clearSunArcPresentationCoordinate()
-            self.state = .error(.unavailable(reason: String(describing: error)))
+            self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
         }
     }
 
@@ -540,8 +542,9 @@ private extension LocationManager {
             try await self.provider.startObservation(modes: self.tier.modes)
             self.mobileSegmentEngine.updateLocation(tier: self.tier, accuracy: self.currentAccuracy())
         } catch {
+            locationLog.error("location observation failed to restart: \(String(describing: error), privacy: .public)")
             self.clearSunArcPresentationCoordinate()
-            self.state = .error(.unavailable(reason: String(describing: error)))
+            self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
         }
     }
 

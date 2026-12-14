@@ -541,7 +541,8 @@ private extension DayHomeView {
                     snapshot: safari.snapshot,
                     extensionOn: safari.extensionOn,
                     isJournalPaired: self.appConfig.isPaired,
-                    hasLoaded: safari.hasLoaded
+                    hasLoaded: safari.hasLoaded,
+                    everSetUp: safari.everSetUp
                 )
             ))
         }

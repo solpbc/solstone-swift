@@ -168,7 +168,7 @@ nonisolated final class SourceStateMappingTests: XCTestCase {
             (.microphoneTaken, .start),
             (.active(Self.session()), .stop),
             (.error(.permissionDenied), .start),
-            (.error(.diskFull), .start),
+            (.error(.diskFull), .retry),
             (.error(.audioSessionConflict), .retry),
             (.error(.unavailable(reason: "fixture")), .retry),
             (.error(.uploadFailed(chunkID: "chunk")), .retry),

@@ -53,6 +53,12 @@ private extension SourceDetailView {
             VStack(alignment: .leading, spacing: 12) {
                 SourceDetailVerdictLine(state: self.currentSourceState)
                 SourceDetailReasonLine(message: self.errorMessage)
+                if self.observerManager.state == .error(.diskFull) {
+                    Text(AppStrings.ios_observer_diskfull_guidance())
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("source.diskFullGuidance")
+                }
                 SourceFaultActionControl(
                     action: observerSourceFault(self.observerManager.state).map(sourceFaultAction) ?? .none,
                     title: SourceVocabulary.openSettings,

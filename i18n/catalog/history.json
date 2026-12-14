@@ -22442,6 +22442,18 @@
       "selector": null
     },
     {
+      "id": "ios.observer.diskfull.guidance",
+      "resource": "m696f732e6f627365727665722e6469736b66756c6c2e67756964616e6365",
+      "namespace": "ios.observer.diskfull",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.observer.displayname",
       "resource": "m696f732e6f627365727665722e646973706c61796e616d65",
       "namespace": "ios.observer",
@@ -28334,6 +28346,18 @@
       "selector": null
     },
     {
+      "id": "ios.safarisource.deliveryattention",
+      "resource": "m696f732e736166617269736f757263652e64656c6976657279617474656e74696f6e",
+      "namespace": "ios.safarisource",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.safarisource.extensions",
       "resource": "m696f732e736166617269736f757263652e657874656e73696f6e73",
       "namespace": "ios.safarisource",
@@ -30873,6 +30897,18 @@
       "id": "ios.source.garmin.startonwatch",
       "resource": "m696f732e736f757263652e6761726d696e2e73746172746f6e7761746368",
       "namespace": "ios.source.garmin",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.source.garmin.status.bluetoothoff",
+      "resource": "m696f732e736f757263652e6761726d696e2e7374617475732e626c7565746f6f74686f6666",
+      "namespace": "ios.source.garmin.status",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,
@@ -38476,6 +38512,18 @@
       "id": "ios.watch.relayassessmenttext9",
       "resource": "m696f732e77617463682e72656c61796173736573736d656e747465787439",
       "namespace": "ios.watch",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.watch.removedapp.action",
+      "resource": "m696f732e77617463682e72656d6f7665646170702e616374696f6e",
+      "namespace": "ios.watch.removedapp",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,

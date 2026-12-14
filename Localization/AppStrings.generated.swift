@@ -2186,6 +2186,8 @@ nonisolated enum AppStrings {
     static func ios_observer_audioinputunavailable_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e617564696f696e707574756e617661696c61626c65") }
     static func ios_observer_body() -> String { render("m696f732e6f627365727665722e626f6479", []) }
     static func ios_observer_body_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e626f6479") }
+    static func ios_observer_diskfull_guidance() -> String { render("m696f732e6f627365727665722e6469736b66756c6c2e67756964616e6365", []) }
+    static func ios_observer_diskfull_guidance_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e6469736b66756c6c2e67756964616e6365") }
     static func ios_observer_makesamplebuffer() -> String { render("m696f732e6f627365727665722e6d616b6573616d706c65627566666572", []) }
     static func ios_observer_makesamplebuffer_resource() -> LocalizedStringResource { resource("m696f732e6f627365727665722e6d616b6573616d706c65627566666572") }
     static func ios_observer_makesamplebuffer2() -> String { render("m696f732e6f627365727665722e6d616b6573616d706c6562756666657232", []) }
@@ -2591,6 +2593,8 @@ nonisolated enum AppStrings {
     static func ios_safarisource_calendar(_ hole1: String) -> String { render("m696f732e736166617269736f757263652e63616c656e646172", [hole1]) }
     static func ios_safarisource_choosealwaysallowsoit() -> String { render("m696f732e736166617269736f757263652e63686f6f7365616c77617973616c6c6f77736f6974", []) }
     static func ios_safarisource_choosealwaysallowsoit_resource() -> LocalizedStringResource { resource("m696f732e736166617269736f757263652e63686f6f7365616c77617973616c6c6f77736f6974") }
+    static func ios_safarisource_deliveryattention() -> String { render("m696f732e736166617269736f757263652e64656c6976657279617474656e74696f6e", []) }
+    static func ios_safarisource_deliveryattention_resource() -> LocalizedStringResource { resource("m696f732e736166617269736f757263652e64656c6976657279617474656e74696f6e") }
     static func ios_safarisource_extensions() -> String { render("m696f732e736166617269736f757263652e657874656e73696f6e73", []) }
     static func ios_safarisource_extensions_resource() -> LocalizedStringResource { resource("m696f732e736166617269736f757263652e657874656e73696f6e73") }
     static func ios_safarisource_flipallowextensioninsettings() -> String { render("m696f732e736166617269736f757263652e666c6970616c6c6f77657874656e73696f6e696e73657474696e6773", []) }
@@ -2857,6 +2861,8 @@ nonisolated enum AppStrings {
     static func ios_source_garmin_phonetooold_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e70686f6e65746f6f6f6c64") }
     static func ios_source_garmin_startonwatch() -> String { render("m696f732e736f757263652e6761726d696e2e73746172746f6e7761746368", []) }
     static func ios_source_garmin_startonwatch_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e73746172746f6e7761746368") }
+    static func ios_source_garmin_status_bluetoothoff() -> String { render("m696f732e736f757263652e6761726d696e2e7374617475732e626c7565746f6f74686f6666", []) }
+    static func ios_source_garmin_status_bluetoothoff_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e7374617475732e626c7565746f6f74686f6666") }
     static func ios_source_garmin_status_linked() -> String { render("m696f732e736f757263652e6761726d696e2e7374617475732e6c696e6b6564", []) }
     static func ios_source_garmin_status_linked_resource() -> LocalizedStringResource { resource("m696f732e736f757263652e6761726d696e2e7374617475732e6c696e6b6564") }
     static func ios_source_garmin_status_quiet() -> String { render("m696f732e736f757263652e6761726d696e2e7374617475732e7175696574", []) }
@@ -3375,6 +3381,8 @@ nonisolated enum AppStrings {
     static func ios_watch_relayassessmenttext8_resource() -> LocalizedStringResource { resource("m696f732e77617463682e72656c61796173736573736d656e747465787438") }
     static func ios_watch_relayassessmenttext9() -> String { render("m696f732e77617463682e72656c61796173736573736d656e747465787439", []) }
     static func ios_watch_relayassessmenttext9_resource() -> LocalizedStringResource { resource("m696f732e77617463682e72656c61796173736573736d656e747465787439") }
+    static func ios_watch_removedapp_action() -> String { render("m696f732e77617463682e72656d6f7665646170702e616374696f6e", []) }
+    static func ios_watch_removedapp_action_resource() -> LocalizedStringResource { resource("m696f732e77617463682e72656d6f7665646170702e616374696f6e") }
     static func ios_watch_reportenvironmentrows() -> String { render("m696f732e77617463682e7265706f7274656e7669726f6e6d656e74726f7773", []) }
     static func ios_watch_reportenvironmentrows_resource() -> LocalizedStringResource { resource("m696f732e77617463682e7265706f7274656e7669726f6e6d656e74726f7773") }
     static func ios_watch_reportenvironmentrows2() -> String { render("m696f732e77617463682e7265706f7274656e7669726f6e6d656e74726f777332", []) }
