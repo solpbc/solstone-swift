@@ -112,7 +112,9 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
     ) -> NoticeLivePlan {
         let previous = self.current(change.id)
         let explicit = previous?.wasRead == true && !detail.read
-        let known = self.knownIDs.contains(change.id) || previous != nil
+        let hasVerifiedOS = self.hasVerifiedOSItem(id: change.id, osItems: osItems)
+        let isClosedOrRead = detail.read || detail.state == .resolved || detail.state == .withdrawn
+        let known = self.knownIDs.contains(change.id) || previous != nil || hasVerifiedOS
         // The server leaves alert false until this wait is parked. A new occurrence on the
         // held response is still one interruption. A snapshot, a known row, and a mixed
         // alert=false update are not.
@@ -122,6 +124,8 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
         if phase == .parked, alert, self.allowsInterrupt, consent.allowsInterrupt, !consent.forcesCatchUp {
             arrival = .live
         }
+        // An unrecorded sealed alert delivered while asleep stays up when interruption is
+        // merely off, never double-posts on wake, and still clears when read or closed.
         let decision = self.decide(
             revision: self.compare(stored: previous?.feedRevision, incoming: change.revision),
             arrival: arrival,
@@ -129,8 +133,8 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
             alert: alert,
             read: detail.read,
             explicitUnread: explicit,
-            settled: previous?.settled ?? false,
-            outstanding: self.outstanding(previous),
+            settled: (previous?.settled ?? false) || hasVerifiedOS,
+            outstanding: self.outstanding(previous) || (isClosedOrRead && hasVerifiedOS),
             consent: consent,
             relevant: relevant
         )
@@ -154,6 +158,7 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
         osItems: [NoticeLiveOSItem]
     ) -> NoticeLivePlan {
         let previous = self.current(change.id)
+        let hasVerifiedOS = self.hasVerifiedOSItem(id: change.id, osItems: osItems)
         let decision = self.decide(
             revision: self.compare(stored: previous?.feedRevision, incoming: change.revision),
             arrival: .catchUp,
@@ -161,8 +166,8 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
             alert: false,
             read: previous?.wasRead ?? false,
             explicitUnread: false,
-            settled: previous?.settled ?? false,
-            outstanding: self.outstanding(previous),
+            settled: (previous?.settled ?? false) || hasVerifiedOS,
+            outstanding: self.outstanding(previous) || hasVerifiedOS,
             consent: consent,
             relevant: false
         )
@@ -277,6 +282,10 @@ nonisolated struct NoticeLiveBook: Equatable, Sendable {
     private func outstanding(_ reference: NoticeLiveReference?) -> Bool {
         guard let reference else { return false }
         return !reference.osIdentifier.isEmpty
+    }
+
+    private func hasVerifiedOSItem(id: String, osItems: [NoticeLiveOSItem]) -> Bool {
+        osItems.contains { $0.verifiedNoticeID == id && !$0.liveActivity }
     }
 
     private func compare(stored: UInt64?, incoming: UInt64) -> NoticeDecision.Revision {

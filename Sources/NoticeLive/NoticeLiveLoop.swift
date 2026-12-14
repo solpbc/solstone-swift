@@ -44,7 +44,7 @@ actor NoticeLiveLoop {
     private var holdBeforeApply = false
     private var heldCount = 0
     private var holdTarget = 0
-    private var holdWaiter: CheckedContinuation<Void, Never>?
+    private var holdWaiter: CheckedContinuation<Bool, Never>?
     private var applyHold: CheckedContinuation<Void, Never>?
 
     init(
@@ -83,6 +83,15 @@ actor NoticeLiveLoop {
 
     func notePort(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent, dropHold: Bool = false) async {
         self.consent = consent
+        if let pairing, pairing != 0 {
+            if self.book.blob.pairingGeneration != 0, self.book.blob.pairingGeneration != pairing {
+                let removed = self.book.reset(pairing: pairing)
+                await self.poster.remove(removed)
+                await self.persist()
+            } else if self.book.blob.pairingGeneration == 0 {
+                self.book.blob.pairingGeneration = pairing
+            }
+        }
         guard let port, let pairing, pairing != 0 else {
             await self.stop()
             return
@@ -90,13 +99,6 @@ actor NoticeLiveLoop {
         if self.task != nil, self.port == port, self.pairing == pairing {
             await self.applyConsent()
             return
-        }
-        if self.book.blob.pairingGeneration != 0, self.book.blob.pairingGeneration != pairing {
-            let removed = self.book.reset(pairing: pairing)
-            await self.poster.remove(removed)
-            await self.persist()
-        } else {
-            self.book.blob.pairingGeneration = pairing
         }
         self.port = port
         self.pairing = pairing
@@ -130,12 +132,19 @@ actor NoticeLiveLoop {
         if !hold { self.releaseHold() }
     }
 
-    /// Resumes once `count` bodies have been held before they are applied.
-    func waitForHold(count: Int) async {
-        if self.heldCount >= count { return }
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+    /// Resumes true once `count` bodies have been held before apply, or false on timeout or loop exit.
+    @discardableResult
+    func waitForHold(count: Int, timeout: Duration = .seconds(5)) async -> Bool {
+        if self.heldCount >= count { return true }
+        return await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
+            self.finishHoldWaiter(false)
             self.holdTarget = count
             self.holdWaiter = cont
+            let target = count
+            Task {
+                try? await Task.sleep(for: timeout)
+                self.timeoutHoldWaiter(target: target)
+            }
         }
     }
 
@@ -196,41 +205,46 @@ actor NoticeLiveLoop {
     func isUnsupported() -> Bool { self.book.unsupported }
 
     private func run(epoch: UInt64, pairing: UInt64) async {
+        defer {
+            if self.epoch == epoch {
+                self.finishHoldWaiter(false)
+            }
+        }
         while self.epoch == epoch, !Task.isCancelled {
-            let list: NoticeLiveHTTP
-            do {
-                list = try await self.transport.get(path: "/api/notifications?limit=1", timeout: self.probeTimeout)
-            } catch {
-                guard self.epoch == epoch else { return }
-                await self.clock.sleep(self.backoff)
-                continue
-            }
-            guard self.epoch == epoch else { return }
-            switch NoticeLiveProbe.classify(transportFailed: false, status: list.status, body: list.body) {
-            case .unsupported:
-                self.book.unsupported = true
-                return
-            case .offline, .denied, .locked:
-                await self.clock.sleep(self.backoff)
-                continue
-            case .supported:
-                break
-            }
-            guard let listed = NoticeLiveDocuments.list(list.body) else {
-                await self.clock.sleep(self.backoff)
-                continue
-            }
-            do {
-                let ready = try await self.transport.get(path: "/app/notifications/ready.json", timeout: self.probeTimeout)
-                guard self.epoch == epoch else { return }
-                self.book.ready = NoticeLiveProbe.classify(transportFailed: false, status: ready.status, body: ready.body) == .supported
-            } catch {
-                guard self.epoch == epoch else { return }
-                self.book.ready = false
-            }
-            self.book.adoptJournalIfEmpty(listed.generation)
-            await self.applyConsent()
             if self.book.needsSnapshot {
+                let list: NoticeLiveHTTP
+                do {
+                    list = try await self.transport.get(path: "/api/notifications?limit=1", timeout: self.probeTimeout)
+                } catch {
+                    guard self.epoch == epoch else { return }
+                    await self.clock.sleep(self.backoff)
+                    continue
+                }
+                guard self.epoch == epoch else { return }
+                switch NoticeLiveProbe.classify(transportFailed: false, status: list.status, body: list.body) {
+                case .unsupported:
+                    self.book.unsupported = true
+                    return
+                case .offline, .denied, .locked:
+                    await self.clock.sleep(self.backoff)
+                    continue
+                case .supported:
+                    break
+                }
+                guard let listed = NoticeLiveDocuments.list(list.body) else {
+                    await self.clock.sleep(self.backoff)
+                    continue
+                }
+                do {
+                    let ready = try await self.transport.get(path: "/app/notifications/ready.json", timeout: self.probeTimeout)
+                    guard self.epoch == epoch else { return }
+                    self.book.ready = NoticeLiveProbe.classify(transportFailed: false, status: ready.status, body: ready.body) == .supported
+                } catch {
+                    guard self.epoch == epoch else { return }
+                    self.book.ready = false
+                }
+                self.book.adoptJournalIfEmpty(listed.generation)
+                await self.applyConsent()
                 switch await self.catchUp(epoch: epoch, pairing: pairing) {
                 case .stop: return
                 case .retry:
@@ -280,7 +294,16 @@ actor NoticeLiveLoop {
         guard let document = NoticeLiveDocuments.changes(response.body) else { return .retry }
         if document.reset
             || (!self.book.blob.journalGeneration.isEmpty && self.book.blob.journalGeneration != document.generation) {
-            let removed = self.book.noteReset(pairing: pairing, generation: document.generation)
+            let generationChanged = !self.book.blob.journalGeneration.isEmpty
+                && self.book.blob.journalGeneration != document.generation
+            var removed = self.book.noteReset(pairing: pairing, generation: document.generation)
+            if generationChanged {
+                let osItems = await self.poster.snapshot()
+                guard self.epoch == epoch else { return .stop }
+                for item in osItems where item.verifiedNoticeID != nil && !item.liveActivity {
+                    removed.insert(item.identifier)
+                }
+            }
             await self.poster.remove(removed)
             await self.persist()
             return .resnapshot
@@ -396,9 +419,15 @@ actor NoticeLiveLoop {
         }
         guard let page = NoticeLiveDocuments.list(response.body) else { return .retry }
         if !self.book.blob.journalGeneration.isEmpty, self.book.blob.journalGeneration != page.generation {
-            let removed = self.book.reset(pairing: pairing)
+            let osItems = await self.poster.snapshot()
+            guard self.epoch == epoch else { return .stop }
+            var removed = self.book.reset(pairing: pairing)
+            for item in osItems where item.verifiedNoticeID != nil && !item.liveActivity {
+                removed.insert(item.identifier)
+            }
             self.book.blob.journalGeneration = page.generation
             self.book.blob.feedRevision = page.revision
+            self.book.knownIDs.formUnion(page.rows.map(\.id))
             self.book.needsSnapshot = false
             await self.poster.remove(removed)
             await self.persist()
@@ -420,24 +449,37 @@ actor NoticeLiveLoop {
 
     private func reconcile(rows: [NoticeLiveListRow], epoch: UInt64) async -> NoticeLivePull {
         let onPage = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        let outstanding = self.book.blob.references.filter { !$0.osIdentifier.isEmpty }
-        for ref in outstanding {
-            if let row = onPage[ref.id] {
+        let osItems = await self.poster.snapshot()
+        guard self.epoch == epoch else { return .stop }
+        var seen: Set<String> = []
+        var candidateIDs: [String] = []
+        for ref in self.book.blob.references where !ref.osIdentifier.isEmpty {
+            if seen.insert(ref.id).inserted {
+                candidateIDs.append(ref.id)
+            }
+        }
+        for item in osItems where !item.liveActivity {
+            if let verifiedID = item.verifiedNoticeID, seen.insert(verifiedID).inserted {
+                candidateIDs.append(verifiedID)
+            }
+        }
+        for id in candidateIDs {
+            if let row = onPage[id] {
                 if row.read || row.state == .resolved || row.state == .withdrawn {
-                    await self.clearHandle(id: ref.id, read: row.read)
+                    await self.clearHandle(id: id, read: row.read)
                 }
                 continue
             }
-            switch await self.fetchDetail(id: ref.id, epoch: epoch) {
+            switch await self.fetchDetail(id: id, epoch: epoch) {
             case .stale:
                 return .stop
             case .hold:
                 return .retry
             case .missing:
-                await self.clearHandle(id: ref.id, read: false)
+                await self.clearHandle(id: id, read: false)
             case .ready(let detail):
                 if detail.read || detail.state == .resolved || detail.state == .withdrawn {
-                    await self.clearHandle(id: ref.id, read: detail.read)
+                    await self.clearHandle(id: id, read: detail.read)
                 }
             }
         }
@@ -463,7 +505,8 @@ actor NoticeLiveLoop {
             if response.status == 423 || (500...599).contains(response.status) { return .hold }
             guard NoticeLiveProbe.classify(transportFailed: false, status: response.status, body: response.body) == .supported,
                   let detail = NoticeLiveDocuments.detail(response.body),
-                  detail.id == id
+                  detail.id == id,
+                  self.book.blob.journalGeneration.isEmpty || detail.generation == self.book.blob.journalGeneration
             else { return .hold }
             return .ready(detail)
         } catch {
@@ -521,19 +564,27 @@ actor NoticeLiveLoop {
         guard self.holdBeforeApply else { return }
         self.heldCount += 1
         if self.heldCount >= self.holdTarget {
-            let waiter = self.holdWaiter
-            self.holdWaiter = nil
-            waiter?.resume()
+            self.finishHoldWaiter(true)
         }
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             self.applyHold = cont
         }
     }
 
+    private func finishHoldWaiter(_ reached: Bool) {
+        let waiter = self.holdWaiter
+        self.holdWaiter = nil
+        waiter?.resume(returning: reached)
+    }
+
+    private func timeoutHoldWaiter(target: Int) {
+        guard self.holdTarget == target else { return }
+        self.finishHoldWaiter(self.heldCount >= target)
+    }
+
     private func releaseHold() {
         self.applyHold?.resume()
         self.applyHold = nil
-        self.holdWaiter?.resume()
-        self.holdWaiter = nil
+        self.finishHoldWaiter(false)
     }
 }

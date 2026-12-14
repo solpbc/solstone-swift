@@ -1211,6 +1211,69 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         XCTAssertFalse(routed.withLock { $0 })
     }
 
+    func testBooleanValuesAreRejectedByRecoveryJSONParsers() {
+        XCTAssertNil(NoticeRecovery.parseSelectionJSON(#"{"v":true,"intent":"\#(self.intent)","id":"\#(self.noticeID)"}"#))
+        XCTAssertNil(NoticeRecovery.parseSelectionJSON(#"{"v":false,"intent":"\#(self.intent)","id":"\#(self.noticeID)"}"#))
+        XCTAssertEqual(
+            NoticeRecovery.parseSelectionJSON(#"{"v":1,"intent":"\#(self.intent)","id":"\#(self.noticeID)"}"#),
+            NoticeSelection(v: 1, intent: self.intent, id: self.noticeID)
+        )
+        XCTAssertEqual(self.probe(status: 200, body: #"{"protocol_version":true}"#), .unsupported)
+        XCTAssertEqual(self.probe(status: 200, body: #"{"protocol_version":1}"#), .supported)
+        XCTAssertNil(NoticeRecovery.unreadTotal(in: Data(#"{"protocol_version":true,"unread_total":3}"#.utf8)))
+        XCTAssertNil(NoticeRecovery.unreadTotal(in: Data(#"{"protocol_version":1,"unread_total":true}"#.utf8)))
+        XCTAssertNil(NoticeRecovery.unreadTotal(in: Data(#"{"protocol_version":1,"unread_total":false}"#.utf8)))
+        XCTAssertEqual(NoticeRecovery.unreadTotal(in: Data(#"{"protocol_version":1,"unread_total":0}"#.utf8)), 0)
+        XCTAssertEqual(NoticeRecovery.unreadTotal(in: Data(#"{"protocol_version":1,"unread_total":1}"#.utf8)), 1)
+    }
+
+    func testPairedTestControlRequiresRegisteredReadyJournal() {
+        XCTAssertTrue(NoticeRecovery.canOfferPairedTest(
+            ownerEnabled: true,
+            permissionDenied: false,
+            paired: true,
+            registered: true,
+            historyLead: .ready(unread: 0)
+        ))
+        XCTAssertFalse(NoticeRecovery.canOfferPairedTest(
+            ownerEnabled: true,
+            permissionDenied: false,
+            paired: true,
+            registered: false,
+            historyLead: .ready(unread: 0)
+        ))
+        for lead: HistoryLead in [.unknown, .unpaired, .offline, .older, .locked, .denied] {
+            XCTAssertFalse(NoticeRecovery.canOfferPairedTest(
+                ownerEnabled: true,
+                permissionDenied: false,
+                paired: true,
+                registered: true,
+                historyLead: lead
+            ))
+        }
+        XCTAssertFalse(NoticeRecovery.canOfferPairedTest(
+            ownerEnabled: false,
+            permissionDenied: false,
+            paired: true,
+            registered: true,
+            historyLead: .ready(unread: 2)
+        ))
+        XCTAssertFalse(NoticeRecovery.canOfferPairedTest(
+            ownerEnabled: true,
+            permissionDenied: true,
+            paired: true,
+            registered: true,
+            historyLead: .ready(unread: 2)
+        ))
+        XCTAssertFalse(NoticeRecovery.canOfferPairedTest(
+            ownerEnabled: true,
+            permissionDenied: false,
+            paired: false,
+            registered: true,
+            historyLead: .ready(unread: 2)
+        ))
+    }
+
     private func notice(open: NoticeOpen) -> PendingNotice {
         PendingNotice(
             intent: self.intent,

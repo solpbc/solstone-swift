@@ -47,6 +47,7 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
     /// Live delivery owns the body. True means this identifier is a stored local notice
     /// or a hold while that store cannot be read. The payload is not a destination.
     private let retainColdTap: @Sendable (String, [AnyHashable: Any]) -> Bool
+    private let presentForeground: @Sendable (String, String, [AnyHashable: Any]) async -> UNNotificationPresentationOptions
 
     init(
         isPaired: @escaping @Sendable () -> Bool = { false },
@@ -55,6 +56,13 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         readSeal: @escaping @Sendable (String) -> SealRead = { _ in .rejected },
         retainColdTap: @escaping @Sendable (String, [AnyHashable: Any]) -> Bool = { identifier, userInfo in
             NoticeLiveRuntime.shared.retainColdTap(identifier: identifier, userInfo: userInfo)
+        },
+        presentForeground: @escaping @Sendable (String, String, [AnyHashable: Any]) async -> UNNotificationPresentationOptions = { category, identifier, userInfo in
+            await NoticeLiveRuntime.shared.presentationOptions(
+                category: category,
+                identifier: identifier,
+                userInfo: userInfo
+            )
         }
     ) {
         self.isPaired = isPaired
@@ -62,6 +70,7 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         self.onNotice = onNotice
         self.readSeal = readSeal
         self.retainColdTap = retainColdTap
+        self.presentForeground = presentForeground
     }
 
     nonisolated func userNotificationCenter(
@@ -129,13 +138,21 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         // One decision, the same one a live arrival uses. The callback is
         // completed from this task and does not wait on the network or layout.
         Task {
-            let options = await NoticeLiveRuntime.shared.presentationOptions(
+            let options = await self.resolveForegroundPresentation(
                 category: category,
                 identifier: identifier,
                 userInfo: userInfo.userInfo
             )
             finish.call(options)
         }
+    }
+
+    nonisolated func resolveForegroundPresentation(
+        category: String,
+        identifier: String,
+        userInfo: [AnyHashable: Any]
+    ) async -> UNNotificationPresentationOptions {
+        await self.presentForeground(category, identifier, userInfo)
     }
 
     nonisolated static func route(from response: UNNotificationResponse, isPaired: Bool = false) -> NotificationRoute {

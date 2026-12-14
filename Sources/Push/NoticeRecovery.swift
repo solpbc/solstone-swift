@@ -601,7 +601,7 @@ nonisolated enum NoticeRecovery {
     static func parseSelectionJSON(_ text: String?) -> NoticeSelection? {
         guard let text, text != "null", let data = text.data(using: .utf8) else { return nil }
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        guard let version = object["v"] as? Int else { return nil }
+        guard let version = Self.exactInt(object["v"]) else { return nil }
         return NoticeSelection(
             v: version,
             intent: object["intent"] as? String,
@@ -647,9 +647,16 @@ nonisolated enum NoticeRecovery {
         guard let body, !body.isEmpty,
               let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
         else { return ParsedProbe(protocolVersion: nil, reasonCode: nil) }
-        let version = object["protocol_version"] as? Int
+        let version = Self.exactInt(object["protocol_version"])
         let reason = object["reason_code"] as? String
         return ParsedProbe(protocolVersion: version, reasonCode: reason)
+    }
+
+    private static func exactInt(_ value: Any?) -> Int? {
+        guard let number = value as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID()
+        else { return nil }
+        return Int(exactly: number)
     }
 }
 
@@ -733,6 +740,22 @@ nonisolated extension NoticeRecovery {
         return ownerEnabled ? .on : .off
     }
 
+    /// Paired test requires owner alerts on, permission not denied, a paired and registered
+    /// device, and a ready journal supporting notification history.
+    static func canOfferPairedTest(
+        ownerEnabled: Bool,
+        permissionDenied: Bool,
+        paired: Bool,
+        registered: Bool,
+        historyLead: HistoryLead
+    ) -> Bool {
+        ownerEnabled
+            && !permissionDenied
+            && paired
+            && registered
+            && self.historyControl(historyLead) == .open
+    }
+
     /// Working actions only. History is offered when that page can open.
     /// Back is the sheet's one dismiss control, not a second row.
     static func recoveryActions(_ limitation: Limitation) -> [RecoveryAction] {
@@ -756,8 +779,8 @@ nonisolated extension NoticeRecovery {
     static func unreadTotal(in body: Data?) -> Int? {
         guard let body, !body.isEmpty,
               let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
-              (object["protocol_version"] as? Int) == 1,
-              let total = object["unread_total"] as? Int,
+              Self.exactInt(object["protocol_version"]) == 1,
+              let total = Self.exactInt(object["unread_total"]),
               total >= 0
         else { return nil }
         return total

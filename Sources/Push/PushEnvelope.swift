@@ -160,7 +160,9 @@ nonisolated enum PushEnvelope {
             throw PushEnvelopeError.badPlaintext
         }
 
-        guard let version = dict["v"] as? Int, version == 1,
+        guard let rawVersion = dict["v"] as? NSNumber,
+              CFGetTypeID(rawVersion) != CFBooleanGetTypeID(),
+              let version = Int(exactly: rawVersion), version == 1,
               let kind = dict["kind"] as? String,
               let title = dict["title"] as? String,
               let body = dict["body"] as? String

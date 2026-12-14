@@ -99,7 +99,7 @@ struct JournalWebView: UIViewRepresentable {
         importHost?.dashboard = self.admission
         importHost?.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        NoticeJournalSurface.attach(webView)
+        NoticeJournalSurface.attach(webView, admission: self.admission)
         importHost?.attach(to: webView)
         context.coordinator.importHost = importHost
         context.coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
@@ -119,6 +119,7 @@ struct JournalWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
+        NoticeJournalSurface.attach(uiView, admission: self.admission)
         self.reconnectLocation.updateEntry(self.url, ownerID: self.pairingOwnerID)
         context.coordinator.noticeScript = self.noticeScript
         context.coordinator.noticeResignScript = self.noticeResignScript

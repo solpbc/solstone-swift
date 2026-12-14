@@ -365,8 +365,12 @@ final class PushNotificationManager {
     /// Success is only the paired-test response. The old all-device body is not success.
     nonisolated static func pairedTestWasRequested(_ data: Data) -> Bool {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              (object["v"] as? Int) == 1,
-              (object["requested"] as? Bool) == true,
+              let version = object["v"] as? NSNumber,
+              CFGetTypeID(version) != CFBooleanGetTypeID(),
+              Int(exactly: version) == 1,
+              let requested = object["requested"] as? NSNumber,
+              CFGetTypeID(requested) == CFBooleanGetTypeID(),
+              requested.boolValue,
               let id = object["id"] as? String
         else { return false }
         return NoticeRecovery.isNoticeID(id)
@@ -481,9 +485,12 @@ private extension PushNotificationManager {
         case .denied: .denied
         case .provisional: .provisional
         }
+        let pairing = self.registrationOwner?().map {
+            NoticeLiveID.pairingToken(ownerID: $0.ownerID, credentialCID: $0.credentialCID)
+        }
         noticeLive.noteTunnel(
             port: self.activeLocalPort,
-            pairing: self.registrationOwner?()?.pairingGeneration,
+            pairing: pairing,
             consent: NoticeLiveConsent(ownerEnabled: self.ownerEnabled, authorization: authorization)
         )
     }

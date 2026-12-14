@@ -752,6 +752,52 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
         await manager.submitToken(Data([0xde, 0xad, 0xbe, 0xef]))
     }
 
+    func testPairedTestResponseRejectsBooleanNumbersAndAcceptsExactJSON() {
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        XCTAssertTrue(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"requested":true,"id":"\#(id)"}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":true,"requested":true,"id":"\#(id)"}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"requested":1,"id":"\#(id)"}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"requested":false,"id":"\#(id)"}"#.utf8)
+        ))
+    }
+
+    @MainActor func testSyncNoticeLivePassesStableNonZeroTokenEvenWhenPairingGenerationIsZero() {
+        let ownerID = UUID()
+        let secondOwnerID = UUID()
+        let recorded = NoticeLiveTunnelRecorder()
+        let owner = PushRegistrationOwner(pairingGeneration: 0, ownerID: ownerID, credentialCID: "fp-a")
+        let manager = PushNotificationManager(
+            journalSendAllowed: { true },
+            registrationOwner: { owner },
+            defaults: self.defaults,
+            session: self.session,
+            keyStore: PushKeyStore(service: "test.push.\(UUID().uuidString)"),
+            retryDelays: [],
+            sleep: { _ in },
+            bundleIdentifierOverride: "app.solstone.swift",
+            environmentOverride: "development",
+            register: {},
+            isSimulator: false,
+            profileBytes: { nil },
+            noticeLive: recorded
+        )
+        manager.activeLocalPort = 8474
+        let expected = NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-a")
+        XCTAssertNotEqual(expected, 0)
+        XCTAssertEqual(expected, NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-a"))
+        XCTAssertNotEqual(expected, NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-b"))
+        XCTAssertNotEqual(expected, NoticeLiveID.pairingToken(ownerID: secondOwnerID, credentialCID: "fp-a"))
+        XCTAssertEqual(recorded.last()?.port, 8474)
+        XCTAssertEqual(recorded.last()?.pairing, expected)
+    }
+
     nonisolated private static func profileBytes(environment: String) -> Data {
         Data(
             """
@@ -842,5 +888,23 @@ private actor DelayRecorder {
 
     func values() -> [UInt64] {
         self.valuesStore
+    }
+}
+
+private final class NoticeLiveTunnelRecorder: NoticeLiveTunneling, @unchecked Sendable {
+    struct Call: Equatable {
+        var port: Int?
+        var pairing: UInt64?
+        var consent: NoticeLiveConsent
+    }
+
+    private let calls = OSAllocatedUnfairLock<[Call]>(initialState: [])
+
+    func noteTunnel(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent) {
+        self.calls.withLock { $0.append(Call(port: port, pairing: pairing, consent: consent)) }
+    }
+
+    func last() -> Call? {
+        self.calls.withLock { $0.last }
     }
 }

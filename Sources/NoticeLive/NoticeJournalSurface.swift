@@ -17,38 +17,99 @@ enum NoticeJournalSurface {
     /// alert stays. This does not wait for layout.
     nonisolated static let foregroundBudget: Duration = .milliseconds(200)
 
-    private static weak var page: WKWebView?
+    private struct Entry {
+        weak var webView: WKWebView?
+        weak var admission: DashboardAdmission?
+    }
+
+    private static var entries: [ObjectIdentifier: Entry] = [:]
     private static var generation: UInt64 = 0
 
-    static func attach(_ webView: WKWebView) {
-        guard self.page !== webView else { return }
-        self.page = webView
+    static func attach(_ webView: WKWebView, admission: DashboardAdmission? = nil) {
+        self.prune()
+        let key = ObjectIdentifier(webView)
+        if let existing = self.entries[key],
+           existing.webView === webView,
+           existing.admission === admission {
+            return
+        }
+        self.entries[key] = Entry(webView: webView, admission: admission)
         self.generation &+= 1
     }
 
     static func detach(_ webView: WKWebView) {
-        guard self.page === webView else { return }
-        self.page = nil
-        self.generation &+= 1
+        self.prune()
+        if self.entries.removeValue(forKey: ObjectIdentifier(webView)) != nil {
+            self.generation &+= 1
+        }
     }
 
-    /// True only when this exact id is the rendered detail. Unknown stays false.
+    /// True only when this exact id is the rendered detail on an active uncovered page.
+    /// Unknown stays false.
     static func matched(_ id: String, budget: Duration = sampleBudget) async -> Bool {
-        guard NoticeLiveID.isNotice(id), self.allowsSample(), let page = self.page else { return false }
+        guard NoticeLiveID.isNotice(id) else { return false }
+        let candidates = self.eligiblePages()
+        guard !candidates.isEmpty else { return false }
         let generation = self.generation
-        let sample = await self.evaluate(page, budget: budget)
-        guard generation == self.generation, self.page === page, self.allowsSample() else { return false }
-        return sample == id
+        for entry in candidates {
+            guard let page = entry.webView else { continue }
+            let sample = await self.evaluate(page, budget: budget)
+            guard generation == self.generation,
+                  let current = self.entries[ObjectIdentifier(page)],
+                  current.webView === page,
+                  self.allowsSample(page: page, admission: current.admission)
+            else { return false }
+            if sample == id {
+                return true
+            }
+        }
+        return false
     }
 
-    private static func allowsSample() -> Bool {
-        UIApplication.shared.applicationState == .active && !DashboardAdmission().covered
+    static func allowsSample(
+        page: WKWebView,
+        admission: DashboardAdmission?,
+        appState: UIApplication.State = UIApplication.shared.applicationState
+    ) -> Bool {
+        guard appState == .active else { return false }
+        guard !(admission?.covered ?? DashboardAdmission().covered) else { return false }
+        guard !page.isHidden else { return false }
+        if let window = page.window {
+            guard !window.isHidden else { return false }
+            if let scene = window.windowScene, scene.activationState != .foregroundActive {
+                return false
+            }
+        }
+        return true
+    }
+
+    private static func eligiblePages() -> [Entry] {
+        self.prune()
+        guard UIApplication.shared.applicationState == .active else { return [] }
+        let active = self.entries.values.filter { entry in
+            guard let page = entry.webView else { return false }
+            return self.allowsSample(page: page, admission: entry.admission)
+        }
+        return active.sorted { lhs, rhs in
+            let leftKey = lhs.webView?.window?.isKeyWindow == true
+            let rightKey = rhs.webView?.window?.isKeyWindow == true
+            return leftKey && !rightKey
+        }
+    }
+
+    private static func prune() {
+        self.entries = self.entries.filter { $0.value.webView != nil }
     }
 
     private static func evaluate(_ webView: WKWebView, budget: Duration) async -> String? {
         let once = NoticeSampleOnce()
         return await withCheckedContinuation { continuation in
+            let timer = Task { @MainActor in
+                try? await Task.sleep(for: budget)
+                once.resume(continuation, returning: nil)
+            }
             webView.evaluateJavaScript(NoticeVisibleRead.script, in: nil, in: .page) { result in
+                timer.cancel()
                 let value: Any?
                 if case .success(let success) = result {
                     value = success
@@ -56,10 +117,6 @@ enum NoticeJournalSurface {
                     value = nil
                 }
                 once.resume(continuation, returning: NoticeVisibleRead.noticeID(value))
-            }
-            Task { @MainActor in
-                try? await Task.sleep(for: budget)
-                once.resume(continuation, returning: nil)
             }
         }
     }

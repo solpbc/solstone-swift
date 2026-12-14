@@ -140,10 +140,20 @@ nonisolated final class NoticeLiveCenterPoster: NoticeLivePosting, @unchecked Se
 
 /// The app's one live subscriber. It records a verified tap and does not open a screen.
 nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Sendable {
+    struct PairingSnapshot: Equatable, Sendable {
+        var token: UInt64
+        var pairingGeneration: UInt64
+        var fingerprint: String?
+    }
+
     static let shared = NoticeLiveRuntime()
 
     private final class ScopeSink: @unchecked Sendable {
         var handler: (@Sendable (UInt64, String) -> Void)?
+    }
+
+    private final class DeliverySink: @unchecked Sendable {
+        var handler: (@Sendable (String) -> Void)?
     }
 
     private final class OpenedSink: @unchecked Sendable {
@@ -162,64 +172,114 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
     }
 
     private let lock = NSLock()
-    private let store: NoticeLiveKeychainStore
-    private let transport: NoticeLivePairedTransport
-    private let poster: NoticeLiveCenterPoster
-    private let loop: NoticeLiveLoop
+    private let store: any NoticeLiveStoring
+    private let pairedTransport: NoticeLivePairedTransport?
+    private let poster: any NoticeLivePosting
+    let loop: NoticeLiveLoop
     private let opening: NoticeLiveOpening
     private let opened: OpenedSink
     private let scope: ScopeSink
+    private let delivery: DeliverySink
     private let key: @Sendable () -> Data?
+    private let pairingProvider: @Sendable () -> PairingSnapshot
+    private let deliverNotice: @MainActor @Sendable (String, UInt64, String) -> Void
     private var consent = NoticeLiveConsent(ownerEnabled: false, authorization: .notDetermined)
+    private var scopeToken: UInt64 = 0
     private var journal = ""
-    private var pendingResolvedID: String?
+    private var pendingResolved: (id: String, token: UInt64)?
 
     init(
-        store: NoticeLiveKeychainStore = NoticeLiveKeychainStore(),
-        client: AuthenticatedHomeClient = AuthenticatedHomeClient(),
-        key: @escaping @Sendable () -> Data? = { try? PushKeyStore.production().load() }
+        store: any NoticeLiveStoring = NoticeLiveKeychainStore(),
+        client: any NoticeLiveSourceFetching = AuthenticatedHomeClient(),
+        transport: (any NoticeLiveTransport)? = nil,
+        poster: (any NoticeLivePosting)? = nil,
+        clock: any NoticeLiveClock = NoticeLiveSystemClock(),
+        key: @escaping @Sendable () -> Data? = { try? PushKeyStore.production().load() },
+        relevant: (@Sendable (String) async -> Bool)? = nil,
+        suppress: (@Sendable (String) async -> Bool)? = nil,
+        pairingProvider: @escaping @Sendable () -> PairingSnapshot = NoticeLiveRuntime.defaultPairingSnapshot,
+        deliverNotice: @escaping @MainActor @Sendable (String, UInt64, String) -> Void = { id, generation, fingerprint in
+            (UIApplication.shared.delegate as? AppDelegate)?
+                .acceptResolvedLiveNotice(id: id, pairingGeneration: generation, fingerprint: fingerprint)
+        }
     ) {
         self.store = store
         self.key = key
-        let transport = NoticeLivePairedTransport(client: client)
-        self.transport = transport
-        let poster = NoticeLiveCenterPoster { userInfo in
+        self.pairingProvider = pairingProvider
+        self.deliverNotice = deliverNotice
+        let resolvedTransport: any NoticeLiveTransport
+        if let transport {
+            self.pairedTransport = nil
+            resolvedTransport = transport
+        } else {
+            let paired = NoticeLivePairedTransport(client: client)
+            self.pairedTransport = paired
+            resolvedTransport = paired
+        }
+        let resolvedPoster: any NoticeLivePosting = poster ?? NoticeLiveCenterPoster { userInfo in
             Self.verifiedNoticeID(userInfo: userInfo, key: key)
         }
-        self.poster = poster
+        self.poster = resolvedPoster
         let scope = ScopeSink()
         self.scope = scope
+        let delivery = DeliverySink()
+        self.delivery = delivery
         let opened = OpenedSink()
         self.opened = opened
+        let relevantCheck: @Sendable (String) async -> Bool = relevant ?? { id in
+            await NoticeJournalSurface.matched(id, budget: NoticeJournalSurface.foregroundBudget)
+        }
+        let suppressCheck: @Sendable (String) async -> Bool = suppress ?? { id in
+            await NoticeJournalSurface.matched(id)
+        }
         self.loop = NoticeLiveLoop(
-            transport: transport,
-            poster: poster,
+            transport: resolvedTransport,
+            poster: resolvedPoster,
             store: store,
-            clock: NoticeLiveSystemClock(),
+            clock: clock,
             consent: NoticeLiveConsent(ownerEnabled: false, authorization: .notDetermined),
-            relevant: { id in
-                await NoticeJournalSurface.matched(id, budget: NoticeJournalSurface.foregroundBudget)
-            },
-            suppress: { id in
-                await NoticeJournalSurface.matched(id)
-            },
+            relevant: relevantCheck,
+            suppress: suppressCheck,
             onScope: { pairing, journal in
                 scope.handler?(pairing, journal)
             }
         )
         self.opening = NoticeLiveOpening(store: store, pairing: 0, journal: "") { id in
             opened.record(id)
-            NoticeLiveRuntime.shared.deliverResolved(id)
+            delivery.handler?(id)
         }
         scope.handler = { [weak self] pairing, journal in
             self?.adopt(pairing: pairing, journal: journal)
         }
+        delivery.handler = { [weak self] id in
+            self?.deliverResolved(id)
+        }
+    }
+
+    static func defaultPairingSnapshot() -> PairingSnapshot {
+        let snapshot = SPLRuntime.pairingStore.snapshot()
+        let token: UInt64
+        if let ownerID = snapshot.deviceOwnerID,
+           let fingerprint = snapshot.pairing?.fingerprint,
+           !fingerprint.isEmpty {
+            token = NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: fingerprint)
+        } else {
+            token = 0
+        }
+        return PairingSnapshot(
+            token: token,
+            pairingGeneration: snapshot.pairingGeneration,
+            fingerprint: snapshot.pairing?.fingerprint
+        )
     }
 
     func noteTunnel(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent) {
-        self.transport.setPort(port)
+        self.pairedTransport?.setPort(port)
         self.lock.lock()
         self.consent = consent
+        if let pairing, pairing != 0 {
+            self.scopeToken = pairing
+        }
         let journal = self.journal
         self.lock.unlock()
         if let pairing, pairing != 0 {
@@ -236,8 +296,13 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
     }
 
     func storeBecameReadable() {
+        let current = self.pairingProvider()
         if case .readable(let blob) = self.store.load() {
-            self.adopt(pairing: blob.pairingGeneration, journal: blob.journalGeneration)
+            if current.token == 0 || blob.pairingGeneration == current.token {
+                self.adopt(pairing: blob.pairingGeneration, journal: blob.journalGeneration)
+            } else {
+                self.adopt(pairing: current.token, journal: "")
+            }
         }
         self.opening.storeBecameReadable()
         self.publishResolvedIfReady()
@@ -246,34 +311,41 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
     func deliverResolved(_ id: String) {
         guard NoticeLiveID.isNotice(id) else { return }
         self.lock.lock()
-        self.pendingResolvedID = id
+        var token = self.scopeToken
+        self.lock.unlock()
+        if token == 0, case .readable(let blob) = self.store.load() {
+            token = blob.pairingGeneration
+        }
+        self.lock.lock()
+        self.pendingResolved = (id: id, token: token)
         self.lock.unlock()
         self.publishResolvedIfReady()
     }
 
     private func publishResolvedIfReady() {
-        let snapshot = SPLRuntime.pairingStore.snapshot()
-        guard snapshot.pairingGeneration != 0,
-              let fingerprint = snapshot.pairing?.fingerprint,
+        let current = self.pairingProvider()
+        guard current.token != 0,
+              let fingerprint = current.fingerprint,
               !fingerprint.isEmpty
         else { return }
         self.lock.lock()
-        let id = self.pendingResolvedID
-        self.pendingResolvedID = nil
+        guard let resolved = self.pendingResolved else {
+            self.lock.unlock()
+            return
+        }
+        self.pendingResolved = nil
         self.lock.unlock()
-        guard let id else { return }
-        let generation = snapshot.pairingGeneration
+        guard resolved.token == 0 || resolved.token == current.token else { return }
+        let id = resolved.id
+        let generation = current.pairingGeneration
+        let deliver = self.deliverNotice
         if Thread.isMainThread {
             MainActor.assumeIsolated {
-                (UIApplication.shared.delegate as? AppDelegate)?
-                    .acceptResolvedLiveNotice(id: id, pairingGeneration: generation, fingerprint: fingerprint)
+                deliver(id, generation, fingerprint)
             }
         } else {
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    (UIApplication.shared.delegate as? AppDelegate)?
-                        .acceptResolvedLiveNotice(id: id, pairingGeneration: generation, fingerprint: fingerprint)
-                }
+            Task { @MainActor in
+                deliver(id, generation, fingerprint)
             }
         }
     }
@@ -321,14 +393,19 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, @unchecked Senda
 
     private func adopt(pairing: UInt64, journal: String) {
         self.lock.lock()
+        if pairing != 0 {
+            self.scopeToken = pairing
+        }
         if NoticeLiveID.isNotice(journal) {
             self.journal = journal
+        } else if journal.isEmpty {
+            self.journal = ""
         }
         self.lock.unlock()
         self.opening.noteScope(pairing: pairing, journal: journal)
     }
 
-    private static func verifiedNoticeID(userInfo: [AnyHashable: Any], key: @Sendable () -> Data?) -> String? {
+    static func verifiedNoticeID(userInfo: [AnyHashable: Any], key: @Sendable () -> Data?) -> String? {
         guard let envelope = userInfo["e"] as? String, let key = key() else { return nil }
         guard let open = PushEnvelope.unseal(envelope: envelope, key: key)?.open else { return nil }
         return NoticeLiveID.noticeID(fromAuthenticatedPath: open)

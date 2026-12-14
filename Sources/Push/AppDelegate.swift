@@ -122,12 +122,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    let gate = self.currentPairingGate()
                     NoticeLiveRuntime.shared.storeBecameReadable()
-                    self.pendingRoute.resolveUnlock(gate: self.currentPairingGate())
+                    self.pendingRoute.resolveUnlock(gate: gate)
                 }
             }
+            let gate = self.currentPairingGate()
             NoticeLiveRuntime.shared.storeBecameReadable()
-            self.pendingRoute.resolveUnlock(gate: self.currentPairingGate())
+            self.pendingRoute.resolveUnlock(gate: gate)
         }
 
         Task { @MainActor [weak self] in

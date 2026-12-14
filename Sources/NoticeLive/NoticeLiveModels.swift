@@ -1,9 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CryptoKit
 import Foundation
 
 nonisolated enum NoticeLiveID {
+    /// Stable non-zero pairing scope derived from the persisted pairing identity.
+    /// Unlike the in-process monotonic credential counter (which starts at 0 on
+    /// every launch), this stays constant across restarts for the same pairing
+    /// and changes on unpair or replacement.
+    static func pairingToken(ownerID: UUID, credentialCID: String) -> UInt64 {
+        guard !credentialCID.isEmpty else { return 0 }
+        let digest = SHA256.hash(data: Data("\(ownerID.uuidString)|\(credentialCID)".utf8))
+        var raw: UInt64 = 0
+        for byte in digest.prefix(8) {
+            raw = (raw << 8) | UInt64(byte)
+        }
+        return raw == 0 ? 1 : raw
+    }
+
     static func isNotice(_ value: String) -> Bool {
         guard value.count == 32 else { return false }
         return value.allSatisfy { character in
@@ -171,30 +186,29 @@ nonisolated enum NoticeLiveProbe {
     }
 
     static func int(_ value: Any?) -> Int? {
-        if value is Bool { return nil }
-        if let int = value as? Int { return int }
-        if let number = value as? NSNumber {
-            let type = CFGetTypeID(number)
-            if type == CFBooleanGetTypeID() { return nil }
-            return number.intValue
-        }
-        return nil
+        guard let number = value as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID()
+        else { return nil }
+        return Int(exactly: number)
     }
 
     static func u64(_ value: Any?) -> UInt64? {
-        if value is Bool { return nil }
-        if let int = value as? Int, int >= 0 { return UInt64(int) }
-        if let number = value as? NSNumber {
-            let type = CFGetTypeID(number)
-            if type == CFBooleanGetTypeID() { return nil }
-            return number.uint64Value
-        }
-        return nil
+        guard let number = value as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID()
+        else { return nil }
+        return UInt64(exactly: number)
     }
 
-    /// Boolean true only. The string "true" and a missing key are false.
+    static func bool(_ value: Any?) -> Bool? {
+        guard let number = value as? NSNumber,
+              CFGetTypeID(number) == CFBooleanGetTypeID()
+        else { return nil }
+        return number.boolValue
+    }
+
+    /// Boolean true only. Numeric 1, the string "true", and a missing key are false.
     static func flag(_ value: Any?) -> Bool {
-        value as? Bool ?? false
+        self.bool(value) ?? false
     }
 }
 
@@ -211,6 +225,7 @@ nonisolated struct NoticeLiveChange: Equatable, Sendable {
 }
 
 nonisolated struct NoticeLiveDetail: Equatable, Sendable {
+    var generation: String = ""
     var id: String
     var revision: UInt64
     var state: NoticeLiveState
@@ -298,7 +313,7 @@ nonisolated enum NoticeLiveDocuments {
                 alert: NoticeLiveProbe.flag(raw["alert"])
             ))
         }
-        let reset = object["reset"] as? Bool ?? false
+        let reset = NoticeLiveProbe.flag(object["reset"])
         return NoticeLiveChangesDocument(
             generation: generation,
             revision: revision,
@@ -311,14 +326,16 @@ nonisolated enum NoticeLiveDocuments {
     static func detail(_ data: Data) -> NoticeLiveDetail? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               NoticeLiveProbe.int(object["protocol_version"]) == 1,
+              let generation = object["generation"] as? String, NoticeLiveID.isNotice(generation),
               let item = object["item"] as? [String: Any],
               let id = item["id"] as? String, NoticeLiveID.isNotice(id),
               let revision = NoticeLiveProbe.u64(item["revision"]),
               let stateName = item["state"] as? String,
               let state = self.state(stateName),
-              let read = item["read"] as? Bool
+              let read = NoticeLiveProbe.bool(item["read"])
         else { return nil }
         return NoticeLiveDetail(
+            generation: generation,
             id: id,
             revision: revision,
             state: state,

@@ -43,19 +43,6 @@ struct NotificationsPane: View {
         )
     }
 
-    private var statusText: String {
-        switch self.pushManager.registrationState {
-        case .registered:
-            AppStrings.ios_app_on()
-        case .registering:
-            AppStrings.ios_home_statustext2()
-        case .failed:
-            AppStrings.ios_home_statustext()
-        case .idle:
-            AppStrings.ios_home_statustext3()
-        }
-    }
-
     private var isRegistered: Bool {
         if case .registered = self.pushManager.registrationState { return true }
         return false
@@ -93,7 +80,7 @@ struct NotificationsPane: View {
             Section {
                 self.localAlerts
             } header: {
-                Text(self.deviceNoun == AppStrings.ios_home_deviceipad()
+                Text(UIDevice.current.userInterfaceIdiom == .pad
                     ? AppStrings.ios_home_localsectionipad()
                     : AppStrings.ios_home_localsectioniphone())
             }
@@ -173,7 +160,13 @@ struct NotificationsPane: View {
                 : AppStrings.ios_home_localoff())
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("shell.notifications.journalStatus")
-            if self.pushManager.ownerEnabled, self.appConfig.isPaired {
+            if NoticeRecovery.canOfferPairedTest(
+                ownerEnabled: self.pushManager.ownerEnabled,
+                permissionDenied: self.pushManager.permissionState == .denied,
+                paired: self.appConfig.isPaired,
+                registered: self.isRegistered,
+                historyLead: self.historyLead
+            ) {
                 Button(AppStrings.ios_home_localtest()) {
                     self.testSend = .sending
                     Task {
@@ -187,6 +180,7 @@ struct NotificationsPane: View {
                         }
                     }
                 }
+                .accessibilityIdentifier("shell.notifications.sendTest")
                 .disabled(self.pushManager.activeLocalPort == nil || self.testSend == .sending)
                 .hoverEffect(.highlight)
                 if self.testSend == .sent {
