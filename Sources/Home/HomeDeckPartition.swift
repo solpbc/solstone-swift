@@ -231,6 +231,7 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
         case socialJoin(PendingSocialJoinState.OpenRequest)
         case journalSetup
         case status
+        case sources
         case noticeRecovery
         case retryNotice
     }
@@ -283,6 +284,22 @@ nonisolated enum PhoneJournalSheetHandoff: Equatable, Sendable {
             return .presentJournalNow
         case .journal, .status, .sources, .journalLives:
             return .dismissSheetFirst(activeSheet)
+        }
+    }
+
+    /// Presents `SourcesView` directly unless another sheet is already up.
+    /// `NoticeRecoverySheet` is a modal `.sheet` on both iPhone and iPad.
+    static func sourcesDecision(
+        isPhoneShell: Bool,
+        activeSheet: ActiveSheet
+    ) -> Decision {
+        switch activeSheet {
+        case .none, .sources:
+            return .presentJournalNow
+        case .noticeRecovery:
+            return .dismissSheetFirst(.noticeRecovery)
+        case .journal, .status, .journalLives:
+            return isPhoneShell ? .dismissSheetFirst(activeSheet) : .presentJournalNow
         }
     }
 }

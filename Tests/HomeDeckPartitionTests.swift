@@ -493,6 +493,39 @@ nonisolated final class HomeDeckPartitionTests: XCTestCase {
             .presentJournalNow
         )
 
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: true, activeSheet: .noticeRecovery),
+            .dismissSheetFirst(.noticeRecovery)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: false, activeSheet: .noticeRecovery),
+            .dismissSheetFirst(.noticeRecovery)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: true, activeSheet: .journal),
+            .dismissSheetFirst(.journal)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: true, activeSheet: .status),
+            .dismissSheetFirst(.status)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: true, activeSheet: .journalLives),
+            .dismissSheetFirst(.journalLives)
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: true, activeSheet: .sources),
+            .presentJournalNow
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: true, activeSheet: .none),
+            .presentJournalNow
+        )
+        XCTAssertEqual(
+            PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: false, activeSheet: .journal),
+            .presentJournalNow
+        )
+
         let noneActive = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: false,
             showingSources: false,

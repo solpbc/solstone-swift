@@ -932,6 +932,9 @@ struct RootShellView: View {
             self.openJournalSetup()
         case .status:
             self.openStatus()
+        case .sources:
+            self.presentedPane = nil
+            self.showingSources = true
         case .noticeRecovery:
             self.syncNoticeLimitation()
         case .retryNotice:
@@ -1255,7 +1258,7 @@ struct RootShellView: View {
 
     private var journalGapOtherSheetPresented: Bool {
         let paneCovers = self.presentedPane != nil && self.presentedPane != .status
-        return paneCovers || self.showingSources || self.showingJournalLives
+        return paneCovers || self.showingSources || self.showingJournalLives || self.noticeLimitation != nil
     }
 
     private var journalGapSurfaceTransition: JournalGapSurfaceTransition {
@@ -1734,25 +1737,22 @@ struct RootShellView: View {
 
     /// Try the open again. Dismissing the sheet does not drop the pending notice.
     private func retryPresentedNotice() {
-        if self.noticeLimitation != nil {
-            // Defer reconnect and probe until the recovery sheet finishes dismissing so
-            // neither a fast loopback reply nor a reconnect races the dismiss animation.
-            self.pendingJournalHandoff = .retryNotice
-            self.noticeLimitation = nil
-            return
-        }
-        self.presentedLimitationKey = nil
-        if self.tunnelManager.activeConnection == nil {
-            Task { await self.tunnelManager.retryNow() }
-        }
-        self.pendingRoute.retryOpen()
+        guard self.noticeLimitation != nil else { return }
+        // Defer reconnect and probe until the recovery sheet finishes dismissing so
+        // neither a fast loopback reply nor a reconnect races the dismiss animation.
+        self.pendingJournalHandoff = .retryNotice
+        self.noticeLimitation = nil
     }
 
     /// Opening history is the explicit abandonment of a pending item. A probe that
     /// cannot offer the page leaves the recovery sheet and the pending notice in place.
     private func openHistoryFromRecovery() async {
-        guard self.appConfig.isPaired, let port = self.tunnelManager.activeConnection?.port else { return }
+        guard self.noticeLimitation != nil,
+              self.appConfig.isPaired,
+              let port = self.tunnelManager.activeConnection?.port
+        else { return }
         let report = await NoticeProbe.classify(port: port)
+        guard !Task.isCancelled, self.noticeLimitation != nil else { return }
         let destination = NoticeRecovery.decideSettings(list: report.list, ready: report.ready)
         guard case .url = destination else {
             if case .withheld(let limitation) = destination {
@@ -1773,18 +1773,34 @@ struct RootShellView: View {
             self.showingSources = false
             self.showingJournalLives = false
             self.presentedPane = nil
+            self.noticeLimitation = nil
             self.pendingRoute.route = nil
         case .sources:
-            self.pendingJournalHandoff = nil
-            self.showingJournalLives = false
-            self.presentedPane = nil
-            self.showingSources = true
             self.pendingRoute.route = nil
+            let active = PhoneJournalSheetHandoff.activeSheet(
+                presentedPaneIsStatus: self.presentedPane == .status,
+                showingSources: self.showingSources,
+                showingJournalLives: self.showingJournalLives,
+                showingNoticeRecovery: self.noticeLimitation != nil,
+                presentedPaneIsJournal: self.presentedPane == .journal
+            )
+            switch PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
+            case .presentJournalNow:
+                self.pendingJournalHandoff = nil
+                self.showingJournalLives = false
+                self.presentedPane = nil
+                self.noticeLimitation = nil
+                self.showingSources = true
+            case .dismissSheetFirst(let sheet):
+                self.pendingJournalHandoff = .sources
+                self.dismissSheetForJournalHandoff(sheet)
+            }
         case .observerActivityRearm:
             self.pendingJournalHandoff = nil
             self.showingSources = false
             self.showingJournalLives = false
             self.presentedPane = nil
+            self.noticeLimitation = nil
             self.pendingRoute.route = nil
             Task { @MainActor in
                 await self.observerManager.rearmLiveActivity()
