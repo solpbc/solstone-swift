@@ -2066,9 +2066,10 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         let client = BlockingSourceClient()
         let transport = NoticeLivePairedTransport(client: client)
         transport.setPort(9)
+        let path = "/api/notifications/changes?generation=\(self.generation)&since=1&wait=25"
         let getTask = Task {
             try await transport.get(
-                path: "/api/notifications/changes?generation=\(self.generation)&since=1&wait=25",
+                path: path,
                 timeout: .seconds(30)
             )
         }
