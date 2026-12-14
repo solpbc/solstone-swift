@@ -1405,6 +1405,7 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertTrue(switchRig.removedIDs().contains("apns-old"))
     }
 
+    @MainActor
     func testProductionRuntimeBothArrivalOrdersAndSelectiveCancel() async throws {
         let key = Data(0..<32)
         let ownerID = UUID()
@@ -1604,6 +1605,7 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertFalse(NoticeJournalSurface.allowsSample(page: webView, admission: locked, appState: .active))
     }
 
+    @MainActor
     private static func sealEnvelope(open: String, key: Data) throws -> String {
         let payload: [String: Any] = [
             "v": 1,
