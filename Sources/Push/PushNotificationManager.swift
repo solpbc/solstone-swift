@@ -321,9 +321,9 @@ final class PushNotificationManager {
         }
 
         guard let localPort = self.activeLocalPort,
-              let url = PushServerURL.url(path: "/api/push/test", localPort: localPort)
+              let url = PushServerURL.url(path: "/api/notifications/test", localPort: localPort)
         else {
-            log.error("push test failed: missing active local port")
+            log.error("paired test failed: missing active local port")
             return false
         }
         let generation = self.registrationGeneration
@@ -333,29 +333,37 @@ final class PushNotificationManager {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data(#"{"delivery":"paired"}"#.utf8)
 
         do {
             request.attachLoopbackCapability()
             let (data, response) = try await self.session.data(for: request)
             guard self.registrationIsCurrent(generation, owner: owner, port: localPort) else { return false }
             guard let http = response as? HTTPURLResponse else {
-                log.error("push test failed: invalid response")
+                log.error("paired test failed: invalid response")
                 return false
             }
-            guard 200..<300 ~= http.statusCode else {
-                log.error("push test failed: HTTP \(http.statusCode)")
+            guard http.statusCode == 200, Self.pairedTestWasRequested(data) else {
+                log.error("paired test failed: HTTP \(http.statusCode)")
                 return false
             }
-            // The journal answers 200 once any device is registered, listing an outcome per
-            // device. Only this device's own "sent" means the owner should expect it here.
-            let ownToken = self.defaults.string(forKey: DefaultsKey.lastRegisteredToken) ?? self.deviceToken
-            let sentHere = Self.testWasSentToThisDevice(data, token: ownToken)
-            log.info("push test answered on port \(localPort): sent to this device \(sentHere)")
-            return sentHere
+            log.info("paired test answered on port \(localPort)")
+            return true
         } catch {
-            log.error("push test failed: \(error.localizedDescription, privacy: .public)")
+            log.error("paired test failed: \(error.localizedDescription, privacy: .public)")
             return false
         }
+    }
+
+    /// Success is only the paired-test response. The old all-device body is not success.
+    nonisolated static func pairedTestWasRequested(_ data: Data) -> Bool {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              (object["v"] as? Int) == 1,
+              (object["requested"] as? Bool) == true,
+              let id = object["id"] as? String
+        else { return false }
+        return NoticeRecovery.isNoticeID(id)
     }
 
     nonisolated private struct TestResponse: Decodable {

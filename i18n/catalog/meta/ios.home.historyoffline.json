@@ -1,0 +1,16 @@
+{
+  "description": "your journal isn't reachable right now.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 39,
+  "source_revision": "8f79bac8df89aa28784c5ebe324dc7d17c0b164ca8e708bd63791e14c3ab284b",
+  "risk": "routine",
+  "auto_merge": true
+}

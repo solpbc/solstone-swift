@@ -1,0 +1,16 @@
+{
+  "description": "all caught up. works even when alerts are off.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 46,
+  "source_revision": "a2656e6d59459bf6d97ade0d0f784d49f0c4431fbec5f8c02d391d15f0191e91",
+  "risk": "routine",
+  "auto_merge": true
+}

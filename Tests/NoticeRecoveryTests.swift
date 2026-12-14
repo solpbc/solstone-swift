@@ -2,6 +2,8 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import os
+import Security
 import XCTest
 
 nonisolated final class NoticeRecoveryTests: XCTestCase {
@@ -70,7 +72,9 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
             destination: nil,
             shownLimitation: nil,
             pageFailed: false,
-            pairingGeneration: 4
+            pairingGeneration: 4,
+            pairingBound: true,
+            pairingFingerprint: nil
         )
         let stillLocked = NoticeRecovery.unsealHeld(held, read: .keyUnavailable(envelope: "sealed"))
         XCTAssertEqual(stillLocked?.heldEnvelope, "sealed")
@@ -193,23 +197,38 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
             claimant: true,
             covered: false
         ))
-        let history = self.notice(open: .historyList)
-        XCTAssertTrue(NoticeRecovery.selectionMatches(
-            pending: history,
+        XCTAssertFalse(NoticeRecovery.selectionMatches(
+            pending: pending,
             selection: NoticeSelection(v: 1, intent: self.intent, id: nil),
             claimant: true,
             covered: false
         ))
+        let withoutAnItem: [NoticeOpen] = [.historyList, .legacy(path: "/app/week"), .missing]
+        for open in withoutAnItem {
+            XCTAssertFalse(NoticeRecovery.selectionMatches(
+                pending: self.notice(open: open),
+                selection: NoticeSelection(v: 1, intent: self.intent, id: nil),
+                claimant: true,
+                covered: false
+            ))
+        }
     }
 
     func testCoveredScenePublishesVisibleFalseAndKeepsTheBanner() throws {
-        let pending = self.notice(open: .notice(id: self.noticeID))
-        let visible = NoticeRecovery.hostState(pending: pending, claimant: true, covered: false, pageMatches: true)
+        var pending = self.notice(open: .notice(id: self.noticeID))
+        pending.destination = .url("/app/notifications/\(self.noticeID)", limitation: nil)
+        let visible = NoticeRecovery.hostState(
+            pending: pending, claimant: true, covered: false,
+            shellPath: "/app/notifications/\(self.noticeID)"
+        )
         XCTAssertEqual(visible, HostState(visible: true, intent: self.intent, id: self.noticeID))
         XCTAssertEqual(NoticeRecovery.presentation(host: visible, incomingSealedID: self.noticeID), .quiet)
-        let covered = NoticeRecovery.hostState(pending: pending, claimant: true, covered: true, pageMatches: true)
+        let covered = NoticeRecovery.hostState(
+            pending: pending, claimant: true, covered: true,
+            shellPath: "/app/notifications/\(self.noticeID)"
+        )
         XCTAssertFalse(covered.visible)
-        XCTAssertEqual(covered.id, self.noticeID)
+        XCTAssertNil(covered.id)
         let script = try XCTUnwrap(NoticeRecovery.script(for: covered))
         XCTAssertTrue(script.contains("visible:false"))
         XCTAssertTrue(script.contains("window.__solstoneNoticeHost="))
@@ -412,8 +431,8 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         state.noteProbe(intent: self.otherID, list: .supported, ready: .supported)
         XCTAssertTrue(state.notePageFailed())
         XCTAssertTrue(state.notePageLoaded())
-        XCTAssertEqual(state.notice?.shownLimitation, .missingPath)
-        XCTAssertEqual(state.notice?.pageFailed, false)
+        XCTAssertNil(state.notice)
+        XCTAssertEqual(state.surfaceLimitation, .missingPath)
     }
 
     @MainActor
@@ -425,7 +444,7 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
             paired: false
         )
         XCTAssertNil(state.notice)
-        XCTAssertEqual(state.surfaceLimitation, .offline)
+        XCTAssertEqual(state.surfaceLimitation, .unpaired)
     }
 
     @MainActor
@@ -437,6 +456,549 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         XCTAssertEqual(NoticeRecovery.presentation(host: host.read(), incomingSealedID: self.noticeID), .banner)
     }
 
+    func testInAppNavigationFromTodayStaysVisibleWhileTheShellPathStaysRoot() {
+        let today = NoticeRecovery.hostState(
+            pending: nil, claimant: true, covered: false, shellPath: "/"
+        )
+        XCTAssertEqual(today, HostState(visible: true, intent: nil, id: nil))
+        let coveredToday = NoticeRecovery.hostState(
+            pending: nil, claimant: true, covered: true, shellPath: "/"
+        )
+        XCTAssertEqual(coveredToday, .idle)
+        var pending = self.notice(open: .notice(id: self.noticeID))
+        pending.destination = .url("/app/notifications/\(self.noticeID)", limitation: nil)
+        let stillAtRoot = NoticeRecovery.hostState(
+            pending: pending, claimant: true, covered: false, shellPath: "/"
+        )
+        XCTAssertTrue(stillAtRoot.visible)
+        XCTAssertNil(stillAtRoot.intent)
+        XCTAssertNil(stillAtRoot.id)
+        let onTheNotice = NoticeRecovery.hostState(
+            pending: pending, claimant: true, covered: false,
+            shellPath: "/app/notifications/\(self.noticeID)"
+        )
+        XCTAssertEqual(onTheNotice.id, self.noticeID)
+        let left = NoticeRecovery.hostState(
+            pending: pending, claimant: true, covered: false,
+            shellPath: "/app/notifications/\(self.noticeID)", pageLeft: true
+        )
+        XCTAssertTrue(left.visible)
+        XCTAssertNil(left.id)
+        let seeded = try? NoticeRecovery.script(for: .idle)
+        XCTAssertEqual(seeded?.contains("visible:false"), true)
+        XCTAssertEqual(seeded?.contains("id:null"), true)
+        XCTAssertEqual(seeded?.contains(self.noticeID), false)
+    }
+
+    func testListAndLegacyRetireWhenThePageLoadsAndAFailureDoesNot() {
+        XCTAssertTrue(NoticeRecovery.retiresOnNavigation(.historyList))
+        XCTAssertTrue(NoticeRecovery.retiresOnNavigation(.legacy(path: "/app/week")))
+        XCTAssertTrue(NoticeRecovery.retiresOnNavigation(.missing))
+        XCTAssertFalse(NoticeRecovery.retiresOnNavigation(.notice(id: self.noticeID)))
+    }
+
+    @MainActor
+    func testALockedLaunchHoldsTheTapUntilUnlockAndANewPairingDropsIt() {
+        let state = PendingNotificationRouteState()
+        state.accept(
+            NoticeIntake(fingerprint: "one", open: nil, heldEnvelope: "sealed"),
+            pairingGeneration: 4,
+            paired: false,
+            protectedAvailable: false,
+            intent: self.intent
+        )
+        XCTAssertEqual(state.notice?.heldEnvelope, "sealed")
+        XCTAssertEqual(state.notice?.pairingBound, false)
+        XCTAssertNil(state.surfaceLimitation)
+        state.notePairing(generation: 4, paired: false)
+        XCTAssertEqual(state.notice?.heldEnvelope, "sealed")
+        state.resolveUnlock(gate: .protectedUnavailable)
+        XCTAssertEqual(state.notice?.pairingBound, false)
+        state.resolveUnlock(
+            gate: .paired(generation: 4, fingerprint: "pair-a"),
+            read: { _ in .opened(.notice(id: self.noticeID)) }
+        )
+        XCTAssertEqual(state.notice?.open, .notice(id: self.noticeID))
+        XCTAssertEqual(state.notice?.pairingFingerprint, "pair-a")
+        XCTAssertNil(state.notice?.heldEnvelope)
+        state.resolveUnlock(gate: .paired(generation: 5, fingerprint: "pair-b"))
+        XCTAssertNil(state.notice)
+        XCTAssertEqual(
+            NoticeRecovery.classifyPairing(
+                snapshotPaired: false, generation: 0, fingerprint: nil, protectedAvailable: false
+            ),
+            .protectedUnavailable
+        )
+        XCTAssertEqual(
+            NoticeRecovery.classifyPairing(
+                snapshotPaired: false, generation: 0, fingerprint: nil, protectedAvailable: true
+            ),
+            .unpaired
+        )
+    }
+
+    func testAFailedPairingReadIsNotAnUnpair() {
+        XCTAssertEqual(
+            NoticeRecovery.classifyRefresh(
+                protectedAvailable: false,
+                snapshotPaired: false,
+                generation: 0,
+                fingerprint: nil,
+                reload: .notNeeded
+            ),
+            .protectedUnavailable
+        )
+        XCTAssertEqual(
+            NoticeRecovery.classifyRefresh(
+                protectedAvailable: true,
+                snapshotPaired: false,
+                generation: 0,
+                fingerprint: nil,
+                reload: .unavailable
+            ),
+            .protectedUnavailable
+        )
+        XCTAssertEqual(
+            NoticeRecovery.classifyRefresh(
+                protectedAvailable: true,
+                snapshotPaired: false,
+                generation: 0,
+                fingerprint: nil,
+                reload: .absent
+            ),
+            .unpaired
+        )
+        XCTAssertEqual(
+            NoticeRecovery.classifyRefresh(
+                protectedAvailable: true,
+                snapshotPaired: true,
+                generation: 4,
+                fingerprint: "pair-a",
+                reload: .absent
+            ),
+            .paired(generation: 4, fingerprint: "pair-a")
+        )
+        XCTAssertEqual(
+            NoticeRecovery.classifyRefresh(
+                protectedAvailable: false,
+                snapshotPaired: true,
+                generation: 4,
+                fingerprint: "pair-a",
+                reload: .absent
+            ),
+            .paired(generation: 4, fingerprint: "pair-a")
+        )
+    }
+
+    @MainActor
+    func testATransientKeychainFailureOnActivationKeepsTheHeldTap() throws {
+        let (store, _) = NoticeSelectionStore.memory()
+        let state = PendingNotificationRouteState(selectionStore: store)
+        state.accept(
+            NoticeIntake(fingerprint: "one", open: nil, heldEnvelope: "sealed"),
+            pairingGeneration: 0,
+            paired: false,
+            protectedAvailable: false,
+            intent: self.intent
+        )
+        let failed = NoticeRecovery.classifyRefresh(
+            protectedAvailable: true,
+            snapshotPaired: false,
+            generation: 0,
+            fingerprint: nil,
+            reload: .unavailable
+        )
+        XCTAssertEqual(failed, .protectedUnavailable)
+        state.resolveUnlock(gate: failed)
+        XCTAssertEqual(state.notice?.heldEnvelope, "sealed")
+        XCTAssertNil(state.surfaceLimitation)
+        XCTAssertNil(try store.load())
+        let ready = NoticeRecovery.classifyRefresh(
+            protectedAvailable: true,
+            snapshotPaired: false,
+            generation: 0,
+            fingerprint: nil,
+            reload: .present(generation: 4, fingerprint: "pair-a")
+        )
+        state.resolveUnlock(
+            gate: ready,
+            read: { _ in .opened(.notice(id: self.noticeID)) }
+        )
+        XCTAssertEqual(state.notice?.open, .notice(id: self.noticeID))
+        XCTAssertEqual(state.notice?.pairingFingerprint, "pair-a")
+        XCTAssertEqual(try store.load()?.id, self.noticeID)
+        state.noteProbe(intent: self.intent, list: .supported, ready: .supported)
+        state.reportShell(id: "phone", active: true, key: true)
+        let shown = NoticeRecovery.hostState(
+            pending: state.notice, claimant: true, covered: false,
+            shellPath: "/app/notifications/\(self.noticeID)"
+        )
+        XCTAssertEqual(shown, HostState(visible: true, intent: self.intent, id: self.noticeID))
+        XCTAssertTrue(state.consume(
+            NoticeSelection(v: 1, intent: self.intent, id: self.noticeID),
+            sceneID: "phone",
+            covered: false
+        ))
+        XCTAssertNil(state.notice)
+        XCTAssertNil(try store.load())
+    }
+
+    @MainActor
+    func testALoadedListRetiresAndAFailedListStaysForRetry() {
+        let state = PendingNotificationRouteState()
+        state.storeSettingsOpen(pairingGeneration: 3, intent: self.intent)
+        state.noteProbe(intent: self.intent, list: .supported, ready: .supported)
+        XCTAssertTrue(state.notePageFailed())
+        XCTAssertNotNil(state.notice)
+        XCTAssertTrue(state.notePageLoaded())
+        XCTAssertNil(state.notice)
+        state.accept(
+            NoticeIntake(fingerprint: "week", open: .legacy(path: "/app/week"), heldEnvelope: nil),
+            pairingGeneration: 3,
+            paired: true,
+            pairingFingerprint: "pair-a",
+            intent: self.otherID
+        )
+        state.noteProbe(intent: self.otherID, list: .supported, ready: .supported)
+        XCTAssertTrue(state.notePageLoaded())
+        XCTAssertNil(state.notice)
+        let manual = NoticeRecovery.hostState(
+            pending: nil, claimant: true, covered: false, shellPath: "/app/notifications/"
+        )
+        XCTAssertTrue(manual.visible)
+        XCTAssertNil(manual.intent)
+        XCTAssertNil(manual.id)
+        state.accept(
+            NoticeIntake(fingerprint: "miss", open: .missing, heldEnvelope: nil),
+            pairingGeneration: 3,
+            paired: true,
+            pairingFingerprint: "pair-a",
+            intent: self.intent
+        )
+        state.noteProbe(intent: self.intent, list: .supported, ready: .supported)
+        state.reportShell(id: "phone", active: true, key: true)
+        XCTAssertFalse(state.consume(
+            NoticeSelection(v: 1, intent: self.intent, id: nil),
+            sceneID: "phone",
+            covered: false
+        ))
+        XCTAssertNotNil(state.notice)
+        XCTAssertTrue(state.notePageLoaded())
+        XCTAssertNil(state.notice)
+        XCTAssertEqual(state.surfaceLimitation, .missingPath)
+    }
+
+    func testRestoreKeepsOnlyTheVerifiedNoticeForTheSamePairing() throws {
+        let stored = StoredNoticeSelection(id: self.noticeID, intent: self.intent, pairing: "pair-a")
+        let restored = NoticeRecovery.restore(stored, pairing: "pair-a", generation: 2)
+        XCTAssertEqual(restored?.open, .notice(id: self.noticeID))
+        XCTAssertEqual(restored?.pairingFingerprint, "pair-a")
+        XCTAssertNil(NoticeRecovery.restore(stored, pairing: "pair-b", generation: 2))
+        XCTAssertNil(NoticeRecovery.persistable(self.notice(open: .legacy(path: "/app/week"))))
+        var verified = self.notice(open: .notice(id: self.noticeID))
+        verified.pairingFingerprint = "pair-a"
+        XCTAssertEqual(NoticeRecovery.persistable(verified)?.id, self.noticeID)
+        var held = verified
+        held.open = nil
+        held.heldEnvelope = "sealed"
+        held.pairingBound = false
+        XCTAssertNil(NoticeRecovery.persistable(held))
+        let data = try XCTUnwrap(NoticeRecovery.encodeSelection(stored))
+        XCTAssertEqual(NoticeRecovery.decodeSelection(data), stored)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["path"] = "/app/secret"
+        let bad = try JSONSerialization.data(withJSONObject: object)
+        XCTAssertNil(NoticeRecovery.decodeSelection(bad))
+    }
+
+    @MainActor
+    func testSelectionStoreRoundTripDropsARePairAndSurvivesALock() throws {
+        let (store, _) = NoticeSelectionStore.memory()
+        let state = PendingNotificationRouteState(selectionStore: store)
+        state.accept(
+            NoticeIntake(fingerprint: "one", open: .notice(id: self.noticeID), heldEnvelope: nil),
+            pairingGeneration: 2,
+            paired: true,
+            pairingFingerprint: "pair-a",
+            intent: self.intent
+        )
+        XCTAssertEqual(try store.load()?.id, self.noticeID)
+        state.resolveUnlock(gate: .paired(generation: 2, fingerprint: "pair-b"))
+        XCTAssertNil(state.notice)
+        XCTAssertNil(try store.load())
+        let again = PendingNotificationRouteState(selectionStore: store)
+        again.accept(
+            NoticeIntake(fingerprint: "two", open: .notice(id: self.otherID), heldEnvelope: nil),
+            pairingGeneration: 2,
+            paired: true,
+            pairingFingerprint: "pair-a",
+            intent: self.intent
+        )
+        let relaunch = PendingNotificationRouteState(selectionStore: store)
+        relaunch.resolveUnlock(gate: .paired(generation: 9, fingerprint: "pair-a"))
+        XCTAssertEqual(relaunch.notice?.open, .notice(id: self.otherID))
+        XCTAssertEqual(relaunch.notice?.intent, self.intent)
+        let selection = NoticeSelection(v: 1, intent: self.intent, id: self.otherID)
+        relaunch.reportShell(id: "phone", active: true, key: true)
+        XCTAssertTrue(relaunch.consume(selection, sceneID: "phone", covered: false))
+        XCTAssertNil(try store.load())
+    }
+
+    func testALockedSaveLeavesTheVerifiedNotice() throws {
+        let held = OSAllocatedUnfairLock<Data?>(initialState: nil)
+        let locked = OSAllocatedUnfairLock(initialState: false)
+        let seam = PushKeyStore.SecItemSeam(
+            copy: { _ in
+                let current = held.withLock { $0 }
+                if let current { return (errSecSuccess, current) }
+                return (errSecItemNotFound, nil)
+            },
+            add: { query in
+                let data = query[kSecValueData as String] as? Data
+                return held.withLock { current in
+                    if current != nil { return errSecDuplicateItem }
+                    current = data
+                    return errSecSuccess
+                }
+            },
+            delete: { _ in
+                held.withLock { current in
+                    current = nil
+                    return errSecSuccess
+                }
+            },
+            update: { _, attributes in
+                if locked.withLock({ $0 }) { return errSecInteractionNotAllowed }
+                let data = attributes[kSecValueData as String] as? Data
+                return held.withLock { current in
+                    guard current != nil else { return errSecItemNotFound }
+                    guard let data else { return errSecParam }
+                    current = data
+                    return errSecSuccess
+                }
+            }
+        )
+        let durable = NoticeSelectionStore(seam: seam, prefix: "7QCG8V4M6H.")
+        let first = StoredNoticeSelection(id: self.noticeID, intent: self.intent, pairing: "pair-a")
+        try durable.save(first)
+        locked.withLock { $0 = true }
+        XCTAssertThrowsError(try durable.save(
+            StoredNoticeSelection(id: self.otherID, intent: self.intent, pairing: "pair-a")
+        )) { error in
+            XCTAssertEqual(error as? NoticeSelectionStoreError, .interactionNotAllowed)
+        }
+        XCTAssertEqual(try durable.load()?.id, self.noticeID)
+    }
+
+    @MainActor
+    func testALockedMissingSnapshotKeepsTheTapAndRelaunchRestoresOnlyTheVerifiedSelection() throws {
+        let (store, _) = NoticeSelectionStore.memory()
+        let first = PendingNotificationRouteState(selectionStore: store)
+        first.accept(
+            NoticeIntake(fingerprint: "one", open: .notice(id: self.noticeID), heldEnvelope: nil),
+            pairingGeneration: 2,
+            paired: true,
+            pairingFingerprint: "pair-a",
+            intent: self.intent
+        )
+        let lockedLaunch = PendingNotificationRouteState(selectionStore: store)
+        let lockedGate = NoticeRecovery.classifyRefresh(
+            protectedAvailable: false,
+            snapshotPaired: false,
+            generation: 0,
+            fingerprint: nil,
+            reload: .notNeeded
+        )
+        XCTAssertEqual(lockedGate, .protectedUnavailable)
+        lockedLaunch.resolveUnlock(gate: lockedGate)
+        XCTAssertNil(lockedLaunch.notice)
+        XCTAssertEqual(try store.load()?.id, self.noticeID)
+        lockedLaunch.accept(
+            NoticeIntake(fingerprint: "two", open: nil, heldEnvelope: "sealed"),
+            pairingGeneration: 0,
+            paired: false,
+            protectedAvailable: false,
+            intent: self.otherID
+        )
+        XCTAssertEqual(lockedLaunch.notice?.heldEnvelope, "sealed")
+        XCTAssertEqual(lockedLaunch.notice?.pairingBound, false)
+        XCTAssertNil(lockedLaunch.surfaceLimitation)
+        XCTAssertEqual(try store.load()?.id, self.noticeID)
+        lockedLaunch.resolveUnlock(
+            gate: .paired(generation: 4, fingerprint: "pair-a"),
+            read: { _ in .opened(.notice(id: self.otherID)) }
+        )
+        XCTAssertEqual(lockedLaunch.notice?.open, .notice(id: self.otherID))
+        XCTAssertEqual(try store.load()?.id, self.otherID)
+        XCTAssertEqual(try store.load()?.intent, self.otherID)
+        let beforeSelection = PendingNotificationRouteState(selectionStore: store)
+        beforeSelection.resolveUnlock(gate: .paired(generation: 9, fingerprint: "pair-a"))
+        XCTAssertEqual(beforeSelection.notice?.open, .notice(id: self.otherID))
+        XCTAssertEqual(beforeSelection.notice?.intent, self.otherID)
+        beforeSelection.reportShell(id: "phone", active: true, key: true)
+        XCTAssertTrue(beforeSelection.consume(
+            NoticeSelection(v: 1, intent: self.otherID, id: self.otherID),
+            sceneID: "phone",
+            covered: false
+        ))
+        let afterSelection = PendingNotificationRouteState(selectionStore: store)
+        afterSelection.resolveUnlock(gate: .paired(generation: 9, fingerprint: "pair-a"))
+        XCTAssertNil(afterSelection.notice)
+        XCTAssertNil(try store.load())
+        let replaced = PendingNotificationRouteState(selectionStore: store)
+        replaced.accept(
+            NoticeIntake(fingerprint: "three", open: .notice(id: self.noticeID), heldEnvelope: nil),
+            pairingGeneration: 4,
+            paired: true,
+            pairingFingerprint: "pair-a",
+            intent: self.intent
+        )
+        let rePaired = PendingNotificationRouteState(selectionStore: store)
+        rePaired.resolveUnlock(gate: .paired(generation: 5, fingerprint: "pair-b"))
+        XCTAssertNil(rePaired.notice)
+        XCTAssertNil(try store.load())
+    }
+
+    func testHistoryLeadSplitsUnpairedOfflineAndAMissingCount() {
+        XCTAssertEqual(
+            NoticeRecovery.historyLead(pairingKnown: false, paired: false, reachable: false, probed: nil, unread: nil),
+            .unknown
+        )
+        XCTAssertEqual(
+            NoticeRecovery.historyLead(pairingKnown: true, paired: false, reachable: false, probed: nil, unread: nil),
+            .unpaired
+        )
+        XCTAssertEqual(
+            NoticeRecovery.historyLead(pairingKnown: true, paired: true, reachable: false, probed: nil, unread: 0),
+            .offline
+        )
+        XCTAssertEqual(
+            NoticeRecovery.historyLead(
+                pairingKnown: true, paired: true, reachable: true,
+                probed: .url("/app/notifications/", limitation: nil), unread: nil
+            ),
+            .ready(unread: nil)
+        )
+        XCTAssertEqual(
+            NoticeRecovery.historyLead(
+                pairingKnown: true, paired: true, reachable: true,
+                probed: .url("/app/notifications/", limitation: nil), unread: 0
+            ),
+            .ready(unread: 0)
+        )
+        XCTAssertEqual(
+            NoticeRecovery.historyLead(
+                pairingKnown: true, paired: true, reachable: true,
+                probed: .withheld(.notYet), unread: 4
+            ),
+            .older
+        )
+        XCTAssertEqual(
+            NoticeRecovery.historyLead(
+                pairingKnown: true, paired: true, reachable: true,
+                probed: .withheld(.missingPath), unread: nil
+            ),
+            .ready(unread: nil)
+        )
+    }
+
+    func testRecoveryActionsKeepAWayBackAndDoNotUseADeadEnd() {
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.offline), [.retry, .history, .connection, .back])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.locked), [.retry, .history, .back])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.unpaired), [.pair, .back])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.notYet), [.history, .back])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.missingPath), [.history, .back])
+        XCTAssertEqual(NoticeRecovery.recoveryActions(.pageFailed), [.retry, .back])
+    }
+
+    func testDisplayTitleDropsUnsafeAlertText() {
+        XCTAssertEqual(NoticeRecovery.displayTitle("  your week is ready  "), "your week is ready")
+        XCTAssertNil(NoticeRecovery.displayTitle("   "))
+        XCTAssertNil(NoticeRecovery.displayTitle(String(repeating: "a", count: 81)))
+        XCTAssertNil(NoticeRecovery.displayTitle("say \"hello\""))
+        XCTAssertNil(NoticeRecovery.displayTitle("a\\b"))
+        XCTAssertNil(NoticeRecovery.displayTitle("line\nbreak"))
+    }
+
+    func testUnreadTotalIsTheServerCountOnly() {
+        let body = #"{"protocol_version":1,"unread_total":3}"#.data(using: .utf8)
+        XCTAssertEqual(NoticeRecovery.unreadTotal(in: body), 3)
+        XCTAssertEqual(NoticeRecovery.unreadTotal(in: #"{"protocol_version":1,"unread_total":0}"#.data(using: .utf8)), 0)
+        XCTAssertNil(NoticeRecovery.unreadTotal(in: #"{"protocol_version":1}"#.data(using: .utf8)))
+        XCTAssertNil(NoticeRecovery.unreadTotal(in: #"{"protocol_version":2,"unread_total":3}"#.data(using: .utf8)))
+        XCTAssertNil(NoticeRecovery.unreadTotal(in: #"{"protocol_version":1,"unread_total":-1}"#.data(using: .utf8)))
+    }
+
+    @MainActor
+    func testRetryOpenBumpsTheProbeAndKeepsTheNotice() {
+        let state = PendingNotificationRouteState()
+        state.accept(
+            NoticeIntake(fingerprint: "one", open: .notice(id: self.noticeID), heldEnvelope: nil),
+            pairingGeneration: 3,
+            paired: true,
+            intent: self.intent
+        )
+        state.noteProbe(intent: self.intent, list: .offline, ready: .offline)
+        XCTAssertEqual(state.notice?.destination, .withheld(.offline))
+        let epoch = state.probeEpoch
+        state.retryOpen()
+        XCTAssertEqual(state.probeEpoch, epoch &+ 1)
+        XCTAssertNil(state.notice?.destination)
+        XCTAssertNil(state.notice?.shownLimitation)
+        XCTAssertEqual(state.notice?.noticeID, self.noticeID)
+    }
+
+    @MainActor
+    func testLiveAcceptOpensTheStoredIdForThisPairing() {
+        let state = PendingNotificationRouteState()
+        state.accept(
+            NoticeIntake(fingerprint: "local.1", open: .notice(id: self.noticeID), heldEnvelope: nil, displayTitle: "your week is ready"),
+            pairingGeneration: 4,
+            fingerprint: "pair-a"
+        )
+        XCTAssertEqual(state.notice?.noticeID, self.noticeID)
+        XCTAssertEqual(state.notice?.pairingFingerprint, "pair-a")
+        XCTAssertEqual(state.notice?.displayTitle, "your week is ready")
+        XCTAssertEqual(
+            NoticeRecovery.persistable(state.notice),
+            StoredNoticeSelection(id: self.noticeID, intent: state.notice?.intent ?? "", pairing: "pair-a")
+        )
+    }
+
+    @MainActor
+    func testPairingAgainClearsTheUnpairedRecoveryWithoutDeletingAStoredId() {
+        let state = PendingNotificationRouteState()
+        state.accept(
+            NoticeIntake(fingerprint: "one", open: .notice(id: self.noticeID), heldEnvelope: nil),
+            pairingGeneration: 1,
+            paired: false
+        )
+        XCTAssertEqual(state.surfaceLimitation, .unpaired)
+        XCTAssertNil(state.notice)
+        state.notePairing(generation: 2, paired: true)
+        XCTAssertNil(state.surfaceLimitation)
+        XCTAssertNil(state.notice)
+    }
+
+    @MainActor
+    func testARetainedLocalTapIsNotSentToToday() {
+        let routed = OSAllocatedUnfairLock(initialState: false)
+        let router = NotificationTapRouter(
+            onRoute: { _ in routed.withLock { $0 = true } },
+            onNotice: { _ in routed.withLock { $0 = true } },
+            retainColdTap: { _, _ in true }
+        )
+        router.intake(
+            identifier: "solstone.notice.\(self.noticeID)",
+            action: "default",
+            deliveredAt: 1,
+            categoryId: "",
+            userInfo: ["solstone.open": "/app/today", "id": self.noticeID],
+            title: "your week is ready"
+        )
+        XCTAssertFalse(routed.withLock { $0 })
+    }
+
     private func notice(open: NoticeOpen) -> PendingNotice {
         PendingNotice(
             intent: self.intent,
@@ -446,7 +1008,9 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
             destination: nil,
             shownLimitation: nil,
             pageFailed: false,
-            pairingGeneration: 7
+            pairingGeneration: 7,
+            pairingBound: true,
+            pairingFingerprint: nil
         )
     }
 

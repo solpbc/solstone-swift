@@ -12,47 +12,150 @@ final class PendingNotificationRouteState {
     /// Shown when a tap arrives with no journal to open. Not a stored path.
     private(set) var surfaceLimitation: Limitation?
     @ObservationIgnored let publishedHost: PublishedNoticeHost
+    @ObservationIgnored let selectionStore: NoticeSelectionStore?
     @ObservationIgnored private var bids: [String: SceneBid] = [:]
+    private(set) var probeEpoch = 0
 
-    init(publishedHost: PublishedNoticeHost = PublishedNoticeHost()) {
+    init(
+        publishedHost: PublishedNoticeHost = PublishedNoticeHost(),
+        selectionStore: NoticeSelectionStore? = nil
+    ) {
         self.publishedHost = publishedHost
+        self.selectionStore = selectionStore
     }
 
     func accept(
         _ intake: NoticeIntake,
         pairingGeneration: UInt64,
         paired: Bool,
+        protectedAvailable: Bool = true,
+        pairingFingerprint: String? = nil,
         intent: String? = nil,
         read: (String) -> SealRead = NoticeRecovery.readProductionSeal
     ) {
-        guard paired else {
-            self.surfaceLimitation = .offline
-            self.bump()
-            return
-        }
-        guard let intent = intent ?? NoticeRecovery.makeIntent() else { return }
-        let next = NoticeRecovery.accept(
-            current: self.notice,
-            fingerprint: intake.fingerprint,
-            open: intake.open,
-            heldEnvelope: intake.heldEnvelope,
-            intent: intent,
-            pairingGeneration: pairingGeneration
+        let gate = NoticeRecovery.classifyPairing(
+            snapshotPaired: paired,
+            generation: pairingGeneration,
+            fingerprint: pairingFingerprint,
+            protectedAvailable: protectedAvailable
         )
-        self.notice = next
-        self.surfaceLimitation = nil
-        self.bump()
-        if next.open == nil, next.heldEnvelope != nil {
-            self.retryHeldSeal(read: read)
+        switch gate {
+        case .unpaired:
+            self.notice = nil
+            self.surfaceLimitation = .unpaired
+            self.persistSelection()
+            self.bump()
+        case .protectedUnavailable:
+            guard let intent = intent ?? NoticeRecovery.makeIntent() else { return }
+            var next = NoticeRecovery.accept(
+                current: self.notice,
+                fingerprint: intake.fingerprint,
+                open: intake.open,
+                heldEnvelope: intake.heldEnvelope,
+                intent: intent,
+                pairingGeneration: 0
+            )
+            next.pairingBound = false
+            next.pairingFingerprint = nil
+            if let title = intake.displayTitle { next.displayTitle = title }
+            self.notice = next
+            self.surfaceLimitation = nil
+            self.persistSelection()
+            self.bump()
+        case .paired(let generation, let fingerprint):
+            guard let intent = intent ?? NoticeRecovery.makeIntent() else { return }
+            var next = NoticeRecovery.accept(
+                current: self.notice,
+                fingerprint: intake.fingerprint,
+                open: intake.open,
+                heldEnvelope: intake.heldEnvelope,
+                intent: intent,
+                pairingGeneration: generation
+            )
+            next.pairingBound = true
+            next.pairingFingerprint = fingerprint.isEmpty ? nil : fingerprint
+            if let title = intake.displayTitle { next.displayTitle = title }
+            self.notice = next
+            self.surfaceLimitation = nil
+            self.persistSelection()
+            self.bump()
+            if next.open == nil, next.heldEnvelope != nil {
+                self.retryHeldSeal(read: read)
+            }
         }
     }
 
+    /// Live delivery calls this when a stored local identifier resolves.
+    /// `fingerprint` is the current pairing fingerprint. The intake carries the tap
+    /// identity and `open: .notice(id:)`. No payload is read here.
+    func accept(
+        _ intake: NoticeIntake,
+        pairingGeneration: UInt64,
+        fingerprint: String
+    ) {
+        self.accept(
+            intake,
+            pairingGeneration: pairingGeneration,
+            paired: true,
+            pairingFingerprint: fingerprint
+        )
+    }
+
     func notePairing(generation: UInt64, paired: Bool) {
+        if paired, self.surfaceLimitation == .unpaired {
+            self.surfaceLimitation = nil
+            self.bump()
+        }
         let next = NoticeRecovery.notePairing(self.notice, generation: generation, paired: paired)
         guard next != self.notice else { return }
         self.notice = next
         if !paired { self.surfaceLimitation = nil }
+        self.persistSelection()
         self.bump()
+    }
+
+    /// Called once protected data can be read. Binds a held tap, drops a confirmed unpair,
+    /// and otherwise restores the last verified notice for this pairing.
+    func resolveUnlock(
+        gate: PairingGate,
+        read: (String) -> SealRead = NoticeRecovery.readProductionSeal
+    ) {
+        switch gate {
+        case .protectedUnavailable:
+            return
+        case .unpaired:
+            guard self.notice != nil else {
+                self.persistSelection()
+                return
+            }
+            self.notice = nil
+            self.surfaceLimitation = .unpaired
+            self.persistSelection()
+            self.bump()
+        case .paired(let generation, let fingerprint):
+            if var notice = self.notice {
+                let pairingChanged = !fingerprint.isEmpty
+                    && notice.pairingFingerprint.map { !$0.isEmpty && $0 != fingerprint } == true
+                if notice.pairingBound && (notice.pairingGeneration != generation || pairingChanged) {
+                    self.notice = nil
+                    self.persistSelection()
+                    self.bump()
+                    return
+                }
+                let before = self.notice
+                notice.pairingBound = true
+                notice.pairingGeneration = generation
+                notice.pairingFingerprint = fingerprint.isEmpty ? notice.pairingFingerprint : fingerprint
+                self.notice = notice
+                self.retryHeldSeal(read: read)
+                if self.notice != before {
+                    self.persistSelection()
+                    self.bump()
+                }
+                return
+            }
+            self.restoreStored(pairing: fingerprint, generation: generation)
+        }
     }
 
     func retryHeldSeal(read: (String) -> SealRead = NoticeRecovery.readProductionSeal) {
@@ -60,6 +163,19 @@ final class PendingNotificationRouteState {
         let next = NoticeRecovery.unsealHeld(notice, read: read(envelope))
         guard next != notice else { return }
         self.notice = next
+        self.persistSelection()
+        self.bump()
+    }
+
+    /// Ask the probe to run again. Clears the chosen page so a failed open can be retried.
+    func retryOpen() {
+        guard var notice = self.notice, notice.open != nil else { return }
+        notice.destination = nil
+        notice.shownLimitation = nil
+        notice.pageFailed = false
+        self.notice = notice
+        self.surfaceLimitation = nil
+        self.probeEpoch &+= 1
         self.bump()
     }
 
@@ -87,8 +203,11 @@ final class PendingNotificationRouteState {
             destination: .url(NoticeRecovery.historyPath, limitation: nil),
             shownLimitation: nil,
             pageFailed: false,
-            pairingGeneration: pairingGeneration
+            pairingGeneration: pairingGeneration,
+            pairingBound: true,
+            pairingFingerprint: nil
         )
+        self.persistSelection()
         self.surfaceLimitation = nil
         self.bump()
     }
@@ -105,12 +224,24 @@ final class PendingNotificationRouteState {
         return true
     }
 
-    /// The chosen page finished. A failure flag left set would open that page again.
+    /// The chosen page finished. A list or legacy open retires here, because that page
+    /// will never report an item selection. A notice id stays until the selection matches.
+    /// A failure flag left set would open that page again.
     @discardableResult
     func notePageLoaded() -> Bool {
-        guard var notice = self.notice, notice.pageFailed, case .url(_, let limitation) = notice.destination else {
+        guard var notice = self.notice, case .url(_, let limitation) = notice.destination else {
             return false
         }
+        if NoticeRecovery.retiresOnNavigation(notice.open) {
+            self.notice = nil
+            if limitation == .missingPath {
+                self.surfaceLimitation = limitation
+            }
+            self.persistSelection()
+            self.bump()
+            return true
+        }
+        guard notice.pageFailed else { return false }
         notice.pageFailed = false
         notice.shownLimitation = limitation
         self.notice = notice
@@ -168,9 +299,38 @@ final class PendingNotificationRouteState {
             covered: covered
         ) else { return false }
         self.notice = nil
-        self.publishedHost.write(.idle)
+        self.persistSelection()
         self.bump()
         return true
+    }
+
+    private func persistSelection() {
+        guard let store = self.selectionStore else { return }
+        if let record = NoticeRecovery.persistable(self.notice) {
+            try? store.save(record)
+            return
+        }
+        // A locked or still-sealed tap is memory only. Do not erase the last verified id
+        // until this tap is verified, or the notice is cleared or superseded.
+        if let notice = self.notice, notice.open == nil || !notice.pairingBound { return }
+        try? store.delete()
+    }
+
+    private func restoreStored(pairing: String, generation: UInt64) {
+        guard self.notice == nil, let store = self.selectionStore else { return }
+        let stored: StoredNoticeSelection?
+        do {
+            stored = try store.load()
+        } catch {
+            return
+        }
+        guard let restored = NoticeRecovery.restore(stored, pairing: pairing, generation: generation) else {
+            if stored != nil { try? store.delete() }
+            return
+        }
+        self.notice = restored
+        self.surfaceLimitation = nil
+        self.bump()
     }
 
     func clearSurfaceLimitation() {

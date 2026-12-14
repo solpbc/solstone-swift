@@ -34,6 +34,8 @@ nonisolated enum Limitation: Equatable, Sendable {
     case locked
     case denied
     case pageFailed
+    /// Confirmed absence of a pairing. Distinct from a journal that is merely unreachable.
+    case unpaired
 }
 
 nonisolated enum Destination: Equatable, Sendable {
@@ -66,6 +68,8 @@ nonisolated struct NoticeIntake: Equatable, Sendable {
     var fingerprint: String
     var open: NoticeOpen?
     var heldEnvelope: String?
+    /// Alert title kept in memory for the recovery sheet. Never stored.
+    var displayTitle: String? = nil
 }
 
 nonisolated struct PendingNotice: Equatable, Sendable {
@@ -77,6 +81,12 @@ nonisolated struct PendingNotice: Equatable, Sendable {
     var shownLimitation: Limitation?
     var pageFailed: Bool
     var pairingGeneration: UInt64
+    /// False while the tap arrived before the keychain could show whether this device is paired.
+    var pairingBound: Bool
+    /// Durable pairing identity. A relaunch keeps a verified notice only for this pairing.
+    var pairingFingerprint: String?
+    /// Alert title kept in memory for the recovery sheet. Never stored.
+    var displayTitle: String? = nil
 
     var noticeID: String? {
         if case .notice(let id) = self.open { return id }
@@ -98,6 +108,29 @@ nonisolated enum TapDecision: Equatable, Sendable {
 nonisolated enum ForegroundPresentation: Equatable, Sendable {
     case quiet
     case banner
+}
+
+/// What the pairing store can prove at the moment a tap arrives.
+nonisolated enum PairingGate: Equatable, Sendable {
+    case paired(generation: UInt64, fingerprint: String)
+    case unpaired
+    /// The snapshot is empty because protected data is locked, not because the owner unpaired.
+    case protectedUnavailable
+}
+
+/// Result of a pairing reload. A skipped or failed read is not an unpair.
+nonisolated enum PairingReload: Equatable, Sendable {
+    case notNeeded
+    case present(generation: UInt64, fingerprint: String)
+    case absent
+    case unavailable
+}
+
+/// The only selection kept across a relaunch: one verified notice, one intent, one pairing.
+nonisolated struct StoredNoticeSelection: Equatable, Sendable {
+    var id: String
+    var intent: String
+    var pairing: String
 }
 
 nonisolated struct ProbeSample: Equatable, Sendable {
@@ -257,13 +290,62 @@ nonisolated enum NoticeRecovery {
             destination: nil,
             shownLimitation: nil,
             pageFailed: false,
-            pairingGeneration: pairingGeneration
+            pairingGeneration: pairingGeneration,
+            pairingBound: true,
+            pairingFingerprint: nil
         )
     }
 
     static func notePairing(_ current: PendingNotice?, generation: UInt64?, paired: Bool) -> PendingNotice? {
-        guard paired, let current, let generation, current.pairingGeneration == generation else { return nil }
+        guard let current else { return nil }
+        // A hold that has not seen the keychain yet is not an old pairing. A confirmed unpair
+        // does not prove itself while the snapshot is still the locked empty one.
+        guard current.pairingBound else {
+            guard paired, let generation else { return current }
+            var bound = current
+            bound.pairingGeneration = generation
+            bound.pairingBound = true
+            return bound
+        }
+        guard paired, let generation, current.pairingGeneration == generation else { return nil }
         return current
+    }
+
+    static func classifyPairing(
+        snapshotPaired: Bool,
+        generation: UInt64,
+        fingerprint: String?,
+        protectedAvailable: Bool
+    ) -> PairingGate {
+        if snapshotPaired {
+            return .paired(generation: generation, fingerprint: fingerprint ?? "")
+        }
+        if !protectedAvailable { return .protectedUnavailable }
+        return .unpaired
+    }
+
+    /// An empty snapshot is an unpair only when a reload returns nil. A thrown read,
+    /// or a read skipped because protected data is unavailable, leaves the hold alone.
+    static func classifyRefresh(
+        protectedAvailable: Bool,
+        snapshotPaired: Bool,
+        generation: UInt64,
+        fingerprint: String?,
+        reload: PairingReload
+    ) -> PairingGate {
+        if snapshotPaired {
+            return .paired(generation: generation, fingerprint: fingerprint ?? "")
+        }
+        // A missing snapshot while protected data is locked is not an unpair.
+        if !protectedAvailable { return .protectedUnavailable }
+        switch reload {
+        case .absent:
+            return .unpaired
+        case .present(let generation, let fingerprint):
+            return .paired(generation: generation, fingerprint: fingerprint)
+        case .unavailable, .notNeeded:
+            return .protectedUnavailable
+        }
     }
 
     static func unsealHeld(_ current: PendingNotice, read: SealRead) -> PendingNotice? {
@@ -367,15 +449,89 @@ nonisolated enum NoticeRecovery {
         return nil
     }
 
+    /// The history page is on screen. Visibility does not require a pending tap.
+    static func historySurface(_ path: String) -> Bool {
+        let path = self.normalizedPath(path)
+        return path == "/app/notifications" || path.hasPrefix("/app/notifications/")
+    }
+
+    /// A list, a legacy week, or a missing open never receives an item selection.
+    /// A loaded page retires them. A notice id waits for that selection.
+    static func retiresOnNavigation(_ open: NoticeOpen?) -> Bool {
+        switch open {
+        case .historyList, .legacy, .missing:
+            return true
+        case .notice, .none:
+            return false
+        }
+    }
+
+    static func persistable(_ notice: PendingNotice?) -> StoredNoticeSelection? {
+        guard let notice, notice.pairingBound,
+              let id = notice.noticeID,
+              self.isNoticeID(notice.intent),
+              let pairing = notice.pairingFingerprint, !pairing.isEmpty
+        else { return nil }
+        return StoredNoticeSelection(id: id, intent: notice.intent, pairing: pairing)
+    }
+
+    static func restore(
+        _ stored: StoredNoticeSelection?,
+        pairing: String,
+        generation: UInt64
+    ) -> PendingNotice? {
+        guard let stored, !pairing.isEmpty, stored.pairing == pairing,
+              self.isNoticeID(stored.id), self.isNoticeID(stored.intent)
+        else { return nil }
+        return PendingNotice(
+            intent: stored.intent,
+            fingerprint: "restored.\(stored.intent)",
+            open: .notice(id: stored.id),
+            heldEnvelope: nil,
+            destination: nil,
+            shownLimitation: nil,
+            pageFailed: false,
+            pairingGeneration: generation,
+            pairingBound: true,
+            pairingFingerprint: pairing
+        )
+    }
+
+    static func decodeSelection(_ data: Data) -> StoredNoticeSelection? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        let allowed: Set<String> = ["id", "intent", "pairing"]
+        guard Set(object.keys).isSubset(of: allowed),
+              let id = object["id"] as? String,
+              let intent = object["intent"] as? String,
+              let pairing = object["pairing"] as? String,
+              self.isNoticeID(id), self.isNoticeID(intent), !pairing.isEmpty
+        else { return nil }
+        return StoredNoticeSelection(id: id, intent: intent, pairing: pairing)
+    }
+
+    static func encodeSelection(_ stored: StoredNoticeSelection) -> Data? {
+        guard self.isNoticeID(stored.id), self.isNoticeID(stored.intent), !stored.pairing.isEmpty else { return nil }
+        let object: [String: Any] = ["id": stored.id, "intent": stored.intent, "pairing": stored.pairing]
+        return try? JSONSerialization.data(withJSONObject: object)
+    }
+
     static func hostState(
         pending: PendingNotice?,
         claimant: Bool,
         covered: Bool,
-        pageMatches: Bool
+        shellPath: String,
+        pageLeft: Bool = false
     ) -> HostState {
-        guard let pending else { return .idle }
-        let visible = claimant && !covered && pageMatches
-        return HostState(visible: visible, intent: pending.intent, id: pending.noticeID)
+        // In-app navigation from Today leaves the shell path at "/". That path is not
+        // visibility. The id still requires this shell path to be the notice destination.
+        let visible = claimant && !covered
+        let attached = visible
+            && !pageLeft
+            && self.pageMatches(current: shellPath, destination: pending?.destinationPath)
+        let intent = attached ? pending?.intent : nil
+        let id = attached ? pending?.noticeID : nil
+        if !visible && intent == nil && id == nil { return .idle }
+        return HostState(visible: visible, intent: intent, id: id)
     }
 
     static func script(for state: HostState) -> String? {
@@ -405,7 +561,10 @@ nonisolated enum NoticeRecovery {
         covered: Bool
     ) -> Bool {
         guard claimant, !covered, selection.v == 1, selection.intent == pending.intent else { return false }
-        return selection.id == pending.noticeID
+        // A list, a legacy week, or a missing open has no item id. A null selection
+        // must not retire it; the loaded page does.
+        guard let id = pending.noticeID else { return false }
+        return selection.id == id
     }
 
     static func presentation(host: HostState, incomingSealedID: String?) -> ForegroundPresentation {
@@ -439,25 +598,170 @@ nonisolated enum NoticeRecovery {
     }
 }
 
+nonisolated enum HistoryLead: Equatable, Sendable {
+    case unknown
+    case unpaired
+    case offline
+    case older
+    case locked
+    case denied
+    case ready(unread: Int?)
+}
+
+nonisolated enum LocalAlerts: Equatable, Sendable {
+    case denied
+    case on
+    case off
+}
+
+nonisolated enum RecoveryAction: Equatable, Hashable, Sendable {
+    case retry
+    case history
+    case connection
+    case pair
+    case back
+}
+
+extension NoticeRecovery {
+    /// What the history section can honestly say before it offers to open the page.
+    static func historyLead(
+        pairingKnown: Bool,
+        paired: Bool,
+        reachable: Bool,
+        probed: Destination?,
+        unread: Int?
+    ) -> HistoryLead {
+        guard pairingKnown else { return .unknown }
+        guard paired else { return .unpaired }
+        guard reachable else { return .offline }
+        guard let probed else { return .unknown }
+        switch probed {
+        case .url:
+            return .ready(unread: unread)
+        case .withheld(let limitation):
+            switch limitation {
+            case .offline: return .offline
+            case .locked: return .locked
+            case .denied: return .denied
+            case .notYet: return .older
+            case .unpaired: return .unpaired
+            case .missingPath, .pageFailed: return .ready(unread: nil)
+            }
+        }
+    }
+
+    static func localAlerts(permissionDenied: Bool, ownerEnabled: Bool) -> LocalAlerts {
+        if permissionDenied { return .denied }
+        return ownerEnabled ? .on : .off
+    }
+
+    /// Actions on the recovery sheet. Back is always present. A dead-end alert is not.
+    static func recoveryActions(_ limitation: Limitation) -> [RecoveryAction] {
+        switch limitation {
+        case .offline:
+            return [.retry, .history, .connection, .back]
+        case .locked:
+            return [.retry, .history, .back]
+        case .unpaired:
+            return [.pair, .back]
+        case .notYet, .missingPath, .denied:
+            return [.history, .back]
+        case .pageFailed:
+            return [.retry, .back]
+        }
+    }
+
+    /// Server `unread_total` only. A missing or non-version-1 body is not zero.
+    static func unreadTotal(in body: Data?) -> Int? {
+        guard let body, !body.isEmpty,
+              let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              (object["protocol_version"] as? Int) == 1,
+              let total = object["unread_total"] as? Int,
+              total >= 0
+        else { return nil }
+        return total
+    }
+
+    /// An alert title safe to place inside the recovery heading. Anything else is omitted.
+    static func displayTitle(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 80 else { return nil }
+        let rejected: Set<Unicode.Scalar> = ["\"", "\\", "\n", "\r"]
+        guard trimmed.unicodeScalars.allSatisfy({ $0.value >= 0x20 && !rejected.contains($0) }) else { return nil }
+        return trimmed
+    }
+}
+
 nonisolated enum NoticeCopy {
     static func line(_ limitation: Limitation) -> String {
+        self.recoveryBody(limitation)
+    }
+
+    static func recoveryBody(_ limitation: Limitation) -> String {
         switch limitation {
         case .missingPath:
             AppStrings.ios_home_noticeunknown()
         case .notYet:
-            AppStrings.ios_home_noticenotyet()
+            AppStrings.ios_home_taprecoveryolder()
         case .offline:
-            AppStrings.ios_home_noticeoffline()
+            AppStrings.ios_home_taprecoveryoffline()
         case .locked:
-            AppStrings.ios_home_noticeunlock()
+            AppStrings.ios_home_historylocked()
         case .denied:
             AppStrings.ios_home_noticedenied()
         case .pageFailed:
             AppStrings.ios_app_loadfailuremessage()
+        case .unpaired:
+            AppStrings.ios_home_historyunpaired()
+        }
+    }
+
+    static func recoveryTitle(_ title: String) -> String? {
+        guard let title = NoticeRecovery.displayTitle(title) else { return nil }
+        return AppStrings.ios_home_taprecoverytitle(title)
+    }
+
+    static func recoveryAction(_ action: RecoveryAction) -> String {
+        switch action {
+        case .retry:
+            AppStrings.ios_home_taprecoveryretry()
+        case .history:
+            AppStrings.ios_home_historyopen()
+        case .connection:
+            AppStrings.ios_home_historyconnection()
+        case .pair:
+            AppStrings.ios_home_historypair()
+        case .back:
+            AppStrings.ios_home_taprecoveryback()
         }
     }
 
     static func historyTitle() -> String {
         AppStrings.ios_home_notificationhistory()
+    }
+
+    static func historySubtitle(_ lead: HistoryLead) -> String? {
+        switch lead {
+        case .unknown:
+            nil
+        case .unpaired:
+            AppStrings.ios_home_historyunpaired()
+        case .offline:
+            AppStrings.ios_home_historyoffline()
+        case .older:
+            AppStrings.ios_home_historyolder()
+        case .locked:
+            AppStrings.ios_home_historylocked()
+        case .denied:
+            AppStrings.ios_home_noticedenied()
+        case .ready(let unread):
+            if let unread, unread > 0 {
+                AppStrings.ios_home_historyunread(String(unread))
+            } else if unread == 0 {
+                AppStrings.ios_home_historyzero()
+            } else {
+                nil
+            }
+        }
     }
 }

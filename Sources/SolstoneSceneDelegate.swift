@@ -96,6 +96,7 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        NoticeLiveRuntime.shared.storeBecameReadable()
         DashboardLockPreference.shared.refresh()
         for cover in snapshotCovers { cover.removeFromSuperview() }
         snapshotCovers.removeAll()

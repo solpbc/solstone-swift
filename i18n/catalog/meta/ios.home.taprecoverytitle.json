@@ -1,0 +1,21 @@
+{
+  "description": "couldn't open \"{title}\"",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "title",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 23,
+  "source_revision": "29fcb72c7909a19b066183aa114c81e0ca608659d95d27d11ad3128cc9763025",
+  "risk": "routine",
+  "auto_merge": true
+}

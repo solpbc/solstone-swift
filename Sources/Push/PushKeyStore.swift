@@ -20,19 +20,23 @@ nonisolated final class PushKeyStore: Sendable, CustomStringConvertible, CustomD
         typealias CopyHandler = @Sendable ([String: Any]) -> (OSStatus, Data?)
         typealias AddHandler = @Sendable ([String: Any]) -> OSStatus
         typealias DeleteHandler = @Sendable ([String: Any]) -> OSStatus
+        typealias UpdateHandler = @Sendable ([String: Any], [String: Any]) -> OSStatus
 
         let copyItem: CopyHandler
         let addItem: AddHandler
         let deleteItem: DeleteHandler
+        let updateItem: UpdateHandler?
 
         init(
             copy: @escaping CopyHandler,
             add: @escaping AddHandler,
-            delete: @escaping DeleteHandler
+            delete: @escaping DeleteHandler,
+            update: UpdateHandler? = nil
         ) {
             self.copyItem = copy
             self.addItem = add
             self.deleteItem = delete
+            self.updateItem = update
         }
 
         static let live = SecItemSeam(
@@ -49,6 +53,9 @@ nonisolated final class PushKeyStore: Sendable, CustomStringConvertible, CustomD
             },
             delete: { query in
                 SecItemDelete(query as CFDictionary)
+            },
+            update: { query, attributes in
+                SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
             }
         )
     }

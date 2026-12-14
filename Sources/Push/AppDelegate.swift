@@ -6,6 +6,8 @@ import UIKit
 import UserNotifications
 import os
 
+private let noticeTapLog = Logger(subsystem: "app.solstone.swift", category: "notice-tap")
+
 #if DEBUG
 nonisolated private let appIntentProbeLog = Logger(subsystem: "app.solstone.swift", category: "app-intents")
 #endif
@@ -42,7 +44,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         }
     )
     let publishedHost = PublishedNoticeHost()
-    lazy var pendingRoute = PendingNotificationRouteState(publishedHost: self.publishedHost)
+    lazy var pendingRoute = PendingNotificationRouteState(
+        publishedHost: self.publishedHost,
+        selectionStore: NoticeSelectionStore.production()
+    )
     lazy var tapRouter = NotificationTapRouter(
         isPaired: { (try? SPLRuntime.pairingStore.load()) != nil },
         onRoute: { [weak self] route in
@@ -50,13 +55,57 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         },
         onNotice: { [weak self] intake in
             guard let self else { return }
-            let snapshot = SPLRuntime.pairingStore.snapshot()
-            let paired = (try? SPLRuntime.pairingStore.load()) != nil
-            self.pendingRoute.accept(intake, pairingGeneration: snapshot.pairingGeneration, paired: paired)
+            switch self.currentPairingGate() {
+            case .paired(let generation, let fingerprint):
+                self.pendingRoute.accept(
+                    intake,
+                    pairingGeneration: generation,
+                    paired: true,
+                    pairingFingerprint: fingerprint
+                )
+            case .unpaired:
+                self.pendingRoute.accept(intake, pairingGeneration: 0, paired: false)
+            case .protectedUnavailable:
+                self.pendingRoute.accept(
+                    intake,
+                    pairingGeneration: 0,
+                    paired: false,
+                    protectedAvailable: false
+                )
+            }
         },
         host: self.publishedHost,
         readSeal: NoticeRecovery.readProductionSeal
     )
+
+    /// An empty snapshot at launch is not an unpair when the keychain is still locked.
+    /// `load()` only rereads that snapshot. A nil reload, once protected data is readable,
+    /// is the confirmed unpair. A thrown reload is not.
+    private func currentPairingGate() -> PairingGate {
+        let snapshot = SPLRuntime.pairingStore.snapshot()
+        let protected = UIApplication.shared.isProtectedDataAvailable
+        return NoticeRecovery.classifyRefresh(
+            protectedAvailable: protected,
+            snapshotPaired: snapshot.pairing != nil,
+            generation: snapshot.pairingGeneration,
+            fingerprint: snapshot.pairing?.fingerprint,
+            reload: self.pairingReload(protected: protected, snapshotPaired: snapshot.pairing != nil)
+        )
+    }
+
+    private func pairingReload(protected: Bool, snapshotPaired: Bool) -> PairingReload {
+        guard protected, !snapshotPaired else { return .notNeeded }
+        do {
+            guard let pairing = try SPLRuntime.pairingStore.reloadPairingFromKeychain() else {
+                return .absent
+            }
+            let loaded = SPLRuntime.pairingStore.snapshot()
+            return .present(generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
+        } catch {
+            noticeTapLog.error("pairing read unavailable: \(String(describing: error), privacy: .public)")
+            return .unavailable
+        }
+    }
 
     nonisolated func application(
         _ application: UIApplication,
@@ -73,9 +122,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                 queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.pendingRoute.retryHeldSeal()
+                    guard let self else { return }
+                    NoticeLiveRuntime.shared.storeBecameReadable()
+                    self.pendingRoute.resolveUnlock(gate: self.currentPairingGate())
                 }
             }
+            NoticeLiveRuntime.shared.storeBecameReadable()
+            self.pendingRoute.resolveUnlock(gate: self.currentPairingGate())
         }
 
         Task { @MainActor [weak self] in

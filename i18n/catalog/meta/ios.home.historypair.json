@@ -1,5 +1,5 @@
 {
-  "description": "unlock your journal to open notification history.",
+  "description": "pair a journal",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "home"
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 49,
-  "source_revision": "65065af08740fb98f5c992ab957b2469db34a8a6c03cc3e891880c6420fdb5b4",
+  "max_length": 14,
+  "source_revision": "27c36ad1802087e6f6d3ff43b98de4baf4bd3cda794337adcc23d6165eb7f04c",
   "risk": "routine",
   "auto_merge": true
 }

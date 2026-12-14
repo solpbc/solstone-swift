@@ -21,19 +21,26 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
     private let onNotice: @MainActor @Sendable (NoticeIntake) -> Void
     private let host: PublishedNoticeHost
     private let readSeal: @Sendable (String) -> SealRead
+    /// Live delivery owns the body. True means this identifier is a stored local notice
+    /// or a hold while that store cannot be read. The payload is not a destination.
+    private let retainColdTap: (String, [AnyHashable: Any]) -> Bool
 
     init(
         isPaired: @escaping @Sendable () -> Bool = { false },
         onRoute: @escaping @MainActor @Sendable (NotificationRoute) -> Void,
         onNotice: @escaping @MainActor @Sendable (NoticeIntake) -> Void = { _ in },
         host: PublishedNoticeHost = PublishedNoticeHost(),
-        readSeal: @escaping @Sendable (String) -> SealRead = { _ in .rejected }
+        readSeal: @escaping @Sendable (String) -> SealRead = { _ in .rejected },
+        retainColdTap: @escaping (String, [AnyHashable: Any]) -> Bool = { identifier, userInfo in
+            NoticeLiveRuntime.shared.retainColdTap(identifier: identifier, userInfo: userInfo)
+        }
     ) {
         self.isPaired = isPaired
         self.onRoute = onRoute
         self.onNotice = onNotice
         self.host = host
         self.readSeal = readSeal
+        self.retainColdTap = retainColdTap
     }
 
     nonisolated func userNotificationCenter(
@@ -47,17 +54,45 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
 
     nonisolated func intake(_ response: UNNotificationResponse) {
         let content = response.notification.request.content
-        let decision = NoticeRecovery.interpret(
+        self.intake(
+            identifier: response.notification.request.identifier,
+            action: response.actionIdentifier,
+            deliveredAt: response.notification.date.timeIntervalSince1970,
             categoryId: content.categoryIdentifier,
             userInfo: content.userInfo,
+            title: content.title
+        )
+    }
+
+    /// A retained local tap is not interpreted. Interpret would send an unsealed local
+    /// notice to today. The payload is ignored: only the identifier is offered to the live store.
+    nonisolated func intake(
+        identifier: String,
+        action: String,
+        deliveredAt: TimeInterval,
+        categoryId: String,
+        userInfo: [AnyHashable: Any],
+        title: String
+    ) {
+        if self.retainColdTap(identifier, userInfo) {
+            log.info("retained local notice tap")
+            return
+        }
+        let decision = NoticeRecovery.interpret(
+            categoryId: categoryId,
+            userInfo: userInfo,
             readSeal: self.readSeal
         )
         let fingerprint = NoticeRecovery.fingerprint(
-            identifier: response.notification.request.identifier,
-            action: response.actionIdentifier,
-            deliveredAt: response.notification.date.timeIntervalSince1970
+            identifier: identifier,
+            action: action,
+            deliveredAt: deliveredAt
         )
-        self.deliver(decision, fingerprint: fingerprint)
+        self.deliver(
+            decision,
+            fingerprint: fingerprint,
+            displayTitle: NoticeRecovery.displayTitle(title)
+        )
     }
 
     nonisolated func userNotificationCenter(
@@ -110,7 +145,7 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         }
     }
 
-    private nonisolated func deliver(_ decision: TapDecision, fingerprint: String) {
+    private nonisolated func deliver(_ decision: TapDecision, fingerprint: String, displayTitle: String? = nil) {
         switch decision {
         case .local(let route):
             let onRoute = self.onRoute
@@ -119,7 +154,12 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
                 onRoute(route)
             }
         case .journal(let open, let held):
-            let intake = NoticeIntake(fingerprint: fingerprint, open: open, heldEnvelope: held)
+            let intake = NoticeIntake(
+                fingerprint: fingerprint,
+                open: open,
+                heldEnvelope: held,
+                displayTitle: displayTitle
+            )
             let onNotice = self.onNotice
             Task { @MainActor [onNotice, intake] in
                 log.info("routed to journal")

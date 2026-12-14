@@ -435,6 +435,60 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
         ))
     }
 
+    func testPairedTestAcceptsOnlyTheRequestedResponse() {
+        let id = "0123456789abcdef0123456789abcdef"
+        XCTAssertTrue(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"id":"\#(id)","requested":true}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"items":[{"platform":"ios","target":"...1234","outcome":"sent"}],"total":1,"cursor":null}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"id":"\#(id)","requested":false}"#.utf8)
+        ))
+        XCTAssertFalse(PushNotificationManager.pairedTestWasRequested(
+            Data(#"{"v":1,"id":"0123456789ABCDEF0123456789ABCDEF","requested":true}"#.utf8)
+        ))
+    }
+
+    @MainActor
+    func testPairedTestPostsOnceAndDoesNotUseTheAllDeviceRoute() async {
+        let calls = OSAllocatedUnfairLock(initialState: [String]())
+        PushManagerURLProtocol.handler = { request in
+            let path = request.url?.path ?? ""
+            calls.withLock { $0.append(path) }
+            XCTAssertEqual(requestBody(from: request), Data(#"{"delivery":"paired"}"#.utf8))
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            let payload = Data(#"{"items":[{"platform":"ios","target":"...beef","outcome":"sent"}]}"#.utf8)
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                payload
+            )
+        }
+        let manager = self.makeManager(journalSendAllowed: { true })
+        manager.activeLocalPort = 8474
+        let sent = await manager.sendTestNotification()
+        XCTAssertFalse(sent)
+        XCTAssertEqual(calls.withLock { $0 }, ["/api/notifications/test"])
+    }
+
+    @MainActor
+    func testPairedTestSucceedsWhenTheJournalRequestedIt() async {
+        let id = "0123456789abcdef0123456789abcdef"
+        PushManagerURLProtocol.handler = { request in
+            XCTAssertEqual(request.url?.path, "/api/notifications/test")
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data(#"{"v":1,"id":"\#(id)","requested":true}"#.utf8)
+            )
+        }
+        let manager = self.makeManager(journalSendAllowed: { true })
+        manager.activeLocalPort = 8474
+        let sent = await manager.sendTestNotification()
+        XCTAssertTrue(sent)
+        XCTAssertEqual(PushManagerURLProtocol.callCount, 1)
+    }
+
     @MainActor
     func testForgettingTheJournalEndsTheTurnOnSoTheNextJournalIsNotRegistered() async {
         PushManagerURLProtocol.handler = { request in

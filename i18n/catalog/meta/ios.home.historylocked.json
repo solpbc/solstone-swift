@@ -1,0 +1,16 @@
+{
+  "description": "your journal is locked.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 23,
+  "source_revision": "af4bfa9cb597a716da05b603c99d30ce583194e283b97d6ec23606670f488113",
+  "risk": "routine",
+  "auto_merge": true
+}

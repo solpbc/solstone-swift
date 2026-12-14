@@ -90,7 +90,7 @@ struct RootShellView: View {
     @State private var noticeSceneID = ""
     @State private var appliedNoticeKey: String?
     @State private var noticeOpenAttempts: [String: Int] = [:]
-    @State private var noticeLimitation: String?
+    @State private var noticeLimitation: Limitation?
     @State private var presentedLimitationKey: String?
     @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
@@ -285,7 +285,7 @@ struct RootShellView: View {
             if let route = self.pendingRoute.route {
                 self.apply(route)
             }
-            self.pendingRoute.retryHeldSeal()
+            self.refreshNoticePairing()
             self.openPendingNotice()
             self.syncNoticeLimitation()
             self.applyPendingJournalOpenIfNeeded()
@@ -313,7 +313,7 @@ struct RootShellView: View {
                 return
             }
             self.noticeOpenAttempts = [:]
-            self.pendingRoute.retryHeldSeal()
+            self.refreshNoticePairing()
             self.openPendingNotice()
             Task { await self.beginJournalGapVisit() }
         }
@@ -349,16 +349,25 @@ struct RootShellView: View {
         .task(id: self.noticeProbeToken) {
             await self.resolveNoticeIfNeeded()
         }
-        .alert(
-            AppStrings.ios_home_shelftitle3(),
+        .sheet(
             isPresented: Binding(
                 get: { self.noticeLimitation != nil },
                 set: { if !$0 { self.noticeLimitation = nil } }
             )
         ) {
-            Button(AppStrings.ios_home_done()) {}
-        } message: {
-            Text(self.noticeLimitation ?? "")
+            if let limitation = self.noticeLimitation {
+                NoticeRecoverySheet(
+                    title: self.pendingRoute.notice?.displayTitle,
+                    limitation: limitation,
+                    onRetry: { self.retryPresentedNotice() },
+                    onHistory: { Task { await self.openHistoryFromRecovery() } },
+                    onConnection: {
+                        self.noticeLimitation = nil
+                        self.openStatus()
+                    },
+                    onBack: { self.noticeLimitation = nil }
+                )
+            }
         }
         .onChange(of: self.pendingJournalOpen.request) { _, _ in
             self.applyPendingJournalOpenIfNeeded()
@@ -1485,12 +1494,57 @@ struct RootShellView: View {
             || notice.shownLimitation == .denied
         guard retryable else { return "" }
         let port = self.tunnelManager.activeConnection?.port ?? 0
-        return "\(notice.intent)|\(port)|\(self.scenePhase)"
+        return "\(notice.intent)|\(port)|\(self.scenePhase)|\(self.pendingRoute.probeEpoch)"
+    }
+
+    private func refreshNoticePairing() {
+        let protected = UIApplication.shared.isProtectedDataAvailable
+        // Same gate as AppDelegate. A thrown read is not an unpair, so a held tap survives it.
+        if protected, !self.appConfig.isPaired {
+            _ = self.appConfig.retrySettleIfNeeded()
+        }
+        let snapshot = self.appConfig.store.snapshot()
+        let reload = self.pairingReload(protected: protected, snapshotPaired: snapshot.pairing != nil)
+        let gate = NoticeRecovery.classifyRefresh(
+            protectedAvailable: protected,
+            snapshotPaired: snapshot.pairing != nil,
+            generation: snapshot.pairingGeneration,
+            fingerprint: snapshot.pairing?.fingerprint,
+            reload: reload
+        )
+        self.pendingRoute.resolveUnlock(gate: gate)
+    }
+
+    /// Nil from a readable keychain is a confirmed unpair. A throw is not.
+    private func pairingReload(protected: Bool, snapshotPaired: Bool) -> PairingReload {
+        guard protected, !snapshotPaired else { return .notNeeded }
+        do {
+            guard let pairing = try self.appConfig.store.reloadPairingFromKeychain() else {
+                return .absent
+            }
+            let loaded = self.appConfig.store.snapshot()
+            return .present(generation: loaded.pairingGeneration, fingerprint: pairing.fingerprint)
+        } catch {
+            mainTabLog.error("pairing read unavailable: \(String(describing: error), privacy: .public)")
+            return .unavailable
+        }
     }
 
     private func dropNoticeIfPairingChanged() {
-        let generation = self.appConfig.store.snapshot().pairingGeneration
-        self.pendingRoute.notePairing(generation: generation, paired: self.appConfig.isPaired)
+        let protected = UIApplication.shared.isProtectedDataAvailable
+        let snapshot = self.appConfig.store.snapshot()
+        if snapshot.pairing != nil {
+            self.pendingRoute.notePairing(generation: snapshot.pairingGeneration, paired: true)
+            return
+        }
+        switch self.pairingReload(protected: protected, snapshotPaired: false) {
+        case .absent:
+            self.pendingRoute.notePairing(generation: snapshot.pairingGeneration, paired: false)
+        case .present(let generation, _):
+            self.pendingRoute.notePairing(generation: generation, paired: true)
+        case .unavailable, .notNeeded:
+            return
+        }
     }
 
     private func resolveNoticeIfNeeded() async {
@@ -1537,7 +1591,33 @@ struct RootShellView: View {
         let key = "\(intent)|\(limitation)"
         guard self.presentedLimitationKey != key else { return }
         self.presentedLimitationKey = key
-        self.noticeLimitation = NoticeCopy.line(limitation)
+        self.noticeLimitation = limitation
+    }
+
+    /// Try the open again. Dismissing the sheet does not drop the pending notice.
+    private func retryPresentedNotice() {
+        self.presentedLimitationKey = nil
+        self.noticeLimitation = nil
+        self.pendingRoute.retryOpen()
+    }
+
+    /// Opening history is the explicit abandonment of a pending item. A probe that
+    /// cannot offer the page leaves the recovery sheet and the pending notice in place.
+    private func openHistoryFromRecovery() async {
+        guard self.appConfig.isPaired, let port = self.tunnelManager.activeConnection?.port else { return }
+        let report = await NoticeProbe.classify(port: port)
+        let destination = NoticeRecovery.decideSettings(list: report.list, ready: report.ready)
+        guard case .url = destination else {
+            if case .withheld(let limitation) = destination {
+                self.presentedLimitationKey = nil
+                self.noticeLimitation = limitation
+            }
+            return
+        }
+        let generation = self.appConfig.store.snapshot().pairingGeneration
+        self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
+        self.noticeLimitation = nil
+        self.presentedLimitationKey = nil
     }
 
     private func apply(_ route: NotificationRoute) {

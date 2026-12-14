@@ -11,7 +11,7 @@ struct NotificationsPane: View {
     @AccessibilityFocusState private var headingFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
     @State private var testSend: TestSend = .idle
-    @State private var historyNote: String?
+    @State private var historyLead: HistoryLead = .unknown
 
     enum TestSend: Equatable {
         case idle
@@ -21,9 +21,8 @@ struct NotificationsPane: View {
 
         var message: String? {
             switch self {
-            case .idle: nil
+            case .idle, .sent: nil
             case .sending: AppStrings.ios_home_message2()
-            case .sent: AppStrings.ios_home_message3()
             case .failed: AppStrings.ios_home_message()
             }
         }
@@ -62,75 +61,48 @@ struct NotificationsPane: View {
         return false
     }
 
+    private var deviceNoun: String {
+        UIDevice.current.userInterfaceIdiom == .pad
+            ? AppStrings.ios_home_deviceipad()
+            : AppStrings.ios_home_deviceiphone()
+    }
+
+    private var pairingKnown: Bool {
+        if self.appConfig.isPaired { return true }
+        return UIApplication.shared.isProtectedDataAvailable
+    }
+
+    private var historyTaskID: String {
+        let port = self.pushManager.activeLocalPort ?? 0
+        return "\(self.pairingKnown)|\(self.appConfig.isPaired)|\(port)|\(self.scenePhase)"
+    }
+
     var body: some View {
         List {
             Section {
-                Toggle(AppStrings.ios_home_body49(), isOn: self.ownerSwitch)
-                    .accessibilityIdentifier("shell.notifications.journalToggle")
-
-                if self.pushManager.ownerEnabled {
-                    if self.pushManager.permissionState == .denied {
-                        Text(AppStrings.ios_home_body14())
-                            .foregroundStyle(.secondary)
-                        Button(AppStrings.ios_home_opensettings()) {
-                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                                UIApplication.shared.open(url)
-                            }
-                        }
-                        .hoverEffect(.highlight)
-                    } else {
-                        Text(self.statusText)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("shell.notifications.journalStatus")
-                    }
-
-                    if self.isRegistered {
-                        Button(AppStrings.ios_home_body57()) {
-                            self.testSend = .sending
-                            Task {
-                                let sent = await self.pushManager.sendTestNotification()
-                                self.testSend = sent ? .sent : .failed
-                                if let message = self.testSend.message {
-                                    UIAccessibility.post(notification: .announcement, argument: message)
-                                }
-                            }
-                        }
-                        .disabled(self.pushManager.activeLocalPort == nil || self.testSend == .sending)
-                        .hoverEffect(.highlight)
-
-                        if let message = self.testSend.message {
-                            Text(message)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("shell.notifications.testResult")
-                        }
-                    }
-                }
-            } footer: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(AppStrings.ios_home_body64())
-                    Text(AppStrings.ios_home_body2())
-                    Text(AppStrings.ios_home_body50())
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Button(NoticeCopy.historyTitle()) {
-                    Task { await self.openHistory() }
-                }
-                .accessibilityIdentifier("shell.notifications.history")
-                .hoverEffect(.highlight)
-
-                if let historyNote {
-                    Text(historyNote)
+                Text(NoticeCopy.historyTitle())
+                    .accessibilityIdentifier("shell.notifications.history")
+                if let subtitle = NoticeCopy.historySubtitle(self.historyLead) {
+                    Text(subtitle)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("shell.notifications.historyNote")
                 }
+                self.historyActions
+            }
+
+            Section {
+                self.localAlerts
+            } header: {
+                Text(self.deviceNoun == AppStrings.ios_home_deviceipad()
+                    ? AppStrings.ios_home_localsectionipad()
+                    : AppStrings.ios_home_localsectioniphone())
             }
         }
         .task {
             await self.pushManager.refreshPermissionState()
+        }
+        .task(id: self.historyTaskID) {
+            await self.refreshHistory()
         }
         .onChange(of: self.pushManager.ownerEnabled) {
             self.testSend = .idle
@@ -156,19 +128,182 @@ struct NotificationsPane: View {
         .onAppear { self.headingFocused = true }
     }
 
-    private func openHistory() async {
-        guard self.appConfig.isPaired, let port = self.pushManager.activeLocalPort else {
-            self.historyNote = NoticeCopy.line(.offline)
+    @ViewBuilder private var historyActions: some View {
+        switch self.historyLead {
+        case .unpaired:
+            NavigationLink(value: ShellDestination.pairFlow) {
+                Text(AppStrings.ios_home_historypair())
+            }
+            .accessibilityIdentifier("shell.notifications.pair")
+        case .offline:
+            NavigationLink(value: ShellDestination.status) {
+                Text(AppStrings.ios_home_historyconnection())
+            }
+            .accessibilityIdentifier("shell.notifications.connection")
+        case .older, .denied:
+            EmptyView()
+        case .unknown, .locked, .ready:
+            Button(AppStrings.ios_home_historyopen()) {
+                Task { await self.openHistory() }
+            }
+            .accessibilityIdentifier("shell.notifications.historyOpen")
+            .hoverEffect(.highlight)
+        }
+    }
+
+    @ViewBuilder private var localAlerts: some View {
+        switch NoticeRecovery.localAlerts(
+            permissionDenied: self.pushManager.permissionState == .denied,
+            ownerEnabled: self.pushManager.ownerEnabled
+        ) {
+        case .denied:
+            Text(AppStrings.ios_home_localdenied())
+                .foregroundStyle(.secondary)
+            Button(AppStrings.ios_home_opensettings()) {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            .hoverEffect(.highlight)
+        case .on, .off:
+            Toggle(AppStrings.ios_home_localtoggle(), isOn: self.ownerSwitch)
+                .accessibilityIdentifier("shell.notifications.journalToggle")
+            Text(self.pushManager.ownerEnabled
+                ? AppStrings.ios_home_localon(self.deviceNoun)
+                : AppStrings.ios_home_localoff())
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("shell.notifications.journalStatus")
+            if self.pushManager.ownerEnabled, self.appConfig.isPaired {
+                Button(AppStrings.ios_home_localtest()) {
+                    self.testSend = .sending
+                    Task {
+                        let sent = await self.pushManager.sendTestNotification()
+                        self.testSend = sent ? .sent : .failed
+                        let message = sent
+                            ? AppStrings.ios_home_testrequested(self.deviceNoun)
+                            : self.testSend.message
+                        if let message {
+                            UIAccessibility.post(notification: .announcement, argument: message)
+                        }
+                    }
+                }
+                .disabled(self.pushManager.activeLocalPort == nil || self.testSend == .sending)
+                .hoverEffect(.highlight)
+                if self.testSend == .sent {
+                    Text(AppStrings.ios_home_testrequested(self.deviceNoun))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("shell.notifications.testResult")
+                } else if let message = self.testSend.message {
+                    Text(message)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("shell.notifications.testResult")
+                }
+            }
+        }
+    }
+
+    private func refreshHistory() async {
+        let known = self.pairingKnown
+        let paired = self.appConfig.isPaired
+        let port = self.pushManager.activeLocalPort
+        guard known, paired, let port else {
+            self.historyLead = NoticeRecovery.historyLead(
+                pairingKnown: known,
+                paired: paired,
+                reachable: port != nil,
+                probed: nil,
+                unread: nil
+            )
             return
         }
-        let pair = await NoticeProbe.classify(port: port)
-        switch NoticeRecovery.decideSettings(list: pair.list, ready: pair.ready) {
-        case .url:
-            self.historyNote = nil
-            let generation = self.appConfig.store.snapshot().pairingGeneration
-            self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
-        case .withheld(let limitation):
-            self.historyNote = NoticeCopy.line(limitation)
+        let report = await NoticeProbe.classify(port: port)
+        let destination = NoticeRecovery.decideSettings(list: report.list, ready: report.ready)
+        let unread: Int? = {
+            if case .url = destination { return report.unread }
+            return nil
+        }()
+        self.historyLead = NoticeRecovery.historyLead(
+            pairingKnown: true,
+            paired: true,
+            reachable: true,
+            probed: destination,
+            unread: unread
+        )
+    }
+
+    private func openHistory() async {
+        await self.refreshHistory()
+        guard case .ready = self.historyLead else { return }
+        let generation = self.appConfig.store.snapshot().pairingGeneration
+        self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
+    }
+}
+
+struct NoticeRecoverySheet: View {
+    var title: String?
+    var limitation: Limitation
+    var onRetry: () -> Void
+    var onHistory: () -> Void
+    var onConnection: () -> Void
+    var onBack: () -> Void
+    @State private var showingPair = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let title, let heading = NoticeCopy.recoveryTitle(title) {
+                    Text(heading)
+                        .accessibilityIdentifier("shell.notifications.recovery.title")
+                }
+                Text(NoticeCopy.recoveryBody(self.limitation))
+                    .accessibilityIdentifier("shell.notifications.recovery")
+                ForEach(NoticeRecovery.recoveryActions(self.limitation), id: \.self) { action in
+                    Button(NoticeCopy.recoveryAction(action)) {
+                        switch action {
+                        case .retry: self.onRetry()
+                        case .history: self.onHistory()
+                        case .connection: self.onConnection()
+                        case .pair: self.showingPair = true
+                        case .back: self.onBack()
+                        }
+                    }
+                    .accessibilityIdentifier("shell.notifications.recovery.\(self.actionID(action))")
+                }
+            }
+            .navigationTitle(NoticeCopy.historyTitle())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(AppStrings.ios_home_taprecoveryback(), action: self.onBack)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .sheet(isPresented: self.$showingPair) {
+            NavigationStack {
+                PairFlowView(
+                    onBack: { self.showingPair = false },
+                    onComplete: { self.showingPair = false }
+                )
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(AppStrings.ios_migration_picker_cancel()) {
+                            self.showingPair = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func actionID(_ action: RecoveryAction) -> String {
+        switch action {
+        case .retry: "retry"
+        case .history: "history"
+        case .connection: "connection"
+        case .pair: "pair"
+        case .back: "back"
         }
     }
 }

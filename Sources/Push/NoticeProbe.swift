@@ -14,10 +14,13 @@ nonisolated enum NoticeProbe {
         return URLSession(configuration: configuration)
     }()
 
-    static func classify(port: Int) async -> (list: ProbeClass, ready: ProbeClass) {
+    static func classify(port: Int) async -> (list: ProbeClass, ready: ProbeClass, unread: Int?) {
         async let list = self.sample(path: "/api/notifications", query: "limit=1", port: port)
         async let ready = self.sample(path: "/app/notifications/ready.json", query: nil, port: port)
-        return (NoticeRecovery.classifyProbe(await list), NoticeRecovery.classifyProbe(await ready))
+        let listSample = await list
+        let listClass = NoticeRecovery.classifyProbe(listSample)
+        let unread = listClass == .supported ? NoticeRecovery.unreadTotal(in: listSample.body) : nil
+        return (listClass, NoticeRecovery.classifyProbe(await ready), unread)
     }
 
     private static func sample(path: String, query: String?, port: Int) async -> ProbeSample {

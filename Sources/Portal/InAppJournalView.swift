@@ -75,6 +75,16 @@ struct JournalWebView: UIViewRepresentable {
                 )
             )
         }
+        // Once per web view, before page code. Idle only: a later publish carries a live id.
+        if let idle = NoticeRecovery.script(for: .idle) {
+            configuration.userContentController.addUserScript(
+                WKUserScript(
+                    source: idle,
+                    injectionTime: .atDocumentStart,
+                    forMainFrameOnly: true
+                )
+            )
+        }
         let importHost = self.importIntake.flatMap {
             JournalImportHost(
                 entryURL: self.url,
@@ -874,20 +884,18 @@ struct InAppJournalView: View {
         let pending = self.pendingRoute?.notice
         let claimant = !self.noticeSceneID.isEmpty && self.noticeSceneID == self.pendingRoute?.claimingSceneID()
         let covered = self.dashboard.covered || self.scenePhase != .active
-        let matches = NoticeRecovery.pageMatches(current: self.path, destination: pending?.destinationPath)
-            && !self.noticePageLeft
         return NoticeRecovery.hostState(
             pending: pending,
             claimant: claimant,
             covered: covered,
-            pageMatches: matches
+            shellPath: self.path,
+            pageLeft: self.noticePageLeft
         )
     }
 
     private var noticeResignState: HostState {
-        var state = self.noticeHostState
-        state.visible = false
-        return state
+        // A covered, failed, or disappearing sheet must not keep the notice id.
+        .idle
     }
 
     private var socialJoinOpenKey: SocialJoinGateModel.OpenKey {

@@ -1,5 +1,5 @@
 {
-  "description": "this journal doesn't keep notification history yet.",
+  "description": "your journal needs an update before this notification can open.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "home"
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 51,
-  "source_revision": "74ac6fed37a83f8a4f3673cf5ccfbe5339254dcc3d366fa8300945b1cec812ff",
+  "max_length": 63,
+  "source_revision": "053d8957a83bb94db9903045fd030a205629c7841daa1f086f696c72d67543cd",
   "risk": "routine",
   "auto_merge": true
 }
