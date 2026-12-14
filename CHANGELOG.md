@@ -6,28 +6,29 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.34 (190)] - 2026-12-14
+
 ### Changed
 
-- on iphone and ipad, the status screen now offers "keep syncing in the background" when a large batch or large file is waiting for your journal, and picking or dropping a large import starts background syncing right away when the system allows.
-- on iphone and ipad, background sync progress now shows transfer size instead of whole items, and background syncing waits through brief connection drops so transfers can continue once your journal reconnects.
+- on iphone and ipad, the status screen now offers "keep syncing in the background" when a large batch or large file is waiting to go to your journal, and picking or dropping a large import starts background syncing right away when the system allows.
+- on iphone and ipad, background sync progress now shows how much of a transfer is done instead of counting whole items, and background syncing waits through brief connection drops so transfers can continue once your journal reconnects.
 
 ### Fixed
 
-- on iphone and ipad, the status indicator on home and the status screen now agree on what's syncing and what's waiting. the count covers only finished items waiting to go to your journal. status shows "syncing" only while items are moving and "waiting" when they are between transfers. a recording or screen share that also carries location is listed once, under audio or screen.
-- on iphone and ipad, the audio, location, screen, and calendar pages no longer say an item needs attention when there is nothing for you to fix.
 - on iphone and ipad, syncing an import in the background and saving a journal copy no longer show file names on the lock screen or Dynamic Island.
+- on iphone and ipad, the status indicator on home and the status screen now agree on what's syncing and what's waiting. the waiting count covers only finished items waiting to go to your journal. status shows "syncing" only while items are moving and "waiting" when they are between transfers. a recording or screen share that also carries location is listed once, under audio or screen.
 - on iphone and ipad, finishing a background sync while the solstone app was open could close the connection to your journal.
-- on iphone and ipad, checking calendars, folders, screenshots, and Obsidian in the background did not connect to your journal when photos was off; background sync now connects and catches up on waiting items across your enabled sources when the system gives the app background time.
+- on iphone and ipad, checking calendars, folders, screenshots, and Obsidian in the background did not connect to your journal when photos was off. background sync now connects and catches up on waiting items across your enabled sources when the system gives the app background time.
 - photos no longer says "needs attention" during brief offline moments or when your journal is busy. if the first scan can't finish right away, home stays on "setting up" while it retries and the photos page explains what happened.
 - Garmin watch now lets you tap "try again" to reconnect a stalled Bluetooth link instead of closing the app. it shows "Bluetooth is off" instead of "needs attention" when Bluetooth is off, stays in setup until you've paired a watch, and links to the Connect IQ Store if the watch app needs an update.
 - Obsidian now offers "try again" if saved vault changes can't be read or a change can't be saved. the vault picker stays hidden while saved changes can't be read.
 - Safari no longer flashes "checking…" or "needs attention" before you set it up. you can tap "try again" when storage for Safari pages is full or Safari pages on this device can't be read, and you can retry or remove pages that couldn't go into your journal.
 - imports waiting on a journal re-pair no longer say "needs attention" on home, and the import page offers a button to pair again.
-- location now offers both opening settings and matching your level to what's allowed when permission is below what you picked, and shows a plain message with a "try again" button if location can't start.
+- location now offers both opening settings and matching your detail level to what's allowed when permission is below what you picked, and shows a message with a "try again" button if location can't start.
 - audio tells you to free up space and shows a retry button when this device is full.
 - apple watch returns to setup if you remove the watch app, lets you clear an update notice if you already removed it, and lets you dismiss a notice that watch audio stopped on its own.
 - folders now wait for two read failures in a row before saying "needs attention".
-- screen sharing lets you dismiss a past notice or retry when unavailable, and glow settings lets you retry or remove a glow that couldn't reach your journal.
+- screen sharing lets you dismiss a past notice, and glow settings lets you retry or remove a glow that couldn't reach your journal.
 
 ## [2.0.33 (189)] - 2026-12-13
 
