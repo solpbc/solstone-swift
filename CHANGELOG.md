@@ -6,11 +6,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.36 (192)] - 2026-12-15
+
 ### Fixed
 
-- on iphone and ipad, the app now does less background checking for Safari pages when nothing has changed.
-- on iphone and ipad, keeping audio on now does less background work and skips refreshing widgets when nothing has changed.
-- on iphone and ipad, staying connected to your journal now does less work while the app is open or syncing, without re-reading pairing details repeatedly.
+- on iphone and ipad, opening a tile in your journal's tiles view could say "this device or app version can't open tiles yet." if your journal opened before home finished checking in, or on ipad when home was hidden. once your journal is connected, tiles now open without closing and reopening your journal.
+- on iphone and ipad, the app now does less background work while checking for Safari pages, keeping audio on, or staying connected to your journal, and skips refreshing widgets when nothing has changed.
 
 ## [2.0.35 (191)] - 2026-12-15
 
