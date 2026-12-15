@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SwiftUI
 
 nonisolated func watchElapsedDisplay(seconds: Int) -> String {
     let s = max(0, seconds)
@@ -48,4 +49,38 @@ nonisolated func watchHomeElapsedNextFire(
     }
     let nextBoundaryIndex = floor(elapsed / 60.0) + 1.0
     return sessionStart.addingTimeInterval(nextBoundaryIndex * 60.0)
+}
+
+nonisolated struct WatchHomeElapsedSchedule: TimelineSchedule {
+    let sessionStart: Date
+    let sceneActive: Bool
+    let luminanceReduced: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
+        Entries(
+            sessionStart: self.sessionStart,
+            sceneActive: self.sceneActive && mode == .normal,
+            luminanceReduced: self.luminanceReduced || mode == .lowFrequency,
+            current: startDate
+        )
+    }
+
+    struct Entries: Sequence, IteratorProtocol {
+        let sessionStart: Date
+        let sceneActive: Bool
+        let luminanceReduced: Bool
+        var current: Date?
+
+        mutating func next() -> Date? {
+            guard let now = self.current else { return nil }
+            let nextDate = watchHomeElapsedNextFire(
+                sessionStart: self.sessionStart,
+                now: now,
+                sceneActive: self.sceneActive,
+                luminanceReduced: self.luminanceReduced
+            )
+            self.current = nextDate
+            return now
+        }
+    }
 }

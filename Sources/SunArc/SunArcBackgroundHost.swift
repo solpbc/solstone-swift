@@ -180,13 +180,13 @@ nonisolated struct SunArcBackgroundMoment: Sendable {
 /// The sun, all day — one Canvas behind a native surface and one minute clock shared by its
 /// ground, glows and mark.
 ///
-/// The host resolves one moment for the whole surface. watchOS draws the root canvas
-/// directly. iOS/iPadOS navigation content reads the same moment and viewport through the
-/// environment and draws the clipped part of that one scene inside each native navigation
-/// host. That keeps one sun across an iPad split without reaching into private UIKit hosts.
+/// The host resolves one moment for the whole surface. iOS/iPadOS navigation content reads the
+/// same moment and viewport through the environment and draws the clipped part of that one scene
+/// inside each native navigation host, keeping one sun across an iPad split without reaching into
+/// private UIKit hosts. watchOS renders through `WatchSunArcBackground` directly.
 ///
 /// 🔒 The appearance is the owner's (2026-09-23): the host reads `\.colorScheme` and never
-/// sets it. The watch, which has no light mode, passes `fixedAppearance: .dark`.
+/// sets it.
 struct SunArcBackgroundHost<Content: View>: View {
     @State private var exposure = SunArcExposure()
     private let rootCovered: Bool
@@ -341,15 +341,9 @@ extension EnvironmentValues {
 /// clock picks the time of day only; ⛔ it never picks the appearance.
 private struct SunArcBackgroundTimeline<ClockContent: View>: View {
     @Environment(\.scenePhase) private var scenePhase
-    /// Whether the minute clock runs. On watchOS it always does: Always On renders the face
-    /// ahead from this schedule, so it must not change with view state (scene phase, a
-    /// painter appearing or disappearing) at the hand-off. Elsewhere it pauses while hidden.
+    /// Whether the minute clock runs; pauses while hidden or inactive.
     private var clockRuns: Bool {
-#if os(watchOS)
-        true
-#else
-        scenePhase == .active && exposure.visible
-#endif
+        self.scenePhase == .active && self.exposure.visible
     }
     let palette: SunArcGroundPalette
     let appearance: SunArcAppearance
@@ -580,7 +574,7 @@ private enum SunArcBackgroundDrawing {
     }
 }
 
-private extension Color {
+extension Color {
     init(sunArcHex hex: String) {
         let rgb = SunArcOKLab.rgb(fromHex: hex)
         self.init(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b, opacity: 1)

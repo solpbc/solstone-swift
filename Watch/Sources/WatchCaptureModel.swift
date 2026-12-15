@@ -124,7 +124,7 @@ final class WatchCaptureModel {
         )
         engine.onPresentationChanged = { [weak self, weak engine] presentation in
             guard let self else { return }
-            self.sunArcPresentationCoordinate = engine?.sunArcPresentationCoordinate
+            self.updateSunArcPresentationCoordinate(engine?.sunArcPresentationCoordinate)
             guard self.presentation != presentation else { return }
             self.presentation = presentation
         }
@@ -177,7 +177,7 @@ final class WatchCaptureModel {
         self.engine = engine
         engine.reconcileOnLaunch()
         self.presentation = engine.ownerPresentation
-        self.sunArcPresentationCoordinate = engine.sunArcPresentationCoordinate
+        self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
         self.enqueueComplicationSnapshotPublication()
     }
 
@@ -240,7 +240,7 @@ final class WatchCaptureModel {
         self.engine?.start()
         if let engine = self.engine {
             self.presentation = engine.ownerPresentation
-            self.sunArcPresentationCoordinate = engine.sunArcPresentationCoordinate
+            self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
         }
     }
 
@@ -248,8 +248,18 @@ final class WatchCaptureModel {
         self.engine?.stop()
         if let engine = self.engine {
             self.presentation = engine.ownerPresentation
-            self.sunArcPresentationCoordinate = engine.sunArcPresentationCoordinate
+            self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
         }
+    }
+
+    /// Publishes a new sun-arc presentation coordinate only when it crosses the coarse threshold,
+    /// avoiding `@Observable` view invalidations on nil-to-nil writes and small GPS updates.
+    func updateSunArcPresentationCoordinate(_ next: SunArcCoordinate?) {
+        guard SunArcCoordinate.shouldUpdatePresentation(
+            from: self.sunArcPresentationCoordinate,
+            to: next
+        ) else { return }
+        self.sunArcPresentationCoordinate = next
     }
 
     func republishStatusOnActivation() {

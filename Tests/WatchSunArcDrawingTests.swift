@@ -4,6 +4,7 @@
 #if canImport(solstone_swift)
 @testable import solstone_swift
 #endif
+import SwiftUI
 import XCTest
 
 /// The watch's wrist-down face (the bi-modal watch, 2026-09-23): only the sun arc's
@@ -137,5 +138,191 @@ nonisolated final class WatchSunArcDrawingTests: XCTestCase {
                 XCTAssertEqual(drawing.sunOpacity, expectedOpacity, accuracy: 1e-6)
             }
         }
+    }
+
+    func testSunArcMarkTransformAndScaledRingLineWidth() {
+        let center = CGPoint(x: 132.5, y: 94.0)
+        let diameter = SunArc.phi * 208.0
+        let transform = SunArcMark.transform(center: center, diameter: diameter)
+
+        let mappedCenter = SunArcMark.center.applying(transform)
+        XCTAssertEqual(mappedCenter.x, center.x, accuracy: 1e-9)
+        XCTAssertEqual(mappedCenter.y, center.y, accuracy: 1e-9)
+
+        // All ten beam tips sit at Euclidean distance diameter / 2 from center.
+        let tipRadiusMarkSpace = Double(SunArcMark.span) / 2
+        for index in 0..<10 {
+            let radians = Double(index) * 36.0 * .pi / 180.0
+            let markTip = CGPoint(
+                x: Double(SunArcMark.center.x) + tipRadiusMarkSpace * sin(radians),
+                y: Double(SunArcMark.center.y) - tipRadiusMarkSpace * cos(radians)
+            )
+            let sceneTip = markTip.applying(transform)
+            let distance = hypot(sceneTip.x - center.x, sceneTip.y - center.y)
+            XCTAssertEqual(distance, diameter / 2, accuracy: 1e-6, "beam \(index) tip radius")
+        }
+
+        // Beams at 0° and 180° establish the exact vertical bounding extent center.y ± diameter / 2.
+        let beamsBounds = SunArcMark.beamsPath().applying(transform).boundingRect
+        XCTAssertEqual(beamsBounds.minY, center.y - diameter / 2, accuracy: 1e-4)
+        XCTAssertEqual(beamsBounds.maxY, center.y + diameter / 2, accuracy: 1e-4)
+        XCTAssertEqual(beamsBounds.midX, center.x, accuracy: 1e-4)
+
+        // Ring path maps centered at center with scaled radius and scaled stroke width.
+        let expectedRingRadius = Double(SunArcMark.ringRadius) * diameter / Double(SunArcMark.span)
+        let ringBounds = SunArcMark.ringPath().applying(transform).boundingRect
+        XCTAssertEqual(ringBounds.midX, center.x, accuracy: 1e-6)
+        XCTAssertEqual(ringBounds.midY, center.y, accuracy: 1e-6)
+        XCTAssertEqual(ringBounds.width, expectedRingRadius * 2, accuracy: 1e-6)
+        XCTAssertEqual(ringBounds.height, expectedRingRadius * 2, accuracy: 1e-6)
+
+        let expectedRingLineWidth = Double(SunArcMark.ringLineWidth) * diameter / Double(SunArcMark.span)
+        XCTAssertEqual(SunArcMark.scaledRingLineWidth(diameter: diameter), expectedRingLineWidth, accuracy: 1e-9)
+        XCTAssertGreaterThan(SunArcMark.scaledRingLineWidth(diameter: diameter), 20)
+    }
+
+    func testPresentationCoordinateUpdateFilter() {
+        let denver = SunArcCoordinate(latitude: 39.7392, longitude: -104.9903)
+        let nearby = SunArcCoordinate(latitude: 39.7892, longitude: -105.0803) // +0.05°, -0.09°
+        let movedLat = SunArcCoordinate(latitude: 39.85, longitude: -104.9903) // +0.11°
+        let movedLon = SunArcCoordinate(latitude: 39.7392, longitude: -105.10) // -0.11°
+
+        XCTAssertFalse(SunArcCoordinate.shouldUpdatePresentation(from: nil, to: nil))
+        XCTAssertTrue(SunArcCoordinate.shouldUpdatePresentation(from: nil, to: denver))
+        XCTAssertTrue(SunArcCoordinate.shouldUpdatePresentation(from: denver, to: nil))
+        XCTAssertFalse(SunArcCoordinate.shouldUpdatePresentation(from: denver, to: denver))
+        XCTAssertFalse(SunArcCoordinate.shouldUpdatePresentation(from: denver, to: nearby))
+        XCTAssertTrue(SunArcCoordinate.shouldUpdatePresentation(from: denver, to: movedLat))
+        XCTAssertTrue(SunArcCoordinate.shouldUpdatePresentation(from: denver, to: movedLon))
+
+        // Exact inclusive boundary using representable dyadic fractions (0.125 = 1/8).
+        let origin = SunArcCoordinate(latitude: 40.0, longitude: -105.0)
+        XCTAssertTrue(SunArcCoordinate.shouldUpdatePresentation(
+            from: origin,
+            to: SunArcCoordinate(latitude: 40.125, longitude: -105.0),
+            thresholdDegrees: 0.125
+        ))
+        XCTAssertTrue(SunArcCoordinate.shouldUpdatePresentation(
+            from: origin,
+            to: SunArcCoordinate(latitude: 40.0, longitude: -105.125),
+            thresholdDegrees: 0.125
+        ))
+    }
+
+    func testWatchSunArcRenderSpecAcrossDaytimeWristUpAndWristDown() {
+        let denverTZ = TimeZone(identifier: "America/Denver")!
+        let palette = SunArcGroundPalette()
+
+        // Daytime (midday, night == 0): night sky and live meteors are off regardless of wrist or scene phase.
+        let midday = SunArcBackgroundMoment.resolve(
+            date: Date(timeIntervalSince1970: 1_789_843_980),
+            timeZone: denverTZ,
+            palette: palette,
+            appearance: .dark,
+            presentationCoordinate: nil
+        )
+        XCTAssertEqual(midday.time.night, 0)
+        for blackGround in [false, true] {
+            for usesDebug in [false, true] {
+                let spec = WatchSunArcRenderSpec.resolve(
+                    moment: midday,
+                    blackGround: blackGround,
+                    usesDebugScene: usesDebug
+                )
+                XCTAssertFalse(spec.showsNightSky)
+                XCTAssertFalse(spec.allowsLiveClock)
+                XCTAssertEqual(spec.clockMinute, 0)
+                XCTAssertFalse(WatchSunArcRenderSpec.liveMeteorsEnabled(
+                    night: midday.time.night,
+                    blackGround: blackGround,
+                    usesDebugScene: usesDebug,
+                    sceneActive: true
+                ))
+            }
+        }
+
+        // Solar midnight + 30 s (00:52:30): distinct floored minute (52.0) vs meteorMinutes (52.5).
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 9
+        components.day = 23
+        components.hour = 0
+        components.minute = 52
+        components.second = 30
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = denverTZ
+        let midnightHalf = calendar.date(from: components)!
+        let nightMoment = SunArcBackgroundMoment.resolve(
+            date: midnightHalf,
+            timeZone: denverTZ,
+            palette: palette,
+            appearance: .dark,
+            presentationCoordinate: nil
+        )
+        XCTAssertGreaterThan(nightMoment.time.night, 0)
+        XCTAssertEqual(nightMoment.time.minutes, 52.0, accuracy: 1e-9)
+        XCTAssertEqual(nightMoment.meteorMinutes ?? -1, 52.5, accuracy: 1e-9)
+
+        // Wrist up, live scene: night sky on, live meteors permitted, unquantized minute preserved.
+        let wristUpLive = WatchSunArcRenderSpec.resolve(
+            moment: nightMoment,
+            blackGround: false,
+            usesDebugScene: false
+        )
+        XCTAssertTrue(wristUpLive.showsNightSky)
+        XCTAssertTrue(wristUpLive.allowsLiveClock)
+        XCTAssertEqual(wristUpLive.nightMinute, 52.5, accuracy: 1e-9)
+        XCTAssertEqual(wristUpLive.clockMinute, 52.5, accuracy: 1e-9)
+        XCTAssertTrue(WatchSunArcRenderSpec.liveMeteorsEnabled(
+            night: nightMoment.time.night,
+            blackGround: false,
+            usesDebugScene: false,
+            sceneActive: true
+        ))
+        XCTAssertFalse(WatchSunArcRenderSpec.liveMeteorsEnabled(
+            night: nightMoment.time.night,
+            blackGround: false,
+            usesDebugScene: false,
+            sceneActive: false
+        ))
+
+        // Wrist up with debug scene: night sky stays visible, live meteor clock stays off.
+        let wristUpDebug = WatchSunArcRenderSpec.resolve(
+            moment: nightMoment,
+            blackGround: false,
+            usesDebugScene: true
+        )
+        XCTAssertTrue(wristUpDebug.showsNightSky)
+        XCTAssertFalse(wristUpDebug.allowsLiveClock)
+        XCTAssertEqual(wristUpDebug.clockMinute, 0)
+        XCTAssertFalse(WatchSunArcRenderSpec.liveMeteorsEnabled(
+            night: nightMoment.time.night,
+            blackGround: false,
+            usesDebugScene: true,
+            sceneActive: true
+        ))
+
+        // Wrist down: night sky stays visible regardless of scene phase, minute is quantized, live meteors off.
+        let wristDown = WatchSunArcRenderSpec.resolve(
+            moment: nightMoment,
+            blackGround: true,
+            usesDebugScene: false
+        )
+        XCTAssertTrue(wristDown.showsNightSky)
+        XCTAssertFalse(wristDown.allowsLiveClock)
+        XCTAssertEqual(wristDown.nightMinute, 52.0, accuracy: 1e-9)
+        XCTAssertEqual(wristDown.clockMinute, 0)
+        XCTAssertFalse(WatchSunArcRenderSpec.liveMeteorsEnabled(
+            night: nightMoment.time.night,
+            blackGround: true,
+            usesDebugScene: false,
+            sceneActive: true
+        ))
+        XCTAssertFalse(WatchSunArcRenderSpec.liveMeteorsEnabled(
+            night: nightMoment.time.night,
+            blackGround: true,
+            usesDebugScene: false,
+            sceneActive: false
+        ))
     }
 }

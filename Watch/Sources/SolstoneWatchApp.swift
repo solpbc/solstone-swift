@@ -141,11 +141,11 @@ struct SolstoneWatchApp: App {
 
 /// The watch face (2026-10-29): the sun arc is always the background. Wrist up it is the dark
 /// sun arc with the controls and details above it; wrist down (`isLuminanceReduced`) it is the
-/// sun arc over black, and nothing else. The background host stays mounted for the life of the
-/// scene, so a wrist drop changes only how it draws: its measured viewport and its minute clock
-/// are already in place when Always On captures the frame. `WatchHomeView` holds one
-/// unconditional position, so its `.task`, its `scenePhase` raise handler and its elapsed
-/// timeline keep their identity across the switch.
+/// sun arc over black, and nothing else. `WatchSunArcBackground` stays mounted unconditionally
+/// for the life of the scene, while `WatchHomeView` mounts only while wrist is up so Always On
+/// has no hidden `ScrollView`, material, glass button, or second `TimelineView`. Session
+/// activation and `scenePhase` transitions live on an unconditional zero-size observer sibling
+/// so they keep their identity across wrist drops without invalidating the sun-arc background.
 private struct WatchSunArcRoot: View {
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     let sessionModel: WatchSessionModel
@@ -173,16 +173,17 @@ private struct WatchSunArcRoot: View {
         let mode = WatchFaceMode(luminanceReduced: self.effectiveLuminanceReduced)
         let face = ZStack {
             self.sunArc(blackGround: mode.blackGround)
-            WatchHomeView(model: self.sessionModel, captureModel: self.captureModel)
-                .opacity(mode.showsContent ? 1 : 0)
-                .accessibilityHidden(!mode.showsContent)
-                .allowsHitTesting(mode.showsContent)
-                .task {
-#if DEBUG && targetEnvironment(simulator)
-                    if SolstoneWatchApp.usesSimulatorSyntheticSession { return }
-#endif
-                    self.sessionModel.activate()
-                }
+            if mode.showsContent {
+                WatchHomeView(model: self.sessionModel, captureModel: self.captureModel)
+                    .transition(.identity)
+            }
+        }
+        .transaction(value: mode.showsContent) { $0.animation = nil }
+        .background {
+            WatchSceneLifecycleObserver(
+                sessionModel: self.sessionModel,
+                captureModel: self.captureModel
+            )
         }
 #if DEBUG && targetEnvironment(simulator)
         if self.isWristDown {
@@ -198,24 +199,49 @@ private struct WatchSunArcRoot: View {
     /// The background: the dark sun arc wrist up, the sun arc over black wrist down.
     private func sunArc(blackGround: Bool) -> some View {
 #if DEBUG && targetEnvironment(simulator)
-        SunArcBackgroundHost(
+        WatchSunArcBackground(
             palette: SunArcGroundPalette(),
             presentationCoordinate: self.captureModel.sunArcPresentationCoordinate,
             debugOverride: Self.sunArcDebugOverride,
-            fixedAppearance: .dark,
             blackGround: blackGround
-        ) {
-            EmptyView()
-        }
+        )
 #else
-        SunArcBackgroundHost(
+        WatchSunArcBackground(
             palette: SunArcGroundPalette(),
             presentationCoordinate: self.captureModel.sunArcPresentationCoordinate,
-            fixedAppearance: .dark,
             blackGround: blackGround
-        ) {
-            EmptyView()
-        }
+        )
 #endif
+    }
+}
+
+/// Owns session activation and foreground/background transitions unconditionally so `WatchHomeView`
+/// can unmount during Always On without dropping `.task` or `handleOwnerLeft()`, and without
+/// subscribing `WatchSunArcRoot` or `WatchSunArcBackground` to `scenePhase`.
+private struct WatchSceneLifecycleObserver: View {
+    @Environment(\.scenePhase) private var scenePhase
+    let sessionModel: WatchSessionModel
+    let captureModel: WatchCaptureModel
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .task {
+#if DEBUG && targetEnvironment(simulator)
+                if SolstoneWatchApp.usesSimulatorSyntheticSession { return }
+#endif
+                self.sessionModel.activate()
+            }
+            .onChange(of: self.scenePhase) { _, newPhase in
+                switch newPhase {
+                case .active:
+                    self.captureModel.handleOwnerVisibleRaise()
+                case .background:
+                    self.captureModel.handleOwnerLeft()
+                default:
+                    break
+                }
+            }
     }
 }

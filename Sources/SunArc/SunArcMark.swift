@@ -87,22 +87,47 @@ nonisolated enum SunArcMark {
         return path
     }
 
-    /// All ten beams, one filled path (gold).
-    static func beamsPath() -> Path {
+    private static let cachedBeamsPath: Path = {
         var path = Path()
         for i in 0..<beamCount {
             path.addPath(beamPath(index: i))
         }
         return path
+    }()
+
+    private static let cachedRingPath: Path = Path(ellipseIn: CGRect(
+        x: Double(center.x) - Double(ringRadius),
+        y: Double(center.y) - Double(ringRadius),
+        width: Double(ringRadius) * 2,
+        height: Double(ringRadius) * 2
+    ))
+
+    /// All ten beams, one filled path (gold).
+    static func beamsPath() -> Path {
+        Self.cachedBeamsPath
     }
 
     /// The ring (stroke orange, `ringLineWidth` wide).
     static func ringPath() -> Path {
-        Path(ellipseIn: CGRect(
-            x: Double(center.x) - Double(ringRadius),
-            y: Double(center.y) - Double(ringRadius),
-            width: Double(ringRadius) * 2,
-            height: Double(ringRadius) * 2
-        ))
+        Self.cachedRingPath
+    }
+
+    /// Maps mark-space coordinates (`center = (16, 16)`, `span = 27`) into scene coordinates
+    /// centered at `center` with tip-to-tip extent `diameter`.
+    static func transform(center: CGPoint, diameter: Double) -> CGAffineTransform {
+        let scale = diameter / Double(Self.span)
+        return CGAffineTransform(
+            a: scale,
+            b: 0,
+            c: 0,
+            d: scale,
+            tx: center.x - Self.center.x * scale,
+            ty: center.y - Self.center.y * scale
+        )
+    }
+
+    /// Ring stroke width scaled from mark-space into scene coordinates for a mark of `diameter`.
+    static func scaledRingLineWidth(diameter: Double) -> Double {
+        Double(Self.ringLineWidth) * diameter / Double(Self.span)
     }
 }

@@ -81,9 +81,31 @@ public nonisolated struct SunArcCoordinate: Sendable, Equatable {
     public let latitude: Double
     public let longitude: Double
 
+    /// Minimum change in latitude or longitude (degrees, ~11 km) before a host updates the
+    /// presentation coordinate driving sunrise and sunset. Smaller movement shifts rise and set
+    /// by under half a minute and should not invalidate background views.
+    public static let defaultPresentationThresholdDegrees: Double = 0.1
+
     public init(latitude: Double, longitude: Double) {
         self.latitude = latitude
         self.longitude = longitude
+    }
+
+    /// Whether replacing `previous` with `next` should publish a new presentation coordinate.
+    public static func shouldUpdatePresentation(
+        from previous: SunArcCoordinate?,
+        to next: SunArcCoordinate?,
+        thresholdDegrees: Double = Self.defaultPresentationThresholdDegrees
+    ) -> Bool {
+        switch (previous, next) {
+        case (nil, nil):
+            false
+        case (nil, .some), (.some, nil):
+            true
+        case let (.some(old), .some(new)):
+            abs(new.latitude - old.latitude) >= thresholdDegrees
+                || abs(new.longitude - old.longitude) >= thresholdDegrees
+        }
     }
 }
 

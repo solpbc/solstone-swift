@@ -2,6 +2,8 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import Observation
+import os
 import WatchConnectivity
 import XCTest
 
@@ -940,6 +942,44 @@ final class WatchCaptureModelSignpostTests: XCTestCase {
             $0.kind == .end && $0.boundary == .relayDrain && $0.fields.trigger == .connectivityReachability
         })
         _ = model
+    }
+
+    func testSunArcPresentationCoordinateObservationThrottling() async throws {
+        let (model, _) = try self.makeStatusPublicationFixture(name: "sun-arc-coordinate-throttling")
+        await model.settled()
+
+        func trackInvalidations(during action: () -> Void) -> Int {
+            let invalidations = OSAllocatedUnfairLock(initialState: 0)
+            withObservationTracking {
+                _ = model.sunArcPresentationCoordinate
+            } onChange: {
+                invalidations.withLock { $0 += 1 }
+            }
+            action()
+            return invalidations.withLock { $0 }
+        }
+
+        let denver = SunArcCoordinate(latitude: 39.7392, longitude: -104.9903)
+        let nearby = SunArcCoordinate(latitude: 39.7401, longitude: -104.9890)
+        let moved = SunArcCoordinate(latitude: 39.8500, longitude: -104.9903)
+
+        XCTAssertNil(model.sunArcPresentationCoordinate)
+        XCTAssertEqual(trackInvalidations { model.updateSunArcPresentationCoordinate(nil) }, 0)
+        XCTAssertEqual(trackInvalidations { model.stop() }, 0)
+
+        XCTAssertEqual(trackInvalidations { model.updateSunArcPresentationCoordinate(denver) }, 1)
+        XCTAssertEqual(model.sunArcPresentationCoordinate, denver)
+
+        XCTAssertEqual(trackInvalidations { model.updateSunArcPresentationCoordinate(denver) }, 0)
+        XCTAssertEqual(trackInvalidations { model.updateSunArcPresentationCoordinate(nearby) }, 0)
+        XCTAssertEqual(model.sunArcPresentationCoordinate, denver)
+
+        XCTAssertEqual(trackInvalidations { model.updateSunArcPresentationCoordinate(moved) }, 1)
+        XCTAssertEqual(model.sunArcPresentationCoordinate, moved)
+
+        XCTAssertEqual(trackInvalidations { model.updateSunArcPresentationCoordinate(nil) }, 1)
+        XCTAssertNil(model.sunArcPresentationCoordinate)
+        await model.settled()
     }
 
     private func makeStatusPublicationFixture(

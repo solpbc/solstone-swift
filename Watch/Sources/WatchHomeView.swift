@@ -70,16 +70,6 @@ struct WatchHomeView: View {
                 .padding(.top, 4)
                 .padding(.bottom, 2)
         }
-        .onChange(of: self.scenePhase) { _, newPhase in
-            switch newPhase {
-            case .active:
-                self.captureModel.handleOwnerVisibleRaise()
-            case .background:
-                self.captureModel.handleOwnerLeft()
-            default:
-                break
-            }
-        }
     }
 }
 
@@ -272,40 +262,6 @@ private extension WatchHomeView {
         } else {
             button
                 .buttonStyle(.glass)
-        }
-    }
-}
-
-nonisolated struct WatchHomeElapsedSchedule: TimelineSchedule {
-    let sessionStart: Date
-    let sceneActive: Bool
-    let luminanceReduced: Bool
-
-    func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
-        Entries(
-            sessionStart: self.sessionStart,
-            sceneActive: self.sceneActive,
-            luminanceReduced: self.luminanceReduced,
-            current: startDate
-        )
-    }
-
-    struct Entries: Sequence, IteratorProtocol {
-        let sessionStart: Date
-        let sceneActive: Bool
-        let luminanceReduced: Bool
-        var current: Date?
-
-        mutating func next() -> Date? {
-            guard let now = self.current else { return nil }
-            let nextDate = watchHomeElapsedNextFire(
-                sessionStart: self.sessionStart,
-                now: now,
-                sceneActive: self.sceneActive,
-                luminanceReduced: self.luminanceReduced
-            )
-            self.current = nextDate
-            return now
         }
     }
 }

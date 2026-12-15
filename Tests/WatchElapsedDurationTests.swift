@@ -4,6 +4,7 @@
 #if canImport(solstone_swift)
 @testable import solstone_swift
 #endif
+import SwiftUI
 import XCTest
 
 nonisolated final class WatchElapsedDurationTests: XCTestCase {
@@ -95,5 +96,29 @@ nonisolated final class WatchElapsedDurationTests: XCTestCase {
         )
         XCTAssertEqual(fireMinus5, sessionStart)
         XCTAssertGreaterThan(fireMinus5, nowMinus5)
+    }
+
+    func testWatchHomeElapsedScheduleRespectsTimelineMode() {
+        let sessionStart = Date(timeIntervalSince1970: 1_700_000_000)
+        let startDate = sessionStart.addingTimeInterval(10)
+        let schedule = WatchHomeElapsedSchedule(
+            sessionStart: sessionStart,
+            sceneActive: true,
+            luminanceReduced: false
+        )
+
+        let normalEntries = Array(schedule.entries(from: startDate, mode: .normal).prefix(3))
+        XCTAssertEqual(normalEntries, [
+            startDate,
+            startDate.addingTimeInterval(1),
+            startDate.addingTimeInterval(2),
+        ])
+
+        let lowFrequencyEntries = Array(schedule.entries(from: startDate, mode: .lowFrequency).prefix(3))
+        XCTAssertEqual(lowFrequencyEntries, [
+            startDate,
+            sessionStart.addingTimeInterval(60),
+            sessionStart.addingTimeInterval(120),
+        ])
     }
 }
