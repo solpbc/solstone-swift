@@ -37,6 +37,10 @@ struct JournalWebView: UIViewRepresentable {
     var expectedNoticePath: String? = nil
     /// True only while a matching item tap is the trusted page. A cover does not watch.
     var watchNoticeSelection: Bool = false
+    var tilesAvailable: Bool = false
+    var needsTilesRecheck: Bool = false
+    var tilesAvailableProvider: (@MainActor () -> Bool)? = nil
+    var onTilesRouteVisit: (@MainActor () -> Void)? = nil
 
     /// Stable identity keyed on origin + journal instance so navigating between paths on the
     /// same journal (e.g. `/app/import/` -> `/app/import/<id>`) reuses the existing `WKWebView`
@@ -95,6 +99,9 @@ struct JournalWebView: UIViewRepresentable {
             exportTransportKind: self.exportTransportKind
         )
         importHost?.dashboard = self.admission
+        if let tilesAvailableProvider = self.tilesAvailableProvider {
+            importHost?.tilesAvailable = tilesAvailableProvider
+        }
         importHost?.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         NoticeJournalSurface.attach(webView, admission: self.admission)
@@ -104,6 +111,9 @@ struct JournalWebView: UIViewRepresentable {
             coordinator.handleNoticeSelection(selection, visibleID: visibleID, in: webView)
         }
         context.coordinator.importHost = importHost
+        context.coordinator.lastTilesAvailable = self.tilesAvailable
+        context.coordinator.needsTilesRecheck = self.needsTilesRecheck
+        context.coordinator.onTilesRouteVisit = self.onTilesRouteVisit
         context.coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
@@ -132,6 +142,12 @@ struct JournalWebView: UIViewRepresentable {
         context.coordinator.onNoticePageLeft = self.onNoticePageLeft
         context.coordinator.setExpectedNoticePath(self.expectedNoticePath)
         context.coordinator.watchNoticeSelection = self.watchNoticeSelection
+        context.coordinator.needsTilesRecheck = self.needsTilesRecheck
+        context.coordinator.onTilesRouteVisit = self.onTilesRouteVisit
+        if context.coordinator.lastTilesAvailable != self.tilesAvailable {
+            context.coordinator.lastTilesAvailable = self.tilesAvailable
+            context.coordinator.importHost?.syncTilesAvailability()
+        }
         context.coordinator.requestLoad(
             url: self.url,
             reloadToken: self.reloadToken,
@@ -182,6 +198,19 @@ struct JournalWebView: UIViewRepresentable {
         /// An address that has not arrived yet is not a departure.
         @MainActor private var noticePageDeparted = false
         @MainActor private var noticePageArrived = false
+        @MainActor var lastTilesAvailable = false
+        @MainActor var needsTilesRecheck = false
+        @MainActor var onTilesRouteVisit: (() -> Void)?
+
+        nonisolated static func isTilesRoutePath(_ path: String) -> Bool {
+            path == "/app/tiles" || path.hasPrefix("/app/tiles/")
+        }
+
+        @MainActor
+        func noteTilesRouteVisitIfNeeded(path: String) {
+            guard !self.isTornDown, Self.isTilesRoutePath(path), self.needsTilesRecheck else { return }
+            self.onTilesRouteVisit?()
+        }
 
         @MainActor
         func setExpectedNoticePath(_ path: String?) {
@@ -361,6 +390,7 @@ struct JournalWebView: UIViewRepresentable {
                     let currentPath = webView.url?.path ?? ""
                     NoticeJournalSurface.clearConfirmedVisibleNoticeIDIfDeparted(path: currentPath, for: webView)
                     self.noteObservedURL(path: currentPath, webView: webView)
+                    self.noteTilesRouteVisitIfNeeded(path: currentPath)
                 }
             }
         }
@@ -376,6 +406,7 @@ struct JournalWebView: UIViewRepresentable {
             self.boundWebView = nil
             self.noticePageDeparted = true
             self.isTornDown = true
+            self.onTilesRouteVisit = nil
             self.panels.teardown()
             self.activationRouter?.teardown()
             self.activationRouter = nil
@@ -635,6 +666,10 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             Task { @MainActor in
                 self.existingSession?.didCommit(navigation: navigation)
+                self.importHost?.syncTilesAvailability()
+                if let path = webView.url?.path {
+                    self.noteTilesRouteVisitIfNeeded(path: path)
+                }
             }
         }
 
@@ -642,6 +677,7 @@ struct JournalWebView: UIViewRepresentable {
             Task { @MainActor in
                 self.existingSession?.didFinish(navigation: navigation)
                 self.importHost?.dashboardNavigationFinished()
+                self.importHost?.syncTilesAvailability()
                 self.importHost?.ensureDropInteraction()
                 self.publishNotice(in: webView, force: true)
                 self.noteLeftNoticeIfNeeded(in: webView)
@@ -916,6 +952,7 @@ struct InAppJournalView: View {
     @State private var socialJoinGate = SocialJoinGateModel()
     @State private var noticePageLeft = false
     @State private var noticeCoverSceneID = ""
+    @State private var journalVisibilityID = UUID()
 
     private var effectiveReconnectLocation: JournalWebReconnectLocation {
         self.sharedReconnectLocation ?? self.reconnectLocation
@@ -1122,8 +1159,14 @@ struct InAppJournalView: View {
             }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shell.pane.journal")
-        .onAppear { self.headingFocused = true }
-        .onDisappear { self.socialJoinGate.teardown() }
+        .onAppear {
+            self.headingFocused = true
+            self.appConfig.tilePins.setJournalVisible(true, id: self.journalVisibilityID)
+        }
+        .onDisappear {
+            self.appConfig.tilePins.setJournalVisible(false, id: self.journalVisibilityID)
+            self.socialJoinGate.teardown()
+        }
         .onChange(of: self.socialJoinOpenKey, initial: true) { _, key in
             self.socialJoinGate.beginOpen(
                 key: key,
@@ -1314,7 +1357,15 @@ struct InAppJournalView: View {
                                 self.noticePageLeft = true
                             },
                             expectedNoticePath: self.pendingRoute?.notice?.destinationPath,
-                            watchNoticeSelection: NoticeRecovery.watchesSelection(self.noticeHostState)
+                            watchNoticeSelection: NoticeRecovery.watchesSelection(self.noticeHostState),
+                            tilesAvailable: self.appConfig.tilePins.tilesAvailable,
+                            needsTilesRecheck: self.appConfig.tilePins.needsTilesRecheck,
+                            tilesAvailableProvider: { [weak tilePins = self.appConfig.tilePins] in
+                                tilePins?.tilesAvailable ?? false
+                            },
+                            onTilesRouteVisit: { [weak tilePins = self.appConfig.tilePins] in
+                                tilePins?.check()
+                            }
                         )
                         .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
                             if !id.isEmpty {

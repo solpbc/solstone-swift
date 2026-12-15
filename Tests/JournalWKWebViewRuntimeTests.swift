@@ -934,6 +934,227 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         XCTFail("document title did not become \(expected); last=\(lastTitle ?? "nil")")
         return lastTitle
     }
+
+    func testMountedJournalLiveTilesAvailabilityThroughRealTilePinsAndOpener() async throws {
+        let tileID = "tl_0123456789abcdef01234567"
+        let indexHTML = Data("<!doctype html><title>probe</title><p>ok</p>".utf8)
+        let manifestBytes = Data("manifest-\(tileID)".utf8)
+        let indexCID = WebTileCID.encode(TilePackage.cidV1(indexHTML, codec: WebTileCID.raw))
+        let manifestCID = WebTileCID.encode(TilePackage.cidV1(manifestBytes, codec: WebTileCID.dagCBOR))
+        let packageBody = """
+        {"tile_id":"\(tileID)","manifest_cid":"\(manifestCID)","name":"Probe Tile","resources":[{"path":"/","cid":"\(indexCID)","size":\(indexHTML.count),"content_type":"text/html; charset=utf-8"}]}
+        """
+        let openSessionBody = """
+        {"session_id":"ts_0123456789abcdef","tile_id":"\(tileID)","manifest_cid":"\(manifestCID)","ready":{"proto":"solstone.journal.tile","v":1,"kind":"ready"}}
+        """
+
+        enum ServerMode: Sendable {
+            case off
+            case on
+            case offline
+        }
+        let modeLock = OSAllocatedUnfairLock<ServerMode>(initialState: .off)
+
+        let fixture = try LoopbackJournalFixture(
+            reportDocument: true,
+            extraHandler: { method, path in
+                let mode = modeLock.withLock { $0 }
+                switch (method, path) {
+                case ("GET", "/api/system/status"):
+                    switch mode {
+                    case .off:
+                        return ("200 OK", ["Content-Type: application/json"], Data(#"{"capabilities":[]}"#.utf8))
+                    case .on:
+                        return (
+                            "200 OK",
+                            ["Content-Type: application/json"],
+                            Data(#"{"capabilities":["tiles"],"tiles_pins_rev":"rev1","dashboard_lock_revision":"off"}"#.utf8)
+                        )
+                    case .offline:
+                        return ("500 Internal Server Error", ["Content-Type: application/json"], Data("{}".utf8))
+                    }
+                case ("GET", "/app/tiles/api/pins"):
+                    return (
+                        "200 OK",
+                        ["Content-Type: application/json", "ETag: \"rev1\""],
+                        Data(#"{"pins_rev":"rev1","items":[]}"#.utf8)
+                    )
+                case ("GET", "/app/tiles/api/tiles/\(tileID)/package"):
+                    guard mode == .on else {
+                        return ("500 Internal Server Error", ["Content-Type: application/json"], Data("{}".utf8))
+                    }
+                    return ("200 OK", ["Content-Type: application/json"], Data(packageBody.utf8))
+                case ("GET", "/app/tiles/api/blobs/\(manifestCID)"):
+                    return ("200 OK", ["Content-Type: application/octet-stream"], manifestBytes)
+                case ("GET", "/app/tiles/api/blobs/\(indexCID)"):
+                    return ("200 OK", ["Content-Type: text/html; charset=utf-8"], indexHTML)
+                case ("POST", "/app/tiles/api/sessions/open"):
+                    guard mode == .on else {
+                        return ("500 Internal Server Error", ["Content-Type: application/json"], Data("{}".utf8))
+                    }
+                    return ("200 OK", ["Content-Type: application/json"], Data(openSessionBody.utf8))
+                case ("POST", "/app/tiles/api/sessions/ts_0123456789abcdef/close"):
+                    return ("200 OK", ["Content-Type: application/json"], Data("{}".utf8))
+                default:
+                    return nil
+                }
+            }
+        )
+        let port = try await fixture.start()
+        defer { fixture.stop() }
+
+        let confirmation = JournalSendConfirmationStore.memory()
+        let credentials = PairingCredentialStore(
+            confirmationStore: confirmation,
+            loadPairing: { nil },
+            savePairing: { _ in },
+            deletePairing: {}
+        )
+        let appConfig = AppConfig(confirmationStore: confirmation, store: credentials)
+        appConfig.seedUITestPairing(deviceID: "journal-live-tiles-test")
+        let snapshot = credentials.snapshot()
+        let identity = SharedSources.Identity(
+            credential: try XCTUnwrap(snapshot.pairingIdentity),
+            owner: try XCTUnwrap(snapshot.deviceOwnerID)
+        )
+        let link = SharedSources.Connection(identity: identity, port: Int(port), epoch: 1)
+
+        let opener = WebTileOpener.shared
+        let savedOpenerConfig = opener.config
+        let savedOpenerPref = opener.admission.preference
+        opener.config = appConfig
+        let prefDir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let unlockedPref = DashboardLockPreference(directory: prefDir, capability: { (false, nil) }) { _ in false }
+        opener.admission.preference = unlockedPref
+        defer {
+            opener.ownerClosed()
+            opener.config = savedOpenerConfig
+            opener.admission.preference = savedOpenerPref
+            appConfig.tilePins.forget()
+            try? FileManager.default.removeItem(at: prefDir)
+        }
+
+        // Start OFF and connected with home hidden (`homeVisible == false`, `tileOpen == false`).
+        appConfig.tilePins.update(identity: identity, connection: link)
+        await appConfig.tilePins.waitForCheckForTesting()
+        XCTAssertEqual(appConfig.tilePins.availability, .off)
+        XCTAssertFalse(appConfig.tilePins.tilesAvailable)
+
+        let tunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
+        tunnel.forceConnected(port: Int(port), via: .lan)
+        let log = DiagnosticLog()
+        let pane = InAppJournalView(presentation: .detail)
+            .environment(appConfig)
+            .environment(tunnel)
+            .environment(PairFlowRouter())
+            .environment(log)
+            .environment(ConnectionSyncModel(clock: SystemObserverClock()) {
+                ConnectionSyncInputs(
+                    tunnelState: tunnel.state, reconnectCountdown: nil, isNetworkSatisfied: true,
+                    confirmedTransferCount: 0, recentBytesPerSecond: 0, backlogPending: 0, backlogFailed: 0
+                )
+            })
+            .environment(ConnectionStallMonitor(
+                store: InMemoryConnectionStallStore(),
+                clock: SystemConnectionStallClock(),
+                credentials: credentials
+            ))
+        let controller = UIHostingController(rootView: pane)
+        let window = Self.makeHostWindow(for: controller)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        let initialReport = try await self.waitForDocumentReport(from: fixture)
+        let webView = try XCTUnwrap(Self.findWKWebView(in: controller.view) ?? Self.findWKWebView(in: window))
+
+        // Open journal alone (home hidden) must keep TilePinsStore polling alive.
+        XCTAssertTrue(appConfig.tilePins.isPollingForTesting)
+        let initialTypes = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        XCTAssertFalse(initialTypes.contains("tile.open"))
+        let darkReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'live-0', tileId:'\(tileID)'}))",
+            contentWorld: .page
+        ) as? String
+        XCTAssertEqual(darkReply, #"{"type":"unsupported","id":"live-0"}"#)
+
+        // Flip server ON: SPA push to /app/more/ must NOT trigger a status check; SPA push to
+        // /app/tiles/ MUST trigger real TilePinsStore.check() and live-update types without reload.
+        await appConfig.tilePins.waitForCheckForTesting()
+        modeLock.withLock { $0 = .on }
+        let statusCountBeforeMore = fixture.requestedPaths.filter { $0 == "/api/system/status" }.count
+        _ = try await webView.evaluateJavaScript("history.pushState(null, '', '/app/more/'); true;")
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(fixture.requestedPaths.filter { $0 == "/api/system/status" }.count, statusCountBeforeMore)
+        XCTAssertEqual(appConfig.tilePins.availability, .off)
+
+        _ = try await webView.evaluateJavaScript("history.pushState(null, '', '/app/tiles/'); true;")
+        let flippedOn = try await self.waitUntil(timeout: .seconds(5)) {
+            let types = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+            return types.contains("tile.open")
+        }
+        XCTAssertTrue(flippedOn, "mounted InAppJournalView should advertise tile.open after real TilePinsStore flip without reload")
+        let timeOriginAfterFlip = try await webView.evaluateJavaScript("performance.timeOrigin") as? Double
+        XCTAssertEqual(timeOriginAfterFlip ?? -1, initialReport.timeOrigin, accuracy: 0.001)
+
+        // Open succeeds through real WebTileOpener.openFromDashboard.
+        let openedReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'live-1', tileId:'\(tileID)'}))",
+            contentWorld: .page
+        ) as? String
+        XCTAssertEqual(openedReply, #"{"id":"live-1","status":"opened","type":"tile.result"}"#)
+        opener.ownerClosed()
+
+        // Journal goes offline (.unknown after .on): types keeps tile.open and open returns journal_offline.
+        modeLock.withLock { $0 = .offline }
+        appConfig.tilePins.check()
+        await appConfig.tilePins.waitForCheckForTesting()
+        XCTAssertEqual(appConfig.tilePins.availability, .unknown)
+        XCTAssertTrue(appConfig.tilePins.tilesAvailable)
+        let offlineTypes = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        XCTAssertTrue(offlineTypes.contains("tile.open"))
+        let offlineReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'live-2', tileId:'\(tileID)'}))",
+            contentWorld: .page
+        ) as? String
+        XCTAssertEqual(offlineReply, #"{"id":"live-2","reason":"journal_offline","status":"unavailable","type":"tile.result"}"#)
+
+        // Immediate recovery back to ON: open succeeds without waiting for the 30s poll interval.
+        modeLock.withLock { $0 = .on }
+        let recoveredReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'live-3', tileId:'\(tileID)'}))",
+            contentWorld: .page
+        ) as? String
+        XCTAssertEqual(recoveredReply, #"{"id":"live-3","status":"opened","type":"tile.result"}"#)
+        opener.ownerClosed()
+
+        // Flip back OFF: tile.open disappears automatically and send() returns unsupported.
+        modeLock.withLock { $0 = .off }
+        appConfig.tilePins.check()
+        await appConfig.tilePins.waitForCheckForTesting()
+        let flippedOff = try await self.waitUntil(timeout: .seconds(5)) {
+            let types = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+            return !types.contains("tile.open")
+        }
+        XCTAssertTrue(flippedOff, "mounted InAppJournalView should drop tile.open when real status returns off")
+        let offAgainReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'live-4', tileId:'\(tileID)'}))",
+            contentWorld: .page
+        ) as? String
+        XCTAssertEqual(offAgainReply, #"{"type":"unsupported","id":"live-4"}"#)
+    }
+
+    private func waitUntil(timeout: Duration, condition: @escaping @MainActor () async throws -> Bool) async throws -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if try await condition() {
+                return true
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return try await condition()
+    }
 }
 
 @MainActor
@@ -967,6 +1188,7 @@ private final class LoopbackJournalFixture: @unchecked Sendable {
     private let listener: NWListener
     private let reportDocument: Bool
     private let pushAddress: String?
+    private let extraHandler: (@Sendable (_ method: String, _ path: String) -> (status: String, headers: [String], body: Data)?)?
     private let queue = DispatchQueue(label: "app.solstone.swift.tests.journal-loopback")
     private let paths = OSAllocatedUnfairLock<[String]>(initialState: [])
     private let admissions = OSAllocatedUnfairLock<[(path: String, admitted: Bool)]>(initialState: [])
@@ -985,9 +1207,15 @@ private final class LoopbackJournalFixture: @unchecked Sendable {
         self.admissions.withLock { $0 }
     }
 
-    init(reportDocument: Bool = false, pushAddress: String? = nil, port: NWEndpoint.Port = .any) throws {
+    init(
+        reportDocument: Bool = false,
+        pushAddress: String? = nil,
+        port: NWEndpoint.Port = .any,
+        extraHandler: (@Sendable (_ method: String, _ path: String) -> (status: String, headers: [String], body: Data)?)? = nil
+    ) throws {
         self.reportDocument = reportDocument
         self.pushAddress = pushAddress
+        self.extraHandler = extraHandler
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
@@ -1064,12 +1292,14 @@ private final class LoopbackJournalFixture: @unchecked Sendable {
             guard error == nil,
                   let request = String(data: requestData, encoding: .utf8),
                   let firstLine = request.components(separatedBy: "\r\n").first,
-                  firstLine.hasPrefix("GET ")
+                  firstLine.hasPrefix("GET ") || (self.extraHandler != nil && firstLine.hasPrefix("POST "))
             else {
                 connection.cancel()
                 return
             }
-            let target = firstLine.split(separator: " ")[1]
+            let parts = firstLine.split(separator: " ")
+            let method = String(parts[0])
+            let target = parts[1]
             let path = String(target.split(separator: "?", maxSplits: 1)[0])
             self.paths.withLock { $0.append(path) }
 
@@ -1098,6 +1328,13 @@ private final class LoopbackJournalFixture: @unchecked Sendable {
                let time = Double(timeText)
             {
                 self.report.withLock { $0 = DocumentReport(address: address, title: title, timeOrigin: time) }
+            }
+            if let extra = self.extraHandler?(method, path) {
+                let raw = Self.httpResponseData(status: extra.status, headers: extra.headers, body: extra.body)
+                connection.send(content: raw, completion: .contentProcessed { _ in
+                    connection.cancel()
+                })
+                return
             }
             let response = self.response(for: path)
             connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in
@@ -1190,6 +1427,17 @@ private final class LoopbackJournalFixture: @unchecked Sendable {
             "Connection: close",
         ] + headers
         return common.joined(separator: "\r\n") + "\r\n\r\n" + body
+    }
+
+    private static func httpResponseData(status: String, headers: [String], body: Data) -> Data {
+        let common = [
+            "HTTP/1.1 \(status)",
+            "Content-Length: \(body.count)",
+            "Connection: close",
+        ] + headers
+        var data = Data((common.joined(separator: "\r\n") + "\r\n\r\n").utf8)
+        data.append(body)
+        return data
     }
 }
 

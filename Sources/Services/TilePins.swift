@@ -378,11 +378,13 @@ final class TilePinsStore {
     @ObservationIgnored var tileAccessLost: (() -> Void)?
     @ObservationIgnored var tileStatusUnavailable: (() -> Void)?
     private(set) var availability: TilesAvailability = .off
+    private(set) var seenTilesOn = false
     private(set) var dashboardLockRevision: String?
     private var record: TilePinsRecord?
     private var identity: SharedSources.Identity?
     private var connection: SharedSources.Connection?
     private var homeVisible = false
+    private var openJournals: Set<UUID> = []
     private var tileOpen = false
     /// A status read has answered for the current connection. Until then `.off` only means
     /// "not known yet", and the tile view asks once itself.
@@ -434,6 +436,31 @@ final class TilePinsStore {
         self.availability == .unknown
     }
 
+    /// Whether the journal view should advertise `tile.open`. Stays true across
+    /// transient offline reads after this pairing has seen tiles on, so tapping open
+    /// offline reaches the offline state instead of claiming tiles are unsupported.
+    var tilesAvailable: Bool {
+        guard self.isAdmitted else { return false }
+        switch self.availability {
+        case .on, .unreadable:
+            return true
+        case .unknown:
+            return self.seenTilesOn
+        case .off:
+            return false
+        }
+    }
+
+    /// True when opening the journal or visiting `/app/tiles/` should re-read status.
+    var needsTilesRecheck: Bool {
+        switch self.availability {
+        case .off, .unknown:
+            return true
+        case .on, .unreadable:
+            return false
+        }
+    }
+
     func iconData(for pin: TilePin) -> Data? {
         guard let cid = TileIconChoice.preferredIcon(in: pin.icons)?.cid else { return nil }
         return self.record?.icons[cid]
@@ -468,6 +495,20 @@ final class TilePinsStore {
         guard self.homeVisible != visible else { return }
         self.homeVisible = visible
         if visible { self.check() }
+        self.schedulePolling()
+    }
+
+    /// Any open journal pane keeps status polling active even when `home` is hidden.
+    func setJournalVisible(_ visible: Bool, id: UUID) {
+        if visible {
+            let wasEmpty = self.openJournals.isEmpty
+            self.openJournals.insert(id)
+            if wasEmpty || self.needsTilesRecheck {
+                self.check()
+            }
+        } else {
+            guard self.openJournals.remove(id) != nil else { return }
+        }
         self.schedulePolling()
     }
 
@@ -527,6 +568,7 @@ final class TilePinsStore {
             self.check()
         case .off:
             self.clearStored()
+            self.seenTilesOn = false
             self.availability = .off
             self.tileAccessLost?()
         case .refused:
@@ -544,6 +586,7 @@ final class TilePinsStore {
         self.identity = nil
         self.connection = nil
         self.clearStored()
+        self.seenTilesOn = false
         self.availability = .off
         self.dashboardLockRevision = nil
         WebTileOpener.shared.forgetJournal()
@@ -563,7 +606,7 @@ final class TilePinsStore {
     }
 
     private var shouldPoll: Bool {
-        self.connection != nil && self.sceneActive && (self.homeVisible || self.tileOpen) && !self.debugLocked
+        self.connection != nil && self.sceneActive && (self.homeVisible || !self.openJournals.isEmpty || self.tileOpen) && !self.debugLocked
     }
 
     private func isCurrent(_ link: SharedSources.Connection) -> Bool {
@@ -577,6 +620,7 @@ final class TilePinsStore {
     private func loadStored() {
         guard let identity = self.identity else {
             self.record = nil
+            self.seenTilesOn = false
             self.availability = .off
             return
         }
@@ -587,6 +631,7 @@ final class TilePinsStore {
         }
         // A stored list exists only after this journal advertised tiles to this pairing,
         // so it is drawn quieter until the journal answers.
+        self.seenTilesOn = self.record != nil
         self.availability = self.record == nil ? .off : .unknown
     }
 
@@ -649,10 +694,13 @@ final class TilePinsStore {
         case .off, .unknown:
             // The first `off` clears what this device kept, so nothing stays behind.
             self.clearStored()
+            self.seenTilesOn = false
             self.availability = .off
         case .unreadable:
+            self.seenTilesOn = true
             self.availability = .unreadable
         case .on(let rev):
+            self.seenTilesOn = true
             self.availability = .on(rev)
             await self.syncPins(link, revision: rev, generation: gen)
         }
@@ -677,6 +725,7 @@ final class TilePinsStore {
             break
         case .off:
             self.clearStored()
+            self.seenTilesOn = false
             self.availability = .off
             self.tileAccessLost?()
         case .refused:
@@ -716,6 +765,14 @@ final class TilePinsStore {
         self.stopTasks()
         self.debugLocked = true
         self.availability = availability
+        switch availability {
+        case .on, .unreadable:
+            self.seenTilesOn = true
+        case .unknown:
+            self.seenTilesOn = !pins.isEmpty
+        case .off:
+            self.seenTilesOn = false
+        }
         self.record = TilePinsRecord(scope: "ui-test", pinsRev: nil, pins: pins, icons: icons)
     }
 #endif

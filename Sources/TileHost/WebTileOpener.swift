@@ -91,11 +91,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     /// Whether the dashboard may be told `tile.open` exists: the paired journal says it has tiles.
     var tilesAvailable: Bool {
-        guard let pins = config?.tilePins else { return false }
-        switch pins.availability {
-        case .on, .unreadable: return true
-        case .off, .unknown: return false
-        }
+        config?.tilePins.tilesAvailable ?? false
     }
 
     // MARK: locks and the owner's controls
@@ -228,8 +224,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
                 try? await Task.sleep(for: .milliseconds(250))
             }
         }
-        // Until a status read answers, `off` only means "not known yet": ask once.
-        if !pins.answered, pins.tileRoute != nil { await pins.checkNow() }
+        // Until a status read answers, or while offline after a prior read, ask once now.
+        if (!pins.answered || pins.availability == .unknown), pins.tileRoute != nil { await pins.checkNow() }
         guard pins.answered else { return .offline }
         switch pins.availability {
         case .on, .unreadable: return .on(lockRevision: pins.dashboardLockRevision)

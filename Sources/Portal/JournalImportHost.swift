@@ -559,6 +559,10 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private let intake: (any JournalImportIntake)?
     private let presentPicker: @MainActor (UIViewController) -> Bool
     private weak var webView: WKWebView?
+    private weak var installedController: WKUserContentController?
+    private var installedUserScript: WKUserScript?
+    private var installedTileScriptState: (on: Bool, typesLiteral: String)?
+    private let tileAvailabilityEventName = "solstone-tile-availability-\(UUID().uuidString.lowercased())"
     private weak var dropView: UIView?
     private var dropInteraction: UIDropInteraction?
     var dashboard: DashboardAdmission?
@@ -636,12 +640,54 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// Installs the handler and the top-document adapter. Call before the web view is created.
     func install(in controller: WKUserContentController) {
         controller.addScriptMessageHandler(self, contentWorld: .page, name: Self.handlerName)
-        controller.addUserScript(WKUserScript(
+        self.installedController = controller
+        let initialOn = self.tileContract != nil && self.tilesAvailable()
+        let script = WKUserScript(
             source: self.adapterScript,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,
             in: .page
-        ))
+        )
+        self.installedUserScript = script
+        self.installedTileScriptState = (on: initialOn, typesLiteral: self.packagedTileTypesLiteral)
+        controller.addUserScript(script)
+    }
+
+    /// Updates both the document-start adapter (for subsequent reloads) and the live top document
+    /// so `window.solstoneJournalHost.types` tracks current tile availability without reloading.
+    func syncTilesAvailability() {
+        guard !self.isTornDown else { return }
+        let currentOn = self.tileContract != nil && self.tilesAvailable()
+        let currentTypesLiteral = self.packagedTileTypesLiteral
+        if let controller = self.installedController,
+           self.installedUserScript == nil
+            || self.installedTileScriptState?.on != currentOn
+            || self.installedTileScriptState?.typesLiteral != currentTypesLiteral
+        {
+            let preserved = controller.userScripts.filter { $0 !== self.installedUserScript }
+            controller.removeAllUserScripts()
+            for script in preserved {
+                controller.addUserScript(script)
+            }
+            let updated = WKUserScript(
+                source: self.adapterScript,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true,
+                in: .page
+            )
+            self.installedUserScript = updated
+            self.installedTileScriptState = (on: currentOn, typesLiteral: currentTypesLiteral)
+            controller.addUserScript(updated)
+        }
+        guard let webView = self.webView else { return }
+        let origin = Self.jsString(self.originString)
+        let eventName = Self.jsString(self.tileAvailabilityEventName)
+        let script = """
+        if (window === window.top && location.origin === \(origin)) {
+          window.dispatchEvent(new CustomEvent(\(eventName),{detail:{on:\(currentOn ? "true" : "false")}}));
+        }
+        """
+        webView.evaluateJavaScript(script, in: nil, in: .page) { _ in }
     }
 
     func attach(to webView: WKWebView) {
@@ -700,6 +746,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         self.isTornDown = true
         dismissPanelCover()
         controller?.removeScriptMessageHandler(forName: Self.handlerName, contentWorld: .page)
+        self.installedController = nil
+        self.installedUserScript = nil
+        self.installedTileScriptState = nil
         if let interaction = self.dropInteraction {
             self.dropView?.removeInteraction(interaction)
         }
@@ -1139,9 +1188,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     /// Defines the capability in the journal's top document only. It reads each queued item's
     /// progress while the document is open and raises the contract's status event.
-    /// `["tile.open"]` while the paired journal's status carries `tiles`, else `[]`.
-    var tileTypesLiteral: String {
-        guard let tiles = self.tileContract, self.tilesAvailable(),
+    /// `["tile.open"]` whenever the tile contract is packaged; advertised via live `tilesOn`.
+    private var packagedTileTypesLiteral: String {
+        guard let tiles = self.tileContract,
               let data = try? JSONSerialization.data(withJSONObject: [tiles.open]),
               let text = String(data: data, encoding: .utf8)
         else { return "[]" }
@@ -1149,9 +1198,11 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     }
 
     var adapterScript: String {
-        let origin = (try? JSONEncoder().encode(self.originString)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+        let origin = Self.jsString(self.originString)
         let authJSON = self.authHost?.contractJSON ?? "null"
         let exportJSON = self.exportHost?.contractJSON ?? "null"
+        let tileEventName = Self.jsString(self.tileAvailabilityEventName)
+        let initialTilesOn = self.tileContract != nil && self.tilesAvailable()
         return """
         ((contract, origin, auth, exportContract) => {
           if (window !== window.top || location.origin !== origin) return;
@@ -1172,8 +1223,10 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
           const dashboardTypes = \(self.dashboard != nil ? "['dashboardLock.policy','dashboardLock.openSettings','dashboardLock.lock']" : "[]");
           if (dashboardTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
           const importTypes = \(self.intake != nil ? "[contract.pick]" : "[]");
-          const tileTypes = \(self.tileTypesLiteral);
-          const types = Object.freeze([...importTypes, ...authTypes, ...exportTypes, ...dashboardTypes, ...tileTypes]);
+          const baseTypes = Object.freeze([...importTypes, ...authTypes, ...exportTypes, ...dashboardTypes]);
+          const tileTypes = \(self.packagedTileTypesLiteral);
+          const withTileTypes = Object.freeze([...baseTypes, ...tileTypes]);
+          let tilesOn = \(initialTilesOn ? "true" : "false") && tileTypes.length > 0;
           const readVisibleNoticeId = () => {
             try {
               const fn = window.__solstoneVisibleNoticeId;
@@ -1221,20 +1274,29 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
               timer = undefined;
             }
           }
-          if (types.length) {
-            Object.defineProperty(window, contract.capability, {value:Object.freeze({
-              version:contract.version, types,
+          if (baseTypes.length || tileTypes.length) {
+            const host = {
+              version:contract.version,
+              get types() { return tilesOn ? withTileTypes : baseTypes; },
               async send(message) {
                 if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
-                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type) || tileTypes.includes(message.type)) return await post(message);
+                if (tileTypes.includes(message.type)) {
+                  if (!tilesOn) return {type:contract.unsupported, id:message.id};
+                  return await post(message);
+                }
+                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type)) return await post(message);
                 if (!importTypes.includes(message.type)) return {type:contract.unsupported, id:message.id};
                 const reply = await post(message);
                 for (const item of reply.items || []) items[item.item] = {id:message.id, name:item.name};
                 if (Object.keys(items).length && !timer) timer = setTimeout(update, 0);
                 return reply;
               }
-            })});
+            };
+            Object.defineProperty(window, contract.capability, {value:Object.freeze(host)});
           }
+          window.addEventListener(\(tileEventName), event => {
+            tilesOn = Boolean(event && event.detail && event.detail.on === true) && tileTypes.length > 0;
+          });
           // Only a real lock closes a tile: lock now, the device deadline, or another tab's lock.
           // The page covering itself when it's hidden, left or offline isn't one, and doesn't fire this.
           window.addEventListener('sol-dashboard-lock-engaged', () => {
@@ -1257,6 +1319,10 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
           document.addEventListener('DOMContentLoaded', ready, {once:true});
         })(\(self.contractJSON.trimmingCharacters(in: .whitespacesAndNewlines)), \(origin), \(authJSON), \(exportJSON));
         """
+    }
+
+    private static func jsString(_ value: String) -> String {
+        (try? JSONEncoder().encode(value)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
     }
 
     private static func json(_ object: Any) -> String {

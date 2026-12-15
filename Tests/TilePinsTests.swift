@@ -723,4 +723,135 @@ nonisolated final class TilePinsTests: XCTestCase {
         XCTAssertEqual(store.availability, .unknown)
         XCTAssertTrue(store.tilesLit)
     }
+
+    @MainActor
+    func testPollsWhileAnyJournalIsVisibleWithHomeAndTileHidden() async throws {
+        let journal = FakeTilesJournal(status: Self.status(tiles: "\"\(Self.rev1)\""))
+        journal.setPins(Self.threePins, rev: Self.rev1)
+        let (store, _, _, link) = try self.makeStore(journal)
+        await self.connect(store, link)
+        XCTAssertFalse(store.isPollingForTesting)
+
+        let paneA = UUID()
+        let paneB = UUID()
+        store.setJournalVisible(true, id: paneA)
+        XCTAssertTrue(store.isPollingForTesting)
+        store.setJournalVisible(true, id: paneB)
+        XCTAssertTrue(store.isPollingForTesting)
+
+        // Closing the first pane while another journal pane remains visible keeps polling alive.
+        store.setJournalVisible(false, id: paneA)
+        XCTAssertTrue(store.isPollingForTesting)
+
+        // Inactive scene or dropped connection still pauses polling while a journal is visible.
+        store.setSceneActive(false)
+        XCTAssertFalse(store.isPollingForTesting)
+        store.setSceneActive(true)
+        XCTAssertTrue(store.isPollingForTesting)
+        store.update(identity: link.identity, connection: nil)
+        XCTAssertFalse(store.isPollingForTesting)
+        store.update(identity: link.identity, connection: link)
+        await store.waitForCheckForTesting()
+        XCTAssertTrue(store.isPollingForTesting)
+
+        store.setJournalVisible(false, id: paneB)
+        XCTAssertFalse(store.isPollingForTesting)
+    }
+
+    @MainActor
+    func testTilesAvailableAndSeenTilesOnAcrossLifecycleAnd403() async throws {
+        let journal = FakeTilesJournal(status: Self.status(tiles: nil))
+        let (store, _, credStore, link) = try self.makeStore(journal)
+
+        // Initial off: dark, needs recheck.
+        await self.connect(store, link)
+        XCTAssertEqual(store.availability, .off)
+        XCTAssertFalse(store.seenTilesOn)
+        XCTAssertFalse(store.tilesAvailable)
+        XCTAssertTrue(store.needsTilesRecheck)
+
+        // Flips on: seenTilesOn + tilesAvailable true, recheck no longer needed.
+        journal.setStatus(Self.status(tiles: "\"\(Self.rev1)\""), code: 200)
+        journal.setPins(Self.threePins, rev: Self.rev1)
+        await self.recheck(store)
+        XCTAssertEqual(store.availability, .on(Self.rev1))
+        XCTAssertTrue(store.seenTilesOn)
+        XCTAssertTrue(store.tilesAvailable)
+        XCTAssertFalse(store.needsTilesRecheck)
+
+        // Offline after on: availability is .unknown, but seenTilesOn keeps tilesAvailable true
+        // so dashboard open reaches journal_offline instead of unsupported.
+        journal.setStatus("", code: 500)
+        await self.recheck(store)
+        XCTAssertEqual(store.availability, .unknown)
+        XCTAssertTrue(store.seenTilesOn)
+        XCTAssertTrue(store.tilesAvailable)
+        XCTAssertTrue(store.needsTilesRecheck)
+
+        // Back online, then HTTP 403 on pins, unpin, and status: seenTilesOn stays true so 403
+        // never masquerades as unsupported.
+        journal.setStatus(Self.status(tiles: "\"\(Self.rev2)\""), code: 200)
+        journal.setPinsCode(403)
+        await self.recheck(store)
+        XCTAssertTrue(store.seenTilesOn)
+        XCTAssertTrue(store.tilesAvailable)
+
+        journal.setPinCode(403)
+        let pinResult = await store.unpin(tileID: "tl_000000000000000000000001")
+        XCTAssertEqual(pinResult, .refused)
+        XCTAssertTrue(store.seenTilesOn)
+        XCTAssertTrue(store.tilesAvailable)
+
+        journal.setStatus("", code: 403)
+        await self.recheck(store)
+        XCTAssertEqual(store.availability, .unknown)
+        XCTAssertTrue(store.seenTilesOn)
+        XCTAssertTrue(store.tilesAvailable)
+
+        // Relaunch with stored pins starts .unknown with seenTilesOn true, but still fails closed
+        // when the pairing is not yet admitted.
+        let unconfirmed = TilePinsStore(credentials: credStore, client: Self.client(journal), disk: self.disk)
+        unconfirmed.admitted = { false }
+        unconfirmed.update(identity: link.identity, connection: nil)
+        XCTAssertEqual(unconfirmed.availability, .unknown)
+        XCTAssertTrue(unconfirmed.seenTilesOn)
+        XCTAssertFalse(unconfirmed.tilesAvailable)
+
+        let withStored = TilePinsStore(credentials: credStore, client: Self.client(journal), disk: self.disk)
+        withStored.admitted = { true }
+        withStored.update(identity: link.identity, connection: nil)
+        XCTAssertEqual(withStored.availability, .unknown)
+        XCTAssertTrue(withStored.seenTilesOn)
+        XCTAssertTrue(withStored.tilesAvailable)
+
+        // Clearing identity resets seenTilesOn in loadStored's early return.
+        withStored.update(identity: nil, connection: nil)
+        XCTAssertEqual(withStored.availability, .off)
+        XCTAssertFalse(withStored.seenTilesOn)
+        XCTAssertFalse(withStored.tilesAvailable)
+
+        // Explicit off from journal clears seenTilesOn and stored pins.
+        journal.setStatus(Self.status(tiles: nil), code: 200)
+        await self.recheck(store)
+        XCTAssertEqual(store.availability, .off)
+        XCTAssertFalse(store.seenTilesOn)
+        XCTAssertFalse(store.tilesAvailable)
+
+        // Relaunch with no stored pins starts .off with seenTilesOn false.
+        let withoutStored = TilePinsStore(credentials: credStore, client: Self.client(journal), disk: self.disk)
+        withoutStored.admitted = { true }
+        withoutStored.update(identity: link.identity, connection: nil)
+        XCTAssertEqual(withoutStored.availability, .off)
+        XCTAssertFalse(withoutStored.seenTilesOn)
+        XCTAssertFalse(withoutStored.tilesAvailable)
+
+        // forget() resets seenTilesOn.
+        journal.setStatus(Self.status(tiles: "\"\(Self.rev1)\""), code: 200)
+        journal.setPins(Self.threePins, rev: Self.rev1)
+        await self.recheck(store)
+        XCTAssertTrue(store.seenTilesOn)
+        store.forget()
+        XCTAssertFalse(store.seenTilesOn)
+        XCTAssertFalse(store.tilesAvailable)
+    }
 }

@@ -4,6 +4,7 @@
 import Foundation
 import UIKit
 import Testing
+import WebKit
 @testable import solstone_swift
 
 // The iPhone and iPad ways into a tile: the link, the dashboard bridge, and the tile's own
@@ -128,16 +129,251 @@ struct WebTileIOSTests {
         #expect(SolstoneDeepLink.parse(URL(string: "solstone://journal")!) == .journal)
     }
 
-    @Test func theDashboardHearsOfTileOpenOnlyWhileTheJournalHasTiles() throws {
+    @MainActor
+    private final class TileWebViewDelegate: NSObject, WKNavigationDelegate {
+        private var finishContinuation: CheckedContinuation<Void, Never>?
+
+        func waitForFinish() async {
+            await withCheckedContinuation { continuation in
+                self.finishContinuation = continuation
+            }
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            let continuation = self.finishContinuation
+            self.finishContinuation = nil
+            continuation?.resume()
+        }
+    }
+
+    private func makeWebView(
+        host: JournalImportHost,
+        extraScripts: [WKUserScript] = [],
+        delegate: TileWebViewDelegate? = nil
+    ) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        for script in extraScripts {
+            config.userContentController.addUserScript(script)
+        }
+        host.install(in: config.userContentController)
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 240), configuration: config)
+        webView.navigationDelegate = delegate
+        host.attach(to: webView)
+        return webView
+    }
+
+    private func loadHTML(_ html: String, baseURL: URL, in webView: WKWebView, delegate: TileWebViewDelegate) async {
+        webView.loadHTMLString(html, baseURL: baseURL)
+        await delegate.waitForFinish()
+    }
+
+    @Test func theDashboardHearsOfTileOpenOnlyWhileTheJournalHasTiles() async throws {
+        let entryURL = URL(string: "http://127.0.0.1:54321/")!
         let host = try host()
-        host.tilesAvailable = { false }
-        #expect(host.tileTypesLiteral == "[]")
+        var available = false
+        host.tilesAvailable = { available }
+        var opened: [String] = []
+        host.openTileAction = { tileId, _ in
+            opened.append(tileId)
+            return .opened
+        }
         // Only the journal's real-lock event closes a tile; its every-cover event doesn't.
         #expect(host.adapterScript.contains("'sol-dashboard-lock-engaged'"))
         #expect(!host.adapterScript.contains("sol-dashboard-locked"))
-        host.tilesAvailable = { true }
-        #expect(host.tileTypesLiteral == #"["tile.open"]"#)
-        #expect(host.adapterScript.contains(#"const tileTypes = ["tile.open"];"#))
+
+        let delegate = TileWebViewDelegate()
+        let webView = self.makeWebView(host: host, delegate: delegate)
+        defer { host.teardown(controller: webView.configuration.userContentController) }
+        await self.loadHTML("<!doctype html><title>tiles</title>", baseURL: entryURL, in: webView, delegate: delegate)
+
+        let initialTypes = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        #expect(!initialTypes.contains("tile.open"))
+        let darkReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'t-0', tileId:'\(tileA)'}))",
+            contentWorld: .page
+        ) as? String
+        #expect(darkReply == #"{"type":"unsupported","id":"t-0"}"#)
+        #expect(opened.isEmpty)
+
+        // Flip ON without reloading: live document exposes `tile.open` and routes send().
+        available = true
+        host.syncTilesAvailability()
+        let liveOnTypes = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        #expect(liveOnTypes.contains("tile.open"))
+        let openReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'t-1', tileId:'\(tileA)'}))",
+            contentWorld: .page
+        ) as? String
+        #expect(openReply == #"{"id":"t-1","status":"opened","type":"tile.result"}"#)
+        #expect(opened == [tileA])
+
+        // Flip OFF without reloading: `tile.open` disappears again and send() refuses it.
+        available = false
+        host.syncTilesAvailability()
+        let liveOffTypes = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        #expect(!liveOffTypes.contains("tile.open"))
+        let offReply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'t-2', tileId:'\(tileA)'}))",
+            contentWorld: .page
+        ) as? String
+        #expect(offReply == #"{"type":"unsupported","id":"t-2"}"#)
+        #expect(opened == [tileA])
+    }
+
+    @Test func provisionalNavigationFlipDeliversTileOpenOnCommitAndFinish() async throws {
+        let entryURL = URL(string: "http://127.0.0.1:54321/")!
+        let host = try host()
+        var available = false
+        host.tilesAvailable = { available }
+        var opened: [String] = []
+        host.openTileAction = { tileId, _ in
+            opened.append(tileId)
+            return .opened
+        }
+
+        let coordinator = JournalWebView.Coordinator(
+            diagnosticLog: DiagnosticLog(),
+            setState: { _ in }
+        )
+        coordinator.importHost = host
+        let config = WKWebViewConfiguration()
+        config.userContentController = WKUserContentController()
+        host.install(in: config.userContentController)
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 480), configuration: config)
+        host.attach(to: webView)
+        webView.navigationDelegate = coordinator
+        defer {
+            coordinator.teardown()
+            host.teardown(controller: webView.configuration.userContentController)
+        }
+
+        // Flip after install(in:) while the provisional load starts on a page without solstoneImportContract.
+        webView.loadHTMLString("<!doctype html><title>no-import-contract</title>", baseURL: entryURL)
+        available = true
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline {
+            if !webView.isLoading,
+               let types = try? await webView.evaluateJavaScript("window.solstoneJournalHost ? window.solstoneJournalHost.types : []") as? [String],
+               types.contains("tile.open")
+            {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+
+        let hasImportContract = try await webView.evaluateJavaScript("typeof window.solstoneImportContract") as? String
+        #expect(hasImportContract == "undefined")
+        let types = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        #expect(types.contains("tile.open"))
+        let reply = try await webView.callAsyncJavaScript(
+            "return JSON.stringify(await window.solstoneJournalHost.send({type:'tile.open', id:'p-1', tileId:'\(tileA)'}))",
+            contentWorld: .page
+        ) as? String
+        #expect(reply == #"{"id":"p-1","status":"opened","type":"tile.result"}"#)
+        #expect(opened == [tileA])
+    }
+
+    @Test func syncTilesAvailabilityPreservesSiblingScriptsAcrossRepeatedFlipsAndReloads() async throws {
+        let entryURL = URL(string: "http://127.0.0.1:54321/")!
+        let host = try host()
+        var available = false
+        host.tilesAvailable = { available }
+
+        let sibling = WKUserScript(
+            source: "window.__siblingScriptRan = (window.__siblingScriptRan || 0) + 1;",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true,
+            in: .page
+        )
+        let delegate = TileWebViewDelegate()
+        let webView = self.makeWebView(host: host, extraScripts: [sibling], delegate: delegate)
+        let controller = webView.configuration.userContentController
+        defer { host.teardown(controller: controller) }
+
+        let expectedCount = controller.userScripts.count
+        #expect(expectedCount == 2)
+
+        for next in [true, false, true] {
+            available = next
+            host.syncTilesAvailability()
+            #expect(controller.userScripts.count == expectedCount)
+        }
+
+        // Reload while ON: both tile.open and sibling script must be present.
+        await self.loadHTML("<!doctype html><title>reload-on</title>", baseURL: entryURL, in: webView, delegate: delegate)
+        let onTypes = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        let siblingOn = try await webView.evaluateJavaScript("window.__siblingScriptRan") as? Int
+        #expect(onTypes.contains("tile.open"))
+        #expect(siblingOn == 1)
+
+        // Flip OFF and reload: tile.open absent, sibling script still intact.
+        available = false
+        host.syncTilesAvailability()
+        #expect(controller.userScripts.count == expectedCount)
+        await self.loadHTML("<!doctype html><title>reload-off</title>", baseURL: entryURL, in: webView, delegate: delegate)
+        let offTypes = try await webView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        let siblingOff = try await webView.evaluateJavaScript("window.__siblingScriptRan") as? Int
+        #expect(!offTypes.contains("tile.open"))
+        #expect(siblingOff == 1)
+    }
+
+    @Test func tileOpenNeverLeaksWhenContractMissingInIframeOrWrongOrigin() async throws {
+        let entryURL = URL(string: "http://127.0.0.1:54321/")!
+
+        // 1. tileContract == nil: even with tilesAvailable true and syncTilesAvailability(), no tile.open.
+        let noTileHost = try host()
+        noTileHost.tileContract = nil
+        noTileHost.tilesAvailable = { true }
+        let noTileDelegate = TileWebViewDelegate()
+        let noTileWebView = self.makeWebView(host: noTileHost, delegate: noTileDelegate)
+        defer { noTileHost.teardown(controller: noTileWebView.configuration.userContentController) }
+        await self.loadHTML("<!doctype html><title>no-contract</title>", baseURL: entryURL, in: noTileWebView, delegate: noTileDelegate)
+        noTileHost.syncTilesAvailability()
+        let noTileTypes = try await noTileWebView.evaluateJavaScript("window.solstoneJournalHost.types") as? [String] ?? []
+        #expect(!noTileTypes.contains("tile.open"))
+
+        // 2. Embedded iframe never receives solstoneJournalHost even after syncTilesAvailability().
+        let framedHost = try host()
+        framedHost.tilesAvailable = { true }
+        let framedDelegate = TileWebViewDelegate()
+        let framedWebView = self.makeWebView(host: framedHost, delegate: framedDelegate)
+        defer { framedHost.teardown(controller: framedWebView.configuration.userContentController) }
+        await self.loadHTML(
+            #"<!doctype html><iframe srcdoc="<p>child</p>"></iframe>"#,
+            baseURL: entryURL,
+            in: framedWebView,
+            delegate: framedDelegate
+        )
+        framedHost.syncTilesAvailability()
+        let frameHost = try await framedWebView.evaluateJavaScript("typeof document.querySelector('iframe').contentWindow.solstoneJournalHost") as? String
+        #expect(frameHost == "undefined")
+
+        // 3. Wrong origin never receives solstoneJournalHost or any syncTilesAvailability event.
+        let otherHost = try host()
+        otherHost.tilesAvailable = { true }
+        let otherDelegate = TileWebViewDelegate()
+        let otherWebView = self.makeWebView(host: otherHost, delegate: otherDelegate)
+        defer { otherHost.teardown(controller: otherWebView.configuration.userContentController) }
+        await self.loadHTML(
+            """
+            <!doctype html><title>elsewhere</title><script>
+            window.__dispatchedEvents = [];
+            const origDispatch = window.dispatchEvent.bind(window);
+            window.dispatchEvent = function(event) {
+                window.__dispatchedEvents.push(event && event.type ? String(event.type) : String(event));
+                return origDispatch(event);
+            };
+            </script>
+            """,
+            baseURL: URL(string: "http://127.0.0.1:54322/")!,
+            in: otherWebView,
+            delegate: otherDelegate
+        )
+        otherHost.syncTilesAvailability()
+        let foreignHost = try await otherWebView.evaluateJavaScript("typeof window.solstoneJournalHost") as? String
+        let foreignEvents = try await otherWebView.evaluateJavaScript("window.__dispatchedEvents") as? [String] ?? ["missing"]
+        #expect(foreignHost == "undefined")
+        #expect(foreignEvents.isEmpty)
     }
 
     @Test func tileOpenAnswersWithItsResult() async throws {
