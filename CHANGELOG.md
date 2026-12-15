@@ -10,7 +10,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
-- on iphone and ipad, the app's connection to your journal now runs on new code. you stay paired after updating. the new code also changes how the app handles a transfer your journal resets partway through, a journal that can't take more data yet, and replies that carry no content.
+- on iphone and ipad, the app's connection to your journal now runs on new code. you stay paired after updating. the new code also changes how the app handles replies that carry no content.
 - the licenses page under "about solstone" now lists the libraries that connection code uses.
 - when you have notifications on, the notifications the app shows for your journal now play your device's default sound.
 
