@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, the app now does less background checking for Safari pages when nothing has changed.
 - on iphone and ipad, keeping audio on now does less background work and skips refreshing widgets when nothing has changed.
 - on iphone and ipad, staying connected to your journal now does less work while the app is open or syncing, without re-reading pairing details repeatedly.
 

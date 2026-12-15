@@ -3,6 +3,7 @@
 
 import Foundation
 import CryptoKit
+import Darwin
 import os
 import SolstonePhotosCore
 
@@ -50,36 +51,82 @@ actor SafariBrowserSourceGate: TransferSourceGate {
 /// since the last pass that ran.
 @MainActor
 final class SafariPassGate {
-    private struct FileState: Equatable {
-        let size: Int
-        let modified: Date
+    private struct FileState: Equatable, Sendable {
+        let size: Int64
+        let modifiedSeconds: Int
+        let modifiedNanoseconds: Int
+        let inode: UInt64
     }
 
-    private struct Key: Equatable {
+    private struct Key: Equatable, Sendable {
         let files: [FileState?]
         let confirmed: Bool
         let queued: Int
     }
 
-    private let rootURL: () throws -> URL
+    private let rootURL: @Sendable () throws -> URL
     private var last: Key?
 
-    init(rootURL: @escaping () throws -> URL = { SafariBrowserStore.root(inContainer: try AppGroupContainer.rootURL()) }) {
+    init(rootURL: @escaping @Sendable () throws -> URL = { SafariBrowserStore.root(inContainer: try AppGroupContainer.rootURL()) }) {
         self.rootURL = rootURL
+    }
+
+    /// Uses POSIX `stat` for a single syscall with nanosecond mtime and inode fidelity.
+    /// Returns `nil` when any `stat` fails with an error other than `ENOENT`, so callers
+    /// fail open instead of caching a transient container error as "file absent".
+    private nonisolated static func probeFiles(in root: URL) -> [FileState?]? {
+        let name = SafariBrowserStore.databaseFilename
+        var states: [FileState?] = []
+        states.reserveCapacity(2)
+        for file in [name, name + "-wal"] {
+            let path = root.appendingPathComponent(file).path
+            var st = stat()
+            let rc: Int32 = path.withCString { cPath in
+                lstat(cPath, &st) == 0 ? 0 : errno
+            }
+            if rc == 0 {
+                states.append(FileState(
+                    size: Int64(st.st_size),
+                    modifiedSeconds: st.st_mtimespec.tv_sec,
+                    modifiedNanoseconds: st.st_mtimespec.tv_nsec,
+                    inode: st.st_ino
+                ))
+            } else if rc == ENOENT {
+                states.append(nil)
+            } else {
+                return nil
+            }
+        }
+        return states
+    }
+
+    /// Runs container resolution and POSIX `stat` probes off `@MainActor`.
+    /// When it answers yes, this pass becomes the one the next call compares against.
+    func shouldRunAsync(confirmed: Bool, queued: Int) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        let rootURL = self.rootURL
+        let files: [FileState?]? = await Task.detached(priority: .utility) {
+            guard let root = try? rootURL() else { return nil }
+            return Self.probeFiles(in: root)
+        }.value
+        guard !Task.isCancelled else { return false }
+        return self.evaluate(files: files, confirmed: confirmed, queued: queued)
     }
 
     /// When it answers yes, this pass becomes the one the next call compares against.
     func shouldRun(confirmed: Bool, queued: Int) -> Bool {
-        guard let root = try? self.rootURL() else {
+        guard let root = try? self.rootURL(),
+              let files = Self.probeFiles(in: root) else {
             self.last = nil
             return true
         }
-        let name = SafariBrowserStore.databaseFilename
-        let files = [name, name + "-wal"].map { file -> FileState? in
-            guard let attributes = try? FileManager.default.attributesOfItem(atPath: root.appendingPathComponent(file).path),
-                  let size = (attributes[.size] as? NSNumber)?.intValue,
-                  let modified = attributes[.modificationDate] as? Date else { return nil }
-            return FileState(size: size, modified: modified)
+        return self.evaluate(files: files, confirmed: confirmed, queued: queued)
+    }
+
+    private func evaluate(files: [FileState?]?, confirmed: Bool, queued: Int) -> Bool {
+        guard let files else {
+            self.last = nil
+            return true
         }
         let key = Key(files: files, confirmed: confirmed, queued: queued)
         guard key != self.last else { return false }
@@ -158,10 +205,23 @@ nonisolated final class SafariAuthorityCoordinator: @unchecked Sendable {
 }
 
 nonisolated enum SafariBrowserDelivery {
+    nonisolated struct BrowserQueueSummary: Equatable, Sendable {
+        let queuedBytes: Int
+        let hasQueuedItems: Bool
+    }
+
+    /// Summarizes Safari items in the send queue in one pass: total held bytes for status
+    /// reporting and whether any item is actually `.queued` (eligible for `kick()`).
+    static func queueSummary(engine: TransferEngine) async -> BrowserQueueSummary {
+        let items = await engine.itemSnapshots(sourceKey: "browser")
+        let bytes = items.reduce(0) { $0 + $1.manifest.payloadParts.reduce(0) { $0 + ($1.byteCount ?? 0) } }
+        let hasQueued = items.contains { $0.state == .queued }
+        return BrowserQueueSummary(queuedBytes: bytes, hasQueuedItems: hasQueued)
+    }
+
     /// What the send queue still holds for Safari.
     static func queuedBytes(engine: TransferEngine) async -> Int {
-        await engine.itemSnapshots(sourceKey: "browser")
-            .reduce(0) { $0 + $1.manifest.payloadParts.reduce(0) { $0 + ($1.byteCount ?? 0) } }
+        await self.queueSummary(engine: engine).queuedBytes
     }
 
     /// Returns false when the store could not be read or written, so the caller tries again.

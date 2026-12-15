@@ -16,4 +16,13 @@ final class SolstoneSwiftAppGatingTests: XCTestCase {
         // .active assertion verifies the unit-test suppression path rather than normal app runtime.
         XCTAssertFalse(SolstoneSwiftApp.shouldRunLaunchMaintenance(scenePhase: .active))
     }
+
+    func testSafariPassLoopGateRequiresTransferReadyAndActiveScenePhase() {
+        XCTAssertTrue(SolstoneSwiftApp.shouldRunSafariPassLoop(transferReady: true, scenePhase: .active))
+        XCTAssertFalse(SolstoneSwiftApp.shouldRunSafariPassLoop(transferReady: true, scenePhase: .inactive))
+        XCTAssertFalse(SolstoneSwiftApp.shouldRunSafariPassLoop(transferReady: true, scenePhase: .background))
+        XCTAssertFalse(SolstoneSwiftApp.shouldRunSafariPassLoop(transferReady: false, scenePhase: .active))
+        XCTAssertFalse(SolstoneSwiftApp.shouldRunSafariPassLoop(transferReady: false, scenePhase: .inactive))
+        XCTAssertFalse(SolstoneSwiftApp.shouldRunSafariPassLoop(transferReady: false, scenePhase: .background))
+    }
 }

@@ -178,7 +178,10 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
     /// What the app's send queue still holds for this source. Status only:
     /// nothing here retires or releases custody.
     func setQueuedBytes(_ bytes: Int) throws {
-        try self.sql("UPDATE control SET queued=? WHERE id=1", [.number(Double(max(0, bytes)))])
+        let clamped = max(0, bytes)
+        let current = try self.control()
+        guard current.queued != clamped else { return }
+        try self.sql("UPDATE control SET queued=? WHERE id=1", [.number(Double(clamped))])
     }
 
     private func control() throws -> (confirmed: Bool, generation: String, queued: Int, full: Bool) {

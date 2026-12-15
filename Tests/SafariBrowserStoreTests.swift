@@ -2,8 +2,10 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import Darwin
 import Foundation
 import SolstoneSPL
+import SQLite3
 import XCTest
 
 nonisolated final class SafariBrowserStoreTests: XCTestCase {
@@ -509,6 +511,170 @@ nonisolated final class SafariBrowserStoreTests: XCTestCase {
         )
         XCTAssertTrue(drained)
         XCTAssertTrue(ranOffMain.get(), "SafariBrowserDelivery.drain must execute off @MainActor")
+    }
+
+    func testSetQueuedBytesNoOpsWhenUnchangedWithoutAdvancingSQLiteDataVersion() throws {
+        let (root, projection) = try self.rig()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try SafariBrowserStore(root: root)
+        let dbPath = root.appendingPathComponent(SafariBrowserStore.databaseFilename).path
+        let walPath = dbPath + "-wal"
+
+        var observer: OpaquePointer?
+        XCTAssertEqual(sqlite3_open_v2(dbPath, &observer, SQLITE_OPEN_READONLY, nil), SQLITE_OK)
+        defer { sqlite3_close(observer) }
+
+        func readDataVersion() throws -> Int64 {
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(observer, "PRAGMA data_version", -1, &stmt, nil) == SQLITE_OK else {
+                throw SafariBrowserError.storage
+            }
+            defer { sqlite3_finalize(stmt) }
+            guard sqlite3_step(stmt) == SQLITE_ROW else { throw SafariBrowserError.storage }
+            return sqlite3_column_int64(stmt, 0)
+        }
+
+        func walSize() -> Int64 {
+            var st = stat()
+            return lstat(walPath, &st) == 0 ? Int64(st.st_size) : 0
+        }
+
+        let initialVersion = try readDataVersion()
+        let initialWalSize = walSize()
+
+        // Already 0: 0 and negative inputs clamp to 0 and must not perform a SQLite write.
+        try store.setQueuedBytes(0)
+        try store.setQueuedBytes(-1)
+        XCTAssertEqual(try readDataVersion(), initialVersion)
+        XCTAssertEqual(walSize(), initialWalSize)
+
+        // Negative twin: changing queued bytes from 0 -> 42 must write durably and advance data_version.
+        try store.setQueuedBytes(42)
+        let after42Version = try readDataVersion()
+        XCTAssertGreaterThan(after42Version, initialVersion)
+        XCTAssertEqual(try self.state(store.exchange(connection: "test", frame: nil, projection: projection))["delivery"] as? String, "kept_locally")
+
+        // Setting 42 again is a no-op.
+        let versionBeforeRepeat = try readDataVersion()
+        let walBeforeRepeat = walSize()
+        try store.setQueuedBytes(42)
+        XCTAssertEqual(try readDataVersion(), versionBeforeRepeat)
+        XCTAssertEqual(walSize(), walBeforeRepeat)
+
+        // Changing 42 -> 0 writes durably and restores idle delivery state.
+        try store.setQueuedBytes(0)
+        XCTAssertGreaterThan(try readDataVersion(), versionBeforeRepeat)
+        XCTAssertEqual(try self.state(store.exchange(connection: "test", frame: nil, projection: projection))["delivery"] as? String, "idle")
+    }
+
+    @MainActor
+    func testSafariPassGateAsyncRunsOffMainThreadDetectsSubsecondInodeAndFailsOpen() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("SafariPassGateAsync-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer {
+            _ = chmod(root.path, 0o755)
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        let dbURL = root.appendingPathComponent(SafariBrowserStore.databaseFilename)
+        try Data("abcd".utf8).write(to: dbURL)
+
+        let ranOffMain = NSLockBox<Bool>(false)
+        let gate = SafariPassGate(rootURL: {
+            ranOffMain.set(!Thread.isMainThread)
+            return root
+        })
+
+        // First probe runs off main thread and arms the gate.
+        let first = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        XCTAssertTrue(first)
+        XCTAssertTrue(ranOffMain.get(), "SafariPassGate.shouldRunAsync must resolve rootURL and stat off @MainActor")
+
+        // Unchanged file skips.
+        let second = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        XCTAssertFalse(second)
+
+        // Sub-second mtime change (same tv_sec, different tv_nsec, same size) triggers a pass.
+        var stBefore = stat()
+        XCTAssertEqual(lstat(dbURL.path, &stBefore), 0)
+        let nextNsec = stBefore.st_mtimespec.tv_nsec == 123_456_000 ? 654_321_000 : 123_456_000
+        var subsecondTimes = [
+            stBefore.st_atimespec,
+            timespec(tv_sec: stBefore.st_mtimespec.tv_sec, tv_nsec: nextNsec)
+        ]
+        XCTAssertEqual(utimensat(AT_FDCWD, dbURL.path, &subsecondTimes, 0), 0)
+        let afterSubsecond = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        XCTAssertTrue(afterSubsecond, "sub-second mtime change must trigger SafariPassGate")
+        let afterSubsecondRepeat = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        XCTAssertFalse(afterSubsecondRepeat)
+
+        // Inode replacement with identical size and identical timestamps triggers a pass.
+        var stCurrent = stat()
+        XCTAssertEqual(lstat(dbURL.path, &stCurrent), 0)
+        let replacementURL = root.appendingPathComponent("replacement.sqlite")
+        try Data("wxyz".utf8).write(to: replacementURL)
+        var sameTimes = [stCurrent.st_atimespec, stCurrent.st_mtimespec]
+        XCTAssertEqual(utimensat(AT_FDCWD, replacementURL.path, &sameTimes, 0), 0)
+        XCTAssertEqual(rename(replacementURL.path, dbURL.path), 0)
+        var stReplaced = stat()
+        XCTAssertEqual(lstat(dbURL.path, &stReplaced), 0)
+        XCTAssertNotEqual(stReplaced.st_ino, stCurrent.st_ino)
+        let afterInodeSwap = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        XCTAssertTrue(afterInodeSwap, "inode change must trigger SafariPassGate even with matching size and mtime")
+
+        // Non-ENOENT stat failure (EACCES) must fail open on every call instead of caching nil.
+        XCTAssertEqual(chmod(root.path, 0o000), 0)
+        let deniedFirst = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        let deniedSecond = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        XCTAssertEqual(chmod(root.path, 0o755), 0)
+        XCTAssertTrue(deniedFirst)
+        XCTAssertTrue(deniedSecond, "non-ENOENT stat errors must fail open instead of caching absent")
+
+        // Cancelled task calling shouldRunAsync must not commit `last`.
+        gate.forget()
+        let cancelledTask = Task { @MainActor () -> Bool in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await gate.shouldRunAsync(confirmed: true, queued: 0)
+        }
+        let cancelledResult = await cancelledTask.value
+        XCTAssertFalse(cancelledResult)
+        let afterCancelled = await gate.shouldRunAsync(confirmed: true, queued: 0)
+        XCTAssertTrue(afterCancelled, "cancelled shouldRunAsync must not stamp last")
+    }
+
+    @MainActor
+    func testBrowserQueueSummaryReportsIdleQueuedAndAttentionItems() async throws {
+        let (root, projection) = try self.rig()
+        let spoolRoot = root.appendingPathComponent("engine")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let harness = makeTransferCutoverHarness(rootURL: spoolRoot)
+        try await harness.engine.initialize()
+
+        let empty = await SafariBrowserDelivery.queueSummary(engine: harness.engine)
+        XCTAssertEqual(empty, SafariBrowserDelivery.BrowserQueueSummary(queuedBytes: 0, hasQueuedItems: false))
+
+        let store = try SafariBrowserStore(root: root)
+        try store.setConfirmed(true)
+        let generation = try XCTUnwrap(self.hello(store, projection)["destination_generation"] as? String)
+        _ = try store.exchange(connection: "test", frame: self.batch(generation: generation), projection: projection)
+        let drained = await SafariBrowserDelivery.drain(engine: harness.engine, store: store)
+        XCTAssertTrue(drained)
+
+        let queued = await SafariBrowserDelivery.queueSummary(engine: harness.engine)
+        XCTAssertGreaterThan(queued.queuedBytes, 0)
+        XCTAssertTrue(queued.hasQueuedItems)
+
+        // Negative twin: an item in `.attention` still reports queuedBytes > 0 for status,
+        // but hasQueuedItems is false so the 5 s idle loop does not repeatedly kick the engine.
+        let spool = TransferSpool(rootURL: spoolRoot)
+        let stored = try XCTUnwrap(try spool.initialize().queued.first)
+        _ = try spool.moveQueuedItemToAttention(stored, reason: "test", detail: "test", now: Date())
+        let attentionHarness = makeTransferCutoverHarness(rootURL: spoolRoot)
+        try await attentionHarness.engine.initialize()
+
+        let attention = await SafariBrowserDelivery.queueSummary(engine: attentionHarness.engine)
+        XCTAssertEqual(attention.queuedBytes, queued.queuedBytes)
+        XCTAssertFalse(attention.hasQueuedItems)
     }
 }
 

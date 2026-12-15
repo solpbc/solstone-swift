@@ -183,6 +183,10 @@ struct SolstoneSwiftApp: App {
         return !Self.isIntegrationMode && !Self.isUITest && !Self.isUnitTest
     }
 
+    nonisolated static func shouldRunSafariPassLoop(transferReady: Bool, scenePhase: ScenePhase) -> Bool {
+        transferReady && scenePhase == .active
+    }
+
     /// Whether the system is capturing this device's screen right now: true under the red
     /// status-bar pill, including when the broadcast extension behind it is no longer running.
     @MainActor
@@ -1659,18 +1663,30 @@ struct SolstoneSwiftApp: App {
                     await self.bootstrapTransfer()
                     self.safariTransferReady = SafariSourceModel.isBundled
                 }
-                .task {
+                .task(id: Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase)) {
+                    guard Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase) else { return }
                     while !Task.isCancelled {
-                        if self.safariTransferReady {
-                            let queued = await SafariBrowserDelivery.queuedBytes(engine: self.transferEngine)
-                            if self.safariPassGate.shouldRun(confirmed: self.appConfig.journalSendConfirmed, queued: queued) {
-                                let published = await self.appConfig.syncSafariAuthorityAsync()
-                                let drained = await SafariBrowserDelivery.drain(engine: self.transferEngine)
-                                await self.safariSource?.refreshAsync()
-                                if !(published && drained) { self.safariPassGate.forget() }
-                            } else {
-                                await self.transferEngine.kick()
+                        let summary = await SafariBrowserDelivery.queueSummary(engine: self.transferEngine)
+                        if await self.safariPassGate.shouldRunAsync(
+                            confirmed: self.appConfig.journalSendConfirmed,
+                            queued: summary.queuedBytes
+                        ) {
+                            var passCompleted = false
+                            defer {
+                                if !passCompleted {
+                                    self.safariPassGate.forget()
+                                }
                             }
+                            let published = await self.appConfig.syncSafariAuthorityAsync()
+                            guard !Task.isCancelled else { break }
+                            let drained = await SafariBrowserDelivery.drain(engine: self.transferEngine)
+                            guard !Task.isCancelled else { break }
+                            await self.safariSource?.refreshAsync()
+                            if published && drained && self.safariSource?.lastLoadError == nil && !Task.isCancelled {
+                                passCompleted = true
+                            }
+                        } else if summary.hasQueuedItems {
+                            await self.transferEngine.kick()
                         }
                         do { try await Task.sleep(for: .seconds(5)) }
                         catch { break }
