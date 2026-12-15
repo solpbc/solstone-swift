@@ -6,6 +6,19 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.35 (191)] - 2026-12-15
+
+### Changed
+
+- on iphone and ipad, the app's connection to your journal now runs on new code. you stay paired after updating. the new code also changes how the app handles a transfer your journal resets partway through, a journal that can't take more data yet, and replies that carry no content.
+- the licenses page under "about solstone" now lists the libraries that connection code uses.
+- when you have notifications on, the notifications the app shows for your journal now play your device's default sound.
+
+### Fixed
+
+- on iphone and ipad, tapping a notification that has no page to open while your journal isn't reachable now says "your journal isn't reachable right now."
+- on iphone and ipad, backing out of a notification's "couldn't open" screen no longer brings it back the next time you open solstone.
+
 ## [2.0.34 (190)] - 2026-12-14
 
 ### Changed
