@@ -1392,13 +1392,58 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
         return !drain.sawTerminalDrop
     }
 
+    /// Exact JSON envelope returned by `spl_session_poll_events` when no events are queued.
+    static let emptyPollEventsPayload: StaticString = #"{"ok":true,"value":{"events":[]}}"#
+
+    /// Live-FFI contract seam: creates a real idle Rust session, polls it once through
+    /// `FFIBridge.callUnitSkippingExact` using `emptyPollEventsPayload`, and destroys it.
+    func pollIdleRustSessionSkippingEmptyForTesting<Resp: Decodable>(
+        as _: Resp.Type = Resp.self
+    ) throws -> Resp? {
+        let (credential, mode, directMax, relayMax) = try buildRustCredential(
+            for: [.lan(host: "127.0.0.1", port: 1, scope: "")]
+        )
+        let keepaliveMS = Self.durationMS(keepaliveInterval)
+        let createReq = SessionCreateFFIRequest(
+            credential: credential,
+            mode: mode,
+            maxDirectAttempts: directMax,
+            maxRelayAttempts: relayMax,
+            autoRefresh: false,
+            strictHTTPSRelay: true,
+            noRedialOnDrop: true,
+            keepalive: KeepaliveFFIRequest(
+                intervalMS: keepaliveMS,
+                deadlineMS: keepaliveMS,
+                missedLimit: UInt32(max(1, policy.keepalive.missedLimit)),
+                runOnRelay: policy.keepalive.runsOnRelayPath
+            ),
+            initialRefusals: InitialRefusalsFFIRequest(refusals: 0, lastCountedUnixMS: nil, stop: nil),
+            nowUnixMS: Int64(Date().timeIntervalSince1970 * 1000),
+            directVerdictTimeoutMS: Self.durationMS(policy.race.directConnectTimeout),
+            relayVerdictTimeoutMS: Self.durationMS(policy.race.relayOpenTimeout)
+        )
+        let created: SessionCreateFFIResponse = try FFIBridge.callJSON(createReq, spl_session_create)
+        defer {
+            _ = try? FFIBridge.callUnit { spl_session_destroy(created.sessionID) } as AckFFIResponse
+        }
+        return try FFIBridge.callUnitSkippingExact(
+            emptyPayload: Self.emptyPollEventsPayload,
+            { spl_session_poll_events(created.sessionID, 256) }
+        )
+    }
+
     @discardableResult
     private func drainEvents(sessionID: UInt64, handleStateChanges: Bool) async -> EventDrainResult {
         var result = EventDrainResult()
         while true {
-            guard let polled: PollEventsFFIResponse = try? await FFIBridge.runBlocking({
-                try FFIBridge.callUnit { spl_session_poll_events(sessionID, 256) }
-            }) else {
+            // `spl_session_poll_events` only locks the session registry and the bounded
+            // in-memory event queue (`VecDeque::drain`); it never performs I/O or awaits,
+            // so polling directly on the actor avoids 600 GCD thread hops/min while idle.
+            guard let polled: PollEventsFFIResponse = try? FFIBridge.callUnitSkippingExact(
+                emptyPayload: Self.emptyPollEventsPayload,
+                { spl_session_poll_events(sessionID, 256) }
+            ) else {
                 break
             }
             if polled.events.isEmpty {

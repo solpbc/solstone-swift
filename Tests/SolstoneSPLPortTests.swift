@@ -1857,6 +1857,123 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         XCTAssertFalse(afterResponseCalled.withLock { $0 }, "afterResponse must never run after cancellation")
     }
 
+    // MARK: - FFIBridge Empty-Poll Fast Path & Live-Wire Contract
+
+    private struct PoisonDecodable: Decodable {
+        init(from decoder: Decoder) throws {
+            XCTFail("JSONDecoder should have been bypassed for exact empty payload")
+            throw NSError(domain: "PoisonDecodable", code: 1)
+        }
+    }
+
+    private struct DecodedEventsPayload: Decodable, Equatable {
+        let events: [String]
+    }
+
+    func testFFIBridgeDecodeBufferSkippingExactMatrixAndSingleFree() throws {
+        let emptyLiteral = TunnelSession.emptyPollEventsPayload
+
+        func run<T: Decodable>(
+            _ bytes: [UInt8]?,
+            lengthOverride: Int? = nil,
+            as type: T.Type
+        ) -> (result: Result<T?, Error>, freeCount: Int) {
+            var freeCount = 0
+            let result: Result<T?, Error>
+            if var storage = bytes {
+                let len = lengthOverride ?? storage.count
+                result = storage.withUnsafeMutableBufferPointer { buf in
+                    Result {
+                        try FFIBridge.decodeBufferSkippingExact(
+                            pointer: buf.baseAddress,
+                            length: len,
+                            emptyPayload: emptyLiteral,
+                            free: { freeCount += 1 }
+                        )
+                    }
+                }
+            } else {
+                result = Result {
+                    try FFIBridge.decodeBufferSkippingExact(
+                        pointer: nil,
+                        length: lengthOverride ?? 0,
+                        emptyPayload: emptyLiteral,
+                        free: { freeCount += 1 }
+                    )
+                }
+            }
+            return (result, freeCount)
+        }
+
+        // (a) Exact 33-byte empty-events payload skips JSONDecoder (PoisonDecodable never called)
+        let exactBytes = Array(#"{"ok":true,"value":{"events":[]}}"#.utf8)
+        XCTAssertEqual(exactBytes.count, 33)
+        let exact = run(exactBytes, as: PoisonDecodable.self)
+        XCTAssertEqual(exact.freeCount, 1)
+        XCTAssertNil(try exact.result.get())
+
+        // (b) Spaced equivalent JSON falls through to JSONDecoder and decodes normally
+        let spaced = run(Array(#"{"ok": true, "value": {"events": []}}"#.utf8), as: DecodedEventsPayload.self)
+        XCTAssertEqual(spaced.freeCount, 1)
+        XCTAssertEqual(try spaced.result.get(), DecodedEventsPayload(events: []))
+
+        // (c) Non-empty events envelope decodes normally
+        let nonEmpty = run(Array(#"{"ok":true,"value":{"events":["ping"]}}"#.utf8), as: DecodedEventsPayload.self)
+        XCTAssertEqual(nonEmpty.freeCount, 1)
+        XCTAssertEqual(try nonEmpty.result.get(), DecodedEventsPayload(events: ["ping"]))
+
+        // (d) Same-length (33-byte) non-matching payload invokes JSONDecoder and fails on malformed/wrong shape
+        let sameLen = Array(#"{"ok":true,"value":{"eventz":[]}}"#.utf8)
+        XCTAssertEqual(sameLen.count, exactBytes.count)
+        let sameLenRes = run(sameLen, as: DecodedEventsPayload.self)
+        XCTAssertEqual(sameLenRes.freeCount, 1)
+        XCTAssertThrowsError(try sameLenRes.result.get()) { err in
+            XCTAssertEqual((err as? SPLFFIError)?.code, "decode_response")
+        }
+
+        // (e) Error envelope throws matching SPLFFIError and frees once
+        let errEnv = run(Array(#"{"ok":false,"error":{"code":"session_closed","message":"gone"}}"#.utf8), as: DecodedEventsPayload.self)
+        XCTAssertEqual(errEnv.freeCount, 1)
+        XCTAssertThrowsError(try errEnv.result.get()) { err in
+            XCTAssertEqual((err as? SPLFFIError)?.code, "session_closed")
+        }
+
+        // (f) Malformed JSON throws decode_response and frees once
+        let malformed = run(Array("{not json".utf8), as: DecodedEventsPayload.self)
+        XCTAssertEqual(malformed.freeCount, 1)
+        XCTAssertThrowsError(try malformed.result.get()) { err in
+            XCTAssertEqual((err as? SPLFFIError)?.code, "decode_response")
+        }
+
+        // (g) {ptr: nil, len: 0} throws empty_response and frees once
+        let nilZero = run(nil, lengthOverride: 0, as: DecodedEventsPayload.self)
+        XCTAssertEqual(nilZero.freeCount, 1)
+        XCTAssertThrowsError(try nilZero.result.get()) { err in
+            XCTAssertEqual((err as? SPLFFIError)?.code, "empty_response")
+        }
+
+        // (h) {ptr: nonNull, len: 0} throws empty_response and frees once
+        let nonNullZero = run([0x7b], lengthOverride: 0, as: DecodedEventsPayload.self)
+        XCTAssertEqual(nonNullZero.freeCount, 1)
+        XCTAssertThrowsError(try nonNullZero.result.get()) { err in
+            XCTAssertEqual((err as? SPLFFIError)?.code, "empty_response")
+        }
+
+        // (i) {ptr: nil, len: 33} skips memcmp, throws empty_response, and frees once
+        let nilExactLen = run(nil, lengthOverride: 33, as: PoisonDecodable.self)
+        XCTAssertEqual(nilExactLen.freeCount, 1)
+        XCTAssertThrowsError(try nilExactLen.result.get()) { err in
+            XCTAssertEqual((err as? SPLFFIError)?.code, "empty_response")
+        }
+    }
+
+    func testLiveRustSessionPollEmptyEventsMatchesFastPathLiteral() async throws {
+        let (pairing, _, _, _) = try Self.makeLiveTestPairing(port: 1)
+        let session = TunnelSession(pairing: pairing, clientInfo: SPLRuntime.clientInfo, refusalStore: LockedRefusalStore())
+        let polled = try await session.pollIdleRustSessionSkippingEmptyForTesting(as: PoisonDecodable.self)
+        XCTAssertNil(polled, "Live spl_session_poll_events idle wire payload must match TunnelSession.emptyPollEventsPayload")
+    }
+
     // MARK: Test Helpers
 
     private static func crockfordEncode(_ bytes: [UInt8]) -> String {

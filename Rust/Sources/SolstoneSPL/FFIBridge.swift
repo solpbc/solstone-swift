@@ -308,6 +308,46 @@ enum FFIBridge {
         return try decodeEnvelope(raw)
     }
 
+    /// Invokes a no-JSON-payload C FFI function and returns `nil` immediately without
+    /// instantiating `JSONDecoder` when the returned buffer matches `emptyPayload` byte-for-byte.
+    static func callUnitSkippingExact<Resp: Decodable>(
+        emptyPayload: StaticString,
+        _ call: () -> SplBytes
+    ) throws -> Resp? {
+        let raw = call()
+        return try decodeBufferSkippingExact(
+            pointer: raw.ptr,
+            length: Int(raw.len),
+            emptyPayload: emptyPayload,
+            free: { spl_bytes_free(raw) }
+        )
+    }
+
+    /// Shared single-owner decode path for `callUnitSkippingExact`, separated so unit tests
+    /// can assert exact-once buffer freeing and `JSONDecoder` bypass without calling Rust's
+    /// `spl_bytes_free` on Swift-allocated memory.
+    static func decodeBufferSkippingExact<Resp: Decodable>(
+        pointer: UnsafeMutablePointer<UInt8>?,
+        length: Int,
+        emptyPayload: StaticString,
+        free: () -> Void
+    ) throws -> Resp? {
+        defer { free() }
+        guard let pointer, length > 0 else {
+            throw SPLFFIError(code: "empty_response", message: "empty FFI response")
+        }
+        let matched = emptyPayload.withUTF8Buffer { expected -> Bool in
+            guard !expected.isEmpty, length == expected.count, let base = expected.baseAddress else {
+                return false
+            }
+            return memcmp(pointer, base, length) == 0
+        }
+        if matched {
+            return nil
+        }
+        return try decodeBorrowedEnvelope(pointer: pointer, length: length)
+    }
+
     /// Invokes a raw-bytes C FFI function (`spl_stream_write`) with a wiped buffer.
     static func callRawBytes<Resp: Decodable>(
         _ bytes: Data,
@@ -323,11 +363,18 @@ enum FFIBridge {
 
     private static func decodeEnvelope<Resp: Decodable>(_ bytes: SplBytes) throws -> Resp {
         defer { spl_bytes_free(bytes) }
-        guard let ptr = bytes.ptr, bytes.len > 0 else {
+        return try decodeBorrowedEnvelope(pointer: bytes.ptr, length: Int(bytes.len))
+    }
+
+    private static func decodeBorrowedEnvelope<Resp: Decodable>(
+        pointer: UnsafeMutablePointer<UInt8>?,
+        length: Int
+    ) throws -> Resp {
+        guard let pointer, length > 0 else {
             throw SPLFFIError(code: "empty_response", message: "empty FFI response")
         }
-        // Non-copying view valid strictly within this lexical scope before `spl_bytes_free`.
-        let borrowed = Data(bytesNoCopy: ptr, count: Int(bytes.len), deallocator: .none)
+        // Non-copying view valid strictly within this lexical scope before the caller frees the buffer.
+        let borrowed = Data(bytesNoCopy: pointer, count: length, deallocator: .none)
         let envelope: RawEnvelope<Resp>
         do {
             envelope = try JSONDecoder().decode(RawEnvelope<Resp>.self, from: borrowed)
