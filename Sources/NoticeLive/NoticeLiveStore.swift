@@ -3,112 +3,135 @@
 
 import Foundation
 import Security
+import SolstoneMobile
+import os
 
-nonisolated struct NoticeLiveReference: Equatable, Sendable, Codable {
-    var pairingGeneration: UInt64
-    var journalGeneration: String
-    var id: String
-    var feedRevision: UInt64
-    var settled: Bool
-    var wasRead: Bool
-    var osIdentifier: String
-}
-
-nonisolated struct NoticeLiveBlob: Equatable, Sendable, Codable {
-    var pairingGeneration: UInt64
-    var journalGeneration: String
-    var feedRevision: UInt64
-    var references: [NoticeLiveReference]
-
-    static func empty(pairing: UInt64) -> Self {
-        Self(pairingGeneration: pairing, journalGeneration: "", feedRevision: 0, references: [])
-    }
-
-    func reference(id: String, pairing: UInt64, journal: String) -> NoticeLiveReference? {
-        self.references.first {
-            $0.id == id && $0.pairingGeneration == pairing && $0.journalGeneration == journal
-        }
-    }
-}
+nonisolated private let noticeStoreLog = Logger(subsystem: "app.solstone.swift", category: "notice-store")
 
 nonisolated enum NoticeLiveLoad: Equatable, Sendable {
-    case readable(NoticeLiveBlob)
+    case readable(NoticeEngine.NoticeBook)
     case unreadable
 }
 
 nonisolated enum NoticeLiveSave: Equatable, Sendable {
-    case saved(evicted: [String])
+    case saved
     case failed
 }
 
 nonisolated protocol NoticeLiveStoring: Sendable {
     func load() -> NoticeLiveLoad
-    func save(_ blob: NoticeLiveBlob) -> NoticeLiveSave
+    func save(_ book: NoticeEngine.NoticeBook) -> NoticeLiveSave
     func token() -> UInt64
 }
 
-nonisolated enum NoticeLiveCodec {
-    static let cap = 64
+nonisolated enum NoticeLiveBookCodec {
+    /// Legacy TestFlight 2.0.34 Keychain payload migrated into `NoticeEngine.NoticeBook` v1 on load.
+    private struct LegacyReference: Decodable {
+        let pairingGeneration: UInt64
+        let journalGeneration: String
+        let id: String
+        let feedRevision: UInt64
+        let settled: Bool
+        let wasRead: Bool
+        let osIdentifier: String
+    }
 
-    /// Oldest non-outstanding settled references go first. An outstanding reference
-    /// (`!osIdentifier.isEmpty`) is evicted only when every remaining reference is
-    /// outstanding, and its OS identifier is returned for removal.
-    static func limit(_ blob: NoticeLiveBlob) -> (NoticeLiveBlob, [String]) {
-        var blob = blob
-        var evicted: [String] = []
-        while blob.references.count > self.cap {
-            let index = blob.references.firstIndex { $0.settled && $0.osIdentifier.isEmpty }
-                ?? blob.references.firstIndex { $0.osIdentifier.isEmpty }
-                ?? blob.references.startIndex
-            let removed = blob.references.remove(at: index)
-            if !removed.osIdentifier.isEmpty {
-                evicted.append(removed.osIdentifier)
-            }
+    private struct LegacyBlob: Decodable {
+        let pairingGeneration: UInt64
+        let journalGeneration: String
+        let feedRevision: UInt64
+        let references: [LegacyReference]
+    }
+
+    static func isValid(_ book: NoticeEngine.NoticeBook) -> Bool {
+        guard book.version == NoticeEngine.NoticeBook.currentVersion else { return false }
+        for (id, entry) in book.entries {
+            guard NoticeLiveID.isNotice(id) else { return false }
+            let validOSID = entry.osID.map { entry.outstanding && !$0.isEmpty } ?? !entry.outstanding
+            if !validOSID { return false }
         }
-        return (blob, evicted)
+        return true
     }
 
-    static func encode(_ blob: NoticeLiveBlob) throws -> Data {
-        try JSONEncoder().encode(blob)
+    static func encode(_ book: NoticeEngine.NoticeBook) throws -> Data {
+        try JSONEncoder().encode(book)
     }
 
-    static func decode(_ data: Data) throws -> NoticeLiveBlob {
-        try JSONDecoder().decode(NoticeLiveBlob.self, from: data)
+    /// Decodes a persisted v1 `NoticeBook`, migrating legacy 2.0.34 `NoticeLiveBlob` bytes
+    /// on upgrade while filtering invalid or cross-scope rows. Returns `nil` for corrupt data.
+    static func decode(_ data: Data) -> NoticeEngine.NoticeBook? {
+        let decoder = JSONDecoder()
+        if let book = try? decoder.decode(NoticeEngine.NoticeBook.self, from: data),
+           self.isValid(book)
+        {
+            return book
+        }
+        guard let legacy = try? decoder.decode(LegacyBlob.self, from: data) else {
+            return nil
+        }
+        let scope = NoticeLiveID.pairingScope(fromToken: legacy.pairingGeneration)
+        var entries: [String: NoticeEngine.BookEntry] = [:]
+        var seq: UInt64 = 1
+        for ref in legacy.references {
+            guard ref.pairingGeneration == legacy.pairingGeneration,
+                  ref.journalGeneration == legacy.journalGeneration,
+                  NoticeLiveID.isNotice(ref.id)
+            else { continue }
+            let osID = ref.osIdentifier.isEmpty ? nil : ref.osIdentifier
+            entries[ref.id] = NoticeEngine.BookEntry(
+                settled: ref.settled,
+                outstanding: osID != nil,
+                revision: ref.feedRevision == 0 ? nil : ref.feedRevision,
+                osID: osID,
+                seenRead: ref.wasRead,
+                touchedSeq: seq
+            )
+            seq &+= 1
+        }
+        return NoticeEngine.NoticeBook(
+            version: NoticeEngine.NoticeBook.currentVersion,
+            pairingScope: scope,
+            generation: legacy.journalGeneration,
+            feedRevision: legacy.feedRevision,
+            entries: entries
+        )
     }
 }
 
-nonisolated final class NoticeLiveMemoryStore: NoticeLiveStoring, @unchecked Sendable {
-    private let lock = NSLock()
-    private var loadResult: NoticeLiveLoad
-    private var revision: UInt64 = 0
-    private var failSaves = false
-    private(set) var saves: [NoticeLiveBlob] = []
+nonisolated final class NoticeLiveMemoryStore: NoticeLiveStoring, Sendable {
+    private struct State: Sendable {
+        var loadResult: NoticeLiveLoad
+        var revision: UInt64 = 0
+        var failSaves = false
+        var saves: [NoticeEngine.NoticeBook] = []
+    }
+
+    private let state: OSAllocatedUnfairLock<State>
 
     init(load: NoticeLiveLoad) {
-        self.loadResult = load
+        self.state = OSAllocatedUnfairLock(initialState: State(loadResult: load))
+    }
+
+    var saves: [NoticeEngine.NoticeBook] {
+        self.state.withLock { $0.saves }
     }
 
     func load() -> NoticeLiveLoad {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.loadResult
+        self.state.withLock { $0.loadResult }
     }
 
-    func save(_ blob: NoticeLiveBlob) -> NoticeLiveSave {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        if self.failSaves { return .failed }
-        let (capped, evicted) = NoticeLiveCodec.limit(blob)
-        self.loadResult = .readable(capped)
-        self.saves.append(capped)
-        self.revision &+= 1
-        return .saved(evicted: evicted)
+    func save(_ book: NoticeEngine.NoticeBook) -> NoticeLiveSave {
+        self.state.withLock { state in
+            if state.failSaves { return .failed }
+            state.loadResult = .readable(book)
+            state.saves.append(book)
+            state.revision &+= 1
+            return .saved
+        }
     }
 
     func token() -> UInt64 {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.revision
+        self.state.withLock { $0.revision }
     }
 
     func setUnreadable() {
@@ -116,15 +139,11 @@ nonisolated final class NoticeLiveMemoryStore: NoticeLiveStoring, @unchecked Sen
     }
 
     func setLoad(_ load: NoticeLiveLoad) {
-        self.lock.lock()
-        self.loadResult = load
-        self.lock.unlock()
+        self.state.withLock { $0.loadResult = load }
     }
 
     func setFailSaves(_ fail: Bool) {
-        self.lock.lock()
-        self.failSaves = fail
-        self.lock.unlock()
+        self.state.withLock { $0.failSaves = fail }
     }
 }
 
@@ -132,77 +151,58 @@ nonisolated enum NoticeLiveKeychain {
     static let service = "app.solstone.notice-live"
     static let account = "notice-references"
 
+    static func store(seam: PushKeyStore.SecItemSeam = .live) -> KeychainGenericPasswordStore {
+        KeychainGenericPasswordStore(
+            service: Self.service,
+            account: Self.account,
+            accessGroup: nil,
+            accessibility: .afterFirstUnlockThisDeviceOnly,
+            includeAccessibleInMatch: false,
+            seam: seam
+        )
+    }
+
     static func matchQuery() -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
-            kSecAttrAccount as String: Self.account,
-            kSecAttrSynchronizable as String: kCFBooleanFalse as Any,
-        ]
+        self.store().matchQuery()
     }
 
     static func addQuery(data: Data) -> [String: Any] {
-        var query = Self.matchQuery()
-        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        query[kSecValueData as String] = data
-        return query
+        self.store().addQuery(data: data)
     }
 }
 
-nonisolated final class NoticeLiveKeychainStore: NoticeLiveStoring, @unchecked Sendable {
-    private let lock = NSLock()
-    private let seam: PushKeyStore.SecItemSeam
-    private var revision: UInt64 = 0
+nonisolated final class NoticeLiveKeychainStore: NoticeLiveStoring, Sendable {
+    private let item: KeychainGenericPasswordStore
+    private let revision = OSAllocatedUnfairLock<UInt64>(initialState: 0)
 
     init(seam: PushKeyStore.SecItemSeam = .live) {
-        self.seam = seam
+        self.item = NoticeLiveKeychain.store(seam: seam)
     }
 
     func load() -> NoticeLiveLoad {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        var query = NoticeLiveKeychain.matchQuery()
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        let (status, data) = self.seam.copyItem(query)
+        let (status, data) = self.item.read()
         if status == errSecInteractionNotAllowed { return .unreadable }
-        if status == errSecItemNotFound { return .readable(.empty(pairing: 0)) }
+        if status == errSecItemNotFound { return .readable(.empty()) }
         guard status == errSecSuccess else { return .unreadable }
-        guard let data, let blob = try? NoticeLiveCodec.decode(data) else {
-            return .readable(.empty(pairing: 0))
+        guard let data, let book = NoticeLiveBookCodec.decode(data) else {
+            noticeStoreLog.warning("corrupt notice book in keychain; recovering to empty book")
+            return .readable(.empty())
         }
-        return .readable(blob)
+        return .readable(book)
     }
 
     /// Updates the existing item in place when present, and adds only on `errSecItemNotFound`.
-    /// Never deletes before writing, so a failed write preserves the previous durable blob.
-    func save(_ blob: NoticeLiveBlob) -> NoticeLiveSave {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        let (capped, evicted) = NoticeLiveCodec.limit(blob)
-        guard let data = try? NoticeLiveCodec.encode(capped) else { return .failed }
-        let match = NoticeLiveKeychain.matchQuery()
-        if let update = self.seam.updateItem {
-            let status = update(match, [kSecValueData as String: data])
-            switch status {
-            case errSecSuccess:
-                self.revision &+= 1
-                return .saved(evicted: evicted)
-            case errSecItemNotFound:
-                break
-            default:
-                return .failed
-            }
-        }
-        let addStatus = self.seam.addItem(NoticeLiveKeychain.addQuery(data: data))
-        guard addStatus == errSecSuccess else { return .failed }
-        self.revision &+= 1
-        return .saved(evicted: evicted)
+    /// Never deletes before writing, so a failed write preserves the previous durable book.
+    func save(_ book: NoticeEngine.NoticeBook) -> NoticeLiveSave {
+        guard NoticeLiveBookCodec.isValid(book),
+              let data = try? NoticeLiveBookCodec.encode(book)
+        else { return .failed }
+        guard self.item.upsert(data) == errSecSuccess else { return .failed }
+        self.revision.withLock { $0 &+= 1 }
+        return .saved
     }
 
     func token() -> UInt64 {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.revision
+        self.revision.withLock { $0 }
     }
 }

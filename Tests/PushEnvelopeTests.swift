@@ -384,7 +384,7 @@ private struct PushVector: Decodable {
         XCTAssertEqual(mutated.threadIdentifier, "proof")
         XCTAssertEqual(mutated.categoryIdentifier, "")
         XCTAssertNil(mutated.userInfo["data"])
-        XCTAssertEqual(mutated.userInfo["solstone.open"] as? String, "/app/health")
+        XCTAssertNil(mutated.userInfo["solstone.open"])
     }
 
     func testMutateContentWithUnknownPresentationId() throws {

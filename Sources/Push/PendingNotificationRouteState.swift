@@ -14,18 +14,45 @@ final class PendingNotificationRouteState {
     private(set) var notice: PendingNotice?
     /// Shown when a tap arrives with no journal to open. Not a stored path.
     private(set) var surfaceLimitation: Limitation?
-    @ObservationIgnored let publishedHost: PublishedNoticeHost
     @ObservationIgnored let selectionStore: NoticeSelectionStore?
     @ObservationIgnored private var bids: [String: SceneBid] = [:]
-    @ObservationIgnored private var publishedSceneID: String?
+    /// Set when a local route or recovery dismiss tried to delete `selectionStore` while locked.
+    @ObservationIgnored private var pendingSelectionClear = false
     private(set) var probeEpoch = 0
 
-    init(
-        publishedHost: PublishedNoticeHost = PublishedNoticeHost(),
-        selectionStore: NoticeSelectionStore? = nil
-    ) {
-        self.publishedHost = publishedHost
+    init(selectionStore: NoticeSelectionStore? = nil) {
         self.selectionStore = selectionStore
+    }
+
+    /// Accepts an explicit local notification route (`.sources`, `.today`, `.observerActivityRearm`)
+    /// and clears any restored/stale pending journal notice so it cannot hijack the local tap.
+    func acceptLocalRoute(_ route: NotificationRoute) {
+        self.route = route
+        if case .journal = route { return }
+        let hadNotice = self.notice != nil || self.surfaceLimitation != nil
+        self.notice = nil
+        self.surfaceLimitation = nil
+        self.clearPersistedSelection()
+        if hadNotice {
+            self.bump()
+        }
+    }
+
+    /// Retires a dismissed recovery sheet (Back / swipe-down) and deletes its persisted selection
+    /// so it does not re-pop on future launches.
+    func dismissRecovery() {
+        var changed = false
+        if self.surfaceLimitation != nil {
+            self.clearSurfaceLimitation()
+        }
+        if self.notice?.shownLimitation != nil {
+            self.notice = nil
+            self.clearPersistedSelection()
+            changed = true
+        }
+        if changed {
+            self.bump()
+        }
     }
 
     func accept(
@@ -37,6 +64,7 @@ final class PendingNotificationRouteState {
         intent: String? = nil,
         read: (String) -> SealRead = NoticeRecovery.readProductionSeal
     ) {
+        self.pendingSelectionClear = false
         let gate = NoticeRecovery.classifyPairing(
             snapshotPaired: paired,
             generation: pairingGeneration,
@@ -122,7 +150,8 @@ final class PendingNotificationRouteState {
     }
 
     /// Called once protected data can be read. Binds a held tap, drops a confirmed unpair,
-    /// and otherwise restores the last verified notice for this pairing.
+    /// flushes any deferred selection clear from a locked tap, and otherwise restores the last
+    /// verified notice for this pairing unless an explicit local route is already pending.
     func resolveUnlock(
         gate: PairingGate,
         read: (String) -> SealRead = NoticeRecovery.readProductionSeal
@@ -131,6 +160,7 @@ final class PendingNotificationRouteState {
         case .protectedUnavailable:
             return
         case .unpaired:
+            self.flushPendingSelectionClear()
             guard self.notice != nil else {
                 self.persistSelection()
                 return
@@ -141,6 +171,10 @@ final class PendingNotificationRouteState {
             self.presentSerial &+= 1
             self.bump()
         case .paired(let generation, let fingerprint):
+            if self.pendingSelectionClear {
+                self.flushPendingSelectionClear()
+                if self.notice == nil { return }
+            }
             if var notice = self.notice {
                 let pairingChanged = !fingerprint.isEmpty
                     && notice.pairingFingerprint.map { !$0.isEmpty && $0 != fingerprint } == true
@@ -162,6 +196,7 @@ final class PendingNotificationRouteState {
                 }
                 return
             }
+            guard self.route == nil else { return }
             self.restoreStored(pairing: fingerprint, generation: generation)
         }
     }
@@ -218,6 +253,9 @@ final class PendingNotificationRouteState {
             notice.destination = destination
             notice.shownLimitation = limitation
             self.notice = notice
+            if limitation == .notYet || limitation == .denied {
+                self.persistSelection()
+            }
             self.bump()
         case .today:
             self.notice = nil
@@ -230,6 +268,7 @@ final class PendingNotificationRouteState {
 
     func storeSettingsOpen(pairingGeneration: UInt64, intent: String? = nil) {
         guard let intent = intent ?? NoticeRecovery.makeIntent() else { return }
+        self.pendingSelectionClear = false
         self.notice = PendingNotice(
             intent: intent,
             fingerprint: "settings.\(intent)",
@@ -292,7 +331,6 @@ final class PendingNotificationRouteState {
         bid.key = key
         guard bid != previous else { return }
         self.bids[id] = bid
-        self.invalidatePublishedIfClaimChanged()
         self.bump()
     }
 
@@ -302,39 +340,16 @@ final class PendingNotificationRouteState {
         guard bid.covered != covered else { return }
         bid.covered = covered
         self.bids[id] = bid
-        self.invalidatePublishedIfClaimChanged()
         self.bump()
     }
 
     func dropScene(id: String) {
         guard !id.isEmpty, self.bids.removeValue(forKey: id) != nil else { return }
-        self.invalidatePublishedIfClaimChanged()
         self.bump()
     }
 
     func claimingSceneID() -> String? {
         NoticeRecovery.claimingScene(Array(self.bids.values))
-    }
-
-    func notePublished(_ state: HostState, from sceneID: String) {
-        let claimant = self.claimingSceneID()
-        if state.visible {
-            guard sceneID == claimant else { return }
-            self.publishedSceneID = sceneID
-        } else if let claimant, sceneID != claimant, sceneID != self.publishedSceneID {
-            return
-        } else if self.publishedSceneID == sceneID {
-            self.publishedSceneID = nil
-        }
-        self.publishedHost.write(state)
-    }
-
-    private func invalidatePublishedIfClaimChanged() {
-        guard let published = self.publishedSceneID else { return }
-        if self.claimingSceneID() != published {
-            self.publishedSceneID = nil
-            self.publishedHost.write(.idle)
-        }
     }
 
     @discardableResult
@@ -353,6 +368,26 @@ final class PendingNotificationRouteState {
         return true
     }
 
+    private func clearPersistedSelection() {
+        guard let store = self.selectionStore else { return }
+        do {
+            try store.delete()
+            self.pendingSelectionClear = false
+        } catch NoticeSelectionStoreError.interactionNotAllowed {
+            self.pendingSelectionClear = true
+        } catch {
+            // Preserve the flag on transient error so unlock still tries to clear.
+            self.pendingSelectionClear = true
+        }
+    }
+
+    private func flushPendingSelectionClear() {
+        guard self.pendingSelectionClear, let store = self.selectionStore else { return }
+        if (try? store.delete()) != nil {
+            self.pendingSelectionClear = false
+        }
+    }
+
     private func persistSelection() {
         guard let store = self.selectionStore else { return }
         if let record = NoticeRecovery.persistable(self.notice) {
@@ -362,11 +397,11 @@ final class PendingNotificationRouteState {
         // A locked or still-sealed tap is memory only. Do not erase the last verified id
         // until this tap is verified, or the notice is cleared or superseded.
         if let notice = self.notice, notice.open == nil || !notice.pairingBound { return }
-        try? store.delete()
+        self.clearPersistedSelection()
     }
 
     private func restoreStored(pairing: String, generation: UInt64) {
-        guard self.notice == nil, let store = self.selectionStore else { return }
+        guard self.notice == nil, self.route == nil, let store = self.selectionStore else { return }
         let stored: StoredNoticeSelection?
         do {
             stored = try store.load()

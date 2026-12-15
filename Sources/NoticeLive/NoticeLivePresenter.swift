@@ -10,18 +10,15 @@ nonisolated enum NoticeLivePresenter {
     static let noticeCategory = "SOLSTONE_NOTICE"
     static let tokenKey = "solstone.notice.token"
 
-    static func options(for shown: NoticeLiveShown) -> UNNotificationPresentationOptions {
-        var options: UNNotificationPresentationOptions = []
-        if shown.banner { options.insert(.banner) }
-        if shown.list { options.insert(.list) }
-        if shown.sound { options.insert(.sound) }
-        return options
-    }
+    static let bannerOptions: UNNotificationPresentationOptions = [.banner, .list, .sound]
+    static let provisionalListOptions: UNNotificationPresentationOptions = [.list]
+    static let quietOptions: UNNotificationPresentationOptions = []
 
     static func content(identifier: String, title: String, body: String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
+        content.sound = .default
         content.categoryIdentifier = self.noticeCategory
         content.userInfo = [self.tokenKey: identifier]
         content.threadIdentifier = ""

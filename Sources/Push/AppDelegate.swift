@@ -44,15 +44,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         },
         noticeLive: NoticeLiveRuntime.shared
     )
-    let publishedHost = PublishedNoticeHost()
     lazy var pendingRoute = PendingNotificationRouteState(
-        publishedHost: self.publishedHost,
         selectionStore: NoticeSelectionStore.production()
     )
     lazy var tapRouter = NotificationTapRouter(
         isPaired: { (try? SPLRuntime.pairingStore.load()) != nil },
         onRoute: { [weak self] route in
-            self?.pendingRoute.route = route
+            self?.pendingRoute.acceptLocalRoute(route)
         },
         onNotice: { [weak self] intake in
             guard let self else { return }

@@ -319,6 +319,7 @@ struct NotificationsPane: View {
 struct NoticeRecoverySheet: View {
     var title: String?
     var limitation: Limitation
+    var hasDestination: Bool = true
     var onRetry: () -> Void
     var onHistory: () -> Void
     var onConnection: () -> Void
@@ -332,7 +333,7 @@ struct NoticeRecoverySheet: View {
                     Text(heading)
                         .accessibilityIdentifier("shell.notifications.recovery.title")
                 }
-                Text(NoticeCopy.recoveryBody(self.limitation))
+                Text(NoticeCopy.recoveryBody(self.limitation, hasDestination: self.hasDestination))
                     .accessibilityIdentifier("shell.notifications.recovery")
                 ForEach(NoticeRecovery.recoveryActions(self.limitation), id: \.self) { action in
                     Button(NoticeCopy.recoveryAction(action)) {

@@ -556,12 +556,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private(set) var authHost: JournalAuthHost?
     private(set) var exportHost: JournalExportHost?
     private let origin: JournalWebNavigationPolicy.Authority
-    private let intake: any JournalImportIntake
+    private let intake: (any JournalImportIntake)?
     private let presentPicker: @MainActor (UIViewController) -> Bool
     private weak var webView: WKWebView?
     private weak var dropView: UIView?
     private var dropInteraction: UIDropInteraction?
     var dashboard: DashboardAdmission?
+    var onNoticeSelection: (@MainActor (NoticeSelection?, String?) -> Void)?
     /// The dashboard's tile `open`, offered only while the paired journal says it has tiles.
     var tileContract: JournalTileContract? = .packaged()
     var tilesAvailable: @MainActor () -> Bool = { WebTileOpener.shared.tilesAvailable }
@@ -585,7 +586,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// page sees no capability and keeps its own upload.
     init?(
         entryURL: URL,
-        intake: any JournalImportIntake,
+        intake: (any JournalImportIntake)?,
         bundle: Bundle = Bundle(for: AppDelegate.self),
         presentPicker: (@MainActor (UIViewController) -> Bool)? = nil,
         authRunner: (any JournalAuthSessionRunning)? = nil,
@@ -672,7 +673,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// after ours and shadows it when both return `true` from `canHandle`. Re-running once the
     /// page is ready keeps ours last while leaving WebKit's intact for non-import drags.
     func ensureDropInteraction() {
-        guard !self.isTornDown, let webView = self.webView else { return }
+        guard !self.isTornDown, self.intake != nil, let webView = self.webView else { return }
         let target = webView.scrollView.subviews.first {
             String(describing: type(of: $0)).contains("WKContentView")
         } ?? webView
@@ -898,6 +899,12 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         }
         let type = message["type"] as? String
         switch type {
+        case "notice.selection":
+            let selection = NoticeRecovery.parseSelection(message["selection"] as? [String: Any])
+            let rawVisible = message["visibleId"] as? String
+            let visibleID = rawVisible.flatMap { NoticeLiveID.isNotice($0) ? $0 : nil }
+            self.onNoticeSelection?(selection, visibleID)
+            return .success("{}")
         case "tile.covered":
             // The dashboard covered itself (its PIN lock, on its own timer): an open tile goes
             // too. Anything that sends it can only close a tile.
@@ -908,13 +915,19 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             self.ensureDropInteraction()
             return .success("{}")
         case "host.status":
-            guard let item = (message["item"] as? String).flatMap(UUID.init(uuidString:)) else {
+            guard let intake = self.intake,
+                  let item = (message["item"] as? String).flatMap(UUID.init(uuidString:))
+            else {
                 return .success(Self.json(JournalImportItemState.gone.reply))
             }
-            return .success(Self.json(await self.intake.state(of: item).reply))
+            return .success(Self.json(await intake.state(of: item).reply))
         case self.contract.pick:
-            guard let id = message["id"] as? String, !id.isEmpty, id.utf8.count <= 128 else {
-                return .success(Self.json(["type": self.contract.unsupported]))
+            guard self.intake != nil,
+                  let id = message["id"] as? String, !id.isEmpty, id.utf8.count <= 128
+            else {
+                var reply: [String: Any] = ["type": self.contract.unsupported]
+                if let id = message["id"] as? String { reply["id"] = id }
+                return .success(Self.json(reply))
             }
             var reply = await self.pick(message)
             reply["id"] = id
@@ -953,6 +966,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     }
 
     private func pick(_ message: [String: Any]) async -> [String: Any] {
+        guard let intake = self.intake else { return ["outcome": "refused"] }
         guard !self.busy else { return ["outcome": "busy"] }
         guard let area = message["area"] as? String, !area.isEmpty, area.utf8.count <= 96,
               let context = message["context"] as? [String: Any],
@@ -986,7 +1000,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             }
             var result = providers.isEmpty
                 ? JournalImportIntakeResult()
-                : await self.intake.take(providers, names: names, handoff: handoff)
+                : await intake.take(providers, names: names, handoff: handoff)
             result.refused.insert(contentsOf: preRefused, at: 0)
             return Self.reply(for: result)
         }
@@ -1013,7 +1027,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             return ["outcome": "cancelled"]
         }
         let chosen = Array(urls.prefix(Self.maxFiles))
-        let result = await self.intake.take(
+        let result = await intake.take(
             chosen.map { PickedFileItemProvider(url: $0) },
             names: chosen.map(\.lastPathComponent),
             handoff: handoff
@@ -1091,7 +1105,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     // MARK: - Drops
 
     func dropInteraction(_ interaction: UIDropInteraction, canHandle session: any UIDropSession) -> Bool {
-        self.pageReady && !self.isTornDown && session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier])
+        self.intake != nil && self.pageReady && !self.isTornDown && session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier])
             && session.items.contains { item in
                 JournalDropStaging.contentType(for: item.itemProvider.registeredTypeIdentifiers) != nil
             }
@@ -1157,8 +1171,28 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
           ] : [];
           const dashboardTypes = \(self.dashboard != nil ? "['dashboardLock.policy','dashboardLock.openSettings','dashboardLock.lock']" : "[]");
           if (dashboardTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
+          const importTypes = \(self.intake != nil ? "[contract.pick]" : "[]");
           const tileTypes = \(self.tileTypesLiteral);
-          const types = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...dashboardTypes, ...tileTypes]);
+          const types = Object.freeze([...importTypes, ...authTypes, ...exportTypes, ...dashboardTypes, ...tileTypes]);
+          const readVisibleNoticeId = () => {
+            try {
+              const fn = window.__solstoneVisibleNoticeId;
+              return typeof fn === 'function' ? (fn() ?? null) : null;
+            } catch (_) { return null; }
+          };
+          let noticeSelection = window.__solstoneNoticeSelection;
+          Object.defineProperty(window, '__solstoneNoticeSelection', {
+            configurable: true,
+            enumerable: true,
+            get() { return noticeSelection; },
+            set(value) {
+              noticeSelection = value;
+              post({type:'notice.selection', selection: value ?? null, visibleId: readVisibleNoticeId()}).catch(() => {});
+            }
+          });
+          if (noticeSelection !== undefined) {
+            post({type:'notice.selection', selection: noticeSelection ?? null, visibleId: readVisibleNoticeId()}).catch(() => {});
+          }
           const items = {};
           let timer;
           async function update() {
@@ -1187,31 +1221,35 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
               timer = undefined;
             }
           }
-          Object.defineProperty(window, contract.capability, {value:Object.freeze({
-            version:contract.version, types,
-            async send(message) {
-              if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
-              if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type) || tileTypes.includes(message.type)) return await post(message);
-              if (message.type !== contract.pick) return {type:contract.unsupported, id:message.id};
-              const reply = await post(message);
-              for (const item of reply.items || []) items[item.item] = {id:message.id, name:item.name};
-              if (Object.keys(items).length && !timer) timer = setTimeout(update, 0);
-              return reply;
-            }
-          })});
+          if (types.length) {
+            Object.defineProperty(window, contract.capability, {value:Object.freeze({
+              version:contract.version, types,
+              async send(message) {
+                if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
+                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type) || tileTypes.includes(message.type)) return await post(message);
+                if (!importTypes.includes(message.type)) return {type:contract.unsupported, id:message.id};
+                const reply = await post(message);
+                for (const item of reply.items || []) items[item.item] = {id:message.id, name:item.name};
+                if (Object.keys(items).length && !timer) timer = setTimeout(update, 0);
+                return reply;
+              }
+            })});
+          }
           // Only a real lock closes a tile: lock now, the device deadline, or another tab's lock.
           // The page covering itself when it's hidden, left or offline isn't one, and doesn't fire this.
           window.addEventListener('sol-dashboard-lock-engaged', () => {
             post({type:'tile.covered'}).catch(() => {});
           });
-          window.addEventListener(contract.drop, event => {
-            // A card can take the drop as its own. A drop anywhere else is a general import.
-            queueMicrotask(() => {
-              if (!event.defaultPrevented && event.detail && event.detail.token)
-                window[contract.capability].send({type:contract.pick, id:crypto.randomUUID(), area:'quick',
-                  accept:[], multiple:true, context:{}, drop:event.detail.token}).catch(() => {});
+          if (importTypes.length) {
+            window.addEventListener(contract.drop, event => {
+              // A card can take the drop as its own. A drop anywhere else is a general import.
+              queueMicrotask(() => {
+                if (!event.defaultPrevented && event.detail && event.detail.token)
+                  window[contract.capability].send({type:contract.pick, id:crypto.randomUUID(), area:'quick',
+                    accept:[], multiple:true, context:{}, drop:event.detail.token}).catch(() => {});
+              });
             });
-          });
+          }
           const ready = () => {
             if (window.solstoneImportContract && window.solstoneImportContract.version === contract.version)
               post({type:'host.ready'}).catch(() => {});

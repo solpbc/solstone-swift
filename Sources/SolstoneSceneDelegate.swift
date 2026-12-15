@@ -50,11 +50,6 @@ final class SolstoneSceneDelegate: NSObject, UIWindowSceneDelegate {
             browsingWebURLs: browsingWebURLs
         )
         ExternalPairLinkQueue.shared.enqueue(collected)
-
-        if let response = connectionOptions.notificationResponse,
-           let appDelegate = UIApplication.shared.delegate as? AppDelegate {
-            appDelegate.tapRouter.intake(response)
-        }
     }
 
     private var snapshotCovers: [UIView] = []

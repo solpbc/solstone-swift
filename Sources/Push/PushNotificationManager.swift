@@ -45,6 +45,9 @@ final class PushNotificationManager {
     private(set) var deviceToken: String?
     /// The owner's own turn-on, per device. Off until they turn it on; nothing registers while off.
     private(set) var ownerEnabled = false
+    /// Foreground scene activity gate for live notice polling. Cold background launches start false.
+    private(set) var isForegroundActive = false
+    @ObservationIgnored private var suppressNoticeLiveSync = false
     var activeLocalPort: Int? {
         didSet {
             if oldValue != self.activeLocalPort { self.registrationGeneration &+= 1 }
@@ -156,11 +159,20 @@ final class PushNotificationManager {
         }
     }
 
+    func setForegroundActive(_ active: Bool) {
+        guard self.isForegroundActive != active else { return }
+        self.isForegroundActive = active
+        self.syncNoticeLive()
+    }
+
     /// The paired journal is gone: forgotten, or replaced by a different one. The owner's turn-on
     /// belonged to that journal, so it ends here, and the next journal starts off until the owner
     /// turns it on there. No journal call: forgetting a device removes its push rows journal-side.
     func forgetJournal() {
+        self.suppressNoticeLiveSync = true
         self.setOwnerEnabled(false)
+        self.activeLocalPort = nil
+        self.suppressNoticeLiveSync = false
         for key in [
             DefaultsKey.pendingRegistrationToken,
             DefaultsKey.lastRegisteredToken,
@@ -170,6 +182,7 @@ final class PushNotificationManager {
             self.defaults.removeObject(forKey: key)
         }
         self.registrationState = .idle
+        self.noticeLive?.forgetJournal()
         log.info("push reset: the paired journal changed")
     }
 
@@ -515,20 +528,21 @@ private extension PushNotificationManager {
     }
 
     func syncNoticeLive() {
-        guard let noticeLive = self.noticeLive else { return }
+        guard !self.suppressNoticeLiveSync, let noticeLive = self.noticeLive else { return }
         let authorization: NoticeLiveAuthorization = switch self.permissionState {
         case .notDetermined: .notDetermined
         case .authorized: .authorized
         case .denied: .denied
         case .provisional: .provisional
         }
-        let pairing = self.registrationOwner?().map {
-            NoticeLiveID.pairingToken(ownerID: $0.ownerID, credentialCID: $0.credentialCID)
-        }
+        let pairingScope = self.registrationOwner?().map {
+            NoticeLiveID.pairingScope(ownerID: $0.ownerID, credentialCID: $0.credentialCID)
+        } ?? ""
         noticeLive.noteTunnel(
             port: self.activeLocalPort,
-            pairing: pairing,
-            consent: NoticeLiveConsent(ownerEnabled: self.ownerEnabled, authorization: authorization)
+            pairingScope: pairingScope,
+            consent: NoticeLiveConsent(ownerEnabled: self.ownerEnabled, authorization: authorization),
+            foregroundActive: self.isForegroundActive
         )
     }
 

@@ -273,10 +273,6 @@ nonisolated enum PushEnvelope {
         mutableContent.title = finalTitle
         mutableContent.body = finalBody
 
-        if let open = payload.open, isValidOpenPath(open) {
-            mutableContent.userInfo["solstone.open"] = open
-        }
-
         return mutableContent
     }
 }

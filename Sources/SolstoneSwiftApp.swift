@@ -1800,9 +1800,11 @@ struct SolstoneSwiftApp: App {
         .onChange(of: self.scenePhase, initial: true) { _, phase in
             WebTileOpener.shared.pendingScenePhaseChanged(phase)
             self.ageSignal.scenePhaseChanged(phase)
+            let foregroundAllowed = self.ageSignal.allowsActivity && phase == .active
+            self.appDelegate.pushManager.setForegroundActive(foregroundAllowed)
 #if SOLSTONE_PHOTOS_LIBRARY
             if !Self.isUITest {
-                self.photosLibraryEngine.setForegroundActive(self.ageSignal.allowsActivity && phase == .active)
+                self.photosLibraryEngine.setForegroundActive(foregroundAllowed)
             }
 #endif
         }
@@ -1812,6 +1814,7 @@ struct SolstoneSwiftApp: App {
         // The first foreground's work waits for the launch check; it runs once the check lets
         // the app go, and again when a parent approves a hold.
         .onChange(of: self.ageSignal.allowsActivity) { _, allowed in
+            self.appDelegate.pushManager.setForegroundActive(allowed && self.scenePhase == .active)
 #if SOLSTONE_PHOTOS_LIBRARY
             if !Self.isUITest {
                 self.photosLibraryEngine.setForegroundActive(allowed && self.scenePhase == .active)

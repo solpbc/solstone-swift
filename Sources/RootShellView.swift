@@ -93,6 +93,8 @@ struct RootShellView: View {
     @State private var noticeOpenAttempts: [String: Int] = [:]
     @State private var noticeLimitation: Limitation?
     @State private var presentedLimitationKey: String?
+    @State private var preservingNoticeOnRecoveryDismiss = false
+    @State private var programmaticNoticeDismiss = false
     @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
     /// Measured rather than read from a `GeometryReader`: wrapping the whole shell in
@@ -363,13 +365,26 @@ struct RootShellView: View {
                 }
             ),
             onDismiss: {
-                if self.pendingJournalHandoff != nil {
+                let preserve = self.preservingNoticeOnRecoveryDismiss
+                let programmatic = self.programmaticNoticeDismiss
+                self.preservingNoticeOnRecoveryDismiss = false
+                self.programmaticNoticeDismiss = false
+                switch NoticeRecoveryDismissPolicy.evaluate(
+                    hasPendingHandoff: self.pendingJournalHandoff != nil,
+                    preserveAndRecheck: preserve,
+                    programmaticSync: programmatic
+                ) {
+                case .resumeHandoff:
                     self.resumePendingJournalHandoffIfNeeded()
-                    return
-                }
-                let held = self.pendingRoute.notice?.shownLimitation
-                if held == .offline || held == .locked || held == .denied {
-                    self.pendingRoute.recheckHeldOpen()
+                case .preserveAndRecheck:
+                    let held = self.pendingRoute.notice?.shownLimitation
+                    if held == .offline || held == .locked || held == .denied {
+                        self.pendingRoute.recheckHeldOpen()
+                    }
+                case .preserveQuietly:
+                    break
+                case .retirePending:
+                    self.pendingRoute.dismissRecovery()
                 }
             }
         ) {
@@ -377,6 +392,7 @@ struct RootShellView: View {
                 NoticeRecoverySheet(
                     title: self.pendingRoute.notice?.displayTitle,
                     limitation: limitation,
+                    hasDestination: NoticeRecovery.hasDestination(self.pendingRoute.notice?.open),
                     onRetry: { self.retryPresentedNotice() },
                     onHistory: { Task { await self.openHistoryFromRecovery() } },
                     onConnection: {
@@ -385,12 +401,15 @@ struct RootShellView: View {
                             self.noticeLimitation = nil
                         } else {
                             self.pendingJournalHandoff = nil
+                            self.preservingNoticeOnRecoveryDismiss = true
                             self.noticeLimitation = nil
                             self.openStatus()
                         }
                     },
                     onBack: {
                         self.pendingJournalHandoff = nil
+                        self.preservingNoticeOnRecoveryDismiss = false
+                        self.programmaticNoticeDismiss = false
                         self.noticeLimitation = nil
                     }
                 )
@@ -1704,6 +1723,9 @@ struct RootShellView: View {
             ? (self.pendingRoute.notice?.shownLimitation ?? self.pendingRoute.surfaceLimitation)
             : nil
         guard let limitation, limitation != .pageFailed else {
+            if self.noticeLimitation != nil {
+                self.programmaticNoticeDismiss = true
+            }
             self.noticeLimitation = nil
             self.presentedLimitationKey = nil
             if self.pendingJournalHandoff == .noticeRecovery {
@@ -1727,6 +1749,8 @@ struct RootShellView: View {
         )
         switch PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
+            self.programmaticNoticeDismiss = false
+            self.preservingNoticeOnRecoveryDismiss = false
             self.presentedLimitationKey = key
             self.noticeLimitation = limitation
         case .dismissSheetFirst(let sheet):
@@ -1762,6 +1786,7 @@ struct RootShellView: View {
             return
         }
         let generation = self.appConfig.store.snapshot().pairingGeneration
+        self.preservingNoticeOnRecoveryDismiss = true
         self.presentedLimitationKey = nil
         self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
     }

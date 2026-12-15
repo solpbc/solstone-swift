@@ -4,22 +4,31 @@
 import Foundation
 import UIKit
 import WebKit
+import os
 
-/// The journal page currently on screen. Foreground suppression reads
-/// `window.__solstoneVisibleNoticeId()` once, in the page world of the main
-/// frame. A missing page, a missing function, or a late result does not suppress.
+nonisolated enum NoticeVisibleRead {
+    static let script = "(function(){try{var fn=window.__solstoneVisibleNoticeId;if(typeof fn!==\"function\")return null;var id=fn();return typeof id===\"string\"?id:null;}catch(e){return null;}})()"
+
+    static func noticeID(_ value: Any?) -> String? {
+        guard let text = value as? String, NoticeLiveID.isNotice(text) else { return nil }
+        return text
+    }
+}
+
+/// The journal page currently on screen.
+/// - `cachedVisibleNoticeID()` is synchronous (zero JS evaluation) for `willPresent`,
+///   reading the confirmed selection reported by `JournalImportHost` and clearing on
+///   cover, departure, process termination, or `null` selection.
+/// - `matched(_:budget:)` is used off the `willPresent` hot path for live-poll arrivals
+///   and falls back to a single bounded `window.__solstoneVisibleNoticeId()` evaluation.
 @MainActor
 enum NoticeJournalSurface {
-    /// One evaluation after a live post is already planned. A result that
-    /// arrives later is ignored, and the arrival keeps its alert. This is not a poll.
     nonisolated static let sampleBudget: Duration = .seconds(1)
-    /// Bound for the system presentation callback. A miss is unknown, so the
-    /// alert stays. This does not wait for layout.
-    nonisolated static let foregroundBudget: Duration = .milliseconds(200)
 
     private struct Entry {
         weak var webView: WKWebView?
         weak var admission: DashboardAdmission?
+        var confirmedVisibleID: String?
     }
 
     private static var entries: [ObjectIdentifier: Entry] = [:]
@@ -33,7 +42,8 @@ enum NoticeJournalSurface {
            existing.admission === admission {
             return
         }
-        self.entries[key] = Entry(webView: webView, admission: admission)
+        let priorID = self.entries[key]?.confirmedVisibleID
+        self.entries[key] = Entry(webView: webView, admission: admission, confirmedVisibleID: priorID)
         self.generation &+= 1
     }
 
@@ -44,12 +54,51 @@ enum NoticeJournalSurface {
         }
     }
 
+    static func setConfirmedVisibleNoticeID(_ id: String?, for webView: WKWebView) {
+        self.prune()
+        let key = ObjectIdentifier(webView)
+        guard var entry = self.entries[key], entry.webView === webView else { return }
+        let validated = id.flatMap { NoticeLiveID.isNotice($0) ? $0 : nil }
+        guard entry.confirmedVisibleID != validated else { return }
+        entry.confirmedVisibleID = validated
+        self.entries[key] = entry
+    }
+
+    static func clearConfirmedVisibleNoticeID(for webView: WKWebView) {
+        self.setConfirmedVisibleNoticeID(nil, for: webView)
+    }
+
+    static func clearConfirmedVisibleNoticeIDIfDeparted(path currentPath: String, for webView: WKWebView) {
+        self.prune()
+        let key = ObjectIdentifier(webView)
+        guard let currentID = self.entries[key]?.confirmedVisibleID else { return }
+        if !NoticeRecovery.pageMatches(current: currentPath, destination: "/app/notifications/\(currentID)") {
+            self.setConfirmedVisibleNoticeID(nil, for: webView)
+        }
+    }
+
+    /// Synchronous confirmed visible notice ID on an active, uncovered journal surface.
+    /// Returns `nil` when inactive, covered, hidden, or unconfirmed (fail-open for alerts).
+    static func cachedVisibleNoticeID(
+        appState: UIApplication.State = UIApplication.shared.applicationState
+    ) -> String? {
+        for entry in self.eligiblePages(appState: appState) {
+            if let id = entry.confirmedVisibleID, NoticeLiveID.isNotice(id) {
+                return id
+            }
+        }
+        return nil
+    }
+
     /// True only when this exact id is the rendered detail on an active uncovered page.
     /// Unknown stays false.
     static func matched(_ id: String, budget: Duration = sampleBudget) async -> Bool {
         guard NoticeLiveID.isNotice(id) else { return false }
         let candidates = self.eligiblePages()
         guard !candidates.isEmpty else { return false }
+        if candidates.contains(where: { $0.confirmedVisibleID == id }) {
+            return true
+        }
         let generation = self.generation
         for entry in candidates {
             guard let page = entry.webView else { continue }
@@ -81,12 +130,14 @@ enum NoticeJournalSurface {
         return true
     }
 
-    private static func eligiblePages() -> [Entry] {
+    private static func eligiblePages(
+        appState: UIApplication.State = UIApplication.shared.applicationState
+    ) -> [Entry] {
         self.prune()
-        guard UIApplication.shared.applicationState == .active else { return [] }
+        guard appState == .active else { return [] }
         let active = self.entries.values.filter { entry in
             guard let page = entry.webView else { return false }
-            return self.allowsSample(page: page, admission: entry.admission)
+            return self.allowsSample(page: page, admission: entry.admission, appState: appState)
         }
         return active.sorted { lhs, rhs in
             let leftKey = lhs.webView?.window?.isKeyWindow == true
@@ -120,15 +171,15 @@ enum NoticeJournalSurface {
     }
 }
 
-private final class NoticeSampleOnce: @unchecked Sendable {
-    private let lock = NSLock()
-    private var resumed = false
+private final class NoticeSampleOnce: Sendable {
+    private let resumed = OSAllocatedUnfairLock<Bool>(initialState: false)
 
     func resume(_ continuation: CheckedContinuation<String?, Never>, returning value: String?) {
-        self.lock.lock()
-        let first = !self.resumed
-        self.resumed = true
-        self.lock.unlock()
+        let first = self.resumed.withLock { state in
+            if state { return false }
+            state = true
+            return true
+        }
         if first {
             continuation.resume(returning: value)
         }

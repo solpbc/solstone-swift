@@ -17,6 +17,8 @@ extension EnvironmentValues {
 
 /// Reports the scene identity and whether its window is key. A tap that arrives
 /// before any scene is key waits until this reports an eligible scene.
+/// Reporting from `updateUIView` is always dispatched asynchronously so SwiftUI
+/// state is never mutated synchronously during a view update pass.
 struct NoticeSceneAnchor: UIViewRepresentable {
     var active: Bool
     var onReport: @MainActor (_ id: String, _ present: Bool, _ isKey: Bool) -> Void
@@ -25,44 +27,76 @@ struct NoticeSceneAnchor: UIViewRepresentable {
         let view = NoticeSceneProbe()
         view.isUserInteractionEnabled = false
         view.backgroundColor = .clear
+        let active = self.active
+        let onReport = self.onReport
         view.onWindow = { [weak view] in
             guard let view else { return }
-            Self.report(view, active: self.active, onReport: self.onReport)
+            Self.report(view, active: active, onReport: onReport)
         }
         return view
     }
 
     func updateUIView(_ uiView: NoticeSceneProbe, context: Context) {
-        let active = self.active
-        let onReport = self.onReport
+        Self.applyUpdate(to: uiView, active: self.active, onReport: self.onReport)
+    }
+
+    static func applyUpdate(
+        to uiView: NoticeSceneProbe,
+        active: Bool,
+        onReport: @escaping @MainActor (_ id: String, _ present: Bool, _ isKey: Bool) -> Void
+    ) {
         uiView.onWindow = { [weak uiView] in
             guard let uiView else { return }
             Self.report(uiView, active: active, onReport: onReport)
         }
-        Self.report(uiView, active: active, onReport: onReport)
+        uiView.scheduleReport()
     }
 
-    private static func report(
+    static func report(
         _ view: NoticeSceneProbe,
         active: Bool,
         onReport: @MainActor (String, Bool, Bool) -> Void
     ) {
-        if let id = view.window?.windowScene?.session.persistentIdentifier, !id.isEmpty {
+        let (sceneID, isKeyWindow): (String?, Bool) = view.windowStateOverride?()
+            ?? (view.window?.windowScene?.session.persistentIdentifier, view.window?.isKeyWindow == true)
+        let next: NoticeSceneProbe.Report
+        if let id = sceneID, !id.isEmpty {
             view.lastSceneID = id
-            let isKey = view.window?.isKeyWindow == true && active
-            onReport(id, true, isKey)
-            return
+            let isKey = isKeyWindow && active
+            next = NoticeSceneProbe.Report(id: id, present: true, active: active, isKey: isKey)
+        } else {
+            let last = view.lastSceneID
+            guard !last.isEmpty else { return }
+            view.lastSceneID = ""
+            next = NoticeSceneProbe.Report(id: last, present: false, active: false, isKey: false)
         }
-        let last = view.lastSceneID
-        guard !last.isEmpty else { return }
-        view.lastSceneID = ""
-        onReport(last, false, false)
+        guard view.lastReported != next else { return }
+        view.lastReported = next
+        onReport(next.id, next.present, next.isKey)
     }
 }
 
 final class NoticeSceneProbe: UIView {
+    struct Report: Equatable {
+        var id: String
+        var present: Bool
+        var active: Bool
+        var isKey: Bool
+    }
+
     var onWindow: @MainActor () -> Void = {}
+    var windowStateOverride: (@MainActor () -> (sceneID: String?, isKeyWindow: Bool))?
     var lastSceneID = ""
+    var lastReported: Report?
+    private var reportTask: Task<Void, Never>?
+
+    func scheduleReport() {
+        self.reportTask?.cancel()
+        self.reportTask = Task { @MainActor [weak self] in
+            guard let self, !Task.isCancelled else { return }
+            self.onWindow()
+        }
+    }
 
     override func willMove(toWindow newWindow: UIWindow?) {
         super.willMove(toWindow: newWindow)
@@ -90,10 +124,7 @@ final class NoticeSceneProbe: UIView {
                 object: window
             )
         }
-        let onWindow = self.onWindow
-        Task { @MainActor in
-            onWindow()
-        }
+        self.scheduleReport()
     }
 
     @objc private func windowKeyDidChange(_ notification: Notification) {

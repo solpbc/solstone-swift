@@ -3,6 +3,7 @@
 
 import Foundation
 import Security
+import SolstoneMobile
 
 /// Where a sealed alert wants to go, after the open path has been classified.
 nonisolated enum NoticeOpen: Equatable, Sendable {
@@ -106,11 +107,6 @@ nonisolated enum TapDecision: Equatable, Sendable {
     case dropped
 }
 
-nonisolated enum ForegroundPresentation: Equatable, Sendable {
-    case quiet
-    case banner
-}
-
 /// What the pairing store can prove at the moment a tap arrives.
 nonisolated enum PairingGate: Equatable, Sendable {
     case paired(generation: UInt64, fingerprint: String)
@@ -142,17 +138,22 @@ nonisolated struct ProbeSample: Equatable, Sendable {
     var bodyTruncated: Bool = false
 }
 
-/// The last host script that was actually published. Foreground presentation reads this, not a guess.
-nonisolated final class PublishedNoticeHost: @unchecked Sendable {
-    private let lock = NSLock()
-    private var state = HostState.idle
+/// Decides what dismissing `NoticeRecoverySheet` does to the pending tap.
+nonisolated enum NoticeRecoveryDismissPolicy: Equatable, Sendable {
+    case resumeHandoff
+    case preserveAndRecheck
+    case preserveQuietly
+    case retirePending
 
-    func read() -> HostState {
-        self.lock.withLock { self.state }
-    }
-
-    func write(_ state: HostState) {
-        self.lock.withLock { self.state = state }
+    static func evaluate(
+        hasPendingHandoff: Bool,
+        preserveAndRecheck: Bool,
+        programmaticSync: Bool = false
+    ) -> Self {
+        if hasPendingHandoff { return .resumeHandoff }
+        if programmaticSync { return .preserveQuietly }
+        if preserveAndRecheck { return .preserveAndRecheck }
+        return .retirePending
     }
 }
 
@@ -160,25 +161,14 @@ nonisolated enum NoticeRecovery {
     static let sourcesCategoryIdentifier = "SOLSTONE_SOURCES"
     static let observerActivityRearmCategoryIdentifier = "SOLSTONE_OBSERVER_ACTIVITY_REARM"
     static let historyPath = "/app/notifications/"
-    static let selectionReadScript = "JSON.stringify(window.__solstoneNoticeSelection||null)"
 
     private static let retiredChatCategories: Set<String> = [
         "SOLSTONE_SOL_CHAT_REQUEST",
         "SOLSTONE_SOL_CHAT_FOLD",
     ]
 
-    private static let lockedReasonCodes: Set<String> = [
-        "locked",
-        "dashboard_locked",
-        "journal_locked",
-        "mark_locked",
-    ]
-
     static func isNoticeID(_ value: String) -> Bool {
-        guard value.count == 32 else { return false }
-        return value.allSatisfy { character in
-            character.isASCII && (character.isNumber || ("a"..."f").contains(character))
-        }
+        NoticeLiveID.isNotice(value)
     }
 
     static func makeIntent(bytes: [UInt8]? = nil) -> String? {
@@ -200,14 +190,28 @@ nonisolated enum NoticeRecovery {
     }
 
     static func classifyOpen(_ path: String?) -> NoticeOpen {
-        guard let path, !path.isEmpty, PushEnvelope.isValidOpenPath(path) else { return .missing }
-        if path == "/app/notifications" || path == "/app/notifications/" { return .historyList }
-        let prefix = "/app/notifications/"
-        if path.hasPrefix(prefix) {
-            let id = String(path.dropFirst(prefix.count))
-            if self.isNoticeID(id) { return .notice(id: id) }
+        guard let path, !path.isEmpty else { return .missing }
+        switch NoticeEngine.parseOpenPath(path) {
+        case .notice(let id):
+            return .notice(id: id)
+        case .historyList:
+            return .historyList
+        case .legacy(let legacy):
+            return .legacy(path: legacy)
+        case .rejected:
+            return .missing
         }
-        return .legacy(path: path)
+    }
+
+    /// True when the tapped notification carries a concrete destination (notice detail, history list,
+    /// or legacy path). False for pathless taps where offline copy must stay neutral.
+    static func hasDestination(_ open: NoticeOpen?) -> Bool {
+        switch open {
+        case .notice, .legacy, .historyList:
+            return true
+        case .missing, .none:
+            return false
+        }
     }
 
     static func interpret(
@@ -258,15 +262,6 @@ nonisolated enum NoticeRecovery {
         }
     }
 
-    static func sealedNoticeID(
-        userInfo: [AnyHashable: Any],
-        readSeal: @Sendable (String) -> SealRead
-    ) -> String? {
-        guard let envelope = userInfo["e"] as? String else { return nil }
-        guard case .opened(.notice(let id)) = readSeal(envelope) else { return nil }
-        return id
-    }
-
     static func accept(
         current: PendingNotice?,
         fingerprint: String,
@@ -276,7 +271,6 @@ nonisolated enum NoticeRecovery {
         pairingGeneration: UInt64
     ) -> PendingNotice {
         if let current, current.fingerprint == fingerprint, current.pairingGeneration == pairingGeneration {
-            // The scene and the delegate can unseal the same tap. A later success replaces a hold.
             guard current.open == nil, let open else { return current }
             var opened = current
             opened.open = open
@@ -299,8 +293,6 @@ nonisolated enum NoticeRecovery {
 
     static func notePairing(_ current: PendingNotice?, generation: UInt64?, paired: Bool) -> PendingNotice? {
         guard let current else { return nil }
-        // A hold that has not seen the keychain yet is not an old pairing. A confirmed unpair
-        // does not prove itself while the snapshot is still the locked empty one.
         guard current.pairingBound else {
             guard paired, let generation else { return current }
             var bound = current
@@ -337,7 +329,6 @@ nonisolated enum NoticeRecovery {
         if snapshotPaired {
             return .paired(generation: generation, fingerprint: fingerprint ?? "")
         }
-        // A missing snapshot while protected data is locked is not an unpair.
         if !protectedAvailable { return .protectedUnavailable }
         switch reload {
         case .absent:
@@ -415,38 +406,9 @@ nonisolated enum NoticeRecovery {
         return nil
     }
 
-    /// Last selection read, measured from the script callback. Inside 30–45 seconds.
-    static let selectionReadHorizonMilliseconds = 40_000
-
-    /// When this read happens. Fast at first, then about once a second.
-    /// Nil means the horizon is spent. Index 0 is the script callback itself.
-    static func selectionReadTimeMilliseconds(_ index: Int) -> Int? {
-        guard index >= 0 else { return nil }
-        let fast = [0, 100, 250, 500, 1_000, 2_000, 3_000]
-        if index < fast.count { return fast[index] }
-        let time = 4_000 + (index - fast.count) * 1_000
-        guard time <= self.selectionReadHorizonMilliseconds else { return nil }
-        return time
-    }
-
-    /// Gap before the read at `completed`. Nil when that read is not on the schedule.
-    static func selectionReadDelayMilliseconds(afterCompleted completed: Int) -> Int? {
-        guard completed >= 1,
-              let current = self.selectionReadTimeMilliseconds(completed - 1),
-              let next = self.selectionReadTimeMilliseconds(completed)
-        else { return nil }
-        return next - current
-    }
-
     /// An item id is on the trusted page. A cover, a list, or an idle sheet is not.
     static func watchesSelection(_ state: HostState) -> Bool {
         state.id != nil
-    }
-
-    /// Keep reading while this item may still lay its selection out.
-    /// `reads` is the index about to run. Stop on a match, a departure, or the horizon.
-    static func keepReadingSelection(consumed: Bool, pageMatches: Bool, reads: Int) -> Bool {
-        !consumed && pageMatches && self.selectionReadTimeMilliseconds(reads) != nil
     }
 
     /// A chosen page that fails to load is opened again until this many failures.
@@ -476,41 +438,12 @@ nonisolated enum NoticeRecovery {
         return true
     }
 
-    static func classifyProbe(_ sample: ProbeSample) -> ProbeClass {
-        if sample.transportFailed || sample.status == nil { return .offline }
-        let status = sample.status ?? 0
-        // These statuses are decided by the status line. A long body does not change them.
-        if status == 404 || status == 501 { return .unsupported }
-        if status == 423 { return .locked }
-        if status == 401 || status == 403 {
-            let parsed = self.parseProbeBody(sample.body)
-            if let code = parsed.reasonCode, self.lockedReasonCodes.contains(code) { return .locked }
-            return .denied
-        }
-        if (500...599).contains(status) { return .offline }
-        // A 200 needs the body to tell a version-1 payload from an error page.
-        if sample.bodyTruncated { return .offline }
-        let parsed = self.parseProbeBody(sample.body)
-        if let code = parsed.reasonCode, self.lockedReasonCodes.contains(code) { return .locked }
-        if parsed.isError { return .offline }
-        if status == 200, parsed.protocolVersion == 1 { return .supported }
-        if status == 200 { return .unsupported }
-        if (400...499).contains(status) { return .denied }
-        return .offline
-    }
-
     static func claimingScene(_ bids: [SceneBid]) -> String? {
         let eligible = bids.filter { $0.active && !$0.covered }
         let keys = eligible.filter(\.key)
         if keys.count == 1 { return keys[0].id }
         if keys.isEmpty, eligible.count == 1 { return eligible[0].id }
         return nil
-    }
-
-    /// The history page is on screen. Visibility does not require a pending tap.
-    static func historySurface(_ path: String) -> Bool {
-        let path = self.normalizedPath(path)
-        return path == "/app/notifications" || path.hasPrefix("/app/notifications/")
     }
 
     /// A list, a legacy week, or a missing open never receives an item selection.
@@ -526,6 +459,8 @@ nonisolated enum NoticeRecovery {
 
     static func persistable(_ notice: PendingNotice?) -> StoredNoticeSelection? {
         guard let notice, notice.pairingBound,
+              notice.shownLimitation != .notYet,
+              notice.shownLimitation != .denied,
               let id = notice.noticeID,
               self.isNoticeID(notice.intent),
               let pairing = notice.pairingFingerprint, !pairing.isEmpty
@@ -580,8 +515,6 @@ nonisolated enum NoticeRecovery {
         shellPath: String,
         pageLeft: Bool = false
     ) -> HostState {
-        // In-app navigation from Today leaves the shell path at "/". That path is not
-        // visibility. The id still requires this shell path to be the notice destination.
         let visible = claimant && !covered
         let attached = visible
             && !pageLeft
@@ -601,10 +534,12 @@ nonisolated enum NoticeRecovery {
         return "window.__solstoneNoticeHost={v:1,visible:\(visible),intent:\(intentLiteral),id:\(idLiteral)};window.dispatchEvent(new Event(\"solstone:notice-host\"));"
     }
 
-    static func parseSelectionJSON(_ text: String?) -> NoticeSelection? {
-        guard let text, text != "null", let data = text.data(using: .utf8) else { return nil }
-        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        guard let version = Self.exactInt(object["v"]) else { return nil }
+    static func parseSelection(_ object: [String: Any]?) -> NoticeSelection? {
+        guard let object,
+              let number = object["v"] as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID(),
+              let version = Int(exactly: number)
+        else { return nil }
         return NoticeSelection(
             v: version,
             intent: object["intent"] as? String,
@@ -619,15 +554,8 @@ nonisolated enum NoticeRecovery {
         covered: Bool
     ) -> Bool {
         guard claimant, !covered, selection.v == 1, selection.intent == pending.intent else { return false }
-        // A list, a legacy week, or a missing open has no item id. A null selection
-        // must not retire it; the loaded page does.
         guard let id = pending.noticeID else { return false }
         return selection.id == id
-    }
-
-    static func presentation(host: HostState, incomingSealedID: String?) -> ForegroundPresentation {
-        if host.visible, let incomingSealedID, host.id == incomingSealedID { return .quiet }
-        return .banner
     }
 
     static func pageMatches(current: String, destination: String?) -> Bool {
@@ -638,28 +566,6 @@ nonisolated enum NoticeRecovery {
     static func normalizedPath(_ path: String) -> String {
         if path.count > 1, path.hasSuffix("/") { return String(path.dropLast()) }
         return path
-    }
-
-    private struct ParsedProbe {
-        var protocolVersion: Int?
-        var reasonCode: String?
-        var isError: Bool { self.reasonCode != nil && self.protocolVersion != 1 }
-    }
-
-    private static func parseProbeBody(_ body: Data?) -> ParsedProbe {
-        guard let body, !body.isEmpty,
-              let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
-        else { return ParsedProbe(protocolVersion: nil, reasonCode: nil) }
-        let version = Self.exactInt(object["protocol_version"])
-        let reason = object["reason_code"] as? String
-        return ParsedProbe(protocolVersion: version, reasonCode: reason)
-    }
-
-    private static func exactInt(_ value: Any?) -> Int? {
-        guard let number = value as? NSNumber,
-              CFGetTypeID(number) != CFBooleanGetTypeID()
-        else { return nil }
-        return Int(exactly: number)
     }
 }
 
@@ -745,22 +651,6 @@ nonisolated extension NoticeRecovery {
         return ownerEnabled ? .on : .off
     }
 
-    /// Paired test requires owner alerts on, permission not denied, a paired and registered
-    /// device, and a ready journal supporting notification history.
-    static func canOfferPairedTest(
-        ownerEnabled: Bool,
-        permissionDenied: Bool,
-        paired: Bool,
-        registered: Bool,
-        historyLead: HistoryLead
-    ) -> Bool {
-        ownerEnabled
-            && !permissionDenied
-            && paired
-            && registered
-            && self.historyControl(historyLead) == .open
-    }
-
     /// Which test notification route Settings may offer.
     /// Paired `/api/notifications/test` requires a ready notifications journal.
     /// Legacy broadcast `/api/push/test` is offered ONLY when the history list probe explicitly
@@ -811,17 +701,6 @@ nonisolated extension NoticeRecovery {
         }
     }
 
-    /// Server `unread_total` only. A missing or non-version-1 body is not zero.
-    static func unreadTotal(in body: Data?) -> Int? {
-        guard let body, !body.isEmpty,
-              let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
-              Self.exactInt(object["protocol_version"]) == 1,
-              let total = Self.exactInt(object["unread_total"]),
-              total >= 0
-        else { return nil }
-        return total
-    }
-
     /// An alert title safe to place inside the recovery heading. Anything else is omitted.
     static func displayTitle(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -839,18 +718,16 @@ nonisolated enum NoticeTestMode: Equatable, Sendable {
 }
 
 nonisolated enum NoticeCopy {
-    static func line(_ limitation: Limitation) -> String {
-        self.recoveryBody(limitation)
-    }
-
-    static func recoveryBody(_ limitation: Limitation) -> String {
+    static func recoveryBody(_ limitation: Limitation, hasDestination: Bool = true) -> String {
         switch limitation {
         case .missingPath:
             AppStrings.ios_home_noticeunknown()
         case .notYet:
             AppStrings.ios_home_taprecoveryolder()
         case .offline:
-            AppStrings.ios_home_taprecoveryoffline()
+            hasDestination
+                ? AppStrings.ios_home_taprecoveryoffline()
+                : AppStrings.ios_home_historyoffline()
         case .locked:
             AppStrings.ios_home_historylocked()
         case .denied:

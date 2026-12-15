@@ -2,103 +2,120 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstoneMobile
+import os
 
 nonisolated enum NoticeLiveTap {
     /// The payload is ignored. Only an identifier this app stored for the current scope resolves.
     static func resolve(
         requestIdentifier: String,
         userInfo: [AnyHashable: Any],
-        blob: NoticeLiveBlob,
-        pairingGeneration: UInt64,
+        book: NoticeEngine.NoticeBook,
+        pairingScope: String,
         journalGeneration: String
     ) -> String? {
         _ = userInfo
-        guard let reference = blob.references.first(where: { $0.osIdentifier == requestIdentifier }) else {
-            return nil
-        }
-        guard reference.pairingGeneration == pairingGeneration,
-              reference.journalGeneration == journalGeneration,
-              NoticeLiveID.isNotice(reference.id)
+        guard !pairingScope.isEmpty,
+              book.pairingScope == pairingScope,
+              book.generation == journalGeneration
         else { return nil }
-        return reference.id
+        for (id, entry) in book.entries where entry.osID == requestIdentifier {
+            if NoticeLiveID.isNotice(id) {
+                return id
+            }
+        }
+        return nil
     }
 }
 
-nonisolated final class NoticeLiveOpening: @unchecked Sendable {
-    private let lock = NSLock()
+nonisolated final class NoticeLiveOpening: Sendable {
+    private struct State: Sendable {
+        var pairingScope: String
+        var journal: String
+        var heldIdentifier: String?
+    }
+
+    private let state: OSAllocatedUnfairLock<State>
     private let store: any NoticeLiveStoring
     private let opener: @Sendable (String) -> Void
-    private var pairing: UInt64
-    private var journal: String
-    private var heldIdentifier: String?
 
-    init(store: any NoticeLiveStoring, pairing: UInt64, journal: String, opener: @escaping @Sendable (String) -> Void) {
+    init(
+        store: any NoticeLiveStoring,
+        pairingScope: String,
+        journal: String,
+        opener: @escaping @Sendable (String) -> Void
+    ) {
         self.store = store
-        self.pairing = pairing
-        self.journal = journal
+        self.state = OSAllocatedUnfairLock(
+            initialState: State(pairingScope: pairingScope, journal: journal, heldIdentifier: nil)
+        )
         self.opener = opener
     }
 
     /// Retains a local tap while the store cannot be read. Returns true when this tap is ours,
     /// including a hold. A forged payload field is never the notice id.
+    /// Store IPC and `opener` invocation always execute outside the lock.
     @discardableResult
     func retain(identifier: String, userInfo: [AnyHashable: Any]) -> Bool {
-        self.lock.lock()
-        defer { self.lock.unlock() }
         guard NoticeLiveID.isLocalIdentifier(identifier) else { return false }
         switch self.store.load() {
         case .unreadable:
-            if self.heldIdentifier != identifier {
-                self.heldIdentifier = identifier
+            self.state.withLock { state in
+                if state.heldIdentifier != identifier {
+                    state.heldIdentifier = identifier
+                }
             }
             return true
-        case .readable(let blob):
-            if self.pairing == 0 {
-                self.pairing = blob.pairingGeneration
-                self.journal = blob.journalGeneration
-            } else if self.pairing == blob.pairingGeneration, self.journal.isEmpty {
-                self.journal = blob.journalGeneration
+        case .readable(let book):
+            let (scope, journal): (String, String) = self.state.withLock { state in
+                if state.pairingScope.isEmpty {
+                    state.pairingScope = book.pairingScope
+                    state.journal = book.generation
+                } else if state.pairingScope == book.pairingScope, state.journal.isEmpty {
+                    state.journal = book.generation
+                }
+                state.heldIdentifier = nil
+                return (state.pairingScope, state.journal)
             }
-            return self.openIfResolved(identifier: identifier, userInfo: userInfo, blob: blob)
+            guard let resolvedID = NoticeLiveTap.resolve(
+                requestIdentifier: identifier,
+                userInfo: userInfo,
+                book: book,
+                pairingScope: scope,
+                journalGeneration: journal
+            ) else { return false }
+            self.opener(resolvedID)
+            return true
         }
     }
 
-    func noteScope(pairing: UInt64, journal: String) {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        let pairingChanged = self.pairing != 0 && pairing != self.pairing
-        let journalChanged = !self.journal.isEmpty && journal != self.journal
-        self.pairing = pairing
-        self.journal = journal
-        if pairingChanged || journalChanged {
-            self.heldIdentifier = nil
+    func noteScope(pairingScope: String, journal: String) {
+        self.state.withLock { state in
+            let pairingChanged = !state.pairingScope.isEmpty && pairingScope != state.pairingScope
+            let journalChanged = !state.journal.isEmpty && !journal.isEmpty && journal != state.journal
+            if !pairingScope.isEmpty {
+                state.pairingScope = pairingScope
+            }
+            if !journal.isEmpty || pairingChanged {
+                state.journal = journal
+            }
+            if pairingChanged || journalChanged {
+                state.heldIdentifier = nil
+            }
+        }
+    }
+
+    func resetForUnpair() {
+        self.state.withLock { state in
+            state.pairingScope = ""
+            state.journal = ""
+            state.heldIdentifier = nil
         }
     }
 
     func storeBecameReadable() {
-        self.lock.lock()
-        let identifier = self.heldIdentifier
-        self.lock.unlock()
+        let identifier = self.state.withLock { $0.heldIdentifier }
         guard let identifier else { return }
         _ = self.retain(identifier: identifier, userInfo: [:])
-    }
-
-    private func openIfResolved(identifier: String, userInfo: [AnyHashable: Any], blob: NoticeLiveBlob) -> Bool {
-        guard let id = NoticeLiveTap.resolve(
-            requestIdentifier: identifier,
-            userInfo: userInfo,
-            blob: blob,
-            pairingGeneration: self.pairing,
-            journalGeneration: self.journal
-        ) else {
-            self.heldIdentifier = nil
-            return false
-        }
-        self.heldIdentifier = nil
-        let opener = self.opener
-        self.lock.unlock()
-        opener(id)
-        self.lock.lock()
-        return true
     }
 }

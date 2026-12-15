@@ -15,6 +15,98 @@ enum PushKeyStoreError: Error, Equatable, Sendable {
     case invalidLength
 }
 
+/// Shared generic-password Keychain wrapper over `PushKeyStore.SecItemSeam`.
+/// Preserves each caller's exact service, account, access group, and accessibility class.
+nonisolated struct KeychainGenericPasswordStore: Sendable {
+    enum Accessibility: Equatable, Sendable {
+        case afterFirstUnlockThisDeviceOnly
+        case whenUnlockedThisDeviceOnly
+
+        var cfValue: CFString {
+            switch self {
+            case .afterFirstUnlockThisDeviceOnly:
+                kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            case .whenUnlockedThisDeviceOnly:
+                kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            }
+        }
+    }
+
+    let service: String
+    let account: String
+    let accessGroup: String?
+    let accessibility: Accessibility
+    let includeAccessibleInMatch: Bool
+    let seam: PushKeyStore.SecItemSeam
+
+    init(
+        service: String,
+        account: String,
+        accessGroup: String? = nil,
+        accessibility: Accessibility,
+        includeAccessibleInMatch: Bool = true,
+        seam: PushKeyStore.SecItemSeam = .live
+    ) {
+        self.service = service
+        self.account = account
+        self.accessGroup = accessGroup
+        self.accessibility = accessibility
+        self.includeAccessibleInMatch = includeAccessibleInMatch
+        self.seam = seam
+    }
+
+    func matchQuery() -> [String: Any] {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: self.service,
+            kSecAttrAccount as String: self.account,
+            kSecAttrSynchronizable as String: kCFBooleanFalse as Any,
+        ]
+        if let accessGroup = self.accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
+        if self.includeAccessibleInMatch {
+            query[kSecAttrAccessible as String] = self.accessibility.cfValue
+        }
+        return query
+    }
+
+    func addQuery(data: Data) -> [String: Any] {
+        var query = self.matchQuery()
+        query[kSecAttrAccessible as String] = self.accessibility.cfValue
+        query[kSecValueData as String] = data
+        return query
+    }
+
+    func read() -> (OSStatus, Data?) {
+        var query = self.matchQuery()
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        return self.seam.copyItem(query)
+    }
+
+    func add(_ data: Data) -> OSStatus {
+        self.seam.addItem(self.addQuery(data: data))
+    }
+
+    /// Updates in place when present, and adds only on `errSecItemNotFound`.
+    /// Never deletes before writing so a failed write preserves the previous item.
+    func upsert(_ data: Data) -> OSStatus {
+        let match = self.matchQuery()
+        if let update = self.seam.updateItem {
+            let status = update(match, [kSecValueData as String: data])
+            if status != errSecItemNotFound {
+                return status
+            }
+        }
+        return self.add(data)
+    }
+
+    func delete() -> OSStatus {
+        self.seam.deleteItem(self.matchQuery())
+    }
+}
+
 nonisolated final class PushKeyStore: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
     final class SecItemSeam: @unchecked Sendable {
         typealias CopyHandler = @Sendable ([String: Any]) -> (OSStatus, Data?)
@@ -113,19 +205,17 @@ nonisolated final class PushKeyStore: Sendable, CustomStringConvertible, CustomD
     }
 
     func loadOrCreate() throws -> Data {
-        let prefix = try self.validatedTeamPrefix()
-        let query = self.baseQuery(prefix: prefix)
-
-        let (copyStatus, existingData) = self.seam.copyItem(query)
+        let item = try self.itemStore()
+        let (copyStatus, existingData) = item.read()
         switch copyStatus {
         case errSecSuccess:
             if let existingData, existingData.count == 32 {
                 return existingData
             }
-            _ = self.seam.deleteItem(query)
-            return try self.createNewKey(prefix: prefix)
+            _ = item.delete()
+            return try self.createNewKey(in: item)
         case errSecItemNotFound:
-            return try self.createNewKey(prefix: prefix)
+            return try self.createNewKey(in: item)
         case errSecInteractionNotAllowed:
             throw PushKeyStoreError.interactionNotAllowed
         default:
@@ -134,10 +224,8 @@ nonisolated final class PushKeyStore: Sendable, CustomStringConvertible, CustomD
     }
 
     func load() throws -> Data? {
-        let prefix = try self.validatedTeamPrefix()
-        let query = self.baseQuery(prefix: prefix)
-
-        let (copyStatus, existingData) = self.seam.copyItem(query)
+        let item = try self.itemStore()
+        let (copyStatus, existingData) = item.read()
         switch copyStatus {
         case errSecSuccess:
             guard let existingData, existingData.count == 32 else {
@@ -154,28 +242,22 @@ nonisolated final class PushKeyStore: Sendable, CustomStringConvertible, CustomD
     }
 
     func delete() throws {
-        let prefix = try self.validatedTeamPrefix()
-        let query = self.baseQuery(prefix: prefix)
-
-        let status = self.seam.deleteItem(query)
+        let item = try self.itemStore()
+        let status = item.delete()
         if status == errSecSuccess || status == errSecItemNotFound {
             return
         }
         throw PushKeyStoreError.secItemError(status)
     }
 
-    private func createNewKey(prefix: String) throws -> Data {
+    private func createNewKey(in item: KeychainGenericPasswordStore) throws -> Data {
         let newKey = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
-        var attributes = self.baseQuery(prefix: prefix)
-        attributes[kSecValueData as String] = newKey
-
-        let addStatus = self.seam.addItem(attributes)
+        let addStatus = item.add(newKey)
         switch addStatus {
         case errSecSuccess:
             return newKey
         case errSecDuplicateItem:
-            let query = self.baseQuery(prefix: prefix)
-            let (reReadStatus, reReadData) = self.seam.copyItem(query)
+            let (reReadStatus, reReadData) = item.read()
             if reReadStatus == errSecSuccess, let reReadData, reReadData.count == 32 {
                 return reReadData
             }
@@ -193,15 +275,16 @@ nonisolated final class PushKeyStore: Sendable, CustomStringConvertible, CustomD
         }
     }
 
-    private func baseQuery(prefix: String) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "app.solstone.push",
-            kSecAttrAccount as String: "push-key",
-            kSecAttrAccessGroup as String: "\(prefix)app.solstone.push",
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-            kSecAttrSynchronizable as String: kCFBooleanFalse!,
-        ]
+    private func itemStore() throws -> KeychainGenericPasswordStore {
+        let prefix = try self.validatedTeamPrefix()
+        return KeychainGenericPasswordStore(
+            service: "app.solstone.push",
+            account: "push-key",
+            accessGroup: "\(prefix)app.solstone.push",
+            accessibility: .afterFirstUnlockThisDeviceOnly,
+            includeAccessibleInMatch: true,
+            seam: self.seam
+        )
     }
 
     private func validatedTeamPrefix() throws -> String {

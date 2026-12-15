@@ -1,6 +1,6 @@
 Rust dependencies
 
-Cargo.lock SHA-256 662810e53dea9824132a71017d00aaf7bb4ca4f9b9d78d0a89faea0d71f06cc2
+Cargo.lock SHA-256 c119dd34bf4c1b20b6e18376d1b1d9ec3133ffe414bc82bc31aa945530c5fa6b
 
 itoa-1.0.19
 

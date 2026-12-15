@@ -1,115 +1,74 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-use solstone_notice_presentation::{Arrival, Disposition, Effect, Fact, Revision, decide};
+use std::panic::catch_unwind;
+use std::ptr::{self, slice_from_raw_parts_mut};
+
+use solstone_notice_presentation::ffi_json::dispatch_json;
 
 #[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SolstoneNoticeFact {
-    scope_changed: bool,
-    same_scope: bool,
-    revision: i32,
-    arrival: i32,
-    disposition: i32,
-    alert: bool,
-    read: bool,
-    explicit_unread: bool,
-    settled: bool,
-    outstanding: bool,
-    permission: bool,
-    preference: bool,
-    foreground: bool,
+pub struct SolstoneNoticeBytes {
+    pub ptr: *mut u8,
+    pub len: usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SolstoneNoticeDecision {
-    effect: i32,
-    accept: bool,
-    remember: bool,
-}
-
-fn ignore() -> SolstoneNoticeDecision {
-    SolstoneNoticeDecision {
-        effect: 0,
-        accept: false,
-        remember: false,
+fn into_ffi_bytes(bytes: Vec<u8>) -> SolstoneNoticeBytes {
+    if bytes.is_empty() {
+        return SolstoneNoticeBytes {
+            ptr: ptr::null_mut(),
+            len: 0,
+        };
     }
+    let boxed = bytes.into_boxed_slice();
+    let len = boxed.len();
+    let ptr = Box::into_raw(boxed) as *mut u8;
+    SolstoneNoticeBytes { ptr, len }
 }
 
-fn revision(code: i32) -> Option<Revision> {
-    match code {
-        0 => Some(Revision::Absent),
-        1 => Some(Revision::Older),
-        2 => Some(Revision::Same),
-        3 => Some(Revision::Newer),
-        _ => None,
-    }
-}
-
-fn arrival(code: i32) -> Option<Arrival> {
-    match code {
-        0 => Some(Arrival::Live),
-        1 => Some(Arrival::CatchUp),
-        2 => Some(Arrival::Repeat),
-        3 => Some(Arrival::Sealed),
-        _ => None,
-    }
-}
-
-fn disposition(code: i32) -> Option<Option<Disposition>> {
-    match code {
-        0 => Some(None),
-        1 => Some(Some(Disposition::Event)),
-        2 => Some(Some(Disposition::Active)),
-        3 => Some(Some(Disposition::Resolved)),
-        4 => Some(Some(Disposition::Withdrawn)),
-        _ => None,
-    }
-}
-
-fn effect_code(effect: Effect) -> i32 {
-    match effect {
-        Effect::Ignore => 0,
-        Effect::Reset => 1,
-        Effect::Clear => 2,
-        Effect::Inline => 3,
-        Effect::Local => 4,
-        Effect::Sealed => 5,
-    }
-}
-
-/// An unknown code returns ignore, accept false, and remember false.
+/// Dispatches one tagged UTF-8 JSON request into `solstone_notice_presentation::ffi_json`.
+///
+/// The returned buffer is owned by the caller and must be freed via
+/// [`solstone_notice_free_bytes`]. Never panics across the C ABI boundary.
+///
+/// # Safety
+/// When `len > 0` and `input` is non-null, `input` must point to `len` readable bytes
+/// valid for the duration of this call.
 #[unsafe(no_mangle)]
-pub extern "C" fn solstone_notice_decide(fact: SolstoneNoticeFact) -> SolstoneNoticeDecision {
-    let Some(revision) = revision(fact.revision) else {
-        return ignore();
+pub unsafe extern "C" fn solstone_notice_dispatch_json(
+    input: *const u8,
+    len: usize,
+) -> SolstoneNoticeBytes {
+    if input.is_null() && len > 0 {
+        return into_ffi_bytes(br#"{"ok":false,"error":"null input"}"#.to_vec());
+    }
+    let slice: &[u8] = if len == 0 {
+        &[]
+    } else {
+        // SAFETY: caller guarantees `input` is non-null and valid for `len` bytes.
+        unsafe { std::slice::from_raw_parts(input, len) }
     };
-    let Some(arrival) = arrival(fact.arrival) else {
-        return ignore();
-    };
-    let Some(disposition) = disposition(fact.disposition) else {
-        return ignore();
-    };
-    let decision = decide(Fact {
-        scope_changed: fact.scope_changed,
-        same_scope: fact.same_scope,
-        revision,
-        arrival,
-        disposition,
-        alert: fact.alert,
-        read: fact.read,
-        explicit_unread: fact.explicit_unread,
-        settled: fact.settled,
-        outstanding: fact.outstanding,
-        permission: fact.permission,
-        preference: fact.preference,
-        foreground: fact.foreground,
-    });
-    SolstoneNoticeDecision {
-        effect: effect_code(decision.effect),
-        accept: decision.accept,
-        remember: decision.remember,
+    let output = catch_unwind(|| dispatch_json(slice))
+        .unwrap_or_else(|_| br#"{"ok":false,"error":"internal panic"}"#.to_vec());
+    into_ffi_bytes(output)
+}
+
+/// Releases a buffer returned by [`solstone_notice_dispatch_json`].
+///
+/// Safe no-op when `bytes.ptr` is null or `bytes.len == 0`.
+///
+/// # Safety
+/// `bytes` must be a buffer previously returned by [`solstone_notice_dispatch_json`]
+/// (and not already freed), or have `ptr == null` / `len == 0`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn solstone_notice_free_bytes(bytes: SolstoneNoticeBytes) {
+    if bytes.ptr.is_null() || bytes.len == 0 {
+        return;
+    }
+    // SAFETY: `bytes.ptr` and `bytes.len` came from `Box::into_raw(vec.into_boxed_slice())`.
+    unsafe {
+        drop(Box::from_raw(slice_from_raw_parts_mut(
+            bytes.ptr, bytes.len,
+        )));
     }
 }
 
@@ -117,59 +76,36 @@ pub extern "C" fn solstone_notice_decide(fact: SolstoneNoticeFact) -> SolstoneNo
 mod tests {
     use super::*;
 
-    fn flag(token: &str) -> bool {
+    fn call_str(input: &[u8]) -> String {
+        // SAFETY: `input` is a valid Rust byte slice for the duration of the call.
+        let raw = unsafe { solstone_notice_dispatch_json(input.as_ptr(), input.len()) };
+        assert!(!raw.ptr.is_null());
+        assert!(raw.len > 0);
+        // SAFETY: `raw` points to `raw.len` initialized UTF-8 bytes returned by `dispatch_json`.
+        let slice = unsafe { std::slice::from_raw_parts(raw.ptr, raw.len) };
+        let text = std::str::from_utf8(slice).expect("valid utf-8").to_owned();
+        // SAFETY: `raw` was returned by `solstone_notice_dispatch_json` and is freed once.
+        unsafe { solstone_notice_free_bytes(raw) };
+        text
+    }
+
+    fn bool_json(token: &str) -> &'static str {
         match token {
-            "0" => false,
-            "1" => true,
+            "0" => "false",
+            "1" => "true",
             other => panic!("bad flag {other}"),
         }
     }
 
-    fn revision_code(token: &str) -> i32 {
+    fn disposition_json(token: &str) -> String {
         match token {
-            "absent" => 0,
-            "older" => 1,
-            "same" => 2,
-            "newer" => 3,
-            other => panic!("bad revision {other}"),
-        }
-    }
-
-    fn arrival_code(token: &str) -> i32 {
-        match token {
-            "live" => 0,
-            "catch_up" => 1,
-            "repeat" => 2,
-            "sealed" => 3,
-            other => panic!("bad arrival {other}"),
-        }
-    }
-
-    fn disposition_code(token: &str) -> i32 {
-        match token {
-            "none" => 0,
-            "event" => 1,
-            "active" => 2,
-            "resolved" => 3,
-            "withdrawn" => 4,
-            other => panic!("bad disposition {other}"),
-        }
-    }
-
-    fn effect_token(token: &str) -> i32 {
-        match token {
-            "ignore" => 0,
-            "reset" => 1,
-            "clear" => 2,
-            "inline" => 3,
-            "local" => 4,
-            "sealed" => 5,
-            other => panic!("bad effect {other}"),
+            "none" => "null".to_owned(),
+            other => format!("\"{other}\""),
         }
     }
 
     #[test]
-    fn bridge_matches_decide_for_every_vector() {
+    fn dispatch_matches_all_presentation_vectors() {
         let text =
             include_str!("../../vendor/solstone-notice-presentation/vectors/presentation.tsv");
         let mut rows = 0;
@@ -179,56 +115,35 @@ mod tests {
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
-            let fields: Vec<&str> = line.split_whitespace().collect();
+            let f: Vec<&str> = line.split_whitespace().collect();
             if !saw_header {
-                assert_eq!(
-                    fields.join(" "),
-                    "case scope_changed same_scope revision arrival disposition alert read explicit_unread settled outstanding permission preference foreground effect accept remember"
-                );
                 saw_header = true;
                 continue;
             }
-            assert_eq!(fields.len(), 17, "{}", fields[0]);
-            let raw_fact = SolstoneNoticeFact {
-                scope_changed: flag(fields[1]),
-                same_scope: flag(fields[2]),
-                revision: revision_code(fields[3]),
-                arrival: arrival_code(fields[4]),
-                disposition: disposition_code(fields[5]),
-                alert: flag(fields[6]),
-                read: flag(fields[7]),
-                explicit_unread: flag(fields[8]),
-                settled: flag(fields[9]),
-                outstanding: flag(fields[10]),
-                permission: flag(fields[11]),
-                preference: flag(fields[12]),
-                foreground: flag(fields[13]),
-            };
-            let got = solstone_notice_decide(raw_fact);
-            let revision = revision(raw_fact.revision).unwrap();
-            let arrival = arrival(raw_fact.arrival).unwrap();
-            let disposition = disposition(raw_fact.disposition).unwrap();
-            let expected = decide(Fact {
-                scope_changed: raw_fact.scope_changed,
-                same_scope: raw_fact.same_scope,
-                revision,
-                arrival,
-                disposition,
-                alert: raw_fact.alert,
-                read: raw_fact.read,
-                explicit_unread: raw_fact.explicit_unread,
-                settled: raw_fact.settled,
-                outstanding: raw_fact.outstanding,
-                permission: raw_fact.permission,
-                preference: raw_fact.preference,
-                foreground: raw_fact.foreground,
-            });
-            assert_eq!(got.effect, effect_code(expected.effect), "{}", fields[0]);
-            assert_eq!(got.accept, expected.accept, "{}", fields[0]);
-            assert_eq!(got.remember, expected.remember, "{}", fields[0]);
-            assert_eq!(got.effect, effect_token(fields[14]), "{}", fields[0]);
-            assert_eq!(got.accept, flag(fields[15]), "{}", fields[0]);
-            assert_eq!(got.remember, flag(fields[16]), "{}", fields[0]);
+            assert_eq!(f.len(), 17, "{}", f[0]);
+            let req = format!(
+                r#"{{"op":"decide","fact":{{"scope_changed":{},"same_scope":{},"revision":"{}","arrival":"{}","disposition":{},"alert":{},"read":{},"explicit_unread":{},"settled":{},"outstanding":{},"permission":{},"preference":{},"foreground":{}}}}}"#,
+                bool_json(f[1]),
+                bool_json(f[2]),
+                f[3],
+                f[4],
+                disposition_json(f[5]),
+                bool_json(f[6]),
+                bool_json(f[7]),
+                bool_json(f[8]),
+                bool_json(f[9]),
+                bool_json(f[10]),
+                bool_json(f[11]),
+                bool_json(f[12]),
+                bool_json(f[13]),
+            );
+            let expected = format!(
+                r#"{{"ok":true,"result":{{"accept":{},"effect":"{}","remember":{}}}}}"#,
+                bool_json(f[15]),
+                f[14],
+                bool_json(f[16]),
+            );
+            assert_eq!(call_str(req.as_bytes()), expected, "{}", f[0]);
             rows += 1;
         }
         assert!(saw_header);
@@ -236,38 +151,44 @@ mod tests {
     }
 
     #[test]
-    fn unknown_code_ignores_without_storing() {
-        let mut fact = SolstoneNoticeFact {
-            scope_changed: false,
-            same_scope: true,
-            revision: 3,
-            arrival: 0,
-            disposition: 1,
-            alert: true,
-            read: false,
-            explicit_unread: false,
-            settled: false,
-            outstanding: false,
-            permission: true,
-            preference: true,
-            foreground: false,
-        };
-        fact.revision = 9;
-        let got = solstone_notice_decide(fact);
-        assert_eq!(got.effect, 0);
-        assert!(!got.accept);
-        assert!(!got.remember);
-        fact.revision = 3;
-        fact.arrival = -1;
-        let got = solstone_notice_decide(fact);
-        assert_eq!(got.effect, 0);
-        assert!(!got.accept);
-        assert!(!got.remember);
-        fact.arrival = 0;
-        fact.disposition = 8;
-        let got = solstone_notice_decide(fact);
-        assert_eq!(got.effect, 0);
-        assert!(!got.accept);
-        assert!(!got.remember);
+    fn dispatch_handles_null_invalid_and_free_safely() {
+        // SAFETY: null/zero-length buffers are explicitly guarded.
+        unsafe {
+            let null_nonzero = solstone_notice_dispatch_json(ptr::null(), 5);
+            let slice = std::slice::from_raw_parts(null_nonzero.ptr, null_nonzero.len);
+            assert!(std::str::from_utf8(slice).unwrap().contains("\"ok\":false"));
+            solstone_notice_free_bytes(null_nonzero);
+
+            let null_zero = solstone_notice_dispatch_json(ptr::null(), 0);
+            let slice = std::slice::from_raw_parts(null_zero.ptr, null_zero.len);
+            assert!(std::str::from_utf8(slice).unwrap().contains("\"ok\":false"));
+            solstone_notice_free_bytes(null_zero);
+
+            solstone_notice_free_bytes(SolstoneNoticeBytes {
+                ptr: ptr::null_mut(),
+                len: 0,
+            });
+            solstone_notice_free_bytes(SolstoneNoticeBytes {
+                ptr: ptr::null_mut(),
+                len: 16,
+            });
+        }
+
+        for bad in [&[0xffu8, 0xfe][..], b"{not json", br#"{"op":"unknown"}"#] {
+            let resp = call_str(bad);
+            assert!(resp.contains("\"ok\":false"), "{resp}");
+        }
+    }
+
+    #[test]
+    fn dispatch_round_trips_book_step() {
+        let req = br#"{"op":"book_step","book":null,"command":{"cmd":"apply_pairing_change","new_scope":"0000000000000007"}}"#;
+        let resp = call_str(req);
+        assert!(resp.contains("\"ok\":true"), "{resp}");
+        assert!(
+            resp.contains("\"pairing_scope\":\"0000000000000007\""),
+            "{resp}"
+        );
+        assert!(resp.contains("\"dirty\":true"), "{resp}");
     }
 }

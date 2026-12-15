@@ -3,21 +3,28 @@
 
 import CryptoKit
 import Foundation
+import SPLTunnel
 import SolstoneMobile
 import UIKit
 import UserNotifications
 import WebKit
 import XCTest
+import os
 @testable import solstone_swift
 
 nonisolated final class NoticeLiveTests: XCTestCase {
     private let idA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     private let idB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    private let idC = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
     private let generation = "cccccccccccccccccccccccccccccccc"
     private let otherGeneration = "dddddddddddddddddddddddddddddddd"
-    private var on: NoticeLiveConsent { NoticeLiveConsent(ownerEnabled: true, authorization: .authorized) }
+    private let scopeA = "0000000000000007"
+    private let scopeB = "0000000000000008"
+    private var consentOn: NoticeLiveConsent { NoticeLiveConsent(ownerEnabled: true, authorization: .authorized) }
 
-    func testSwiftDecideMatchesEverySharedVector() throws {
+    // MARK: - Rust FFI Bridge
+
+    func testNoticeEngineDecideMatchesAllSharedVectors() throws {
         let url = StringLiteralGrepSupport.worktreeRoot()
             .appendingPathComponent("vendor/solstone-notice-presentation/vectors/presentation.tsv")
         let text = try String(contentsOf: url, encoding: .utf8)
@@ -27,2282 +34,1283 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         }
         XCTAssertEqual(rows.count, 44)
         for row in rows {
-            let column = row.split(whereSeparator: \.isWhitespace).map(String.init)
-            XCTAssertEqual(column.count, 17, String(row))
-            let fact = NoticeDecision.Fact(
-                scopeChanged: column[1] == "1",
-                sameScope: column[2] == "1",
-                revision: try Self.revision(column[3]),
-                arrival: try Self.arrival(column[4]),
-                disposition: try Self.disposition(column[5]),
-                alert: column[6] == "1",
-                read: column[7] == "1",
-                explicitUnread: column[8] == "1",
-                settled: column[9] == "1",
-                outstanding: column[10] == "1",
-                permission: column[11] == "1",
-                preference: column[12] == "1",
-                foreground: column[13] == "1"
+            let col = row.split(whereSeparator: \.isWhitespace).map(String.init)
+            XCTAssertEqual(col.count, 17, String(row))
+            let fact = NoticeEngine.Fact(
+                scopeChanged: col[1] == "1",
+                sameScope: col[2] == "1",
+                revision: try XCTUnwrap(NoticeEngine.Revision(rawValue: col[3])),
+                arrival: try XCTUnwrap(NoticeEngine.Arrival(rawValue: col[4])),
+                disposition: col[5] == "none" ? nil : try XCTUnwrap(NoticeEngine.Disposition(rawValue: col[5])),
+                alert: col[6] == "1",
+                read: col[7] == "1",
+                explicitUnread: col[8] == "1",
+                settled: col[9] == "1",
+                outstanding: col[10] == "1",
+                permission: col[11] == "1",
+                preference: col[12] == "1",
+                foreground: col[13] == "1"
             )
-            let decision = NoticeDecision.decide(fact)
-            XCTAssertEqual(decision.effect, try Self.effect(column[14]), column[0])
-            XCTAssertEqual(decision.accept, column[15] == "1", column[0])
-            XCTAssertEqual(decision.remember, column[16] == "1", column[0])
+            let decision = NoticeEngine.decide(fact)
+            XCTAssertEqual(decision.effect, try XCTUnwrap(NoticeEngine.Effect(rawValue: col[14])), col[0])
+            XCTAssertEqual(decision.accept, col[15] == "1", col[0])
+            XCTAssertEqual(decision.remember, col[16] == "1", col[0])
         }
     }
 
-    func testSamePortDoesNotOpenASecondWait() async {
-        let rig = self.rig()
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 1)
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        try? await Task.sleep(for: .milliseconds(50))
-        XCTAssertEqual(rig.transport.snapshot().count, 1)
+    func testNoticeEngineProbesParsersBackoffAndBookErrors() throws {
+        let validList = Data(#"{"protocol_version":1,"generation":"\#(self.generation)","revision":5,"unread_total":2,"items":[]}"#.utf8)
+        guard case .needsReady(let meta) = NoticeEngine.classifyListProbe(status: 200, body: validList) else {
+            return XCTFail("expected needsReady")
+        }
+        XCTAssertEqual(meta.generation, self.generation)
+        XCTAssertEqual(meta.revision, 5)
+        XCTAssertEqual(meta.unreadTotal, 2)
+        XCTAssertEqual(
+            NoticeEngine.classifyReadyProbe(listMeta: meta, status: 200, body: Data(#"{"protocol_version":1}"#.utf8)),
+            .ready(meta)
+        )
+        XCTAssertEqual(NoticeEngine.classifyListProbe(status: 200, body: nil, bodyTruncated: true), .retry)
+        XCTAssertEqual(NoticeEngine.classifyListProbe(status: 404, body: nil, bodyTruncated: true), .older)
+        XCTAssertEqual(NoticeEngine.classifyListProbe(status: 501, body: nil, bodyTruncated: true), .older)
+        XCTAssertEqual(NoticeEngine.classifyListProbe(status: 423, body: nil, bodyTruncated: true), .locked)
+
+        XCTAssertEqual(NoticeEngine.parseOpenPath("/app/notifications/\(self.idA)"), .notice(id: self.idA))
+        XCTAssertEqual(NoticeEngine.parseOpenPath("/app/notifications/"), .historyList)
+        XCTAssertEqual(NoticeEngine.parseOpenPath("/app/health"), .legacy(path: "/app/health"))
+        XCTAssertEqual(NoticeEngine.parseOpenPath("/app/notifications/ready.json"), .rejected)
+
+        XCTAssertNotNil(NoticeEngine.parseCollection(validList))
+        XCTAssertNotNil(NoticeEngine.parseChanges(Data(#"{"protocol_version":1,"generation":"\#(self.generation)","revision":6,"items":[]}"#.utf8)))
+        XCTAssertNotNil(NoticeEngine.parseDetail(
+            Data(#"{"protocol_version":1,"generation":"\#(self.generation)","item":{"id":"\#(self.idA)","state":"event","read":false,"title":"T","body":"B"}}"#.utf8),
+            expectedID: self.idA
+        ))
+
+        XCTAssertEqual(NoticeEngine.backoffMs(consecutiveErrors: 1, minMs: 1_000, maxMs: 8_000), 1_000)
+        XCTAssertEqual(NoticeEngine.backoffMs(consecutiveErrors: 3, minMs: 1_000, maxMs: 8_000), 4_000)
+        XCTAssertEqual(NoticeEngine.backoffMs(consecutiveErrors: 10, minMs: 1_000, maxMs: 8_000), 8_000)
+
+        let noop = try NoticeEngine.bookStep(book: .empty(pairingScope: self.scopeA), command: .applyPairingChange(newScope: self.scopeA)).get()
+        XCTAssertFalse(noop.dirty)
+
+        // Negative twin: invalid book fails explicitly instead of silently succeeding.
+        let invalidBook = NoticeEngine.NoticeBook(
+            version: 1,
+            pairingScope: self.scopeA,
+            generation: self.generation,
+            feedRevision: 0,
+            entries: [
+                "not-32-hex": NoticeEngine.BookEntry(
+                    settled: true, outstanding: false, revision: nil, osID: nil, seenRead: false, touchedSeq: 1
+                ),
+            ]
+        )
+        if case .success = NoticeEngine.bookStep(book: invalidBook, command: .advanceCursor(revision: 1)) {
+            XCTFail("expected bookStep failure for corrupt NoticeBook")
+        }
     }
 
-    func testRegistrationBumpDoesNotDropTheParkedNotice() async throws {
-        let rig = self.rig()
-        await rig.loop.setHoldBeforeApply(true)
-        self.enqueueInterrupt(rig, title: "Kept")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        let held = await rig.loop.waitForHold(count: 1)
-        XCTAssertTrue(held)
-        // A second scene reporting the same port bumps push registrationGeneration
-        // and calls notePort with the same port and pairing; it must not drop the wait.
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await rig.loop.setHoldBeforeApply(false)
-        await self.until { rig.poster.postsSnapshot().count == 1 }
-        XCTAssertEqual(rig.poster.postsSnapshot().map(\.title), ["Kept"])
+    // MARK: - Keychain Preservation & Legacy Blob Migration
+
+    func testKeychainAttributesAndUpdateInPlacePreservation() throws {
+        let match = NoticeLiveKeychain.matchQuery()
+        XCTAssertEqual(match[kSecAttrService as String] as? String, "app.solstone.notice-live")
+        XCTAssertEqual(match[kSecAttrAccount as String] as? String, "notice-references")
+        XCTAssertNil(match[kSecAttrAccessGroup as String])
+        XCTAssertNil(match[kSecAttrAccessible as String])
+        XCTAssertEqual(match[kSecAttrSynchronizable as String] as? Bool, false)
+
+        let add = NoticeLiveKeychain.addQuery(data: Data("x".utf8))
+        XCTAssertEqual(
+            add[kSecAttrAccessible as String] as? String,
+            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String
+        )
+
+        let stored = OSAllocatedUnfairLock<Data?>(initialState: nil)
+        let failUpdates = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let deleteCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let seam = PushKeyStore.SecItemSeam(
+            copy: { _ in
+                if let data = stored.withLock({ $0 }) { return (errSecSuccess, data) }
+                return (errSecItemNotFound, nil)
+            },
+            add: { query in
+                let value = query[kSecValueData as String] as? Data
+                stored.withLock { $0 = value }
+                return errSecSuccess
+            },
+            delete: { _ in
+                deleteCount.withLock { $0 += 1 }
+                stored.withLock { $0 = nil }
+                return errSecSuccess
+            },
+            update: { _, attrs in
+                if failUpdates.withLock({ $0 }) { return errSecInteractionNotAllowed }
+                guard stored.withLock({ $0 != nil }) else { return errSecItemNotFound }
+                let value = attrs[kSecValueData as String] as? Data
+                stored.withLock { $0 = value }
+                return errSecSuccess
+            }
+        )
+        let store = NoticeLiveKeychainStore(seam: seam)
+        let initial = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 3)
+        XCTAssertEqual(store.save(initial), .saved)
+        failUpdates.withLock { $0 = true }
+        let replacement = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 9)
+        XCTAssertEqual(store.save(replacement), .failed)
+        XCTAssertEqual(deleteCount.withLock { $0 }, 0)
+        XCTAssertEqual(store.load(), .readable(initial))
+
+        // PushKeyStore duplicate-add race re-reads existing 32-byte key.
+        let winningKey = Data(repeating: 0x42, count: 32)
+        let copies = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let raceStore = PushKeyStore(
+            seam: PushKeyStore.SecItemSeam(
+                copy: { query in
+                    XCTAssertEqual(query[kSecAttrService as String] as? String, "app.solstone.push")
+                    XCTAssertEqual(query[kSecAttrAccount as String] as? String, "push-key")
+                    XCTAssertEqual(query[kSecAttrAccessGroup as String] as? String, "7QCG8V4M6H.app.solstone.push")
+                    XCTAssertEqual(
+                        query[kSecAttrAccessible as String] as? String,
+                        kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String
+                    )
+                    let attempt = copies.withLock { n -> Int in n += 1; return n }
+                    return attempt == 1 ? (errSecItemNotFound, nil) : (errSecSuccess, winningKey)
+                },
+                add: { _ in errSecDuplicateItem },
+                delete: { _ in errSecSuccess }
+            ),
+            prefix: "7QCG8V4M6H."
+        )
+        XCTAssertEqual(try raceStore.loadOrCreate(), winningKey)
     }
 
-    @MainActor
-    func testPushManagerDuplicateTunnelConnectedDoesNotDropParkedWait() async throws {
-        let ownerID = UUID()
-        let token = NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "pair-fp-dup")
+    func testLegacy2034NoticeLiveBlobMigratesAndColdTapResolves() throws {
+        let localID = "solstone.notice.11111111111111111111111111111111"
+        // Raw literal JSON produced by TestFlight 2.0.34 `NoticeLiveBlob`.
+        let legacyJSON = Data("""
+        {
+          "pairingGeneration": 7,
+          "journalGeneration": "\(self.generation)",
+          "feedRevision": 12,
+          "references": [
+            {
+              "pairingGeneration": 7,
+              "journalGeneration": "\(self.generation)",
+              "id": "\(self.idA)",
+              "feedRevision": 12,
+              "settled": true,
+              "wasRead": false,
+              "osIdentifier": "\(localID)"
+            },
+            {
+              "pairingGeneration": 7,
+              "journalGeneration": "\(self.generation)",
+              "id": "\(self.idB)",
+              "feedRevision": 10,
+              "settled": true,
+              "wasRead": true,
+              "osIdentifier": ""
+            },
+            {
+              "pairingGeneration": 99,
+              "journalGeneration": "\(self.generation)",
+              "id": "\(self.idC)",
+              "feedRevision": 5,
+              "settled": true,
+              "wasRead": false,
+              "osIdentifier": "solstone.notice.22222222222222222222222222222222"
+            },
+            {
+              "pairingGeneration": 7,
+              "journalGeneration": "\(self.generation)",
+              "id": "invalid-id",
+              "feedRevision": 5,
+              "settled": true,
+              "wasRead": false,
+              "osIdentifier": ""
+            }
+          ]
+        }
+        """.utf8)
+        let seam = PushKeyStore.SecItemSeam(
+            copy: { _ in (errSecSuccess, legacyJSON) },
+            add: { _ in errSecSuccess },
+            delete: { _ in errSecSuccess }
+        )
+        let store = NoticeLiveKeychainStore(seam: seam)
+        guard case .readable(let book) = store.load() else {
+            return XCTFail("expected readable migrated book")
+        }
+        XCTAssertEqual(book.pairingScope, self.scopeA)
+        XCTAssertEqual(book.generation, self.generation)
+        XCTAssertEqual(book.feedRevision, 12)
+        XCTAssertEqual(book.entries.count, 2)
+        XCTAssertEqual(book.entries[self.idA]?.osID, localID)
+        XCTAssertEqual(book.entries[self.idB]?.seenRead, true)
+        XCTAssertNil(book.entries[self.idC])
+
+        // Migrated book passes Rust validation cleanly.
+        let validated = try NoticeEngine.bookStep(book: book, command: .advanceCursor(revision: 12)).get()
+        XCTAssertFalse(validated.dirty)
+
+        // Pre-upgrade cold tap still resolves through NoticeLiveOpening.
+        let opened = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let opening = NoticeLiveOpening(store: store, pairingScope: "", journal: "") { id in
+            opened.withLock { $0.append(id) }
+        }
+        XCTAssertTrue(opening.retain(identifier: localID, userInfo: [:]))
+        XCTAssertEqual(opened.withLock { $0 }, [self.idA])
+
+        // Corrupt bytes recover cleanly to empty book.
+        let corruptStore = NoticeLiveKeychainStore(seam: PushKeyStore.SecItemSeam(
+            copy: { _ in (errSecSuccess, Data("not json".utf8)) },
+            add: { _ in errSecSuccess },
+            delete: { _ in errSecSuccess }
+        ))
+        XCTAssertEqual(corruptStore.load(), .readable(.empty()))
+    }
+
+    // MARK: - Foreground & Consent Gating, Idle Zero-Writes, Backoff
+
+    func testForegroundAndConsentGatingWithNegativeTwins() async throws {
+        // 1) Backgrounded -> 0 HTTP requests.
+        let bgRig = self.makeRig()
+        await bgRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: false)
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(bgRig.transport.callsSnapshot().isEmpty)
+
+        // 2) Entering background cancels an in-flight parked wait immediately without clearing banners.
+        let liveRig = self.makeRig()
+        liveRig.transport.enqueue(self.http(self.listJSON(revision: 1)))
+        liveRig.transport.enqueue(self.http(self.readyJSON()))
+        liveRig.transport.enqueue(self.http(self.snapshotJSON(revision: 1)))
+        await liveRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { liveRig.transport.callsSnapshot().count >= 4 }
+        let cancelsBefore = liveRig.transport.cancelCount()
+        await liveRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: false)
+        XCTAssertEqual(liveRig.transport.cancelCount(), cancelsBefore + 1)
+        XCTAssertTrue(liveRig.poster.removedIDs().isEmpty)
+
+        // 3) Owner opt-out / denied -> 0 HTTP requests + clears tracked AND unrecorded APNs banners offline.
+        var initialBook = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 1)
+        initialBook.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 1, osID: "os-local", seenRead: false, touchedSeq: 1
+        )
+        let optOutRig = self.makeRig(book: initialBook)
+        optOutRig.poster.seed(NoticeLiveOSItem(
+            identifier: "apns-bg", verifiedNoticeID: self.idB, category: "", liveActivity: false, hasSealedEnvelope: true
+        ))
+        optOutRig.poster.seed(NoticeLiveOSItem(
+            identifier: "SOLSTONE_SOURCES", verifiedNoticeID: nil, category: NoticeLivePresenter.sourcesCategory, liveActivity: false
+        ))
+        await optOutRig.loop.noteState(
+            port: 9,
+            pairingScope: self.scopeA,
+            consent: NoticeLiveConsent(ownerEnabled: false, authorization: .authorized),
+            foregroundActive: true
+        )
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(optOutRig.transport.callsSnapshot().isEmpty)
+        XCTAssertTrue(optOutRig.poster.removedIDs().contains("os-local"))
+        XCTAssertTrue(optOutRig.poster.removedIDs().contains("apns-bg"))
+        XCTAssertFalse(optOutRig.poster.removedIDs().contains("SOLSTONE_SOURCES"))
+
+        // 3b) System permission denied twin -> 0 HTTP requests + clears tracked & unrecorded APNs banners offline.
+        let deniedRig = self.makeRig(book: initialBook)
+        deniedRig.poster.seed(NoticeLiveOSItem(
+            identifier: "apns-denied", verifiedNoticeID: self.idB, category: "", liveActivity: false, hasSealedEnvelope: true
+        ))
+        deniedRig.poster.seed(NoticeLiveOSItem(
+            identifier: "SOLSTONE_SOURCES", verifiedNoticeID: nil, category: NoticeLivePresenter.sourcesCategory, liveActivity: false
+        ))
+        await deniedRig.loop.noteState(
+            port: 9,
+            pairingScope: self.scopeA,
+            consent: NoticeLiveConsent(ownerEnabled: true, authorization: .denied),
+            foregroundActive: true
+        )
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(deniedRig.transport.callsSnapshot().isEmpty)
+        XCTAssertTrue(deniedRig.poster.removedIDs().contains("os-local"))
+        XCTAssertTrue(deniedRig.poster.removedIDs().contains("apns-denied"))
+        XCTAssertFalse(deniedRig.poster.removedIDs().contains("SOLSTONE_SOURCES"))
+
+        // 4) Provisional + ownerEnabled + foreground polls in catch-up mode (clears read, does not interrupt).
+        let provRig = self.makeRig(book: initialBook)
+        provRig.poster.seed(NoticeLiveOSItem(identifier: "os-local", verifiedNoticeID: nil, category: NoticeLivePresenter.noticeCategory, liveActivity: false, isLocalNotice: true))
+        provRig.transport.enqueue(self.http(self.listJSON(revision: 2)))
+        provRig.transport.enqueue(self.http(self.readyJSON()))
+        provRig.transport.enqueue(self.http(self.snapshotJSON(revision: 2, items: [
+            ["id": self.idA, "state": "event", "read": true],
+        ])))
+        provRig.transport.enqueue(self.http(self.changesJSON(
+            revision: 3, links: true, items: [["id": self.idB, "revision": 3, "op": "upsert", "alert": true]]
+        )))
+        provRig.transport.enqueue(self.http(self.detailJSON(self.idB, title: "Quiet", body: "Provisional")))
+        await provRig.loop.noteState(
+            port: 9,
+            pairingScope: self.scopeA,
+            consent: NoticeLiveConsent(ownerEnabled: true, authorization: .provisional),
+            foregroundActive: true
+        )
+        await self.until { provRig.transport.callsSnapshot().count >= 6 }
+        XCTAssertTrue(provRig.poster.removedIDs().contains("os-local"))
+        XCTAssertTrue(provRig.poster.postsSnapshot().isEmpty)
+
+        // 5) api_only (ready == false) stays quiet even when sealed_notice_links == true;
+        //    sealed_notice_links == false stays quiet; sealed_notice_links == true + ready posts once.
+        let apiOnlyRig = self.makeRig()
+        apiOnlyRig.transport.enqueue(self.http(self.listJSON(revision: 1)))
+        apiOnlyRig.transport.enqueue(NoticeLiveHTTP(status: 404, body: Data()))
+        apiOnlyRig.transport.enqueue(self.http(self.snapshotJSON(revision: 1)))
+        apiOnlyRig.transport.enqueue(self.http(self.changesJSON(
+            revision: 2, links: true, items: [["id": self.idA, "revision": 2, "op": "upsert", "alert": true]]
+        )))
+        apiOnlyRig.transport.enqueue(self.http(self.detailJSON(self.idA, title: "APIOnly", body: "Body")))
+        await apiOnlyRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { apiOnlyRig.transport.callsSnapshot().count >= 6 }
+        XCTAssertTrue(apiOnlyRig.poster.postsSnapshot().isEmpty)
+
+        let linksOnRig = self.makeRig()
+        linksOnRig.transport.enqueue(self.http(self.listJSON(revision: 1)))
+        // Transient 503 on ready.json must retry rather than permanently latching ready == false.
+        linksOnRig.transport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        linksOnRig.transport.enqueue(self.http(self.listJSON(revision: 1)))
+        linksOnRig.transport.enqueue(self.http(self.readyJSON()))
+        linksOnRig.transport.enqueue(self.http(self.snapshotJSON(revision: 1)))
+        linksOnRig.transport.enqueue(self.http(self.changesJSON(
+            revision: 2, links: false, items: [["id": self.idA, "revision": 2, "op": "upsert", "alert": true]]
+        )))
+        linksOnRig.transport.enqueue(self.http(self.detailJSON(self.idA, title: "FlagOff", body: "Body")))
+        linksOnRig.transport.enqueue(self.http(self.changesJSON(
+            revision: 3, links: true, items: [["id": self.idB, "revision": 3, "op": "upsert", "alert": true]]
+        )))
+        linksOnRig.transport.enqueue(self.http(self.detailJSON(self.idB, title: "FlagOn", body: "Body")))
+        await linksOnRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { linksOnRig.poster.postsSnapshot().count == 1 }
+        XCTAssertEqual(linksOnRig.poster.postsSnapshot().map(\.title), ["FlagOn"])
+
+        // 6) Unreadable Keychain prevents catchUp from issuing /api/notifications?limit=50 until readable.
+        let lockedTransport = ScriptedTransport()
+        let lockedClock = ScriptedClock()
+        let lockedStore = NoticeLiveMemoryStore(load: .unreadable)
+        let lockedLoop = NoticeLiveLoop(
+            transport: lockedTransport,
+            poster: ScriptedPoster(),
+            store: lockedStore,
+            clock: lockedClock,
+            consent: self.consentOn,
+            foregroundActive: false,
+            backoffMinMs: 10,
+            backoffMaxMs: 10,
+            backoffJitterPct: 0
+        )
+        lockedTransport.enqueue(self.http(self.listJSON(revision: 1)))
+        lockedTransport.enqueue(self.http(self.readyJSON()))
+        await lockedLoop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { lockedClock.sleepsSnapshot().count >= 1 }
+        XCTAssertFalse(lockedTransport.callsSnapshot().contains { $0.path.contains("limit=50") })
+
+        // 7) Older 404 journal probes once and stays latched on duplicate noteState for the same port;
+        //    re-probes only after port/background change.
+        let olderRig = self.makeRig()
+        olderRig.transport.enqueue(NoticeLiveHTTP(status: 404, body: Data("<html>not found</html>".utf8)))
+        await olderRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { await olderRig.loop.isUnsupported() }
+        XCTAssertEqual(olderRig.transport.callsSnapshot().count, 1)
+        await olderRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(olderRig.transport.callsSnapshot().count, 1)
+        olderRig.transport.enqueue(NoticeLiveHTTP(status: 404, body: Data()))
+        await olderRig.loop.noteState(port: 10, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { olderRig.transport.callsSnapshot().count == 2 }
+        XCTAssertEqual(olderRig.transport.callsSnapshot().count, 2)
+
+        // 8) Failed Keychain save during scopeB -> scopeA switch blocks catchUp from persisting
+        //    scopeA's notices under stale scopeB; once saves recover, catchUp persists scopeA cleanly.
+        let switchBook = NoticeEngine.NoticeBook(pairingScope: self.scopeB, generation: self.otherGeneration, feedRevision: 4)
+        let switchRig = self.makeRig(book: switchBook)
+        switchRig.store.setFailSaves(true)
+        switchRig.transport.enqueue(self.http(self.listJSON(revision: 2)))
+        switchRig.transport.enqueue(self.http(self.readyJSON()))
+        await switchRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { switchRig.clock.sleepsSnapshot().count >= 1 }
+        XCTAssertFalse(switchRig.transport.callsSnapshot().contains { $0.path.contains("limit=50") })
+        switchRig.store.setFailSaves(false)
+        switchRig.transport.enqueue(self.http(self.listJSON(revision: 2)))
+        switchRig.transport.enqueue(self.http(self.readyJSON()))
+        switchRig.transport.enqueue(self.http(self.snapshotJSON(revision: 2, items: [
+            ["id": self.idA, "state": "event", "read": false],
+        ])))
+        let expectedScope = self.scopeA
+        let expectedGen = self.generation
+        await self.until {
+            let current = await switchRig.loop.currentBook()
+            return current.pairingScope == expectedScope && current.generation == expectedGen
+        }
+        let recoveredBook = await switchRig.loop.currentBook()
+        XCTAssertEqual(recoveredBook.pairingScope, self.scopeA)
+        XCTAssertEqual(recoveredBook.generation, self.generation)
+        XCTAssertEqual(switchRig.store.load(), .readable(recoveredBook))
+
+        // 9) Pairing scope switch while port == nil (or cold locked launch) updates loop.pairingScope
+        //    immediately so commitSealedPresentation persists under the new scope and storeBecameReadable
+        //    resets any stale book to the new scope instead of reverting to the prior scope.
+        let offlineSwitchRig = self.makeRig(book: NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 1))
+        await offlineSwitchRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: false)
+        await offlineSwitchRig.loop.noteState(port: nil, pairingScope: self.scopeB, consent: self.consentOn, foregroundActive: true)
+        let lensB = NoticeEngine.Lens(permission: true, preference: true, foregroundNoticeID: nil, historyVisible: false)
+        await offlineSwitchRig.loop.commitSealedPresentation(
+            id: self.idA, osIdentifier: "apns-scope-b", targetScope: self.scopeB, lens: lensB, shouldMarkPosted: true
+        )
+        let afterSealedB = await offlineSwitchRig.loop.currentBook()
+        XCTAssertEqual(afterSealedB.pairingScope, self.scopeB)
+        XCTAssertEqual(afterSealedB.entries[self.idA]?.osID, "apns-scope-b")
+
+        let coldLockedStore = NoticeLiveMemoryStore(load: .unreadable)
+        let coldLockedLoop = NoticeLiveLoop(
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            store: coldLockedStore,
+            clock: ScriptedClock(),
+            consent: self.consentOn,
+            foregroundActive: false
+        )
+        await coldLockedLoop.noteState(port: nil, pairingScope: self.scopeB, consent: self.consentOn, foregroundActive: false)
+        coldLockedStore.setLoad(.readable(NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 3)))
+        await coldLockedLoop.storeBecameReadable()
+        let unlockedBook = await coldLockedLoop.currentBook()
+        XCTAssertEqual(unlockedBook.pairingScope, self.scopeB)
+        XCTAssertEqual(coldLockedStore.load(), .readable(unlockedBook))
+
+        // 10) NoticeLiveRuntime.storeBecameReadable() with stale-scope Keychain book never clobbers
+        //     shadow/opening back to stale scopeA (both locked-at-init unlock and already-readable pre-noteTunnel).
+        let staleLocalID = "solstone.notice.33333333333333333333333333333333"
+        var staleBookA = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 4)
+        staleBookA.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 4, osID: staleLocalID, seenRead: false, touchedSeq: 1
+        )
+        let scopeB = self.scopeB
+        let lockedUnlockStore = NoticeLiveMemoryStore(load: .unreadable)
+        let lockedOpened = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let lockedRuntime = NoticeLiveRuntime(
+            store: lockedUnlockStore,
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scopeB, pairingGeneration: 2, fingerprint: "fp-b") },
+            deliverNotice: { id, _, _ in lockedOpened.withLock { $0.append(id) } }
+        )
+        lockedUnlockStore.setLoad(.readable(staleBookA))
+        lockedRuntime.storeBecameReadable()
+        await lockedRuntime.flushUpdatesForTesting()
+        let lockedResetBook = await lockedRuntime.loop.currentBook()
+        XCTAssertEqual(lockedResetBook.pairingScope, scopeB)
+        XCTAssertFalse(lockedRuntime.retainColdTap(identifier: staleLocalID, userInfo: [:]))
+        XCTAssertTrue(lockedOpened.withLock { $0 }.isEmpty)
+
+        // Already-readable pre-noteTunnel case (loadedToken == token): resets to scopeB; when save fails,
+        // willPresent stays fail-closed via .staleScope.
+        let preTunnelStore = NoticeLiveMemoryStore(load: .readable(staleBookA))
+        preTunnelStore.setFailSaves(true)
+        let preTunnelKey = Data(repeating: 0x66, count: 32)
+        let preTunnelEnv = try self.sealOpen("/app/notifications/\(self.idA)", key: preTunnelKey)
+        let preTunnelRuntime = NoticeLiveRuntime(
+            store: preTunnelStore,
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { preTunnelKey },
+            visibleNoticeIDProvider: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scopeB, pairingGeneration: 2, fingerprint: "fp-b") },
+            deliverNotice: { _, _, _ in }
+        )
+        preTunnelRuntime.noteTunnel(port: nil, pairingScope: scopeB, consent: self.consentOn, foregroundActive: true)
+        preTunnelRuntime.storeBecameReadable()
+        await preTunnelRuntime.flushUpdatesForTesting()
+        let failClosedOpt = await preTunnelRuntime.presentationOptions(category: "", identifier: "apns-stale-pre", userInfo: ["e": preTunnelEnv])
+        XCTAssertEqual(failClosedOpt, [])
+        preTunnelStore.setFailSaves(false)
+        preTunnelRuntime.storeBecameReadable()
+        await preTunnelRuntime.flushUpdatesForTesting()
+        let preTunnelReset = await preTunnelRuntime.loop.currentBook()
+        XCTAssertEqual(preTunnelReset.pairingScope, scopeB)
+    }
+
+    func testIdlePollsDoZeroKeychainOrSnapshotIOAndRealChangeSaves() async {
+        let rig = self.makeRig()
+        rig.transport.enqueue(self.http(self.listJSON(revision: 4)))
+        rig.transport.enqueue(self.http(self.readyJSON()))
+        rig.transport.enqueue(self.http(self.snapshotJSON(revision: 4)))
+        // Three idle 25s polls with empty items and unchanged revision.
+        rig.transport.enqueue(self.http(self.changesJSON(revision: 4, links: true, items: [])))
+        rig.transport.enqueue(self.http(self.changesJSON(revision: 4, links: true, items: [])))
+        rig.transport.enqueue(self.http(self.changesJSON(revision: 4, links: true, items: [])))
+        await rig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { rig.transport.callsSnapshot().count >= 7 }
+        let savesAfterIdle = rig.store.saves.count
+        let snapshotsAfterIdle = rig.poster.snapshotCallCount()
+        XCTAssertEqual(savesAfterIdle, 1) // Only initial catchUp wrote Keychain; 0 writes across 3 idle polls.
+        XCTAssertEqual(snapshotsAfterIdle, 1) // Only catchUp called poster.snapshot()!
+        XCTAssertTrue(rig.clock.sleepsSnapshot().isEmpty)
+
+        // Negative twin: a real revision-advancing change delivered to the parked pull DOES invoke store.save.
+        rig.transport.enqueue(self.http(self.changesJSON(
+            revision: 5, links: true, items: [["id": self.idA, "revision": 5, "op": "cancel", "alert": false]]
+        )))
+        await self.until { rig.store.saves.count > savesAfterIdle }
+        XCTAssertGreaterThan(rig.store.saves.count, savesAfterIdle)
+    }
+
+    func testExponentialBackoffAndEventDrivenWake() async {
+        let rig = self.makeRig(backoffMinMs: 10, backoffMaxMs: 40, backoffJitterPct: 0)
+        rig.transport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        rig.transport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        rig.transport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        rig.transport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        rig.transport.enqueue(self.http(self.listJSON(revision: 1)))
+        rig.transport.enqueue(self.http(self.readyJSON()))
+        rig.transport.enqueue(self.http(self.snapshotJSON(revision: 1)))
+        await rig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { rig.clock.sleepsSnapshot().count >= 4 }
+        let sleeps = rig.clock.sleepsSnapshot().prefix(4)
+        XCTAssertEqual(Array(sleeps), [.milliseconds(10), .milliseconds(20), .milliseconds(40), .milliseconds(40)])
+
+        // After success, consecutive error count resets so next failure on the parked pull starts at minMs again.
+        await self.until { rig.transport.callsSnapshot().count >= 8 }
+        rig.transport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        await self.until { rig.clock.sleepsSnapshot().count >= 5 }
+        XCTAssertEqual(rig.clock.sleepsSnapshot().last, .milliseconds(10))
+
+        // Event-driven wake: a state change cancels an in-flight long backoff sleep immediately.
+        let wakeTransport = ScriptedTransport()
+        let wakeClock = CancellableWakeClock()
+        let wakeLoop = NoticeLiveLoop(
+            transport: wakeTransport,
+            poster: ScriptedPoster(),
+            store: NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: self.scopeA))),
+            clock: wakeClock,
+            consent: self.consentOn,
+            foregroundActive: false,
+            backoffMinMs: 60_000,
+            backoffMaxMs: 60_000,
+            backoffJitterPct: 0
+        )
+        wakeTransport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        await wakeLoop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { wakeClock.sleepingCount() == 1 }
+        await wakeLoop.noteState(port: 10, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { wakeTransport.callsSnapshot().count >= 2 }
+        XCTAssertGreaterThanOrEqual(wakeTransport.callsSnapshot().count, 2)
+    }
+
+    // MARK: - Transport Reuse, Loopback Guards & Truncation
+
+    func testPairedTransportReusesOneSessionWithLoopbackGuardsAndTruncation() async throws {
+        let factoryCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let seenValidCapability = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let seenNoCookies = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let requestedEvil = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let requestCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let expectedCookie = LoopbackCapability.process.cookieHeaderValue
+        NoticeTransportURLProtocol.handler = { request in
+            let url = try XCTUnwrap(request.url)
+            if url.path == "/evil" {
+                requestedEvil.withLock { $0 = true }
+                let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+                return .immediate(resp, Data("evil".utf8))
+            }
+            let idx = requestCount.withLock { n -> Int in n += 1; return n }
+            if request.value(forHTTPHeaderField: "Cookie") == expectedCookie {
+                seenValidCapability.withLock { $0 = true }
+            }
+            if !request.httpShouldHandleCookies {
+                seenNoCookies.withLock { $0 = true }
+            }
+            switch idx {
+            case 1, 5:
+                // True 302 redirect via URLProtocol.wasRedirectedTo (invokes URLSessionTaskDelegate).
+                let evilURL = URL(string: "http://127.0.0.1:9999/evil")!
+                let resp = HTTPURLResponse(
+                    url: url, statusCode: 302, httpVersion: "HTTP/1.1",
+                    headerFields: ["Location": evilURL.absoluteString]
+                )!
+                return .redirect(resp, URLRequest(url: evilURL))
+            case 2:
+                // >64 KiB body must return truncated == true with status 200.
+                let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+                return .immediate(resp, Data(repeating: 0x61, count: 70_000))
+            case 3:
+                let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+                return .immediate(resp, Data(#"{"ok":true}"#.utf8))
+            default:
+                // Stalled stream after response headers must cancel cleanly on task timeout.
+                let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+                return .stallAfterHeaders(resp)
+            }
+        }
+        defer { NoticeTransportURLProtocol.handler = nil }
+
+        // Default loopback session carries empty proxy dict and JournalVersionRedirectDelegate.
+        let defaultSession = AuthenticatedHomeClient.makeReusableLoopbackSession()
+        defer { defaultSession.invalidateAndCancel() }
+        XCTAssertEqual((defaultSession.configuration.connectionProxyDictionary as? [String: Any])?.isEmpty, true)
+        XCTAssertTrue(defaultSession.delegate is JournalVersionRedirectDelegate)
+
+        let transport = NoticeLivePairedTransport(sessionFactory: {
+            factoryCount.withLock { $0 += 1 }
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [NoticeTransportURLProtocol.self]
+            config.connectionProxyDictionary = [:]
+            return URLSession(configuration: config, delegate: defaultSession.delegate, delegateQueue: nil)
+        })
+        transport.setPort(8474)
+
+        let first = try await transport.get(path: "/api/notifications?limit=1", timeout: .seconds(5), maxBytes: 65_536)
+        XCTAssertEqual(first.status, 302)
+        XCTAssertFalse(requestedEvil.withLock { $0 })
+        let second = try await transport.get(path: "/api/notifications?limit=1", timeout: .seconds(5), maxBytes: 65_536)
+        XCTAssertEqual(second.status, 200)
+        XCTAssertTrue(second.bodyTruncated)
+        XCTAssertNil(second.body)
+        let third = try await transport.get(path: "/api/notifications?limit=1", timeout: .seconds(5), maxBytes: 65_536)
+        XCTAssertEqual(third.status, 200)
+        XCTAssertFalse(third.bodyTruncated)
+
+        let start = ContinuousClock.now
+        do {
+            _ = try await transport.get(path: "/api/notifications/changes", timeout: .milliseconds(150), maxBytes: 524_288)
+            XCTFail("expected stalled stream to time out")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .timedOut)
+        }
+        let elapsed = ContinuousClock.now - start
+        XCTAssertLessThan(elapsed, .seconds(2))
+
+        // Negative twin proving falsification: without JournalVersionRedirectDelegate, URLSession follows /evil.
+        let permissiveConfig = URLSessionConfiguration.ephemeral
+        permissiveConfig.protocolClasses = [NoticeTransportURLProtocol.self]
+        let permissiveSession = URLSession(configuration: permissiveConfig, delegate: nil, delegateQueue: nil)
+        defer { permissiveSession.invalidateAndCancel() }
+        let followed = try await AuthenticatedHomeClient.cappedLoopbackGET(
+            in: permissiveSession, localPort: 8474, path: "/api/notifications?limit=1", timeout: .seconds(5), maxBytes: 65_536
+        )
+        XCTAssertEqual(followed.status, 200)
+        XCTAssertTrue(requestedEvil.withLock { $0 })
+
+        XCTAssertEqual(factoryCount.withLock { $0 }, 1)
+        XCTAssertTrue(seenValidCapability.withLock { $0 })
+        XCTAssertTrue(seenNoCookies.withLock { $0 })
+    }
+
+    // MARK: - O(1) Keychain Read, O(N) Reconcile, Delayed APNs & Cursor Hold
+
+    func testPosterLoadsKeyOncePerSnapshotAndReconcileClearsDelayedAndDuplicateAPNs() async throws {
+        let key = Data(repeating: 0x33, count: 32)
+        let keyLoads = OSAllocatedUnfairLock<Int>(initialState: 0)
+        var requests: [UNNotificationRequest] = []
+        for idx in 0..<6 {
+            let content = UNMutableNotificationContent()
+            content.userInfo = ["e": try self.sealOpen("/app/notifications/\(self.idA)", key: key)]
+            requests.append(UNNotificationRequest(identifier: "apns-\(idx)", content: content, trigger: nil))
+        }
+        let items = NoticeLiveCenterPoster.items(from: requests) {
+            keyLoads.withLock { $0 += 1 }
+            return key
+        }
+        XCTAssertEqual(keyLoads.withLock { $0 }, 1)
+        XCTAssertEqual(items.count, 6)
+        XCTAssertTrue(items.allSatisfy { $0.verifiedNoticeID == self.idA && $0.hasSealedEnvelope })
+
+        // Zero key loads when no request carries an envelope.
+        let localOnly = [UNNotificationRequest(
+            identifier: "solstone.notice.\(self.idA)",
+            content: UNMutableNotificationContent(),
+            trigger: nil
+        )]
+        _ = NoticeLiveCenterPoster.items(from: localOnly) {
+            keyLoads.withLock { $0 += 1 }
+            return key
+        }
+        XCTAssertEqual(keyLoads.withLock { $0 }, 1)
+
+        // Reconcile: swiped-away banner clears outstanding; delayed off-page APNs at same revision
+        // and duplicate local+APNs banners both clear; 404 detail clears via apply_missing;
+        // single poster.snapshot() per catchUp pass.
+        var book = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 5)
+        book.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 4, osID: "os-swiped", seenRead: false, touchedSeq: 1
+        )
+        book.entries[self.idB] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 4, osID: "os-local-b", seenRead: false, touchedSeq: 2
+        )
+        book.entries[self.idC] = NoticeEngine.BookEntry(
+            settled: true, outstanding: false, revision: 5, osID: nil, seenRead: false, touchedSeq: 3
+        )
+        let rig = self.makeRig(book: book)
+        // os-swiped is absent (swiped away); idB has BOTH local and duplicate APNs; idC has delayed off-page APNs at revision == page.revision (5).
+        rig.poster.seed(NoticeLiveOSItem(identifier: "os-local-b", verifiedNoticeID: nil, category: NoticeLivePresenter.noticeCategory, liveActivity: false, isLocalNotice: true))
+        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-dup-b", verifiedNoticeID: self.idB, category: "", liveActivity: false, hasSealedEnvelope: true))
+        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-delayed-c", verifiedNoticeID: self.idC, category: "", liveActivity: false, hasSealedEnvelope: true))
+
+        rig.transport.enqueue(self.http(self.listJSON(revision: 5)))
+        rig.transport.enqueue(self.http(self.readyJSON()))
+        rig.transport.enqueue(self.http(self.snapshotJSON(revision: 5, items: [
+            ["id": self.idB, "state": "event", "read": true],
+        ])))
+        // Off-page check for idC returns 404 (apply_missing). idA was swiped away so NO detail GET for idA!
+        rig.transport.enqueue(NoticeLiveHTTP(status: 404, body: Data()))
+
+        await rig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { rig.transport.callsSnapshot().count >= 5 }
+        XCTAssertEqual(rig.poster.snapshotCallCount(), 1)
+        XCTAssertTrue(rig.poster.removedIDs().contains("os-local-b"))
+        XCTAssertTrue(rig.poster.removedIDs().contains("apns-dup-b"))
+        XCTAssertTrue(rig.poster.removedIDs().contains("apns-delayed-c"))
+        XCTAssertFalse(rig.transport.callsSnapshot().contains { $0.path.contains(self.idA) })
+        let updated = await rig.loop.currentBook()
+        XCTAssertEqual(updated.entries[self.idA]?.outstanding, false)
+    }
+
+    func testTransientDetailAndTruncationFailuresHoldCursor() async {
+        // 503 detail failure holds feed_revision at 1.
+        let rig = self.makeRig()
+        rig.transport.enqueue(self.http(self.listJSON(revision: 1)))
+        rig.transport.enqueue(self.http(self.readyJSON()))
+        rig.transport.enqueue(self.http(self.snapshotJSON(revision: 1)))
+        rig.transport.enqueue(self.http(self.changesJSON(
+            revision: 2, links: true, items: [["id": self.idA, "revision": 2, "op": "upsert", "alert": true]]
+        )))
+        rig.transport.enqueue(NoticeLiveHTTP(status: 503, body: Data()))
+        await rig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { rig.clock.sleepsSnapshot().count >= 1 }
+        let rev = await rig.loop.feedRevision()
+        XCTAssertEqual(rev, 1)
+
+        // >512 KiB truncated changes and detail payloads also hold feed_revision without advancing.
+        let truncRig = self.makeRig()
+        truncRig.transport.enqueue(self.http(self.listJSON(revision: 1)))
+        truncRig.transport.enqueue(self.http(self.readyJSON()))
+        truncRig.transport.enqueue(self.http(self.snapshotJSON(revision: 1)))
+        truncRig.transport.enqueue(NoticeLiveHTTP(status: 200, body: nil, bodyTruncated: true))
+        truncRig.transport.enqueue(self.http(self.changesJSON(
+            revision: 2, links: true, items: [["id": self.idA, "revision": 2, "op": "upsert", "alert": true]]
+        )))
+        truncRig.transport.enqueue(NoticeLiveHTTP(status: 200, body: nil, bodyTruncated: true))
+        await truncRig.loop.noteState(port: 9, pairingScope: self.scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { truncRig.clock.sleepsSnapshot().count >= 2 }
+        let truncRev = await truncRig.loop.feedRevision()
+        XCTAssertEqual(truncRev, 1)
+    }
+
+    // MARK: - Fast willPresent, Provisional .list, Local .sound & Unpair
+
+    func testFastWillPresentProvisionalListSuppressionAndLocalSound() async throws {
+        // Local presenter content carries default sound.
+        let content = NoticeLivePresenter.content(identifier: "solstone.notice.\(self.idA)", title: "Hi", body: "Body")
+        XCTAssertEqual(content.sound, .default)
+
+        let key = Data(repeating: 0x55, count: 32)
+        let envelopeA = try self.sealOpen("/app/notifications/\(self.idA)", key: key)
+        let envelopeB = try self.sealOpen("/app/notifications/\(self.idB)", key: key)
+        let scopeA = self.scopeA
+        let idB = self.idB
+        let visibleID = OSAllocatedUnfairLock<String?>(initialState: nil)
+        let poster = ScriptedPoster()
+        let store = NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: scopeA)))
+        let runtime = NoticeLiveRuntime(
+            store: store,
+            transport: ScriptedTransport(),
+            poster: poster,
+            clock: ScriptedClock(),
+            key: { key },
+            visibleNoticeIDProvider: { visibleID.withLock { $0 } },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scopeA, pairingGeneration: 1, fingerprint: "fp-a") },
+            deliverNotice: { _, _, _ in }
+        )
+
+        // Authorized + ownerEnabled -> [.banner, .list, .sound], zero poster.snapshot calls.
+        runtime.noteTunnel(port: nil, pairingScope: scopeA, consent: self.consentOn, foregroundActive: true)
+        let first = await runtime.presentationOptions(category: "", identifier: "apns-1", userInfo: ["e": envelopeA])
+        XCTAssertEqual(first, [.banner, .list, .sound])
+        XCTAssertEqual(poster.snapshotCallCount(), 0)
+
+        // Repeat sealed push for already-settled notice -> [].
+        let repeatOpt = await runtime.presentationOptions(category: "", identifier: "apns-1b", userInfo: ["e": envelopeA])
+        XCTAssertEqual(repeatOpt, [])
+
+        // Confirmed visible matching notice -> suppressed ([]). Navigating away does NOT re-alert idB
+        // even if a concurrent book sync occurs before commitSealed drains, while a fresh notice rings.
+        visibleID.withLock { $0 = idB }
+        let suppressed = await runtime.presentationOptions(category: "", identifier: "apns-2", userInfo: ["e": envelopeB])
+        XCTAssertEqual(suppressed, [])
+        // Force a concurrent shadow book sync from the pre-inline store before commitSealed drains.
+        runtime.storeBecameReadable()
+        visibleID.withLock { $0 = nil }
+        let repeatSuppressed = await runtime.presentationOptions(category: "", identifier: "apns-2-dup", userInfo: ["e": envelopeB])
+        XCTAssertEqual(repeatSuppressed, [])
+        let freshID = "22222222222222222222222222222222"
+        let freshEnv = try self.sealOpen("/app/notifications/\(freshID)", key: key)
+        let restored = await runtime.presentationOptions(category: "", identifier: "apns-2b", userInfo: ["e": freshEnv])
+        XCTAssertEqual(restored, [.banner, .list, .sound])
+
+        // Provisional + ownerEnabled preserves .list (quiet delivery, no banner/sound).
+        let provEnvelope = try self.sealOpen("/app/notifications/\(self.idC)", key: key)
+        runtime.noteTunnel(
+            port: nil,
+            pairingScope: scopeA,
+            consent: NoticeLiveConsent(ownerEnabled: true, authorization: .provisional),
+            foregroundActive: true
+        )
+        let provisional = await runtime.presentationOptions(category: "", identifier: "apns-3", userInfo: ["e": provEnvelope])
+        XCTAssertEqual(provisional, [.list])
+
+        // Mismatched book pairingScope (e.g. pairing changed before Keychain book could reset) returns [].
+        let mismatchStore = NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: self.scopeB)))
+        mismatchStore.setFailSaves(true)
+        let mismatchRuntime = NoticeLiveRuntime(
+            store: mismatchStore,
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { key },
+            visibleNoticeIDProvider: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scopeA, pairingGeneration: 1, fingerprint: "fp-a") },
+            deliverNotice: { _, _, _ in }
+        )
+        mismatchRuntime.noteTunnel(port: nil, pairingScope: scopeA, consent: self.consentOn, foregroundActive: true)
+        await mismatchRuntime.flushUpdatesForTesting()
+        let mismatched = await mismatchRuntime.presentationOptions(category: "", identifier: "apns-mis", userInfo: ["e": envelopeA])
+        XCTAssertEqual(mismatched, [])
+
+        // Negative twins: ownerEnabled == false, authorization == .denied, and post-unpair nil key all return [].
+        let env4 = try self.sealOpen("/app/notifications/11111111111111111111111111111111", key: key)
+        runtime.noteTunnel(
+            port: nil,
+            pairingScope: scopeA,
+            consent: NoticeLiveConsent(ownerEnabled: false, authorization: .authorized),
+            foregroundActive: true
+        )
+        let ownerOff = await runtime.presentationOptions(category: "", identifier: "apns-4", userInfo: ["e": env4])
+        XCTAssertEqual(ownerOff, [])
+
+        runtime.noteTunnel(
+            port: nil,
+            pairingScope: scopeA,
+            consent: NoticeLiveConsent(ownerEnabled: true, authorization: .denied),
+            foregroundActive: true
+        )
+        let denied = await runtime.presentationOptions(category: "", identifier: "apns-5", userInfo: ["e": env4])
+        XCTAssertEqual(denied, [])
+        XCTAssertEqual(poster.snapshotCallCount(), 0)
+
+        // Post-forgetJournal with deleted key (key() == nil) stays silent (returns [], never rings).
+        let unpairKeyLoads = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let postUnpairRuntime = NoticeLiveRuntime(
+            store: NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: scopeA))),
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { unpairKeyLoads.withLock { $0 += 1 }; return nil },
+            visibleNoticeIDProvider: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: "", pairingGeneration: 0, fingerprint: nil) },
+            deliverNotice: { _, _, _ in }
+        )
+        postUnpairRuntime.forgetJournal()
+        let postUnpair = await postUnpairRuntime.presentationOptions(category: "", identifier: "apns-unpaired", userInfo: ["e": env4])
+        XCTAssertEqual(postUnpair, [])
+        XCTAssertEqual(unpairKeyLoads.withLock { $0 }, 0)
+
+        // FIFO serialization: forgetJournal() followed immediately by noteTunnel(scopeB) keeps scopeB intact.
+        postUnpairRuntime.noteTunnel(port: nil, pairingScope: self.scopeB, consent: self.consentOn, foregroundActive: true)
+        await postUnpairRuntime.flushUpdatesForTesting()
+        let finalBook = await postUnpairRuntime.loop.currentBook()
+        XCTAssertEqual(finalBook.pairingScope, self.scopeB)
+
+        // TOCTOU race: forgetJournal() / opt-out executing during willPresent await suspension still returns [].
+        let toctouBox = OSAllocatedUnfairLock<NoticeLiveRuntime?>(initialState: nil)
+        let toctouForget = NoticeLiveRuntime(
+            store: NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: scopeA))),
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { key },
+            visibleNoticeIDProvider: {
+                toctouBox.withLock { $0 }?.forgetJournal()
+                return nil
+            },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scopeA, pairingGeneration: 1, fingerprint: "fp-a") },
+            deliverNotice: { _, _, _ in }
+        )
+        toctouBox.withLock { $0 = toctouForget }
+        toctouForget.noteTunnel(port: nil, pairingScope: scopeA, consent: self.consentOn, foregroundActive: true)
+        let racedForget = await toctouForget.presentationOptions(category: "", identifier: "apns-race-forget", userInfo: ["e": env4])
+        XCTAssertEqual(racedForget, [])
+
+        let toctouOptOutBox = OSAllocatedUnfairLock<NoticeLiveRuntime?>(initialState: nil)
+        let toctouOptOut = NoticeLiveRuntime(
+            store: NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: scopeA))),
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { key },
+            visibleNoticeIDProvider: {
+                toctouOptOutBox.withLock { $0 }?.noteTunnel(
+                    port: nil,
+                    pairingScope: scopeA,
+                    consent: NoticeLiveConsent(ownerEnabled: false, authorization: .authorized),
+                    foregroundActive: true
+                )
+                return nil
+            },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scopeA, pairingGeneration: 1, fingerprint: "fp-a") },
+            deliverNotice: { _, _, _ in }
+        )
+        toctouOptOutBox.withLock { $0 = toctouOptOut }
+        toctouOptOut.noteTunnel(port: nil, pairingScope: scopeA, consent: self.consentOn, foregroundActive: true)
+        let racedOptOut = await toctouOptOut.presentationOptions(category: "", identifier: "apns-race-off", userInfo: ["e": env4])
+        XCTAssertEqual(racedOptOut, [])
+
+        // Race: pull/catchUp adopts newly-shown APNs banner via markPosted before commitSealedPresentation drains ->
+        // must keep live banner (not remove it), while an already-seenRead notice DOES remove the stale banner.
+        var adoptedBook = NoticeEngine.NoticeBook(pairingScope: scopeA, generation: self.generation, feedRevision: 2)
+        adoptedBook.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: nil, osID: "apns-live", seenRead: false, touchedSeq: 1
+        )
+        adoptedBook.entries[self.idB] = NoticeEngine.BookEntry(
+            settled: true, outstanding: false, revision: 2, osID: nil, seenRead: true, touchedSeq: 2
+        )
+        let raceRig = self.makeRig(book: adoptedBook)
+        let activeLens = NoticeEngine.Lens(permission: true, preference: true, foregroundNoticeID: nil, historyVisible: false)
+        await raceRig.loop.commitSealedPresentation(
+            id: self.idA, osIdentifier: "apns-live", targetScope: scopeA, lens: activeLens, shouldMarkPosted: true
+        )
+        XCTAssertFalse(raceRig.poster.removedIDs().contains("apns-live"))
+        let afterAdopted = await raceRig.loop.currentBook()
+        XCTAssertEqual(afterAdopted.entries[self.idA]?.osID, "apns-live")
+
+        await raceRig.loop.commitSealedPresentation(
+            id: self.idB, osIdentifier: "apns-stale-read", targetScope: scopeA, lens: activeLens, shouldMarkPosted: true
+        )
+        XCTAssertTrue(raceRig.poster.removedIDs().contains("apns-stale-read"))
+        let afterRead = await raceRig.loop.currentBook()
+        XCTAssertEqual(afterRead.entries[self.idB]?.outstanding, false)
+    }
+
+    func testLiveAndSealedCrossChannelDeduplicationInBothArrivalOrders() async throws {
+        let key = Data(repeating: 0x44, count: 32)
+        let envelopeA = try self.sealOpen("/app/notifications/\(self.idA)", key: key)
+        let envelopeB = try self.sealOpen("/app/notifications/\(self.idB)", key: key)
+        let scopeA = self.scopeA
         let transport = ScriptedTransport()
         let poster = ScriptedPoster()
-        let store = NoticeLiveMemoryStore(load: .readable(.empty(pairing: 0)))
+        let store = NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: scopeA)))
         let runtime = NoticeLiveRuntime(
             store: store,
             transport: transport,
             poster: poster,
             clock: ScriptedClock(),
-            key: { nil },
-            relevant: { _ in false },
-            suppress: { _ in false },
-            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-fp-dup") },
+            key: { key },
+            visibleNoticeIDProvider: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scopeA, pairingGeneration: 1, fingerprint: "fp-a") },
             deliverNotice: { _, _, _ in }
         )
-        let suiteName = "notice.live.dup.\(UUID().uuidString)"
+
+        // Order 1 (live -> sealed): live changes upsert posts once and suppresses subsequent sealed push.
+        transport.enqueue(self.http(self.listJSON(revision: 1)))
+        transport.enqueue(self.http(self.readyJSON()))
+        transport.enqueue(self.http(self.snapshotJSON(revision: 1)))
+        transport.enqueue(self.http(self.changesJSON(
+            revision: 2, links: true, items: [["id": self.idA, "revision": 2, "op": "upsert", "alert": true]]
+        )))
+        transport.enqueue(self.http(self.detailJSON(self.idA, title: "Live First", body: "Body")))
+        runtime.noteTunnel(port: 9, pairingScope: scopeA, consent: self.consentOn, foregroundActive: true)
+        await self.until { poster.postsSnapshot().count == 1 && transport.callsSnapshot().count >= 6 }
+        XCTAssertEqual(poster.postsSnapshot().map(\.title), ["Live First"])
+
+        let sealedAfterLive = await runtime.presentationOptions(
+            category: "", identifier: "apns-after-live", userInfo: ["e": envelopeA]
+        )
+        XCTAssertEqual(sealedAfterLive, [])
+
+        // Order 2 (sealed -> live): willPresent settles idB in shadow state immediately and suppresses
+        // a concurrent live changes upsert for idB via isConcurrentlySettled without double-posting.
+        let sealedFirst = await runtime.presentationOptions(
+            category: "", identifier: "apns-before-live", userInfo: ["e": envelopeB]
+        )
+        XCTAssertEqual(sealedFirst, [.banner, .list, .sound])
+
+        transport.enqueue(self.http(self.changesJSON(
+            revision: 3, links: true, items: [["id": self.idB, "revision": 3, "op": "upsert", "alert": true]]
+        )))
+        transport.enqueue(self.http(self.detailJSON(self.idB, title: "Live Second", body: "Body")))
+        await self.until { transport.callsSnapshot().count >= 8 }
+        XCTAssertEqual(poster.postsSnapshot().count, 1)
+    }
+
+    @MainActor
+    func testForgetJournalClearsAPNsBannersEvenAfterPushKeyDeletion() async throws {
+        let key = Data(repeating: 0x77, count: 32)
+        let sealedEnvelope = try self.sealOpen("/app/notifications/\(self.idB)", key: key)
+        let localID = "solstone.notice.11111111111111111111111111111111"
+
+        // Drive real NoticeLiveCenterPoster.items(from:loadKey:) with key == nil (post PushKeyStore.delete()).
+        let localContent = UNMutableNotificationContent()
+        localContent.categoryIdentifier = NoticeLivePresenter.noticeCategory
+        let apnsContent = UNMutableNotificationContent()
+        apnsContent.userInfo = ["e": sealedEnvelope]
+        let sourcesContent = UNMutableNotificationContent()
+        sourcesContent.categoryIdentifier = NoticeLivePresenter.sourcesCategory
+        let observerContent = UNMutableNotificationContent()
+        observerContent.categoryIdentifier = NoticeLivePresenter.observerCategory
+        let mappedItems = NoticeLiveCenterPoster.items(from: [
+            UNNotificationRequest(identifier: localID, content: localContent, trigger: nil),
+            UNNotificationRequest(identifier: "apns-unrecorded", content: apnsContent, trigger: nil),
+            UNNotificationRequest(identifier: "sources-keep", content: sourcesContent, trigger: nil),
+            UNNotificationRequest(identifier: "observer-keep", content: observerContent, trigger: nil),
+        ], loadKey: { nil })
+        let apnsItem = try XCTUnwrap(mappedItems.first { $0.identifier == "apns-unrecorded" })
+        XCTAssertTrue(apnsItem.hasSealedEnvelope)
+        XCTAssertNil(apnsItem.verifiedNoticeID)
+        XCTAssertTrue(apnsItem.isRemovableNoticeBanner)
+
+        var book = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 3)
+        book.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 3, osID: localID, seenRead: false, touchedSeq: 1
+        )
+        // 1) Locked during forgetJournal -> store unlocks later -> storeBecameReadable flushes empty book
+        //    instead of resurrecting stale pairingScope/cold-tap entries.
+        let store = NoticeLiveMemoryStore(load: .unreadable)
+        let poster = ScriptedPoster()
+        for item in mappedItems { poster.seed(item) }
+        let delivered = OSAllocatedUnfairLock<[String]>(initialState: [])
+
+        let runtime = NoticeLiveRuntime(
+            store: store,
+            transport: ScriptedTransport(),
+            poster: poster,
+            clock: ScriptedClock(),
+            key: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: "", pairingGeneration: 0, fingerprint: nil) },
+            deliverNotice: { id, _, _ in delivered.withLock { $0.append(id) } }
+        )
+        XCTAssertTrue(runtime.retainColdTap(identifier: localID, userInfo: [:]))
+
+        let suiteName = "notice.forget.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set(true, forKey: "push.ownerEnabled")
-        let owner = PushRegistrationOwner(pairingGeneration: 0, ownerID: ownerID, credentialCID: "pair-fp-dup")
         let manager = PushNotificationManager(
-            journalSendAllowed: { true },
-            registrationOwner: { owner },
+            journalSendAllowed: { false },
+            registrationOwner: { nil },
             defaults: defaults,
             session: .shared,
             keyStore: .memory(),
             retryDelays: [],
             sleep: { _ in },
-            bundleIdentifierOverride: "app.solstone.swift",
-            environmentOverride: "development",
             register: {},
-            isSimulator: false,
+            isSimulator: true,
             profileBytes: { nil },
             noticeLive: runtime
         )
-        manager.setPermissionStateForTesting(.authorized)
-        await runtime.loop.setHoldBeforeApply(true)
-        transport.enqueueHTTP(self.http(self.listObject()))
-        transport.enqueueHTTP(self.http(self.readyObject()))
-        transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "HeldViaPushMgr")))
-        await manager.handleTunnelConnected(localPort: 8474)
-        // Drain NoticeLiveRuntime's queued noteTunnel task before registering waitForHold so
-        // the initial notePort(8474) releaseHold() cannot cancel the hold waiter early.
-        _ = await runtime.presentationOptions(category: "other", identifier: "flush", userInfo: [:])
-        let held = await runtime.loop.waitForHold(count: 1)
-        XCTAssertTrue(held)
-        // Second scene connects on the same port, bumping PushNotificationManager.registrationGeneration.
-        await manager.handleTunnelConnected(localPort: 8474)
-        // Drain the duplicate noteTunnel task while the parked wait is held so the assertion exercises it.
-        _ = await runtime.presentationOptions(category: "other", identifier: "flush", userInfo: [:])
-        await runtime.loop.setHoldBeforeApply(false)
-        await self.until { poster.postsSnapshot().count == 1 }
-        XCTAssertEqual(poster.postsSnapshot().map(\.title), ["HeldViaPushMgr"])
-        XCTAssertEqual(transport.snapshot().filter { $0.path.contains("limit=1") }.count, 1)
-    }
+        manager.setOwnerEnabledForTesting(true)
+        // Store is STILL unreadable when forgetJournal() runs.
+        manager.forgetJournal()
+        await runtime.flushUpdatesForTesting()
 
-    func testParkedWaitUsesTheHoldTimeoutAndAppliedRevision() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 4)))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 4)
-        let calls = rig.transport.snapshot()
-        XCTAssertTrue(calls[2].path.contains("limit=50"))
-        XCTAssertFalse(calls[2].path.contains("cursor="))
-        XCTAssertEqual(calls[2].timeout, .seconds(10))
-        XCTAssertTrue(calls[3].path.contains("wait=25"))
-        XCTAssertTrue(calls[3].path.contains("since=4"))
-        XCTAssertTrue(calls[3].path.contains("generation=\(self.generation)"))
-        XCTAssertEqual(calls[3].timeout, .seconds(30))
-    }
+        // Device unlocks later while still unpaired: stale persisted book must be overwritten with .empty().
+        store.setLoad(.readable(book))
+        runtime.storeBecameReadable()
+        await runtime.flushUpdatesForTesting()
 
-    func testEmptyParkedResponseDoesNotBackOff() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 1, items: [])))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 5)
-        XCTAssertTrue(rig.clock.sleepsSnapshot().isEmpty)
-        let calls = rig.transport.snapshot()
-        let waits = calls.filter { $0.path.contains("wait=25") }
-        XCTAssertEqual(waits.count, 2)
-        XCTAssertEqual(calls.filter { $0.path.contains("limit=1") }.count, 1)
-        XCTAssertEqual(calls.filter { $0.path.contains("ready.json") }.count, 1)
-        XCTAssertTrue(calls[4].path.contains("wait=25"))
-    }
+        XCTAssertTrue(poster.removedIDs().contains(localID))
+        XCTAssertTrue(poster.removedIDs().contains("apns-unrecorded"))
+        XCTAssertFalse(poster.removedIDs().contains("sources-keep"))
+        XCTAssertFalse(poster.removedIDs().contains("observer-keep"))
+        XCTAssertTrue(delivered.withLock { $0 }.isEmpty)
+        XCTAssertEqual(store.load(), .readable(.empty()))
+        let resetBook = await runtime.loop.currentBook()
+        XCTAssertEqual(resetBook, .empty())
 
-    func testAlertFalseOnParkedWaitStaysQuiet() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: false)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Quiet")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertEqual(rig.latest()?.feedRevision, 2)
-    }
-
-    func testMixedBodyInterruptsOnlyTheNewNoticeAndClearsOnlyTheKnownOne() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idB, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 2, title: "Known")))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 3,
-            items: [
-                self.upsert(self.idB, revision: 3, alert: false),
-                self.upsert(self.idA, revision: 3, alert: true),
-                self.cancel(self.idB, revision: 3),
-            ]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 3, title: "Quiet")))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 3, title: "New")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { rig.poster.postsSnapshot().count == 2 }
-        await self.started(rig, 9)
-        XCTAssertEqual(rig.poster.postsSnapshot().map(\.title), ["Known", "New"])
-        let posted = rig.poster.postsSnapshot()
-        let removed = rig.removedIDs()
-        XCTAssertTrue(removed.contains(posted[0].identifier))
-        XCTAssertFalse(removed.contains(posted[1].identifier))
-    }
-
-    func testLiveThenSealedInterruptsOnce() async {
-        let rig = self.rig()
-        self.enqueueInterrupt(rig, title: "Live")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { rig.poster.postsSnapshot().count == 1 }
-        let shown = await rig.loop.presentSealed(
-            id: self.idA,
-            osIdentifier: "remote-1",
-            consent: self.on,
-            osItems: []
+        // 2) Unlocked before forgetJournal without any prior noteState also wipes persisted book immediately.
+        let unlockedStore = NoticeLiveMemoryStore(load: .unreadable)
+        let unlockedRuntime = NoticeLiveRuntime(
+            store: unlockedStore,
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: "", pairingGeneration: 0, fingerprint: nil) },
+            deliverNotice: { _, _, _ in }
         )
-        XCTAssertFalse(shown.banner)
-        XCTAssertFalse(shown.add)
-        XCTAssertFalse(shown.remove.contains("remote-1"))
-        XCTAssertEqual(rig.poster.postsSnapshot().count, 1)
-        let stored = rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)
-        XCTAssertEqual(stored?.osIdentifier, rig.poster.postsSnapshot().first?.identifier)
-        XCTAssertNotEqual(stored?.osIdentifier, "remote-1")
+        unlockedStore.setLoad(.readable(book))
+        unlockedRuntime.forgetJournal()
+        await unlockedRuntime.flushUpdatesForTesting()
+        XCTAssertEqual(unlockedStore.load(), .readable(.empty()))
+        let clearedUnlocked = await unlockedRuntime.loop.currentBook()
+        XCTAssertEqual(clearedUnlocked, .empty())
+
+        // 3) In-flight loop scope publish racing against forgetJournal() must NOT resurrect stale scope/generation.
+        let raceStore = NoticeLiveMemoryStore(load: .readable(book))
+        let raceRuntime = NoticeLiveRuntime(
+            store: raceStore,
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: "", pairingGeneration: 0, fingerprint: nil) },
+            deliverNotice: { _, _, _ in }
+        )
+        raceRuntime.forgetJournal()
+        // Simulate an in-flight loop callback firing storeBecameReadable/adoptBook BEFORE drainStateUpdates finishes forgetJournal.
+        await raceRuntime.loop.storeBecameReadable()
+        await raceRuntime.flushUpdatesForTesting()
+        XCTAssertEqual(raceStore.load(), .readable(.empty()))
+        let postRaceBook = await raceRuntime.loop.currentBook()
+        XCTAssertEqual(postRaceBook, .empty())
+        let postRaceOpt = await raceRuntime.presentationOptions(category: "", identifier: "apns-post-race", userInfo: ["e": sealedEnvelope])
+        XCTAssertEqual(postRaceOpt, [])
     }
 
-    func testSealedThenLiveDoesNotPostAgain() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 1, items: [])))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 5)
-        let shown = await rig.loop.presentSealed(
-            id: self.idA,
-            osIdentifier: "remote-1",
-            consent: self.on,
-            osItems: []
+    func testNoticeLiveTapResolveRejectsForgedPayloadAndStaleScopes() {
+        let localID = "solstone.notice.11111111111111111111111111111111"
+        var book = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 2)
+        book.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 2, osID: localID, seenRead: false, touchedSeq: 1
         )
-        XCTAssertTrue(shown.banner)
-        XCTAssertFalse(shown.add)
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Late")))
-        await self.started(rig, 7)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        let stored = rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)
-        XCTAssertEqual(stored?.osIdentifier, "remote-1")
-        XCTAssertEqual(stored?.settled, true)
-    }
-
-    func testForegroundSampleSuppressesOnlyTheRenderedNotice() async {
-        let shown = self.idA
-        let rig = self.rig(blob: self.blob([]), relevant: { $0 == shown })
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        let visible = await rig.loop.presentSealed(
-            id: self.idA,
-            osIdentifier: "remote-a",
-            consent: self.on,
-            osItems: [],
-            authenticatedPairing: 7
-        )
-        XCTAssertFalse(visible.banner)
-        XCTAssertFalse(visible.add)
-        let storedA = rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)
-        XCTAssertEqual(storedA?.osIdentifier, "")
-        XCTAssertEqual(storedA?.settled, true)
-        let other = await rig.loop.presentSealed(
-            id: self.idB,
-            osIdentifier: "remote-b",
-            consent: self.on,
-            osItems: [],
-            authenticatedPairing: 7
-        )
-        XCTAssertTrue(other.banner)
-        XCTAssertFalse(other.add)
+        let forged: [AnyHashable: Any] = ["open": "/app/notifications/\(self.idB)", "id": self.idB]
         XCTAssertEqual(
-            rig.latest()?.reference(id: self.idB, pairing: 7, journal: self.generation)?.osIdentifier,
-            "remote-b"
-        )
-    }
-
-    func testForegroundSampleRechecksPairingBeforeCommit() async {
-        let holder = LoopHold()
-        let consent = NoticeLiveConsent(ownerEnabled: true, authorization: .authorized)
-        let rig = self.rig(relevant: { _ in
-            await holder.loop?.notePort(port: 4, pairing: 9, consent: consent)
-            return true
-        })
-        holder.loop = rig.loop
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        let shown = await rig.loop.presentSealed(
-            id: self.idA,
-            osIdentifier: "remote-a",
-            consent: self.on,
-            osItems: [],
-            authenticatedPairing: 7
-        )
-        XCTAssertEqual(shown, .quiet)
-        let blob = rig.latest()
-        XCTAssertEqual(blob?.pairingGeneration, 9)
-        XCTAssertEqual(blob?.references.contains { $0.id == self.idA || $0.osIdentifier == "remote-a" }, false)
-    }
-
-    func testReadDuringReconcileClearsOnlyThatNotice() async {
-        let rig = self.rig(blob: self.blob([
-            self.reference(self.idA, os: "os-a"),
-            self.reference(self.idB, os: "os-b"),
-        ]))
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(
-            revision: 10,
-            ids: [self.idA],
-            reads: [self.idA: true]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 4, read: false)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 10, items: [])))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        XCTAssertFalse(rig.removedIDs().contains("os-b"))
-        XCTAssertEqual(rig.latest()?.reference(id: self.idB, pairing: 7, journal: self.generation)?.osIdentifier, "os-b")
-        let calls = rig.transport.snapshot()
-        XCTAssertTrue(calls.contains { $0.path.contains("limit=50") })
-        XCTAssertFalse(calls.contains { $0.path.contains("cursor=") })
-        XCTAssertTrue(calls.contains { $0.path.contains("since=10") && $0.path.contains("wait=25") })
-        XCTAssertFalse(calls.contains { $0.path.contains("since=14") })
-        let revision = await rig.loop.feedRevision()
-        XCTAssertEqual(revision, 10)
-    }
-
-    func testContentRevisionDoesNotBlockAReadOnPageOne() async {
-        let rig = self.rig(blob: self.blob([
-            self.reference(self.idA, os: "os-a", revision: 12),
-            self.reference(self.idB, os: "os-b", revision: 8),
-        ], feed: 12))
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(
-            revision: 13,
-            ids: [self.idA],
-            reads: [self.idA: true],
-            contentRevisions: [self.idA: 1]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 1, read: false)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 13, items: [])))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        let calls = rig.transport.snapshot()
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        XCTAssertFalse(rig.removedIDs().contains("os-b"))
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.feedRevision, 12)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idB, pairing: 7, journal: self.generation)?.osIdentifier, "os-b")
-        XCTAssertEqual(rig.latest()?.reference(id: self.idB, pairing: 7, journal: self.generation)?.feedRevision, 8)
-        XCTAssertEqual(calls.filter { $0.path.contains("limit=50") }.count, 1)
-        XCTAssertEqual(calls.filter { $0.path == "/api/notifications/\(self.idB)" }.count, 1)
-        XCTAssertFalse(calls.contains { $0.path == "/api/notifications/\(self.idA)" })
-        XCTAssertFalse(calls.contains { $0.path.contains("cursor=") })
-        XCTAssertTrue(calls.contains { $0.path.contains("wait=25") && $0.path.contains("since=13&") })
-        XCTAssertFalse(calls.contains { $0.path.contains("since=1&") })
-        let revision = await rig.loop.feedRevision()
-        XCTAssertEqual(revision, 13)
-    }
-
-    func testContentRevisionDoesNotBlockAReadOffPageOne() async {
-        let rig = self.rig(blob: self.blob([
-            self.reference(self.idA, os: "os-a", revision: 12),
-            self.reference(self.idB, os: "os-b", revision: 8),
-        ], feed: 12))
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(
-            revision: 13,
-            ids: [self.idB],
-            contentRevisions: [self.idB: 1]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 1, read: true)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 13, items: [])))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        let calls = rig.transport.snapshot()
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        XCTAssertFalse(rig.removedIDs().contains("os-b"))
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "")
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.feedRevision, 12)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idB, pairing: 7, journal: self.generation)?.osIdentifier, "os-b")
-        XCTAssertEqual(rig.latest()?.reference(id: self.idB, pairing: 7, journal: self.generation)?.feedRevision, 8)
-        XCTAssertEqual(calls.filter { $0.path.contains("limit=50") }.count, 1)
-        XCTAssertEqual(calls.filter { $0.path == "/api/notifications/\(self.idA)" }.count, 1)
-        XCTAssertFalse(calls.contains { $0.path == "/api/notifications/\(self.idB)" })
-        XCTAssertFalse(calls.contains { $0.path.contains("cursor=") })
-        XCTAssertTrue(calls.contains { $0.path.contains("wait=25") && $0.path.contains("since=13&") })
-        XCTAssertFalse(calls.contains { $0.path.contains("since=1&") })
-        let revision = await rig.loop.feedRevision()
-        XCTAssertEqual(revision, 13)
-    }
-
-    func testSourcesAndLiveActivityStay() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")]))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "sources-1", verifiedNoticeID: nil, category: "SOLSTONE_SOURCES", liveActivity: false))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "activity-1", verifiedNoticeID: self.idA, category: "", liveActivity: true))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "other-time", verifiedNoticeID: nil, category: "", liveActivity: false))
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.cancel(self.idA, revision: 2)]
-        )))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 5)
-        let removed = rig.removedIDs()
-        XCTAssertTrue(removed.contains("os-a"))
-        XCTAssertFalse(removed.contains("sources-1"))
-        XCTAssertFalse(removed.contains("activity-1"))
-        XCTAssertFalse(removed.contains("other-time"))
-    }
-
-    func testReferenceIsSavedBeforeTheCursorAdvances() async {
-        let rig = self.rig()
-        self.enqueueInterrupt(rig, title: "Saved")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { rig.poster.postsSnapshot().count == 1 }
-        await self.started(rig, 6)
-        let durable = rig.store.saves.contains { blob in
-            blob.feedRevision == 1
-                && blob.reference(id: self.idA, pairing: 7, journal: self.generation)?.feedRevision == 2
-        }
-        XCTAssertTrue(durable)
-        XCTAssertGreaterThanOrEqual(rig.latest()?.feedRevision ?? 0, 2)
-    }
-
-    func testRestartDoesNotPostASettledNotice() async {
-        let rig = self.rig(blob: self.blob([
-            self.reference(self.idA, os: "os-a", revision: 2, settled: true),
-        ], feed: 2))
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 2, ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 3,
-            items: [self.upsert(self.idA, revision: 3, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 3, title: "Again")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "os-a")
-    }
-
-    func testOnlyABooleanLinksFlagInterrupts() async {
-        let strings: [Any?] = ["true", false, nil]
-        for links in strings {
-            let rig = self.rig()
-            self.enqueueInterrupt(rig, links: links, title: "No")
-            await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-            await self.started(rig, 6)
-            XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        }
-        let readyMiss = self.rig()
-        readyMiss.transport.enqueueHTTP(self.http(self.listObject()))
-        readyMiss.transport.enqueueHTTP(self.http([:], status: 404))
-        readyMiss.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        readyMiss.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        readyMiss.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2)))
-        await readyMiss.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(readyMiss, 6)
-        XCTAssertTrue(readyMiss.poster.postsSnapshot().isEmpty)
-
-        for status in [404, 501] {
-            let rig = self.rig()
-            rig.transport.enqueueHTTP(self.http([:], status: status))
-            await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-            await self.until { await rig.loop.isUnsupported() }
-            XCTAssertFalse(rig.transport.snapshot().contains { $0.path.contains("/changes") })
-        }
-        let other = self.rig()
-        other.transport.enqueueHTTP(self.http(["protocol_version": 2, "generation": self.generation, "revision": 1]))
-        await other.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { await other.loop.isUnsupported() }
-        XCTAssertFalse(other.transport.snapshot().contains { $0.path.contains("/changes") })
-    }
-
-    func testMissingReadyStillCancels() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")]))
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(NoticeLiveHTTP(status: 404, body: Data()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.cancel(self.idA, revision: 2)],
-            links: false
-        )))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 5)
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-    }
-
-    func testOlderJournalDoesNotAskForChanges() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(["protocol_version": 1], status: 404))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { await rig.loop.isUnsupported() }
-        XCTAssertFalse(rig.transport.snapshot().contains { $0.path.contains("/api/notifications/changes") })
-    }
-
-    func testDowngradeStillCancels() async {
-        let rig = self.rig()
-        self.enqueueInterrupt(rig, id: self.idA, title: "First")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { rig.poster.postsSnapshot().count == 1 }
-        let posted = rig.poster.postsSnapshot()[0].identifier
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 3,
-            items: [
-                self.cancel(self.idA, revision: 3),
-                self.upsert(self.idB, revision: 3, alert: true),
-            ],
-            links: nil
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 3, title: "After")))
-        await self.started(rig, 8)
-        XCTAssertEqual(rig.poster.postsSnapshot().count, 1)
-        XCTAssertTrue(rig.removedIDs().contains(posted))
-    }
-
-    func testRetryableListStatusesThenProceed() async {
-        let rig = self.rig()
-        for status in [500, 401, 423] {
-            rig.transport.enqueueHTTP(self.http(["protocol_version": 1], status: status))
-        }
-        self.enqueueInterrupt(rig, title: "Later")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { rig.poster.postsSnapshot().count == 1 }
-        XCTAssertGreaterThanOrEqual(rig.clock.sleepsSnapshot().count, 3)
-        XCTAssertEqual(rig.poster.postsSnapshot().first?.title, "Later")
-    }
-
-    func testOutstandingMissingFromThePageIsFetchedAndAMissingDetailWithdraws() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")], feed: 3))
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 5)))
-        rig.transport.enqueueHTTP(self.http([:], status: 404))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 5, items: [])))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 5)
-        XCTAssertTrue(rig.transport.snapshot().contains { $0.path == "/api/notifications/\(self.idA)" })
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        let revision = await rig.loop.feedRevision()
-        XCTAssertGreaterThanOrEqual(revision, 5)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.settled, true)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "")
-    }
-
-    func testDetailFailureHoldsTheCursor() async {
-        let failures: [Result<NoticeLiveHTTP, Error>] = [
-            .success(self.http([:], status: 500)),
-            .success(self.http([:], status: 423)),
-            .failure(URLError(.networkConnectionLost)),
-        ]
-        for failure in failures {
-            let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")], feed: 4))
-            rig.transport.enqueueHTTP(self.http(self.listObject()))
-            rig.transport.enqueueHTTP(self.http(self.readyObject()))
-            rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 9)))
-            rig.transport.enqueue(failure)
-            await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-            await self.started(rig, 5)
-            let revision = await rig.loop.feedRevision()
-            XCTAssertEqual(revision, 4)
-            XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "os-a")
-            XCTAssertFalse(rig.removedIDs().contains("os-a"))
-        }
-    }
-
-    func testExplicitUnreadDoesNotClearOrRing() async {
-        let rig = self.rig(blob: self.blob([
-            self.reference(self.idA, os: "os-a", revision: 1, settled: true, wasRead: true),
-        ], feed: 1))
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, read: false)))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertFalse(rig.removedIDs().contains("os-a"))
-    }
-
-    func testAURLDoesNotProveTheVisibleDetail() {
-        XCTAssertNil(NoticeVisibleRead.noticeID(nil))
-        XCTAssertNil(NoticeVisibleRead.noticeID(NSNull()))
-        XCTAssertNil(NoticeVisibleRead.noticeID(false))
-        XCTAssertNil(NoticeVisibleRead.noticeID("/app/notifications/\(self.idA)"))
-        XCTAssertNil(NoticeVisibleRead.noticeID(self.idA.uppercased()))
-        XCTAssertEqual(NoticeVisibleRead.noticeID(self.idA), self.idA)
-        XCTAssertTrue(NoticeVisibleRead.script.contains("__solstoneVisibleNoticeId"))
-        XCTAssertFalse(NoticeVisibleRead.script.contains("location"))
-    }
-
-    @MainActor
-    func testMissingPageIsNotVisibleEvidence() async {
-        let started = ContinuousClock.now
-        let matched = await NoticeJournalSurface.matched(self.idA, budget: .milliseconds(200))
-        XCTAssertFalse(matched)
-        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(500))
-    }
-
-    func testRenderedDetailSuppressesOnlyThatNotice() async {
-        let seen = SampleLog()
-        let shown = self.idA
-        let rig = self.rig(suppress: { id in
-            seen.add(id)
-            return id == shown
-        })
-        self.enqueueInterrupt(rig, title: "Shown")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertEqual(seen.snapshot(), [self.idA])
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "")
-
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 3,
-            items: [self.upsert(self.idB, revision: 3, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 3, title: "Other")))
-        await self.started(rig, 8)
-        XCTAssertEqual(seen.snapshot(), [self.idA, self.idB])
-        XCTAssertEqual(rig.poster.postsSnapshot().count, 1)
-        XCTAssertEqual(
-            rig.latest()?.reference(id: self.idB, pairing: 7, journal: self.generation)?.osIdentifier.isEmpty,
-            false
-        )
-    }
-
-    func testUnknownVisibleDetailKeepsTheAlert() async {
-        let seen = SampleLog()
-        let rig = self.rig(suppress: { id in
-            seen.add(id)
-            return false
-        })
-        self.enqueueInterrupt(rig, title: "Missed")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertEqual(seen.snapshot(), [self.idA])
-        XCTAssertEqual(rig.poster.postsSnapshot().count, 1)
-    }
-
-    func testSettledUpdateDoesNotSampleThePage() async {
-        let seen = SampleLog()
-        let rig = self.rig(
-            blob: self.blob([self.reference(self.idA, os: "os-a", settled: true)], feed: 1),
-            suppress: { id in
-                seen.add(id)
-                return true
-            }
-        )
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: false)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Quiet")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(seen.snapshot().isEmpty)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "os-a")
-    }
-
-    func testInlineOnlyWhenTheNoticeIsTheVisibleOne() async {
-        let shown = self.idA
-        let rig = self.rig(relevant: { $0 == shown })
-        self.enqueueInterrupt(rig, title: "Shown")
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.settled, true)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "")
-    }
-
-    @MainActor
-    func testCoveredSceneIsNotInline() async {
-        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
-        window.isHidden = false
-        let webView = WKWebView(frame: window.bounds)
-        window.addSubview(webView)
-        let open = DashboardAdmission(preference: preference)
-        XCTAssertFalse(open.covered)
-        XCTAssertTrue(NoticeJournalSurface.allowsSample(page: webView, admission: open, appState: .active))
-        XCTAssertNil(NoticeVisibleRead.noticeID(nil))
-        XCTAssertEqual(NoticeVisibleRead.noticeID(self.idA), self.idA)
-        await preference.setEnabled(true)
-        let covered = DashboardAdmission(preference: preference)
-        XCTAssertTrue(covered.covered)
-        XCTAssertFalse(NoticeJournalSurface.allowsSample(page: webView, admission: covered, appState: .active))
-    }
-
-    func testOwnerOffClearsAndDoesNotPostWhileTheLoopRuns() async {
-        let idC = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")]))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-c", verifiedNoticeID: idC, category: "", liveActivity: false))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-keep", verifiedNoticeID: self.idB, category: "", liveActivity: false))
-        let consent = NoticeLiveConsent(ownerEnabled: false, authorization: .authorized)
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA, idC, self.idB])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [idC, self.idB])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [
-                self.upsert(self.idB, revision: 2, alert: true),
-                self.cancel(idC, revision: 2),
-            ]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 2, title: "Off")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: consent)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        XCTAssertTrue(rig.removedIDs().contains("apns-c"))
-        XCTAssertFalse(rig.removedIDs().contains("apns-keep"))
-        XCTAssertTrue(rig.transport.snapshot().contains { $0.path.contains("/changes") })
-    }
-
-    func testDenialClearsOutstandingLocalAlerts() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")]))
-        let consent = NoticeLiveConsent(ownerEnabled: true, authorization: .denied)
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: consent)
-        await self.started(rig, 4)
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-    }
-
-    func testProvisionalDoesNotInterruptOrClear() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")]))
-        let consent = NoticeLiveConsent(ownerEnabled: true, authorization: .provisional)
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idB, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 2, title: "Quiet")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: consent)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertFalse(rig.removedIDs().contains("os-a"))
-    }
-
-    func testAuthenticatedSealedIsStoredBeforeTheFlag() {
-        var book = NoticeLiveBook(blob: .empty(pairing: 7))
-        book.blob.journalGeneration = self.generation
-        let shown = book.deliverSealed(
-            id: self.idA,
-            osIdentifier: "remote-1",
-            consent: self.on,
-            relevant: false,
-            osItems: []
-        )
-        XCTAssertEqual(shown, .banner)
-        XCTAssertFalse(book.links)
-        XCTAssertFalse(book.ready)
-        let stored = book.blob.reference(id: self.idA, pairing: 7, journal: self.generation)
-        XCTAssertEqual(stored?.osIdentifier, "remote-1")
-        XCTAssertEqual(stored?.settled, true)
-        let other = book.deliverSealed(
-            id: "not-a-notice",
-            osIdentifier: "remote-2",
-            consent: self.on,
-            relevant: false,
-            osItems: []
-        )
-        XCTAssertEqual(other, .banner)
-        XCTAssertNil(book.blob.reference(id: "not-a-notice", pairing: 7, journal: self.generation))
-        let off = book.deliverSealed(
-            id: self.idB,
-            osIdentifier: "remote-b",
-            consent: NoticeLiveConsent(ownerEnabled: false, authorization: .authorized),
-            relevant: false,
-            osItems: []
-        )
-        XCTAssertEqual(off, .quiet)
-        XCTAssertNil(book.blob.reference(id: self.idB, pairing: 7, journal: self.generation))
-        let provisional = book.deliverSealed(
-            id: self.idB,
-            osIdentifier: "remote-b",
-            consent: NoticeLiveConsent(ownerEnabled: true, authorization: .provisional),
-            relevant: false,
-            osItems: []
-        )
-        XCTAssertEqual(provisional, .quiet)
-        XCTAssertNil(book.blob.reference(id: self.idB, pairing: 7, journal: self.generation))
-        let denied = book.deliverSealed(
-            id: self.idB,
-            osIdentifier: "remote-b",
-            consent: NoticeLiveConsent(ownerEnabled: true, authorization: .denied),
-            relevant: false,
-            osItems: []
-        )
-        XCTAssertEqual(denied, .quiet)
-        XCTAssertNil(book.blob.reference(id: self.idB, pairing: 7, journal: self.generation))
-        book.ready = true
-        book.links = true
-        let again = book.planUpsert(
-            change: NoticeLiveChange(id: self.idA, revision: 2, op: .upsert, alert: true),
-            detail: NoticeLiveDetail(
-                generation: self.generation, id: self.idA, revision: 2, state: .event, read: false, title: "Late", body: "There"
+            NoticeLiveTap.resolve(
+                requestIdentifier: localID, userInfo: forged, book: book,
+                pairingScope: self.scopeA, journalGeneration: self.generation
             ),
-            phase: .parked,
-            consent: self.on,
-            relevant: false,
-            osItems: []
+            self.idA
         )
-        XCTAssertFalse(again.wantsPost)
-        let cancel = book.planCancel(
-            change: NoticeLiveChange(id: self.idA, revision: 3, op: .cancel, alert: false),
-            consent: self.on,
-            osItems: []
-        )
-        XCTAssertEqual(cancel.effect, .clear)
-        XCTAssertTrue(cancel.remove.contains("remote-1"))
-        XCTAssertFalse(cancel.remove.contains("remote-b"))
-    }
-
-    func testColdPairingDoesNotBindASealedNotice() async {
-        var book = NoticeLiveBook(blob: .empty(pairing: 0))
-        let shown = book.deliverSealed(
-            id: self.idA,
-            osIdentifier: "remote-1",
-            consent: self.on,
-            relevant: false,
-            osItems: []
-        )
-        XCTAssertEqual(shown, .banner)
-        XCTAssertTrue(book.blob.references.isEmpty)
-        let rig = self.rig()
-        let cold = await rig.loop.presentSealed(
-            id: self.idA,
-            osIdentifier: "remote-1",
-            consent: self.on,
-            osItems: []
-        )
-        XCTAssertEqual(cold, .banner)
-        XCTAssertNil(rig.latest()?.reference(id: self.idA, pairing: 0, journal: ""))
-        XCTAssertEqual(rig.transport.snapshot().count, 0)
-    }
-
-    func testZeroPairingDoesNotStartTheLoop() async {
-        let rig = self.rig()
-        await rig.loop.notePort(port: 9, pairing: 0, consent: self.on)
-        XCTAssertEqual(rig.transport.snapshot().count, 0)
-        await rig.loop.notePort(port: 9, pairing: nil, consent: self.on)
-        XCTAssertEqual(rig.transport.snapshot().count, 0)
-    }
-
-    func testPairingChangeAfterTheKeyIsReadStaysQuiet() async {
-        let rig = self.rig()
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 1)
-        let shown = await rig.loop.presentSealed(
-            id: self.idA,
-            osIdentifier: "remote-1",
-            consent: self.on,
-            osItems: [],
-            authenticatedPairing: 8
-        )
-        XCTAssertEqual(shown, .quiet)
-        XCTAssertNil(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation))
-        XCTAssertNil(rig.latest()?.reference(id: self.idA, pairing: 7, journal: ""))
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-    }
-
-    func testSealedBeforeTheFlagSuppressesTheMatchingLiveUpsert() async {
-        let rig = self.rig()
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 1)
-        let first = await rig.loop.presentSealed(
-            id: self.idA,
-            osIdentifier: "remote-a",
-            consent: self.on,
-            osItems: []
-        )
-        let second = await rig.loop.presentSealed(
-            id: self.idB,
-            osIdentifier: "remote-b",
-            consent: self.on,
-            osItems: []
-        )
-        XCTAssertEqual(first, .banner)
-        XCTAssertEqual(second, .banner)
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(
-            revision: 1,
-            ids: [self.idA, self.idB]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Late")))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 3,
-            items: [self.cancel(self.idA, revision: 3)],
-            links: nil
-        )))
-        await self.started(rig, 7)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        let removed = rig.removedIDs()
-        XCTAssertTrue(removed.contains("remote-a"))
-        XCTAssertFalse(removed.contains("remote-b"))
-        let blob = rig.latest()
-        XCTAssertEqual(blob?.journalGeneration, self.generation)
-        XCTAssertEqual(blob?.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "")
-        XCTAssertEqual(blob?.reference(id: self.idB, pairing: 7, journal: self.generation)?.osIdentifier, "remote-b")
-        let waits = rig.transport.snapshot().filter { $0.path.contains("wait=25") }
-        XCTAssertFalse(waits.isEmpty)
-        XCTAssertTrue(waits.allSatisfy { $0.timeout > .seconds(25) && $0.timeout != .seconds(5) })
-    }
-
-    func testParkedSourceRequestPassesTheHoldTimeout() async throws {
-        let client = RecordingSource()
-        let transport = NoticeLivePairedTransport(client: client)
-        transport.setPort(9)
-        let path = "/api/notifications/changes?generation=\(self.generation)&since=1&wait=25"
-        let response = try await transport.get(path: path, timeout: .seconds(30))
-        XCTAssertEqual(response.status, 200)
-        XCTAssertEqual(client.recorded.count, 1)
-        XCTAssertEqual(client.recorded[0].port, 9)
-        XCTAssertEqual(client.recorded[0].path, path)
-        XCTAssertGreaterThan(client.recorded[0].timeout, .seconds(25))
-        XCTAssertNotEqual(client.recorded[0].timeout, .seconds(5))
-    }
-
-    func testColdTapOpensTheStoredNoticeOnce() {
-        let identifier = "solstone.notice.\(self.idA)"
-        let stored = self.blob([self.reference(self.idA, os: identifier)])
-        let memory = NoticeLiveMemoryStore(load: .readable(stored))
-        memory.setUnreadable()
-        let opened = SampleLog()
-        let opening = NoticeLiveOpening(store: memory, pairing: 7, journal: self.generation) { opened.add($0) }
-        let forged: [AnyHashable: Any] = [
-            "solstone.open": "/app/notifications/\(self.idB)",
-            "id": self.idB,
-        ]
-        XCTAssertTrue(opening.retain(identifier: identifier, userInfo: forged))
-        XCTAssertTrue(opening.retain(identifier: identifier, userInfo: forged))
-        XCTAssertTrue(opened.snapshot().isEmpty)
-        memory.setLoad(.readable(stored))
-        opening.storeBecameReadable()
-        XCTAssertEqual(opened.snapshot(), [self.idA])
-        opening.storeBecameReadable()
-        XCTAssertEqual(opened.snapshot(), [self.idA])
-    }
-
-    func testReadableColdTapAdoptsTheStoredScope() {
-        let identifier = "solstone.notice.\(self.idA)"
-        let stored = self.blob([self.reference(self.idA, os: identifier)])
-        let memory = NoticeLiveMemoryStore(load: .readable(stored))
-        let opened = SampleLog()
-        let opening = NoticeLiveOpening(store: memory, pairing: 0, journal: "") { opened.add($0) }
-        XCTAssertTrue(opening.retain(identifier: identifier, userInfo: ["solstone.open": "/app/notifications/\(self.idB)"]))
-        XCTAssertEqual(opened.snapshot(), [self.idA])
-    }
-
-    func testForgedStaleAndUnknownTapsDoNotOpen() {
-        let identifier = "solstone.notice.\(self.idA)"
-        let stored = self.blob([self.reference(self.idA, os: identifier)])
-        let memory = NoticeLiveMemoryStore(load: .readable(stored))
-        let opened = SampleLog()
-        let opening = NoticeLiveOpening(store: memory, pairing: 7, journal: self.generation) { opened.add($0) }
-        XCTAssertFalse(opening.retain(identifier: "solstone.notice.\(self.idB)", userInfo: ["id": self.idA]))
-        XCTAssertFalse(opening.retain(identifier: "SOLSTONE_SOURCES", userInfo: ["solstone.open": "/app/notifications/\(self.idA)"]))
-        opening.noteScope(pairing: 8, journal: self.otherGeneration)
-        XCTAssertFalse(opening.retain(identifier: identifier, userInfo: [:]))
-        memory.setUnreadable()
-        let held = NoticeLiveOpening(store: memory, pairing: 7, journal: self.generation) { opened.add($0) }
-        XCTAssertTrue(held.retain(identifier: identifier, userInfo: [:]))
-        XCTAssertTrue(opened.snapshot().isEmpty)
-    }
-
-    func testOpenerCanReenterRetain() {
-        let identifier = "solstone.notice.\(self.idA)"
-        let stored = self.blob([self.reference(self.idA, os: identifier)])
-        let memory = NoticeLiveMemoryStore(load: .readable(stored))
-        let hold = OpeningHold()
-        let opened = SampleLog()
-        let other = self.idB
-        hold.opening = NoticeLiveOpening(store: memory, pairing: 7, journal: self.generation) { id in
-            opened.add(id)
-            _ = hold.opening?.retain(identifier: "solstone.notice.\(other)", userInfo: [:])
-        }
-        XCTAssertEqual(hold.opening?.retain(identifier: identifier, userInfo: [:]), true)
-        XCTAssertEqual(opened.snapshot(), [self.idA])
-    }
-
-    func testCapDropsSettledBeforeAnOutstandingReference() throws {
-        // Real posted/sealed outstanding alerts have settled == true AND non-empty osIdentifier.
-        // Cleared/inline settled references have settled == true AND empty osIdentifier.
-        let olderOutstanding = self.reference(self.idA, os: "os-live-old", settled: true)
-        var nonOutstandingSettled: [NoticeLiveReference] = []
-        for index in 0..<64 {
-            nonOutstandingSettled.append(self.reference(String(format: "%032x", index + 1), os: "", settled: true))
-        }
-        let (kept, evicted) = NoticeLiveCodec.limit(self.blob([olderOutstanding] + nonOutstandingSettled))
-        XCTAssertEqual(kept.references.count, 64)
-        XCTAssertTrue(kept.references.contains { $0.id == self.idA && $0.osIdentifier == "os-live-old" })
-        XCTAssertTrue(evicted.isEmpty)
-
-        var outstandingOnly: [NoticeLiveReference] = []
-        for index in 0..<65 {
-            outstandingOnly.append(self.reference(String(format: "%032x", index + 1), os: "os-\(index)", settled: true))
-        }
-        let (capped, removed) = NoticeLiveCodec.limit(self.blob(outstandingOnly))
-        XCTAssertEqual(capped.references.count, 64)
-        XCTAssertFalse(capped.references.contains { $0.osIdentifier == "os-0" })
-        XCTAssertEqual(removed, ["os-0"])
-    }
-
-    func testStoredJsonOmitsNoticeText() throws {
-        let blob = self.blob([self.reference(self.idA, os: "os-a")])
-        let data = try NoticeLiveCodec.encode(blob)
-        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertNil(object["title"])
-        XCTAssertNil(object["body"])
-        XCTAssertNil(object["path"])
-        let references = try XCTUnwrap(object["references"] as? [[String: Any]])
-        XCTAssertEqual(references.count, 1)
-        XCTAssertNil(references[0]["title"])
-        XCTAssertNil(references[0]["body"])
-        XCTAssertNil(references[0]["path"])
-    }
-
-    func testKeychainQueryIsThisDeviceOnly() {
-        let query = NoticeLiveKeychain.addQuery(data: Data([1]))
-        XCTAssertEqual(query[kSecAttrService as String] as? String, "app.solstone.notice-live")
-        XCTAssertEqual(query[kSecAttrAccount as String] as? String, "notice-references")
-        XCTAssertFalse((query[kSecAttrAccount as String] as? String) == "push-key")
-        XCTAssertEqual(query[kSecAttrAccessible as String] as? String, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
-        XCTAssertTrue((query[kSecAttrSynchronizable as String] as? NSNumber)?.boolValue == false)
-    }
-
-    func testRememberFalseDoesNotClearSettled() {
-        var book = NoticeLiveBook(blob: self.blob([
-            self.reference(self.idA, os: "os-a", revision: 1, settled: true),
-        ], feed: 1))
-        book.ready = true
-        book.links = true
-        let change = NoticeLiveChange(id: self.idA, revision: 2, op: .upsert, alert: true)
-        let detail = NoticeLiveDetail(
-            generation: self.generation, id: self.idA, revision: 2, state: .event, read: false, title: "Catch", body: "Up"
-        )
-        let plan = book.planUpsert(
-            change: change,
-            detail: detail,
-            phase: .snapshot,
-            consent: self.on,
-            relevant: false,
-            osItems: []
-        )
-        XCTAssertTrue(plan.accept)
-        XCTAssertFalse(plan.remember)
-        XCTAssertFalse(plan.wantsPost)
-        book.commit(change: change, detail: detail, plan: plan, osIdentifier: nil)
-        let stored = book.blob.reference(id: self.idA, pairing: 7, journal: self.generation)
-        XCTAssertEqual(stored?.settled, true)
-        XCTAssertEqual(stored?.osIdentifier, "os-a")
-        XCTAssertEqual(stored?.feedRevision, 2)
-    }
-
-    func testFailedPostDoesNotAdvanceOrSettle() async {
-        let rig = self.rig()
-        rig.poster.failNextPost()
-        self.enqueueInterrupt(rig, title: "Retry")
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Retry")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { rig.poster.postsSnapshot().count == 1 }
-        await self.started(rig, 8)
-        XCTAssertEqual(rig.poster.postsSnapshot().count, 1)
-        XCTAssertEqual(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)?.settled, true)
-        XCTAssertGreaterThanOrEqual(rig.latest()?.feedRevision ?? 0, 2)
-    }
-
-    func testEmptyTextDoesNotPostButAcceptsTheRevision() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "", body: "")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        let stored = rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation)
-        XCTAssertEqual(stored?.settled, false)
-        XCTAssertEqual(stored?.feedRevision, 2)
-        XCTAssertGreaterThanOrEqual(rig.latest()?.feedRevision ?? 0, 2)
-    }
-
-    func testStaleBodyAfterRepairIsDiscarded() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idB, os: "os-old-pair", settled: true)], feed: 1))
-        await rig.loop.setHoldBeforeApply(true)
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idB])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idB])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        let held = await rig.loop.waitForHold(count: 1)
-        XCTAssertTrue(held)
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 3)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(revision: 3, items: [])))
-        await rig.loop.notePort(port: 9, pairing: 8, consent: self.on, dropHold: true)
-        await self.started(rig, 8)
-        XCTAssertTrue(rig.removedIDs().contains("os-old-pair"))
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertFalse(rig.transport.snapshot().contains { $0.path == "/api/notifications/\(self.idA)" })
-        XCTAssertNil(rig.latest()?.reference(id: self.idA, pairing: 8, journal: self.generation))
-        XCTAssertNil(rig.latest()?.reference(id: self.idA, pairing: 7, journal: self.generation))
-    }
-
-    func testResetKeepsTheFirstSnapshotRevision() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 10)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 14,
-            items: [self.upsert(self.idA, revision: 14, alert: true)],
-            reset: true
-        )))
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 10)))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 8)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertFalse(rig.transport.snapshot().contains { $0.path.contains("/api/notifications/\(self.idA)") })
-        XCTAssertTrue(rig.transport.snapshot().contains { $0.path.contains("wait=25") && $0.path.contains("since=10") })
-        XCTAssertFalse(rig.transport.snapshot().contains { $0.path.contains("since=14") })
-        let revision = await rig.loop.feedRevision()
-        XCTAssertEqual(revision, 10)
-    }
-
-    func testGenerationChangeDropsThePreviousScope() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-a")], feed: 2))
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA], generation: self.otherGeneration)))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(
-            revision: 4,
-            generation: self.otherGeneration
-        )))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 4)
-        XCTAssertTrue(rig.removedIDs().contains("os-a"))
-        XCTAssertEqual(rig.latest()?.journalGeneration, self.otherGeneration)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-    }
-
-    func testLocalContentCarriesOnlyTheToken() {
-        let content = NoticeLivePresenter.content(identifier: "solstone.notice.\(self.idA)", title: "Title", body: "Body")
-        XCTAssertEqual(content.userInfo.count, 1)
-        XCTAssertEqual(content.userInfo[NoticeLivePresenter.tokenKey] as? String, "solstone.notice.\(self.idA)")
-        XCTAssertEqual(content.threadIdentifier, "")
-        XCTAssertEqual(content.categoryIdentifier, "SOLSTONE_NOTICE")
-        let banner = NoticeLivePresenter.options(for: .banner)
-        XCTAssertTrue(banner.contains(.banner))
-        XCTAssertTrue(NoticeLivePresenter.options(for: .quiet).isEmpty)
-    }
-
-    func testSourcesDoNotNavigateOrUseTheSheetPath() throws {
-        let root = StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/NoticeLive")
-        let files = try StringLiteralGrepSupport.swiftFiles(under: root)
-        XCTAssertFalse(files.isEmpty)
-        for url in files {
-            let text = try String(contentsOf: url, encoding: .utf8)
-            XCTAssertFalse(text.contains("journalInitialPath"), url.lastPathComponent)
-            XCTAssertFalse(text.contains("pendingRoute"), url.lastPathComponent)
-        }
-        let loop = try String(contentsOf: root.appendingPathComponent("NoticeLiveLoop.swift"), encoding: .utf8)
-        XCTAssertFalse(loop.contains("registrationGeneration"))
-        let scene = try String(
-            contentsOf: StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/SolstoneSceneDelegate.swift"),
-            encoding: .utf8
-        )
-        XCTAssertTrue(scene.contains("tapRouter.intake"))
-        XCTAssertFalse(scene.contains("retainColdTap"))
-        XCTAssertEqual(scene.components(separatedBy: "storeBecameReadable").count - 1, 1)
-        let router = try String(
-            contentsOf: StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/Push/NotificationTapRouter.swift"),
-            encoding: .utf8
-        )
-        XCTAssertTrue(router.contains("retainColdTap"))
-        XCTAssertEqual(router.components(separatedBy: "presentationOptions").count - 1, 1)
-        XCTAssertFalse(router.contains("NoticeRecovery.presentation"))
-        let delegate = try String(
-            contentsOf: StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/Push/AppDelegate.swift"),
-            encoding: .utf8
-        )
-        XCTAssertTrue(delegate.contains("acceptResolvedLiveNotice"))
-        XCTAssertTrue(delegate.contains(".notice(id: id)"))
-        XCTAssertTrue(delegate.contains("noticeLive: NoticeLiveRuntime.shared"))
-        XCTAssertEqual(delegate.components(separatedBy: "protectedDataDidBecomeAvailableNotification").count - 1, 1)
-        XCTAssertEqual(delegate.components(separatedBy: "storeBecameReadable").count - 1, 2)
-        XCTAssertEqual(delegate.components(separatedBy: "resolveUnlock").count - 1, 2)
-        let journal = try String(
-            contentsOf: StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/Portal/InAppJournalView.swift"),
-            encoding: .utf8
-        )
-        XCTAssertTrue(journal.contains("NoticeJournalSurface.attach"))
-        XCTAssertTrue(journal.contains("NoticeJournalSurface.detach"))
-        let runtime = try String(contentsOf: root.appendingPathComponent("NoticeLiveRuntime.swift"), encoding: .utf8)
-        XCTAssertTrue(runtime.contains("matched(id, budget: NoticeJournalSurface.foregroundBudget)"))
-        XCTAssertTrue(runtime.contains("await NoticeJournalSurface.matched(id)"))
-        XCTAssertFalse(FileManager.default.fileExists(
-            atPath: StringLiteralGrepSupport.worktreeRoot()
-                .appendingPathComponent("Sources/Push/NoticeLiveColdTapStandIn.swift").path
+        XCTAssertNil(NoticeLiveTap.resolve(
+            requestIdentifier: "solstone.notice.99999999999999999999999999999999", userInfo: forged,
+            book: book, pairingScope: self.scopeA, journalGeneration: self.generation
+        ))
+        XCTAssertNil(NoticeLiveTap.resolve(
+            requestIdentifier: localID, userInfo: forged, book: book,
+            pairingScope: self.scopeB, journalGeneration: self.generation
+        ))
+        XCTAssertNil(NoticeLiveTap.resolve(
+            requestIdentifier: localID, userInfo: forged, book: book,
+            pairingScope: self.scopeA, journalGeneration: self.otherGeneration
+        ))
+        XCTAssertNil(NoticeLiveTap.resolve(
+            requestIdentifier: localID, userInfo: forged, book: book,
+            pairingScope: "", journalGeneration: self.generation
         ))
     }
 
-    @MainActor
-    func testResolvedLocalNoticeDoesNotAssignARoute() {
-        let state = PendingNotificationRouteState()
-        state.route = .today
-        state.accept(
-            NoticeIntake(fingerprint: self.idA, open: .notice(id: self.idA), heldEnvelope: nil),
-            pairingGeneration: 7,
-            fingerprint: "pairing-fingerprint"
+    func testNoticeLiveOpeningLockHygieneAllowsReentrantOpenerAndStoreLoad() {
+        let scopeA = self.scopeA
+        let generation = self.generation
+        let localID = "solstone.notice.11111111111111111111111111111111"
+        var book = NoticeEngine.NoticeBook(pairingScope: scopeA, generation: generation, feedRevision: 1)
+        book.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 1, osID: localID, seenRead: false, touchedSeq: 1
         )
-        XCTAssertEqual(state.route, .today)
-        XCTAssertEqual(state.notice?.open, .notice(id: self.idA))
-        XCTAssertEqual(state.notice?.fingerprint, self.idA)
-        XCTAssertEqual(state.notice?.pairingGeneration, 7)
-        XCTAssertEqual(state.notice?.pairingFingerprint, "pairing-fingerprint")
-        state.accept(
-            NoticeIntake(fingerprint: "forged", open: .legacy(path: "/app/health"), heldEnvelope: nil),
-            pairingGeneration: 7,
-            fingerprint: "pairing-fingerprint"
-        )
-        XCTAssertEqual(state.route, .today)
-        XCTAssertEqual(state.notice?.fingerprint, "forged")
-        XCTAssertEqual(state.notice?.open, .legacy(path: "/app/health"))
-    }
-
-    func testExtensionDoesNotLinkTheDecider() throws {
-        let root = StringLiteralGrepSupport.worktreeRoot()
-        for relative in [
-            "Sources/Push/PushEnvelope.swift",
-            "Sources/Push/PushKeyStore.swift",
-            "Sources/Push/PushMessages.swift",
-            "Sources/Push/PushCatalogContract.swift",
-            "Sources/Push/PushPresentation.swift",
-        ] {
-            let text = try String(contentsOf: root.appendingPathComponent(relative), encoding: .utf8)
-            XCTAssertFalse(text.contains("import SolstoneMobile"), relative)
-            XCTAssertFalse(text.contains("solstone_notice_decide"), relative)
+        let openingBox = OSAllocatedUnfairLock<NoticeLiveOpening?>(initialState: nil)
+        let store = ReentrantNoticeStore(book: book) {
+            // Re-entering noteScope while store.load() runs must NOT deadlock.
+            openingBox.withLock { $0 }?.noteScope(pairingScope: scopeA, journal: generation)
         }
-        let yml = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)
-        let start = try XCTUnwrap(yml.range(of: "  SolstoneNotificationService:\n"))
-        let end = try XCTUnwrap(yml.range(of: "  SolstoneShareExtension:\n"))
-        let section = yml[start.lowerBound..<end.lowerBound]
-        XCTAssertFalse(section.contains("NoticeLive"))
-        XCTAssertFalse(section.contains("SolstoneMobile"))
+        let opened = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let opening = NoticeLiveOpening(store: store, pairingScope: scopeA, journal: generation) { id in
+            opened.withLock { $0.append(id) }
+            // Re-entering noteScope inside opener must NOT deadlock.
+            openingBox.withLock { $0 }?.noteScope(pairingScope: scopeA, journal: generation)
+        }
+        openingBox.withLock { $0 = opening }
+        XCTAssertTrue(opening.retain(identifier: localID, userInfo: [:]))
+        XCTAssertEqual(opened.withLock { $0 }, [self.idA])
     }
 
-    func testProbeTreatsABooleanVersionAsUnsupported() {
-        let body = try? JSONSerialization.data(withJSONObject: ["protocol_version": true])
-        XCTAssertEqual(NoticeLiveProbe.classify(transportFailed: false, status: 200, body: body), .unsupported)
-        XCTAssertEqual(NoticeLiveProbe.classify(transportFailed: true, status: 200, body: body), .offline)
-        XCTAssertEqual(NoticeLiveProbe.classify(transportFailed: false, status: 500, body: body), .offline)
-        XCTAssertEqual(NoticeLiveProbe.classify(transportFailed: false, status: 423, body: body), .locked)
-        let locked = try? JSONSerialization.data(withJSONObject: ["reason_code": "journal_locked"])
-        XCTAssertEqual(NoticeLiveProbe.classify(transportFailed: false, status: 401, body: locked), .locked)
-        XCTAssertNil(NoticeLiveDocuments.changesPath(generation: "NOPE", since: 0, wait: 0))
+    // MARK: - Helpers
+
+    private struct Rig {
+        let transport: ScriptedTransport
+        let poster: ScriptedPoster
+        let store: NoticeLiveMemoryStore
+        let clock: ScriptedClock
+        let loop: NoticeLiveLoop
     }
 
-    func testJSONSerializationNumericZeroOneAndBooleansNeverConfuse() throws {
-        let validList = Data(#"{"protocol_version":1,"generation":"\#(self.generation)","revision":0,"sealed_notice_links":true,"items":[]}"#.utf8)
-        let listObj = try XCTUnwrap(JSONSerialization.jsonObject(with: validList) as? [String: Any])
-        XCTAssertEqual(NoticeLiveProbe.int(listObj["protocol_version"]), 1)
-        XCTAssertEqual(NoticeLiveProbe.u64(listObj["revision"]), 0)
-        XCTAssertEqual(NoticeLiveProbe.bool(listObj["sealed_notice_links"]), true)
-        XCTAssertTrue(NoticeLiveProbe.flag(listObj["sealed_notice_links"]))
-        XCTAssertEqual(NoticeLiveProbe.classify(transportFailed: false, status: 200, body: validList), .supported)
-        let parsedList = try XCTUnwrap(NoticeLiveDocuments.list(validList))
-        XCTAssertEqual(parsedList.revision, 0)
-        XCTAssertTrue(parsedList.links)
-
-        let boolNumbers = Data(#"{"v_true":true,"v_false":false,"n_one":1,"n_zero":0,"n_float":1.5,"n_neg":-1,"s_true":"true"}"#.utf8)
-        let mixed = try XCTUnwrap(JSONSerialization.jsonObject(with: boolNumbers) as? [String: Any])
-        XCTAssertNil(NoticeLiveProbe.int(mixed["v_true"]))
-        XCTAssertNil(NoticeLiveProbe.int(mixed["v_false"]))
-        XCTAssertNil(NoticeLiveProbe.int(mixed["n_float"]))
-        XCTAssertEqual(NoticeLiveProbe.int(mixed["n_one"]), 1)
-        XCTAssertEqual(NoticeLiveProbe.int(mixed["n_zero"]), 0)
-        XCTAssertNil(NoticeLiveProbe.u64(mixed["v_true"]))
-        XCTAssertNil(NoticeLiveProbe.u64(mixed["v_false"]))
-        XCTAssertNil(NoticeLiveProbe.u64(mixed["n_float"]))
-        XCTAssertNil(NoticeLiveProbe.u64(mixed["n_neg"]))
-        XCTAssertEqual(NoticeLiveProbe.u64(mixed["n_one"]), 1)
-        XCTAssertEqual(NoticeLiveProbe.u64(mixed["n_zero"]), 0)
-        XCTAssertNil(NoticeLiveProbe.bool(mixed["n_one"]))
-        XCTAssertNil(NoticeLiveProbe.bool(mixed["n_zero"]))
-        XCTAssertNil(NoticeLiveProbe.bool(mixed["s_true"]))
-        XCTAssertFalse(NoticeLiveProbe.flag(mixed["n_one"]))
-        XCTAssertFalse(NoticeLiveProbe.flag(mixed["n_zero"]))
-        XCTAssertFalse(NoticeLiveProbe.flag(mixed["s_true"]))
-        XCTAssertEqual(NoticeLiveProbe.bool(mixed["v_true"]), true)
-        XCTAssertEqual(NoticeLiveProbe.bool(mixed["v_false"]), false)
-
-        let numericFlagsChanges = Data(#"{"protocol_version":1,"generation":"\#(self.generation)","revision":2,"reset":1,"sealed_notice_links":1,"items":[{"id":"\#(self.idA)","revision":2,"op":"upsert","alert":1}]}"#.utf8)
-        let parsedChanges = try XCTUnwrap(NoticeLiveDocuments.changes(numericFlagsChanges))
-        XCTAssertFalse(parsedChanges.reset)
-        XCTAssertFalse(parsedChanges.links)
-        XCTAssertEqual(parsedChanges.items.first?.alert, false)
-
-        let numericReadDetail = Data(#"{"protocol_version":1,"generation":"\#(self.generation)","item":{"id":"\#(self.idA)","revision":2,"state":"event","read":1,"title":"T","body":"B"}}"#.utf8)
-        XCTAssertNil(NoticeLiveDocuments.detail(numericReadDetail))
-
-        let validDetail = Data(#"{"protocol_version":1,"generation":"\#(self.generation)","item":{"id":"\#(self.idA)","revision":0,"state":"event","read":false,"title":"T","body":"B"}}"#.utf8)
-        let detail = try XCTUnwrap(NoticeLiveDocuments.detail(validDetail))
-        XCTAssertEqual(detail.generation, self.generation)
-        XCTAssertEqual(detail.revision, 0)
-        XCTAssertFalse(detail.read)
-    }
-
-    func testWaitForHoldBoundsOnEarlyUnsupportedExitAndTimeout() async {
-        let unsupported = self.rig()
-        await unsupported.loop.setHoldBeforeApply(true)
-        unsupported.transport.enqueueHTTP(self.http([:], status: 404))
-        let startExit = ContinuousClock.now
-        await unsupported.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        let exitHeld = await unsupported.loop.waitForHold(count: 1, timeout: .seconds(5))
-        XCTAssertFalse(exitHeld)
-        XCTAssertLessThan(ContinuousClock.now - startExit, .seconds(2))
-
-        let stalled = self.rig()
-        await stalled.loop.setHoldBeforeApply(true)
-        let startTimeout = ContinuousClock.now
-        await stalled.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        let timeoutHeld = await stalled.loop.waitForHold(count: 1, timeout: .milliseconds(150))
-        XCTAssertFalse(timeoutHeld)
-        XCTAssertLessThan(ContinuousClock.now - startTimeout, .seconds(2))
-    }
-
-    func testUnsupportedJournal404HTMLProbesOnceWithoutSleepOrReprobeOnSamePort() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(NoticeLiveHTTP(status: 404, body: Data("<html>404 Not Found</html>".utf8)))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { await rig.loop.isUnsupported() }
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        XCTAssertEqual(rig.transport.snapshot().map(\.path), ["/api/notifications?limit=1"])
-        XCTAssertTrue(rig.clock.sleepsSnapshot().isEmpty)
-    }
-
-    func testDetailGenerationMismatchHoldsCursorWithoutPosting() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(
-            self.idA,
-            revision: 2,
-            title: "WrongGen",
-            generation: self.otherGeneration
-        )))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        let revision = await rig.loop.feedRevision()
-        XCTAssertEqual(revision, 1)
-    }
-
-    func testAsleepAPNsAlertIsClearedOnReconnectAndCancelAndNotDoublePosted() async {
-        let rig = self.rig(blob: self.blob([], feed: 4))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-a", verifiedNoticeID: self.idA, category: "", liveActivity: false))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-b", verifiedNoticeID: self.idB, category: "", liveActivity: false))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "sources-1", verifiedNoticeID: nil, category: "SOLSTONE_SOURCES", liveActivity: false))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "activity-a", verifiedNoticeID: self.idA, category: "", liveActivity: true))
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(
-            revision: 10,
-            ids: [self.idA],
-            reads: [self.idA: true]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 1, read: false)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 11,
-            items: [self.upsert(self.idB, revision: 11, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 11, title: "DupB", read: false)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 12,
-            items: [self.cancel(self.idB, revision: 12)]
-        )))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 8)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        let removed = rig.removedIDs()
-        XCTAssertTrue(removed.contains("apns-a"))
-        XCTAssertTrue(removed.contains("apns-b"))
-        XCTAssertFalse(removed.contains("sources-1"))
-        XCTAssertFalse(removed.contains("activity-a"))
-
-        // Unrecorded asleep sealed delivery stays up when interruption is merely off.
-        let offRig = self.rig(blob: self.blob([], feed: 1))
-        offRig.poster.seed(NoticeLiveOSItem(identifier: "apns-off", verifiedNoticeID: self.idA, category: "", liveActivity: false))
-        offRig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        offRig.transport.enqueueHTTP(self.http(self.readyObject()))
-        offRig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, ids: [self.idA])))
-        offRig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        offRig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, read: false)))
-        await offRig.loop.notePort(
-            port: 9,
-            pairing: 7,
-            consent: NoticeLiveConsent(ownerEnabled: false, authorization: .authorized)
-        )
-        await self.started(offRig, 6)
-        XCTAssertFalse(offRig.removedIDs().contains("apns-off"))
-        XCTAssertTrue(offRig.poster.postsSnapshot().isEmpty)
-
-        // Generation switch clears asleep APNs alerts from the replaced journal.
-        let switchRig = self.rig(blob: self.blob([], feed: 2))
-        switchRig.poster.seed(NoticeLiveOSItem(identifier: "apns-old", verifiedNoticeID: self.idA, category: "", liveActivity: false))
-        switchRig.transport.enqueueHTTP(self.http(self.listObject(ids: [], generation: self.otherGeneration)))
-        switchRig.transport.enqueueHTTP(self.http(self.readyObject()))
-        switchRig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1, generation: self.otherGeneration)))
-        await switchRig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(switchRig, 4)
-        XCTAssertTrue(switchRig.removedIDs().contains("apns-old"))
-    }
-
-    @MainActor
-    func testProductionRuntimeBothArrivalOrdersAndSelectiveCancel() async throws {
-        let key = Data(0..<32)
-        let ownerID = UUID()
-        let token = NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "pair-fp-1")
-        XCTAssertNotEqual(token, 0)
+    private func makeRig(
+        book: NoticeEngine.NoticeBook? = nil,
+        backoffMinMs: UInt64 = 10,
+        backoffMaxMs: UInt64 = 100,
+        backoffJitterPct: UInt8 = 0
+    ) -> Rig {
+        let initial = book ?? .empty(pairingScope: self.scopeA)
         let transport = ScriptedTransport()
         let poster = ScriptedPoster()
-        let store = NoticeLiveMemoryStore(load: .readable(.empty(pairing: 0)))
+        let store = NoticeLiveMemoryStore(load: .readable(initial))
         let clock = ScriptedClock()
-        let runtime = NoticeLiveRuntime(
-            store: store,
-            transport: transport,
-            poster: poster,
-            clock: clock,
-            key: { key },
-            relevant: { _ in false },
-            suppress: { _ in false },
-            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-fp-1") },
-            deliverNotice: { _, _, _ in }
-        )
-        let router = NotificationTapRouter(
-            isPaired: { true },
-            onRoute: { _ in },
-            onNotice: { _ in },
-            retainColdTap: { identifier, userInfo in runtime.retainColdTap(identifier: identifier, userInfo: userInfo) },
-            presentForeground: { category, identifier, userInfo in
-                await runtime.presentationOptions(category: category, identifier: identifier, userInfo: userInfo)
-            }
-        )
-        poster.seed(NoticeLiveOSItem(identifier: "sources-1", verifiedNoticeID: nil, category: "SOLSTONE_SOURCES", liveActivity: false))
-        poster.seed(NoticeLiveOSItem(identifier: "activity-a", verifiedNoticeID: self.idA, category: "", liveActivity: true))
-
-        // Order 1: live A arrives first, then authenticated sealed A arrives in foreground -> one alert.
-        transport.enqueueHTTP(self.http(self.listObject()))
-        transport.enqueueHTTP(self.http(self.readyObject()))
-        transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "LiveA")))
-        runtime.noteTunnel(port: 9, pairing: token, consent: self.on)
-        await self.until { poster.postsSnapshot().count == 1 && transport.snapshot().count >= 6 }
-        let liveID = try XCTUnwrap(poster.postsSnapshot().first?.identifier)
-        let sealedA = try Self.sealEnvelope(open: "/app/notifications/\(self.idA)", key: key)
-        let afterLive = await router.resolveForegroundPresentation(
-            category: "",
-            identifier: "remote-a",
-            userInfo: ["e": sealedA]
-        )
-        XCTAssertTrue(afterLive.isEmpty)
-
-        // Order 2: authenticated sealed B arrives first, then live B arrives -> one alert.
-        let sealedB = try Self.sealEnvelope(open: "/app/notifications/\(self.idB)", key: key)
-        let beforeLive = await router.resolveForegroundPresentation(
-            category: "",
-            identifier: "remote-b",
-            userInfo: ["e": sealedB]
-        )
-        XCTAssertTrue(beforeLive.contains(.banner))
-        XCTAssertTrue(beforeLive.contains(.list))
-        XCTAssertTrue(beforeLive.contains(.sound))
-        transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 3,
-            items: [self.upsert(self.idB, revision: 3, alert: true)]
-        )))
-        transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 3, title: "LiveB")))
-        await self.until { transport.snapshot().count >= 8 }
-        XCTAssertEqual(poster.postsSnapshot().count, 1)
-
-        // Cancel A removes only A; B, SOLSTONE_SOURCES, and Live Activity stay.
-        transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 4,
-            items: [self.cancel(self.idA, revision: 4)]
-        )))
-        await self.until { Set(poster.removedSnapshot().flatMap { $0 }).contains(liveID) }
-        let removed = Set(poster.removedSnapshot().flatMap { $0 })
-        XCTAssertTrue(removed.contains(liveID))
-        XCTAssertFalse(removed.contains("remote-b"))
-        XCTAssertFalse(removed.contains("sources-1"))
-        XCTAssertFalse(removed.contains("activity-a"))
-
-        // Legacy source and observer categories keep banners.
-        let sourcesOpt = await router.resolveForegroundPresentation(category: "SOLSTONE_SOURCES", identifier: "s1", userInfo: [:])
-        XCTAssertTrue(sourcesOpt.contains(.banner))
-        let observerOpt = await router.resolveForegroundPresentation(
-            category: "SOLSTONE_OBSERVER_ACTIVITY_REARM",
-            identifier: "o1",
-            userInfo: [:]
-        )
-        XCTAssertTrue(observerOpt.contains(.banner))
-    }
-
-    @MainActor
-    func testProductionRuntimeColdLockedLocalTapOpensAfterUnlockWithZeroPairingGenerationAndBackDoesNotReplay() throws {
-        let ownerID = UUID()
-        let token = NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "pair-fp-1")
-        let identifier = "solstone.notice.\(self.idA)"
-        let storedBlob = NoticeLiveBlob(
-            pairingGeneration: token,
-            journalGeneration: self.generation,
-            feedRevision: 3,
-            references: [
-                NoticeLiveReference(
-                    pairingGeneration: token,
-                    journalGeneration: self.generation,
-                    id: self.idA,
-                    feedRevision: 3,
-                    settled: true,
-                    wasRead: false,
-                    osIdentifier: identifier
-                ),
-            ]
-        )
-        let store = NoticeLiveMemoryStore(load: .readable(storedBlob))
-        store.setUnreadable()
-        let (selectionStore, _) = NoticeSelectionStore.memory()
-        let pendingRoute = PendingNotificationRouteState(selectionStore: selectionStore)
-        pendingRoute.route = .today
-        pendingRoute.reportShell(id: "scene-1", active: true, key: true)
-        let pairingState = PairingSnapshotBox(NoticeLiveRuntime.PairingSnapshot(token: 0, pairingGeneration: 0, fingerprint: nil))
-        let runtime = NoticeLiveRuntime(
-            store: store,
-            transport: ScriptedTransport(),
-            poster: ScriptedPoster(),
-            clock: ScriptedClock(),
-            key: { nil },
-            relevant: { _ in false },
-            suppress: { _ in false },
-            pairingProvider: { pairingState.get() },
-            deliverNotice: { id, generation, fingerprint in
-                let intake = NoticeIntake(fingerprint: id, open: .notice(id: id), heldEnvelope: nil)
-                pendingRoute.accept(intake, pairingGeneration: generation, fingerprint: fingerprint)
-            }
-        )
-        let router = NotificationTapRouter(
-            isPaired: { true },
-            onRoute: { pendingRoute.route = $0 },
-            onNotice: { _ in XCTFail("local tap must not enter onNotice via raw payload") },
-            retainColdTap: { id, info in runtime.retainColdTap(identifier: id, userInfo: info) }
-        )
-
-        // Cold locked tap with forged payload is retained without touching pendingRoute.
-        router.intake(
-            identifier: identifier,
-            action: "default",
-            deliveredAt: 1,
-            categoryId: "",
-            userInfo: ["solstone.open": "/app/notifications/\(self.idB)", "id": self.idB],
-            title: "Forged"
-        )
-        XCTAssertEqual(pendingRoute.route, .today)
-        XCTAssertNil(pendingRoute.notice)
-
-        // Unlock: pairingGeneration is 0 (normal cold relaunch), fingerprint & token match.
-        store.setLoad(.readable(storedBlob))
-        pairingState.set(NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-fp-1"))
-        runtime.storeBecameReadable()
-        pendingRoute.resolveUnlock(gate: .paired(generation: 0, fingerprint: "pair-fp-1"))
-
-        XCTAssertEqual(pendingRoute.route, .today)
-        XCTAssertEqual(pendingRoute.notice?.open, .notice(id: self.idA))
-        XCTAssertEqual(pendingRoute.notice?.pairingGeneration, 0)
-        XCTAssertEqual(pendingRoute.notice?.pairingFingerprint, "pair-fp-1")
-
-        // Ready probe -> selection readback -> Back does not replay after restart.
-        let intent = try XCTUnwrap(pendingRoute.notice?.intent)
-        pendingRoute.noteProbe(intent: intent, list: .supported, ready: .supported)
-        XCTAssertEqual(pendingRoute.notice?.destination, .url("/app/notifications/\(self.idA)", limitation: nil))
-        XCTAssertTrue(pendingRoute.consume(
-            NoticeSelection(v: 1, intent: intent, id: self.idA),
-            sceneID: "scene-1",
-            covered: false
-        ))
-        XCTAssertNil(pendingRoute.notice)
-        let relaunched = PendingNotificationRouteState(selectionStore: selectionStore)
-        relaunched.resolveUnlock(gate: .paired(generation: 0, fingerprint: "pair-fp-1"))
-        XCTAssertNil(relaunched.notice)
-    }
-
-    @MainActor
-    func testNoticeJournalSurfaceRespectsLiveDashboardAdmission() async {
-        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
-        let webView = WKWebView(frame: .zero)
-        let unlocked = DashboardAdmission(preference: preference)
-        NoticeJournalSurface.attach(webView, admission: unlocked)
-        defer { NoticeJournalSurface.detach(webView) }
-        // Unmounted webView (window == nil) is not on screen and must not suppress.
-        XCTAssertFalse(NoticeJournalSurface.allowsSample(page: webView, admission: unlocked, appState: .active))
-
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
-        window.isHidden = false
-        window.addSubview(webView)
-        XCTAssertTrue(NoticeJournalSurface.allowsSample(page: webView, admission: unlocked, appState: .active))
-        XCTAssertFalse(NoticeJournalSurface.allowsSample(page: webView, admission: unlocked, appState: .background))
-
-        window.isHidden = true
-        XCTAssertFalse(NoticeJournalSurface.allowsSample(page: webView, admission: unlocked, appState: .active))
-        window.isHidden = false
-
-        await preference.setEnabled(true)
-        let locked = DashboardAdmission(preference: preference)
-        NoticeJournalSurface.attach(webView, admission: locked)
-        XCTAssertTrue(locked.covered)
-        XCTAssertFalse(NoticeJournalSurface.allowsSample(page: webView, admission: locked, appState: .active))
-    }
-
-    func testKeychainStoreUpdatesInPlaceAndPreservesExistingBlobOnWriteFailure() {
-        let box = KeychainSeamBox()
-        let store = NoticeLiveKeychainStore(seam: box.seam)
-        let first = self.blob([self.reference(self.idA, os: "os-a", settled: true)], feed: 3)
-        XCTAssertEqual(store.save(first), .saved(evicted: []))
-        XCTAssertEqual(box.deleteCount(), 0)
-        XCTAssertEqual(store.token(), 1)
-        XCTAssertEqual(store.load(), .readable(first))
-
-        // Updating in place uses SecItemUpdate and never deletes.
-        let second = self.blob([self.reference(self.idB, os: "os-b", settled: true)], feed: 5)
-        XCTAssertEqual(store.save(second), .saved(evicted: []))
-        XCTAssertEqual(box.deleteCount(), 0)
-        XCTAssertEqual(store.token(), 2)
-        XCTAssertEqual(store.load(), .readable(second))
-
-        // Failed update leaves previous durable blob intact and does not bump token.
-        box.setNextUpdateStatus(errSecInteractionNotAllowed)
-        let third = self.blob([], feed: 9)
-        XCTAssertEqual(store.save(third), .failed)
-        XCTAssertEqual(box.deleteCount(), 0)
-        XCTAssertEqual(store.token(), 2)
-        XCTAssertEqual(store.load(), .readable(second))
-
-        // Corrupt bytes on errSecSuccess recover to empty readable blob so next save overwrites in place.
-        box.setRawStored(Data("not-json".utf8))
-        XCTAssertEqual(store.load(), .readable(.empty(pairing: 0)))
-        XCTAssertEqual(store.save(first), .saved(evicted: []))
-        XCTAssertEqual(store.load(), .readable(first))
-    }
-
-    func testPersistFailureDoesNotAdvanceCursor() async throws {
-        // Save failure on catchUp keeps feedRevision at 0, keeps needsSnapshot true, and never posts.
-        let rig = self.rig()
-        rig.store.setFailSaves(true)
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 4)
-        let catchUpRevision = await rig.loop.feedRevision()
-        XCTAssertEqual(catchUpRevision, 0)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-        XCTAssertEqual(rig.transport.snapshot().last?.path, "/api/notifications?limit=1")
-
-        // Save failure during apply withdraws any newly posted alert and holds the cursor.
-        let applyRig = self.rig()
-        applyRig.transport.enqueueHTTP(self.http(self.listObject()))
-        applyRig.transport.enqueueHTTP(self.http(self.readyObject()))
-        applyRig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        await applyRig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(applyRig, 4)
-        applyRig.store.setFailSaves(true)
-        applyRig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        applyRig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "Unpersisted")))
-        await self.started(applyRig, 6)
-        let applyRevision = await applyRig.loop.feedRevision()
-        XCTAssertEqual(applyRevision, 1)
-        let posted = try XCTUnwrap(applyRig.poster.postsSnapshot().first)
-        XCTAssertTrue(applyRig.removedIDs().contains(posted.identifier))
-    }
-
-    func testNotePortBeforeUnlockHandlesEmptyAndStalePairingBlobs() async {
-        // Case 1: first install (.empty(pairing: 0)) after notePort started while unreadable.
-        let emptyStore = NoticeLiveMemoryStore(load: .unreadable)
-        let emptyTransport = ScriptedTransport()
-        let emptyPoster = ScriptedPoster()
-        let emptyLoop = NoticeLiveLoop(
-            transport: emptyTransport,
-            poster: emptyPoster,
-            store: emptyStore,
-            clock: ScriptedClock(),
-            consent: self.on
-        )
-        await emptyLoop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { emptyTransport.snapshot().count >= 1 }
-        emptyStore.setLoad(.readable(.empty(pairing: 0)))
-        await emptyLoop.storeBecameReadable()
-        emptyTransport.enqueueHTTP(self.http(self.listObject()))
-        emptyTransport.enqueueHTTP(self.http(self.readyObject()))
-        emptyTransport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        emptyTransport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        emptyTransport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "FirstInstall")))
-        await self.until { emptyPoster.postsSnapshot().count == 1 }
-        XCTAssertEqual(emptyPoster.postsSnapshot().map(\.title), ["FirstInstall"])
-        let emptyPairing = await emptyLoop.pairingGeneration()
-        XCTAssertEqual(emptyPairing, 7)
-
-        // Case 2: re-pair before unlock (stored blob has old pairing 6, active is 7).
-        let staleBlob = NoticeLiveBlob(
-            pairingGeneration: 6,
-            journalGeneration: self.generation,
-            feedRevision: 9,
-            references: [
-                NoticeLiveReference(
-                    pairingGeneration: 6,
-                    journalGeneration: self.generation,
-                    id: self.idA,
-                    feedRevision: 9,
-                    settled: true,
-                    wasRead: false,
-                    osIdentifier: "os-stale-6"
-                ),
-            ]
-        )
-        let staleStore = NoticeLiveMemoryStore(load: .unreadable)
-        let staleTransport = ScriptedTransport()
-        let stalePoster = ScriptedPoster()
-        let staleLoop = NoticeLiveLoop(
-            transport: staleTransport,
-            poster: stalePoster,
-            store: staleStore,
-            clock: ScriptedClock(),
-            consent: self.on
-        )
-        await staleLoop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { staleTransport.snapshot().count >= 1 }
-        staleStore.setLoad(.readable(staleBlob))
-        await staleLoop.storeBecameReadable()
-        XCTAssertTrue(Set(stalePoster.removedSnapshot().flatMap { $0 }).contains("os-stale-6"))
-        let stalePairing = await staleLoop.pairingGeneration()
-        XCTAssertEqual(stalePairing, 7)
-    }
-
-    func testSnapshotRowWithAlertTrueDoesNotInterruptLater() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 5, ids: [self.idA])))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 6,
-            items: [self.upsert(self.idA, revision: 6, alert: true)]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 6, title: "AlreadyOnSnapshot")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 6)
-        XCTAssertTrue(rig.poster.postsSnapshot().isEmpty)
-    }
-
-    func testOfflineOwnerOffStillClearsRecordedLocalAlert() async {
-        let rig = self.rig(blob: self.blob([self.reference(self.idA, os: "os-local-a", settled: true)], feed: 2))
-        rig.poster.seed(NoticeLiveOSItem(identifier: "apns-unrecorded", verifiedNoticeID: self.idB, category: "", liveActivity: false))
-        await rig.loop.notePort(
-            port: nil,
-            pairing: 7,
-            consent: NoticeLiveConsent(ownerEnabled: false, authorization: .authorized)
-        )
-        XCTAssertTrue(rig.removedIDs().contains("os-local-a"))
-        XCTAssertFalse(rig.removedIDs().contains("apns-unrecorded"))
-    }
-
-    func testMixedBodyDoesNotPromoteUnsettledAlertFalseItem() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        // Both idB (alert: false) and idA (alert: true) are brand-new unsettled notices;
-        // per-item alert=false stays quiet.
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [
-                self.upsert(self.idB, revision: 2, alert: false),
-                self.upsert(self.idA, revision: 2, alert: true),
-            ]
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idB, revision: 2, title: "QuietNew")))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "LoudNew")))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 7)
-        XCTAssertEqual(rig.poster.postsSnapshot().map(\.title), ["LoudNew"])
-    }
-
-    @MainActor
-    func testUnresolvedLocalNoticeTapIsDroppedInsteadOfRoutingToToday() async {
-        let store = NoticeLiveMemoryStore(load: .readable(self.blob([self.reference(self.idA, os: "solstone.notice.\(self.idA)", settled: true)])))
-        let opening = NoticeLiveOpening(store: store, pairing: 8, journal: self.otherGeneration) { _ in
-            XCTFail("stale local tap must not open")
-        }
-        let routeCalls = SampleLog()
-        let noticeCalls = SampleLog()
-        let router = NotificationTapRouter(
-            isPaired: { true },
-            onRoute: { route in routeCalls.add(route.logLabel) },
-            onNotice: { intake in noticeCalls.add(intake.fingerprint) },
-            retainColdTap: { identifier, userInfo in opening.retain(identifier: identifier, userInfo: userInfo) }
-        )
-        // Stale post-re-pair local notice identifier
-        router.intake(
-            identifier: "solstone.notice.\(self.idA)",
-            action: "default",
-            deliveredAt: 1,
-            categoryId: NoticeLivePresenter.noticeCategory,
-            userInfo: ["solstone.open": "/app/notifications/\(self.idA)"],
-            title: "Stale"
-        )
-        // Unknown local notice identifier
-        router.intake(
-            identifier: "solstone.notice.\(self.idB)",
-            action: "default",
-            deliveredAt: 1,
-            categoryId: "",
-            userInfo: [:],
-            title: "Unknown"
-        )
-        // SOLSTONE_NOTICE category without sealed envelope
-        router.intake(
-            identifier: "unlisted-local-id",
-            action: "default",
-            deliveredAt: 1,
-            categoryId: NoticeLivePresenter.noticeCategory,
-            userInfo: [:],
-            title: "CategoryOnly"
-        )
-        try? await Task.sleep(for: .milliseconds(50))
-        XCTAssertTrue(routeCalls.snapshot().isEmpty)
-        XCTAssertTrue(noticeCalls.snapshot().isEmpty)
-    }
-
-    @MainActor
-    func testPresentationOptionsResolvesAuthorizationBeforeRefreshCompletes() async throws {
-        let key = Data(0..<32)
-        let token = NoticeLiveID.pairingToken(ownerID: UUID(), credentialCID: "pair-early-seal")
-        let runtime = NoticeLiveRuntime(
-            store: NoticeLiveMemoryStore(load: .readable(.empty(pairing: 0))),
-            transport: ScriptedTransport(),
-            poster: ScriptedPoster(),
-            clock: ScriptedClock(),
-            key: { key },
-            relevant: { _ in false },
-            suppress: { _ in false },
-            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-early-seal") },
-            authorizationProvider: { .authorized },
-            deliverNotice: { _, _, _ in }
-        )
-        // Startup sync sets ownerEnabled = true before async permission refresh completes (.notDetermined).
-        // Calling presentationOptions immediately without pre-waiting must flush noteTunnel and banner cleanly.
-        runtime.noteTunnel(port: nil, pairing: token, consent: NoticeLiveConsent(ownerEnabled: true, authorization: .notDetermined))
-        let sealed = try Self.sealEnvelope(open: "/app/notifications/\(self.idA)", key: key)
-        let options = await runtime.presentationOptions(category: "", identifier: "remote-early", userInfo: ["e": sealed])
-        XCTAssertTrue(options.contains(.banner))
-        XCTAssertTrue(options.contains(.list))
-        XCTAssertTrue(options.contains(.sound))
-
-        // After a locked launch (.unreadable) followed by unlock with ownerEnabled == false,
-        // presentationOptions reloads the persisted pairing instead of bypassing deliverSealed.
-        let lockedBlob = NoticeLiveBlob(
-            pairingGeneration: token,
-            journalGeneration: self.generation,
-            feedRevision: 3,
-            references: []
-        )
-        let lockedStore = NoticeLiveMemoryStore(load: .unreadable)
-        let lockedRuntime = NoticeLiveRuntime(
-            store: lockedStore,
-            transport: ScriptedTransport(),
-            poster: ScriptedPoster(),
-            clock: ScriptedClock(),
-            key: { key },
-            relevant: { _ in false },
-            suppress: { _ in false },
-            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-early-seal") },
-            authorizationProvider: { .authorized },
-            deliverNotice: { _, _, _ in }
-        )
-        lockedStore.setLoad(.readable(lockedBlob))
-        let suppressed = await lockedRuntime.presentationOptions(category: "", identifier: "remote-off", userInfo: ["e": sealed])
-        XCTAssertTrue(suppressed.isEmpty)
-    }
-
-    func testNoticeProbePreservesStatusCodeWhenBodyIsTruncated() async {
-        let stub = StubProbeClient { path in
-            if path.contains("/api/notifications") {
-                return (nil, 404, true)
-            }
-            return (nil, 200, true)
-        }
-        let result = await NoticeProbe.classify(port: 8474, client: stub)
-        XCTAssertEqual(result.list, .unsupported)
-        XCTAssertEqual(result.ready, .offline)
-        XCTAssertNil(result.unread)
-        XCTAssertEqual(result.listStatus, 404)
-
-        let malformedStub = StubProbeClient { _ in (Data("{}".utf8), 200, false) }
-        let malformed = await NoticeProbe.classify(port: 8474, client: malformedStub)
-        XCTAssertEqual(malformed.list, .unsupported)
-        XCTAssertEqual(malformed.listStatus, 200)
-        XCTAssertEqual(
-            NoticeRecovery.testMode(
-                ownerEnabled: true,
-                permissionDenied: false,
-                paired: true,
-                registered: true,
-                historyLead: .older,
-                listProbe: malformed.list,
-                readyProbe: malformed.ready,
-                listStatus: malformed.listStatus
-            ),
-            .none
-        )
-    }
-
-    @MainActor
-    func testRepairWithEmptyJournalRejectsStaleColdTapOnUnlock() {
-        let token1 = NoticeLiveID.pairingToken(ownerID: UUID(), credentialCID: "pair-old")
-        let token2 = NoticeLiveID.pairingToken(ownerID: UUID(), credentialCID: "pair-new")
-        XCTAssertNotEqual(token1, token2)
-        let identifier = "solstone.notice.\(self.idA)"
-        let oldBlob = NoticeLiveBlob(
-            pairingGeneration: token1,
-            journalGeneration: self.generation,
-            feedRevision: 3,
-            references: [
-                NoticeLiveReference(
-                    pairingGeneration: token1,
-                    journalGeneration: self.generation,
-                    id: self.idA,
-                    feedRevision: 3,
-                    settled: true,
-                    wasRead: false,
-                    osIdentifier: identifier
-                ),
-            ]
-        )
-        let store = NoticeLiveMemoryStore(load: .readable(oldBlob))
-        store.setUnreadable()
-        let delivered = SampleLog()
-        let pairingState = PairingSnapshotBox(NoticeLiveRuntime.PairingSnapshot(token: 0, pairingGeneration: 0, fingerprint: nil))
-        let runtime = NoticeLiveRuntime(
-            store: store,
-            transport: ScriptedTransport(),
-            poster: ScriptedPoster(),
-            clock: ScriptedClock(),
-            key: { nil },
-            relevant: { _ in false },
-            suppress: { _ in false },
-            pairingProvider: { pairingState.get() },
-            deliverNotice: { id, _, _ in delivered.add(id) }
-        )
-        XCTAssertTrue(runtime.retainColdTap(identifier: identifier, userInfo: [:]))
-        // Device unlocks under a new pairing (token2) with empty journal before connect.
-        store.setLoad(.readable(oldBlob))
-        pairingState.set(NoticeLiveRuntime.PairingSnapshot(token: token2, pairingGeneration: 1, fingerprint: "pair-new"))
-        runtime.storeBecameReadable()
-        XCTAssertTrue(delivered.snapshot().isEmpty)
-    }
-
-    func testRepeatTapOfReadableLocalNoticeStillDeliversToOpener() {
-        let identifier = "solstone.notice.\(self.idA)"
-        let stored = self.blob([self.reference(self.idA, os: identifier, settled: true)])
-        let memory = NoticeLiveMemoryStore(load: .readable(stored))
-        let opened = SampleLog()
-        let opening = NoticeLiveOpening(store: memory, pairing: 7, journal: self.generation) { opened.add($0) }
-        XCTAssertTrue(opening.retain(identifier: identifier, userInfo: [:]))
-        XCTAssertTrue(opening.retain(identifier: identifier, userInfo: [:]))
-        XCTAssertEqual(opened.snapshot(), [self.idA, self.idA])
-    }
-
-    func testNoteTunnelSerializesBurstUpdatesToLatestState() async {
-        let token = NoticeLiveID.pairingToken(ownerID: UUID(), credentialCID: "pair-burst")
-        let transport = ScriptedTransport()
-        let poster = ScriptedPoster()
-        let store = NoticeLiveMemoryStore(load: .readable(.empty(pairing: 0)))
-        let runtime = NoticeLiveRuntime(
-            store: store,
-            transport: transport,
-            poster: poster,
-            clock: ScriptedClock(),
-            key: { nil },
-            relevant: { _ in false },
-            suppress: { _ in false },
-            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(token: token, pairingGeneration: 0, fingerprint: "pair-burst") },
-            deliverNotice: { _, _, _ in }
-        )
-        transport.enqueueHTTP(self.http(self.listObject()))
-        transport.enqueueHTTP(self.http(self.readyObject()))
-        transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(self.idA, revision: 2, alert: true)]
-        )))
-        transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 2, title: "AfterBurst")))
-        // Rapid burst: connect -> disconnect -> reconnect with authorized consent.
-        runtime.noteTunnel(port: 9, pairing: token, consent: NoticeLiveConsent(ownerEnabled: true, authorization: .notDetermined))
-        runtime.noteTunnel(port: nil, pairing: token, consent: NoticeLiveConsent(ownerEnabled: true, authorization: .notDetermined))
-        runtime.noteTunnel(port: 12, pairing: token, consent: self.on)
-        await self.until { poster.postsSnapshot().count == 1 }
-        XCTAssertEqual(poster.postsSnapshot().map(\.title), ["AfterBurst"])
-    }
-
-    func testPairedTransportCancelWaitersCancelsInFlightSourceRequest() async {
-        let client = BlockingSourceClient()
-        let transport = NoticeLivePairedTransport(client: client)
-        transport.setPort(9)
-        let path = "/api/notifications/changes?generation=\(self.generation)&since=1&wait=25"
-        let getTask = Task {
-            try await transport.get(
-                path: path,
-                timeout: .seconds(30)
-            )
-        }
-        await self.until { client.started() }
-        transport.cancelWaiters()
-        do {
-            _ = try await getTask.value
-            XCTFail("expected cancellation")
-        } catch is CancellationError {
-            // Expected.
-        } catch {
-            XCTFail("unexpected error: \(error)")
-        }
-        await self.until { client.wasCancelled() }
-        XCTAssertTrue(client.wasCancelled())
-    }
-
-    func testLockedLaunchUnreadableStoreReloadsPersistedReferencesOnUnlock() async {
-        let persisted = self.blob([self.reference(self.idA, os: "os-a", revision: 5, settled: true)], feed: 5)
-        let store = NoticeLiveMemoryStore(load: .unreadable)
-        let transport = ScriptedTransport()
-        let poster = ScriptedPoster()
         let loop = NoticeLiveLoop(
             transport: transport,
             poster: poster,
             store: store,
-            clock: ScriptedClock(),
-            consent: self.on
+            clock: clock,
+            consent: self.consentOn,
+            foregroundActive: false,
+            backoffMinMs: backoffMinMs,
+            backoffMaxMs: backoffMaxMs,
+            backoffJitterPct: backoffJitterPct
         )
-        // Unlock makes the persisted blob readable while store.token() is still 0.
-        store.setLoad(.readable(persisted))
-        await loop.storeBecameReadable()
-        transport.enqueueHTTP(self.http(self.listObject(ids: [self.idA])))
-        transport.enqueueHTTP(self.http(self.readyObject()))
-        transport.enqueueHTTP(self.http(self.snapshotObject(revision: 5, ids: [self.idA])))
-        transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 6,
-            items: [self.upsert(self.idA, revision: 6, alert: true)]
-        )))
-        transport.enqueueHTTP(self.http(self.detailObject(self.idA, revision: 6, title: "AlreadySettled")))
-        await loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.until { transport.snapshot().count >= 6 }
-        XCTAssertTrue(poster.postsSnapshot().isEmpty)
-        if case .readable(let finalBlob) = store.load() {
-            XCTAssertEqual(finalBlob.reference(id: self.idA, pairing: 7, journal: self.generation)?.osIdentifier, "os-a")
-        } else {
-            XCTFail("expected readable store")
-        }
+        return Rig(transport: transport, poster: poster, store: store, clock: clock, loop: loop)
     }
 
-    func testDirectPortSwitchTriggersFreshSnapshot() async {
-        let rig = self.rig()
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        await rig.loop.notePort(port: 9, pairing: 7, consent: self.on)
-        await self.started(rig, 4)
-        await rig.loop.notePort(port: 10, pairing: 7, consent: self.on)
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 2)))
-        await self.started(rig, 8)
-        let calls = rig.transport.snapshot()
-        XCTAssertEqual(calls.filter { $0.path.contains("limit=1") }.count, 2)
-        XCTAssertEqual(calls.filter { $0.path.contains("limit=50") }.count, 2)
-    }
-
-    @MainActor
-    private static func sealEnvelope(open: String, key: Data) throws -> String {
-        let payload: [String: Any] = [
-            "v": 1,
-            "kind": "weekly",
-            "title": "Title",
-            "body": "Body",
-            "open": open,
-        ]
-        var padded = try JSONSerialization.data(withJSONObject: payload)
-        padded.append(0x80)
-        padded.append(Data(repeating: 0x00, count: 1024 - padded.count))
-        let sealed = try AES.GCM.seal(padded, using: SymmetricKey(data: key), authenticating: Data([0x01]))
-        var raw = Data([0x01])
-        raw.append(try XCTUnwrap(sealed.combined))
-        return raw.base64URLEncodedString()
-    }
-
-    private func rig(
-        blob: NoticeLiveBlob = .empty(pairing: 0),
-        relevant: @escaping @Sendable (String) async -> Bool = { _ in false },
-        suppress: (@Sendable (String) async -> Bool)? = nil
-    ) -> LiveRig {
-        LiveRig(blob: blob, relevant: relevant, suppress: suppress)
-    }
-
-    private func reference(
-        _ id: String,
-        os: String,
-        revision: UInt64 = 1,
-        settled: Bool = false,
-        wasRead: Bool = false
-    ) -> NoticeLiveReference {
-        NoticeLiveReference(
-            pairingGeneration: 7,
-            journalGeneration: self.generation,
-            id: id,
-            feedRevision: revision,
-            settled: settled,
-            wasRead: wasRead,
-            osIdentifier: os
-        )
-    }
-
-    private func blob(_ references: [NoticeLiveReference], feed: UInt64 = 0) -> NoticeLiveBlob {
-        NoticeLiveBlob(pairingGeneration: 7, journalGeneration: self.generation, feedRevision: feed, references: references)
-    }
-
-    private func http(_ object: [String: Any], status: Int = 200) -> NoticeLiveHTTP {
-        let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+    private func http(_ json: [String: Any], status: Int = 200) -> NoticeLiveHTTP {
+        let data = (try? JSONSerialization.data(withJSONObject: json)) ?? Data()
         return NoticeLiveHTTP(status: status, body: data)
     }
 
-    private func listObject(ids: [String] = [], generation: String? = nil) -> [String: Any] {
-        [
+    private func listJSON(revision: UInt64, unreadTotal: Int? = 0) -> [String: Any] {
+        var obj: [String: Any] = [
             "protocol_version": 1,
-            "generation": generation ?? self.generation,
-            "revision": 0,
-            "items": ids.map { ["id": $0] },
-        ]
-    }
-
-    private func snapshotObject(
-        revision: Int,
-        ids: [String] = [],
-        reads: [String: Bool] = [:],
-        contentRevisions: [String: Int] = [:],
-        generation: String? = nil
-    ) -> [String: Any] {
-        [
-            "protocol_version": 1,
-            "generation": generation ?? self.generation,
+            "generation": self.generation,
             "revision": revision,
-            "items": ids.map { id in
-                var item: [String: Any] = ["id": id, "state": "event"]
-                if let read = reads[id] { item["read"] = read }
-                if let content = contentRevisions[id] {
-                    item["revision"] = content
-                    item["attention_revision"] = content
-                }
-                return item
-            },
+            "items": [],
         ]
+        if let unreadTotal { obj["unread_total"] = unreadTotal }
+        return obj
     }
 
-    private func readyObject() -> [String: Any] {
+    private func readyJSON() -> [String: Any] {
         ["protocol_version": 1]
     }
 
-    private func changesObject(
-        revision: Int,
-        items: [[String: Any]],
-        links: Any? = true,
-        reset: Bool = false,
-        generation: String? = nil
-    ) -> [String: Any] {
-        var object: [String: Any] = [
-            "protocol_version": 1,
-            "generation": generation ?? self.generation,
-            "revision": revision,
-            "reset": reset,
-            "items": items,
-        ]
-        if let links {
-            object["sealed_notice_links"] = links
-        }
-        return object
-    }
-
-    private func upsert(_ id: String, revision: Int, alert: Bool) -> [String: Any] {
-        ["id": id, "revision": revision, "op": "upsert", "alert": alert]
-    }
-
-    private func cancel(_ id: String, revision: Int) -> [String: Any] {
-        ["id": id, "revision": revision, "op": "cancel", "alert": false]
-    }
-
-    private func detailObject(
-        _ id: String,
-        revision: Int,
-        title: String = "Hello",
-        body: String = "There",
-        read: Bool = false,
-        state: String = "event",
-        generation: String? = nil
-    ) -> [String: Any] {
+    private func snapshotJSON(revision: UInt64, items: [[String: Any]] = []) -> [String: Any] {
         [
             "protocol_version": 1,
-            "generation": generation ?? self.generation,
+            "generation": self.generation,
             "revision": revision,
+            "items": items,
+        ]
+    }
+
+    private func changesJSON(revision: UInt64, links: Bool, items: [[String: Any]], reset: Bool = false) -> [String: Any] {
+        [
+            "protocol_version": 1,
+            "generation": self.generation,
+            "revision": revision,
+            "reset": reset,
+            "sealed_notice_links": links,
+            "items": items,
+        ]
+    }
+
+    private func detailJSON(_ id: String, title: String, body: String, state: String = "event", read: Bool = false) -> [String: Any] {
+        [
+            "protocol_version": 1,
+            "generation": self.generation,
             "item": [
                 "id": id,
-                "revision": revision,
                 "state": state,
                 "read": read,
                 "title": title,
@@ -2311,469 +1319,207 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         ]
     }
 
-    private func enqueueInterrupt(_ rig: LiveRig, id: String? = nil, links: Any? = true, title: String) {
-        let notice = id ?? self.idA
-        rig.transport.enqueueHTTP(self.http(self.listObject()))
-        rig.transport.enqueueHTTP(self.http(self.readyObject()))
-        rig.transport.enqueueHTTP(self.http(self.snapshotObject(revision: 1)))
-        rig.transport.enqueueHTTP(self.http(self.changesObject(
-            revision: 2,
-            items: [self.upsert(notice, revision: 2, alert: true)],
-            links: links
-        )))
-        rig.transport.enqueueHTTP(self.http(self.detailObject(notice, revision: 2, title: title)))
+    private func sealOpen(_ open: String, key: Data) throws -> String {
+        let payload = Data(#"{"v":1,"kind":"notice","title":"T","body":"B","open":"\#(open)"}"#.utf8)
+        var padded = Data(capacity: 1024)
+        padded.append(payload)
+        padded.append(0x80)
+        padded.append(Data(repeating: 0x00, count: 1024 - padded.count))
+        let sealed = try AES.GCM.seal(padded, using: SymmetricKey(data: key), authenticating: Data([0x01]))
+        let envelope = Data([0x01]) + (try XCTUnwrap(sealed.combined))
+        return envelope.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
     }
 
-    private func started(_ rig: LiveRig, _ count: Int, file: StaticString = #filePath, line: UInt = #line) async {
-        for _ in 0..<300 {
-            if rig.transport.snapshot().count >= count { return }
+    private func until(_ predicate: @escaping @Sendable () async -> Bool) async {
+        for _ in 0..<200 {
+            if await predicate() { return }
             try? await Task.sleep(for: .milliseconds(10))
         }
-        let paths = rig.transport.snapshot().map(\.path).joined(separator: " | ")
-        XCTFail("timed out waiting for \(count) calls, saw \(rig.transport.snapshot().count): \(paths)", file: file, line: line)
-    }
-
-    private func until(_ probe: @Sendable () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-        for _ in 0..<300 {
-            if await probe() { return }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        XCTFail("condition was not reached", file: file, line: line)
-    }
-
-    private static func revision(_ name: String) throws -> NoticeDecision.Revision {
-        switch name {
-        case "absent": .absent
-        case "older": .older
-        case "same": .same
-        case "newer": .newer
-        default: throw TestError(name: name)
-        }
-    }
-
-    private static func arrival(_ name: String) throws -> NoticeDecision.Arrival {
-        switch name {
-        case "live": .live
-        case "catch_up": .catchUp
-        case "repeat": .`repeat`
-        case "sealed": .sealed
-        default: throw TestError(name: name)
-        }
-    }
-
-    private static func disposition(_ name: String) throws -> NoticeDecision.Disposition {
-        switch name {
-        case "none": .none
-        case "event": .event
-        case "active": .active
-        case "resolved": .resolved
-        case "withdrawn": .withdrawn
-        default: throw TestError(name: name)
-        }
-    }
-
-    private static func effect(_ name: String) throws -> NoticeDecision.Effect {
-        switch name {
-        case "ignore": .ignore
-        case "reset": .reset
-        case "clear": .clear
-        case "inline": .inline
-        case "local": .local
-        case "sealed": .sealed
-        default: throw TestError(name: name)
-        }
-    }
-
-    private struct TestError: Error { let name: String }
-}
-
-private final class OpeningHold: @unchecked Sendable {
-    var opening: NoticeLiveOpening?
-}
-
-private final class LoopHold: @unchecked Sendable {
-    var loop: NoticeLiveLoop?
-}
-
-private final class PairingSnapshotBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var snapshot: NoticeLiveRuntime.PairingSnapshot
-    init(_ snapshot: NoticeLiveRuntime.PairingSnapshot) { self.snapshot = snapshot }
-    func get() -> NoticeLiveRuntime.PairingSnapshot {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.snapshot
-    }
-    func set(_ snapshot: NoticeLiveRuntime.PairingSnapshot) {
-        self.lock.lock()
-        self.snapshot = snapshot
-        self.lock.unlock()
     }
 }
 
-private final class SampleLog: @unchecked Sendable {
-    private let lock = NSLock()
-    private var ids: [String] = []
-
-    func add(_ id: String) {
-        self.lock.lock()
-        self.ids.append(id)
-        self.lock.unlock()
+private nonisolated final class ReentrantNoticeStore: NoticeLiveStoring, Sendable {
+    let book: NoticeEngine.NoticeBook
+    let onLoad: @Sendable () -> Void
+    init(book: NoticeEngine.NoticeBook, onLoad: @escaping @Sendable () -> Void) {
+        self.book = book
+        self.onLoad = onLoad
     }
-
-    func snapshot() -> [String] {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.ids
-    }
+    func load() -> NoticeLiveLoad { self.onLoad(); return .readable(self.book) }
+    func save(_ book: NoticeEngine.NoticeBook) -> NoticeLiveSave { .saved }
+    func token() -> UInt64 { 1 }
 }
 
-private struct LiveRig: Sendable {
-    let transport: ScriptedTransport
-    let poster: ScriptedPoster
-    let store: NoticeLiveMemoryStore
-    let clock: ScriptedClock
-    let loop: NoticeLiveLoop
-
-    init(
-        blob: NoticeLiveBlob,
-        relevant: @escaping @Sendable (String) async -> Bool,
-        suppress: (@Sendable (String) async -> Bool)? = nil
-    ) {
-        let transport = ScriptedTransport()
-        let poster = ScriptedPoster()
-        let clock = ScriptedClock()
-        let store = NoticeLiveMemoryStore(load: .readable(blob))
-        let minter = NoticeLiveMinter()
-        self.transport = transport
-        self.poster = poster
-        self.store = store
-        self.clock = clock
-        self.loop = NoticeLiveLoop(
-            transport: transport,
-            poster: poster,
-            store: store,
-            clock: clock,
-            consent: NoticeLiveConsent(ownerEnabled: true, authorization: .authorized),
-            mint: { minter.next() },
-            relevant: relevant,
-            suppress: suppress
-        )
+private nonisolated final class ScriptedTransport: NoticeLiveTransport, Sendable {
+    private struct State: Sendable {
+        var calls: [NoticeLiveCall] = []
+        var queue: [NoticeLiveHTTP] = []
+        var waiters: [UUID: CheckedContinuation<NoticeLiveHTTP, Error>] = [:]
+        var cancels = 0
     }
 
-    func latest() -> NoticeLiveBlob? {
-        if case .readable(let blob) = self.store.load() { return blob }
-        return nil
-    }
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
-    func removedIDs() -> Set<String> {
-        Set(self.poster.removedSnapshot().flatMap { $0 })
-    }
-}
-
-private final class ReadyHTTP: @unchecked Sendable {
-    let result: Result<NoticeLiveHTTP, Error>
-    init(_ result: Result<NoticeLiveHTTP, Error>) { self.result = result }
-}
-
-private final class ScriptedTransport: NoticeLiveTransport, @unchecked Sendable {
-    private let lock = NSLock()
-    private var queue: [Result<NoticeLiveHTTP, Error>] = []
-    private var waiters: [CheckedContinuation<NoticeLiveHTTP, Error>] = []
-    private var calls: [NoticeLiveCall] = []
-
-    func enqueue(_ result: Result<NoticeLiveHTTP, Error>) {
-        self.lock.lock()
-        if !self.waiters.isEmpty {
-            let waiter = self.waiters.removeFirst()
-            self.lock.unlock()
-            waiter.resume(with: result)
-            return
-        }
-        self.queue.append(result)
-        self.lock.unlock()
-    }
-
-    func enqueueHTTP(_ http: NoticeLiveHTTP) {
-        self.enqueue(.success(http))
-    }
-
-    func get(path: String, timeout: Duration) async throws -> NoticeLiveHTTP {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<NoticeLiveHTTP, Error>) in
-            if let ready = self.takeOrPark(path: path, timeout: timeout, waiter: cont) {
-                // Resume after this closure returns. Resuming inline keeps the
-                // caller's actor inside the continuation and the loop never
-                // issues the next request.
-                let box = ReadyHTTP(ready)
-                Task { cont.resume(with: box.result) }
+    func enqueue(_ response: NoticeLiveHTTP) {
+        let waiter: CheckedContinuation<NoticeLiveHTTP, Error>? = self.state.withLock { state in
+            if let first = state.waiters.keys.first, let cont = state.waiters.removeValue(forKey: first) {
+                return cont
             }
+            state.queue.append(response)
+            return nil
         }
+        waiter?.resume(returning: response)
     }
 
-    /// The queue check and the waiter stay under one lock. A result that is already
-    /// queued resumes the caller. Otherwise the continuation waits for `enqueue`.
-    private func takeOrPark(
-        path: String,
-        timeout: Duration,
-        waiter: CheckedContinuation<NoticeLiveHTTP, Error>
-    ) -> Result<NoticeLiveHTTP, Error>? {
-        self.lock.lock()
-        self.calls.append(NoticeLiveCall(path: path, timeout: timeout))
-        if !self.queue.isEmpty {
-            let next = self.queue.removeFirst()
-            self.lock.unlock()
-            return next
+    func get(path: String, timeout: Duration, maxBytes: Int) async throws -> NoticeLiveHTTP {
+        let id = UUID()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { cont in
+                let immediate: NoticeLiveHTTP? = self.state.withLock { state in
+                    state.calls.append(NoticeLiveCall(path: path, timeout: timeout, maxBytes: maxBytes))
+                    if !state.queue.isEmpty {
+                        return state.queue.removeFirst()
+                    }
+                    state.waiters[id] = cont
+                    return nil
+                }
+                if let immediate {
+                    cont.resume(returning: immediate)
+                }
+            }
+        } onCancel: {
+            let cont = self.state.withLock { $0.waiters.removeValue(forKey: id) }
+            cont?.resume(throwing: CancellationError())
         }
-        self.waiters.append(waiter)
-        self.lock.unlock()
-        return nil
     }
 
     func cancelWaiters() {
-        self.lock.lock()
-        let pending = self.waiters
-        self.waiters.removeAll()
-        self.lock.unlock()
-        for waiter in pending {
-            waiter.resume(throwing: CancellationError())
+        let waiters = self.state.withLock { state -> [CheckedContinuation<NoticeLiveHTTP, Error>] in
+            state.cancels += 1
+            let all = Array(state.waiters.values)
+            state.waiters.removeAll()
+            return all
+        }
+        for cont in waiters {
+            cont.resume(throwing: CancellationError())
         }
     }
 
-    func snapshot() -> [NoticeLiveCall] {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.calls
-    }
+    func callsSnapshot() -> [NoticeLiveCall] { self.state.withLock { $0.calls } }
+    func cancelCount() -> Int { self.state.withLock { $0.cancels } }
 }
 
-private final class ScriptedPoster: NoticeLivePosting, @unchecked Sendable {
-    private let lock = NSLock()
-    private var failNext = false
-    private var posts: [NoticeLivePost] = []
-    private var removed: [Set<String>] = []
-    private var items: [NoticeLiveOSItem] = []
+private nonisolated final class ScriptedPoster: NoticeLivePosting, Sendable {
+    private struct State: Sendable {
+        var posts: [NoticeLivePost] = []
+        var removed: Set<String> = []
+        var items: [NoticeLiveOSItem] = []
+        var snapshotCalls = 0
+    }
 
-    func failNextPost() {
-        self.lock.lock()
-        self.failNext = true
-        self.lock.unlock()
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func seed(_ item: NoticeLiveOSItem) {
+        self.state.withLock { $0.items.append(item) }
     }
 
     func post(_ post: NoticeLivePost) async -> Bool {
-        self.store(post)
-    }
-
-    func remove(_ identifiers: Set<String>) async {
-        self.drop(identifiers)
-    }
-
-    func snapshot() async -> [NoticeLiveOSItem] {
-        self.currentItems()
-    }
-
-    private func store(_ post: NoticeLivePost) -> Bool {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        if self.failNext {
-            self.failNext = false
-            return false
+        self.state.withLock {
+            $0.posts.append(post)
+            $0.items.append(NoticeLiveOSItem(
+                identifier: post.identifier, verifiedNoticeID: nil, category: NoticeLivePresenter.noticeCategory, liveActivity: false, isLocalNotice: true
+            ))
         }
-        self.posts.append(post)
-        self.items.append(NoticeLiveOSItem(
-            identifier: post.identifier,
-            verifiedNoticeID: nil,
-            category: NoticeLivePresenter.noticeCategory,
-            liveActivity: false
-        ))
         return true
     }
 
-    private func drop(_ identifiers: Set<String>) {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        self.removed.append(identifiers)
-        self.items.removeAll { identifiers.contains($0.identifier) }
-    }
-
-    private func currentItems() -> [NoticeLiveOSItem] {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.items
-    }
-
-    func seed(_ item: NoticeLiveOSItem) {
-        self.lock.lock()
-        self.items.append(item)
-        self.lock.unlock()
-    }
-
-    func postsSnapshot() -> [NoticeLivePost] {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.posts
-    }
-
-    func removedSnapshot() -> [Set<String>] {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.removed
-    }
-}
-
-private final class NoticeLiveMinter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var issued = 0
-
-    func next() -> String {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        self.issued += 1
-        return "solstone.notice." + String(format: "%032x", self.issued)
-    }
-}
-
-private final class ScriptedClock: NoticeLiveClock, @unchecked Sendable {
-    private let lock = NSLock()
-    private var sleeps: [Duration] = []
-
-    func sleep(_ duration: Duration) async {
-        self.record(duration)
-    }
-
-    private func record(_ duration: Duration) {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        self.sleeps.append(duration)
-    }
-
-    func sleepsSnapshot() -> [Duration] {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.sleeps
-    }
-}
-
-private final class RecordingSource: NoticeLiveSourceFetching, @unchecked Sendable {
-    struct Call: Equatable {
-        var port: Int
-        var path: String
-        var timeout: Duration
-    }
-
-    private let lock = NSLock()
-    private(set) var recorded: [Call] = []
-
-    func sourceRequest(localPort: Int, path: String, timeout: Duration) async throws -> (Data, Int) {
-        self.record(localPort: localPort, path: path, timeout: timeout)
-        return (Data("{}".utf8), 200)
-    }
-
-    private func record(localPort: Int, path: String, timeout: Duration) {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        self.recorded.append(Call(port: localPort, path: path, timeout: timeout))
-    }
-}
-
-private final class KeychainSeamBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored: Data?
-    private var deletes = 0
-    private var nextUpdateStatus: OSStatus?
-
-    var seam: PushKeyStore.SecItemSeam {
-        PushKeyStore.SecItemSeam(
-            copy: { _ in
-                self.lock.lock()
-                defer { self.lock.unlock() }
-                if let stored = self.stored { return (errSecSuccess, stored) }
-                return (errSecItemNotFound, nil)
-            },
-            add: { query in
-                self.lock.lock()
-                defer { self.lock.unlock() }
-                if self.stored != nil { return errSecDuplicateItem }
-                self.stored = query[kSecValueData as String] as? Data
-                return errSecSuccess
-            },
-            delete: { _ in
-                self.lock.lock()
-                defer { self.lock.unlock() }
-                self.deletes += 1
-                self.stored = nil
-                return errSecSuccess
-            },
-            update: { _, attributes in
-                self.lock.lock()
-                defer { self.lock.unlock() }
-                if let forced = self.nextUpdateStatus {
-                    self.nextUpdateStatus = nil
-                    return forced
-                }
-                guard self.stored != nil else { return errSecItemNotFound }
-                self.stored = attributes[kSecValueData as String] as? Data
-                return errSecSuccess
-            }
-        )
-    }
-
-    func setNextUpdateStatus(_ status: OSStatus?) {
-        self.lock.lock()
-        self.nextUpdateStatus = status
-        self.lock.unlock()
-    }
-
-    func setRawStored(_ data: Data?) {
-        self.lock.lock()
-        self.stored = data
-        self.lock.unlock()
-    }
-
-    func deleteCount() -> Int {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.deletes
-    }
-}
-
-private final class BlockingSourceClient: NoticeLiveSourceFetching, @unchecked Sendable {
-    private let lock = NSLock()
-    private var didStart = false
-    private var didCancel = false
-
-    func sourceRequest(localPort: Int, path: String, timeout: Duration) async throws -> (Data, Int) {
-        self.lock.withLock { self.didStart = true }
-        do {
-            try await Task.sleep(for: .seconds(30))
-            return (Data("{}".utf8), 200)
-        } catch {
-            self.lock.withLock { self.didCancel = true }
-            throw error
+    func remove(_ identifiers: Set<String>) async {
+        self.state.withLock {
+            $0.removed.formUnion(identifiers)
+            $0.items.removeAll { identifiers.contains($0.identifier) }
         }
     }
 
-    func started() -> Bool {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.didStart
+    func snapshot() async -> [NoticeLiveOSItem] {
+        self.state.withLock {
+            $0.snapshotCalls += 1
+            return $0.items
+        }
     }
 
-    func wasCancelled() -> Bool {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.didCancel
-    }
+    func postsSnapshot() -> [NoticeLivePost] { self.state.withLock { $0.posts } }
+    func removedIDs() -> Set<String> { self.state.withLock { $0.removed } }
+    func snapshotCallCount() -> Int { self.state.withLock { $0.snapshotCalls } }
 }
 
-private struct StubProbeClient: NoticeProbeFetching {
-    let handler: @Sendable (String) -> (Data?, Int, Bool)
+private nonisolated final class ScriptedClock: NoticeLiveClock, Sendable {
+    private let sleeps = OSAllocatedUnfairLock<[Duration]>(initialState: [])
 
-    func cappedSourceRequest(
-        localPort: Int,
-        path: String,
-        timeout: Duration,
-        maxBytes: Int
-    ) async throws -> (data: Data?, status: Int, truncated: Bool) {
-        self.handler(path)
+    func sleep(_ duration: Duration) async {
+        self.sleeps.withLock { $0.append(duration) }
+        await Task.yield()
+    }
+
+    func sleepsSnapshot() -> [Duration] { self.sleeps.withLock { $0 } }
+}
+
+private nonisolated final class CancellableWakeClock: NoticeLiveClock, Sendable {
+    private let count = OSAllocatedUnfairLock<Int>(initialState: 0)
+
+    func sleep(_ duration: Duration) async {
+        self.count.withLock { $0 += 1 }
+        try? await Task.sleep(for: duration)
+    }
+
+    func sleepingCount() -> Int { self.count.withLock { $0 } }
+}
+
+private nonisolated final class NoticeTransportURLProtocol: URLProtocol, @unchecked Sendable {
+    enum Response: Sendable {
+        case immediate(HTTPURLResponse, Data)
+        case redirect(HTTPURLResponse, URLRequest)
+        case stallAfterHeaders(HTTPURLResponse)
+    }
+    typealias Handler = @Sendable (URLRequest) throws -> Response
+    private static let handlerBox = OSAllocatedUnfairLock<Handler?>(initialState: nil)
+    private let stopped = OSAllocatedUnfairLock<Bool>(initialState: false)
+    static var handler: Handler? {
+        get { self.handlerBox.withLock { $0 } }
+        set { self.handlerBox.withLock { $0 = newValue } }
+    }
+
+    nonisolated override class func canInit(with request: URLRequest) -> Bool {
+        request.url?.host == "127.0.0.1"
+    }
+
+    nonisolated override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    nonisolated override func startLoading() {
+        guard let handler = Self.handler else { return }
+        do {
+            switch try handler(self.request) {
+            case .immediate(let resp, let data):
+                self.client?.urlProtocol(self, didReceive: resp, cacheStoragePolicy: .notAllowed)
+                self.client?.urlProtocol(self, didLoad: data)
+                self.client?.urlProtocolDidFinishLoading(self)
+            case .redirect(let resp, let redirectRequest):
+                self.client?.urlProtocol(self, wasRedirectedTo: redirectRequest, redirectResponse: resp)
+                if !self.stopped.withLock({ $0 }) {
+                    self.client?.urlProtocol(self, didReceive: resp, cacheStoragePolicy: .notAllowed)
+                    self.client?.urlProtocolDidFinishLoading(self)
+                }
+            case .stallAfterHeaders(let resp):
+                self.client?.urlProtocol(self, didReceive: resp, cacheStoragePolicy: .notAllowed)
+            }
+        } catch {
+            self.client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    nonisolated override func stopLoading() {
+        self.stopped.withLock { $0 = true }
     }
 }

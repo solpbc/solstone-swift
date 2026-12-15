@@ -287,6 +287,82 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         return (data, response.statusCode)
     }
 
+    public static func makeReusableLoopbackSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.waitsForConnectivity = false
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.connectionProxyDictionary = [:]
+        configuration.timeoutIntervalForRequest = 35
+        configuration.timeoutIntervalForResource = 45
+        return URLSession(
+            configuration: configuration,
+            delegate: JournalVersionRedirectDelegate(),
+            delegateQueue: nil
+        )
+    }
+
+    /// Bounded loopback GET over a caller-owned reusable `URLSession`.
+    /// Carries loopback capability, disables proxies, refuses redirects via `session`'s delegate,
+    /// bounds total transfer duration with a task-level timeout, and preserves HTTP status on overflow.
+    static func cappedLoopbackGET(
+        in session: URLSession,
+        localPort: Int,
+        path: String,
+        timeout: Duration = .seconds(5),
+        maxBytes: Int = AuthenticatedHomeClient.maxBodyBytes
+    ) async throws -> (data: Data?, status: Int, truncated: Bool) {
+        guard (1...65535).contains(localPort),
+              let url = URL(string: "http://127.0.0.1:\(localPort)\(path)") else { throw URLError(.badURL) }
+        var request = URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: Self.timeInterval(for: timeout)
+        )
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        request.attachLoopbackCapability()
+        let signedRequest = request
+        return try await withThrowingTaskGroup(of: (data: Data?, status: Int, truncated: Bool).self) { group in
+            group.addTask {
+                let (asyncBytes, response) = try await session.bytes(for: signedRequest)
+                guard let httpResponse = response as? HTTPURLResponse else {
+                    asyncBytes.task.cancel()
+                    throw URLError(.badServerResponse)
+                }
+                return try await withTaskCancellationHandler {
+                    var data = Data()
+                    data.reserveCapacity(min(4096, maxBytes))
+                    do {
+                        for try await byte in asyncBytes {
+                            try Task.checkCancellation()
+                            data.append(byte)
+                            if data.count > maxBytes {
+                                asyncBytes.task.cancel()
+                                return (nil, httpResponse.statusCode, true)
+                            }
+                        }
+                    } catch {
+                        asyncBytes.task.cancel()
+                        throw error
+                    }
+                    return (data, httpResponse.statusCode, false)
+                } onCancel: {
+                    asyncBytes.task.cancel()
+                }
+            }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            guard let result = try await group.next() else {
+                throw CancellationError()
+            }
+            return result
+        }
+    }
+
     /// Bounded GET that preserves the HTTP status code when the body exceeds `maxBytes`.
     func cappedSourceRequest(
         localPort: Int,

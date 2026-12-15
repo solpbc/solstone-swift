@@ -815,7 +815,7 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
         ))
     }
 
-    @MainActor func testSyncNoticeLivePassesStableNonZeroTokenEvenWhenPairingGenerationIsZero() {
+    @MainActor func testSyncNoticeLivePassesStableNonZeroScopeAndForegroundFlag() {
         let ownerID = UUID()
         let secondOwnerID = UUID()
         let recorded = NoticeLiveTunnelRecorder()
@@ -836,13 +836,20 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
             noticeLive: recorded
         )
         manager.activeLocalPort = 8474
-        let expected = NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-a")
-        XCTAssertNotEqual(expected, 0)
-        XCTAssertEqual(expected, NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-a"))
-        XCTAssertNotEqual(expected, NoticeLiveID.pairingToken(ownerID: ownerID, credentialCID: "fp-b"))
-        XCTAssertNotEqual(expected, NoticeLiveID.pairingToken(ownerID: secondOwnerID, credentialCID: "fp-a"))
+        let expected = NoticeLiveID.pairingScope(ownerID: ownerID, credentialCID: "fp-a")
+        XCTAssertFalse(expected.isEmpty)
+        XCTAssertEqual(expected, NoticeLiveID.pairingScope(ownerID: ownerID, credentialCID: "fp-a"))
+        XCTAssertNotEqual(expected, NoticeLiveID.pairingScope(ownerID: ownerID, credentialCID: "fp-b"))
+        XCTAssertNotEqual(expected, NoticeLiveID.pairingScope(ownerID: secondOwnerID, credentialCID: "fp-a"))
         XCTAssertEqual(recorded.last()?.port, 8474)
-        XCTAssertEqual(recorded.last()?.pairing, expected)
+        XCTAssertEqual(recorded.last()?.pairingScope, expected)
+        XCTAssertEqual(recorded.last()?.foregroundActive, false)
+
+        manager.setForegroundActive(true)
+        XCTAssertEqual(recorded.last()?.foregroundActive, true)
+
+        manager.forgetJournal()
+        XCTAssertEqual(recorded.forgetCount(), 1)
     }
 
     nonisolated private static func profileBytes(environment: String) -> Data {
@@ -938,20 +945,36 @@ private actor DelayRecorder {
     }
 }
 
-private final class NoticeLiveTunnelRecorder: NoticeLiveTunneling, @unchecked Sendable {
-    struct Call: Equatable {
+private final class NoticeLiveTunnelRecorder: NoticeLiveTunneling, Sendable {
+    struct Call: Equatable, Sendable {
         var port: Int?
-        var pairing: UInt64?
+        var pairingScope: String
         var consent: NoticeLiveConsent
+        var foregroundActive: Bool
     }
 
-    private let calls = OSAllocatedUnfairLock<[Call]>(initialState: [])
+    private struct State: Sendable {
+        var calls: [Call] = []
+        var forgets = 0
+    }
 
-    func noteTunnel(port: Int?, pairing: UInt64?, consent: NoticeLiveConsent) {
-        self.calls.withLock { $0.append(Call(port: port, pairing: pairing, consent: consent)) }
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func noteTunnel(port: Int?, pairingScope: String, consent: NoticeLiveConsent, foregroundActive: Bool) {
+        self.state.withLock {
+            $0.calls.append(Call(port: port, pairingScope: pairingScope, consent: consent, foregroundActive: foregroundActive))
+        }
+    }
+
+    func forgetJournal() {
+        self.state.withLock { $0.forgets += 1 }
     }
 
     func last() -> Call? {
-        self.calls.withLock { $0.last }
+        self.state.withLock { $0.calls.last }
+    }
+
+    func forgetCount() -> Int {
+        self.state.withLock { $0.forgets }
     }
 }

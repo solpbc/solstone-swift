@@ -15,19 +15,19 @@ nonisolated private final class PresentedUserInfo: @unchecked Sendable {
 
 /// Completes the system callback exactly once.
 nonisolated private final class PresentedFinish: @unchecked Sendable {
-    private let lock = NSLock()
-    private var finish: ((UNNotificationPresentationOptions) -> Void)?
+    private let finish: OSAllocatedUnfairLock<((UNNotificationPresentationOptions) -> Void)?>
 
     init(_ finish: @escaping (UNNotificationPresentationOptions) -> Void) {
-        self.finish = finish
+        self.finish = OSAllocatedUnfairLock(uncheckedState: finish)
     }
 
     func call(_ options: UNNotificationPresentationOptions) {
-        self.lock.lock()
-        let finish = self.finish
-        self.finish = nil
-        self.lock.unlock()
-        finish?(options)
+        let handler = self.finish.withLockUnchecked { current -> ((UNNotificationPresentationOptions) -> Void)? in
+            let next = current
+            current = nil
+            return next
+        }
+        handler?(options)
     }
 }
 

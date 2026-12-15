@@ -13,12 +13,17 @@ enum NoticeSelectionStoreError: Error, Equatable {
 /// One verified notice id and its intent, readable only while this device is unlocked.
 /// The envelope and any raw path stay out of this item.
 nonisolated final class NoticeSelectionStore: Sendable {
-    private let seam: PushKeyStore.SecItemSeam
-    private let prefix: String
+    private let item: KeychainGenericPasswordStore
 
     init(seam: PushKeyStore.SecItemSeam, prefix: String) {
-        self.seam = seam
-        self.prefix = prefix
+        self.item = KeychainGenericPasswordStore(
+            service: "app.solstone.swift",
+            account: "notice-selection",
+            accessGroup: "\(prefix)app.solstone.swift",
+            accessibility: .whenUnlockedThisDeviceOnly,
+            includeAccessibleInMatch: true,
+            seam: seam
+        )
     }
 
     static func production(bundle: Bundle = .main) -> NoticeSelectionStore? {
@@ -64,7 +69,7 @@ nonisolated final class NoticeSelectionStore: Sendable {
     }
 
     func load() throws -> StoredNoticeSelection? {
-        let (status, data) = self.seam.copyItem(self.query())
+        let (status, data) = self.item.read()
         switch status {
         case errSecSuccess:
             guard let data, let stored = NoticeRecovery.decodeSelection(data) else {
@@ -85,37 +90,18 @@ nonisolated final class NoticeSelectionStore: Sendable {
         guard let data = NoticeRecovery.encodeSelection(stored) else {
             throw NoticeSelectionStoreError.unreadable
         }
-        let replacement = [kSecValueData as String: data]
-        if let update = self.seam.updateItem {
-            let status = update(self.query(), replacement)
-            switch status {
-            case errSecSuccess:
-                return
-            case errSecItemNotFound:
-                break
-            case errSecInteractionNotAllowed:
-                throw NoticeSelectionStoreError.interactionNotAllowed
-            default:
-                throw NoticeSelectionStoreError.unreadable
-            }
-        }
-        var attributes = self.query()
-        attributes[kSecValueData as String] = data
-        let status = self.seam.addItem(attributes)
-        switch status {
+        switch self.item.upsert(data) {
         case errSecSuccess:
             return
         case errSecInteractionNotAllowed:
             throw NoticeSelectionStoreError.interactionNotAllowed
         default:
-            // A failed add must not delete the item that is already there.
             throw NoticeSelectionStoreError.unreadable
         }
     }
 
     func delete() throws {
-        let status = self.seam.deleteItem(self.query())
-        switch status {
+        switch self.item.delete() {
         case errSecSuccess, errSecItemNotFound:
             return
         case errSecInteractionNotAllowed:
@@ -123,16 +109,5 @@ nonisolated final class NoticeSelectionStore: Sendable {
         default:
             throw NoticeSelectionStoreError.unreadable
         }
-    }
-
-    private func query() -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "app.solstone.swift",
-            kSecAttrAccount as String: "notice-selection",
-            kSecAttrAccessGroup as String: "\(self.prefix)app.solstone.swift",
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-            kSecAttrSynchronizable as String: kCFBooleanFalse!,
-        ]
     }
 }
