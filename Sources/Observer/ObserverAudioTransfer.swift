@@ -37,7 +37,7 @@ actor LoopbackTransferEndpointResolver: TransferEndpointResolver {
         let snapshot = self.credentials.snapshot()
         guard let pairing = snapshot.pairing,
               let ownerID = snapshot.deviceOwnerID,
-              (try? self.credentials.migrationStore.owns(ownerID: ownerID, pairing: pairing)) == true else {
+              self.credentials.owns(ownerID: ownerID, pairing: pairing) else {
             return .unavailable("pairing-not-admitted")
         }
         guard self.confirmation.allowsSend(pairing: pairing) else {
@@ -70,7 +70,7 @@ actor LoopbackTransferEndpointResolver: TransferEndpointResolver {
         guard let (expected, pairing) = self.currentPairing(for: endpoint) else { return false }
         let credentials = self.credentials
         let confirmation = self.confirmation
-        return self.credentials.migrationStore.withCurrentCredentialAdmission(
+        return self.credentials.withCurrentCredentialAdmission(
             ownerID: expected.ownerID,
             pairing: pairing
         ) {
@@ -96,7 +96,7 @@ actor LoopbackTransferEndpointResolver: TransferEndpointResolver {
               snapshot.deviceOwnerID == expected.ownerID,
               let pairing = snapshot.pairing,
               pairing.fingerprint == expected.credentialCID,
-              (try? self.credentials.migrationStore.owns(ownerID: expected.ownerID, pairing: pairing)) == true,
+              self.credentials.owns(ownerID: expected.ownerID, pairing: pairing),
               self.confirmation.allowsSend(pairing: pairing) else { return nil }
         return (expected, pairing)
     }

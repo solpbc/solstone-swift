@@ -703,6 +703,120 @@ final class PairingCredentialStoreTests: XCTestCase {
         try store.clearPairing()
         XCTAssertFalse(confirmation.allowsSend(pairing: pairing))
     }
+
+    func testCachedIdentityTracksSameInstanceIDCARotationNonIdentityMutationsAndAdmissionFastPath() async throws {
+        let backing = CountingDeviceMigrationBacking()
+        let caching = CachingDeviceMigrationPersistence(backing: backing)
+        let migration = DeviceMigrationStore(persistence: caching)
+        let holder = StoredHolder()
+        let confirmation = JournalSendConfirmationStore.memory()
+        let store = self.makeStore(holder: holder, confirmationStore: confirmation, migrationStore: migration)
+
+        let pairingA = self.makeSamplePairing(instanceID: "same-inst", fingerprint: "fp-a")
+        try store.applyPairing(pairingA)
+        try confirmation.writeRecord(for: pairingA)
+        let ownerA = try XCTUnwrap(store.snapshot().deviceOwnerID)
+
+        // Warm ownership cache once, then assert repeated hasActiveOwner + owns + admission do 0 extra backing reads.
+        XCTAssertTrue(store.hasActiveOwner)
+        backing.resetReadCount()
+        for _ in 0..<8 {
+            XCTAssertTrue(store.hasActiveOwner)
+            XCTAssertTrue(store.owns(ownerID: ownerA, pairing: pairingA))
+            let admitted = store.withCurrentCredentialAdmission(ownerID: ownerA, pairing: pairingA) { true }
+            XCTAssertEqual(admitted, true)
+        }
+        XCTAssertEqual(backing.ownershipReadCount, 0)
+
+        // Non-identity mutations preserve cached identity & hasActiveOwner == true.
+        let snap1 = store.snapshot()
+        let epSaved = try await store.replaceLocalEndpoints(
+            [LocalEndpoint(host: "10.0.0.9", port: 21000, scope: "lan")],
+            pairingGen: snap1.pairingGeneration
+        )
+        XCTAssertTrue(epSaved)
+        XCTAssertTrue(store.hasActiveOwner)
+
+        let snap2 = store.snapshot()
+        let relaySaved = try await store.commitReadyAccess(
+            relayOrigin: "https://relay.example.com",
+            deviceToken: "tok-123",
+            expiresAt: "2036-01-01T00:00:00Z",
+            pairingGen: snap2.pairingGeneration,
+            mutationGen: snap2.accessMutationGeneration
+        )
+        XCTAssertTrue(relaySaved)
+        XCTAssertTrue(store.hasActiveOwner)
+
+        // Same-instanceID replacement with a DIFFERENT CA PEM must update cached DevicePairingIdentity immediately.
+        let pairingRotatedCA = StoredPairing(
+            instanceID: "same-inst",
+            homeLabel: "Alice Journal",
+            relayEndpoint: "https://relay.example.com",
+            fingerprint: "fp-b",
+            clientCertPEM: CertlessTrustFixtures.leafPEM,
+            clientKeyPEM: "KEY",
+            caChainPEM: CertlessTrustFixtures.leafPEM,
+            relayEnrollment: .unavailable,
+            localEndpoints: [LocalEndpoint(host: "192.168.1.100", port: 7071, scope: "local")],
+            pairedAt: Date(timeIntervalSince1970: 1_700_000_100)
+        )
+        XCTAssertNotEqual(
+            try DevicePairingIdentity.make(for: pairingA),
+            try DevicePairingIdentity.make(for: pairingRotatedCA)
+        )
+        try store.applyPairing(pairingRotatedCA)
+        let ownerB = try XCTUnwrap(store.snapshot().deviceOwnerID)
+        XCTAssertTrue(store.hasActiveOwner)
+        XCTAssertTrue(store.owns(ownerID: ownerB, pairing: pairingRotatedCA))
+        XCTAssertFalse(store.owns(ownerID: ownerA, pairing: pairingA))
+        XCTAssertFalse(store.owns(ownerID: ownerB, pairing: pairingA))
+
+        // Negative twin with SAME instanceID AND SAME fingerprint ("fp-b") but old CA PEM:
+        // falsifies any resolvedIdentity() implementation that omits the caChainPEM equality check.
+        let sameFingerprintOldCA = StoredPairing(
+            instanceID: "same-inst",
+            homeLabel: "Alice Journal",
+            relayEndpoint: "https://relay.example.com",
+            fingerprint: "fp-b",
+            clientCertPEM: CertlessTrustFixtures.leafPEM,
+            clientKeyPEM: "KEY",
+            caChainPEM: CertlessTrustFixtures.caPEM,
+            relayEnrollment: .unavailable,
+            localEndpoints: [LocalEndpoint(host: "192.168.1.100", port: 7071, scope: "local")],
+            pairedAt: Date(timeIntervalSince1970: 1_700_000_100)
+        )
+        XCTAssertFalse(store.owns(ownerID: ownerB, pairing: sameFingerprintOldCA))
+        let wrongCAAdmitted: Bool? = store.withCurrentCredentialAdmission(ownerID: ownerB, pairing: sameFingerprintOldCA) { true }
+        XCTAssertNil(wrongCAAdmitted)
+
+        // Clearing pairing invalidates ownership cache immediately on the very first check.
+        try store.clearPairing()
+        XCTAssertFalse(store.hasActiveOwner)
+        XCTAssertFalse(store.owns(ownerID: ownerB, pairing: pairingRotatedCA))
+        let denied: Bool? = store.withCurrentCredentialAdmission(ownerID: ownerB, pairing: pairingRotatedCA) { true }
+        XCTAssertNil(denied)
+    }
+}
+
+private final class CountingDeviceMigrationBacking: DeviceMigrationPersistence, @unchecked Sendable {
+    private let lock = NSLock()
+    private var device: [String: Data] = [:]
+    private var portable: [String: Data] = [:]
+    private var reads = 0
+    var ownershipReadCount: Int { self.lock.withLock { self.reads } }
+    func resetReadCount() { self.lock.withLock { self.reads = 0 } }
+    func readDeviceRecord(account: String) throws -> Data? {
+        self.lock.withLock {
+            if account == DeviceMigrationStore.ownershipAccount { self.reads += 1 }
+            return self.device[account]
+        }
+    }
+    func writeDeviceRecord(_ data: Data, account: String) throws { self.lock.withLock { self.device[account] = data } }
+    func deleteDeviceRecord(account: String) throws { _ = self.lock.withLock { self.device.removeValue(forKey: account) } }
+    func readPortableRecord(account: String) throws -> Data? { self.lock.withLock { self.portable[account] } }
+    func writePortableRecord(_ data: Data, account: String) throws { self.lock.withLock { self.portable[account] = data } }
+    func deletePortableRecord(account: String) throws { _ = self.lock.withLock { self.portable.removeValue(forKey: account) } }
 }
 
 

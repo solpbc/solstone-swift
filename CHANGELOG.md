@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- on iphone and ipad, staying connected to your journal now does less work while the app is open or syncing, without re-reading pairing details repeatedly.
+
 ## [2.0.34 (190)] - 2026-12-14
 
 ### Changed

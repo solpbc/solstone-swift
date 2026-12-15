@@ -143,8 +143,8 @@ public enum CertChain {
             guard let endRange = pem.range(of: end, range: beginRange.upperBound..<pem.endIndex) else {
                 throw CertChainError.invalidPEM
             }
-            let body = pem[beginRange.upperBound..<endRange.lowerBound].filter { !$0.isWhitespace }
-            guard !body.isEmpty, Data(base64Encoded: String(body)) != nil else {
+            let body = stripASCIIWhitespace(pem[beginRange.upperBound..<endRange.lowerBound])
+            guard !body.isEmpty, Data(base64Encoded: body) != nil else {
                 throw CertChainError.invalidPEM
             }
             blocks.append(String(pem[beginRange.lowerBound..<endRange.upperBound]) + "\n")
@@ -164,9 +164,8 @@ public enum CertChain {
             guard let endRange = pem.range(of: end, range: beginRange.upperBound..<pem.endIndex) else {
                 throw CertChainError.invalidPEM
             }
-            let body = pem[beginRange.upperBound..<endRange.lowerBound]
-                .filter { !$0.isWhitespace }
-            guard let data = Data(base64Encoded: String(body)) else {
+            let body = stripASCIIWhitespace(pem[beginRange.upperBound..<endRange.lowerBound])
+            guard let data = Data(base64Encoded: body) else {
                 throw CertChainError.invalidPEM
             }
             blocks.append(Array(data))
@@ -174,6 +173,17 @@ public enum CertChain {
         }
 
         return blocks
+    }
+
+    /// Strips RFC 7468 ASCII whitespace (` `, `\t`, `\n`, `\r`) directly over UTF-8 bytes
+    /// without Unicode grapheme iteration (`Character.isWhitespace`).
+    private static func stripASCIIWhitespace(_ slice: Substring) -> Data {
+        var stripped = Data()
+        stripped.reserveCapacity(slice.utf8.count)
+        for byte in slice.utf8 where byte != 0x20 && byte != 0x09 && byte != 0x0A && byte != 0x0D {
+            stripped.append(byte)
+        }
+        return stripped
     }
 
     static func sha256DigestBytes(ofCertificatePEM pem: String) throws -> [UInt8] {

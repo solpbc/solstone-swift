@@ -41,7 +41,8 @@ public nonisolated struct PairingCredentialSnapshot: Sendable, Equatable {
 
 nonisolated final class PairingCredentialStore: @unchecked Sendable {
     private struct State {
-        var pairing: StoredPairing? = nil
+        private(set) var pairing: StoredPairing? = nil
+        private(set) var devicePairingIdentity: DevicePairingIdentity? = nil
         var pairingGeneration: UInt64 = 0
         var accessMutationGeneration: UInt64 = 0
         var liveRelayDisabled: Bool = false
@@ -49,6 +50,21 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         var deviceOwnerID: UUID? = nil
         var failedDurableClear: FailedDurableClearClassification? = nil
         var migrationGenerationPending = false
+
+        mutating func setPairing(_ newPairing: StoredPairing?) {
+            if let newPairing {
+                let identityUnchanged = self.pairing.map {
+                    $0.instanceID == newPairing.instanceID && $0.caChainPEM == newPairing.caChainPEM
+                } ?? false
+                self.pairing = newPairing
+                if !identityUnchanged {
+                    self.devicePairingIdentity = try? DevicePairingIdentity.make(for: newPairing)
+                }
+            } else {
+                self.pairing = nil
+                self.devicePairingIdentity = nil
+            }
+        }
     }
 
     private let lock = NSLock()
@@ -78,7 +94,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         self.deletePushKeyClosure = deletePushKey
 
         if let existing = try? loadPairing() {
-            self.state.pairing = existing
+            self.state.setPairing(existing)
             self.state.pairingIdentity = journalVersionMetadataIdentity(for: existing)
             do {
                 self.state.deviceOwnerID = try self.recoverDeviceOwner(for: existing)
@@ -164,7 +180,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             guard let loaded else { return nil }
             let ownerID = try self.recoverDeviceOwner(for: loaded)
             self.lock.withLock {
-                self.state.pairing = loaded
+                self.state.setPairing(loaded)
                 self.state.pairingIdentity = journalVersionMetadataIdentity(for: loaded)
                 self.state.deviceOwnerID = ownerID
             }
@@ -258,16 +274,61 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         self.snapshot().failedDurableClear
     }
 
+    private func resolvedIdentity(for pairing: StoredPairing) -> DevicePairingIdentity? {
+        let cached: (matched: Bool, identity: DevicePairingIdentity?) = self.lock.withLock {
+            guard let current = self.state.pairing,
+                  current.instanceID == pairing.instanceID,
+                  current.caChainPEM == pairing.caChainPEM
+            else {
+                return (false, nil)
+            }
+            return (true, self.state.devicePairingIdentity)
+        }
+        if cached.matched {
+            return cached.identity
+        }
+        return try? DevicePairingIdentity.make(for: pairing)
+    }
+
     var hasActiveOwner: Bool {
-        let snapshot = self.snapshot()
-        guard let ownerID = snapshot.deviceOwnerID, let pairing = snapshot.pairing else { return false }
-        return (try? self.migrationStore.owns(ownerID: ownerID, pairing: pairing)) == true
+        let (ownerID, pairing, identity): (UUID?, StoredPairing?, DevicePairingIdentity?) = self.lock.withLock {
+            (self.state.deviceOwnerID, self.state.pairing, self.state.devicePairingIdentity)
+        }
+        guard let ownerID, let pairing, let identity else { return false }
+        return (try? self.migrationStore.owns(
+            ownerID: ownerID,
+            identity: identity,
+            credentialCID: pairing.fingerprint
+        )) == true
+    }
+
+    func owns(ownerID: UUID, pairing: StoredPairing) -> Bool {
+        guard let identity = self.resolvedIdentity(for: pairing) else { return false }
+        return (try? self.migrationStore.owns(
+            ownerID: ownerID,
+            identity: identity,
+            credentialCID: pairing.fingerprint
+        )) == true
+    }
+
+    func withCurrentCredentialAdmission<T: Sendable>(
+        ownerID: UUID,
+        pairing: StoredPairing,
+        operation: @Sendable () -> T?
+    ) -> T? {
+        guard let identity = self.resolvedIdentity(for: pairing) else { return nil }
+        return self.migrationStore.withCurrentCredentialAdmission(
+            ownerID: ownerID,
+            identity: identity,
+            credentialCID: pairing.fingerprint,
+            operation: operation
+        )
     }
 
     private func ownsCurrentCredential(_ snapshot: PairingCredentialSnapshot, pairing: StoredPairing) -> Bool {
         guard let ownerID = snapshot.deviceOwnerID,
               snapshot.pairing?.fingerprint == pairing.fingerprint else { return false }
-        return (try? self.migrationStore.owns(ownerID: ownerID, pairing: pairing)) == true
+        return self.owns(ownerID: ownerID, pairing: pairing)
     }
 
     func recoverCommittedOwner(pairing: StoredPairing, ownerID: UUID) throws {
@@ -301,7 +362,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             }
             try self.migrationStore.updateCredential(ownerID: ownerID, pairing: pairing)
             self.lock.withLock {
-                self.state.pairing = pairing
+                self.state.setPairing(pairing)
                 self.state.pairingGeneration &+= 1
                 self.state.accessMutationGeneration &+= 1
                 self.state.liveRelayDisabled = false
@@ -393,7 +454,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                         ? ownerID
                         : nil
                     self.lock.withLock {
-                        self.state.pairing = pairing
+                        self.state.setPairing(pairing)
                         self.state.pairingGeneration &+= 1
                         self.state.accessMutationGeneration &+= 1
                         self.state.pairingIdentity = journalVersionMetadataIdentity(for: pairing)
@@ -408,7 +469,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 self.confirmationStore.noteApplyPairingAfterFailedRead()
             }
             self.lock.withLock {
-                self.state.pairing = pairing
+                self.state.setPairing(pairing)
                 self.state.pairingGeneration &+= 1
                 self.state.accessMutationGeneration &+= 1
                 self.state.liveRelayDisabled = false
@@ -479,7 +540,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             } catch {
                 if pairingSaved {
                     self.lock.withLock {
-                        self.state.pairing = pairing
+                        self.state.setPairing(pairing)
                         self.state.pairingIdentity = journalVersionMetadataIdentity(for: pairing)
                         self.state.deviceOwnerID = ownerID
                         self.state.migrationGenerationPending = true
@@ -488,7 +549,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 throw error
             }
             self.lock.withLock {
-                self.state.pairing = pairing
+                self.state.setPairing(pairing)
                 self.state.pairingGeneration &+= 1
                 self.state.accessMutationGeneration &+= 1
                 self.state.liveRelayDisabled = false
@@ -534,7 +595,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 return false
             }
             self.lock.withLock {
-                self.state.pairing = updated
+                self.state.setPairing(updated)
                 self.state.accessMutationGeneration &+= 1
                 self.state.liveRelayDisabled = !Self.isUnexpired(expiresAt)
                 self.state.failedDurableClear = nil
@@ -570,7 +631,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 throw error
             }
             self.lock.withLock {
-                self.state.pairing = updated
+                self.state.setPairing(updated)
                 self.state.failedDurableClear = nil
             }
             return true
@@ -593,7 +654,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             let updated = Self.replacingAccess(current, enrollment: .unavailable)
             try self.savePairingClosure(updated)
             self.lock.withLock {
-                self.state.pairing = updated
+                self.state.setPairing(updated)
                 self.state.failedDurableClear = nil
             }
             return true
@@ -622,7 +683,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 return false
             }
             self.lock.withLock {
-                self.state.pairing = updated
+                self.state.setPairing(updated)
             }
             return true
         }
@@ -655,7 +716,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 return false
             }
             self.lock.withLock {
-                self.state.pairing = updated
+                self.state.setPairing(updated)
                 self.state.accessMutationGeneration &+= 1
                 self.state.liveRelayDisabled = !Self.isUnexpired(Self.expiry(of: updated.relayEnrollment))
                 self.state.failedDurableClear = nil
@@ -846,7 +907,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
 
     private func publishClearedPairing() {
         self.lock.withLock {
-            self.state.pairing = nil
+            self.state.setPairing(nil)
             self.state.pairingGeneration &+= 1
             self.state.accessMutationGeneration &+= 1
             self.state.liveRelayDisabled = false

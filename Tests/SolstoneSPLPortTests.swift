@@ -1974,6 +1974,42 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         XCTAssertNil(polled, "Live spl_session_poll_events idle wire payload must match TunnelSession.emptyPollEventsPayload")
     }
 
+    func testCertChainASCIIWhitespacePEMParityAndRejections() throws {
+        // Multi-cert chain with CRLF, tabs, spaces, and LF matches SecCertificate & journalID.
+        let caCRLF = CertlessTrustFixtures.caPEM.replacingOccurrences(of: "\n", with: "\r\n")
+        let leafWithSpaces = CertlessTrustFixtures.leafPEM.replacingOccurrences(of: "\n", with: " \t\n")
+        let multiPEM = caCRLF + "\r\n" + leafWithSpaces
+
+        let splitBlocks = try CertChain.splitPEMCertificates(multiPEM)
+        XCTAssertEqual(splitBlocks.count, 2)
+        let certs = try CertChain.certificates(fromPEM: multiPEM)
+        XCTAssertEqual(certs.count, 2)
+        XCTAssertEqual(
+            try CertChain.journalID(ofCAChainPEM: caCRLF),
+            try CertChain.journalID(ofCAChainPEM: CertlessTrustFixtures.caPEM)
+        )
+
+        // Empty PEM body throws invalidPEM in splitPEMCertificates.
+        let emptyBody = "-----BEGIN CERTIFICATE-----\n   \t\r\n-----END CERTIFICATE-----\n"
+        XCTAssertThrowsError(try CertChain.splitPEMCertificates(emptyBody)) { err in
+            XCTAssertEqual(err as? CertChainError, .invalidPEM)
+        }
+
+        // Non-ASCII whitespace (\u{00A0}, \u{2003}), ASCII \v / \f, and invalid base64 throw invalidPEM.
+        for badChar in ["\u{00A0}", "\u{2003}", "\u{000B}", "\u{000C}", "!"] {
+            let corrupted = CertlessTrustFixtures.caPEM.replacingOccurrences(
+                of: "-----BEGIN CERTIFICATE-----\n",
+                with: "-----BEGIN CERTIFICATE-----\n\(badChar)"
+            )
+            XCTAssertThrowsError(try CertChain.splitPEMCertificates(corrupted), "splitPEMCertificates must reject \(badChar.debugDescription)") { err in
+                XCTAssertEqual(err as? CertChainError, .invalidPEM)
+            }
+            XCTAssertThrowsError(try CertChain.pemBlocks(from: corrupted, label: "CERTIFICATE"), "pemBlocks must reject \(badChar.debugDescription)") { err in
+                XCTAssertEqual(err as? CertChainError, .invalidPEM)
+            }
+        }
+    }
+
     // MARK: Test Helpers
 
     private static func crockfordEncode(_ bytes: [UInt8]) -> String {

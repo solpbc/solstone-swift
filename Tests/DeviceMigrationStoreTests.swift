@@ -1089,6 +1089,177 @@ final class DeviceMigrationStoreTests: XCTestCase {
         XCTAssertNil(try migration.loadPortable(for: identity).replacementOffer)
     }
 
+    func testCachingPersistenceReusesDecodedRecordAndDoesNotCacheErrorsOrCorruptJSON() throws {
+        let backing = BarrierCountingMigrationPersistence()
+        let caching = CachingDeviceMigrationPersistence(backing: backing)
+        let store = DeviceMigrationStore(persistence: caching)
+        let pairing = Self.pairing(cidByte: "a")
+        let ownerID = try store.claimExistingPairing(pairing)
+        let identity = try DevicePairingIdentity.make(for: pairing)
+
+        caching.invalidateOwnershipCache()
+        backing.resetReadCount()
+        // First read populates cache; next 9 reads hit decoded cache with 0 extra backing reads.
+        for _ in 0..<10 {
+            XCTAssertTrue(try store.owns(ownerID: ownerID, identity: identity, credentialCID: pairing.fingerprint))
+        }
+        XCTAssertEqual(backing.ownershipReadCount, 1)
+
+        // Verify decode closure itself runs once across repeated cachedOwnershipRecord calls.
+        caching.invalidateOwnershipCache()
+        var decodeCalls = 0
+        for _ in 0..<5 {
+            let record = try caching.cachedOwnershipRecord { raw in
+                decodeCalls += 1
+                guard let raw else { return .empty }
+                return try JSONDecoder().decode(DeviceMigrationOwnershipRecord.self, from: raw)
+            }
+            XCTAssertEqual(record.active?.id, ownerID)
+        }
+        XCTAssertEqual(decodeCalls, 1)
+
+        // Read error is never cached; once cleared, next read succeeds from backing.
+        caching.invalidateOwnershipCache()
+        backing.setReadError(DeviceMigrationStoreError.keychain(errSecInteractionNotAllowed))
+        XCTAssertThrowsError(try store.ownershipRecord()) { err in
+            XCTAssertEqual(err as? DeviceMigrationStoreError, .keychain(errSecInteractionNotAllowed))
+        }
+        backing.setReadError(nil)
+        XCTAssertEqual(try store.ownershipRecord().active?.id, ownerID)
+
+        // Corrupt JSON throws .corruptRecord without caching .empty, and recovers once valid bytes return.
+        let validBytes = try XCTUnwrap(backing.rawDeviceRecord(account: DeviceMigrationStore.ownershipAccount))
+        backing.setRawDeviceRecord(Data("{corrupt".utf8), account: DeviceMigrationStore.ownershipAccount)
+        caching.invalidateOwnershipCache()
+        XCTAssertThrowsError(try store.ownershipRecord()) { err in
+            XCTAssertEqual(err as? DeviceMigrationStoreError, .corruptRecord)
+        }
+        backing.setRawDeviceRecord(validBytes, account: DeviceMigrationStore.ownershipAccount)
+        XCTAssertEqual(try store.ownershipRecord().active?.id, ownerID)
+
+        // Failed write and failed delete leave cache invalidated so subsequent reads query backing.
+        backing.setWriteError(DeviceMigrationStoreError.keychain(errSecIO))
+        XCTAssertThrowsError(try store.saveOwnershipRecord(.empty))
+        backing.setWriteError(nil)
+        backing.resetReadCount()
+        XCTAssertEqual(try store.ownershipRecord().active?.id, ownerID)
+        XCTAssertEqual(backing.ownershipReadCount, 1)
+
+        backing.setDeleteError(DeviceMigrationStoreError.keychain(errSecIO))
+        XCTAssertThrowsError(try caching.deleteDeviceRecord(account: DeviceMigrationStore.ownershipAccount))
+        backing.setDeleteError(nil)
+        backing.resetReadCount()
+        XCTAssertEqual(try store.ownershipRecord().active?.id, ownerID)
+        XCTAssertEqual(backing.ownershipReadCount, 1)
+    }
+
+    func testCachingPersistencePreventsStaleCacheFillAcrossBothConcurrentWriteInterleavings() throws {
+        let pairing = Self.pairing(cidByte: "b")
+        let identity = try DevicePairingIdentity.make(for: pairing)
+
+        // Interleaving A: read begins BEFORE write, yields until write commits invalidation, then returns stale bytes.
+        do {
+            let backing = BarrierCountingMigrationPersistence()
+            let caching = CachingDeviceMigrationPersistence(backing: backing)
+            let store = DeviceMigrationStore(persistence: caching)
+            let ownerID = try store.claimExistingPairing(pairing)
+            let staleActiveBytes = try XCTUnwrap(backing.rawDeviceRecord(account: DeviceMigrationStore.ownershipAccount))
+            caching.invalidateOwnershipCache()
+
+            let readStarted = DispatchSemaphore(value: 0)
+            let releaseRead = DispatchSemaphore(value: 0)
+            backing.installNextOwnershipReadHook { _ in
+                readStarted.signal()
+                _ = releaseRead.wait(timeout: .now() + 5)
+                return staleActiveBytes
+            }
+
+            let readDone = DispatchSemaphore(value: 0)
+            var staleResult = false
+            DispatchQueue.global().async {
+                staleResult = (try? store.owns(ownerID: ownerID, identity: identity, credentialCID: pairing.fingerprint)) == true
+                readDone.signal()
+            }
+            defer { releaseRead.signal() }
+
+            XCTAssertEqual(readStarted.wait(timeout: .now() + 5), .success)
+            let lease = try store.beginInvalidation(ownerID: ownerID)
+            try store.finishInvalidation(lease)
+            releaseRead.signal()
+            XCTAssertEqual(readDone.wait(timeout: .now() + 5), .success)
+            XCTAssertTrue(staleResult)
+
+            // The stale read MUST NOT have populated the cache; next owns() must read backing and return false.
+            backing.resetReadCount()
+            XCTAssertFalse(try store.owns(ownerID: ownerID, identity: identity, credentialCID: pairing.fingerprint))
+            XCTAssertEqual(backing.ownershipReadCount, 1)
+        }
+
+        // Interleaving B: write enters pre-invalidation and blocks in backing; read begins DURING in-flight write,
+        // observes stale pre-write active bytes, and finishes after write commits invalidation.
+        do {
+            let backing = BarrierCountingMigrationPersistence()
+            let caching = CachingDeviceMigrationPersistence(backing: backing)
+            let store = DeviceMigrationStore(persistence: caching)
+            let ownerID = try store.claimExistingPairing(pairing)
+            let staleActiveBytes = try XCTUnwrap(backing.rawDeviceRecord(account: DeviceMigrationStore.ownershipAccount))
+            // Warm cache first.
+            XCTAssertTrue(try store.owns(ownerID: ownerID, identity: identity, credentialCID: pairing.fingerprint))
+
+            let writeEntered = DispatchSemaphore(value: 0)
+            let releaseWrite = DispatchSemaphore(value: 0)
+            backing.installNextOwnershipWriteHook {
+                writeEntered.signal()
+                _ = releaseWrite.wait(timeout: .now() + 5)
+            }
+
+            let writeDone = DispatchSemaphore(value: 0)
+            var writeError: Error?
+            DispatchQueue.global().async {
+                do {
+                    let lease = try store.beginInvalidation(ownerID: ownerID)
+                    try store.finishInvalidation(lease)
+                } catch {
+                    writeError = error
+                }
+                writeDone.signal()
+            }
+            defer { releaseWrite.signal() }
+
+            XCTAssertEqual(writeEntered.wait(timeout: .now() + 5), .success)
+
+            let readStarted = DispatchSemaphore(value: 0)
+            let releaseRead = DispatchSemaphore(value: 0)
+            backing.installNextOwnershipReadHook { _ in
+                readStarted.signal()
+                _ = releaseRead.wait(timeout: .now() + 5)
+                return staleActiveBytes
+            }
+
+            let readDone = DispatchSemaphore(value: 0)
+            var staleResult = false
+            DispatchQueue.global().async {
+                staleResult = (try? store.owns(ownerID: ownerID, identity: identity, credentialCID: pairing.fingerprint)) == true
+                readDone.signal()
+            }
+            defer { releaseRead.signal() }
+
+            XCTAssertEqual(readStarted.wait(timeout: .now() + 5), .success)
+            releaseWrite.signal()
+            XCTAssertEqual(writeDone.wait(timeout: .now() + 5), .success)
+            XCTAssertNil(writeError)
+
+            releaseRead.signal()
+            XCTAssertEqual(readDone.wait(timeout: .now() + 5), .success)
+            XCTAssertTrue(staleResult)
+
+            // Cache must remain unpoisoned; next owns() reads durable invalidated record and returns false.
+            backing.resetReadCount()
+            XCTAssertFalse(try store.owns(ownerID: ownerID, identity: identity, credentialCID: pairing.fingerprint))
+            XCTAssertEqual(backing.ownershipReadCount, 1)
+        }
+    }
+
     private static func pairing(cidByte: String) -> StoredPairing {
         StoredPairing(
             instanceID: "migration-test-instance",
@@ -1108,6 +1279,73 @@ final class DeviceMigrationStoreTests: XCTestCase {
 private final class PairingSnapshotHolder: @unchecked Sendable {
     var pairing: StoredPairing?
     init(_ pairing: StoredPairing?) { self.pairing = pairing }
+}
+
+private final class BarrierCountingMigrationPersistence: DeviceMigrationPersistence, @unchecked Sendable {
+    private let lock = NSLock()
+    private var device: [String: Data] = [:]
+    private var portable: [String: Data] = [:]
+    private var readCount = 0
+    private var readError: Error?
+    private var writeError: Error?
+    private var deleteError: Error?
+    private var nextOwnershipReadHook: ((Data?) -> Data?)?
+    private var nextOwnershipWriteHook: (() -> Void)?
+
+    var ownershipReadCount: Int { self.lock.withLock { self.readCount } }
+    func resetReadCount() { self.lock.withLock { self.readCount = 0 } }
+    func setReadError(_ error: Error?) { self.lock.withLock { self.readError = error } }
+    func setWriteError(_ error: Error?) { self.lock.withLock { self.writeError = error } }
+    func setDeleteError(_ error: Error?) { self.lock.withLock { self.deleteError = error } }
+    func rawDeviceRecord(account: String) -> Data? { self.lock.withLock { self.device[account] } }
+    func setRawDeviceRecord(_ data: Data?, account: String) { self.lock.withLock { self.device[account] = data } }
+    func installNextOwnershipReadHook(_ hook: @escaping (Data?) -> Data?) {
+        self.lock.withLock { self.nextOwnershipReadHook = hook }
+    }
+    func installNextOwnershipWriteHook(_ hook: @escaping () -> Void) {
+        self.lock.withLock { self.nextOwnershipWriteHook = hook }
+    }
+
+    func readDeviceRecord(account: String) throws -> Data? {
+        let (err, current, hook): (Error?, Data?, ((Data?) -> Data?)?) = self.lock.withLock {
+            if account == DeviceMigrationStore.ownershipAccount {
+                self.readCount += 1
+                let h = self.nextOwnershipReadHook
+                self.nextOwnershipReadHook = nil
+                return (self.readError, self.device[account], h)
+            }
+            return (self.readError, self.device[account], nil)
+        }
+        if let err { throw err }
+        if let hook { return hook(current) }
+        return current
+    }
+
+    func writeDeviceRecord(_ data: Data, account: String) throws {
+        let (err, hook): (Error?, (() -> Void)?) = self.lock.withLock {
+            let h: (() -> Void)?
+            if account == DeviceMigrationStore.ownershipAccount {
+                h = self.nextOwnershipWriteHook
+                self.nextOwnershipWriteHook = nil
+            } else {
+                h = nil
+            }
+            return (self.writeError, h)
+        }
+        if let err { throw err }
+        hook?()
+        self.lock.withLock { self.device[account] = data }
+    }
+
+    func deleteDeviceRecord(account: String) throws {
+        let err = self.lock.withLock { self.deleteError }
+        if let err { throw err }
+        _ = self.lock.withLock { self.device.removeValue(forKey: account) }
+    }
+
+    func readPortableRecord(account: String) throws -> Data? { self.lock.withLock { self.portable[account] } }
+    func writePortableRecord(_ data: Data, account: String) throws { self.lock.withLock { self.portable[account] = data } }
+    func deletePortableRecord(account: String) throws { _ = self.lock.withLock { self.portable.removeValue(forKey: account) } }
 }
 
 final class DeviceMigrationContractFixtureTests: XCTestCase {

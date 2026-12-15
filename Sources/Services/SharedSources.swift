@@ -259,7 +259,7 @@ final class SharedSources {
                         code = try await client.declareSources(localPort: link.port, body: JSONEncoder().encode(payload)) { start in
                             guard current(link, gen), let pairing = credentials.snapshot().pairing,
                                   let expected = pairingGeneration else { return false }
-                            return credentials.migrationStore.withCurrentCredentialAdmission(ownerID: link.identity.owner, pairing: pairing) {
+                            return credentials.withCurrentCredentialAdmission(ownerID: link.identity.owner, pairing: pairing) {
                                 guard credentials.snapshot().pairingGeneration == expected else { return nil }
                                 start()
                                 return true

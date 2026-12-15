@@ -53,7 +53,119 @@ nonisolated private final class MemoryDeviceMigrationPersistence: DeviceMigratio
     func deletePortableRecord(account: String) throws { _ = self.state.withLock { $0.portable.removeValue(forKey: account) } }
 }
 
-nonisolated struct KeychainDeviceMigrationPersistence: DeviceMigrationPersistence {
+nonisolated protocol DeviceMigrationOwnershipCaching: DeviceMigrationPersistence {
+    func cachedOwnershipRecord(
+        decode: (Data?) throws -> DeviceMigrationOwnershipRecord
+    ) throws -> DeviceMigrationOwnershipRecord
+}
+
+/// Process-local ownership-record cache with `inFlightWrites` + pre/post `writeEpoch`
+/// invalidation so concurrent readers can never populate a stale pre-write owner after
+/// an invalidation, replacement, or failed write/delete. Never holds its lock across I/O.
+nonisolated final class CachingDeviceMigrationPersistence: DeviceMigrationOwnershipCaching, @unchecked Sendable {
+    private struct CacheState {
+        var inFlightWrites: Int = 0
+        var writeEpoch: UInt64 = 0
+        var cachedOwnership: DeviceMigrationOwnershipRecord? = nil
+    }
+
+    private let backing: any DeviceMigrationPersistence
+    private let cacheState = OSAllocatedUnfairLock(initialState: CacheState())
+
+    init(backing: any DeviceMigrationPersistence) {
+        self.backing = backing
+    }
+
+    func invalidateOwnershipCache() {
+        self.cacheState.withLock { state in
+            state.writeEpoch &+= 1
+            state.cachedOwnership = nil
+        }
+    }
+
+    func readDeviceRecord(account: String) throws -> Data? {
+        try self.backing.readDeviceRecord(account: account)
+    }
+
+    func writeDeviceRecord(_ data: Data, account: String) throws {
+        guard account == DeviceMigrationStore.ownershipAccount else {
+            try self.backing.writeDeviceRecord(data, account: account)
+            return
+        }
+        self.cacheState.withLock { state in
+            state.inFlightWrites += 1
+            state.writeEpoch &+= 1
+            state.cachedOwnership = nil
+        }
+        defer {
+            self.cacheState.withLock { state in
+                state.inFlightWrites -= 1
+                state.writeEpoch &+= 1
+                state.cachedOwnership = nil
+            }
+        }
+        try self.backing.writeDeviceRecord(data, account: account)
+    }
+
+    func deleteDeviceRecord(account: String) throws {
+        guard account == DeviceMigrationStore.ownershipAccount else {
+            try self.backing.deleteDeviceRecord(account: account)
+            return
+        }
+        self.cacheState.withLock { state in
+            state.inFlightWrites += 1
+            state.writeEpoch &+= 1
+            state.cachedOwnership = nil
+        }
+        defer {
+            self.cacheState.withLock { state in
+                state.inFlightWrites -= 1
+                state.writeEpoch &+= 1
+                state.cachedOwnership = nil
+            }
+        }
+        try self.backing.deleteDeviceRecord(account: account)
+    }
+
+    func readPortableRecord(account: String) throws -> Data? {
+        try self.backing.readPortableRecord(account: account)
+    }
+
+    func writePortableRecord(_ data: Data, account: String) throws {
+        try self.backing.writePortableRecord(data, account: account)
+    }
+
+    func deletePortableRecord(account: String) throws {
+        try self.backing.deletePortableRecord(account: account)
+    }
+
+    func cachedOwnershipRecord(
+        decode: (Data?) throws -> DeviceMigrationOwnershipRecord
+    ) throws -> DeviceMigrationOwnershipRecord {
+        let pre: (hit: DeviceMigrationOwnershipRecord?, startEpoch: UInt64, startedDuringWrite: Bool) =
+            self.cacheState.withLock { state in
+                if state.inFlightWrites == 0, let cached = state.cachedOwnership {
+                    return (cached, state.writeEpoch, false)
+                }
+                return (nil, state.writeEpoch, state.inFlightWrites > 0)
+            }
+        if let hit = pre.hit {
+            return hit
+        }
+        let raw = try self.backing.readDeviceRecord(account: DeviceMigrationStore.ownershipAccount)
+        let decoded = try decode(raw)
+        if !pre.startedDuringWrite {
+            self.cacheState.withLock { state in
+                if state.inFlightWrites == 0, state.writeEpoch == pre.startEpoch {
+                    state.cachedOwnership = decoded
+                }
+            }
+        }
+        return decoded
+    }
+}
+
+private nonisolated struct RawKeychainDeviceMigrationPersistence: DeviceMigrationPersistence {
     private static let service = "app.solstone.swift.device-migration"
 
     func readDeviceRecord(account: String) throws -> Data? {
@@ -131,6 +243,40 @@ nonisolated struct KeychainDeviceMigrationPersistence: DeviceMigrationPersistenc
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw DeviceMigrationStoreError.keychain(status)
         }
+    }
+}
+
+nonisolated struct KeychainDeviceMigrationPersistence: DeviceMigrationOwnershipCaching {
+    private static let shared = CachingDeviceMigrationPersistence(backing: RawKeychainDeviceMigrationPersistence())
+
+    func readDeviceRecord(account: String) throws -> Data? {
+        try Self.shared.readDeviceRecord(account: account)
+    }
+
+    func writeDeviceRecord(_ data: Data, account: String) throws {
+        try Self.shared.writeDeviceRecord(data, account: account)
+    }
+
+    func deleteDeviceRecord(account: String) throws {
+        try Self.shared.deleteDeviceRecord(account: account)
+    }
+
+    func readPortableRecord(account: String) throws -> Data? {
+        try Self.shared.readPortableRecord(account: account)
+    }
+
+    func writePortableRecord(_ data: Data, account: String) throws {
+        try Self.shared.writePortableRecord(data, account: account)
+    }
+
+    func deletePortableRecord(account: String) throws {
+        try Self.shared.deletePortableRecord(account: account)
+    }
+
+    func cachedOwnershipRecord(
+        decode: (Data?) throws -> DeviceMigrationOwnershipRecord
+    ) throws -> DeviceMigrationOwnershipRecord {
+        try Self.shared.cachedOwnershipRecord(decode: decode)
     }
 }
 
@@ -510,7 +656,12 @@ nonisolated struct DeviceMigrationStore: Sendable {
     }
 
     func ownershipRecord() throws -> DeviceMigrationOwnershipRecord {
-        try self.decode(
+        if let caching = self.persistence as? any DeviceMigrationOwnershipCaching {
+            return try caching.cachedOwnershipRecord { raw in
+                try self.decode(DeviceMigrationOwnershipRecord.self, from: raw) ?? .empty
+            }
+        }
+        return try self.decode(
             DeviceMigrationOwnershipRecord.self,
             from: self.persistence.readDeviceRecord(account: Self.ownershipAccount)
         ) ?? .empty
@@ -906,13 +1057,29 @@ nonisolated struct DeviceMigrationStore: Sendable {
     }
 
     /// One read of the ownership record answers both halves of the check.
-    func owns(ownerID: UUID, pairing: StoredPairing) throws -> Bool {
-        let identity = try DevicePairingIdentity.make(for: pairing)
+    func owns(ownerID: UUID, identity: DevicePairingIdentity, credentialCID: String) throws -> Bool {
         let record = try self.ownershipRecord()
         guard Self.owns(ownerID: ownerID, in: record), let owner = record.active else { return false }
         return owner.id == ownerID
             && owner.identity == identity
-            && owner.credentialCID == pairing.fingerprint
+            && owner.credentialCID == credentialCID
+    }
+
+    func owns(ownerID: UUID, pairing: StoredPairing) throws -> Bool {
+        let identity = try DevicePairingIdentity.make(for: pairing)
+        return try self.owns(ownerID: ownerID, identity: identity, credentialCID: pairing.fingerprint)
+    }
+
+    func withCurrentCredentialAdmission<T: Sendable>(
+        ownerID: UUID,
+        identity: DevicePairingIdentity,
+        credentialCID: String,
+        operation: @Sendable () -> T?
+    ) -> T? {
+        deviceMigrationMutationLock.withLock {
+            guard (try? self.owns(ownerID: ownerID, identity: identity, credentialCID: credentialCID)) == true else { return nil }
+            return operation()
+        }
     }
 
     func withCurrentCredentialAdmission<T: Sendable>(
@@ -920,10 +1087,13 @@ nonisolated struct DeviceMigrationStore: Sendable {
         pairing: StoredPairing,
         operation: @Sendable () -> T?
     ) -> T? {
-        deviceMigrationMutationLock.withLock {
-            guard (try? self.owns(ownerID: ownerID, pairing: pairing)) == true else { return nil }
-            return operation()
-        }
+        guard let identity = try? DevicePairingIdentity.make(for: pairing) else { return nil }
+        return self.withCurrentCredentialAdmission(
+            ownerID: ownerID,
+            identity: identity,
+            credentialCID: pairing.fingerprint,
+            operation: operation
+        )
     }
 
     func beginInvalidation(ownerID: UUID) throws -> DeviceMigrationInvalidationLease {
