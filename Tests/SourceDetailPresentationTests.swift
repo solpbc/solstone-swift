@@ -3,6 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
+import SwiftUI
 import XCTest
 
 nonisolated final class SourceDetailPresentationTests: XCTestCase {
@@ -21,5 +22,36 @@ nonisolated final class SourceDetailPresentationTests: XCTestCase {
 
     func testActiveSourceStateLabelStaysOn() {
         XCTAssertEqual(SourceState.active.label, "on")
+    }
+
+    func testFormattedElapsedHandlesZeroSecondsMinutesHoursAndNegativeSkew() {
+        let start = Date(timeIntervalSince1970: 1_776_144_000)
+
+        XCTAssertEqual(ObserverElapsedSchedule.formattedElapsed(since: start, at: start), "00:00")
+        XCTAssertEqual(ObserverElapsedSchedule.formattedElapsed(since: start, at: start.addingTimeInterval(7)), "00:07")
+        XCTAssertEqual(ObserverElapsedSchedule.formattedElapsed(since: start, at: start.addingTimeInterval(65)), "01:05")
+        XCTAssertEqual(ObserverElapsedSchedule.formattedElapsed(since: start, at: start.addingTimeInterval(3661)), "61:01")
+        XCTAssertEqual(ObserverElapsedSchedule.formattedElapsed(since: start, at: start.addingTimeInterval(-5)), "00:00")
+    }
+
+    func testObserverElapsedScheduleTicksOnlyWhileSceneActive() {
+        let start = Date(timeIntervalSince1970: 1_776_144_000)
+
+        let activeEntries = Array(
+            ObserverElapsedSchedule(sessionStart: start, sceneActive: true)
+                .entries(from: start, mode: .normal)
+                .prefix(3)
+        )
+        XCTAssertEqual(
+            activeEntries,
+            [start, start.addingTimeInterval(1), start.addingTimeInterval(2)]
+        )
+
+        let inactiveEntries = Array(
+            ObserverElapsedSchedule(sessionStart: start, sceneActive: false)
+                .entries(from: start, mode: .normal)
+                .prefix(3)
+        )
+        XCTAssertEqual(inactiveEntries, [start])
     }
 }

@@ -494,24 +494,6 @@ extension LiveObserverRecorder {
     }
 }
 
-private extension LiveObserverRecorder {
-    nonisolated static func decibels(for buffer: AVAudioPCMBuffer) -> Float {
-        guard let samples = buffer.floatChannelData?[0] else { return -160 }
-        let frameLength = Int(buffer.frameLength)
-        guard frameLength > 0 else { return -160 }
-
-        var sum: Float = 0
-        for index in 0..<frameLength {
-            let sample = samples[index]
-            sum += sample * sample
-        }
-
-        let rms = sqrt(sum / Float(frameLength))
-        guard rms > 0 else { return -160 }
-        return 20 * log10(rms)
-    }
-}
-
 nonisolated final class ObserverTapWriter: Sendable {
     private struct State {
         var queue: PhoneAudioPCMQueue?
@@ -589,12 +571,11 @@ nonisolated final class ObserverTapWriter: Sendable {
 
     /// Realtime write path — runs on AVFAudio's audio thread. Touches ZERO @MainActor state.
     func write(_ buffer: AVAudioPCMBuffer) {
-        let pending: (@Sendable (Float, TimeInterval) -> Void, Float, TimeInterval)? =
+        let pending: (@Sendable (Float, TimeInterval) -> Void, TimeInterval)? =
             self.lock.withLockUnchecked { state in
                 if state.hasFaulted { return nil }
 
                 if let queue = state.queue {
-                    let level = LiveObserverRecorder.decibels(for: buffer)
                     let pushResult = queue.push(buffer: buffer)
                     if case .faulted = pushResult {
                         state.hasFaulted = true
@@ -608,10 +589,10 @@ nonisolated final class ObserverTapWriter: Sendable {
                         state.duration += Double(buffer.frameLength) / sampleRate
                     }
                     let duration = state.duration
-                    guard duration - state.lastReportedDuration >= 0.25 else { return nil }
+                    guard duration - state.lastReportedDuration >= 1.0 else { return nil }
                     state.lastReportedDuration = duration
                     guard let meter = state.onMeter else { return nil }
-                    return (meter, level, duration)
+                    return (meter, duration)
                 }
 
                 guard let file = state.file else { return nil }
@@ -640,18 +621,17 @@ nonisolated final class ObserverTapWriter: Sendable {
                         state.duration += Double(toWrite.frameLength) / sampleRate
                     }
                     let duration = state.duration
-                    guard duration - state.lastReportedDuration >= 0.25 else { return nil }
+                    guard duration - state.lastReportedDuration >= 1.0 else { return nil }
                     state.lastReportedDuration = duration
                     guard let meter = state.onMeter else { return nil }
-                    let level = LiveObserverRecorder.decibels(for: buffer)
-                    return (meter, level, duration)
+                    return (meter, duration)
                 } catch {
                     observerLog.error("observer buffer write failed: \(String(describing: error), privacy: .public)")
                     return nil
                 }
             }
-        if let (meter, level, duration) = pending {
-            Task { @MainActor in meter(level, duration) }
+        if let (meter, duration) = pending {
+            meter(0, duration)
         }
     }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import Darwin
 import Foundation
 import Observation
 import WidgetKit
@@ -55,13 +56,16 @@ final class AppGroupMirror {
 
     @ObservationIgnored private let rootURLProvider: @Sendable () throws -> URL
     @ObservationIgnored private let now: @Sendable () -> Date
+    @ObservationIgnored private let reloadTimelines: @Sendable () -> Void
 
     init(
         rootURLProvider: @escaping @Sendable () throws -> URL = { try AppGroupContainer.rootURL() },
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init,
+        reloadTimelines: @escaping @Sendable () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     ) {
         self.rootURLProvider = rootURLProvider
         self.now = now
+        self.reloadTimelines = reloadTimelines
     }
 
     /// A missing, unreadable, malformed, or stale file is one uniform unknown.
@@ -103,17 +107,16 @@ final class AppGroupMirror {
     ) -> Result<Void, StorageError> {
         let now = self.now()
         let existing = self.freshSnapshotOrDefault(now: now)
-        if existing.isStoredSnapshot,
-           existing.snapshot.session == session,
-           existing.snapshot.sourceStates == sourceStates,
-           existing.snapshot.backlogCount == backlogCount,
-           existing.snapshot.backlogKnown == backlogKnown,
-           existing.snapshot.pairing == pairing,
-           existing.snapshot.microphonePermission == microphonePermission,
-           existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation,
-           existing.snapshot.journalGap == journalGap,
-           self.isWithinHeartbeatInterval(existing.snapshot, now: now)
-        {
+        let contentUnchanged = existing.isStoredSnapshot
+            && existing.snapshot.session == session
+            && existing.snapshot.sourceStates == sourceStates
+            && existing.snapshot.backlogCount == backlogCount
+            && existing.snapshot.backlogKnown == backlogKnown
+            && existing.snapshot.pairing == pairing
+            && existing.snapshot.microphonePermission == microphonePermission
+            && existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation
+            && existing.snapshot.journalGap == journalGap
+        if contentUnchanged, self.isWithinHeartbeatInterval(existing.snapshot, now: now) {
             return .success(())
         }
 
@@ -130,11 +133,57 @@ final class AppGroupMirror {
 
         switch self.write(snapshot) {
         case .success:
-            WidgetCenter.shared.reloadAllTimelines()
+            if !contentUnchanged {
+                self.reloadTimelines()
+            }
             return .success(())
         case .failure(let error):
             return .failure(error)
         }
+    }
+
+    /// Refreshes only `writtenAt` while a stored snapshot is fresh and live so widgets and
+    /// controls do not age out past `Snapshot.maximumAge` during background recording,
+    /// without burning `WidgetCenter` timeline reloads when semantic state is unchanged.
+    @discardableResult
+    func refreshLiveHeartbeat() -> Result<Void, StorageError> {
+        let rootURL: URL
+        do {
+            rootURL = try self.rootURLProvider()
+        } catch {
+            appGroupMirrorLog.error("app group heartbeat failed: container unavailable")
+            return .failure(.containerUnavailable)
+        }
+        let url = rootURL.appendingPathComponent(Snapshot.fileName)
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            let nsError = error as NSError
+            let isMissing = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError)
+                || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
+                || ((nsError.userInfo[NSUnderlyingErrorKey] as? NSError).map {
+                    $0.domain == NSPOSIXErrorDomain && $0.code == Int(ENOENT)
+                } ?? false)
+            if isMissing {
+                return .success(())
+            }
+            appGroupMirrorLog.error("app group heartbeat failed: snapshot read failed")
+            return .failure(.writeFailed)
+        }
+        guard var snapshot = try? JSONDecoder().decode(Snapshot.self, from: data),
+              snapshot.schemaVersion == Snapshot.currentSchemaVersion
+        else {
+            return .success(())
+        }
+        let now = self.now()
+        guard self.isFresh(snapshot, now: now),
+              case .live = snapshot.session
+        else {
+            return .success(())
+        }
+        snapshot.writtenAt = now
+        return self.write(snapshot)
     }
 }
 

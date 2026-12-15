@@ -9,13 +9,14 @@ import os
 nonisolated private let managerLog = Logger(subsystem: "app.solstone.swift", category: "observer")
 private let observerWatchdogTickPeriod: Duration = .seconds(10)
 private let observerWatchdogStrikeLimit = 2
+private let observerLiveHeartbeatPeriod: Duration = .seconds(25)
+private let observerLiveHeartbeatRetryPeriod: Duration = .seconds(5)
 
 struct ObserverSession: Equatable, Sendable {
     let sessionID: UUID
     let mode: ObserverMode
     let startedAt: Date
     let currentChunkIndex: Int
-    let elapsed: TimeInterval
 }
 
 enum ObserverState: Equatable, Sendable {
@@ -118,7 +119,8 @@ final class ObserverManager {
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let liveActivity: any ObserverLiveActivitying
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var elapsedTask: Task<Void, Never>?
+    @ObservationIgnored private let onLiveHeartbeat: (@MainActor () -> Result<Void, AppGroupMirror.StorageError>)?
+    @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
     @ObservationIgnored private var interruptionDeadlineTask: Task<Void, Never>?
     @ObservationIgnored private var watchdogTask: Task<Void, Never>?
     @ObservationIgnored private var interruptionStartedAt: Date?
@@ -128,8 +130,6 @@ final class ObserverManager {
     @ObservationIgnored private var currentSegmentID: UUID?
     @ObservationIgnored private var startingSessionID: UUID?
     @ObservationIgnored private var startingSegmentID: UUID?
-    @ObservationIgnored private var sessionStartedAt: Date?
-    @ObservationIgnored private var currentChunkIndex = 0
     @ObservationIgnored private var startGeneration = 0
     @ObservationIgnored private var configChangedDuringPause = false
     @ObservationIgnored private var tapProgressCount = 0
@@ -147,7 +147,8 @@ final class ObserverManager {
         clock: any ObserverClock = SystemObserverClock(),
         liveActivity: any ObserverLiveActivitying = ObserverLiveActivity(),
         defaults: UserDefaults = .standard,
-        ageGate: AgeSignalGate = .live
+        ageGate: AgeSignalGate = .live,
+        onLiveHeartbeat: (@MainActor () -> Result<Void, AppGroupMirror.StorageError>)? = nil
     ) {
         self.ageGate = ageGate
         self.recorder = recorder
@@ -157,6 +158,7 @@ final class ObserverManager {
         self.clock = clock
         self.liveActivity = liveActivity
         self.defaults = defaults
+        self.onLiveHeartbeat = onLiveHeartbeat
         self.mobileSegmentEngine.onAudioRotationFailureSettled = { [weak self] in
             self?.endRotationFailureFinalization()
         }
@@ -281,8 +283,6 @@ final class ObserverManager {
             self.currentSegmentID = segmentID
             self.startingSessionID = nil
             self.startingSegmentID = nil
-            self.sessionStartedAt = startedAt
-            self.currentChunkIndex = 0
             self.interruptionStartedAt = nil
             self.beganReason = nil
             self.interruptionTapProgressSnapshot = 0
@@ -295,8 +295,7 @@ final class ObserverManager {
                 sessionID: sessionID,
                 mode: mode,
                 startedAt: startedAt,
-                currentChunkIndex: 0,
-                elapsed: 0
+                currentChunkIndex: 0
             ))
             self.defaults.set(true, forKey: AudioStorageKey.enrolled)
             await self.liveActivity.start(mode: mode, sessionID: sessionID, startedAt: startedAt)
@@ -306,7 +305,7 @@ final class ObserverManager {
                 }
                 return .refused(.cancelled)
             }
-            self.startElapsedTask()
+            self.startHeartbeatTask(sessionID: sessionID)
             self.startWatchdogTask()
             return .started
         } catch let observerError as ObserverError {
@@ -437,35 +436,37 @@ extension ObserverManager: ObserverSessionControlling {
 }
 
 private extension ObserverManager {
-    func startElapsedTask() {
-        self.elapsedTask?.cancel()
-        self.elapsedTask = Task { @MainActor [weak self] in
+    /// Refreshes the App Group freshness timestamp while a session is live without mutating
+    /// `@Observable` state or relying on `DayHomeView` remaining mounted.
+    func startHeartbeatTask(sessionID: UUID) {
+        self.heartbeatTask?.cancel()
+        guard let onLiveHeartbeat = self.onLiveHeartbeat else {
+            self.heartbeatTask = nil
+            return
+        }
+        self.heartbeatTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            var nextDelay = observerLiveHeartbeatPeriod
             while !Task.isCancelled {
                 do {
-                    try await self.clock.sleep(for: .seconds(1))
+                    try await self.clock.sleep(for: nextDelay)
                 } catch {
                     return
                 }
-                self.updateElapsed()
+                guard !Task.isCancelled,
+                      case .active(let activeSession) = self.state,
+                      activeSession.sessionID == sessionID
+                else {
+                    return
+                }
+                switch onLiveHeartbeat() {
+                case .success:
+                    nextDelay = observerLiveHeartbeatPeriod
+                case .failure:
+                    nextDelay = observerLiveHeartbeatRetryPeriod
+                }
             }
         }
-    }
-
-    func updateElapsed() {
-        guard case .active(let session) = self.state,
-              let sessionStartedAt = self.sessionStartedAt
-        else { return }
-
-        let elapsed = self.clock.now().timeIntervalSince(sessionStartedAt)
-        self.state = .active(ObserverSession(
-            sessionID: session.sessionID,
-            mode: session.mode,
-            startedAt: session.startedAt,
-            currentChunkIndex: self.currentChunkIndex,
-            elapsed: elapsed
-        ))
-
     }
 
     /// Counts tap progress for the stall watchdog. A session only ever ends when the
@@ -670,8 +671,8 @@ private extension ObserverManager {
     }
 
     func cancelTasks() {
-        self.elapsedTask?.cancel()
-        self.elapsedTask = nil
+        self.heartbeatTask?.cancel()
+        self.heartbeatTask = nil
         self.watchdogTask?.cancel()
         self.watchdogTask = nil
         self.interruptionDeadlineTask?.cancel()
@@ -754,8 +755,6 @@ private extension ObserverManager {
         self.currentSegmentID = nil
         self.startingSessionID = nil
         self.startingSegmentID = nil
-        self.sessionStartedAt = nil
-        self.currentChunkIndex = 0
         self.configChangedDuringPause = false
         self.tapProgressCount = 0
         self.watchdogAnchorCount = 0

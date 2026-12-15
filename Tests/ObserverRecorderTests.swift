@@ -265,6 +265,85 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
         }
     }
 
+    func testTapWriterThrottlesMeterToOneSecondAndEmitsSynchronouslyOnQueuePath() {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+        let queue = PhoneAudioPCMQueue(sourceFormat: format, segmentID: UUID(), sessionID: UUID())
+        let writer = ObserverTapWriter()
+        let callerThreadID = ObjectIdentifier(Thread.current)
+        let events = OSAllocatedUnfairLock<[(duration: TimeInterval, sameThread: Bool)]>(initialState: [])
+        writer.onMeter = { _, duration in
+            let sameThread = ObjectIdentifier(Thread.current) == callerThreadID
+            events.withLock { $0.append((duration, sameThread)) }
+        }
+        writer.setQueue(queue)
+
+        let quarterSecond = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_000)!
+        quarterSecond.frameLength = 4_000
+
+        // 0.25 s, 0.50 s, 0.75 s stay silent under the 1.0 s throttle.
+        for _ in 0..<3 {
+            writer.write(quarterSecond)
+        }
+        XCTAssertEqual(events.withLock { $0.count }, 0)
+
+        // 1.00 s emits synchronously on the caller thread.
+        writer.write(quarterSecond)
+        let afterOneSecond = events.withLock { $0 }
+        XCTAssertEqual(afterOneSecond.count, 1)
+        XCTAssertEqual(afterOneSecond[0].duration, 1.0, accuracy: 0.001)
+        XCTAssertTrue(afterOneSecond[0].sameThread)
+
+        // 1.25 s, 1.50 s, 1.75 s stay silent; 2.00 s emits again.
+        for _ in 0..<3 {
+            writer.write(quarterSecond)
+        }
+        XCTAssertEqual(events.withLock { $0.count }, 1)
+
+        writer.write(quarterSecond)
+        let afterTwoSeconds = events.withLock { $0 }
+        XCTAssertEqual(afterTwoSeconds.count, 2)
+        XCTAssertEqual(afterTwoSeconds[1].duration, 2.0, accuracy: 0.001)
+        XCTAssertTrue(afterTwoSeconds[1].sameThread)
+    }
+
+    func testTapWriterThrottlesMeterToOneSecondAndEmitsSynchronouslyOnFilePath() throws {
+        let (writer, url) = try ObserverRecorderTestSupport.openWriter()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let callerThreadID = ObjectIdentifier(Thread.current)
+        let events = OSAllocatedUnfairLock<[(duration: TimeInterval, sameThread: Bool)]>(initialState: [])
+        writer.onMeter = { _, duration in
+            let sameThread = ObjectIdentifier(Thread.current) == callerThreadID
+            events.withLock { $0.append((duration, sameThread)) }
+        }
+
+        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+        let quarterSecond = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_000)!
+        quarterSecond.frameLength = 4_000
+
+        for _ in 0..<3 {
+            writer.write(quarterSecond)
+        }
+        XCTAssertEqual(events.withLock { $0.count }, 0)
+
+        writer.write(quarterSecond)
+        let afterOneSecond = events.withLock { $0 }
+        XCTAssertEqual(afterOneSecond.count, 1)
+        XCTAssertEqual(afterOneSecond[0].duration, 1.0, accuracy: 0.001)
+        XCTAssertTrue(afterOneSecond[0].sameThread)
+
+        for _ in 0..<3 {
+            writer.write(quarterSecond)
+        }
+        XCTAssertEqual(events.withLock { $0.count }, 1)
+
+        writer.write(quarterSecond)
+        let afterTwoSeconds = events.withLock { $0 }
+        XCTAssertEqual(afterTwoSeconds.count, 2)
+        XCTAssertEqual(afterTwoSeconds[1].duration, 2.0, accuracy: 0.001)
+        XCTAssertTrue(afterTwoSeconds[1].sameThread)
+        _ = writer.finalizeAndReset()
+    }
+
     @MainActor
     func testEnsureActiveRecordSessionActivatesFromColdCategory() throws {
         let spy = SpyAudioSession(category: .soloAmbient)

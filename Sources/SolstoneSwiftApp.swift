@@ -1009,7 +1009,8 @@ struct SolstoneSwiftApp: App {
             mobileSegmentEngine: mobileSegmentEngine,
             journalEvents: journalEvents,
             diagnosticLog: log,
-            clock: observerClock
+            clock: observerClock,
+            onLiveHeartbeat: { appGroupMirror.refreshLiveHeartbeat() }
         )
         log.sourceDiagnostics = [
             { [weak photosLibraryEngine] in

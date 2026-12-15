@@ -4,6 +4,29 @@
 import SwiftUI
 import UIKit
 
+/// Ticks once per second aligned to `sessionStart` only while the scene is active,
+/// stopping completely when backgrounded or inactive.
+nonisolated struct ObserverElapsedSchedule: TimelineSchedule {
+    let sessionStart: Date
+    let sceneActive: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnySequence<Date> {
+        guard self.sceneActive else {
+            return AnySequence([startDate])
+        }
+        return AnySequence(
+            PeriodicTimelineSchedule(from: self.sessionStart, by: 1.0)
+                .entries(from: startDate, mode: mode)
+        )
+    }
+    nonisolated static func formattedElapsed(since startedAt: Date, at now: Date) -> String {
+        let totalSeconds = max(0, Int(now.timeIntervalSince(startedAt)))
+        let minutes = totalSeconds / 60
+        let seconds = totalSeconds % 60
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+}
+
 struct SourceDetailView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(ObserverManager.self) private var observerManager
@@ -12,6 +35,7 @@ struct SourceDetailView: View {
     @Environment(ObserverSourcePauseState.self) private var observerSourcePauseState
     @AppStorage(AudioStorageKey.enrolled) private var audioEnrolled = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
     @State private var manifestResult: ObserverManifestResult?
     @State private var manifestPort: Int?
     @State private var isPulsing = false
@@ -139,18 +163,26 @@ private extension SourceDetailView {
             .accessibilityIdentifier("source.listen")
             .disabled(self.observerManager.state == .stopping)
 
-            if self.currentPresentation.showsLiveElapsed, let elapsedText = self.elapsedText {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(Color("Listening/Dot"))
-                        .frame(width: 8, height: 8)
-                    Text(SourceDetailPresentation.elapsedLine(formatted: elapsedText))
-                        .font(.custom("Comfortaa-Bold", size: 16, relativeTo: .callout))
-                        .foregroundStyle(.secondary)
+            if self.currentPresentation.showsLiveElapsed,
+               case .active(let session) = self.observerManager.state
+            {
+                TimelineView(ObserverElapsedSchedule(
+                    sessionStart: session.startedAt,
+                    sceneActive: self.scenePhase == .active
+                )) { context in
+                    let elapsedText = ObserverElapsedSchedule.formattedElapsed(since: session.startedAt, at: context.date)
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(Color("Listening/Dot"))
+                            .frame(width: 8, height: 8)
+                        Text(SourceDetailPresentation.elapsedLine(formatted: elapsedText))
+                            .font(.custom("Comfortaa-Bold", size: 16, relativeTo: .callout))
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(SourceDetailPresentation.elapsedAccessibilityLabel(formatted: elapsedText))
+                    .accessibilityIdentifier("source.listening")
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(SourceDetailPresentation.elapsedAccessibilityLabel(formatted: elapsedText))
-                .accessibilityIdentifier("source.listening")
             }
 
 
@@ -255,14 +287,6 @@ private extension SourceDetailView {
         case .off, .enrolling, .readyToSetUp, .checking, .needsAttention:
             true
         }
-    }
-
-    var elapsedText: String? {
-        guard case .active(let session) = self.observerManager.state else { return nil }
-        let totalSeconds = Int(session.elapsed)
-        let minutes = totalSeconds / 60
-        let seconds = totalSeconds % 60
-        return String(format: "%02d:%02d", minutes, seconds)
     }
 
     var errorMessage: String? {

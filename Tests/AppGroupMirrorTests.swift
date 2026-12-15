@@ -2,7 +2,9 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import Darwin
 import Foundation
+import os
 import XCTest
 
 private final class AppGroupMirrorDateSource: @unchecked Sendable {
@@ -577,15 +579,196 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
         XCTAssertFalse(afterClear.awaitingMarkConfirmation)
         XCTAssertFalse(afterClear.pairing.isPaired)
     }
+
+    @MainActor
+    func testUnchangedHeartbeatRefreshesWrittenAtWithoutReloadingTimelines() throws {
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let dateSource = AppGroupMirrorDateSource(now)
+        let reloadCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let mirror = self.makeMirror(
+            dateSource: dateSource,
+            reloadTimelines: { reloadCount.withLock { $0 += 1 } }
+        )
+        let live = AppGroupMirror.SessionState.live(mode: .meeting, startedAt: now)
+
+        // Initial write reloads timelines once.
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 0,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ))
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        // Unchanged within 30 s skips both disk write and timeline reload.
+        dateSource.value = now.addingTimeInterval(29)
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 0,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ))
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, now)
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        // Unchanged heartbeat at +31 s refreshes writtenAt on disk without reloading timelines.
+        dateSource.value = now.addingTimeInterval(31)
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 0,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ))
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, dateSource.value)
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        // Recovery from a stale file (> 60 s old) reloads timelines even with identical semantic fields.
+        dateSource.value = now.addingTimeInterval(92)
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 0,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ))
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, dateSource.value)
+        XCTAssertEqual(reloadCount.withLock { $0 }, 2)
+
+        // Semantic state change reloads timelines.
+        dateSource.value = now.addingTimeInterval(95)
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 1,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ))
+        XCTAssertEqual(mirror.snapshot()?.backlogCount, 1)
+        XCTAssertEqual(reloadCount.withLock { $0 }, 3)
+
+        // Unavailable container failure never reloads timelines.
+        let failedReloads = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let failingMirror = AppGroupMirror(
+            rootURLProvider: { throw AppGroupContainerError.unavailable(identifier: "test") },
+            now: { dateSource.value },
+            reloadTimelines: { failedReloads.withLock { $0 += 1 } }
+        )
+        guard case .failure(.containerUnavailable) = failingMirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 0,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ) else {
+            return XCTFail("expected unavailable container failure")
+        }
+        XCTAssertEqual(failedReloads.withLock { $0 }, 0)
+    }
+
+    @MainActor
+    func testRefreshLiveHeartbeatAdvancesWrittenAtWithoutReloadingTimelines() throws {
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let dateSource = AppGroupMirrorDateSource(now)
+        let reloadCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let mirror = self.makeMirror(
+            dateSource: dateSource,
+            reloadTimelines: { reloadCount.withLock { $0 += 1 } }
+        )
+        let live = AppGroupMirror.SessionState.live(mode: .meeting, startedAt: now)
+
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 2,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ))
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        // Heartbeats keep a live snapshot fresh past 60 s without reloading timelines.
+        dateSource.value = now.addingTimeInterval(25)
+        self.assertSuccess(mirror.refreshLiveHeartbeat())
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, dateSource.value)
+        XCTAssertEqual(mirror.snapshot()?.backlogCount, 2)
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        dateSource.value = now.addingTimeInterval(55)
+        self.assertSuccess(mirror.refreshLiveHeartbeat())
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, dateSource.value)
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        dateSource.value = now.addingTimeInterval(85)
+        XCTAssertNotNil(mirror.snapshot())
+
+        // Stale snapshot (> 60 s since last write) is not revived.
+        dateSource.value = now.addingTimeInterval(116)
+        self.assertSuccess(mirror.refreshLiveHeartbeat())
+        XCTAssertNil(mirror.snapshot())
+
+        // Non-live snapshot is left untouched by refreshLiveHeartbeat.
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: .notLive,
+            sourceStates: [.observer: .off],
+            backlogCount: 0,
+            awaitingMarkConfirmation: false,
+            journalGap: false
+        ))
+        let notLiveWrittenAt = dateSource.value
+        dateSource.value = notLiveWrittenAt.addingTimeInterval(25)
+        self.assertSuccess(mirror.refreshLiveHeartbeat())
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, notLiveWrittenAt)
+
+        // Unavailable container surfaces .containerUnavailable so callers can retry at 5 s.
+        let unavailableMirror = AppGroupMirror(
+            rootURLProvider: { throw AppGroupContainerError.unavailable(identifier: "test") },
+            now: { dateSource.value },
+            reloadTimelines: {}
+        )
+        guard case .failure(.containerUnavailable) = unavailableMirror.refreshLiveHeartbeat() else {
+            return XCTFail("expected unavailable container failure from refreshLiveHeartbeat")
+        }
+
+        // Non-ENOENT read error surfaces .writeFailed instead of silently succeeding.
+        let unreadablePath = self.snapshotURL.path
+        XCTAssertEqual(chmod(unreadablePath, 0o000), 0)
+        defer { _ = chmod(unreadablePath, 0o644) }
+        guard case .failure(.writeFailed) = mirror.refreshLiveHeartbeat() else {
+            return XCTFail("expected read failure from refreshLiveHeartbeat on unreadable snapshot")
+        }
+        XCTAssertEqual(chmod(unreadablePath, 0o644), 0)
+    }
 }
 
 @MainActor
 private extension AppGroupMirrorTests {
-    func makeMirror(dateSource: AppGroupMirrorDateSource? = nil) -> AppGroupMirror {
+    func makeMirror(
+        dateSource: AppGroupMirrorDateSource? = nil,
+        reloadTimelines: @escaping @Sendable () -> Void = {}
+    ) -> AppGroupMirror {
         let rootURL = self.rootURL!
         return AppGroupMirror(
             rootURLProvider: { rootURL },
-            now: { dateSource?.value ?? Date() }
+            now: { dateSource?.value ?? Date() },
+            reloadTimelines: reloadTimelines
         )
     }
 

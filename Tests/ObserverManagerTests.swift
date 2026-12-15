@@ -4,6 +4,7 @@
 @testable import solstone_swift
 import AVFoundation
 import Foundation
+import Observation
 import os
 import XCTest
 
@@ -1374,6 +1375,139 @@ nonisolated final class ObserverManagerTests: XCTestCase {
         XCTAssertEqual(mapped, .unavailable(reason: SourceVocabulary.audioAttentionNotRunning))
         XCTAssertFalse(mapped.message.contains("INTERNAL_AUDIO_SENTINEL"))
         XCTAssertFalse(mapped.message.contains("TestAudioDomain"))
+    }
+
+    @MainActor
+    func testActiveSessionDoesNotMutateObservableStateOverTimeAndStaysAliveWithOneHertzMeter() async {
+        let outcome = await self.manager.startSession(mode: .meeting)
+        XCTAssertEqual(outcome, .started)
+        await self.drainManagerTasks()
+
+        let stateChanges = OSAllocatedUnfairLock<Int>(initialState: 0)
+        withObservationTracking {
+            _ = self.manager.state
+        } onChange: {
+            stateChanges.withLock { $0 += 1 }
+        }
+
+        for second in 1...25 {
+            self.clock.advance(by: 1)
+            self.recorder.emitMeter(level: 0, duration: TimeInterval(second))
+            await self.drainManagerTasks()
+        }
+
+        XCTAssertEqual(stateChanges.withLock { $0 }, 0, "active audio must not mutate @Observable state on a 1 Hz timer")
+        guard case .active = self.manager.state else {
+            return XCTFail("expected session to remain active with 1 Hz meter progress")
+        }
+    }
+
+    @MainActor
+    func testActiveSessionDrivesLiveHeartbeatAndRetriesOnFailureUntilStopped() async {
+        var heartbeatTimes: [Date] = []
+        let startNow = self.clock.now()
+        var callIndex = 0
+        let manager = ObserverManager(
+            recorder: self.recorder,
+            mobileSegmentEngine: self.mobileSegmentEngine,
+            journalEvents: self.mobileSegmentUploader.journalEvents,
+            clock: self.clock,
+            liveActivity: self.liveActivity,
+            defaults: self.defaults,
+            onLiveHeartbeat: { [clock = self.clock] in
+                callIndex += 1
+                heartbeatTimes.append(clock.now())
+                return callIndex == 2 ? .failure(.writeFailed) : .success(())
+            }
+        )
+
+        let outcome = await manager.startSession(mode: .meeting)
+        XCTAssertEqual(outcome, .started)
+        await self.drainManagerTasks()
+
+        let stateChanges = OSAllocatedUnfairLock<Int>(initialState: 0)
+        withObservationTracking {
+            _ = manager.state
+        } onChange: {
+            stateChanges.withLock { $0 += 1 }
+        }
+
+        // Before 25 s, no heartbeat fires.
+        self.clock.advance(by: 24)
+        self.recorder.emitMeter(level: 0, duration: 24)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 0)
+
+        // At 25 s, first heartbeat succeeds.
+        self.clock.advance(by: 1)
+        self.recorder.emitMeter(level: 0, duration: 25)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes, [startNow.addingTimeInterval(25)])
+
+        // At 50 s, second heartbeat returns failure; retries in 5 s.
+        self.clock.advance(by: 10)
+        self.recorder.emitMeter(level: 0, duration: 35)
+        await self.drainManagerTasks()
+        self.clock.advance(by: 15)
+        self.recorder.emitMeter(level: 0, duration: 50)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 2)
+
+        self.clock.advance(by: 4)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 2)
+
+        self.clock.advance(by: 1)
+        self.recorder.emitMeter(level: 0, duration: 55)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 3)
+
+        // After retry succeeds, cadence returns to 25 s.
+        self.clock.advance(by: 10)
+        self.recorder.emitMeter(level: 0, duration: 65)
+        await self.drainManagerTasks()
+        self.clock.advance(by: 15)
+        self.recorder.emitMeter(level: 0, duration: 80)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 4)
+        XCTAssertEqual(stateChanges.withLock { $0 }, 0, "heartbeat ticks must not mutate @Observable state")
+
+        // Stop mid-interval (at t = +10 s, leaving the prior cancelled sleeper at t = +25 s)
+        // and immediately start a new session: when the prior sleeper's deadline passes while
+        // the new session is active, only the new session's +25 s deadline fires.
+        self.clock.advance(by: 10)
+        self.recorder.emitMeter(level: 0, duration: 90)
+        await self.drainManagerTasks()
+        let stoppedOverlap = await manager.stopSession()
+        XCTAssertEqual(stoppedOverlap, .stopped)
+        await self.drainManagerTasks()
+
+        let restarted = await manager.startSession(mode: .meeting)
+        XCTAssertEqual(restarted, .started)
+        await self.drainManagerTasks()
+
+        // Advance +15 s: crosses the prior cancelled task's deadline while the new session is active.
+        self.clock.advance(by: 10)
+        self.recorder.emitMeter(level: 0, duration: 10)
+        await self.drainManagerTasks()
+        self.clock.advance(by: 5)
+        self.recorder.emitMeter(level: 0, duration: 15)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 4, "prior cancelled sleeper must not fire during the new session")
+
+        // Advance +10 s more (t = +25 s of the new session): the new session's heartbeat fires once.
+        self.clock.advance(by: 10)
+        self.recorder.emitMeter(level: 0, duration: 25)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 5)
+
+        // Stopping cancels the heartbeat cleanly and leaves no further heartbeats after +60 s.
+        let stopped = await manager.stopSession()
+        XCTAssertEqual(stopped, .stopped)
+        await self.drainManagerTasks()
+        self.clock.advance(by: 60)
+        await self.drainManagerTasks()
+        XCTAssertEqual(heartbeatTimes.count, 5)
     }
 }
 

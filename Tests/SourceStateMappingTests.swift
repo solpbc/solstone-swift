@@ -328,8 +328,7 @@ nonisolated final class SourceStateMappingTests: XCTestCase {
             sessionID: UUID(),
             mode: .meeting,
             startedAt: Date(),
-            currentChunkIndex: 0,
-            elapsed: 0
+            currentChunkIndex: 0
         )
     }
 

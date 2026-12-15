@@ -20,7 +20,7 @@ nonisolated final class SourceEnrollmentGrepTests: XCTestCase {
         XCTAssertEqual(hits, [])
     }
 
-    func testAudioEnrollmentWrittenInStartSessionAndNotUpdateElapsed() throws {
+    func testAudioEnrollmentWrittenOnlyInStartSession() throws {
         let text = try Self.sourceText("Sources/Observer/ObserverManager.swift")
 
         let startSessionBody = try Self.slice(
@@ -28,14 +28,13 @@ nonisolated final class SourceEnrollmentGrepTests: XCTestCase {
             from: "func startSession(mode: ObserverMode) async -> ObserverStartOutcome {",
             to: "func stopSession() async -> ObserverStopOutcome {"
         )
-        let updateElapsedBody = try Self.slice(
-            in: text,
-            from: "func updateElapsed() {",
-            to: "func handleMeter("
-        )
+        let outsideStartSession = text.replacingOccurrences(of: startSessionBody, with: "")
+        let outsideWrites = outsideStartSession
+            .components(separatedBy: .newlines)
+            .filter { $0.contains("AudioStorageKey.enrolled") && $0.contains(".set(") }
 
         XCTAssertTrue(startSessionBody.contains("AudioStorageKey.enrolled"))
-        XCTAssertFalse(updateElapsedBody.contains("AudioStorageKey.enrolled"))
+        XCTAssertEqual(outsideWrites, [])
     }
 
     func testScreencastActiveStateAssignmentsHavePersistEnrolled() throws {
