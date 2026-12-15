@@ -2,8 +2,8 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-// Reaches SPLTunnel package internals; relies on Xcode compiling SPM products with testability in Debug.
-@testable import SPLTunnel
+// Reaches SolstoneSPL package internals; relies on Xcode compiling SPM products with testability in Debug.
+@testable import SolstoneSPL
 import XCTest
 
 nonisolated final class DeviceTokenClaimsTests: XCTestCase {

@@ -3,7 +3,7 @@
 
 import Foundation
 import Observation
-import SPLTunnel
+import SolstoneSPL
 import os
 
 private let appConfigLog = Logger(subsystem: "app.solstone.swift", category: "app-config")

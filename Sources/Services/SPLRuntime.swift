@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-import SPLTunnel
+import SolstoneSPL
 
 nonisolated enum SPLRuntime {
     static let clientInfo = SPLClientInfo(userAgent: "solstone-ios/\(AppVersion.shortVersion)", platform: .ios)

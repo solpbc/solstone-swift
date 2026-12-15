@@ -3,8 +3,8 @@
 
 @testable import solstone_swift
 import Foundation
-// Reaches SPLTunnel package internals; relies on Xcode compiling SPM products with testability in Debug.
-@testable import SPLTunnel
+// Reaches SolstoneSPL package internals; relies on Xcode compiling SPM products with testability in Debug.
+@testable import SolstoneSPL
 import XCTest
 
 private struct StubNetworkReader: OwnNetworkReading {
@@ -16,25 +16,6 @@ private struct StubNetworkReader: OwnNetworkReading {
 }
 
 private struct DummyError: Error, Sendable {}
-
-// Fails at dial, before any request bytes are committed, so the candidate loop
-// stays free to advance — the behavior the pre-prepare/send transport had.
-private final class ThrowingLANPairTransport: LANPairTransport, @unchecked Sendable {
-    private let error: any Error & Sendable
-
-    init(error: any Error & Sendable) {
-        self.error = error
-    }
-
-    func prepare(
-        host _: String,
-        port _: Int,
-        caFingerprintBytes _: [UInt8],
-        unpinnedInterface _: Bool
-    ) async throws -> any LANPairAttempt {
-        throw error
-    }
-}
 
 nonisolated final class PairFailureReasonTests: XCTestCase {
     func testPairErrorMappingCases() {
@@ -452,9 +433,10 @@ nonisolated final class PairFailureReasonTests: XCTestCase {
     @MainActor
     func testCoordinatorPassesPairURLAddressToClassifier() async throws {
         let client = PairClient(
-            session: .shared,
-            lanTransport: ThrowingLANPairTransport(error: DummyError()),
-            clientInfo: SPLRuntime.clientInfo
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                throw SPLFFIError(code: "io", message: "unreachable")
+            }
         )
         let coordinator = PairFlowCoordinator(
             store: Self.isolatedCredentials(),

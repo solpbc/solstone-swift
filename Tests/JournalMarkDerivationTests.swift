@@ -3,8 +3,7 @@
 
 import Foundation
 import os
-import SPLMark
-import SPLTunnel
+import SolstoneSPL
 @testable import solstone_swift
 import XCTest
 

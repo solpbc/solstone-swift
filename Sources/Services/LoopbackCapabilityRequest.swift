@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 
 nonisolated extension URLRequest {
     /// Proves to the SPL loopback proxy that this request comes from this app.

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 import os
 @testable import solstone_swift

@@ -3,7 +3,7 @@
 
 import Foundation
 import Security
-import SPLTunnel
+import SolstoneSPL
 import os
 
 private nonisolated let storeLog = Logger(subsystem: "app.solstone.swift", category: "journal-send")

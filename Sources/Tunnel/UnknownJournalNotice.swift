@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 
 /// Where a session's unknown-journal sightings come from. `TunnelSession` publishes them and
 /// `TunnelSessioning` doesn't ask for them, so the transport reaches them with a cast, as it does

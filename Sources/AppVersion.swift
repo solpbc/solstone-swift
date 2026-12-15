@@ -36,15 +36,15 @@ nonisolated enum AppVersion {
         Bundle.main.infoDictionary?["solstoneBuildConfiguration"] as? String ?? "unknown"
     }
 
-    static var splSwiftIdentity: String {
-        Bundle.main.infoDictionary?["solstoneSPLSwiftIdentity"] as? String ?? "unknown"
+    static var splIdentity: String {
+        Bundle.main.infoDictionary?["solstoneSPLIdentity"] as? String ?? "unknown"
     }
 
-    static var splSwiftVersion: String {
-        Bundle.main.infoDictionary?["solstoneSPLSwiftVersion"] as? String ?? "unknown"
+    static var splVersion: String {
+        Bundle.main.infoDictionary?["solstoneSPLVersion"] as? String ?? "unknown"
     }
 
-    static var splSwiftRevision: String {
-        Bundle.main.infoDictionary?["solstoneSPLSwiftRevision"] as? String ?? "unknown"
+    static var splRevision: String {
+        Bundle.main.infoDictionary?["solstoneSPLRevision"] as? String ?? "unknown"
     }
 }

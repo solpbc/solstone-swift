@@ -3,7 +3,7 @@
 
 @testable import solstone_swift
 import CryptoKit
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 private final class StoredHolder: @unchecked Sendable {

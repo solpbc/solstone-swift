@@ -232,7 +232,7 @@ final class IntegrationGateManifestCorrelationTests: XCTestCase {
             ],
             "expectedBuild": [
                 "sourceCommit": "synthetic-source",
-                "splSwiftRevision": "synthetic-spl",
+                "splRevision": "synthetic-spl",
             ],
         ]
         mutating(&manifest)

@@ -3,8 +3,8 @@
 
 import CryptoKit
 import Foundation
-import SPLTunnel
 import SolstoneMobile
+import SolstoneSPL
 import UIKit
 import UserNotifications
 import WebKit

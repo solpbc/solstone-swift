@@ -4,7 +4,7 @@
 import Crypto
 import Foundation
 import Security
-import SPLTunnel
+import SolstoneSPL
 import os
 
 private nonisolated let migrationControlLog = Logger(subsystem: "app.solstone.swift", category: "device-migration")
@@ -148,16 +148,16 @@ protocol MigrationControlExchanging: Sendable {
     ) async throws
 }
 
-/// One-shot control transport. It only opens Mux streams; it never creates a local port or proxy.
+/// One-shot control transport. It only opens streaming mux requests; it never creates a local port or loopback bridge.
 @MainActor
 final class SPLMigrationControlExchange: MigrationControlExchanging {
-    typealias SessionFactory = @Sendable (StoredPairing) -> any TunnelSessioning & MuxStreamOpening
+    typealias SessionFactory = @Sendable (StoredPairing) -> any TunnelSessioning & ControlRequestSending
 
     private let makeSession: SessionFactory
     private let orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier
 
     init(
-        makeSession: @escaping SessionFactory = CFTunnelTransport.makeProductionSession,
+        makeSession: @escaping SessionFactory = { CFTunnelTransport.makeProductionSession(pairing: $0) },
         orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier = .shared
     ) {
         self.makeSession = makeSession
@@ -178,13 +178,28 @@ final class SPLMigrationControlExchange: MigrationControlExchanging {
         do {
             _ = try await session.connect(endpoints: candidates)
             guard shouldContinue() else { throw CancellationError() }
-            let response = try await Self.exchange(
-                session: session,
-                method: "POST",
-                path: "/app/network/api/clients/self/rekey",
-                body: body,
-                shouldContinue: shouldContinue
-            )
+            let response: ControlHTTPResponse
+            do {
+                response = try await session.sendControlRequest(
+                    method: "POST",
+                    path: "/app/network/api/clients/self/rekey",
+                    headers: [
+                        ControlHTTPHeader(name: "Content-Type", value: "application/json"),
+                        ControlHTTPHeader(name: "Accept", value: "application/json"),
+                        ControlHTTPHeader(name: "Connection", value: "close"),
+                    ],
+                    body: body,
+                    maxResponseBytes: 1_048_576,
+                    shouldContinue: { await MainActor.run { shouldContinue() } }
+                )
+            } catch let controlError as ControlRequestError {
+                switch controlError {
+                case .invalidHTTP:
+                    throw DeviceMigrationControlError.invalidHTTP
+                case .responseTooLarge:
+                    throw DeviceMigrationControlError.responseTooLarge
+                }
+            }
             guard response.status == 200 || response.status == 201 else {
                 throw DeviceMigrationControlError.unexpectedStatus(response.status)
             }
@@ -193,50 +208,6 @@ final class SPLMigrationControlExchange: MigrationControlExchanging {
         } catch {
             await session.disconnect()
             migrationControlLog.error("private migration control exchange failed: \(String(describing: error), privacy: .public)")
-            throw error
-        }
-    }
-
-    private static func exchange(
-        session: any MuxStreamOpening,
-        method: String,
-        path: String,
-        body: Data,
-        shouldContinue: @MainActor @Sendable () -> Bool
-    ) async throws -> (status: Int, body: Data) {
-        let stream = try await session.openStream()
-        do {
-            return try await withTaskCancellationHandler {
-                try Task.checkCancellation()
-                guard shouldContinue() else { throw CancellationError() }
-                let head = "\(method) \(path) HTTP/1.1\r\nHost: journal\r\nContent-Type: application/json\r\nAccept: application/json\r\nConnection: close\r\nContent-Length: \(body.count)\r\n\r\n"
-                let request = Data(head.utf8) + body
-                try await stream.write(request)
-                try Task.checkCancellation()
-                guard shouldContinue() else { throw CancellationError() }
-                try await stream.close()
-                try Task.checkCancellation()
-                guard shouldContinue() else { throw CancellationError() }
-
-                var response = Data()
-                for try await chunk in stream.inbound {
-                    try Task.checkCancellation()
-                    guard shouldContinue() else { throw CancellationError() }
-                    response.append(chunk)
-                    guard response.count <= 1_048_576 else { throw DeviceMigrationControlError.responseTooLarge }
-                }
-                try Task.checkCancellation()
-                guard shouldContinue() else { throw CancellationError() }
-                guard let parsed = MigrationHTTPResponseParser.parse(response, endOfStream: true) else {
-                    throw DeviceMigrationControlError.invalidHTTP
-                }
-                return parsed
-            } onCancel: {
-                Task { await stream.reset(reason: .cancel) }
-            }
-        } catch {
-            await stream.reset(reason: .cancel)
-            if Task.isCancelled { throw CancellationError() }
             throw error
         }
     }
@@ -407,20 +378,12 @@ nonisolated enum DeviceMigrationPairingValidator {
         clientCertPEM: String,
         expectedFingerprint: String
     ) throws {
-        guard let cert = try? CertChain.certificates(fromPEM: clientCertPEM).first,
-              let certKey = SecCertificateCopyKey(cert) else {
+        guard (try? CertChain.verifyKeyBinding(certPEM: clientCertPEM, keyPEM: privateKeyPEM)) == true else {
             throw DeviceMigrationControlError.keyBindingFailed
         }
-        guard let privateKey = try? P256.Signing.PrivateKey(pemRepresentation: privateKeyPEM) else {
+        guard let actualFingerprint = try? CertChain.fingerprints(fromPEM: [clientCertPEM]).first else {
             throw DeviceMigrationControlError.keyBindingFailed
         }
-        var certError: Unmanaged<CFError>?
-        guard let certBytes = SecKeyCopyExternalRepresentation(certKey, &certError) as Data?,
-              privateKey.publicKey.x963Representation == certBytes,
-              !certBytes.isEmpty else {
-            throw DeviceMigrationControlError.keyBindingFailed
-        }
-        let actualFingerprint = "sha256:" + CertChain.sha256Fingerprint(of: cert)
         let expected = expectedFingerprint.lowercased().hasPrefix("sha256:")
             ? expectedFingerprint.lowercased()
             : "sha256:\(expectedFingerprint.lowercased())"

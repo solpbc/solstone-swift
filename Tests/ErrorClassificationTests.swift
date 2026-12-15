@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 nonisolated final class ErrorClassificationTests: XCTestCase {

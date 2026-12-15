@@ -1,9 +1,67 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-import SPLTunnel
+import Darwin
+import Foundation
+import SolstoneSPL
 
-actor FakeTunnelSession: TunnelSessioning, MuxStreamOpening, TunnelAttemptObserving {
+/// Minimal test-only IPv4 loopback TCP binder used by `FakeTunnelSession` so
+/// unit tests exercise real `127.0.0.1` preferred-port reuse and `EADDRINUSE`
+/// fallback without shipping any Swift loopback proxy in production.
+private struct TestLoopbackSocket {
+    let fd: Int32
+    let port: UInt16
+
+    static func bind(port: UInt16) throws -> TestLoopbackSocket {
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else {
+            throw LoopbackProxyError.listenerFailed("socket errno=\(errno)")
+        }
+        var one: Int32 = 1
+        _ = setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
+
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_port = port.bigEndian
+        addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+
+        let bindResult = withUnsafePointer(to: &addr) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa in
+                Darwin.bind(fd, sa, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard bindResult == 0 else {
+            let err = errno
+            Darwin.close(fd)
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(err))
+        }
+        guard Darwin.listen(fd, 8) == 0 else {
+            let err = errno
+            Darwin.close(fd)
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(err))
+        }
+
+        var boundAddr = sockaddr_in()
+        var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let nameResult = withUnsafeMutablePointer(to: &boundAddr) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa in
+                Darwin.getsockname(fd, sa, &len)
+            }
+        }
+        guard nameResult == 0 else {
+            Darwin.close(fd)
+            throw LoopbackProxyError.listenerMissingPort
+        }
+        return TestLoopbackSocket(fd: fd, port: UInt16(bigEndian: boundAddr.sin_port))
+    }
+
+    func close() {
+        Darwin.close(fd)
+    }
+}
+
+actor FakeTunnelSession: TunnelSessioning, LoopbackBridging, TunnelAttemptObserving {
     nonisolated let stateUpdates: AsyncStream<TunnelState>
     nonisolated let connectionModeUpdates: AsyncStream<ConnectionMode?>
     nonisolated let attemptUpdates: AsyncStream<TunnelAttemptEvent>
@@ -31,6 +89,7 @@ actor FakeTunnelSession: TunnelSessioning, MuxStreamOpening, TunnelAttemptObserv
     private(set) var disconnectCallCount = 0
     /// Every keepalive interval the transport set, in order.
     private(set) var keepaliveIntervals: [Duration] = []
+    private var loopbackSocket: TestLoopbackSocket?
 
     init(
         connectedVia: ConnectedVia = .lanDirect(host: "127.0.0.1", port: 8676),
@@ -93,8 +152,44 @@ actor FakeTunnelSession: TunnelSessioning, MuxStreamOpening, TunnelAttemptObserv
         return connectedVia
     }
 
+    func startLoopbackBridge(
+        preferredPort: UInt16?,
+        capability _: LoopbackCapability,
+        onPeerStreamReset _: (@Sendable (ResetReason) -> Void)?
+    ) async throws -> LoopbackBinding {
+        stopLoopbackBridgeSync()
+        if let preferredPort, preferredPort != 0 {
+            do {
+                let bound = try TestLoopbackSocket.bind(port: preferredPort)
+                loopbackSocket = bound
+                return LoopbackBinding(port: bound.port, fallback: nil)
+            } catch let err as NSError where err.domain == NSPOSIXErrorDomain && err.code == Int(EADDRINUSE) {
+                let fallback = try TestLoopbackSocket.bind(port: 0)
+                loopbackSocket = fallback
+                return LoopbackBinding(port: fallback.port, fallback: .preferredPortInUse)
+            } catch {
+                let fallback = try TestLoopbackSocket.bind(port: 0)
+                loopbackSocket = fallback
+                return LoopbackBinding(port: fallback.port, fallback: .preferredPortFailed(String(describing: error)))
+            }
+        }
+        let bound = try TestLoopbackSocket.bind(port: 0)
+        loopbackSocket = bound
+        return LoopbackBinding(port: bound.port, fallback: nil)
+    }
+
+    func stopLoopbackBridge() async {
+        stopLoopbackBridgeSync()
+    }
+
+    private func stopLoopbackBridgeSync() {
+        loopbackSocket?.close()
+        loopbackSocket = nil
+    }
+
     func disconnect() async {
         disconnectCallCount += 1
+        stopLoopbackBridgeSync()
         if suspendDisconnect { await withCheckedContinuation { disconnectContinuation = $0 } }
         connectionMode = nil
         connectionModeContinuation.yield(nil)
@@ -116,10 +211,6 @@ actor FakeTunnelSession: TunnelSessioning, MuxStreamOpening, TunnelAttemptObserv
     func releaseDisconnect() {
         disconnectContinuation?.resume()
         disconnectContinuation = nil
-    }
-
-    func openStream() async throws -> MuxStream {
-        throw SessionError.notConnected
     }
 
     func inboundActivitySnapshot() async -> UInt64 {

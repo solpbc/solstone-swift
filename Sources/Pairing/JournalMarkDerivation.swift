@@ -3,8 +3,7 @@
 
 import Foundation
 import os
-import SPLMark
-import SPLTunnel
+import SolstoneSPL
 
 /// The mark the owner is asked about and sees, computed here from the CA a pairing pinned. A pair
 /// link pins whichever key it names, so anything the peer serves is a claim. This needs no network.

@@ -2,8 +2,8 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
-// Reaches SPLTunnel package internals; relies on Xcode compiling SPM products with testability in Debug.
-@testable import SPLTunnel
+// Reaches SolstoneSPL package internals; relies on Xcode compiling SPM products with testability in Debug.
+@testable import SolstoneSPL
 import XCTest
 import os
 
@@ -2897,12 +2897,8 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let newToken = Self.makeDeviceToken(jti: "secret-jti-2")
         let didDeletePairing = OSAllocatedUnfairLock(initialState: false)
         let pairing = Self.fixturePairing()
-        let aggregate = RaceCoordinator<ConnectedVia>.aggregateFailure(
-            sawNotEntitled: false,
-            sawAuthRefreshRequired: true
-        )
-        // why: the union's real auth failure reaches the manager through CFTunnelTransport; repeat auth must stay non-destructive.
-        let fakeSession = FakeTunnelSession(thrownDuringConnect: aggregate)
+        // why: auth failure reaches the manager through CFTunnelTransport; repeat auth must stay non-destructive.
+        let fakeSession = FakeTunnelSession(thrownDuringConnect: SessionError.authRefreshRequired)
         let transport = CFTunnelTransport(
             loadPairing: { pairing },
             makeSession: { _ in fakeSession }

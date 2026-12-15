@@ -4,7 +4,7 @@
 import CryptoKit
 import Foundation
 import Observation
-import SPLTunnel
+import SolstoneSPL
 
 /// Connection freshness is memory-only; a saved observation is always last known on launch.
 @MainActor

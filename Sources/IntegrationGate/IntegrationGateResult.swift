@@ -93,17 +93,17 @@ struct IntegrationGateValidationError: Error, Sendable, Equatable {
 struct IntegrationGateBuildMetadata: Codable, Sendable, Equatable {
     var sourceCommit: String
     var buildConfiguration: String
-    var splSwiftIdentity: String
-    var splSwiftVersion: String
-    var splSwiftRevision: String
+    var splIdentity: String
+    var splVersion: String
+    var splRevision: String
 
     static var current: IntegrationGateBuildMetadata {
         IntegrationGateBuildMetadata(
             sourceCommit: AppVersion.sourceCommit,
             buildConfiguration: AppVersion.buildConfiguration,
-            splSwiftIdentity: AppVersion.splSwiftIdentity,
-            splSwiftVersion: AppVersion.splSwiftVersion,
-            splSwiftRevision: AppVersion.splSwiftRevision
+            splIdentity: AppVersion.splIdentity,
+            splVersion: AppVersion.splVersion,
+            splRevision: AppVersion.splRevision
         )
     }
 }

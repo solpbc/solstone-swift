@@ -29,7 +29,7 @@ struct IntegrationGateManifest: Sendable, Equatable {
 
     struct ExpectedBuild: Sendable, Equatable {
         var sourceCommit: String
-        var splSwiftRevision: String
+        var splRevision: String
     }
 
     var correlationID: String {
@@ -117,7 +117,7 @@ private struct StrictPayload: Decodable {
         try Self.validateNonempty(nonce)
         try Self.validateNonempty(expectedPairing.instanceID)
         try Self.validateNonempty(expectedBuild.sourceCommit)
-        try Self.validateNonempty(expectedBuild.splSwiftRevision)
+        try Self.validateNonempty(expectedBuild.splRevision)
         try Self.validateDigest(expectedPairing.fingerprintSHA256Hex)
 
         if let expectedSHA256Hex {
@@ -159,7 +159,7 @@ private struct StrictPayload: Decodable {
             ),
             expectedBuild: .init(
                 sourceCommit: expectedBuild.sourceCommit,
-                splSwiftRevision: expectedBuild.splSwiftRevision
+                splRevision: expectedBuild.splRevision
             ),
             expectedContentLength: expectedContentLength,
             expectedSHA256Hex: expectedSHA256Hex,
@@ -219,11 +219,11 @@ private struct StrictExpectedPairing: Decodable {
 
 private struct StrictExpectedBuild: Decodable {
     var sourceCommit: String
-    var splSwiftRevision: String
+    var splRevision: String
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
         case sourceCommit
-        case splSwiftRevision
+        case splRevision
     }
 
     init(from decoder: Decoder) throws {
@@ -231,7 +231,7 @@ private struct StrictExpectedBuild: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         do {
             sourceCommit = try container.decode(String.self, forKey: .sourceCommit)
-            splSwiftRevision = try container.decode(String.self, forKey: .splSwiftRevision)
+            splRevision = try container.decode(String.self, forKey: .splRevision)
         } catch {
             throw IntegrationGateValidationError(.missingField)
         }

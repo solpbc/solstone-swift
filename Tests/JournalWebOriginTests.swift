@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
-@testable import SPLTunnel
+@testable import SolstoneSPL
 import XCTest
 
 /// The in-app journal's origin is `http://127.0.0.1:<proxy port>`; these pin
@@ -77,8 +77,12 @@ nonisolated final class JournalWebOriginTests: XCTestCase {
         await transport.disconnect()
 
         // Something else binds the port while the app is away from it.
-        let holder = LoopbackProxy(opener: FakeTunnelSession())
-        let held = try await holder.start(preferredPort: UInt16(port))
+        let holder = FakeTunnelSession()
+        let held = try await holder.startLoopbackBridge(
+            preferredPort: UInt16(port),
+            capability: .process,
+            onPeerStreamReset: nil
+        )
         XCTAssertEqual(held.port, UInt16(port))
 
         let moved = try await Self.connect(transport)
@@ -86,7 +90,7 @@ nonisolated final class JournalWebOriginTests: XCTestCase {
         XCTAssertEqual(origins.preferredPort(for: "instance-123"), UInt16(moved))
         XCTAssertTrue(diagnostics.events.contains { $0.message == "journal page started fresh" && $0.detail == "reason=port-in-use" })
         await transport.disconnect()
-        await holder.stop()
+        await holder.stopLoopbackBridge()
     }
 
     func testADifferentJournalStartsAFreshOriginAndQueuesTheOldStore() {

@@ -5,7 +5,7 @@
 import Crypto
 import Foundation
 import os
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 nonisolated final class TransferTests: XCTestCase {
@@ -2952,7 +2952,7 @@ nonisolated final class TransferTests: XCTestCase {
         let project = try String(contentsOf: projectURL)
 
         XCTAssertTrue(project.contains("solstone-swift:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources"))
-        XCTAssertFalse(project.contains("excludes:\n          - SPLTunnel"))
+        XCTAssertFalse(project.contains("excludes:\n          - SolstoneSPL"))
         XCTAssertTrue(project.contains("solstone-swiftTests:\n    type: bundle.unit-test\n    platform: iOS\n    sources:\n      - path: Tests"))
         XCTAssertFalse(project.contains("Sources/Transfer/"))
     }

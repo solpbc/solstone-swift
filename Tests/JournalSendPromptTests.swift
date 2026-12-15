@@ -4,7 +4,7 @@
 import CryptoKit
 import Foundation
 @testable import solstone_swift
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 nonisolated final class JournalSendPromptTests: XCTestCase {

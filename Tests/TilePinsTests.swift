@@ -4,7 +4,7 @@
 @testable import solstone_swift
 import CryptoKit
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 private nonisolated final class TilesStubURLProtocol: URLProtocol, @unchecked Sendable {

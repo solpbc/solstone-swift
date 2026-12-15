@@ -4,7 +4,7 @@
 import Foundation
 import SolstoneMobile
 import os
-import SPLTunnel
+import SolstoneSPL
 
 nonisolated private let aboutReadLog = Logger(subsystem: "app.solstone.swift", category: "home-about")
 

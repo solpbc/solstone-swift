@@ -2,8 +2,8 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
-// Reaches SPLTunnel package internals; relies on Xcode compiling SPM products with testability in Debug.
-@testable import SPLTunnel
+// Reaches SolstoneSPL package internals; relies on Xcode compiling SPM products with testability in Debug.
+@testable import SolstoneSPL
 import XCTest
 import os
 
@@ -123,11 +123,7 @@ nonisolated final class CFTunnelTransportTests: XCTestCase {
 
     @MainActor
     func testAuthRefreshAggregateFailureThrownDuringConnectRethrowsSessionError() async throws {
-        let aggregate = RaceCoordinator<ConnectedVia>.aggregateFailure(
-            sawNotEntitled: false,
-            sawAuthRefreshRequired: true
-        )
-        let fakeSession = FakeTunnelSession(thrownDuringConnect: aggregate)
+        let fakeSession = FakeTunnelSession(thrownDuringConnect: SessionError.authRefreshRequired)
         let transport = CFTunnelTransport(
             loadPairing: { Self.fixturePairing() },
             makeSession: { _ in fakeSession }

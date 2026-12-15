@@ -4,7 +4,7 @@
 import Crypto
 import Foundation
 import Security
-import SPLTunnel
+import SolstoneSPL
 import os
 
 private nonisolated let migrationStoreLog = Logger(subsystem: "app.solstone.swift", category: "device-migration")

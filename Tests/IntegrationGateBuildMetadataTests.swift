@@ -8,32 +8,46 @@ import XCTest
 // criterion 10: build metadata uses real generated values.
 @MainActor
 final class IntegrationGateBuildMetadataTests: XCTestCase {
-    func testAppVersionReportsResolvedSPLSwiftMetadata() throws {
-        let resolved = try Self.resolvedSPLSwift()
+    func testAppVersionReportsResolvedSPLMetadata() throws {
+        let resolved = try Self.resolvedSPLRust()
         let head = try Self.gitHead()
-        XCTAssertEqual(AppVersion.splSwiftIdentity, "spl-swift")
-        XCTAssertEqual(AppVersion.splSwiftVersion, resolved.version)
-        XCTAssertEqual(AppVersion.splSwiftRevision, resolved.revision)
+        XCTAssertEqual(AppVersion.splIdentity, "spl-rust")
+        XCTAssertEqual(AppVersion.splVersion, resolved.version)
+        XCTAssertEqual(AppVersion.splRevision, resolved.revision)
         XCTAssertEqual(AppVersion.sourceCommit, head)
         XCTAssertFalse(AppVersion.buildConfiguration.isEmpty)
         XCTAssertNotEqual(AppVersion.sourceCommit, "unknown", "source commit metadata must be generated from git rev-parse HEAD")
         XCTAssertNotEqual(AppVersion.buildConfiguration, "unknown", "build configuration metadata must come from the generated xcconfig")
-        XCTAssertNotEqual(AppVersion.splSwiftVersion, "unknown", "spl-swift version metadata must come from Package.resolved")
-        XCTAssertNotEqual(AppVersion.splSwiftRevision, "unknown", "spl-swift revision metadata must come from Package.resolved")
+        XCTAssertNotEqual(AppVersion.splVersion, "unknown", "spl-rust version metadata must come from Rust/Cargo.lock")
+        XCTAssertNotEqual(AppVersion.splRevision, "unknown", "spl-rust revision metadata must come from Rust/Cargo.lock")
     }
 
-    private static func resolvedSPLSwift() throws -> (version: String, revision: String) {
+    private static func resolvedSPLRust() throws -> (version: String, revision: String) {
         let url = StringLiteralGrepSupport.worktreeRoot()
-            .appendingPathComponent("solstone-swift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
-        let data = try Data(contentsOf: url)
-        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        let pins = try XCTUnwrap(object?["pins"] as? [[String: Any]])
-        let pin = try XCTUnwrap(pins.first { $0["identity"] as? String == "spl-swift" })
-        let state = try XCTUnwrap(pin["state"] as? [String: Any])
-        return (
-            try XCTUnwrap(state["version"] as? String),
-            try XCTUnwrap(state["revision"] as? String)
-        )
+            .appendingPathComponent("Rust/Cargo.lock")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let blocks = text.components(separatedBy: "\n[[package]]\n")
+        for block in blocks {
+            guard block.contains("name = \"spl-client\"") else { continue }
+            var version: String?
+            var revision: String?
+            for line in block.components(separatedBy: .newlines) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("version = \""), trimmed.hasSuffix("\"") {
+                    version = String(trimmed.dropFirst("version = \"".count).dropLast())
+                } else if trimmed.hasPrefix("source = \"git+https://github.com/solpbc/spl-rust"),
+                          let hashIndex = trimmed.lastIndex(of: "#") {
+                    let tail = String(trimmed[trimmed.index(after: hashIndex)...])
+                    if tail.hasSuffix("\"") {
+                        revision = String(tail.dropLast()).lowercased()
+                    }
+                }
+            }
+            if let version, let revision {
+                return (version, revision)
+            }
+        }
+        throw CocoaError(.fileReadCorruptFile)
     }
 
     private static func gitHead() throws -> String {

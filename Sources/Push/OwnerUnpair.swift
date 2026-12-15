@@ -3,7 +3,7 @@
 
 import CryptoKit
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 import Security
 import os
 

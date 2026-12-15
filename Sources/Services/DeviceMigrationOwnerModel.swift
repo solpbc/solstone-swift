@@ -3,7 +3,7 @@
 
 import Foundation
 import Observation
-import SPLTunnel
+import SolstoneSPL
 import os
 
 private let migrationOwnerLog = Logger(subsystem: "app.solstone.swift", category: "device-migration-owner")

@@ -9,7 +9,7 @@ ACK back with `transferUserInfo`.
 
 This is a design-only document. It is based on the current source topology:
 
-- `solstone-swift` includes `Sources` except `Sources/SPLTunnel`, so iOS tests can
+- `solstone-swift` includes `Sources`, so iOS tests can
   reach `Sources/WatchCapture` and `Sources/WatchConnectivity`.
 - `SolstoneWatch` currently includes `Watch/Sources`, `Sources/WatchCapture`,
   selected observer/service/source files, but not `Sources/WatchConnectivity`.

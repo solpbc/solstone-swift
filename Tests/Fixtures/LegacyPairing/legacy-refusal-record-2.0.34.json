@@ -1,0 +1,6 @@
+{
+  "refusal_access_denied": "{\"lastCountedAt\":819041700.654321,\"refusals\":1,\"stop\":\"accessDenied\"}",
+  "refusal_exhausted": "{\"lastCountedAt\":819043200.5,\"refusals\":7,\"stop\":\"refusalsExhausted\"}",
+  "refusal_pending": "{\"lastCountedAt\":819041400.123456,\"refusals\":3}",
+  "source_release": "2.0.34 (190)"
+}

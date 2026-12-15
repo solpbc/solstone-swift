@@ -5,7 +5,7 @@
 import Foundation
 import Network
 import os
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 private nonisolated final class SocialStatusHandlerBox: @unchecked Sendable {

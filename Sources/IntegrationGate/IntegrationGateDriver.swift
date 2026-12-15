@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 import os
 
 #if DEBUG && targetEnvironment(simulator)
@@ -219,7 +219,7 @@ final class IntegrationGateDriver {
     private func validateBuild(manifest: IntegrationGateManifest) throws {
         let current = IntegrationGateBuildMetadata.current
         guard current.sourceCommit == manifest.expectedBuild.sourceCommit,
-              current.splSwiftRevision == manifest.expectedBuild.splSwiftRevision
+              current.splRevision == manifest.expectedBuild.splRevision
         else {
             throw IntegrationGateValidationError(.buildMismatch)
         }

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
-@testable import SPLTunnel
+@testable import SolstoneSPL
 import Foundation
 import XCTest
 
@@ -372,7 +372,7 @@ final class IntegrationGateG1CanaryTests: XCTestCase {
                 fingerprintSHA256Hex: Self.digest("b"),
                 pairedAtNotBeforeUnixMillis: 1
             ),
-            expectedBuild: .init(sourceCommit: "synthetic-source", splSwiftRevision: "synthetic-spl"),
+            expectedBuild: .init(sourceCommit: "synthetic-source", splRevision: "synthetic-spl"),
             expectedContentLength: nil,
             expectedSHA256Hex: nil,
             rangeStart: nil,

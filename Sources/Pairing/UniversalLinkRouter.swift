@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 
 public enum UniversalLinkRouter {
     // nil = not a pair link (caller falls through). .failure = pair link by host/path but body failed to parse (caller shows variant-specific message).

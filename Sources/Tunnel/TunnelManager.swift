@@ -3,7 +3,7 @@
 
 import Foundation
 import Observation
-import SPLTunnel
+import SolstoneSPL
 import Crypto
 import os
 
@@ -455,7 +455,7 @@ final class TunnelManager {
         self.isBackgroundAutoReconnectAllowed = isBackgroundAutoReconnectAllowed
         self.fallbackScenePhase = fallbackScenePhase
         self.probeWatchdog = ProbeWatchdog(policy: probeWatchdogPolicy, random: random)
-        // why: spl-swift prescribes the reconnect table; the app only schedules the chosen step.
+        // why: SolstoneSPL prescribes the reconnect table; the app only schedules the chosen step.
         self.reconnectBackoff = ReconnectBackoff(schedule: .default, random: random)
         self.diagnosticLog = diagnosticLog
         effectiveStore.registerOnCredentialInvalidation { [weak self] in

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 /// Which key reaches which slot, and that the two marks each read as themselves. The words live

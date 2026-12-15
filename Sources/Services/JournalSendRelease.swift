@@ -3,7 +3,7 @@
 
 import Foundation
 import Observation
-import SPLTunnel
+import SolstoneSPL
 import UIKit
 import os
 

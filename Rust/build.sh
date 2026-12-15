@@ -32,6 +32,7 @@ with (cache / "mobile.lock").open("a") as lock:
     key = hashlib.sha256()
     sources = [Path(name) for name in ("Cargo.lock", "Cargo.toml", "rust-toolchain.toml")]
     sources += sorted(Path("src").rglob("*.rs"))
+    sources += sorted(Path("include").glob("*.h"))
     sources += sorted(Path("../vendor").glob("solstone-*.sha256"))
     for path in sources:
         key.update(str(path).encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())

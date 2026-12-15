@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 
 nonisolated struct IPv4Interface: Equatable, Sendable {
     let address: String

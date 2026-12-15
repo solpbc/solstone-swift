@@ -4,7 +4,7 @@
 @testable import solstone_swift
 import Foundation
 import os
-import SPLTunnel
+import SolstoneSPL
 import WebKit
 import XCTest
 

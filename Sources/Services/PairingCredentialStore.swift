@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 import os
 
 private nonisolated let storeLog = Logger(subsystem: "app.solstone.swift", category: "pairing-store")

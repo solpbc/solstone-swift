@@ -4,8 +4,7 @@
 import AVFoundation
 import Foundation
 import Observation
-import SPLMark
-import SPLTunnel
+import SolstoneSPL
 import SwiftUI
 import UIKit
 

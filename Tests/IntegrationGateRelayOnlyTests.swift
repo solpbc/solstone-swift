@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
-@testable import SPLTunnel
+@testable import SolstoneSPL
 import os
 import XCTest
 
@@ -360,7 +360,7 @@ final class IntegrationGateRelayOnlyTests: XCTestCase {
                 fingerprintSHA256Hex: Self.caFingerprint,
                 pairedAtNotBeforeUnixMillis: 1_000
             ),
-            expectedBuild: .init(sourceCommit: "synthetic-source", splSwiftRevision: "synthetic-spl"),
+            expectedBuild: .init(sourceCommit: "synthetic-source", splRevision: "synthetic-spl"),
             expectedContentLength: nil,
             expectedSHA256Hex: nil,
             rangeStart: nil,

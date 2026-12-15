@@ -4,7 +4,7 @@
 @testable import solstone_swift
 import AVFoundation
 import XCTest
-import SPLTunnel
+import SolstoneSPL
 
 nonisolated final class PairFlowViewTests: XCTestCase {
     func testAnAttemptInHandNeverDisplaysThePairingScreen() {

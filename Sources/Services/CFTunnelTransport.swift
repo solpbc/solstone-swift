@@ -4,7 +4,7 @@
 import Foundation
 import Observation
 import os
-import SPLTunnel
+import SolstoneSPL
 
 nonisolated private let cfTunnelTransportLog = Logger(subsystem: "app.solstone.swift", category: "tunnel")
 
@@ -36,7 +36,7 @@ private actor ConnectWindowTerminalSignal {
         self.continuation = terminal.continuation
     }
 
-    func observe(_ state: SPLTunnel.TunnelState) -> Bool {
+    func observe(_ state: SolstoneSPL.TunnelState) -> Bool {
         switch phase {
         case .closed:
             return false
@@ -97,9 +97,9 @@ nonisolated protocol KeepaliveCadenceAdjusting: Sendable {
 
 extension TunnelSession: KeepaliveCadenceAdjusting {}
 
-/// Runs `InnerTLS.purgeOrphanedIdentities()` once off the main thread at launch and
+/// Runs `OrphanedIdentityPurge.purgeOrphanedIdentities()` once off the main thread at launch and
 /// gates TLS session assembly until the purge finishes, so startup never blocks
-/// `SolstoneSwiftApp.init()` and the purge can never delete a live handshake identity.
+/// `SolstoneSwiftApp.init()`.
 nonisolated final class InnerTLSOrphanPurgeBarrier: @unchecked Sendable {
     static let shared = InnerTLSOrphanPurgeBarrier()
 
@@ -114,7 +114,7 @@ nonisolated final class InnerTLSOrphanPurgeBarrier: @unchecked Sendable {
     init() {}
 
     /// Strictly once-only idempotent. Subsequent calls are no-ops.
-    func start(purge: @escaping @Sendable () -> Void = { InnerTLS.purgeOrphanedIdentities() }) {
+    func start(purge: @escaping @Sendable () -> Void = { OrphanedIdentityPurge.purgeOrphanedIdentities() }) {
         let shouldStart = self.state.withLock { state -> Bool in
             guard !state.started else { return false }
             state.started = true
@@ -212,14 +212,12 @@ final class CFTunnelTransport: Transporting {
     @ObservationIgnored
     private let loadPairing: @Sendable () throws -> StoredPairing?
     @ObservationIgnored
-    private let makeSession: @Sendable (StoredPairing) -> any TunnelSessioning & MuxStreamOpening
+    private let makeSession: @Sendable (StoredPairing) -> any TunnelSessioning & LoopbackBridging
 
     @ObservationIgnored
-    private var session: (any TunnelSessioning & MuxStreamOpening)?
+    private var session: (any TunnelSessioning & LoopbackBridging)?
     @ObservationIgnored
     private var sessionEpoch: UInt64 = 0
-    @ObservationIgnored
-    private var proxy: LoopbackProxy?
     @ObservationIgnored
     private var stateTask: Task<Void, Never>?
     @ObservationIgnored
@@ -239,7 +237,7 @@ final class CFTunnelTransport: Transporting {
         appConfig: AppConfig? = nil,
         diagnosticLog: DiagnosticLog? = nil,
         loadPairing: @escaping @Sendable () throws -> StoredPairing? = { try SPLRuntime.keychainStore.load() },
-        makeSession: @escaping @Sendable (StoredPairing) -> any TunnelSessioning & MuxStreamOpening = CFTunnelTransport.makeProductionSession,
+        makeSession: @escaping @Sendable (StoredPairing) -> any TunnelSessioning & LoopbackBridging = CFTunnelTransport.makeProductionSession,
         attemptUpdatesDrainDeadline: Duration = CFTunnelTransport.defaultAttemptUpdatesDrainDeadline,
         origins: JournalWebOriginStore = .shared,
         orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier = .shared
@@ -330,7 +328,7 @@ final class CFTunnelTransport: Transporting {
     }
 
     private func raceStartupAgainstConnectWindow(
-        session: any TunnelSessioning & MuxStreamOpening,
+        session: any TunnelSessioning & LoopbackBridging,
         journalInstanceID: String,
         candidates: [TransportEndpoint],
         onStageChange: @Sendable @escaping (TransportStage) -> Void,
@@ -391,7 +389,7 @@ final class CFTunnelTransport: Transporting {
     }
 
     private func startSessionAndProxy(
-        session: any TunnelSessioning & MuxStreamOpening,
+        session: any TunnelSessioning & LoopbackBridging,
         journalInstanceID: String,
         candidates: [TransportEndpoint],
         onStageChange: @Sendable @escaping (TransportStage) -> Void,
@@ -409,19 +407,22 @@ final class CFTunnelTransport: Transporting {
         onStageChange(.tlsHandshaking)
         onStageChange(.muxReady)
 
-        let proxy = LoopbackProxy(opener: session, onPeerStreamReset: { [diagnosticLog] reason in
-            let kind = JournalLinkEventKind(peerReset: reason)
-            let timestamp = Date()
-            Task { @MainActor in
-                diagnosticLog?.noteJournalLinkEvent(kind, at: timestamp)
-            }
-        })
-        // The in-app journal's origin is the proxy's port: asking for the port
-        // the last proxy had keeps the page's cache and storage.
+        // The in-app journal's origin is the loopback bridge's port: asking for
+        // the port the last bridge had keeps the page's cache and storage.
         let preferredPort = self.origins.preferredPort(for: journalInstanceID)
         let port: Int
         do {
-            let binding = try await proxy.start(preferredPort: preferredPort)
+            let binding = try await session.startLoopbackBridge(
+                preferredPort: preferredPort,
+                capability: .process,
+                onPeerStreamReset: { [diagnosticLog] reason in
+                    let kind = JournalLinkEventKind(peerReset: reason)
+                    let timestamp = Date()
+                    Task { @MainActor in
+                        diagnosticLog?.noteJournalLinkEvent(kind, at: timestamp)
+                    }
+                }
+            )
             try self.checkCurrent(epoch)
             port = Int(binding.port)
             self.origins.recordPort(binding.port, for: journalInstanceID)
@@ -429,10 +430,9 @@ final class CFTunnelTransport: Transporting {
                 self.noteOriginChanged(fallback)
             }
         } catch {
-            await proxy.stop()
+            await session.stopLoopbackBridge()
             throw error
         }
-        self.proxy = proxy
         let nextGeneration = self.generationSnapshot.currentGeneration + 1
         self.generationSnapshot = TransportGenerationSnapshot(
             currentGeneration: nextGeneration,
@@ -460,7 +460,6 @@ final class CFTunnelTransport: Transporting {
     public func disconnect() async {
         self.sessionEpoch &+= 1
         let closingGeneration = self.generationSnapshot.activeGeneration
-        let closingProxy = self.proxy
         let closingSession = self.session
         let closingUpdates = self.attemptUpdatesTask
         self.stateTask?.cancel()
@@ -468,7 +467,6 @@ final class CFTunnelTransport: Transporting {
         self.connectionModeTask?.cancel()
         self.connectionModeTask = nil
         self.attemptUpdatesTask = nil
-        self.proxy = nil
         self.session = nil
         self.connectionMode = nil
         if let closingGeneration {
@@ -478,7 +476,7 @@ final class CFTunnelTransport: Transporting {
                 lastClosedGeneration: closingGeneration
             )
         }
-        await closingProxy?.stop()
+        await closingSession?.stopLoopbackBridge()
         await closingSession?.disconnect()
         await self.drainAttemptUpdates(task: closingUpdates)
     }
@@ -605,7 +603,7 @@ final class CFTunnelTransport: Transporting {
 
     nonisolated static func makeProductionSession(
         pairing: StoredPairing
-    ) -> any TunnelSessioning & MuxStreamOpening {
+    ) -> TunnelSession {
         let session = TunnelSession(
             pairing: pairing,
             clientInfo: SPLRuntime.clientInfo,
@@ -624,6 +622,8 @@ final class CFTunnelTransport: Transporting {
         // Keep the runtime existential narrow while making an SDK conformance change a compile error.
         let _: any TunnelAttemptObserving = session
         let _: any UnknownJournalObserving = session
+        let _: any LoopbackBridging = session
+        let _: any ControlRequestSending = session
         return session
     }
 }

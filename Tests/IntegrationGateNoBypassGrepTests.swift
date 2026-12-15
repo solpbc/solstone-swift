@@ -15,11 +15,13 @@ final class IntegrationGateNoBypassGrepTests: XCTestCase {
             "--integration-test-live",
             "--ui-test",
             "openStream",
-            "MuxStreamOpening",
+            "startLoopbackBridge",
+            "LoopbackBridging",
+            "sendControlRequest",
+            "ControlRequestSending",
             "keychainStore.save",
             ".delete",
             "EndpointCache.wipe",
-            "LoopbackProxy(",
         ] {
             XCTAssertFalse(text.contains(forbidden), forbidden)
         }

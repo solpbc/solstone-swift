@@ -3,7 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 
 private nonisolated final class CatalogStubURLProtocol: URLProtocol, @unchecked Sendable {

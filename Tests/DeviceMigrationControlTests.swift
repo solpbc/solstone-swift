@@ -4,45 +4,27 @@
 import Foundation
 import Crypto
 import os
-import SPLTunnel
 import XCTest
-@testable import SPLTunnel
+@testable import SolstoneSPL
 @testable import solstone_swift
 
-private final class MigrationStreamHolder: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stream: MuxStream?
-
-    func set(_ stream: MuxStream) {
-        self.lock.withLock { self.stream = stream }
-    }
-
-    func deliver(_ data: Data) {
-        let stream = self.lock.withLock { self.stream }
-        if let stream {
-            Task {
-                var offset = 0
-                while offset < data.count {
-                    let end = min(offset + 19, data.count)
-                    _ = await stream.deliverInboundData(Data(data[offset..<end]))
-                    offset = end
-                }
-                await stream.deliverInboundClose()
-            }
-        }
-    }
+private struct CapturedControlRequest: Sendable {
+    let method: String
+    let path: String
+    let headers: [ControlHTTPHeader]
+    let body: Data
 }
 
-private final class MigrationMuxCapture: @unchecked Sendable {
+private final class MigrationRequestCapture: @unchecked Sendable {
     private let lock = NSLock()
-    private var frames = Data()
+    private var request: CapturedControlRequest?
 
-    func append(_ data: Data) {
-        self.lock.withLock { self.frames.append(data) }
+    func set(_ request: CapturedControlRequest) {
+        self.lock.withLock { self.request = request }
     }
 
-    func data() -> Data {
-        self.lock.withLock { self.frames }
+    func get() -> CapturedControlRequest? {
+        self.lock.withLock { self.request }
     }
 }
 
@@ -59,31 +41,20 @@ private final class MigrationResponseCapture: @unchecked Sendable {
     }
 }
 
-private actor MigrationControlSession: TunnelSessioning, MuxStreamOpening {
-    nonisolated let stateUpdates = AsyncStream<SPLTunnel.TunnelState> { $0.finish() }
+private actor MigrationControlSession: TunnelSessioning, ControlRequestSending {
+    nonisolated let stateUpdates = AsyncStream<SolstoneSPL.TunnelState> { $0.finish() }
     nonisolated let connectionModeUpdates = AsyncStream<ConnectionMode?> { $0.finish() }
     private(set) var connectionMode: ConnectionMode?
-    private let stream: MuxStream
-    private let capture: MigrationMuxCapture
+    private let response: Data?
+    private let capture: MigrationRequestCapture
+    private let repliesToClose: Bool
     private var disconnectCount = 0
+    private var requestCancelled = false
 
-    init(response: Data?, capture: MigrationMuxCapture, repliesToClose: Bool = true) {
+    init(response: Data?, capture: MigrationRequestCapture, repliesToClose: Bool = true) {
+        self.response = response
         self.capture = capture
-        let holder = MigrationStreamHolder()
-        self.stream = MuxStream(
-            id: 7,
-            sink: { frame in
-                capture.append(frame)
-                if repliesToClose,
-                   let response,
-                   frame.count > 4,
-                   frame[4] & FrameFlags.close.rawValue != 0 {
-                    holder.deliver(response)
-                }
-            },
-            onTerminal: { _ in }
-        )
-        holder.set(self.stream)
+        self.repliesToClose = repliesToClose
     }
 
     func connect(endpoints: [TransportEndpoint]) async throws -> ConnectedVia {
@@ -95,15 +66,46 @@ private actor MigrationControlSession: TunnelSessioning, MuxStreamOpening {
         self.connectionMode = nil
     }
 
-    func openStream() async throws -> MuxStream { self.stream }
+    func sendControlRequest(
+        method: String,
+        path: String,
+        headers: [ControlHTTPHeader],
+        body: Data,
+        maxResponseBytes: Int,
+        shouldContinue: @concurrent @Sendable () async -> Bool
+    ) async throws -> ControlHTTPResponse {
+        self.capture.set(CapturedControlRequest(method: method, path: path, headers: headers, body: body))
+        if !self.repliesToClose {
+            do {
+                try await Task.sleep(for: .seconds(30))
+            } catch is CancellationError {
+                self.requestCancelled = true
+                throw CancellationError()
+            }
+        }
+        guard await shouldContinue() else {
+            self.requestCancelled = true
+            throw CancellationError()
+        }
+        guard let response else {
+            throw ControlRequestError.invalidHTTP
+        }
+        guard response.count <= maxResponseBytes + 32_768 else {
+            throw ControlRequestError.responseTooLarge
+        }
+        guard let parsed = MigrationHTTPResponseParser.parse(response, endOfStream: true) else {
+            throw ControlRequestError.invalidHTTP
+        }
+        return ControlHTTPResponse(status: parsed.status, body: parsed.body)
+    }
 
     func inboundActivitySnapshot() async -> UInt64 { 0 }
 
-    func capturedFrames() -> Data { self.capture.data() }
+    func capturedRequest() -> CapturedControlRequest? { self.capture.get() }
 
     func disconnections() -> Int { self.disconnectCount }
 
-    func streamState() async -> StreamState { await self.stream.state }
+    func wasRequestCancelled() -> Bool { self.requestCancelled }
 }
 
 @MainActor
@@ -275,7 +277,7 @@ final class DeviceMigrationControlTests: XCTestCase {
             "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: \(expectedResponseBody.count)\r\nConnection: close\r\n\r\n".utf8
         )
             + expectedResponseBody
-        let capture = MigrationMuxCapture()
+        let capture = MigrationRequestCapture()
         let session = MigrationControlSession(response: response, capture: capture)
         let exchange = SPLMigrationControlExchange(makeSession: { _ in session })
         let responseCapture = MigrationResponseCapture()
@@ -294,19 +296,11 @@ final class DeviceMigrationControlTests: XCTestCase {
         XCTAssertEqual(responseCapture.get(), expectedResponseBody)
         let disconnectCount = await session.disconnections()
         XCTAssertEqual(disconnectCount, 1)
-        var decoder = FrameDecoder()
-        let frames = await session.capturedFrames()
-        decoder.feed(frames)
-        var requestPayload = Data()
-        while let frame = try decoder.next() {
-            if frame.flags & FrameFlags.data.rawValue != 0 {
-                requestPayload.append(frame.payload)
-            }
-        }
-        let request = try XCTUnwrap(String(data: requestPayload, encoding: .utf8))
-        XCTAssertTrue(request.hasPrefix("POST /app/network/api/clients/self/rekey HTTP/1.1\r\n"))
-        XCTAssertTrue(request.contains("Content-Length: \(body.count)\r\n\r\n"))
-        XCTAssertTrue(request.hasSuffix(String(decoding: body, as: UTF8.self)))
+        let capturedRequest = await session.capturedRequest()
+        let request = try XCTUnwrap(capturedRequest)
+        XCTAssertEqual(request.method, "POST")
+        XCTAssertEqual(request.path, "/app/network/api/clients/self/rekey")
+        XCTAssertEqual(request.body, body)
     }
 
     func testPrivateMuxExchangeRejectsIncompleteAndExcessResponses() async throws {
@@ -317,7 +311,7 @@ final class DeviceMigrationControlTests: XCTestCase {
             + body + Data([0x21])
 
         for response in [incomplete, excess] {
-            let capture = MigrationMuxCapture()
+            let capture = MigrationRequestCapture()
             let session = MigrationControlSession(response: response, capture: capture)
             let exchange = SPLMigrationControlExchange(makeSession: { _ in session })
             do {
@@ -337,7 +331,7 @@ final class DeviceMigrationControlTests: XCTestCase {
     }
 
     func testCancelledPrivateMuxReadResetsStreamAndDisconnectsSession() async throws {
-        let capture = MigrationMuxCapture()
+        let capture = MigrationRequestCapture()
         let session = MigrationControlSession(response: nil, capture: capture, repliesToClose: false)
         let exchange = SPLMigrationControlExchange(makeSession: { _ in session })
         let task = Task {
@@ -349,7 +343,7 @@ final class DeviceMigrationControlTests: XCTestCase {
             ) { _ in }
         }
 
-        while (await session.capturedFrames()).isEmpty {
+        while (await session.capturedRequest()) == nil {
             await Task.yield()
         }
         task.cancel()
@@ -361,9 +355,9 @@ final class DeviceMigrationControlTests: XCTestCase {
         }
 
         let disconnectCount = await session.disconnections()
-        let streamState = await session.streamState()
+        let wasCancelled = await session.wasRequestCancelled()
         XCTAssertEqual(disconnectCount, 1)
-        XCTAssertEqual(streamState, .resetLocal)
+        XCTAssertTrue(wasCancelled)
     }
 
     @MainActor
@@ -379,7 +373,7 @@ final class DeviceMigrationControlTests: XCTestCase {
         XCTAssertEqual(entered, .success)
 
         let sessionBuilds = OSAllocatedUnfairLock<Int>(initialState: 0)
-        let capture = MigrationMuxCapture()
+        let capture = MigrationRequestCapture()
         let response = Data("HTTP/1.1 201 Created\r\nContent-Length: 2\r\n\r\n{}".utf8)
         let exchange = SPLMigrationControlExchange(
             makeSession: { _ in

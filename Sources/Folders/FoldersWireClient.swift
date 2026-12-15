@@ -3,7 +3,7 @@
 
 import Foundation
 import SolstonePhotosCore
-import SPLTunnel
+import SolstoneSPL
 
 /// Result of calling one `/app/devices/ingest/folder/photos/*` route.
 nonisolated enum FolderPhotoHTTPResult<T: Sendable>: Sendable {

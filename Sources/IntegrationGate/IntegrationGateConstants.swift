@@ -70,8 +70,7 @@ enum IntegrationGateConstants {
     // length and SHA-256 across runs. Live G2/G3 stay dormant until it exists.
     static let transcriptsServeFilePath = "/app/transcripts/api/serve_file/20260729/integration-gate/122500_300/ios-spl-gate-260729.m4a"
 
-    // Mirrors spl-swift Sources/SPLTunnel/Mux/MuxStream.swift:6 MuxConstants.initialCredit.
-    // MuxConstants is internal, so the app cannot read that value directly.
+    // Mirrors the SPL mux initial stream receive window (1 MiB).
     static let gateMuxInitialCreditBytes = 1 << 20
 
     static func gateDirectoryURL(fileManager: FileManager = .default) throws -> URL {

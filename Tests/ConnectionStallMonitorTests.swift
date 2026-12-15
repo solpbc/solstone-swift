@@ -3,7 +3,7 @@
 
 @testable import solstone_swift
 import XCTest
-import SPLTunnel
+import SolstoneSPL
 
 nonisolated final class ConnectionStallMonitorTests: XCTestCase {
     private func makeCredentials(pairing: StoredPairing? = nil) -> PairingCredentialStore {

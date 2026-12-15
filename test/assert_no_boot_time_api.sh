@@ -8,9 +8,11 @@ set -euo pipefail
 # (NSPrivacyAccessedAPICategorySystemBootTime); no privacy manifest here
 # declares that category, and the choice is to keep it that way rather than
 # declare it. Elapsed time uses Date(); expiries are enforced by the peer that
-# issued them. This scans the app's shipped sources AND every resolved package
-# checkout, so a dependency bump cannot bring one in unnoticed. Run after a
-# build that used -derivedDataPath "$DERIVED".
+# issued them. This scans the app's shipped Swift/Rust sources, resolved SwiftPM
+# checkouts, the static Rust archives inside SolstoneRust.xcframework, AND the
+# built app executable (`nm -u` for `_mach_absolute_time` and `otool`
+# `__objc_methname` for `systemUptime`). Run after a build that used
+# -derivedDataPath "$DERIVED".
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT_DIR"
 
@@ -19,7 +21,7 @@ checkouts="${DERIVED}/SourcePackages/checkouts"
 pattern='systemUptime|mach_absolute_time'
 
 # Fail closed: a missing checkout directory would otherwise read as "clean".
-if [ ! -d "${checkouts}/spl-swift/Sources" ]; then
+if [ ! -d "${checkouts}/solstone-photos-swift/Sources" ]; then
   echo "boot-time API assertion failed: resolved packages not found at ${checkouts}" >&2
   exit 1
 fi
@@ -33,11 +35,18 @@ if [ "${#app_sources[@]}" -eq 0 ]; then
   exit 1
 fi
 
+rust_scan_dirs=()
+for dir in Rust/src vendor; do
+  if [ -d "$dir" ]; then
+    rust_scan_dirs+=("$dir")
+  fi
+done
+
 # Only ripgrep exit 1 means "no match". Anything >=2 is an error and fails closed.
 status=0
 rg -n -e "$pattern" \
-  -g '*.swift' -g '*.h' -g '*.c' -g '*.cc' -g '*.cpp' -g '*.m' -g '*.mm' \
-  "${app_sources[@]}" "$checkouts" || status=$?
+  -g '*.swift' -g '*.rs' -g '*.h' -g '*.c' -g '*.cc' -g '*.cpp' -g '*.m' -g '*.mm' \
+  "${app_sources[@]}" "$checkouts" "${rust_scan_dirs[@]}" || status=$?
 case "$status" in
   0)
     echo "boot-time API assertion failed: the lines above use a SystemBootTime required-reason API; use Date() instead"
@@ -50,4 +59,49 @@ case "$status" in
     ;;
 esac
 
-echo "boot-time API assertion passed (${#app_sources[@]} app sources, $(ls "$checkouts" | wc -l | tr -d ' ') package checkouts)"
+# Linked Rust static archives (both device and simulator slices must be present and clean).
+rust_archives=(
+  "Rust/build/SolstoneRust.xcframework/ios-arm64/libsolstone_mobile.a"
+  "Rust/build/SolstoneRust.xcframework/ios-arm64_x86_64-simulator/libsolstone_mobile.a"
+)
+rust_archive_count=0
+for archive in "${rust_archives[@]}"; do
+  if [ ! -f "$archive" ]; then
+    echo "boot-time API assertion failed: missing Rust archive ${archive}" >&2
+    exit 1
+  fi
+  rust_archive_count=$((rust_archive_count + 1))
+  archive_syms="$(nm -u --no-llvm-bc "$archive")"
+  if grep -Eq '(^|[[:space:]])_mach_absolute_time($|[[:space:]])' <<< "$archive_syms"; then
+    echo "boot-time API assertion failed: ${archive} imports _mach_absolute_time" >&2
+    exit 1
+  fi
+done
+if [ "$rust_archive_count" -ne 2 ]; then
+  echo "boot-time API assertion failed: expected 2 Rust archives, checked ${rust_archive_count}" >&2
+  exit 1
+fi
+
+# Built app binaries under DERIVED (fail closed if none exist).
+app_binary_count=0
+while IFS= read -r app_bin; do
+  [ -f "$app_bin" ] || continue
+  app_binary_count=$((app_binary_count + 1))
+  app_syms="$(nm -u --no-llvm-bc "$app_bin")"
+  if grep -Eq '(^|[[:space:]])_mach_absolute_time($|[[:space:]])' <<< "$app_syms"; then
+    echo "boot-time API assertion failed: ${app_bin} imports _mach_absolute_time" >&2
+    exit 1
+  fi
+  app_methnames="$(otool -v -s __TEXT __objc_methname "$app_bin")"
+  if grep -Eq '(^|[[:space:]])systemUptime($|[[:space:]])' <<< "$app_methnames"; then
+    echo "boot-time API assertion failed: ${app_bin} references ObjC selector systemUptime" >&2
+    exit 1
+  fi
+done < <(find "${DERIVED}/Build/Products" -maxdepth 3 -path '*.app/solstone-swift' -type f 2>/dev/null | LC_ALL=C sort)
+
+if [ "$app_binary_count" -lt 1 ]; then
+  echo "boot-time API assertion failed: no built solstone-swift app binary found under ${DERIVED}/Build/Products" >&2
+  exit 1
+fi
+
+echo "boot-time API assertion passed (${#app_sources[@]} app sources, $(ls "$checkouts" | wc -l | tr -d ' ') package checkouts, ${rust_archive_count} Rust archives, ${app_binary_count} app binaries)"

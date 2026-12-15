@@ -6,7 +6,7 @@ import UIKit
 import Security
 import SolstonePhotosCore
 import SwiftUI
-import SPLTunnel
+import SolstoneSPL
 import os
 
 @MainActor

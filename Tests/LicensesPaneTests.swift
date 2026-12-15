@@ -40,10 +40,14 @@ nonisolated final class LicensesPaneTests: XCTestCase {
     // Falsified by a section with no text behind it, or by swift-crypto's NOTICE.txt going missing.
     func testTheFileNamesEverySectionAndCarriesTheUpstreamNotice() throws {
         let text = try resource("THIRD_PARTY_NOTICES", "md")
-        for section in ["## swift-crypto", "## Comfortaa", "## Argon2", "## Lucide", "## EFF"] {
+        for section in ["## swift-crypto", "## Comfortaa", "## Inter", "## Lucide", "## EFF"] {
             XCTAssertTrue(text.contains(section), section)
         }
         XCTAssertTrue(text.contains("The SwiftCrypto Project"))
+        let rust = try resource("RustNotices", "txt")
+        for cratePrefix in ["argon2-", "aws-lc-rs-", "rustls-"] {
+            XCTAssertTrue(rust.contains(cratePrefix), cratePrefix)
+        }
     }
 
     func testHeadingMarkersAndDividersBecomeStructure() {
@@ -92,6 +96,6 @@ nonisolated final class LicensesPaneTests: XCTestCase {
             }
         }
         XCTAssertEqual(shown, fileLines)
-        XCTAssertGreaterThan(fileLines.count, 500)
+        XCTAssertGreaterThan(fileLines.count, 350)
     }
 }

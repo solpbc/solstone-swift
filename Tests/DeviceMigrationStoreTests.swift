@@ -3,7 +3,7 @@
 
 import Crypto
 import Foundation
-import SPLTunnel
+import SolstoneSPL
 import XCTest
 import os
 @testable import solstone_swift

@@ -4,7 +4,7 @@
 import Foundation
 import os
 import XCTest
-import SPLTunnel
+import SolstoneSPL
 @testable import solstone_swift
 
 private final class StoredHolder: @unchecked Sendable {

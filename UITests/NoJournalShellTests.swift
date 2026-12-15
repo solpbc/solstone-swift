@@ -103,11 +103,11 @@ nonisolated final class NoJournalShellTests: XCTestCase {
     /// how-to line that no longer applies, and a silent link's wait ends on paste promptly. The
     /// simulator has no camera, so its scan tab hands over to paste on its own and paste is the
     /// entry it can drive; a scanned code takes the same path once its request is out. The link
-    /// names four unreachable private addresses. Since spl-swift 0.10.6 their dials start 0.5 s
-    /// apart, each bounded at 5 s, so the attempt fails in about 6.5 s, before the eight seconds
-    /// the "still trying" caption waits for: no silent link holds the wait that long any more
-    /// (before 0.10.6 the dials ran one after another, about 20 s). The caption's timer and text
-    /// are covered in PairFlowViewTests.
+    /// names four unreachable private addresses. Their dials start 0.5 s apart, each bounded at
+    /// 5 s, so the attempt fails in about 6.5 s, before the eight seconds the "still trying"
+    /// caption waits for: no silent link holds the wait that long any more (historically the
+    /// dials ran sequentially, taking about 20 s). The caption's timer and text are covered in
+    /// PairFlowViewTests.
     @MainActor
     func testPastedLinkAttemptShowsTheWaitingScreenAndASilentLinkEndsOnPaste() {
         let app = self.launchNoJournalApp(extraArguments: ["--ui-test-reset-on-this-phone"])

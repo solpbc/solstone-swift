@@ -48,9 +48,6 @@ packages:
   SwiftCrypto:
     url: https://github.com/apple/swift-crypto.git
     from: "3.0.0"
-  spl-swift:
-    url: https://github.com/solpbc/spl-swift.git
-    exactVersion: "0.10.8"
   solstone-photos-swift:
     url: https://github.com/solpbc/solstone-photos-swift.git
     exactVersion: "0.2.16"
@@ -157,17 +154,16 @@ targets:
           - app.solstone.swift.sync-processing
         solstoneSourceCommit: "$(SOLSTONE_SOURCE_COMMIT)"
         solstoneBuildConfiguration: "$(SOLSTONE_BUILD_CONFIGURATION)"
-        solstoneSPLSwiftIdentity: "$(SOLSTONE_SPL_SWIFT_IDENTITY)"
-        solstoneSPLSwiftVersion: "$(SOLSTONE_SPL_SWIFT_VERSION)"
-        solstoneSPLSwiftRevision: "$(SOLSTONE_SPL_SWIFT_REVISION)"
+        solstoneSPLIdentity: "$(SOLSTONE_SPL_IDENTITY)"
+        solstoneSPLVersion: "$(SOLSTONE_SPL_VERSION)"
+        solstoneSPLRevision: "$(SOLSTONE_SPL_REVISION)"
     dependencies:
       - package: SolstoneMobile
+        product: SolstoneMobile
+      - package: SolstoneMobile
+        product: SolstoneSPL
       - package: ConnectIQ
         product: ConnectIQ
-      - package: spl-swift
-        product: SPLTunnel
-      - package: spl-swift
-        product: SPLMark
       - package: solstone-photos-swift
         product: SolstonePhotosCore
       - package: solstone-photos-swift
@@ -590,12 +586,13 @@ targets:
       - Tests/Fixtures/DeviceMigration/v1.schema.json
       - Tests/Fixtures/DeviceMigration/v1.vectors.json
       - Tests/Fixtures/DeviceMigration/issued-crypto-memory-fixture-261006.json
+      - Tests/Fixtures/LegacyPairing
     dependencies:
       - target: solstone-swift
-      - package: spl-swift
-        product: SPLTunnel
-      - package: spl-swift
-        product: SPLMark
+      - package: SolstoneMobile
+        product: SolstoneMobile
+      - package: SolstoneMobile
+        product: SolstoneSPL
       - package: solstone-photos-swift
         product: SolstonePhotosCore
       - package: solstone-photos-swift

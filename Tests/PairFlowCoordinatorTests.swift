@@ -4,8 +4,8 @@
 @testable import solstone_swift
 import Foundation
 import Security
-// Reaches SPLTunnel package internals; relies on Xcode compiling SPM products with testability in Debug.
-@testable import SPLTunnel
+// Reaches SolstoneSPL package internals; relies on Xcode compiling SPM products with testability in Debug.
+@testable import SolstoneSPL
 import XCTest
 import os
 
@@ -18,133 +18,6 @@ private struct CoordinatorStubNetworkReader: OwnNetworkReading {
 }
 
 private struct CoordinatorDummyError: Error, Sendable {}
-
-// Counts dials and fails before any request bytes are committed, so the count
-// tracks one transport dial per pairing attempt.
-private final class CountingThrowingLANPairTransport: LANPairTransport, @unchecked Sendable {
-    private let countLock = OSAllocatedUnfairLock(initialState: 0)
-
-    var count: Int {
-        countLock.withLock { $0 }
-    }
-
-    func prepare(
-        host _: String,
-        port _: Int,
-        caFingerprintBytes _: [UInt8],
-        unpinnedInterface _: Bool
-    ) async throws -> any LANPairAttempt {
-        countLock.withLock { $0 += 1 }
-        throw CoordinatorDummyError()
-    }
-}
-
-private final class StubLANPairTransport: LANPairTransport, @unchecked Sendable {
-    typealias Handler = @Sendable (
-        _ host: String,
-        _ port: Int,
-        _ caFingerprintBytes: [UInt8],
-        _ requestBytes: Data
-    ) async throws -> (status: Int, body: Data)
-
-    private let handler: Handler
-
-    init(handler: @escaping Handler) {
-        self.handler = handler
-    }
-
-    func prepare(
-        host: String,
-        port: Int,
-        caFingerprintBytes: [UInt8],
-        unpinnedInterface _: Bool
-    ) async throws -> any LANPairAttempt {
-        StubLANPairAttempt(
-            host: host,
-            port: port,
-            caFingerprintBytes: caFingerprintBytes,
-            handler: handler
-        )
-    }
-}
-
-// The dial-time inputs are captured at prepare and replayed to the handler at
-// send, so the existing four-argument handler contract is unchanged.
-private final class StubLANPairAttempt: LANPairAttempt, @unchecked Sendable {
-    let pinnedCACertificateDER: Data = {
-        guard let certificate = try? CertChain.certificates(fromPEM: CertlessTrustFixtures.caPEM).first else {
-            return Data()
-        }
-        return SecCertificateCopyData(certificate) as Data
-    }()
-    private let host: String
-    private let port: Int
-    private let caFingerprintBytes: [UInt8]
-    private let handler: StubLANPairTransport.Handler
-    private let closedLock = OSAllocatedUnfairLock(initialState: false)
-
-    var isClosed: Bool {
-        closedLock.withLock { $0 }
-    }
-
-    init(
-        host: String,
-        port: Int,
-        caFingerprintBytes: [UInt8],
-        handler: @escaping StubLANPairTransport.Handler
-    ) {
-        self.host = host
-        self.port = port
-        self.caFingerprintBytes = caFingerprintBytes
-        self.handler = handler
-    }
-
-    func send(requestBytes: Data) async throws -> (status: Int, body: Data) {
-        try await handler(host, port, caFingerprintBytes, requestBytes)
-    }
-
-    func close() async {
-        closedLock.withLock { $0 = true }
-    }
-}
-
-private final class CoordinatorRelayURLProtocol: URLProtocol, @unchecked Sendable {
-    struct State: Sendable {
-        var responseData = Data()
-        var statusCode = 200
-        var error: URLError?
-    }
-
-    private static let state = OSAllocatedUnfairLock(initialState: State())
-
-    static func configure(responseData: Data = Data(), statusCode: Int = 200, error: URLError? = nil) {
-        state.withLock {
-            $0.responseData = responseData
-            $0.statusCode = statusCode
-            $0.error = error
-        }
-    }
-
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func startLoading() {
-        let current = Self.state.withLock { $0 }
-        if let error = current.error {
-            client?.urlProtocol(self, didFailWithError: error)
-            return
-        }
-        let response = HTTPURLResponse(
-            url: request.url!,
-            statusCode: current.statusCode,
-            httpVersion: nil,
-            headerFields: nil
-        )!
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: current.responseData)
-        client?.urlProtocolDidFinishLoading(self)
-    }
-    override func stopLoading() {}
-}
 
 nonisolated final class PairFlowCoordinatorTests: XCTestCase {
     @MainActor
@@ -210,10 +83,16 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
     @MainActor
     func testCoordinatorFailureResetsAutoPairLatchAndAllowsRetry() async throws {
         let store = Self.makeStore()
-        let transport = CountingThrowingLANPairTransport()
+        let attemptCount = OSAllocatedUnfairLock(initialState: 0)
         let coordinator = PairFlowCoordinator(
             store: store,
-            pairClient: PairClient(session: .shared, lanTransport: transport, clientInfo: SPLRuntime.clientInfo),
+            pairClient: PairClient(
+                clientInfo: SPLRuntime.clientInfo,
+                startHandler: { _ in
+                    attemptCount.withLock { $0 += 1 }
+                    throw SPLFFIError(code: "io", message: "unreachable")
+                }
+            ),
             networkReader: CoordinatorStubNetworkReader(value: [
                 IPv4Interface(address: "192.168.1.20", netmask: "255.255.255.0")
             ])
@@ -226,8 +105,7 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
             XCTFail("expected pairing to fail")
         } catch {}
 
-        // The link's one private address is dialled twice: local interfaces, then the system route.
-        XCTAssertEqual(transport.count, 2)
+        XCTAssertEqual(attemptCount.withLock { $0 }, 1)
         XCTAssertFalse(coordinator.hasAutoPaired)
         XCTAssertTrue(coordinator.canStartPairingInput)
         guard case .failed = coordinator.state else {
@@ -239,7 +117,7 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
             XCTFail("expected retry pairing to fail")
         } catch {}
 
-        XCTAssertEqual(transport.count, 4)
+        XCTAssertEqual(attemptCount.withLock { $0 }, 2)
     }
 
     @MainActor
@@ -249,12 +127,35 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
         defer { try? store.clearPairing() }
 
         let endpointCache = EndpointCache(fileURL: Self.tempFileURL())
+        let jid = try CertChain.journalID(ofCAChainPEM: CertlessTrustFixtures.caPEM)
         let client = PairClient(
-            session: Self.relaySession(error: URLError(.cannotConnectToHost)),
-            lanTransport: StubLANPairTransport { _, _, _, _ in
-                (status: 200, body: try Self.lanSuccessData())
-            },
-            clientInfo: SPLRuntime.clientInfo
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { req in
+                let winner = req.direct?.candidates.first
+                return PairStartResponse(
+                    opID: req.opID,
+                    kind: "direct",
+                    credential: RustCredential(
+                        clientKeyPEM: "test-key",
+                        clientCertPEM: CertlessTrustFixtures.leafPEM,
+                        caChainPEM: [CertlessTrustFixtures.caPEM],
+                        caFPPrefix: [],
+                        instanceID: jid,
+                        homeLabel: "sol",
+                        endpoints: [],
+                        homeAttestation: "attestation",
+                        localEndpoints: [RustLocalEndpoint(ip: "10.0.0.2", port: 9443, scope: "wifi")],
+                        relayOrigin: nil,
+                        deviceToken: nil,
+                        deviceTokenExpiresAt: nil
+                    ),
+                    winningEndpoint: winner.map { RustEndpointAddr(host: $0.host, port: $0.port) },
+                    pairStatus: 200,
+                    relayAccessRejected: nil,
+                    enrollStatus: nil,
+                    enrollError: nil
+                )
+            }
         )
         let coordinator = PairFlowCoordinator(
             store: store,
@@ -541,17 +442,6 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
             savePairing: { pairing in state.withLock { $0 = pairing } },
             deletePairing: { state.withLock { $0 = nil } }
         )
-    }
-
-    private static func relaySession(
-        responseData: Data = Data(),
-        statusCode: Int = 200,
-        error: URLError? = nil
-    ) -> URLSession {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [CoordinatorRelayURLProtocol.self]
-        CoordinatorRelayURLProtocol.configure(responseData: responseData, statusCode: statusCode, error: error)
-        return URLSession(configuration: configuration)
     }
 
     private static func canonicalDirectURL() -> URL {
@@ -858,17 +748,6 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
             .appendingPathComponent("endpoints.json")
     }
 
-    private static func lanSuccessData() throws -> Data {
-        try JSONEncoder().encode(LANResponsePayload(
-            instanceID: CertChain.journalID(ofCAChainPEM: CertlessTrustFixtures.caPEM),
-            homeLabel: "sol",
-            clientCert: CertlessTrustFixtures.leafPEM,
-            caChain: [CertlessTrustFixtures.caPEM],
-            homeAttestation: "attestation",
-            localEndpoints: [LocalEndpoint(host: "10.0.0.2", port: 9443, scope: "wifi")]
-        ))
-    }
-
     private static func pairing(
         instanceID: String,
         homeLabel: String = "sol",
@@ -914,23 +793,5 @@ private actor PairFlowPairingResponseGate {
     func resume(with pairing: StoredPairing) {
         self.pairingContinuation?.resume(returning: pairing)
         self.pairingContinuation = nil
-    }
-}
-
-private struct LANResponsePayload: Encodable {
-    let instanceID: String
-    let homeLabel: String
-    let clientCert: String
-    let caChain: [String]
-    let homeAttestation: String
-    let localEndpoints: [LocalEndpoint]
-
-    enum CodingKeys: String, CodingKey {
-        case instanceID = "instance_id"
-        case homeLabel = "home_label"
-        case clientCert = "client_cert"
-        case caChain = "ca_chain"
-        case homeAttestation = "home_attestation"
-        case localEndpoints = "local_endpoints"
     }
 }

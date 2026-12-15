@@ -3,7 +3,7 @@
 
 import Foundation
 import XCTest
-import SPLTunnel
+import SolstoneSPL
 @testable import solstone_swift
 
 final class JournalVersionMetadataTests: XCTestCase {
