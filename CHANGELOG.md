@@ -6,6 +6,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.37 (193)] - 2026-12-16
+
 ### Fixed
 
 - on iphone and ipad, a glow you made could have brief gaps in the audio.
