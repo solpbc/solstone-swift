@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+import CryptoKit
+import Foundation
+import os
+
+nonisolated enum KeyedPath: Codable, Equatable, Sendable {
+    case direct([String], UInt16)
+    case relay(String)
+}
+
+// The backup retains the paired CA for MOVE_IDENT. No bearer or device key.
+nonisolated struct KeyedBinding: Codable, Equatable, Sendable {
+    let jid: String
+    let handle: Data
+    let cid: Data
+    let ca: Data
+    let path: KeyedPath
+
+    func validate() throws {
+        guard UUID(uuidString: self.jid)?.uuidString.lowercased() == self.jid,
+              self.handle.count == 16, self.cid.count == 32, !self.ca.isEmpty
+        else { throw KeyedStorageError.unavailable }
+        switch self.path {
+        case .direct(let addresses, let port):
+            guard (1...4).contains(addresses.count), !addresses.contains(""), port > 0 else {
+                throw KeyedStorageError.unavailable
+            }
+        case .relay(let origin):
+            guard origin.hasPrefix("https://") else { throw KeyedStorageError.unavailable }
+        }
+    }
+}
+
+// Only verified issuance supplies these values. Revalidate the public identity
+// and the exact route in the shared client before comparison or dialing.
+nonisolated struct KeyedDevice: Codable, Sendable, CustomReflectable {
+    let binding: KeyedBinding
+    let leaf: Data
+    let spki: Data
+    let privateKey: Data
+    let deviceKey: Data
+    let relayBundle: Data?
+
+    var customMirror: Mirror { Mirror(self, children: [:]) }
+
+    func validate() throws {
+        try self.binding.validate()
+        guard self.deviceKey.count == 32, !self.leaf.isEmpty, !self.spki.isEmpty, !self.privateKey.isEmpty,
+              Data(SHA256.hash(data: self.leaf)) == self.binding.cid
+        else { throw KeyedStorageError.unavailable }
+        switch self.binding.path {
+        case .direct: guard self.relayBundle == nil else { throw KeyedStorageError.unavailable }
+        case .relay: guard self.relayBundle?.isEmpty == false else { throw KeyedStorageError.unavailable }
+        }
+    }
+}
+
+nonisolated struct KeyedPairingSlot: Sendable {
+    enum Phase: String, Codable, Sendable {
+        case vacant, unconfirmed, approved, confirmed, retiring
+        case incomplete, restored, needsRoute, recovery
+    }
+    enum Action { case approve, mismatch, abandon, trafficOK, revoked }
+    struct Snapshot: Sendable {
+        let phase: Phase
+        fileprivate let revision: UUID
+        let binding: KeyedBinding?
+        let leaf: Data?
+        let spki: Data?
+    }
+
+    private struct Local: Codable {
+        let revision: UUID
+        let phase: Phase
+        let device: KeyedDevice?
+        let peerID: UUID?
+        let retiring: KeyedBinding?
+    }
+
+    private struct Portable: Codable, CustomReflectable {
+        let revision: UUID
+        let binding: KeyedBinding
+        let moveKey: Data
+        var eligible: Bool
+        var customMirror: Mirror { Mirror(self, children: [:]) }
+    }
+
+    // One app process, including all scenes. No owner or network callback under this lock.
+    private static let guardLock = OSAllocatedUnfairLock(initialState: Set<UUID>())
+    private let items: any KeyedItems
+
+    init(items: any KeyedItems) { self.items = items }
+
+    private func save<T: Encodable>(_ record: T, to item: KeyedItem, creating: Bool = false) throws {
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let data = try encoder.encode(record)
+        guard data.count <= 1024 * 1024 else { throw KeyedStorageError.unavailable }
+        try self.items.write(data, to: item, creating: creating)
+        guard try self.items.read(item) == data else { throw KeyedStorageError.unavailable }
+    }
+
+    private func read<T: Decodable>(_ item: KeyedItem, as type: T.Type) throws -> T? {
+        guard let data = try self.items.read(item) else { return nil }
+        guard data.count <= 1024 * 1024 else { throw KeyedStorageError.unavailable }
+        return try PropertyListDecoder().decode(type, from: data)
+    }
+
+    private func publish(
+        _ phase: Phase, _ device: KeyedDevice?, peerID: UUID? = nil,
+        retiring: KeyedBinding? = nil, creating: Bool = false
+    ) throws -> Local {
+        let local = Local(revision: UUID(), phase: phase, device: device, peerID: peerID, retiring: retiring)
+        try self.save(local, to: .device, creating: creating)
+        return local
+    }
+
+    private func finishRemoval(_ intent: Local, peer: Portable?) throws -> Local {
+        guard intent.phase == .retiring, intent.device == nil, let expected = intent.retiring else {
+            throw KeyedStorageError.unavailable
+        }
+        try expected.validate()
+        if let peer {
+            guard intent.peerID == peer.revision, expected == peer.binding else {
+                throw KeyedStorageError.unavailable
+            }
+            try self.items.removePortable()
+        }
+        guard try self.items.read(.portable) == nil else { throw KeyedStorageError.unavailable }
+        return try self.publish(.vacant, nil)
+    }
+
+    private func load() throws -> (Local, Portable?) {
+        let local = try self.read(.device, as: Local.self)
+        var portable = try self.read(.portable, as: Portable.self)
+        if let portable {
+            try portable.binding.validate()
+            guard portable.moveKey.count == 32 else { throw KeyedStorageError.unavailable }
+        }
+        guard let local else {
+            guard let portable else { return (try self.publish(.vacant, nil, creating: true), nil) }
+            let phase: Phase
+            if !portable.eligible { phase = .recovery }
+            else if case .direct = portable.binding.path { phase = .restored }
+            else { phase = .needsRoute }
+            return (Local(revision: portable.revision, phase: phase, device: nil, peerID: portable.revision, retiring: nil), portable)
+        }
+        if local.phase == .retiring { return (try self.finishRemoval(local, peer: portable), nil) }
+        guard local.retiring == nil else { throw KeyedStorageError.unavailable }
+        if local.phase == .vacant && local.device == nil && local.peerID == nil && portable == nil { return (local, nil) }
+        guard let device = local.device, [.unconfirmed, .approved, .confirmed].contains(local.phase) else {
+            throw KeyedStorageError.unavailable
+        }
+        try device.validate()
+        guard var peer = portable else {
+            guard local.phase == .unconfirmed else { throw KeyedStorageError.unavailable }
+            return (Local(revision: local.revision, phase: .incomplete, device: device, peerID: nil, retiring: nil), nil)
+        }
+        guard local.peerID == peer.revision, device.binding == peer.binding, !peer.eligible || local.phase == .confirmed else {
+            throw KeyedStorageError.unavailable
+        }
+        if local.phase == .confirmed && !peer.eligible {
+            peer.eligible = true
+            try self.save(peer, to: .portable)
+            portable = peer
+        }
+        return (local, portable)
+    }
+
+    private func snapshot(_ local: Local, _ portable: Portable?) -> Snapshot {
+        Snapshot(phase: local.phase, revision: local.revision, binding: local.device?.binding ?? portable?.binding,
+                 leaf: local.device?.leaf, spki: local.device?.spki)
+    }
+
+    private func guarded<T: Sendable>(
+        _ expected: Snapshot? = nil, revoking: Bool = false,
+        _ body: @Sendable (Local, Portable?) throws -> T
+    ) throws -> T {
+        do {
+            return try Self.guardLock.withLock { fenced in
+                if revoking, let expected { fenced.insert(expected.revision) }
+                let (local, portable) = try self.load()
+                if let expected, expected.revision != local.revision || expected.phase != local.phase {
+                    fenced.remove(expected.revision)
+                    throw KeyedStorageError.unavailable
+                }
+                guard revoking || !fenced.contains(local.revision) else { throw KeyedStorageError.unavailable }
+                let result = try body(local, portable)
+                if revoking { fenced.remove(local.revision) }
+                return result
+            }
+        } catch {
+            throw KeyedStorageError.unavailable
+        }
+    }
+
+    func current() throws -> Snapshot { try self.guarded { self.snapshot($0, $1) } }
+
+    func stage(_ device: KeyedDevice, moveKey: Data, replacing vacancy: Snapshot) throws -> Snapshot {
+        try self.guarded(vacancy) { local, _ in
+            guard local.phase == .vacant, moveKey.count == 32 else { throw KeyedStorageError.unavailable }
+            try device.validate()
+            let portable = Portable(revision: UUID(), binding: device.binding, moveKey: moveKey, eligible: false)
+            let staged = try self.publish(.unconfirmed, device, peerID: portable.revision)
+            try self.save(portable, to: .portable, creating: true)
+            return self.snapshot(staged, portable)
+        }
+    }
+
+    func change(_ expected: Snapshot, _ action: Action) throws -> Snapshot {
+        let revoking: Bool
+        switch action {
+        case .revoked: revoking = [.approved, .confirmed].contains(expected.phase)
+        case .abandon: revoking = [.incomplete, .unconfirmed, .approved].contains(expected.phase)
+        case .mismatch: revoking = expected.phase == .unconfirmed
+        default: revoking = false
+        }
+        return try self.guarded(expected, revoking: revoking) { local, peer in
+            switch (local.phase, action) {
+            case (.unconfirmed, .approve):
+                return try self.snapshot(self.publish(.approved, local.device, peerID: local.peerID), peer)
+            case (.approved, .trafficOK):
+                _ = try self.publish(.confirmed, local.device, peerID: local.peerID)
+                let (confirmed, portable) = try self.load()
+                return self.snapshot(confirmed, portable)
+            case (.unconfirmed, .mismatch), (.incomplete, .abandon), (.unconfirmed, .abandon),
+                 (.approved, .abandon), (.approved, .revoked), (.confirmed, .revoked):
+                _ = try self.publish(.retiring, nil, peerID: peer?.revision, retiring: local.device?.binding)
+                let (empty, _) = try self.load()
+                return self.snapshot(empty, nil)
+            default: throw KeyedStorageError.unavailable
+            }
+        }
+    }
+
+    func proof(_ expected: Snapshot) throws -> KeyedDevice {
+        try self.guarded(expected) { local, _ in
+            guard [.approved, .confirmed].contains(local.phase), let device = local.device else {
+                throw KeyedStorageError.unavailable
+            }
+            return device
+        }
+    }
+
+    func moveKey(_ expected: Snapshot) throws -> Data {
+        try self.guarded(expected) { local, peer in
+            guard local.phase == .restored, let peer else { throw KeyedStorageError.unavailable }
+            return peer.moveKey
+        }
+    }
+}
