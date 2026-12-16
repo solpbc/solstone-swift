@@ -9,6 +9,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::ptr;
 use std::slice;
 
+mod connection;
 mod enrollment;
 
 use spl_client::abi;

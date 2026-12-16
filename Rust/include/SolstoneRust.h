@@ -32,3 +32,15 @@ SplBytes solstone_invitation(const uint8_t *link, size_t count);
 SplBytes solstone_comparison(const uint8_t *fields, size_t count);
 int32_t solstone_enroll(const uint8_t *link, size_t count,
                        const uint8_t *label, size_t label_len, void *context, SolstoneSave save);
+
+// Ownership transfers to Rust. All callbacks may run on background threads.
+// read borrows the output only during the call. release consumes one retain.
+typedef struct {
+    void *context;
+    int32_t (*current)(void *);
+    size_t (*read)(void *, uint8_t *, size_t);
+    int32_t (*admitted)(void *);
+    void (*revoked)(void *);
+    void (*release)(void *);
+} SolstoneSlot;
+uint64_t solstone_keyed_connect(const uint8_t *handle, size_t count, SolstoneSlot slot);

@@ -168,6 +168,70 @@ final class KeyedPairingSlotTests: XCTestCase {
         XCTAssertEqual(try slot.current(), vacancy)
     }
 
+    func testSuccessfulAdmissionTracksTheNewRevisionThroughCancellationAndRemoval() throws {
+        let slot = KeyedPairingSlot(items: SlotItems())
+        let staged = try stage(slot)
+        XCTAssertThrowsError(try KeyedAdmission(slot: slot, expected: staged))
+        let approved = try slot.change(staged, .approve)
+        let adapter = try KeyedAdmission(slot: slot, expected: approved)
+        XCTAssertTrue(adapter.current())
+        XCTAssertNotNil(adapter.read())
+        XCTAssertNil(adapter.confirmed())
+        XCTAssertTrue(adapter.admitted())
+        let active = try XCTUnwrap(adapter.confirmed())
+        XCTAssertNotEqual(active, approved)
+        XCTAssertEqual(active.phase, .confirmed)
+        XCTAssertEqual(try slot.current(), active)
+        XCTAssertTrue(adapter.admitted())
+        XCTAssertEqual(adapter.confirmed(), active)
+        let rejoined = try KeyedAdmission(slot: slot, expected: active)
+        XCTAssertNil(rejoined.confirmed())
+        XCTAssertTrue(rejoined.admitted())
+        adapter.cancel()
+        XCTAssertNil(adapter.confirmed())
+        XCTAssertNil(adapter.read())
+        XCTAssertEqual(try slot.current(), active)
+        adapter.revoked()
+        XCTAssertEqual(try slot.current().phase, .vacant)
+        let replacement = try slot.change(stage(slot), .approve)
+        XCTAssertFalse(rejoined.current())
+        rejoined.revoked()
+        XCTAssertEqual(try slot.current(), replacement)
+    }
+
+    func testFailedAdmissionAndFailedRetirementStayFenced() throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(stage(slot), .approve)
+        let adapter = try KeyedAdmission(slot: slot, expected: approved)
+        items.fail(after: 0)
+        XCTAssertFalse(adapter.admitted())
+        XCTAssertNil(adapter.confirmed())
+        XCTAssertNil(adapter.read())
+        adapter.revoked()
+        items.fail(after: nil)
+        XCTAssertThrowsError(try slot.proof(approved))
+        XCTAssertThrowsError(try slot.current())
+        adapter.revoked()
+        XCTAssertEqual(try slot.current().phase, .vacant)
+    }
+
+    func testExpiredBundleRefusesReuseButStillAllowsVerifiedRemoval() throws {
+        let clock = OSAllocatedUnfairLock(initialState: expiry - 1)
+        let slot = KeyedPairingSlot(items: SlotItems(), now: { clock.withLock { $0 } })
+        let approved = try slot.change(stage(slot, relay: true), .approve)
+        let adapter = try KeyedAdmission(slot: slot, expected: approved)
+        XCTAssertTrue(adapter.admitted())
+        XCTAssertTrue(adapter.current())
+        clock.withLock { $0 += 1 }
+        XCTAssertFalse(adapter.current())
+        XCTAssertNil(adapter.confirmed())
+        XCTAssertNil(adapter.read())
+        XCTAssertEqual(try slot.current().phase, .confirmed)
+        adapter.revoked()
+        XCTAssertEqual(try slot.current().phase, .vacant)
+    }
+
     private let moveKey = Data(repeating: 44, count: 32)
 
     private let origin = "https://link.solstone.app"

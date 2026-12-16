@@ -565,7 +565,7 @@ private struct AckFFIResponse: Decodable {}
 
 /// Lock-protected handle registry for safe cross-thread `onCancel` shutdown
 /// and stream cancellation without racing `session_create` or `session_destroy`.
-private final class SessionHandleBox: @unchecked Sendable {
+final class SessionHandleBox: @unchecked Sendable {
     private struct State {
         var sessionID: UInt64?
         var activeStreamHandle: UInt64?
@@ -1119,7 +1119,20 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
         maxResponseBytes: Int,
         shouldContinue: @Sendable () async -> Bool
     ) async throws -> ControlHTTPResponse {
-        guard let sid = handleBox.currentSessionID else {
+        try await Self.control(box: handleBox, method: method, path: path, headers: headers,
+                               body: body, maxResponseBytes: maxResponseBytes, shouldContinue: shouldContinue)
+    }
+
+    static func control(
+        box: SessionHandleBox,
+        method: String,
+        path: String,
+        headers: [ControlHTTPHeader],
+        body: Data,
+        maxResponseBytes: Int,
+        shouldContinue: @Sendable () async -> Bool
+    ) async throws -> ControlHTTPResponse {
+        guard let sid = box.currentSessionID else {
             throw SessionError.notConnected
         }
         try Task.checkCancellation()
@@ -1133,7 +1146,6 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
             omitDefaultAccept: true
         )
 
-        let box = self.handleBox
         return try await withTaskCancellationHandler {
             let opened: StreamOpenFFIResponse = try await FFIBridge.runBlocking {
                 try FFIBridge.callJSON(openReq) { ptr, len in
