@@ -13,6 +13,7 @@ solstone-import-transfer = { version = "0.1.0", path = "../vendor/solstone-impor
 solstone-core-structured-exports = { version = "0.1.0", path = "../vendor/solstone-core-structured-exports" }
 solstone-notice-presentation = { version = "0.1.0", path = "../vendor/solstone-notice-presentation" }
 spl-client = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "6048b3b2e3a7fccb75ebd8f6b7823205ee9dd88d" }
+spl-core = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "6048b3b2e3a7fccb75ebd8f6b7823205ee9dd88d" }
 zeroize = { version = "1", default-features = false, features = ["alloc"] }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]

@@ -3,6 +3,7 @@
 
 import CryptoKit
 import Foundation
+import SolstoneSPL
 import os
 
 nonisolated enum KeyedPath: Codable, Equatable, Sendable {
@@ -10,7 +11,7 @@ nonisolated enum KeyedPath: Codable, Equatable, Sendable {
     case relay(String)
 }
 
-// The backup retains the paired CA for MOVE_IDENT. No bearer or device key.
+// Public binding for MOVE_IDENT. Keep route credentials out of snapshots.
 nonisolated struct KeyedBinding: Codable, Equatable, Sendable {
     let jid: String
     let handle: Data
@@ -18,7 +19,7 @@ nonisolated struct KeyedBinding: Codable, Equatable, Sendable {
     let ca: Data
     let path: KeyedPath
 
-    func validate() throws {
+    func validate(allowUnusableRelay: Bool = false) throws {
         guard UUID(uuidString: self.jid)?.uuidString.lowercased() == self.jid,
               self.handle.count == 16, self.cid.count == 32, !self.ca.isEmpty
         else { throw KeyedStorageError.unavailable }
@@ -28,7 +29,16 @@ nonisolated struct KeyedBinding: Codable, Equatable, Sendable {
                 throw KeyedStorageError.unavailable
             }
         case .relay(let origin):
-            guard origin.hasPrefix("https://") else { throw KeyedStorageError.unavailable }
+            guard allowUnusableRelay || origin.hasPrefix("https://") else { throw KeyedStorageError.unavailable }
+        }
+    }
+
+    func accepts(_ bundle: Data?, now: UInt64) -> Bool {
+        switch self.path {
+        case .direct: return bundle == nil
+        case .relay(let origin):
+            guard let bundle else { return false }
+            return KeyedRelayRoute.accepts(ca: self.ca, jid: self.jid, origin: origin, bundle: bundle, now: now)
         }
     }
 }
@@ -83,6 +93,7 @@ nonisolated struct KeyedPairingSlot: Sendable {
         let revision: UUID
         let binding: KeyedBinding
         let moveKey: Data
+        let relayBundle: Data?
         var eligible: Bool
         var customMirror: Mirror { Mirror(self, children: [:]) }
     }
@@ -91,7 +102,14 @@ nonisolated struct KeyedPairingSlot: Sendable {
     private static let guardLock = OSAllocatedUnfairLock(initialState: Set<UUID>())
     private let items: any KeyedItems
 
-    init(items: any KeyedItems) { self.items = items }
+    private let now: @Sendable () -> UInt64
+
+    init(items: any KeyedItems, now: @escaping @Sendable () -> UInt64 = {
+        UInt64(exactly: Date().timeIntervalSince1970.rounded(.down)) ?? .max
+    }) {
+        self.items = items
+        self.now = now
+    }
 
     private func save<T: Encodable>(_ record: T, to item: KeyedItem, creating: Bool = false) throws {
         let encoder = PropertyListEncoder()
@@ -136,14 +154,14 @@ nonisolated struct KeyedPairingSlot: Sendable {
         let local = try self.read(.device, as: Local.self)
         var portable = try self.read(.portable, as: Portable.self)
         if let portable {
-            try portable.binding.validate()
+            try portable.binding.validate(allowUnusableRelay: local == nil)
             guard portable.moveKey.count == 32 else { throw KeyedStorageError.unavailable }
         }
         guard let local else {
             guard let portable else { return (try self.publish(.vacant, nil, creating: true), nil) }
             let phase: Phase
             if !portable.eligible { phase = .recovery }
-            else if case .direct = portable.binding.path { phase = .restored }
+            else if portable.binding.accepts(portable.relayBundle, now: self.now()) { phase = .restored }
             else { phase = .needsRoute }
             return (Local(revision: portable.revision, phase: phase, device: nil, peerID: portable.revision, retiring: nil), portable)
         }
@@ -158,7 +176,9 @@ nonisolated struct KeyedPairingSlot: Sendable {
             guard local.phase == .unconfirmed else { throw KeyedStorageError.unavailable }
             return (Local(revision: local.revision, phase: .incomplete, device: device, peerID: nil, retiring: nil), nil)
         }
-        guard local.peerID == peer.revision, device.binding == peer.binding, !peer.eligible || local.phase == .confirmed else {
+        guard local.peerID == peer.revision, device.binding == peer.binding,
+              peer.relayBundle == nil || device.relayBundle == peer.relayBundle,
+              !peer.eligible || local.phase == .confirmed else {
             throw KeyedStorageError.unavailable
         }
         if local.phase == .confirmed && !peer.eligible {
@@ -202,7 +222,11 @@ nonisolated struct KeyedPairingSlot: Sendable {
         try self.guarded(vacancy) { local, _ in
             guard local.phase == .vacant, moveKey.count == 32 else { throw KeyedStorageError.unavailable }
             try device.validate()
-            let portable = Portable(revision: UUID(), binding: device.binding, moveKey: moveKey, eligible: false)
+            guard device.binding.accepts(device.relayBundle, now: self.now()) else {
+                throw KeyedStorageError.unavailable
+            }
+            let portable = Portable(revision: UUID(), binding: device.binding, moveKey: moveKey,
+                                    relayBundle: device.relayBundle, eligible: false)
             let staged = try self.publish(.unconfirmed, device, peerID: portable.revision)
             try self.save(portable, to: .portable, creating: true)
             return self.snapshot(staged, portable)
@@ -237,17 +261,28 @@ nonisolated struct KeyedPairingSlot: Sendable {
 
     func proof(_ expected: Snapshot) throws -> KeyedDevice {
         try self.guarded(expected) { local, _ in
-            guard [.approved, .confirmed].contains(local.phase), let device = local.device else {
+            guard [.approved, .confirmed].contains(local.phase), let device = local.device,
+                  device.binding.accepts(device.relayBundle, now: self.now()) else {
                 throw KeyedStorageError.unavailable
             }
             return device
         }
     }
 
-    func moveKey(_ expected: Snapshot) throws -> Data {
+    struct MoveMaterial: Sendable, CustomReflectable {
+        let binding: KeyedBinding
+        let moveKey: Data
+        let relayBundle: Data?
+
+        var customMirror: Mirror { Mirror(self, children: [:]) }
+    }
+
+    // guarded reloads and checks the route against the clock again before
+    // lending either secret. The caller must revalidate at the actual dial.
+    func moveMaterial(_ expected: Snapshot) throws -> MoveMaterial {
         try self.guarded(expected) { local, peer in
-            guard local.phase == .restored, let peer else { throw KeyedStorageError.unavailable }
-            return peer.moveKey
+            guard local.phase == .restored, let peer, expected.binding == peer.binding else { throw KeyedStorageError.unavailable }
+            return MoveMaterial(binding: peer.binding, moveKey: peer.moveKey, relayBundle: peer.relayBundle)
         }
     }
 }

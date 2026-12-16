@@ -4,6 +4,7 @@
 import CryptoKit
 import Foundation
 import Security
+import SolstoneSPL
 import XCTest
 import os
 @testable import solstone_swift
@@ -46,16 +47,45 @@ private final class SlotItems: KeyedItems {
 final class KeyedPairingSlotTests: XCTestCase {
     private let moveKey = Data(repeating: 44, count: 32)
 
+    private let origin = "https://link.solstone.app"
+    private let expiry: UInt64 = 4_102_444_800
+
+    // An unsigned test fixture exercises the shared routing decoder only.
+    private func bundle(_ jid: String, signature: UInt8 = 0) -> Data {
+        func encode(_ data: Data) -> String {
+            data.base64EncodedString().replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "=", with: "")
+        }
+        let id = "00000000-0000-7000-8000-000000000000"
+        let header = #"{"alg":"EdDSA","typ":"JWT","kid":"\#(id)"}"#
+        let claims = """
+        {"ver":2,"scope":"session.dial","iss":"link.solstone.app","sub":"instance:\(jid)",
+         "instance_id":"\(jid)","aud":"spl-relay","iat":1,"exp":\(expiry),"jti":"\(id)"}
+        """
+        let token = [encode(Data(header.utf8)), encode(Data(claims.utf8)), encode(Data(repeating: signature, count: 64))]
+            .joined(separator: ".")
+        var result = Data([2])
+        for field in [origin, token] {
+            withUnsafeBytes(of: UInt16(field.utf8.count).bigEndian) { result.append(contentsOf: $0) }
+            result.append(contentsOf: field.utf8)
+        }
+        withUnsafeBytes(of: expiry.bigEndian) { result.append(contentsOf: $0) }
+        return result
+    }
+
     private func device(relay: Bool = false) -> KeyedDevice {
         let leaf = Data([1, 2, 3])
+        let pem = CertlessTrustConstants.caPEM
+        let jid = try! CertChain.journalID(ofCAChainPEM: pem)
+        let ca = SecCertificateCopyData(try! CertChain.certificates(fromPEM: pem)[0]) as Data
         let binding = KeyedBinding(
-            jid: "ba0305ce-1729-8fe9-8f35-9129d3342be6", handle: Data(repeating: 21, count: 16),
-            cid: Data(SHA256.hash(data: leaf)), ca: Data([7, 8]),
+            jid: jid, handle: Data(repeating: 21, count: 16),
+            cid: Data(SHA256.hash(data: leaf)), ca: ca,
             path: relay ? .relay("https://link.solstone.app") : .direct(["10.1.1.1"], 7657)
         )
         return KeyedDevice(binding: binding, leaf: leaf, spki: Data([3]),
             privateKey: Data(repeating: 66, count: 64), deviceKey: Data(repeating: 88, count: 32),
-            relayBundle: relay ? Data(repeating: 32, count: 50) : nil)
+            relayBundle: relay ? self.bundle(jid) : nil)
     }
 
     private func stage(_ store: KeyedPairingSlot, relay: Bool = false) throws -> KeyedPairingSlot.Snapshot {
@@ -83,10 +113,10 @@ final class KeyedPairingSlotTests: XCTestCase {
         let active = try slot.change(successor, .trafficOK)
         XCTAssertThrowsError(try slot.change(active, .abandon))
         XCTAssertEqual(try slot.current().phase, .confirmed)
-        XCTAssertThrowsError(try slot.moveKey(active))
+        XCTAssertThrowsError(try slot.moveMaterial(active))
     }
 
-    func testRestoreRequiresPositiveAbsenceAndDirectRoute() throws {
+    func testRestoreRequiresPositiveAbsenceAndUsableRoute() throws {
         for relay in [false, true] {
             let items = SlotItems()
             let slot = KeyedPairingSlot(items: items)
@@ -96,7 +126,9 @@ final class KeyedPairingSlotTests: XCTestCase {
             let portable = try XCTUnwrap(items.read(.portable))
             let decoded = try PropertyListSerialization.propertyList(from: portable, format: nil)
             let fields = try XCTUnwrap(decoded as? [String: Any])
-            XCTAssertEqual(Set(fields.keys), ["revision", "binding", "moveKey", "eligible"])
+            var keys: Set<String> = ["revision", "binding", "moveKey", "eligible"]
+            if relay { keys.insert("relayBundle") }
+            XCTAssertEqual(Set(fields.keys), keys)
             let binding = try XCTUnwrap(fields["binding"] as? [String: Any])
             XCTAssertEqual(Set(binding.keys), ["jid", "handle", "cid", "ca", "path"])
             items.state.withLock { $0.readsFail = true }
@@ -108,21 +140,122 @@ final class KeyedPairingSlotTests: XCTestCase {
             let restored = KeyedPairingSlot(items: items)
             let pending = try restored.current()
             XCTAssertEqual(pending.phase, .recovery)
-            XCTAssertThrowsError(try restored.moveKey(pending))
+            XCTAssertThrowsError(try restored.moveMaterial(pending))
             try items.write(portable, to: .portable)
             let snapshot = try restored.current()
             XCTAssertEqual(snapshot.binding, self.device(relay: relay).binding)
             XCTAssertThrowsError(try restored.proof(snapshot))
-            if relay {
-                XCTAssertEqual(snapshot.phase, .needsRoute)
-                XCTAssertThrowsError(try restored.moveKey(snapshot))
-            } else {
-                XCTAssertEqual(snapshot.phase, .restored)
-                XCTAssertEqual(try restored.moveKey(snapshot), self.moveKey)
-                items.state.withLock { $0.readsFail = true }
-                XCTAssertThrowsError(try restored.moveKey(snapshot))
-            }
+            XCTAssertEqual(snapshot.phase, .restored)
+            let material = try restored.moveMaterial(snapshot)
+            XCTAssertEqual(material.binding, snapshot.binding)
+            XCTAssertEqual(material.moveKey, self.moveKey)
+            XCTAssertEqual(material.relayBundle, self.device(relay: relay).relayBundle)
+            items.state.withLock { $0.readsFail = true }
+            XCTAssertThrowsError(try restored.moveMaterial(snapshot))
         }
+    }
+
+    func testRestoreRefusesChangedExpiredOrMissingRelay() throws {
+        let items = SlotItems()
+        let clock = OSAllocatedUnfairLock(initialState: self.expiry - 1)
+        let slot = KeyedPairingSlot(items: items, now: { clock.withLock { $0 } })
+        let approved = try slot.change(self.stage(slot, relay: true), .approve)
+        _ = try slot.change(approved, .trafficOK)
+        items.state.withLock { $0.rows[.device] = nil }
+        let restored = try slot.current()
+        XCTAssertNotNil(try slot.moveMaterial(restored).relayBundle)
+        clock.withLock { $0 += 1 }
+        XCTAssertThrowsError(try slot.moveMaterial(restored))
+        XCTAssertEqual(try slot.current().phase, .needsRoute)
+        clock.withLock { $0 -= 1 }
+
+        let saved = try XCTUnwrap(items.read(.portable))
+        let decoded = try PropertyListSerialization.propertyList(from: saved, format: nil)
+        let fields = try XCTUnwrap(decoded as? [String: Any])
+        for damage in ["missing", "truncated", "origin", "http", "CA", "claims"] {
+            var record = fields
+            var binding = try XCTUnwrap(fields["binding"] as? [String: Any])
+            switch damage {
+            case "missing": record.removeValue(forKey: "relayBundle")
+            case "truncated": record["relayBundle"] = Data([2])
+            case "origin": binding["path"] = ["relay": ["_0": "https://example.org"]]
+            case "http": binding["path"] = ["relay": ["_0": "http://link.solstone.app"]]
+            case "CA": binding["ca"] = Data([1])
+            default: record["relayBundle"] = self.bundle("ba0305ce-1729-8fe9-8f35-9129d3342be6")
+            }
+            record["binding"] = binding
+            let changed = try PropertyListSerialization.data(fromPropertyList: record, format: .binary, options: 0)
+            try items.write(changed, to: .portable)
+            XCTAssertEqual(try slot.current().phase, .needsRoute, damage)
+            XCTAssertThrowsError(try slot.moveMaterial(restored), damage)
+        }
+    }
+
+    func testRestoreRequiresTheOriginalBindingEvenWhenTheRouteStillWorks() throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(self.stage(slot, relay: true), .approve)
+        let active = try slot.change(approved, .trafficOK)
+        let portable = try XCTUnwrap(items.read(.portable))
+        let decoded = try PropertyListSerialization.propertyList(from: portable, format: nil)
+        var record = try XCTUnwrap(decoded as? [String: Any])
+        var binding = try XCTUnwrap(record["binding"] as? [String: Any])
+        func write() throws {
+            let data = try PropertyListSerialization.data(fromPropertyList: record, format: .binary, options: 0)
+            try items.write(data, to: .portable)
+        }
+
+        let device = self.device(relay: true)
+        let other = self.bundle(device.binding.jid, signature: 1)
+        XCTAssertTrue(device.binding.accepts(other, now: expiry - 1))
+        record["relayBundle"] = other
+        try write()
+        XCTAssertThrowsError(try slot.proof(active))
+        try items.write(portable, to: .portable)
+        XCTAssertEqual(try slot.proof(active).binding, device.binding)
+
+        items.state.withLock { $0.rows[.device] = nil }
+        let restored = try slot.current()
+        record["relayBundle"] = device.relayBundle
+        binding["handle"] = Data(repeating: 123, count: 16)
+        record["binding"] = binding
+        try write()
+        XCTAssertEqual(try slot.current().phase, .restored)
+        XCTAssertThrowsError(try slot.moveMaterial(restored))
+    }
+
+    func testPortableBeforeHostedRoutesNeedsANewRoute() throws {
+        let items = SlotItems()
+        let record: [String: Any] = [
+            "revision": "22E26376-9300-4CD3-AF21-BC113AF67BE5", "eligible": true,
+            "moveKey": self.moveKey,
+            "binding": [
+                "jid": "ba0305ce-1729-8fe9-8f35-9129d3342be6", "handle": Data(repeating: 7, count: 16),
+                "cid": Data(repeating: 8, count: 32), "ca": Data([1, 2]),
+                "path": ["relay": ["_0": "https://link.solstone.app"]],
+            ] as [String: Any],
+        ]
+        let data = try PropertyListSerialization.data(fromPropertyList: record, format: .binary, options: 0)
+        try items.write(data, to: .portable, creating: true)
+        let slot = KeyedPairingSlot(items: items)
+        let restored = try slot.current()
+        XCTAssertEqual(restored.phase, .needsRoute)
+        XCTAssertThrowsError(try slot.moveMaterial(restored))
+    }
+
+    func testExpiryDoesNotPreventRetirementOrResume() throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(self.stage(slot, relay: true), .approve)
+        let live = try slot.change(approved, .trafficOK)
+        let expired = KeyedPairingSlot(items: items, now: { .max })
+        XCTAssertThrowsError(try expired.proof(live))
+        items.fail(after: 1)
+        XCTAssertThrowsError(try expired.change(live, .revoked))
+        items.fail(after: nil)
+        XCTAssertEqual(try expired.current().phase, .vacant)
+        XCTAssertNil(try items.read(.portable))
+        XCTAssertThrowsError(try self.stage(expired, relay: true))
     }
 
     func testInterruptedPublishAndRetirement() throws {

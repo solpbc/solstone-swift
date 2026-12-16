@@ -428,6 +428,59 @@ pub extern "C" fn spl_session_shutdown(session_id: u64) -> SplBytes {
     catch_ffi(|| abi::session_shutdown(session_id))
 }
 
+/// Return only routing eligibility. Authentication still belongs to the relay
+/// and the journal. No token or parsing diagnostic crosses back to the caller.
+///
+/// # Safety
+/// The caller lends four readable, immutable buffers until return.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn solstone_check_relay_route(
+    ca: *const u8,
+    ca_len: usize,
+    jid: *const u8,
+    jid_len: usize,
+    origin: *const u8,
+    origin_len: usize,
+    bundle: *const u8,
+    bundle_len: usize,
+    now: u64,
+) -> i32 {
+    use spl_core::pairlink::v2::{Access, Route, canonical_origin};
+    if ca.is_null()
+        || jid.is_null()
+        || origin.is_null()
+        || bundle.is_null()
+        || !(1..=65535).contains(&ca_len)
+        || jid_len != 36
+        || !(1..=255).contains(&origin_len)
+        || !(1..=65535).contains(&bundle_len)
+    {
+        return 0;
+    }
+    std::panic::catch_unwind(|| {
+        // SAFETY: bounded non-null inputs borrowed for the duration of this call.
+        let (ca, jid, origin, bundle) = unsafe {
+            (
+                slice::from_raw_parts(ca, ca_len),
+                slice::from_raw_parts(jid, jid_len),
+                slice::from_raw_parts(origin, origin_len),
+                slice::from_raw_parts(bundle, bundle_len),
+            )
+        };
+        let spki = spl_core::ca::extract_spki_der(ca).ok()?;
+        let home = spl_core::relay_window::jid_from_spki(&spki).ok()?;
+        let origin = std::str::from_utf8(origin).ok()?;
+        if home.as_bytes() != jid || !canonical_origin(origin) {
+            return None;
+        }
+        Access::decode(bundle, &Route::Relay(origin.to_owned()), &home, now)?;
+        Some(1)
+    })
+    .ok()
+    .flatten()
+    .unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
