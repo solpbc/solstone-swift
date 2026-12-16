@@ -17,3 +17,18 @@ int32_t solstone_check_relay_route(const uint8_t *ca, size_t ca_len,
                                    const uint8_t *jid, size_t jid_len,
                                    const uint8_t *origin, size_t origin_len,
                                    const uint8_t *bundle, size_t bundle_len, uint64_t now);
+
+// Each field is immutable and valid only for the synchronous save callback.
+typedef struct { const uint8_t *ptr; size_t len; } SolstoneSpan;
+typedef struct {
+    SolstoneSpan jid, handle, cid, ca, leaf, spki;
+    SolstoneSpan private_key, device_key, move_key;
+    SolstoneSpan addresses, origin, bundle;
+    uint16_t port;
+} SolstoneStage;
+typedef int32_t (*SolstoneSave)(void *, const SolstoneStage *);
+
+SplBytes solstone_invitation(const uint8_t *link, size_t count);
+SplBytes solstone_comparison(const uint8_t *fields, size_t count);
+int32_t solstone_enroll(const uint8_t *link, size_t count,
+                       const uint8_t *label, size_t label_len, void *context, SolstoneSave save);

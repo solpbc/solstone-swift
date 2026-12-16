@@ -12,6 +12,7 @@ import os
 private final class SlotItems: KeyedItems {
     struct Storage {
         var rows: [KeyedItem: Data] = [:]
+        var afterNextPeerRead: [KeyedItem: Data]?
         var readsFail = false
         var dropPeerOnUpdate = false
         var beforeFailure: Int?
@@ -21,7 +22,12 @@ private final class SlotItems: KeyedItems {
     func read(_ item: KeyedItem) throws -> Data? {
         try state.withLock {
             if item == .device && $0.readsFail { throw KeyedStorageError.unavailable }
-            return $0.rows[item]
+            let data = $0.rows[item]
+            if item == .portable, let replacement = $0.afterNextPeerRead {
+                $0.afterNextPeerRead = nil
+                $0.rows = replacement
+            }
+            return data
         }
     }
     private func set(_ item: KeyedItem, _ data: Data?) throws {
@@ -45,6 +51,123 @@ private final class SlotItems: KeyedItems {
 }
 
 final class KeyedPairingSlotTests: XCTestCase {
+    func testIssueKeepsOnlyTheExactUnconfirmedRecordAfterEitherCommitOutcome() throws {
+        for verdict in [EnrollmentResult.acknowledged, .uncertain] {
+            let items = SlotItems()
+            let slot = KeyedPairingSlot(items: items)
+            let vacancy = try slot.current()
+            let peer = device()
+            let view = try slot.issue(replacing: vacancy, cancelled: { false }) { save in
+                XCTAssertTrue(save(peer, moveKey))
+                XCTAssertFalse(save(peer, moveKey))
+                XCTAssertNil(try? slot.current())
+                return verdict
+            }
+            XCTAssertEqual(view.phase, .unconfirmed)
+            XCTAssertEqual(try slot.current(), view)
+            XCTAssertThrowsError(try slot.proof(view))
+            XCTAssertThrowsError(try slot.issue(replacing: vacancy, cancelled: { false }) { _ in
+                XCTFail("stale issue")
+                return .notAttempted
+            })
+            let local = try XCTUnwrap(items.read(.device))
+            let portable = try XCTUnwrap(items.read(.portable))
+            XCTAssertTrue(local.contains(peer.deviceKey))
+            XCTAssertFalse(local.contains(moveKey))
+            XCTAssertFalse(portable.contains(peer.deviceKey))
+            XCTAssertTrue(portable.contains(moveKey))
+            let approved = try slot.change(view, .approve)
+            XCTAssertThrowsError(try slot.comparison(view))
+            XCTAssertEqual(try slot.proof(approved).deviceKey, peer.deviceKey)
+        }
+    }
+
+    func testNoCommitDiscardsStageEvenWhenSecondWriteOrCleanupFails() throws {
+        for writes in [0, 1, 2, 3, 4, 5] {
+            let items = SlotItems()
+            let slot = KeyedPairingSlot(items: items)
+            let vacancy = try slot.current()
+            items.fail(after: writes)
+            XCTAssertThrowsError(try slot.issue(replacing: vacancy, cancelled: { false }) { save in
+                XCTAssertEqual(save(device(), moveKey), writes >= 2)
+                return .notAttempted
+            })
+            items.fail(after: nil)
+            let reopened = KeyedPairingSlot(items: items)
+            if let first = try? reopened.current() { XCTAssertEqual(first.phase, .vacant) }
+            XCTAssertEqual(try reopened.current().phase, .vacant)
+            XCTAssertNil(try items.read(.portable))
+        }
+    }
+
+    func testCancellationCannotApproveOrReplayAnIssue() throws {
+        let slot = KeyedPairingSlot(items: SlotItems())
+        let vacancy = try slot.current()
+        let stopped = OSAllocatedUnfairLock(initialState: false)
+        XCTAssertThrowsError(try slot.issue(replacing: vacancy, cancelled: { stopped.withLock { $0 } }) { save in
+            stopped.withLock { $0 = true }
+            XCTAssertFalse(save(device(), moveKey))
+            return .notAttempted
+        })
+        XCTAssertEqual(try slot.current(), vacancy)
+        stopped.withLock { $0 = false }
+        XCTAssertThrowsError(try slot.issue(replacing: vacancy, cancelled: { stopped.withLock { $0 } }) { save in
+            XCTAssertTrue(save(device(), moveKey))
+            stopped.withLock { $0 = true }
+            return .uncertain
+        })
+        let held = try slot.current()
+        XCTAssertEqual(held.phase, .unconfirmed)
+        XCTAssertThrowsError(try slot.proof(held))
+    }
+
+    func testComparisonRequiresCurrentStageBeforeAndAfterDerivation() async throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let sample = device()
+        let certificate = try XCTUnwrap(CertChain.certificates(fromPEM: CertlessTrustConstants.leafPEM).first)
+        let leaf = SecCertificateCopyData(certificate) as Data
+        let key = try XCTUnwrap(SecCertificateCopyKey(certificate))
+        let raw = try XCTUnwrap(SecKeyCopyExternalRepresentation(key, nil)) as Data
+        let spki = try P256.Signing.PublicKey(x963Representation: raw).derRepresentation
+        let binding = KeyedBinding(jid: sample.binding.jid, handle: sample.binding.handle,
+            cid: Data(SHA256.hash(data: leaf)), ca: sample.binding.ca, path: sample.binding.path)
+        let candidate = KeyedDevice(binding: binding, leaf: leaf, spki: spki,
+            privateKey: sample.privateKey, deviceKey: sample.deviceKey, relayBundle: nil)
+        let original = try slot.stage(candidate, moveKey: moveKey, replacing: slot.current())
+        let first = items.state.withLock { $0.rows }
+        let actual = try await Task.detached { try slot.comparison(original) }.value
+        XCTAssertEqual(actual, try markFromJournalID(binding.jid))
+        _ = try slot.change(original, .mismatch)
+        let next = try slot.stage(candidate, moveKey: moveKey, replacing: slot.current())
+        let second = items.state.withLock { $0.rows }
+        let refused: @Sendable () -> Bool = {
+            do {
+                _ = try slot.comparison(original)
+                return false
+            } catch KeyedStorageError.unavailable { return true }
+            catch { return false }
+        }
+        let stale = await Task.detached(operation: refused).value
+        XCTAssertTrue(stale)
+        items.state.withLock {
+            $0.rows = first
+            $0.afterNextPeerRead = second
+        }
+        let changed = await Task.detached(operation: refused).value
+        XCTAssertTrue(changed)
+        XCTAssertEqual(try slot.current(), next)
+    }
+
+    func testInvalidInvitationIsRefusedAtTheNativeBoundary() throws {
+        let link = Data("https://go.solstone.app/p#bad".utf8)
+        XCTAssertFalse(KeyedEnrollment.accepts(link))
+        let slot = KeyedPairingSlot(items: SlotItems())
+        let vacancy = try slot.current()
+        XCTAssertThrowsError(try slot.enroll(link: link, label: "phone", replacing: vacancy, cancelled: { false }))
+        XCTAssertEqual(try slot.current(), vacancy)
+    }
+
     private let moveKey = Data(repeating: 44, count: 32)
 
     private let origin = "https://link.solstone.app"

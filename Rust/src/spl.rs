@@ -9,6 +9,8 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::ptr;
 use std::slice;
 
+mod enrollment;
+
 use spl_client::abi;
 use zeroize::{Zeroize, Zeroizing};
 

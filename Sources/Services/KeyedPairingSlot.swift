@@ -73,7 +73,7 @@ nonisolated struct KeyedPairingSlot: Sendable {
         case incomplete, restored, needsRoute, recovery
     }
     enum Action { case approve, mismatch, abandon, trafficOK, revoked }
-    struct Snapshot: Sendable {
+    struct Snapshot: Sendable, Equatable {
         let phase: Phase
         fileprivate let revision: UUID
         let binding: KeyedBinding?
@@ -99,7 +99,12 @@ nonisolated struct KeyedPairingSlot: Sendable {
     }
 
     // One app process, including all scenes. No owner or network callback under this lock.
-    private static let guardLock = OSAllocatedUnfairLock(initialState: Set<UUID>())
+    private struct Gate {
+        var fenced = Set<UUID>()
+        var attempt: UUID?
+        var discarding = Set<UUID>()
+    }
+    private static let guardLock = OSAllocatedUnfairLock(initialState: Gate())
     private let items: any KeyedItems
 
     private let now: @Sendable () -> UInt64
@@ -128,9 +133,9 @@ nonisolated struct KeyedPairingSlot: Sendable {
 
     private func publish(
         _ phase: Phase, _ device: KeyedDevice?, peerID: UUID? = nil,
-        retiring: KeyedBinding? = nil, creating: Bool = false
+        retiring: KeyedBinding? = nil, creating: Bool = false, revision: UUID = UUID()
     ) throws -> Local {
-        let local = Local(revision: UUID(), phase: phase, device: device, peerID: peerID, retiring: retiring)
+        let local = Local(revision: revision, phase: phase, device: device, peerID: peerID, retiring: retiring)
         try self.save(local, to: .device, creating: creating)
         return local
     }
@@ -199,16 +204,22 @@ nonisolated struct KeyedPairingSlot: Sendable {
         _ body: @Sendable (Local, Portable?) throws -> T
     ) throws -> T {
         do {
-            return try Self.guardLock.withLock { fenced in
-                if revoking, let expected { fenced.insert(expected.revision) }
+            return try Self.guardLock.withLock { gate in
+                if revoking, let expected { gate.fenced.insert(expected.revision) }
+                guard gate.attempt == nil else { throw KeyedStorageError.unavailable }
                 let (local, portable) = try self.load()
-                if let expected, expected.revision != local.revision || expected.phase != local.phase {
-                    fenced.remove(expected.revision)
+                if gate.discarding.contains(local.revision) {
+                    _ = try self.discard(local, portable)
+                    gate.discarding.remove(local.revision)
                     throw KeyedStorageError.unavailable
                 }
-                guard revoking || !fenced.contains(local.revision) else { throw KeyedStorageError.unavailable }
+                if let expected, expected != self.snapshot(local, portable) {
+                    if expected.revision != local.revision { gate.fenced.remove(expected.revision) }
+                    throw KeyedStorageError.unavailable
+                }
+                guard revoking || !gate.fenced.contains(local.revision) else { throw KeyedStorageError.unavailable }
                 let result = try body(local, portable)
-                if revoking { fenced.remove(local.revision) }
+                if revoking { gate.fenced.remove(local.revision) }
                 return result
             }
         } catch {
@@ -218,19 +229,113 @@ nonisolated struct KeyedPairingSlot: Sendable {
 
     func current() throws -> Snapshot { try self.guarded { self.snapshot($0, $1) } }
 
+    private func discard(_ local: Local, _ peer: Portable?) throws -> Local {
+        guard [.unconfirmed, .incomplete].contains(local.phase) else { throw KeyedStorageError.unavailable }
+        let intent = try self.publish(.retiring, nil, peerID: peer?.revision, retiring: local.device?.binding)
+        return try self.finishRemoval(intent, peer: peer)
+    }
+
+    private func writeStage(
+        _ device: KeyedDevice, moveKey: Data, revision: UUID
+    ) throws -> Snapshot {
+        guard moveKey.count == 32 else { throw KeyedStorageError.unavailable }
+        try device.validate()
+        guard device.binding.accepts(device.relayBundle, now: self.now()) else {
+            throw KeyedStorageError.unavailable
+        }
+        let portable = Portable(revision: UUID(), binding: device.binding, moveKey: moveKey,
+                                relayBundle: device.relayBundle, eligible: false)
+        let staged = try self.publish(.unconfirmed, device, peerID: portable.revision, revision: revision)
+        try self.save(portable, to: .portable, creating: true)
+        return self.snapshot(staged, portable)
+    }
+
     func stage(_ device: KeyedDevice, moveKey: Data, replacing vacancy: Snapshot) throws -> Snapshot {
         try self.guarded(vacancy) { local, _ in
-            guard local.phase == .vacant, moveKey.count == 32 else { throw KeyedStorageError.unavailable }
-            try device.validate()
-            guard device.binding.accepts(device.relayBundle, now: self.now()) else {
+            guard local.phase == .vacant else { throw KeyedStorageError.unavailable }
+            return try self.writeStage(device, moveKey: moveKey, revision: UUID())
+        }
+    }
+
+    typealias Save = @Sendable (KeyedDevice, Data) -> Bool
+
+    // Reserve across scenes, without holding a Keychain lock across a dial.
+    func issue(
+        replacing vacancy: Snapshot, cancelled: @escaping @Sendable () -> Bool,
+        run: (@escaping Save) -> EnrollmentResult
+    ) throws -> Snapshot {
+        let id = UUID()
+        guard !cancelled(), vacancy.phase == .vacant else { throw KeyedStorageError.unavailable }
+        try Self.guardLock.withLock { gate in
+            guard gate.attempt == nil, !gate.fenced.contains(vacancy.revision),
+                  try self.load().0.revision == vacancy.revision else { throw KeyedStorageError.unavailable }
+            gate.attempt = id
+        }
+        let saved = OSAllocatedUnfairLock<Snapshot?>(initialState: nil)
+        let used = OSAllocatedUnfairLock(initialState: false)
+        let result = run { device, moveKey in
+            guard !cancelled(), used.withLock({ flag in
+                defer { flag = true }
+                return !flag
+            }) else { return false }
+            do {
+                let staged = try Self.guardLock.withLock { gate in
+                    guard gate.attempt == id else { throw KeyedStorageError.unavailable }
+                    let (previous, portable) = try self.load()
+                    guard self.snapshot(previous, portable) == vacancy else { throw KeyedStorageError.unavailable }
+                    let value = try self.writeStage(device, moveKey: moveKey, revision: id)
+                    let (local, peer) = try self.load()
+                    guard value == self.snapshot(local, peer) else { throw KeyedStorageError.unavailable }
+                    return value
+                }
+                saved.withLock { $0 = staged }
+                return !cancelled()
+            } catch { return false }
+        }
+        let ready = saved.withLock { $0 }
+        let reopened = try Self.guardLock.withLock { gate -> Snapshot in
+            defer { gate.attempt = nil }
+            if result == .notAttempted { gate.discarding.insert(id) }
+            let (local, peer) = try self.load()
+            if result == .notAttempted {
+                if local.revision == id { _ = try self.discard(local, peer) }
+                gate.discarding.remove(id)
                 throw KeyedStorageError.unavailable
             }
-            let portable = Portable(revision: UUID(), binding: device.binding, moveKey: moveKey,
-                                    relayBundle: device.relayBundle, eligible: false)
-            let staged = try self.publish(.unconfirmed, device, peerID: portable.revision)
-            try self.save(portable, to: .portable, creating: true)
-            return self.snapshot(staged, portable)
+            let current = self.snapshot(local, peer)
+            guard current == ready, current.revision == id, current.phase == .unconfirmed else {
+                throw KeyedStorageError.unavailable
+            }
+            return current
         }
+        guard !cancelled() else { throw KeyedStorageError.unavailable }
+        return reopened
+    }
+
+    func enroll(
+        link: Data, label: String, replacing vacancy: Snapshot,
+        cancelled: @escaping @Sendable () -> Bool
+    ) throws -> Snapshot {
+        try self.issue(replacing: vacancy, cancelled: cancelled) { save in
+            KeyedEnrollment.enroll(link: link, label: label) { stage in
+                let path = stage.origin.map(KeyedPath.relay) ?? .direct(stage.addresses, stage.port)
+                let binding = KeyedBinding(jid: stage.jid, handle: stage.handle, cid: stage.cid,
+                                           ca: stage.ca, path: path)
+                return save(KeyedDevice(binding: binding, leaf: stage.leaf, spki: stage.spki,
+                                       privateKey: stage.signingKey, deviceKey: stage.deviceKey,
+                                       relayBundle: stage.bundle), stage.moveKey)
+            }
+        }
+    }
+
+    func comparison(_ expected: Snapshot) throws -> MarkRenderSpec {
+        guard expected.phase == .unconfirmed, let binding = expected.binding,
+              let leaf = expected.leaf, let spki = expected.spki,
+              try self.current() == expected else { throw KeyedStorageError.unavailable }
+        let mark = try KeyedEnrollment.compare(jid: binding.jid, cid: binding.cid, ca: binding.ca,
+                                               leaf: leaf, spki: spki)
+        guard try self.current() == expected else { throw KeyedStorageError.unavailable }
+        return mark
     }
 
     func change(_ expected: Snapshot, _ action: Action) throws -> Snapshot {
