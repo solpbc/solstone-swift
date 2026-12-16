@@ -76461,6 +76461,70 @@
         }
       }
     },
+    "m696f732e696e74656e74732e73746172746f7273746f70617564696f": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio"
+          }
+        }
+      }
+    },
     "m696f732e696e74656e74732e74657874": {
       "localizations": {
         "de": {
@@ -116325,6 +116389,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 ⁨%1$@⁩ 中启动音频功能"
+          }
+        }
+      }
+    },
+    "m696f732e73686f7274637574732e617564696f2e746f67676c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in %1$@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ⁨%1$@⁩"
+          }
+        }
+      }
+    },
+    "m696f732e73686f7274637574732e617564696f2e746f67676c65616c74": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in %1$@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ⁨%1$@⁩"
           }
         }
       }

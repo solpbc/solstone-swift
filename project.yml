@@ -418,12 +418,15 @@ targets:
     platform: watchOS
     deploymentTarget: "26.0"
     sources:
+      - path: Localization/AppShortcuts.xcstrings
+        buildPhase: resources
       - path: Localization/AppStrings.generated.swift
       - path: Localization/Localizable.xcstrings
         buildPhase: resources
       - path: Localization/Metadata/SolstoneWatch/InfoPlist.xcstrings
         buildPhase: resources
       - Watch/Sources
+      - Watch/Shared
       - Watch/PrivacyInfo.xcprivacy
       - Watch/Assets.xcassets
       - Sources/AppVersion.swift
@@ -484,6 +487,7 @@ targets:
       - path: Localization/Metadata/SolstoneWatchComplication/InfoPlist.xcstrings
         buildPhase: resources
       - SolstoneWatchComplication
+      - Watch/Shared/WatchCaptureControlIntent.swift
       - Sources/SourceVocabulary.swift
       - Sources/WatchCapture/WatchFacePresentation.swift
       - Sources/WatchCapture/WatchCaptureModels.swift
@@ -549,6 +553,8 @@ targets:
       - Sources/Services/AppGroupContainer.swift
       - Sources/SourceModels.swift
       - Watch/Sources/WatchCaptureModel.swift
+      - Watch/Sources/WatchToggleCaptureIntent.swift
+      - Watch/Shared/WatchCaptureControlIntent.swift
       - Watch/Sources/LiveWatchLocationProvider.swift
       - Watch/Sources/WatchSessionModel.swift
       - Sources/Observer/ObserverError.swift

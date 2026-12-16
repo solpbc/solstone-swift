@@ -193,6 +193,134 @@
           }
         }
       }
+    },
+    "start or stop audio in ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start or stop audio in ${applicationName}"
+          }
+        }
+      }
+    },
+    "toggle audio in ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toggle audio in ${applicationName}"
+          }
+        }
+      }
     }
   }
 }

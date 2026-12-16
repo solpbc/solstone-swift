@@ -5,13 +5,13 @@ import Foundation
 import XCTest
 
 nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
-    /// 🔒 The bundle ships **one** widget, and it carries every family we support.
+    /// 🔒 The bundle ships **one** timeline widget (covering every complication & Smart Stack
+    /// family) plus **one** control widget (Action button & Control Center).
     ///
-    /// This test used to assert the opposite — that a second, Smart-Stack-only widget was
-    /// registered. That widget was removed: `.accessoryRectangular` already *is* the Smart Stack
-    /// presentation, so the second one only ever produced a duplicate, indistinguishable row in
-    /// the owner's widget picker.
-    func testBundleRegistersExactlyOneWidgetCoveringEveryFamily() throws {
+    /// A second, Smart-Stack-only timeline widget used to sit here and was removed:
+    /// `.accessoryRectangular` already *is* the Smart Stack presentation, so the second timeline
+    /// widget only produced a duplicate, indistinguishable row in the owner's widget picker.
+    func testBundleRegistersExactlyOneTimelineWidgetAndOneControlWidget() throws {
         let source = try Self.complicationSource()
 
         let bundleBody = try Self.section(
@@ -20,12 +20,12 @@ nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
             to: "struct SolstoneWatchComplication: Widget {"
         )
 
-        // One widget in the bundle, and it is the status complication.
         XCTAssertTrue(bundleBody.contains("SolstoneWatchComplication()"))
+        XCTAssertTrue(bundleBody.contains("SolstoneWatchCaptureControlWidget()"))
         XCTAssertEqual(
             bundleBody.components(separatedBy: "()").count - 1,
-            1,
-            "the watch widget bundle must register exactly one widget"
+            2,
+            "the watch widget bundle must register exactly one timeline widget and one control widget"
         )
 
         XCTAssertTrue(source.contains("kind: WatchComplicationSnapshot.widgetKind"))
@@ -34,26 +34,30 @@ nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
             source.contains(".supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])")
         )
 
-        // ⛔ The removed widget must not come back under its old name.
+        // ⛔ The removed Smart Stack timeline widget must not come back under its old name.
         XCTAssertFalse(source.contains("SolstoneWatchStatusSmartStackWidget()"))
         XCTAssertFalse(source.contains("struct SolstoneWatchStatusSmartStackProvider"))
     }
 
-    /// 🔒 **No widget kind may be a prefix of another kind.**
+    /// 🔒 **No widget or control kind may be a prefix of another kind.**
     ///
     /// WidgetKit persists per-widget timeline and placeholder state in a path keyed by `kind`.
-    /// The bundle previously shipped `"SolstoneWatchStatus"` alongside
-    /// `"SolstoneWatchStatusSmartStack"` — a strict prefix — which is the leading explanation for
-    /// the widget rendering correctly in the gallery yet refusing to persist into the Smart Stack
-    /// when the owner added it. Distinct-but-prefixed is not distinct enough.
-    ///
-    /// ⚠ This passes trivially while there is one kind. It exists for the next person who adds a
-    /// second one, which is precisely when the trap fires and precisely when nobody is looking.
+    /// Distinct-but-prefixed is not distinct enough.
     func testWidgetKindsAreNotPrefixesOfEachOther() throws {
         let kinds = try Self.declaredWidgetKinds()
 
         XCTAssertFalse(kinds.isEmpty, "found no widgetKind declarations — the scan is broken, not the code")
-        XCTAssertEqual(Set(kinds).count, kinds.count, "widget kinds must be unique: \(kinds)")
+        for requiredControlKind in [
+            "SolstoneWatchCaptureControl",
+            "SolstoneObserverCaptureControl",
+            "SolstoneOpenJournalControl",
+        ] {
+            XCTAssertTrue(
+                kinds.contains(requiredControlKind),
+                "expected declaredWidgetKinds() to discover \(requiredControlKind), got \(kinds)"
+            )
+        }
+        XCTAssertEqual(Set(kinds).count, kinds.count, "widget and control kinds must be unique: \(kinds)")
 
         for outer in kinds {
             for inner in kinds where inner != outer {
@@ -65,12 +69,12 @@ nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
         }
     }
 
-    /// 🔒 **Every widget reload must republish relevance in the same breath.**
+    /// 🔒 **Every widget reload must republish relevance and wire capture control reloads.**
     ///
     /// The card's Smart Stack relevance is a rolling date window derived from live capture state.
     /// A reload that does not invalidate relevance leaves the system ranking the card against a
     /// window that has already moved, so the boost decays even while capture continues. Nothing
-    /// in the type system pairs these two calls, so this counts them.
+    /// in the type system pairs these calls, so this counts them.
     func testEveryComplicationReloadAlsoInvalidatesRelevance() throws {
         let source = try String(
             contentsOf: Self.worktreeRoot().appendingPathComponent("Watch/Sources/WatchCaptureModel.swift"),
@@ -83,12 +87,37 @@ nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
         let invalidations = source.components(
             separatedBy: "invalidateRelevance(ofKind: WatchComplicationSnapshot.widgetKind)"
         ).count - 1
+        let controlReloadDefaults = source.components(
+            separatedBy: "ControlCenter.shared.reloadControls(ofKind: watchCaptureControlKind)"
+        ).count - 1
 
         XCTAssertGreaterThan(reloads, 0, "found no complication reloads — the scan is broken, not the code")
         XCTAssertEqual(
             invalidations,
             reloads,
             "every complication reload must be paired with a relevance invalidation"
+        )
+        XCTAssertEqual(
+            controlReloadDefaults,
+            reloads,
+            "every WatchCaptureModel init closure that reloads complications must also wire ControlCenter reloads"
+        )
+    }
+
+    func testSolstoneWatchAppRegistersWatchCaptureControllerOnEveryInitPath() throws {
+        let source = try String(
+            contentsOf: Self.worktreeRoot().appendingPathComponent("Watch/Sources/SolstoneWatchApp.swift"),
+            encoding: .utf8
+        )
+
+        XCTAssertTrue(
+            source.contains("AppDependencyManager.shared.add(dependency: captureModel as any WatchCaptureControlling)")
+        )
+        let registrations = source.components(separatedBy: "Self.registerCaptureController(").count - 1
+        XCTAssertEqual(
+            registrations,
+            3,
+            "SolstoneWatchApp.init must register WatchCaptureControlling across normal, error fallback, and simulator seed paths"
         )
     }
 
@@ -117,9 +146,10 @@ nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
     /// ⚠ Scans directories rather than a fixed file list on purpose: a fixed list silently stops
     /// covering the next widget someone adds, which is exactly the case this guard is for.
     private static func declaredWidgetKinds() throws -> [String] {
-        let roots = ["SolstoneWatchComplication", "SolstoneLiveActivityWidget"]
+        let roots = ["SolstoneWatchComplication", "SolstoneLiveActivityWidget", "Watch/Shared"]
         var files: [URL] = [
             self.worktreeRoot().appendingPathComponent("Sources/WatchCapture/WatchComplicationSnapshot.swift"),
+            self.worktreeRoot().appendingPathComponent("Sources/AppIntents/ObserverCaptureIntent.swift"),
         ]
 
         for root in roots {
@@ -135,7 +165,7 @@ nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
             for line in text.split(separator: "\n") {
-                for marker in ["widgetKind = \"", "kind = \""] {
+                for marker in ["widgetKind = \"", "kind = \"", "ControlKind = \""] {
                     guard let open = line.range(of: marker),
                           let close = line.range(of: "\"", range: open.upperBound..<line.endIndex)
                     else { continue }

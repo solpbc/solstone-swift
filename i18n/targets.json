@@ -170,5 +170,9 @@
     "ios.shortcuts.audio.on",
     "ios.shortcuts.audio.start",
     "ios.shortcuts.audio.after"
+  ],
+  "toggle_shortcuts": [
+    "ios.shortcuts.audio.toggle",
+    "ios.shortcuts.audio.togglealt"
   ]
 }

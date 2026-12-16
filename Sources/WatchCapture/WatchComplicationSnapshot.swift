@@ -44,6 +44,7 @@ nonisolated struct WatchComplicationSnapshot: Codable, Equatable, Sendable {
     let role: WatchFaceColorRole
     let mark: WatchComplicationMark
     let showsElapsed: Bool
+    let isSessionRunning: Bool
     let sessionStartedAt: Date?
     let handoffLine: String?
     let handoffSubtext: String?
@@ -56,6 +57,7 @@ nonisolated struct WatchComplicationSnapshot: Codable, Equatable, Sendable {
         role: WatchFaceColorRole,
         mark: WatchComplicationMark,
         showsElapsed: Bool,
+        isSessionRunning: Bool? = nil,
         sessionStartedAt: Date?,
         handoffLine: String?,
         handoffSubtext: String?,
@@ -67,6 +69,7 @@ nonisolated struct WatchComplicationSnapshot: Codable, Equatable, Sendable {
         self.role = role
         self.mark = mark
         self.showsElapsed = showsElapsed
+        self.isSessionRunning = isSessionRunning ?? showsElapsed
         self.sessionStartedAt = sessionStartedAt
         self.handoffLine = handoffLine
         self.handoffSubtext = handoffSubtext
@@ -82,6 +85,7 @@ nonisolated struct WatchComplicationSnapshot: Codable, Equatable, Sendable {
             role: model.stateColorRole,
             mark: Self.mark(for: presentation.status),
             showsElapsed: model.showsElapsed,
+            isSessionRunning: presentation.isSessionRunning,
             sessionStartedAt: presentation.sessionStartedAt,
             handoffLine: model.compactHandoff?.line,
             handoffSubtext: model.compactHandoff?.subtext,
@@ -91,21 +95,56 @@ nonisolated struct WatchComplicationSnapshot: Codable, Equatable, Sendable {
         )
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case stateWord
+        case role
+        case mark
+        case showsElapsed
+        case isSessionRunning
+        case sessionStartedAt
+        case handoffLine
+        case handoffSubtext
+        case handoffRole
+        case trustLine
+        case lastVerifiedAudioAt
+    }
+
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let role = try container.decode(WatchFaceColorRole.self, forKey: .role)
+        let showsElapsed = try container.decode(Bool.self, forKey: .showsElapsed)
 
         self.stateWord = try container.decode(String.self, forKey: .stateWord)
         self.role = role
         self.mark = try container.decodeIfPresent(WatchComplicationMark.self, forKey: .mark)
             ?? Self.mark(forLegacyRole: role)
-        self.showsElapsed = try container.decode(Bool.self, forKey: .showsElapsed)
+        self.showsElapsed = showsElapsed
+        self.isSessionRunning = try container.decodeIfPresent(Bool.self, forKey: .isSessionRunning) ?? showsElapsed
         self.sessionStartedAt = try container.decodeIfPresent(Date.self, forKey: .sessionStartedAt)
         self.handoffLine = try container.decodeIfPresent(String.self, forKey: .handoffLine)
         self.handoffSubtext = try container.decodeIfPresent(String.self, forKey: .handoffSubtext)
         self.handoffRole = try container.decodeIfPresent(WatchFaceColorRole.self, forKey: .handoffRole)
         self.trustLine = try container.decodeIfPresent(String.self, forKey: .trustLine)
         self.lastVerifiedAudioAt = try container.decodeIfPresent(Date.self, forKey: .lastVerifiedAudioAt)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(self.stateWord, forKey: .stateWord)
+        try container.encode(self.role, forKey: .role)
+        try container.encode(self.mark, forKey: .mark)
+        try container.encode(self.showsElapsed, forKey: .showsElapsed)
+        // Only write `isSessionRunning` when it diverges from `showsElapsed` (an interrupted
+        // running session) so on-disk snapshots stay byte-identical for normal on/off states.
+        if self.isSessionRunning != self.showsElapsed {
+            try container.encode(self.isSessionRunning, forKey: .isSessionRunning)
+        }
+        try container.encodeIfPresent(self.sessionStartedAt, forKey: .sessionStartedAt)
+        try container.encodeIfPresent(self.handoffLine, forKey: .handoffLine)
+        try container.encodeIfPresent(self.handoffSubtext, forKey: .handoffSubtext)
+        try container.encodeIfPresent(self.handoffRole, forKey: .handoffRole)
+        try container.encodeIfPresent(self.trustLine, forKey: .trustLine)
+        try container.encodeIfPresent(self.lastVerifiedAudioAt, forKey: .lastVerifiedAudioAt)
     }
 
     /// Whether this snapshot changes what the published timeline shows.
@@ -121,6 +160,7 @@ nonisolated struct WatchComplicationSnapshot: Codable, Equatable, Sendable {
             || self.role != prior.role
             || self.mark != prior.mark
             || self.showsElapsed != prior.showsElapsed
+            || self.isSessionRunning != prior.isSessionRunning
             || self.sessionStartedAt != prior.sessionStartedAt
             || self.trustLine != prior.trustLine
             || self.lastVerifiedAudioAt != prior.lastVerifiedAudioAt

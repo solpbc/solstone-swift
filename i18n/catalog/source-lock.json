@@ -59037,6 +59037,13 @@
       ]
     },
     {
+      "id": "ios.intents.startorstopaudio",
+      "source": "d98e8545a0021895504c2f4b89e97f483d1c48e2d658b8b0d266cd0482459a9e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.intents.text",
       "source": "5862435e8097ee8bdecb850bf927edc3a280021db56ad2c8bd0f83d93c64edcf",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -91614,6 +91621,20 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.shortcuts.audio.toggle",
+      "source": "485b1ab56706f5a84ff1a37c2e4622753c42e57da6aff8ce81d75141ed4b7d92",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.audio.togglealt",
+      "source": "072cdcaff2c8d3f73b1b160eb2bd6b2bf89d27574acee7ac532588381c9aeb85",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.social.join.discard",

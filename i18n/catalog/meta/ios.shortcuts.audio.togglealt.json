@@ -1,0 +1,21 @@
+{
+  "description": "toggle audio in { $applicationName }",
+  "context": "Native app presentation. Translate the whole message; named values may be reordered.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "applicationName",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "072cdcaff2c8d3f73b1b160eb2bd6b2bf89d27574acee7ac532588381c9aeb85",
+  "risk": "routine",
+  "auto_merge": true
+}

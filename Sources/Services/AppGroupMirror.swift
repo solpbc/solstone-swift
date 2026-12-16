@@ -77,6 +77,16 @@ final class AppGroupMirror {
         return snapshot
     }
 
+    /// Returns the stored snapshot together with its freshness verdict without discarding
+    /// snapshots past `Snapshot.maximumAge`. Controls use this so an idle or closed app
+    /// stays activatable while still treating any stale `.live` session as off.
+    func latestStoredSnapshot() -> (snapshot: Snapshot, isFresh: Bool)? {
+        guard let snapshot = self.readStoredSnapshot() else {
+            return nil
+        }
+        return (snapshot, self.isFresh(snapshot, now: self.now()))
+    }
+
     @discardableResult
     func writePairing(journalName: String?) -> Result<Void, StorageError> {
         self.write { snapshot, now in
@@ -316,7 +326,8 @@ private extension AppGroupMirror {
             microphonePermission: nil,
             session: .notLive,
             sourceStates: [:],
-            backlogCount: 0
+            backlogCount: 0,
+            backlogKnown: false
         )
     }
 

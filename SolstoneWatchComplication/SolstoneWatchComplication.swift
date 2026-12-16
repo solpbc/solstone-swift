@@ -5,13 +5,13 @@ import RelevanceKit
 import SwiftUI
 import WidgetKit
 
-/// 🔒 **ONE widget. Do not add a second one for the Smart Stack.**
+/// 🔒 **ONE timeline widget for every complication/Smart Stack family, plus ONE control widget.**
 ///
 /// A `SolstoneWatchStatusSmartStackWidget` used to sit here, added on the premise that the Smart
-/// Stack needs a widget of its own. It does not — per WWDC23 session 10029, the
+/// Stack needs a timeline widget of its own. It does not — per WWDC23 session 10029, the
 /// `.accessoryRectangular` view *is* the view shown in the watchOS Smart Stack, and
-/// `SolstoneWatchComplication` already declares that family. The second widget rendered the same
-/// view from the same snapshot and bought nothing.
+/// `SolstoneWatchComplication` already declares that family. The second timeline widget rendered
+/// the same view from the same snapshot and bought nothing.
 ///
 /// What it cost was three things. It put **two entries both labelled "solstone"** in the watch's
 /// widget picker, which is what the owner sees and cannot tell apart. It was **never reloaded** —
@@ -21,10 +21,14 @@ import WidgetKit
 /// prefix** — WidgetKit persists per-widget state in a path keyed by `kind`, and that is the
 /// leading explanation for the widget rendering correctly in the gallery yet failing to persist
 /// into the Smart Stack when added.
+///
+/// `SolstoneWatchCaptureControlWidget` is a separate `ControlWidget` (Action button & Control
+/// Center) with the mutually prefix-free kind `watchCaptureControlKind`.
 @main
 struct SolstoneWatchComplicationBundle: WidgetBundle {
     var body: some Widget {
         SolstoneWatchComplication()
+        SolstoneWatchCaptureControlWidget()
     }
 }
 

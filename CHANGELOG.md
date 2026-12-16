@@ -6,10 +6,16 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- on apple watch, you can now start audio in solstone from the action button, control center, or a shortcut, and use it again to stop.
+- on iphone, you can now add a "start or stop audio" shortcut to the action button so one press starts audio and a second press stops it.
+
 ### Fixed
 
 - on apple watch, the app does less work between tapping start and turning on the microphone.
 - your apple watch could keep copies of recordings long after they reached your iphone. the watch now checks with your phone again and removes the copies your phone confirms it received.
+- on iphone and ipad, the control center audio control (and the action button on iphone) could stop working after solstone was closed for a minute, stayed unavailable until you paired a journal, or fell out of sync when audio started or stopped in the app or stopped on its own. it now starts and stops audio whether or not solstone is open or paired.
 
 ## [2.0.37 (193)] - 2026-12-16
 

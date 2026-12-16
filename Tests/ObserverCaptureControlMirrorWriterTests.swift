@@ -14,6 +14,14 @@ private final class ObserverCaptureControlReloadSpy: ObserverCaptureControlReloa
     }
 }
 
+private final class MirrorWriterDateSource: @unchecked Sendable {
+    var value: Date
+
+    init(_ value: Date) {
+        self.value = value
+    }
+}
+
 nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
     private var rootURL: URL!
 
@@ -47,15 +55,19 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             return XCTFail("expected app group mirror write to succeed")
         }
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
-        XCTAssertEqual(mirror.snapshot()?.microphonePermission, .undetermined)
+        let stored = mirror.latestStoredSnapshot()
+        XCTAssertEqual(stored?.isFresh, true)
+        XCTAssertEqual(stored?.snapshot.microphonePermission, .undetermined)
+        XCTAssertEqual(stored?.snapshot.backlogKnown, false)
+        XCTAssertEqual(stored?.snapshot.sourceStates[.observer], .active)
         XCTAssertEqual(
-            ObserverCaptureControlState.value(snapshot: mirror.snapshot(), permission: .granted),
-            ObserverCaptureControlValue(isOn: true, isUnavailable: false, status: nil)
+            ObserverCaptureControlState.value(storedSnapshot: stored?.snapshot, isFresh: stored?.isFresh ?? false),
+            ObserverCaptureControlValue(isOn: true, status: nil)
         )
     }
 
     @MainActor
-    func testWriteCarriesExistingMicrophonePermissionForward() {
+    func testWriteCarriesExistingMicrophonePermissionForwardAndAppliesExplicitOverride() {
         let rootURL = self.rootURL!
         let mirror = AppGroupMirror(rootURLProvider: { rootURL })
         let controls = ObserverCaptureControlReloadSpy()
@@ -65,7 +77,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             pairing: pairing,
             microphonePermission: .denied,
             session: .notLive,
-            sourceStates: [.observer: .off],
+            sourceStates: [.observer: .off, .location: .active],
             backlogCount: 2,
             awaitingMarkConfirmation: false,
             journalGap: false
@@ -82,7 +94,22 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         }
 
         XCTAssertEqual(mirror.snapshot()?.microphonePermission, .denied)
+        XCTAssertEqual(mirror.snapshot()?.sourceStates, [.observer: .active, .location: .active])
+        XCTAssertEqual(mirror.snapshot()?.backlogKnown, true)
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
+
+        guard case .success = ObserverCaptureControlMirrorWriter.update(
+            session: .notLive,
+            microphonePermission: .granted,
+            mirror: mirror,
+            controls: controls
+        ) else {
+            return XCTFail("expected explicit permission override write to succeed")
+        }
+
+        XCTAssertEqual(mirror.snapshot()?.microphonePermission, .granted)
+        XCTAssertEqual(mirror.snapshot()?.sourceStates, [.observer: .off, .location: .active])
+        XCTAssertEqual(controls.kinds, [observerCaptureControlKind, observerCaptureControlKind])
     }
 
     @MainActor
@@ -99,7 +126,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             sourceStates: [.observer: .off],
             backlogCount: 3,
             awaitingMarkConfirmation: true,
-            journalGap: false
+            journalGap: true
         ) else {
             return XCTFail("expected initial app group mirror write to succeed")
         }
@@ -114,7 +141,9 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
 
         let snapshot = mirror.snapshot()
         XCTAssertEqual(snapshot?.awaitingMarkConfirmation, true)
+        XCTAssertEqual(snapshot?.journalGap, true)
         XCTAssertEqual(snapshot?.backlogCount, 3)
+        XCTAssertEqual(snapshot?.backlogKnown, true)
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
     }
 
@@ -149,5 +178,117 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         XCTAssertEqual(snapshot?.awaitingMarkConfirmation, false)
         XCTAssertEqual(snapshot?.backlogCount, 3)
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
+    }
+
+    @MainActor
+    func testStaleSnapshotPreservesPairingAndFlagsWithoutRevivingStaleBacklogOrLiveSession() throws {
+        let rootURL = self.rootURL!
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let dateSource = MirrorWriterDateSource(now)
+        let mirror = AppGroupMirror(
+            rootURLProvider: { rootURL },
+            now: { dateSource.value },
+            reloadTimelines: {}
+        )
+        let controls = ObserverCaptureControlReloadSpy()
+        let stale = AppGroupMirror.Snapshot(
+            schemaVersion: AppGroupMirror.Snapshot.currentSchemaVersion,
+            writtenAt: now.addingTimeInterval(-61),
+            pairing: AppGroupMirror.PairingSnapshot(journalName: "sol", isPaired: true),
+            microphonePermission: .granted,
+            session: .live(mode: .meeting, startedAt: now.addingTimeInterval(-120)),
+            sourceStates: [.observer: .active, .location: .active],
+            backlogCount: 4,
+            backlogKnown: true,
+            awaitingMarkConfirmation: true,
+            journalGap: true
+        )
+        let snapshotURL = rootURL.appendingPathComponent(AppGroupMirror.Snapshot.fileName)
+        try JSONEncoder().encode(stale).write(to: snapshotURL)
+
+        XCTAssertNil(mirror.snapshot())
+        let storedBefore = try XCTUnwrap(mirror.latestStoredSnapshot())
+        XCTAssertFalse(storedBefore.isFresh)
+        XCTAssertEqual(storedBefore.snapshot.pairing.isPaired, true)
+
+        guard case .success = ObserverCaptureControlMirrorWriter.update(
+            session: .notLive,
+            microphonePermission: .granted,
+            mirror: mirror,
+            controls: controls
+        ) else {
+            return XCTFail("expected stale snapshot mirror write to succeed")
+        }
+
+        let updated = try XCTUnwrap(mirror.snapshot())
+        XCTAssertEqual(updated.pairing, AppGroupMirror.PairingSnapshot(journalName: "sol", isPaired: true))
+        XCTAssertEqual(updated.session, .notLive)
+        XCTAssertEqual(updated.sourceStates, [.observer: .off])
+        XCTAssertEqual(updated.backlogCount, 4)
+        XCTAssertFalse(updated.backlogKnown)
+        XCTAssertTrue(updated.awaitingMarkConfirmation)
+        XCTAssertTrue(updated.journalGap)
+        XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: updated), .unavailable)
+    }
+
+    @MainActor
+    func testColdBootPairingWriteThenIntentStartNeverClaimsFalseZeroBacklog() throws {
+        let rootURL = self.rootURL!
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let dateSource = MirrorWriterDateSource(now)
+        let mirror = AppGroupMirror(
+            rootURLProvider: { rootURL },
+            now: { dateSource.value },
+            reloadTimelines: {}
+        )
+        let controls = ObserverCaptureControlReloadSpy()
+        let stale = AppGroupMirror.Snapshot(
+            schemaVersion: AppGroupMirror.Snapshot.currentSchemaVersion,
+            writtenAt: now.addingTimeInterval(-180),
+            pairing: AppGroupMirror.PairingSnapshot(journalName: "sol", isPaired: true),
+            microphonePermission: .granted,
+            session: .live(mode: .meeting, startedAt: now.addingTimeInterval(-240)),
+            sourceStates: [.observer: .active],
+            backlogCount: 4,
+            backlogKnown: true,
+            awaitingMarkConfirmation: true,
+            journalGap: true
+        )
+        try JSONEncoder().encode(stale).write(to: rootURL.appendingPathComponent(AppGroupMirror.Snapshot.fileName))
+
+        // Cold process boot: AppConfig.init() writes pairing against the stale mirror before any intent runs.
+        guard case .success = mirror.writePairing(journalName: nil) else {
+            return XCTFail("expected pairing write to succeed")
+        }
+        let afterBoot = try XCTUnwrap(mirror.snapshot())
+        XCTAssertEqual(afterBoot.session, .notLive)
+        XCTAssertFalse(afterBoot.backlogKnown)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: afterBoot), .unavailable)
+
+        // Action button starts audio without mounting DayHomeView.
+        let startedAt = now.addingTimeInterval(2)
+        dateSource.value = startedAt
+        guard case .success = ObserverCaptureControlMirrorWriter.update(
+            session: .live(mode: .meeting, startedAt: startedAt),
+            microphonePermission: .granted,
+            mirror: mirror,
+            controls: controls
+        ) else {
+            return XCTFail("expected live mirror write to succeed")
+        }
+
+        // Subsequent 25 s heartbeats keep live session fresh while keeping backlogKnown == false.
+        dateSource.value = startedAt.addingTimeInterval(25)
+        guard case .success = mirror.refreshLiveHeartbeat() else {
+            return XCTFail("expected live heartbeat to succeed")
+        }
+        let duringSession = try XCTUnwrap(mirror.snapshot())
+        XCTAssertEqual(duringSession.session, .live(mode: .meeting, startedAt: startedAt))
+        XCTAssertEqual(duringSession.pairing.isPaired, true)
+        XCTAssertFalse(duringSession.backlogKnown)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: duringSession, sourceKind: .observer), .unavailable)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: duringSession), .unavailable)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: duringSession), .unavailable)
     }
 }

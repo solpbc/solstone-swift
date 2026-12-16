@@ -11,5 +11,9 @@ struct SolstoneAppShortcuts: AppShortcutsProvider {
             "start audio in \(.applicationName)",
             "\(.applicationName) audio on"
         ], shortTitle: LocalizedStringResource("m696f732e696e74656e74732e7475726e6f6e617564696f", table: "Localizable"), systemImageName: "waveform")
+        AppShortcut(intent: ToggleObserverCaptureIntent(), phrases: [
+            "start or stop audio in \(.applicationName)",
+            "toggle audio in \(.applicationName)"
+        ], shortTitle: LocalizedStringResource("m696f732e696e74656e74732e73746172746f7273746f70617564696f", table: "Localizable"), systemImageName: "waveform")
     }
 }

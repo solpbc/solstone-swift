@@ -1184,6 +1184,8 @@ ios.intents.connectajournal = connect a journal
 
 ios.intents.onthisphonesourcelabel = source
 
+ios.intents.startorstopaudio = start or stop audio
+
 ios.intents.text = allow microphone access
 
 ios.intents.text2 = allow microphone in ios settings
@@ -2935,6 +2937,10 @@ ios.shortcuts.audio.on = turn on audio in { $applicationName }
 ios.shortcuts.audio.start = start audio in { $applicationName }
 
 ios.shortcuts.audio.after = { $applicationName } audio on
+
+ios.shortcuts.audio.toggle = start or stop audio in { $applicationName }
+
+ios.shortcuts.audio.togglealt = toggle audio in { $applicationName }
 
 ios.presentation.solstoneswiftapp.n20 = needs attention
 

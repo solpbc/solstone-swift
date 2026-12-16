@@ -19334,6 +19334,18 @@
       "selector": null
     },
     {
+      "id": "ios.intents.startorstopaudio",
+      "resource": "m696f732e696e74656e74732e73746172746f7273746f70617564696f",
+      "namespace": "ios.intents",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.intents.text",
       "resource": "m696f732e696e74656e74732e74657874",
       "namespace": "ios.intents",
@@ -31065,6 +31077,46 @@
     {
       "id": "ios.shortcuts.audio.start",
       "resource": "m696f732e73686f7274637574732e617564696f2e7374617274",
+      "namespace": "ios.shortcuts.audio",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "applicationName",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.shortcuts.audio.toggle",
+      "resource": "m696f732e73686f7274637574732e617564696f2e746f67676c65",
+      "namespace": "ios.shortcuts.audio",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "applicationName",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.shortcuts.audio.togglealt",
+      "resource": "m696f732e73686f7274637574732e617564696f2e746f67676c65616c74",
       "namespace": "ios.shortcuts.audio",
       "owner": "ios",
       "tombstone": false,

@@ -1014,7 +1014,10 @@ struct SolstoneSwiftApp: App {
             journalEvents: journalEvents,
             diagnosticLog: log,
             clock: observerClock,
-            onLiveHeartbeat: { appGroupMirror.refreshLiveHeartbeat() }
+            onLiveHeartbeat: { appGroupMirror.refreshLiveHeartbeat() },
+            onSessionStateChanged: { state in
+                ObserverManagerMirrorBridge.handleStateChange(state, mirror: appGroupMirror)
+            }
         )
         log.sourceDiagnostics = [
             { [weak photosLibraryEngine] in

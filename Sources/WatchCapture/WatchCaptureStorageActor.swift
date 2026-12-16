@@ -370,6 +370,7 @@ actor WatchCaptureStorageActor {
     // The production default is a no-op and is skipped while signposting is disabled.
     private let synchronousWorkHook: @Sendable (WatchSignpostBoundary) -> Void
     private let readDiagnosticsEntryStorageFactsHook: (@Sendable (WatchCaptureCatalogEntry) throws -> Void)?
+    private let defaultMaintenanceCheckpoint: @Sendable () async -> Void
     private var transactionIsActive = false
     private var captureSafetyWaiters: [TransactionWaiter] = []
     private var maintenanceWaiters: [TransactionWaiter] = []
@@ -384,7 +385,8 @@ actor WatchCaptureStorageActor {
         audioProbe: any WatchAudioProbing = LiveWatchAudioProbe(),
         storageSignposter: WatchStorageSignposter = WatchStorageSignposter(),
         synchronousWorkHook: @escaping @Sendable (WatchSignpostBoundary) -> Void = { _ in },
-        readDiagnosticsEntryStorageFactsHook: (@Sendable (WatchCaptureCatalogEntry) throws -> Void)? = nil
+        readDiagnosticsEntryStorageFactsHook: (@Sendable (WatchCaptureCatalogEntry) throws -> Void)? = nil,
+        defaultMaintenanceCheckpoint: @escaping @Sendable () async -> Void = { await Task.yield() }
     ) {
         self.paths = paths
         self.fileWriter = fileWriter
@@ -392,6 +394,7 @@ actor WatchCaptureStorageActor {
         self.storageSignposter = storageSignposter
         self.synchronousWorkHook = synchronousWorkHook
         self.readDiagnosticsEntryStorageFactsHook = readDiagnosticsEntryStorageFactsHook
+        self.defaultMaintenanceCheckpoint = defaultMaintenanceCheckpoint
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
@@ -686,12 +689,12 @@ actor WatchCaptureStorageActor {
 
     func scanCatalog(
         transactionClass: WatchCaptureStorageTransactionClass,
-        maintenanceCheckpoint: @Sendable () async -> Void = { await Task.yield() }
+        maintenanceCheckpoint: (@Sendable () async -> Void)? = nil
     ) async -> WatchCaptureCatalog {
         await self.scanCatalogInner(
             transactionClass: transactionClass,
             boundary: .manifestScan,
-            maintenanceCheckpoint: maintenanceCheckpoint
+            maintenanceCheckpoint: maintenanceCheckpoint ?? self.defaultMaintenanceCheckpoint
         )
     }
 

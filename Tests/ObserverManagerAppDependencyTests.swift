@@ -23,6 +23,11 @@ final class ObserverManagerAppDependencyTests: XCTestCase {
 
         XCTAssertEqual(ObserverManagerDependencyRegistrationWitness.resolvedIdentifier, registeredIdentifier)
     }
+
+    func testToggleObserverCaptureIntentDeclaresDynamicForegroundSupport() {
+        XCTAssertEqual(ToggleObserverCaptureIntent.supportedModes, [.background, .foreground(.dynamic)])
+        XCTAssertEqual(ObserverCaptureIntent.supportedModes, [.background, .foreground(.dynamic)])
+    }
 }
 
 private struct ObserverManagerDependencyResolutionIntent: AppIntent {

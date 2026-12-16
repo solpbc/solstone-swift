@@ -34,6 +34,7 @@ final class MockObserverRecorder: ObserverRecording {
     var currentURL: URL?
     var nextChunkDuration: TimeInterval = 5
     var onStartCall: ((UUID, UUID) async -> Void)?
+    var onStopCall: (() async -> Void)?
 
     func requestPermission() async -> Bool {
         if let permissionDelay {
@@ -68,6 +69,7 @@ final class MockObserverRecorder: ObserverRecording {
 
     func stop() async throws -> ObserverRecordedChunk? {
         self.stopCallCount += 1
+        await self.onStopCall?()
         if let stopError { throw stopError }
         defer { self.currentURL = nil }
         return self.currentURL.map { ObserverRecordedChunk(url: $0, duration: self.nextChunkDuration) }

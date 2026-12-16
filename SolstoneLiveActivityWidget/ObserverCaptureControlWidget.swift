@@ -6,14 +6,16 @@ import WidgetKit
 
 struct ObserverCaptureControlValueProvider: ControlValueProvider {
     var previewValue: ObserverCaptureControlValue {
-        ObserverCaptureControlValue(isOn: false, isUnavailable: true, status: .unknownState)
+        ObserverCaptureControlValue(isOn: false, status: nil)
     }
 
     func currentValue() async throws -> ObserverCaptureControlValue {
         let mirror = AppGroupMirror()
-        let snapshot = mirror.snapshot()
-        let permission = snapshot?.microphonePermission ?? .undetermined
-        return ObserverCaptureControlState.value(snapshot: snapshot, permission: permission)
+        let stored = mirror.latestStoredSnapshot()
+        return ObserverCaptureControlState.value(
+            storedSnapshot: stored?.snapshot,
+            isFresh: stored?.isFresh ?? false
+        )
     }
 }
 
@@ -25,7 +27,6 @@ struct ObserverCaptureControlWidget: ControlWidget {
                     .controlWidgetStatus(Text(value.status?.text ?? ""))
             }
             .privacySensitive()
-            .disabled(value.isUnavailable)
         }
         .displayName(AppStrings.ios_app_audio_resource())
         .description(AppStrings.ios_liveactivity_body6_resource())

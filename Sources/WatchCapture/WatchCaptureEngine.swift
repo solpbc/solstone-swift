@@ -296,6 +296,14 @@ final class WatchCaptureEngine {
         return true
     }
 
+    var isInterruptedSessionHeld: Bool {
+        self.interruptedAudioSource != nil
+    }
+
+    func awaitLifecycleSettled() async {
+        await self.lifecycleSerializer.settled()
+    }
+
     func resumeInterruptedAudioIfNeeded() {
         guard let interruptedAudioSource else { return }
         self.lifecycleSerializer.submit(.resumeInterruptedAudio(interruptedAudioSource))
@@ -1940,13 +1948,15 @@ extension WatchCaptureEngine {
             try self.audioSession.setCategory(.record, mode: .measurement, options: [])
             try self.audioSession.setActive(true, options: [])
             self.audioSessionIsActive = true
+            let resumedAt = self.clock.now()
             guard try await self.openSegment(
-                startedAt: self.clock.now(),
+                startedAt: resumedAt,
                 ownerSessionID: currentSessionID,
                 generation: nil
             ), let segment = self.activeSegment, segment.hasLiveSensor else {
                 throw WatchCaptureEngineError.audioStartFailed
             }
+            self.lastVerifiedAudioAt = resumedAt
             self.interruptedAudioSource = nil
             self.audioResumeAttempt = 0
             self.locationFixDeliveryClosed = false

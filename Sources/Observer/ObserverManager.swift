@@ -72,6 +72,7 @@ final class ObserverManager {
     var state: ObserverState = .idle {
         didSet {
             self.notifySustainingBackgroundIfNeeded()
+            self.notifySessionStateChangedIfNeeded(from: oldValue)
             if case .error(let error) = self.state, oldValue != self.state {
                 managerLog.error("observer: needs attention: \(String(describing: error), privacy: .public)")
             }
@@ -120,6 +121,10 @@ final class ObserverManager {
     @ObservationIgnored private let liveActivity: any ObserverLiveActivitying
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let onLiveHeartbeat: (@MainActor () -> Result<Void, AppGroupMirror.StorageError>)?
+    @ObservationIgnored private let onSessionStateChanged: (@MainActor (ObserverState) -> Void)?
+    @ObservationIgnored private let microphonePermissionProvider: @MainActor () -> AppGroupMirror.MicrophonePermissionSnapshot
+    @ObservationIgnored private var lastPublishedLiveSession: ObserverSession?
+    @ObservationIgnored private var stopCompletionWaiters: [CheckedContinuation<ObserverStopOutcome, Never>] = []
     @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
     @ObservationIgnored private var interruptionDeadlineTask: Task<Void, Never>?
     @ObservationIgnored private var watchdogTask: Task<Void, Never>?
@@ -148,7 +153,11 @@ final class ObserverManager {
         liveActivity: any ObserverLiveActivitying = ObserverLiveActivity(),
         defaults: UserDefaults = .standard,
         ageGate: AgeSignalGate = .live,
-        onLiveHeartbeat: (@MainActor () -> Result<Void, AppGroupMirror.StorageError>)? = nil
+        onLiveHeartbeat: (@MainActor () -> Result<Void, AppGroupMirror.StorageError>)? = nil,
+        onSessionStateChanged: (@MainActor (ObserverState) -> Void)? = nil,
+        microphonePermissionProvider: @escaping @MainActor () -> AppGroupMirror.MicrophonePermissionSnapshot = {
+            ObserverManager.liveMicrophonePermission()
+        }
     ) {
         self.ageGate = ageGate
         self.recorder = recorder
@@ -159,6 +168,8 @@ final class ObserverManager {
         self.liveActivity = liveActivity
         self.defaults = defaults
         self.onLiveHeartbeat = onLiveHeartbeat
+        self.onSessionStateChanged = onSessionStateChanged
+        self.microphonePermissionProvider = microphonePermissionProvider
         self.mobileSegmentEngine.onAudioRotationFailureSettled = { [weak self] in
             self?.endRotationFailureFinalization()
         }
@@ -224,6 +235,9 @@ final class ObserverManager {
     }
 
     func startSession(mode: ObserverMode) async -> ObserverStartOutcome {
+        while self.state == .stopping {
+            _ = await self.awaitInFlightStop()
+        }
         guard !self.glowHolding else { return .refused(.cancelled) }
         // Covers every way in: the app, a shortcut, a control, the live activity.
         guard self.ageGate.allowsActivity() else { return .refused(.cancelled) }
@@ -367,7 +381,9 @@ final class ObserverManager {
             wasActive = true
             self.startGeneration &+= 1
             self.state = .stopping
-        case .stopping, .error:
+        case .stopping:
+            return await self.awaitInFlightStop()
+        case .error:
             return .alreadyStopped
         }
 
@@ -384,10 +400,14 @@ final class ObserverManager {
 
         self.resetRuntime()
         self.state = terminalState
+        let outcome: ObserverStopOutcome
         if let failure = stopResult.failure {
-            return .refused(.error(failure))
+            outcome = .refused(.error(failure))
+        } else {
+            outcome = .stopped
         }
-        return .stopped
+        self.resumeStopCompletionWaiters(with: outcome)
+        return outcome
     }
 
     func endStaleObserverActivities() async {
@@ -415,7 +435,73 @@ extension ObserverManager {
     }
 }
 
+extension ObserverManager {
+    static func liveMicrophonePermission() -> AppGroupMirror.MicrophonePermissionSnapshot {
+        switch AVAudioApplication.shared.recordPermission {
+        case .granted:
+            .granted
+        case .denied:
+            .denied
+        case .undetermined:
+            .undetermined
+        @unknown default:
+            .undetermined
+        }
+    }
+}
+
+@MainActor
+enum ObserverManagerMirrorBridge {
+    @discardableResult
+    static func handleStateChange(
+        _ state: ObserverState,
+        mirror: AppGroupMirror,
+        microphonePermission: () -> AppGroupMirror.MicrophonePermissionSnapshot = {
+            ObserverManager.liveMicrophonePermission()
+        },
+        controls: any ObserverCaptureControlReloading = ObserverCaptureControlCenterReloader()
+    ) -> Result<Void, AppGroupMirror.StorageError> {
+        let session: AppGroupMirror.SessionState
+        switch state {
+        case .active(let activeSession):
+            session = .live(mode: activeSession.mode, startedAt: activeSession.startedAt)
+        case .idle, .starting, .stopping, .microphoneTaken, .error:
+            session = .notLive
+        }
+        return ObserverCaptureControlMirrorWriter.update(
+            session: session,
+            microphonePermission: microphonePermission(),
+            mirror: mirror,
+            controls: controls
+        )
+    }
+}
+
 extension ObserverManager: ObserverSessionControlling {
+    var isCaptureActive: Bool {
+        switch self.state {
+        case .starting, .active:
+            true
+        case .idle, .stopping, .microphoneTaken, .error:
+            false
+        }
+    }
+
+    var isCaptureStopping: Bool {
+        self.state == .stopping
+    }
+
+    var currentMirrorSession: AppGroupMirror.SessionState {
+        if case .active(let session) = self.state {
+            return .live(mode: session.mode, startedAt: session.startedAt)
+        }
+        return .notLive
+    }
+
+    func currentMicrophonePermission() -> AppGroupMirror.MicrophonePermissionSnapshot {
+        self.microphonePermissionProvider()
+    }
+
     func startCaptureSession(mode: ObserverMode) async -> Bool {
         switch await self.startSession(mode: mode) {
         case .started, .alreadyRunning:
@@ -432,6 +518,13 @@ extension ObserverManager: ObserverSessionControlling {
         case .refused:
             false
         }
+    }
+
+    func toggleCaptureSession() async -> Bool {
+        if self.isCaptureActive || self.isCaptureStopping {
+            return await self.stopCaptureSession()
+        }
+        return await self.startCaptureSession(mode: .meeting)
     }
 }
 
@@ -743,6 +836,42 @@ private extension ObserverManager {
         guard current != self.lastReportedSustainingBackground else { return }
         self.lastReportedSustainingBackground = current
         self.onSustainingBackgroundChanged?(current)
+    }
+
+    func notifySessionStateChangedIfNeeded(from oldValue: ObserverState) {
+        switch self.state {
+        case .active(let session):
+            guard self.lastPublishedLiveSession != session else { return }
+            self.lastPublishedLiveSession = session
+            self.onSessionStateChanged?(self.state)
+        case .starting, .stopping:
+            break
+        case .idle, .microphoneTaken:
+            guard self.lastPublishedLiveSession != nil else { return }
+            self.lastPublishedLiveSession = nil
+            self.onSessionStateChanged?(self.state)
+        case .error(let error):
+            let wasLive = self.lastPublishedLiveSession != nil
+            self.lastPublishedLiveSession = nil
+            if wasLive || (error == .permissionDenied && oldValue != self.state) {
+                self.onSessionStateChanged?(self.state)
+            }
+        }
+    }
+
+    func awaitInFlightStop() async -> ObserverStopOutcome {
+        await withCheckedContinuation { continuation in
+            self.stopCompletionWaiters.append(continuation)
+        }
+    }
+
+    func resumeStopCompletionWaiters(with outcome: ObserverStopOutcome) {
+        guard !self.stopCompletionWaiters.isEmpty else { return }
+        let waiters = self.stopCompletionWaiters
+        self.stopCompletionWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume(returning: outcome)
+        }
     }
 
     func resetRuntime() {

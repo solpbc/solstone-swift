@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import AppIntents
 import SwiftUI
 import WatchKit
 
@@ -76,8 +77,10 @@ struct SolstoneWatchApp: App {
             if let data = try? JSONEncoder().encode(version) {
                 model.journalVersion.receive(data, live: isReachable)
             }
+            let captureModel = WatchCaptureModel(screenshotPresentation: presentation)
+            Self.registerCaptureController(captureModel)
             self._sessionModel = State(initialValue: model)
-            self._captureModel = State(initialValue: WatchCaptureModel(screenshotPresentation: presentation))
+            self._captureModel = State(initialValue: captureModel)
             self._backgroundTaskCoordinator = State(initialValue:
                 WatchBackgroundTaskCoordinator(session: session, storageActor: nil)
             )
@@ -116,20 +119,27 @@ struct SolstoneWatchApp: App {
                 environmentProvider: environmentProvider
             )
             sessionModel.onActivationRepublish = { [weak captureModel] in captureModel?.republishStatusOnActivation() }
+            Self.registerCaptureController(captureModel)
             self._sessionModel = State(initialValue: sessionModel)
             self._captureModel = State(initialValue: captureModel)
         } catch {
             storageActor = nil
+            let captureModel = WatchCaptureModel(initializationError: error)
+            Self.registerCaptureController(captureModel)
             self._sessionModel = State(initialValue: WatchSessionModel(
                 session: session,
                 relaySender: nil
             ))
-            self._captureModel = State(initialValue: WatchCaptureModel(initializationError: error))
+            self._captureModel = State(initialValue: captureModel)
         }
         let coordinator = WatchBackgroundTaskCoordinator(session: session, storageActor: storageActor)
         self._backgroundTaskCoordinator = State(initialValue: coordinator)
         self.appDelegate.session = session
         self.appDelegate.backgroundTaskCoordinator = coordinator
+    }
+
+    private static func registerCaptureController(_ captureModel: WatchCaptureModel) {
+        AppDependencyManager.shared.add(dependency: captureModel as any WatchCaptureControlling)
     }
 
     var body: some Scene {

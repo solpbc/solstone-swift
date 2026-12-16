@@ -57,6 +57,8 @@ final class WatchCaptureModel {
     @ObservationIgnored private let signposter: any WatchSignposting
     @ObservationIgnored private let complicationRootURL: @MainActor () throws -> URL
     @ObservationIgnored private let reloadComplicationTimelines: @MainActor () -> Void
+    @ObservationIgnored private let reloadCaptureControls: @MainActor () -> Void
+    @ObservationIgnored private var captureControlReloadCount: UInt64 = 0
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private var complicationPublishTail: Task<Void, Never> = Task {}
     @ObservationIgnored private var diagnosticsPublicationCache = WatchDiagnosticsPublicationCache(envelopeData: nil)
@@ -90,6 +92,10 @@ final class WatchCaptureModel {
         session: any WatchConnectivitySession,
         diagnosticsCollector: WatchRelayDiagnosticsCollector,
         environmentProvider: any WatchRelayDiagnosticsEnvironmentProviding,
+        audioRecorder: any WatchAudioRecording = LiveWatchAudioRecorder(),
+        audioSession: any WatchAudioSessionControlling = LiveWatchAudioSessionController(),
+        locationProvider: any WatchLocationProviding = LiveWatchLocationProvider(),
+        notificationCenter: NotificationCenter = .default,
         clock: any ObserverClock = SystemObserverClock(),
         signposter: any WatchSignposting = WatchSignpost.live,
         complicationRootURL: @escaping @MainActor () throws -> URL = { try AppGroupContainer.rootURL() },
@@ -100,6 +106,9 @@ final class WatchCaptureModel {
             // not invalidate relevance would leave the system ranking us on a window that has
             // already moved. Both call sites must do both; a grep test holds that.
             WidgetCenter.shared.invalidateRelevance(ofKind: WatchComplicationSnapshot.widgetKind)
+        },
+        reloadCaptureControls: @escaping @MainActor () -> Void = {
+            ControlCenter.shared.reloadControls(ofKind: watchCaptureControlKind)
         },
         playMicrophoneLiveHaptic: @escaping @MainActor () -> Void = {
             WKInterfaceDevice.current().play(.start)
@@ -112,14 +121,16 @@ final class WatchCaptureModel {
         self.signposter = signposter
         self.complicationRootURL = complicationRootURL
         self.reloadComplicationTimelines = reloadComplicationTimelines
+        self.reloadCaptureControls = reloadCaptureControls
         let engine = WatchCaptureEngine(
-            audioRecorder: LiveWatchAudioRecorder(),
-            audioSession: LiveWatchAudioSessionController(),
-            locationProvider: LiveWatchLocationProvider(),
+            audioRecorder: audioRecorder,
+            audioSession: audioSession,
+            locationProvider: locationProvider,
             paths: paths,
             storageActor: storageActor,
             clock: clock,
             environmentProvider: environmentProvider,
+            notificationCenter: notificationCenter,
             signposter: signposter
         )
         engine.onPresentationChanged = { [weak self, weak engine] presentation in
@@ -189,6 +200,7 @@ final class WatchCaptureModel {
         self.signposter = WatchSignpost.live
         self.complicationRootURL = { try AppGroupContainer.rootURL() }
         self.reloadComplicationTimelines = {}
+        self.reloadCaptureControls = {}
         self.presentation = screenshotPresentation
     }
 #endif
@@ -208,6 +220,9 @@ final class WatchCaptureModel {
             // not invalidate relevance would leave the system ranking us on a window that has
             // already moved. Both call sites must do both; a grep test holds that.
             WidgetCenter.shared.invalidateRelevance(ofKind: WatchComplicationSnapshot.widgetKind)
+        }
+        self.reloadCaptureControls = {
+            ControlCenter.shared.reloadControls(ofKind: watchCaptureControlKind)
         }
         self.presentation = WatchCaptureOwnerPresentation(
             status: .needsAttention(WatchCaptureFailureMapper.observerError(for: error)),
@@ -500,6 +515,7 @@ final class WatchCaptureModel {
             case .written:
                 if shouldReloadTimelines {
                     self.reloadComplicationTimelines()
+                    self.reloadCaptureControlsNow()
                     self.recoveryReloadOwed = false
                     result = .completed
                 } else {
@@ -508,6 +524,7 @@ final class WatchCaptureModel {
                 self.complicationRewriteOwed = false
             case .unchanged where self.recoveryReloadOwed || self.complicationRewriteOwed:
                 self.reloadComplicationTimelines()
+                self.reloadCaptureControlsNow()
                 self.recoveryReloadOwed = false
                 self.complicationRewriteOwed = false
                 result = .recoveryReloaded
@@ -518,5 +535,72 @@ final class WatchCaptureModel {
             self.complicationRewriteOwed = true
             watchCaptureModelLog.error("watch complication snapshot publish failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    private func reloadCaptureControlsNow() {
+        self.captureControlReloadCount &+= 1
+        self.reloadCaptureControls()
+    }
+
+    private func flushControlStateForControlIntent() async {
+        let reloadsBefore = self.captureControlReloadCount
+        await self.complicationPublishTail.value
+        if self.complicationRewriteOwed {
+            self.enqueueComplicationSnapshotPublication()
+            await self.complicationPublishTail.value
+        }
+        if self.captureControlReloadCount == reloadsBefore {
+            self.reloadCaptureControlsNow()
+        }
+    }
+}
+
+extension WatchCaptureModel: WatchCaptureControlling {
+    var isCaptureActiveForControl: Bool {
+        self.controlState.tapStops
+    }
+
+    func startCaptureForControl() async -> Bool {
+        guard let engine = self.engine else {
+            await self.flushControlStateForControlIntent()
+            return false
+        }
+        if engine.isInterruptedSessionHeld {
+            engine.resumeInterruptedAudioIfNeeded()
+            await engine.awaitLifecycleSettled()
+            self.presentation = engine.ownerPresentation
+            self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
+            if self.presentation.status == .off {
+                self.start()
+                await engine.awaitLifecycleSettled()
+            }
+        } else {
+            self.start()
+            await engine.awaitLifecycleSettled()
+        }
+        self.presentation = engine.ownerPresentation
+        self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
+        await self.flushControlStateForControlIntent()
+        return self.presentation.status == .active
+    }
+
+    func stopCaptureForControl() async -> Bool {
+        guard let engine = self.engine else {
+            await self.flushControlStateForControlIntent()
+            return !self.isRunning
+        }
+        self.stop()
+        await engine.awaitLifecycleSettled()
+        self.presentation = engine.ownerPresentation
+        self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
+        await self.flushControlStateForControlIntent()
+        return !self.isRunning
+    }
+
+    func toggleCaptureForControl() async -> Bool {
+        if self.controlState.tapStops {
+            return await self.stopCaptureForControl()
+        }
+        return await self.startCaptureForControl()
     }
 }

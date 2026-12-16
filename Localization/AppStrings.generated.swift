@@ -1896,6 +1896,8 @@ nonisolated enum AppStrings {
     static func ios_intents_connectajournal_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e636f6e6e656374616a6f75726e616c") }
     static func ios_intents_onthisphonesourcelabel() -> String { render("m696f732e696e74656e74732e6f6e7468697370686f6e65736f757263656c6162656c", []) }
     static func ios_intents_onthisphonesourcelabel_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e6f6e7468697370686f6e65736f757263656c6162656c") }
+    static func ios_intents_startorstopaudio() -> String { render("m696f732e696e74656e74732e73746172746f7273746f70617564696f", []) }
+    static func ios_intents_startorstopaudio_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e73746172746f7273746f70617564696f") }
     static func ios_intents_text() -> String { render("m696f732e696e74656e74732e74657874", []) }
     static func ios_intents_text_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e74657874") }
     static func ios_intents_text2() -> String { render("m696f732e696e74656e74732e7465787432", []) }
@@ -2869,6 +2871,8 @@ nonisolated enum AppStrings {
     static func ios_shortcuts_audio_after(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6166746572", [applicationName]) }
     static func ios_shortcuts_audio_on(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6f6e", [applicationName]) }
     static func ios_shortcuts_audio_start(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e7374617274", [applicationName]) }
+    static func ios_shortcuts_audio_toggle(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e746f67676c65", [applicationName]) }
+    static func ios_shortcuts_audio_togglealt(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e746f67676c65616c74", [applicationName]) }
     static func ios_social_join_discard() -> String { render("m696f732e736f6369616c2e6a6f696e2e64697363617264", []) }
     static func ios_social_join_discard_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e64697363617264") }
     static func ios_social_join_needsupdate_body() -> String { render("m696f732e736f6369616c2e6a6f696e2e6e656564737570646174652e626f6479", []) }
