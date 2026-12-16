@@ -180,13 +180,53 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertTrue(GlowWire.allows(duration: 0, media: false, text: "x"))
     }
 
+    func testOverlappingVoiceSurvivesInterruptionAndModeChanges() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString)
+        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        let a = Data(repeating: 1, count: 3200)
+        let b = Data(repeating: 2, count: 32) + Data(repeating: 3, count: 3168)
+        let c = Data(repeating: 4, count: 3200)
+        try draft.voice(a, atFrame: 0)
+        try draft.voice(b, atFrame: 99 * 16)
+        try draft.voice(b, atFrame: 99 * 16)
+        try draft.voice(c, atFrame: 199 * 16)
+        try draft.edit(text: "kept", typing: true, at: 300)
+        try draft.voice(a, atFrame: 300 * 16)
+        try draft.edit(text: "kept", typing: false, at: 400)
+        try draft.voice(a, atFrame: 300 * 16) // stale after typing
+        try draft.voice(b, atFrame: 350 * 16) // only the last 50 ms are new
+        try draft.voice(c, atFrame: 500 * 16)
+        try draft.voice(Data(repeating: 5, count: 32), atFrame: 600 * 16 - 8)
+        func recoveredVoice() throws -> [GlowWire.Item] {
+            let recovered = try GlowDraft(recovering: folder)
+            let (_, files) = try XCTUnwrap(recovered.freeze())
+            let part = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
+            struct Part: Decodable { let items: [GlowWire.Item] }
+            return try JSONDecoder().decode(Part.self, from: part).items.filter { $0.kind == .voice }
+        }
+        let tail = Data(repeating: 5, count: 16)
+        let interrupted = try recoveredVoice()
+        XCTAssertEqual(interrupted.compactMap(\.at_ms), [0, 100, 199, 400, 500, 600])
+        XCTAssertEqual(interrupted.map { Data($0.data.dropFirst(44)) }, [a, Data(b.dropFirst(32)), c, Data(b.dropFirst(1600)), c, tail])
+        try draft.voice(a, atFrame: 600 * 16)
+        try draft.close(at: 3000)
+        let recovered = try recoveredVoice()
+        XCTAssertEqual(recovered.count, 6)
+        XCTAssertEqual(recovered.last?.data, try GlowWire.wav(pcm: tail + a.dropFirst(16)))
+        XCTAssertEqual(GlowCapture.admittedFrames(generation: 1, current: nil, count: 1600, start: 1, through: 2), 0)
+        XCTAssertEqual(GlowCapture.admittedFrames(generation: 1, current: 3, count: 1600, start: 1, through: 4), 0)
+        XCTAssertEqual(GlowCapture.admittedFrames(generation: 3, current: 3, count: 1600, start: 3, through: 4), 1600)
+    }
+
     func testRecoveryKeepsOnlyCurrentTextAndEachVisibleLensOncePerBin() throws {
         let root = try self.scratch()
         let id = UUID()
         var draft = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 0), root: root, zone: .gmt)
-        try draft.voice(Data(repeating: 0, count: 32000), at: 0)
+        try draft.voice(Data(repeating: 0, count: 32000), atFrame: 0)
         try draft.edit(text: "erased", typing: true, at: 1000)
-        try draft.voice(Data(repeating: 1, count: 32000), at: 1000)
+        try draft.voice(Data(repeating: 1, count: 32000), atFrame: 16000)
         try draft.frame(Data([1]), lens: .front, at: 1010)
         try draft.frame(Data([2]), lens: .front, at: 1011)
         try draft.frame(Data([3]), lens: .rear, at: 1010)

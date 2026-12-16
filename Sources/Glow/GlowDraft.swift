@@ -23,7 +23,8 @@ nonisolated struct GlowDraft {
     private let directory: URL
     private var editor = Editor()
     private var lastBin: [GlowWire.Kind: Int] = [:]
-    private var voiceEnd = 0
+    private var voiceEndFrame = 0
+    private var lastVoiceMS: Int?
     private var editorURL: URL { self.directory.appendingPathComponent("writing") }
     private var dirtyURL: URL { self.directory.appendingPathComponent("editing") }
     private static let options: Data.WritingOptions = [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
@@ -108,11 +109,22 @@ nonisolated struct GlowDraft {
         self.lastBin[lens] = ms / 1000
     }
 
-    mutating func voice(_ pcm: Data, at ms: Int) throws {
-        guard self.editor.started == nil, ms >= self.voiceEnd, !pcm.isEmpty else { return }
-        let wave = try GlowWire.wav(pcm: pcm)
-        try wave.write(to: self.directory.appendingPathComponent("\(ms)-voice"), options: Self.options)
-        self.voiceEnd = ms + pcm.count / 32
+    mutating func voice(_ pcm: Data, atFrame frame: Int) throws {
+        guard self.editor.started == nil, frame >= 0, !pcm.isEmpty else { return }
+        let first = max(frame, self.voiceEndFrame, (self.editor.intervals.last?.last ?? 0) * 16)
+        let skipped = first - frame
+        guard skipped < pcm.count / 2 else { return }
+        let ms = first / 16
+        let url = self.directory.appendingPathComponent("\(ms)-voice")
+        // A short suffix and the next callback can occupy the same wire millisecond.
+        var retained = Data()
+        if self.lastVoiceMS == ms {
+            retained.append(try Data(contentsOf: url).dropFirst(44))
+        }
+        retained.append(pcm.dropFirst(skipped * 2))
+        try GlowWire.wav(pcm: retained).write(to: url, options: Self.options)
+        self.voiceEndFrame = frame + pcm.count / 2
+        self.lastVoiceMS = ms
     }
 
     mutating func close(at ms: Int) throws {

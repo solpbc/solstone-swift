@@ -105,20 +105,25 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     }
 
     func edit(_ text: String, typing: Bool) {
-        let now = Self.now
-        let version = self.lock.withLock { self.writingVersion }
-        let changed = self.lock.withLock {
-            if !self.open || typing == (self.voiceSince == nil) { return false }
-            self.voiceSince = typing ? nil : now
-            return true
+        self.lock.withLock {
+            guard self.open else { return }
+            let now = Self.now
+            let version = self.writingVersion
+            let changed = typing != (self.voiceSince == nil)
+            if changed { self.voiceSince = typing ? nil : now }
+            self.queue.async {
+                if typing && changed { self.stopAudio() }
+                do {
+                    try self.draft?.edit(text: text, typing: typing, at: self.elapsed(now), version: version)
+                    if !typing && changed { self.startAudio() }
+                } catch { self.fail(error) }
+            }
         }
-        self.queue.async {
-            if typing && changed { self.stopAudio() }
-            do {
-                try self.draft?.edit(text: text, typing: typing, at: self.elapsed(now), version: version)
-                if !typing && changed { self.startAudio() }
-            } catch { self.fail(error) }
-        }
+    }
+
+    static func admittedFrames(generation: Double, current: Double?, count: Int, start: Double, through: Double) -> Int {
+        guard current == generation else { return 0 }
+        return self.eligibleFrames(count: count, start: start, opened: generation, through: through)
     }
 
     private func elapsed(_ instant: Double) -> Int {
@@ -227,13 +232,13 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                 // Linearize admission and enqueue together. A subsequent close
                 // queues behind accepted samples even if disk writes are slow.
                 self.lock.withLock {
-                    guard self.voiceSince == generation else { return }
-                    let frames = Self.eligibleFrames(count: Int(out.frameLength), start: start,
-                                                     opened: generation, through: Self.now)
+                    let frames = Self.admittedFrames(generation: generation, current: self.voiceSince,
+                                                     count: Int(out.frameLength), start: start, through: Self.now)
                     guard frames > 0 else { return }
                     let bytes = Data(bytes: samples, count: frames * 2)
                     self.queue.async {
-                        do { try self.draft?.voice(bytes, at: self.elapsed(start)) } catch { self.fail(error) }
+                        let frame = Int(max(0, start - self.origin) * 16000)
+                        do { try self.draft?.voice(bytes, atFrame: frame) } catch { self.fail(error) }
                         Task { @MainActor [level = self.level] in level(value) }
                     }
                 }
