@@ -90,6 +90,9 @@ private extension WatchSegmentDrain {
                 return
             }
 
+            // A file callback can beat launch maintenance. Load committed work before
+            // checking for an existing copy. Initialization alone never starts dispatch.
+            try await self.transferEngine.initialize()
             if await self.hasQueuedTransferItem(segmentID: id) {
                 return
             }

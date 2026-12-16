@@ -61,6 +61,35 @@ nonisolated final class WatchSegmentDrainTests: XCTestCase {
     }
 
     @MainActor
+    func testReceiptBeforePhoneBootstrapReusesTheExistingQueuedItemAcrossLaunches() async throws {
+        let root = self.tempDirectory.appendingPathComponent("relaunch-transfer", isDirectory: true)
+        let staging = self.stagingRootURL()
+        let manifest = self.makeManifest()
+        try self.writeStagedSegment(stagingRoot: staging, manifest: manifest, audioData: Data("original".utf8))
+        var itemIDs: [UUID] = []
+        for _ in 0..<2 {
+            let harness = makeTransferCutoverHarness(rootURL: root)
+            let drain = try WatchSegmentDrain(
+                stagingRootURL: staging,
+                ledger: WatchSegmentLedger(fileURL: self.ledgerFileURL(name: "relaunch-ledger")),
+                transferEnqueuer: harness.enqueuer, transferEngine: harness.engine
+            )
+            await drain.drain()
+            let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.watch)
+            XCTAssertEqual(snapshots.count, 1)
+            itemIDs.append(try XCTUnwrap(snapshots.first?.manifest.itemID))
+            let sending = await harness.engine.isDispatchEnabled
+            XCTAssertFalse(sending)
+        }
+        XCTAssertEqual(Set(itemIDs).count, 1)
+        let restored = makeTransferCutoverHarness(rootURL: root)
+        try await restored.engine.initialize()
+        let items = await restored.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.watch)
+        XCTAssertEqual(items.map(\.manifest.itemID), [itemIDs[0]])
+        XCTAssertTrue(self.stagedSegmentExists(stagingRoot: staging, id: manifest.id))
+    }
+
+    @MainActor
     func testColdStartNoMergeHoldsThenResumesUnderWatchKey() async throws {
         let stagingRoot = self.stagingRootURL()
         let manifest = self.makeManifest()

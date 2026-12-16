@@ -14,6 +14,11 @@ nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
     var executorBeganMs: Int?
     var sessionMintedMs: Int?
     var audioSessionActiveMs: Int?
+    var locationReadyMs: Int?
+    var directoryReadyMs: Int?
+    var powerSampledMs: Int?
+    /// Cumulative transaction queue time during mint, directory reservation and first write.
+    var storageWaitMs: Int?
     var manifestWrittenMs: Int?
     var recordingMs: Int?
     var runningMs: Int?
@@ -22,6 +27,10 @@ nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
         case executorBeganMs = "q"
         case sessionMintedMs = "m"
         case audioSessionActiveMs = "a"
+        case locationReadyMs = "g"
+        case directoryReadyMs = "d"
+        case powerSampledMs = "p"
+        case storageWaitMs = "w"
         case manifestWrittenMs = "s"
         case recordingMs = "r"
         case runningMs = "l"
@@ -31,6 +40,10 @@ nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
         executorBeganMs: Int? = nil,
         sessionMintedMs: Int? = nil,
         audioSessionActiveMs: Int? = nil,
+        locationReadyMs: Int? = nil,
+        directoryReadyMs: Int? = nil,
+        powerSampledMs: Int? = nil,
+        storageWaitMs: Int? = nil,
         manifestWrittenMs: Int? = nil,
         recordingMs: Int? = nil,
         runningMs: Int? = nil
@@ -38,6 +51,10 @@ nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
         self.executorBeganMs = executorBeganMs
         self.sessionMintedMs = sessionMintedMs
         self.audioSessionActiveMs = audioSessionActiveMs
+        self.locationReadyMs = locationReadyMs
+        self.directoryReadyMs = directoryReadyMs
+        self.powerSampledMs = powerSampledMs
+        self.storageWaitMs = storageWaitMs
         self.manifestWrittenMs = manifestWrittenMs
         self.recordingMs = recordingMs
         self.runningMs = runningMs
@@ -53,7 +70,16 @@ nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
     static func fuller(_ lhs: WatchCaptureStartTiming?, _ rhs: WatchCaptureStartTiming?) -> WatchCaptureStartTiming? {
         guard let lhs else { return rhs }
         guard let rhs else { return lhs }
-        return rhs.reachedStepCount > lhs.reachedStepCount ? rhs : lhs
+        // Compare original milestones first so additional detail never outranks live audio.
+        if lhs.reachedStepCount != rhs.reachedStepCount {
+            return rhs.reachedStepCount > lhs.reachedStepCount ? rhs : lhs
+        }
+        return rhs.detailCount > lhs.detailCount ? rhs : lhs
+    }
+
+    private var detailCount: Int {
+        [self.locationReadyMs, self.directoryReadyMs, self.powerSampledMs, self.storageWaitMs]
+            .compactMap { $0 }.count
     }
 
     /// One technical line for the diagnostics export, steps in the order the start takes them.
@@ -62,6 +88,10 @@ nonisolated struct WatchCaptureStartTiming: Codable, Equatable, Sendable {
             ("queued", self.executorBeganMs),
             ("minted", self.sessionMintedMs),
             ("audio", self.audioSessionActiveMs),
+            ("location", self.locationReadyMs),
+            ("directory", self.directoryReadyMs),
+            ("power", self.powerSampledMs),
+            ("storageWait", self.storageWaitMs),
             ("manifest", self.manifestWrittenMs),
             ("recording", self.recordingMs),
             ("running", self.runningMs),

@@ -19,6 +19,43 @@ nonisolated enum WatchRelayACK {
     }
 }
 
+/// The phone explicitly classifies every requested ID. An absent reply is never a negative.
+nonisolated struct WatchRelayReceipts: Codable, Sendable {
+    static let query = "watch_receipts_query_v1"
+    static let reply = "watch_receipts_reply_v1"
+    static let limit = 64
+
+    let token: UUID
+    let ids: [UUID]
+    let unknown: [UUID]?
+    let deliveries: [UUID: Date]
+
+    func userInfo() -> [String: Any]? {
+        guard let data = try? PropertyListEncoder().encode(self) else { return nil }
+        return [WatchRelayACK.typeKey: self.unknown == nil ? Self.query : Self.reply, "receipts": data]
+    }
+
+    static func decode(_ info: [String: Any], type: String) -> Self? {
+        guard info[WatchRelayACK.typeKey] as? String == type,
+              let data = info["receipts"] as? Data, data.count <= 8192,
+              let packet = try? PropertyListDecoder().decode(Self.self, from: data),
+              (packet.unknown == nil) == (type == Self.query) else { return nil }
+        let all = packet.ids + (packet.unknown ?? [])
+        guard (1...Self.limit).contains(all.count), Set(all).count == all.count,
+              Set(packet.deliveries.keys) == Set(all) else { return nil }
+        return packet
+    }
+}
+
+/// A retry cursor, never evidence for deletion. Delivery identity travels with the reply
+/// so a late answer still works after rotation or a relaunch.
+private nonisolated struct PendingWatchReceipts: Codable {
+    let token: UUID
+    let sentAt: Date
+    let lastID: UUID
+    var answered = false
+}
+
 nonisolated struct WatchRelayWindowState: Codable, Equatable, Sendable {
     var hearBackWindowStart: Date?
     var lastHearBackSampleAt: Date?
@@ -54,6 +91,7 @@ final class WatchRelaySender {
     private var persistedWindowState: WatchRelayWindowState?
     private var activeLivenessCancels: Set<UUID> = []
     private var activeMissingMetadataCancels: Set<UUID> = []
+    private var pendingReceipts: PendingWatchReceipts?
     private var recentlyAcknowledgedIDs: [UUID] = []
 
     init(
@@ -68,6 +106,9 @@ final class WatchRelaySender {
         self.session = session
         self.clock = clock
         self.signposter = signposter
+        if let data = try? Data(contentsOf: self.receiptsURL) {
+            self.pendingReceipts = try? JSONDecoder().decode(PendingWatchReceipts.self, from: data)
+        }
         self.session.onReceiveUserInfo = { [weak self] userInfo in
             self?.enqueueRelayCallback { [weak self] in
                 await self?.handleUserInfo(userInfo)
@@ -147,6 +188,10 @@ final class WatchRelaySender {
             }
         }
         self.persistWindowSidecarIfNeeded()
+    }
+
+    func waitForRelayCallbacks() async {
+        await self.relayCallbackTail.value
     }
 
     func requestDrain(trigger: RelayTrigger) async {
@@ -287,6 +332,7 @@ final class WatchRelaySender {
             }
             accounting.recordCatalog(rootState: refreshedCatalog.rootState)
             let refreshedEntries = refreshedCatalog.entries
+            self.queryOverdueReceipts(in: refreshedEntries)
             let refreshedCatalogResult = self.catalogResult(refreshedCatalog.rootState)
             accounting.refreshedWorkload = self.workloadBand(for: refreshedCatalog)
             accounting.transferCandidateCount = refreshedCatalog.canInferUUIDAbsence
@@ -450,7 +496,85 @@ private extension WatchRelaySender {
         }
     }
 
+    var receiptsURL: URL { self.paths.rootURL.appendingPathComponent(".relay-receipts.json") }
+
+    func queryOverdueReceipts(in entries: [WatchCaptureCatalogEntry]) {
+        let now = self.clock()
+        let throttled = self.pendingReceipts.map {
+            now >= $0.sentAt && now.timeIntervalSince($0.sentAt) < Self.deliveredDeadline
+        } ?? false
+        if throttled && self.pendingReceipts?.answered != true { return }
+        let eligible = entries.filter {
+            guard $0.manifest.state == .delivered, let delivered = $0.manifest.deliveredAt else { return false }
+            return now.timeIntervalSince(delivered) >= Self.deliveredDeadline
+        }.sorted { $0.manifest.id.uuidString < $1.manifest.id.uuidString }
+        guard !eligible.isEmpty,
+              !self.session.outstandingUserInfoTransferSnapshots.contains(where: { $0.recognizedType == .receiptQuery })
+        else { return }
+
+        let cursor = self.pendingReceipts?.lastID.uuidString ?? ""
+        let next = eligible.firstIndex { $0.manifest.id.uuidString > cursor }
+        // Advance past a damaged sibling, but never wrap and ask again inside the retry interval.
+        if next == nil && throttled { return }
+        let start = next ?? 0
+        let batch = eligible[start...].prefix(WatchRelayReceipts.limit)
+        let ids = batch.map { $0.manifest.id }
+        let token = UUID()
+        var deliveries: [UUID: Date] = [:]
+        for entry in batch { deliveries[entry.manifest.id] = entry.manifest.deliveredAt }
+        let query = WatchRelayReceipts(token: token, ids: ids, unknown: nil, deliveries: deliveries)
+        guard let lastID = ids.last, let info = query.userInfo() else { return }
+        let pending = PendingWatchReceipts(token: token, sentAt: now, lastID: lastID)
+        do {
+            try JSONEncoder().encode(pending).write(to: self.receiptsURL, options: .atomic)
+            self.pendingReceipts = pending
+            self.session.transferUserInfo(info)
+        } catch {
+            watchRelaySenderLog.error("watch receipt request persistence failed")
+        }
+    }
+
+    func handleReceipts(_ reply: WatchRelayReceipts) async {
+        let confirmed = Set(reply.ids)
+        let catalog = await self.storageActor.scanCatalog(transactionClass: .maintenance)
+        var changed = false
+        for entry in catalog.entries {
+            let id = entry.manifest.id
+            guard !Task.isCancelled, entry.manifest.state == .delivered,
+                  let delivered = reply.deliveries[id], entry.manifest.deliveredAt == delivered,
+                  self.clock().timeIntervalSince(delivered) >= Self.deliveredDeadline else { continue }
+            do {
+                if confirmed.contains(id) {
+                    try await self.commitAcknowledgement(entry)
+                    changed = true
+                } else {
+                    // Explicit phone miss. The original delivery, independent of reachability,
+                    // must still be overdue when the verified transaction runs.
+                    let transition = try await self.storageActor.refreshRelayDeliveredDeadline(
+                        entry, at: self.clock(), deadline: Self.deliveredDeadline, windowStart: delivered
+                    )
+                    if transition.didChange { changed = true }
+                }
+            } catch {
+                watchRelaySenderLog.error("watch receipt transition failed id=\(id.uuidString, privacy: .public)")
+            }
+        }
+        let answeredCurrent = self.pendingReceipts?.token == reply.token && self.pendingReceipts?.answered == false
+        if answeredCurrent, var pending = self.pendingReceipts {
+            pending.answered = true
+            self.pendingReceipts = pending
+            try? JSONEncoder().encode(pending).write(to: self.receiptsURL, options: .atomic)
+        }
+        guard changed || answeredCurrent else { return }
+        if changed { self.notifyStateChanged() }
+        await self.requestDrain(trigger: .durableACK)
+    }
+
     func handleUserInfo(_ userInfo: [String: Any]) async {
+        if let reply = WatchRelayReceipts.decode(userInfo, type: WatchRelayReceipts.reply) {
+            await self.handleReceipts(reply)
+            return
+        }
         guard userInfo[WatchRelayACK.typeKey] as? String == WatchRelayACK.type,
               let idString = userInfo[WatchRelayACK.idKey] as? String,
               let id = UUID(uuidString: idString)
@@ -544,6 +668,13 @@ private extension WatchRelaySender {
             return false
         }
 
+        try await self.commitAcknowledgement(entry)
+        self.notifyStateChanged()
+        return true
+    }
+
+    func commitAcknowledgement(_ entry: WatchCaptureCatalogEntry) async throws {
+        let id = entry.manifest.id
         let acknowledged = try await self.storageActor.acknowledgeRelaySegment(entry)
         await self.storageActor.recordRelayDurableACK(
             manifest: acknowledged.entry.manifest,
@@ -558,8 +689,6 @@ private extension WatchRelaySender {
             self.notifyStateChanged()
             throw error
         }
-        self.notifyStateChanged()
-        return true
     }
 
     func deleteIfSafe(_ entry: WatchCaptureCatalogEntry) async throws {
@@ -582,9 +711,16 @@ private extension WatchRelaySender {
         guard entry.manifest.state == .delivered else {
             return WatchRelayStorageTransition(entry: entry, didChange: false)
         }
+        let now = self.clock()
+        if let delivered = entry.manifest.deliveredAt {
+            guard let window = self.hearBackWindowStart,
+                  now.timeIntervalSince(max(delivered, window)) >= Self.deliveredDeadline else {
+                return WatchRelayStorageTransition(entry: entry, didChange: false)
+            }
+        }
         let transition = try await self.storageActor.refreshRelayDeliveredDeadline(
             entry,
-            at: self.clock(),
+            at: now,
             deadline: Self.deliveredDeadline,
             windowStart: self.hearBackWindowStart
         )

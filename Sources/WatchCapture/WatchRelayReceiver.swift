@@ -46,11 +46,32 @@ final class WatchRelayReceiver {
             ?? AppGroupContainer.rootURL(fileManager: fileManager)
                 .appendingPathComponent(Self.rootDirectoryName, isDirectory: true)
                 .appendingPathComponent(Self.stagingDirectoryName, isDirectory: true)
+        let previous = self.session.onReceiveUserInfo
+        self.session.onReceiveUserInfo = { [weak self] info in
+            if let query = WatchRelayReceipts.decode(info, type: WatchRelayReceipts.query) {
+                self?.answerReceiptQuery(query)
+            } else {
+                previous?(info)
+            }
+        }
         self.session.onReceiveFile = { [weak self] url, metadata in
             Task { @MainActor in
                 await self?.receiveFile(url, metadata: metadata)
             }
         }
+    }
+
+    private func answerReceiptQuery(_ query: WatchRelayReceipts) {
+        guard self.ageGate.allowsActivity(),
+              !self.session.outstandingUserInfoTransferSnapshots.contains(where: { $0.recognizedType == .receiptReply }),
+              let confirmed = self.ledger.confirmedIDs(in: query.ids) else { return }
+        let reply = WatchRelayReceipts(
+            token: query.token,
+            ids: query.ids.filter { confirmed.contains($0) },
+            unknown: query.ids.filter { !confirmed.contains($0) },
+            deliveries: query.deliveries
+        )
+        if let info = reply.userInfo() { self.session.transferUserInfo(info) }
     }
 
     func receiveFile(_ scratchURL: URL, metadata: [String: Any]) async {

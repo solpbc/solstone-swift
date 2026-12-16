@@ -4853,23 +4853,77 @@ final class WatchCaptureTests: XCTestCase {
 
     // MARK: - start: the microphone first, an honest start, and leaving too soon
 
+    func testRecoverySkipsFinishedFingerprintsWithoutLosingDuplicateDetectionOrRelayEvidence() async throws {
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let harness = try self.makeHarness(fileWriter: writer)
+        let start = harness.clock.now()
+        let done = try await self.writeManifest(storage: harness.storage, startedAt: start, state: .delivered, sensors: [.audio])
+        let dirty = try await self.writeManifest(
+            storage: harness.storage, startedAt: start.addingTimeInterval(60), state: .persisted, sensors: [.audio]
+        )
+        try Data([1]).write(to: harness.storage.audioURL(directory: done))
+        writer.fingerprintURLs.removeAll()
+        let recovery = await harness.storageActor.scanForRecovery()
+        XCTAssertEqual(recovery.entries.map(\.directoryURL), [dirty])
+        XCTAssertFalse(writer.fingerprintURLs.contains(harness.storage.manifestURL(directory: done)))
+        XCTAssertFalse(writer.fingerprintURLs.contains(harness.storage.audioURL(directory: done)))
+        let relay = await harness.storageActor.scanCatalog(transactionClass: .maintenance)
+        XCTAssertTrue(writer.fingerprintURLs.contains(harness.storage.audioURL(directory: done)))
+        XCTAssertTrue(relay.entries.allSatisfy { $0.witness.hasCompleteSourceEvidence })
+        let finished = try XCTUnwrap(relay.entries.first { $0.directoryURL == done })
+        let url = harness.storage.manifestURL(directory: dirty)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        object["id"] = finished.manifest.id.uuidString
+        try JSONSerialization.data(withJSONObject: object).write(to: url)
+        let duplicates = await harness.storageActor.scanForRecovery()
+        XCTAssertEqual(duplicates.rootState, .partial)
+        XCTAssertTrue(duplicates.entries.isEmpty)
+    }
+
+    func testReserveListsOncePerDayAcrossMidnightAndMultipleDurations() async throws {
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let harness = try self.makeHarness(fileWriter: writer)
+        for (day, segment) in [("20261231", "235958_60"), ("20261231", "235959_5"), ("20270101", "000000_7")] {
+            _ = try await harness.storageActor.prepareSegmentDirectory(day: day, segment: segment)
+        }
+        let before = writer.currentContentsCallCount
+        let key = try await harness.storageActor.reserveSegment(day: "20261231", stem: "235958", wait: nil)
+        XCTAssertEqual(key.day, "20270101")
+        XCTAssertEqual(key.segment, "000001_1")
+        XCTAssertEqual(writer.currentContentsCallCount - before, 2)
+    }
+
+    func testStartTimingPrefersCompletedOlderHistoryOverPartialDetailInEitherOrder() throws {
+        let old = try JSONDecoder().decode(WatchCaptureStartTiming.self, from: Data(
+            #"{"q":1,"m":2,"a":3,"s":4,"r":5,"l":6}"#.utf8
+        ))
+        let partial = WatchCaptureStartTiming(
+            executorBeganMs: 1, sessionMintedMs: 2, audioSessionActiveMs: 3,
+            locationReadyMs: 3, directoryReadyMs: 3, powerSampledMs: 3, storageWaitMs: 0, manifestWrittenMs: 4
+        )
+        XCTAssertEqual(WatchCaptureStartTiming.fuller(partial, old), old)
+        XCTAssertEqual(WatchCaptureStartTiming.fuller(old, partial), old)
+    }
+
     func testOwnerStartMintsCounterAndHistoryInOneTransactionBeforeTheMicrophone() async throws {
         let transactions = StorageTransactionCounter()
+        let writer = FailingWatchFileWriter(failAppend: false)
         let harness = try self.makeHarness(
-            locationAuthorization: .denied,
+            locationAuthorization: .denied, fileWriter: writer,
             storageSignposter: WatchStorageSignposter(sink: transactions)
         )
         var transactionsBeforeRecording: Int?
         harness.recorder.startObservation = { _, _ in
             transactionsBeforeRecording = transactions.count
+            XCTAssertTrue(writer.fingerprintURLs.isEmpty)
+            XCTAssertEqual(harness.locationProvider.authorizationReads, 1)
         }
 
         harness.engine.start(); await harness.engine.settled()
 
         XCTAssertTrue(harness.engine.ownerPresentation.isSessionRunning)
-        // mint (counter + first history row together), segment name scan, segment directory,
-        // first manifest. Anything more on this path delays the microphone.
-        XCTAssertEqual(transactionsBeforeRecording, 4)
+        // Mint, resolve and reserve the segment directory, then persist the first manifest.
+        XCTAssertEqual(transactionsBeforeRecording, 3)
         let counter = await harness.storageActor.readSessionHistoryCounter()
         XCTAssertEqual(counter?.lifetimeSessionsStarted, 1)
         let rows = try await self.historyRows(in: harness)
@@ -5033,9 +5087,12 @@ final class WatchCaptureTests: XCTestCase {
         let timing = try XCTUnwrap(runningRows.first?.startTiming)
         let steps = [
             timing.executorBeganMs, timing.sessionMintedMs, timing.audioSessionActiveMs,
+            timing.locationReadyMs, timing.directoryReadyMs, timing.powerSampledMs,
             timing.manifestWrittenMs, timing.recordingMs, timing.runningMs,
         ]
         XCTAssertTrue(steps.allSatisfy { $0 != nil })
+        XCTAssertEqual(timing.storageWaitMs, 3) // One injected millisecond per acquisition.
+        XCTAssertTrue(timing.exportText.contains("storageWait="))
         let values = steps.compactMap { $0 }
         XCTAssertEqual(values, values.sorted())
 
@@ -6813,12 +6870,17 @@ fileprivate final class MockWatchLocationProvider: WatchLocationProviding {
     var onFix: (@MainActor @Sendable (WatchLocationFix) -> Void)?
     var onAuthorizationChanged: (@MainActor @Sendable (WatchLocationAuthorization) -> Void)?
     var onFailure: (@MainActor @Sendable (any Error) -> Void)?
-    var authorizationStatus: WatchLocationAuthorization
+    private var authorization: WatchLocationAuthorization
+    private(set) var authorizationReads = 0
+    var authorizationStatus: WatchLocationAuthorization {
+        self.authorizationReads += 1
+        return self.authorization
+    }
     var startCallCount = 0
     var stopCallCount = 0
 
     init(authorizationStatus: WatchLocationAuthorization) {
-        self.authorizationStatus = authorizationStatus
+        self.authorization = authorizationStatus
     }
 
     func requestWhenInUseAuthorization() {}
@@ -6836,7 +6898,7 @@ fileprivate final class MockWatchLocationProvider: WatchLocationProviding {
     }
 
     func emitAuthorization(_ authorization: WatchLocationAuthorization) {
-        self.authorizationStatus = authorization
+        self.authorization = authorization
         self.onAuthorizationChanged?(authorization)
     }
 
@@ -6901,6 +6963,7 @@ final class FailingWatchFileWriter: WatchFileWriting {
     var atomicReplaceURLs: [URL] = []
     var removeItemURLs: [URL] = []
     var moveItems: [(source: URL, destination: URL)] = []
+    var fingerprintURLs: [URL] = []
     var fileSizeURLs: [URL] = []
     var writeDataObservations: [String: () -> Void] = [:]
     private var atomicReplaceOrdinals: [String: Int] = [:]
@@ -6971,7 +7034,8 @@ final class FailingWatchFileWriter: WatchFileWriting {
     }
 
     nonisolated func fileFingerprint(at url: URL) async throws -> WatchCaptureStorageFileFingerprint? {
-        try await self.base.fileFingerprint(at: url)
+        await MainActor.run { self.fingerprintURLs.append(url) }
+        return try await self.base.fileFingerprint(at: url)
     }
 
     nonisolated func readData(from url: URL) async throws -> Data {

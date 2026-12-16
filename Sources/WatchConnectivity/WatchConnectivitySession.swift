@@ -69,6 +69,8 @@ nonisolated struct WatchConnectivityUserInfoTransferSnapshot: Codable, Equatable
 
 nonisolated enum WatchConnectivityUserInfoTransferType: String, Codable, Equatable, Sendable {
     case watchSegmentACK
+    case receiptQuery
+    case receiptReply
 }
 
 @MainActor
@@ -512,6 +514,10 @@ private extension LiveWatchConnectivitySession {
         switch type {
         case WatchRelayACK.type:
             return .watchSegmentACK
+        case WatchRelayReceipts.query:
+            return .receiptQuery
+        case WatchRelayReceipts.reply:
+            return .receiptReply
         default:
             return nil
         }

@@ -253,6 +253,15 @@ final class WatchSegmentLedger {
         self.pruneAndPersist(from: before)
     }
 
+    /// A failed write can leave the in-memory ledger ahead of durable receipts.
+    func confirmedIDs(in ids: [UUID]) -> Set<UUID>? {
+        guard self.lastLedgerError == nil else { return nil }
+        return Set(ids.filter { id in
+            guard let entry = self.store.entries[id.uuidString] else { return false }
+            return entry.isTerminal || entry.receivedAt != nil
+        })
+    }
+
     func isTerminal(id: UUID) -> Bool {
         self.store.entries[id.uuidString]?.isTerminal == true
     }

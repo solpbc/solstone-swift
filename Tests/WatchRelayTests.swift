@@ -185,6 +185,10 @@ final class WatchRelayTests: XCTestCase {
         )
         defer { withExtendedLifetime(receiver) {} }
 
+        let query = WatchRelayReceipts(token: UUID(), ids: [id], unknown: nil, deliveries: [id: Date()])
+        phoneSession.deliverUserInfo(try XCTUnwrap(query.userInfo()))
+        XCTAssertTrue(phoneSession.transferredUserInfos.isEmpty)
+
         watchSession.activate()
         await sender.requestDrain(trigger: .testDirect)
         try await self.deliverTransfer(from: watchSession, index: 0, to: phoneSession)
@@ -1839,6 +1843,259 @@ final class WatchRelayTests: XCTestCase {
         XCTAssertEqual(attention.headline, "storage is full")
         XCTAssertEqual(attention.countsLine, "1 sending · 1 saved on your watch · 1 confirming with your iphone · 1 handed to your iphone")
         XCTAssertEqual(attention.attentionLine, "storage is full")
+    }
+
+    func testOverdueReceiptCheckSurvivesRestartAndReoffersOnlyUnknownMediaWithoutReachability() async throws {
+        let storage = try self.makeStorage("receipt-round-trip")
+        var now = Date(timeIntervalSince1970: 2_000_000)
+        let retained = UUID(), missing = UUID(), fresh = UUID(), pruned = UUID()
+        let ledgerURL = self.tempDirectory.appendingPathComponent("receipt-ledger.json")
+        let ledger = WatchSegmentLedger(fileURL: ledgerURL, clock: { now })
+        ledger.recordHanded(id: pruned)
+        now.addTimeInterval(8 * 86400)
+        ledger.recordHanded(id: retained)
+        now.addTimeInterval(2 * 86400)
+        let phone = MockWatchConnectivitySession()
+        let staging = self.tempDirectory.appendingPathComponent("receipt-staging")
+        let receiver = try self.makeReceiver(
+            session: phone, stagingRoot: staging, ledger: WatchSegmentLedger(fileURL: ledgerURL, clock: { now })
+        )
+        defer { withExtendedLifetime(receiver) {} }
+        receiver.replayACKsForCommittedSegments()
+        XCTAssertTrue(phone.transferredUserInfos.isEmpty)
+        let confirmedURL = try await self.writeSegment(
+            storage: storage, id: retained, index: 0, state: .delivered, deliveredAt: now.addingTimeInterval(-899)
+        )
+        let missingURL = try await self.writeSegment(
+            storage: storage, id: missing, index: 1, state: .delivered, deliveredAt: now.addingTimeInterval(-899)
+        )
+        _ = try await self.writeSegment(storage: storage, id: fresh, index: 2, state: .delivered, deliveredAt: now)
+        let watch = MockWatchConnectivitySession()
+        watch.isReachable = false
+        watch.activate()
+        let actor = self.storageActor(for: storage)
+        var sender = WatchRelaySender(paths: storage.paths, storageActor: actor, session: watch, clock: { now })
+        await sender.requestDrain(trigger: .testDirect)
+        XCTAssertTrue(watch.transferredUserInfos.isEmpty)
+        now.addTimeInterval(1)
+        await sender.requestDrain(trigger: .testDirect)
+        XCTAssertNil(sender.hearBackWindowStart)
+        XCTAssertTrue(watch.transferredFiles.isEmpty)
+        XCTAssertEqual(watch.transferredUserInfos.count, 1)
+        func roundTrip(_ info: [String: Any]) throws -> [String: Any] {
+            let data = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+            return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        }
+        let request = try roundTrip(XCTUnwrap(watch.transferredUserInfos.first))
+        phone.deliverUserInfo(request)
+        let reply = try roundTrip(XCTUnwrap(phone.transferredUserInfos.first))
+        let decoded = try XCTUnwrap(WatchRelayReceipts.decode(reply, type: WatchRelayReceipts.reply))
+        XCTAssertEqual(decoded.ids, [retained])
+        XCTAssertEqual(decoded.unknown, [missing])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: confirmedURL.path))
+        sender = WatchRelaySender(paths: storage.paths, storageActor: actor, session: watch, clock: { now })
+        await sender.requestDrain(trigger: .testDirect)
+        XCTAssertEqual(watch.transferredUserInfos.count, 1)
+        let bad = WatchRelayReceipts(token: decoded.token, ids: [retained, fresh], unknown: [], deliveries: decoded.deliveries)
+        watch.deliverUserInfo(try XCTUnwrap(bad.userInfo()))
+        await sender.waitForRelayCallbacks()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: confirmedURL.path))
+        watch.deliverUserInfo(reply)
+        watch.deliverUserInfo(reply)
+        await self.drain(until: { !watch.transferredFiles.isEmpty })
+        XCTAssertFalse(FileManager.default.fileExists(atPath: confirmedURL.path))
+        XCTAssertEqual(watch.transferredFiles.count, 1)
+        XCTAssertEqual(watch.transferredFiles.first?.1["id"] as? String, missing.uuidString)
+        XCTAssertEqual(try Data(contentsOf: storage.audioURL(directory: missingURL)), Data("audio-1".utf8))
+        let freshState = try await self.manifestState(storage: storage, id: fresh)
+        XCTAssertEqual(freshState, .delivered)
+        try await self.deliverTransfer(from: watch, index: 0, to: phone)
+        await self.drain(until: { phone.transferredUserInfos.count == 2 })
+        XCTAssertEqual(try self.stagedEntryIDs(at: staging), [missing.uuidString])
+        watch.deliverUserInfo(try XCTUnwrap(phone.transferredUserInfos.last))
+        await self.drain(until: { !FileManager.default.fileExists(atPath: missingURL.path) })
+        let extra = WatchRelayReceipts(token: UUID(), ids: [pruned], unknown: nil, deliveries: [pruned: now])
+        phone.deliverUserInfo(try XCTUnwrap(extra.userInfo()))
+        let result = try XCTUnwrap(phone.transferredUserInfos.last)
+        XCTAssertEqual(WatchRelayReceipts.decode(result, type: WatchRelayReceipts.reply)?.unknown, [pruned])
+        withExtendedLifetime(sender) {}
+    }
+
+    func testReceiptCheckCrossesDeliveryDeadlineInsideAShortConnection() async throws {
+        let storage = try self.makeStorage("short-connections")
+        let confirmed = UUID(), missing = UUID()
+        let start = Date(timeIntervalSince1970: 2_000_000)
+        var now = start
+        let received = try await self.writeSegment(
+            storage: storage, id: confirmed, index: 0, state: .delivered, deliveredAt: start
+        )
+        let original = try await self.writeSegment(
+            storage: storage, id: missing, index: 1, state: .delivered, deliveredAt: start
+        )
+        let watch = MockWatchConnectivitySession()
+        watch.activate()
+        let sender = WatchRelaySender(
+            paths: storage.paths, storageActor: self.storageActor(for: storage), session: watch, clock: { now }
+        )
+        for second in [0, 10, 880, 890, 899] {
+            now = start.addingTimeInterval(Double(second))
+            watch.isReachable = second == 0 || second == 880 || second == 899
+            await sender.requestDrain(trigger: .testDirect)
+            XCTAssertTrue(watch.transferredUserInfos.isEmpty)
+            XCTAssertEqual(sender.hearBackWindowStart, watch.isReachable ? now : nil)
+        }
+        now.addTimeInterval(1)
+        await sender.requestDrain(trigger: .testDirect)
+        XCTAssertEqual(sender.hearBackWindowStart, start.addingTimeInterval(899))
+        XCTAssertTrue(watch.transferredFiles.isEmpty)
+        let info = try XCTUnwrap(watch.transferredUserInfos.first)
+        let query = try XCTUnwrap(WatchRelayReceipts.decode(info, type: WatchRelayReceipts.query))
+        XCTAssertEqual(Set(query.ids), Set([confirmed, missing]))
+        let reply = WatchRelayReceipts(
+            token: query.token, ids: [confirmed], unknown: [missing], deliveries: query.deliveries
+        )
+        watch.deliverUserInfo(try XCTUnwrap(reply.userInfo()))
+        await sender.waitForRelayCallbacks()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: received.path))
+        XCTAssertEqual(try Data(contentsOf: storage.audioURL(directory: original)), Data("audio-1".utf8))
+        XCTAssertEqual(watch.transferredFiles.count, 1)
+        XCTAssertEqual(watch.transferredFiles.first?.1["id"] as? String, missing.uuidString)
+    }
+
+    func testLateReplyMatchesOnlyTheOriginalDeliveryAfterAnotherQueryAndRestart() async throws {
+        let storage = try self.makeStorage("receipt-delayed")
+        let ids = (0..<4).map { _ in UUID() }
+        var now = Date(timeIntervalSince1970: 2_000_000)
+        let original = now.addingTimeInterval(-1000)
+        for (index, id) in ids.enumerated() {
+            _ = try await self.writeSegment(storage: storage, id: id, index: index, state: .delivered, deliveredAt: original)
+        }
+        let session = MockWatchConnectivitySession()
+        session.activate()
+        session.isReachable = false
+        let actor = self.storageActor(for: storage)
+        var sender = WatchRelaySender(paths: storage.paths, storageActor: actor, session: session, clock: { now })
+        await sender.requestDrain(trigger: .testDirect)
+        let first = try XCTUnwrap(session.transferredUserInfos.first)
+        let query = try XCTUnwrap(WatchRelayReceipts.decode(first, type: WatchRelayReceipts.query))
+        now.addTimeInterval(901)
+        await sender.requestDrain(trigger: .testDirect)
+        XCTAssertEqual(session.transferredUserInfos.count, 2)
+        sender = WatchRelaySender(paths: storage.paths, storageActor: actor, session: session, clock: { now })
+        let before = await self.catalogEntries(for: storage)
+        for entry in before where entry.manifest.id != ids[0] {
+            var next = entry.manifest
+            if next.id == ids[3] {
+                next.state = .persisted
+            } else {
+                // Even a newer delivery old enough for its own query cannot use this reply.
+                next.deliveredAt = original.addingTimeInterval(100)
+            }
+            try await actor.writeManifest(next, entry: entry, transactionClass: .captureSafety)
+        }
+        let reply = WatchRelayReceipts(
+            token: query.token, ids: [ids[0], ids[1], ids[3]], unknown: [ids[2]], deliveries: query.deliveries
+        )
+        session.deliverUserInfo(try XCTUnwrap(reply.userInfo()))
+        await sender.waitForRelayCallbacks()
+        let after = await self.catalogEntries(for: storage)
+        XCTAssertEqual(Set(after.map(\.manifest.id)), Set(ids.dropFirst()))
+        XCTAssertTrue(session.transferredFiles.isEmpty)
+        XCTAssertNil(sender.hearBackWindowStart)
+        for entry in after {
+            let index = try XCTUnwrap(ids.firstIndex(of: entry.manifest.id))
+            XCTAssertEqual(entry.manifest.state, index == 3 ? .persisted : .delivered)
+            XCTAssertEqual(try Data(contentsOf: storage.audioURL(directory: entry.directoryURL)), Data("audio-\(index)".utf8))
+        }
+    }
+
+    func testReceiptWriteFailurePreservesOnlyAffectedSiblingAndThrottlesRetry() async throws {
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let storage = try self.makeStorage("receipt-damaged", fileWriter: writer)
+        let now = Date(timeIntervalSince1970: 2_000_000)
+        let bad = UUID(), good = UUID()
+        let directory = try await self.writeSegment(
+            storage: storage, id: bad, index: 0, state: .delivered, deliveredAt: now.addingTimeInterval(-1000)
+        )
+        _ = try await self.writeSegment(
+            storage: storage, id: good, index: 1, state: .delivered, deliveredAt: now.addingTimeInterval(-1000)
+        )
+        let session = MockWatchConnectivitySession()
+        session.activate()
+        session.isReachable = false
+        let sender = WatchRelaySender(paths: storage.paths, storageActor: self.storageActor(for: storage), session: session, clock: { now })
+        await sender.requestDrain(trigger: .testDirect)
+        let first = try XCTUnwrap(session.transferredUserInfos.first)
+        let query = try XCTUnwrap(WatchRelayReceipts.decode(first, type: WatchRelayReceipts.query))
+        writer.failNextWriteData(at: storage.manifestURL(directory: directory))
+        let reply = WatchRelayReceipts(token: query.token, ids: query.ids, unknown: [], deliveries: query.deliveries)
+        session.deliverUserInfo(try XCTUnwrap(reply.userInfo()))
+        await sender.waitForRelayCallbacks()
+        await sender.requestDrain(trigger: .testDirect)
+        let after = await self.catalogEntries(for: storage)
+        XCTAssertEqual(after.map(\.manifest.id), [bad])
+        XCTAssertEqual(after.first?.manifest.state, .delivered)
+        XCTAssertEqual(try Data(contentsOf: storage.audioURL(directory: directory)), Data("audio-0".utf8))
+        XCTAssertEqual(session.transferredUserInfos.count, 1)
+    }
+
+    func testReceiptChecksIgnoreMalformedPacketsAndUnreadableOrUnpersistedLedger() throws {
+        let id = UUID()
+        let phone = MockWatchConnectivitySession()
+        let file = self.tempDirectory.appendingPathComponent("bad-ledger")
+        try Data([0]).write(to: file)
+        let ledger = WatchSegmentLedger(fileURL: file)
+        let receiver = try self.makeReceiver(session: phone, stagingRoot: self.tempDirectory, ledger: ledger)
+        defer { withExtendedLifetime(receiver) {} }
+        let query = WatchRelayReceipts(token: UUID(), ids: [id], unknown: nil, deliveries: [id: Date()])
+        phone.deliverUserInfo(try XCTUnwrap(query.userInfo()))
+        XCTAssertTrue(phone.transferredUserInfos.isEmpty)
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        ledger.recordHanded(id: id)
+        XCTAssertNotNil(ledger.lastLedgerError)
+        phone.deliverUserInfo(try XCTUnwrap(query.userInfo()))
+        XCTAssertTrue(phone.transferredUserInfos.isEmpty)
+        for ids in [[], [id, id], (0...64).map({ _ in UUID() })] {
+            let invalid = WatchRelayReceipts(token: UUID(), ids: ids, unknown: nil, deliveries: Dictionary(uniqueKeysWithValues: Set(ids).map { ($0, Date()) }))
+            XCTAssertNil(WatchRelayReceipts.decode(try XCTUnwrap(invalid.userInfo()), type: WatchRelayReceipts.query))
+        }
+    }
+
+    func testReceiptQueriesRotateThrough557AcrossLostRepliesAndBoundOutstandingWork() async throws {
+        let storage = try self.makeStorage("receipt-rotation")
+        let ids = (0..<557).map { _ in UUID() }
+        var now = Date(timeIntervalSince1970: 2_000_000)
+        for (index, id) in ids.enumerated() {
+            _ = try await self.writeSegment(
+                storage: storage, id: id, index: index, state: .delivered, deliveredAt: now.addingTimeInterval(-901)
+            )
+        }
+        let watch = MockWatchConnectivitySession()
+        watch.isReachable = false
+        watch.activate()
+        let actor = self.storageActor(for: storage)
+        var queried = Set<UUID>()
+        for index in 0..<10 {
+            let sender = WatchRelaySender(paths: storage.paths, storageActor: actor, session: watch, clock: { now })
+            await sender.requestDrain(trigger: .testDirect)
+            XCTAssertEqual(watch.transferredUserInfos.count, index + 1)
+            let info = try XCTUnwrap(watch.transferredUserInfos.last)
+            let request = try XCTUnwrap(WatchRelayReceipts.decode(info, type: WatchRelayReceipts.query))
+            XCTAssertLessThanOrEqual(request.ids.count, 64)
+            if index == 9 { XCTAssertEqual(queried, Set(ids)) }
+            queried.formUnion(request.ids)
+            now.addTimeInterval(901)
+            if index == 0 {
+                watch.outstandingUserInfoTransferSnapshots = [WatchConnectivityUserInfoTransferSnapshot(
+                    asOf: now, recognizedType: .receiptQuery, segmentID: nil, idState: .missing, isTransferring: false
+                )]
+                await sender.requestDrain(trigger: .testDirect)
+                XCTAssertEqual(watch.transferredUserInfos.count, 1)
+                watch.outstandingUserInfoTransferSnapshots = []
+            }
+        }
+        XCTAssertTrue(watch.transferredFiles.isEmpty)
     }
 
     func testDeliveredDeadlineExpiresOnlyInHearBackWindow() async throws {

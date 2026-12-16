@@ -415,6 +415,23 @@ final class WatchCaptureStorageActorTests: XCTestCase {
         )
     }
 
+    func testLargeMaintenanceScanAdmitsCaptureAndCannotInferAbsenceAfterTheWrite() async throws {
+        let storage = self.actor()
+        for i in 0..<9 {
+            let entry = self.manifest(id: UUID(), segment: "12000\(i)_300", state: .delivered)
+            try await storage.writeManifest(entry, transactionClass: .captureSafety)
+        }
+        let newCapture = self.manifest(id: UUID(), segment: "120500_1", state: .captured)
+        let catalog = await storage.scanCatalog(transactionClass: .maintenance) {
+            _ = try? await storage.writeManifest(newCapture, transactionClass: .captureSafety)
+        }
+        XCTAssertEqual(catalog.entries.count, 9)
+        XCTAssertEqual(catalog.rootState, .partial)
+        XCTAssertFalse(catalog.canInferUUIDAbsence)
+        let recovery = await storage.scanForRecovery()
+        XCTAssertEqual(recovery.entries.map(\.manifest.id), [newCapture.id])
+    }
+
     func testScanCatalogYieldsAtCheckpointAndReturnsPartialAfterInterruption() async throws {
         let setup = self.actor()
         let existing = self.manifest(id: UUID(), segment: "120000_300", state: .queued)

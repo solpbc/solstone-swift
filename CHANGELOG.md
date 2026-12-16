@@ -6,6 +6,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- on apple watch, the app does less work between tapping start and turning on the microphone.
+- your apple watch could keep copies of recordings long after they reached your iphone. the watch now checks with your phone again and removes the copies your phone confirms it received.
+
 ## [2.0.37 (193)] - 2026-12-16
 
 ### Fixed

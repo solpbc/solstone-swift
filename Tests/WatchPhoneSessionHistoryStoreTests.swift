@@ -75,6 +75,7 @@ final class WatchPhoneSessionHistoryStoreTests: XCTestCase {
         let partial = WatchCaptureStartTiming(executorBeganMs: 5, sessionMintedMs: 40)
         let full = WatchCaptureStartTiming(
             executorBeganMs: 5, sessionMintedMs: 40, audioSessionActiveMs: 90,
+            locationReadyMs: 91, directoryReadyMs: 92, powerSampledMs: 93, storageWaitMs: 1,
             manifestWrittenMs: 120, recordingMs: 130, runningMs: 200
         )
         for order in [[partial, full], [full, partial]] {

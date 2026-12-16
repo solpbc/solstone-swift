@@ -121,6 +121,7 @@ final class WatchCaptureEngine {
     private var terminalClaimedSessionIDs: Set<String> = []
     /// Monotonic instant the pending owner start was admitted; start timing counts from it.
     private var startTimingOrigin: Double?
+    private var startStorageWait: WatchStartStorageWait?
     private var startTiming: WatchCaptureStartTiming?
     /// The session the start timing belongs to, so no other session's row ever carries it.
     private var startTimingSessionID: String?
@@ -329,7 +330,7 @@ final class WatchCaptureEngine {
             return nil
         }
         let manifestScan = self.signposter.begin(.manifestScan)
-        let catalog = await self.storageActor.scanCatalog(transactionClass: .captureSafety)
+        let catalog = await self.storageActor.scanForRecovery()
         var recoveryFailed = false
         for entry in catalog.entries {
             do {
@@ -463,6 +464,8 @@ final class WatchCaptureEngine {
     }
 
     private func startInner(generation: Int) async {
+        self.startStorageWait = WatchStartStorageWait(now: self.monotonicSeconds)
+        defer { self.startStorageWait = nil }
         self.clearTransientStateForStart()
         guard await self.mintSessionIdentity(startedAt: self.clock.now(), attributeStartTiming: true) else {
             self.status = .needsAttention(.unavailable(reason: SourceVocabulary.watchStatusSaveFailed))
@@ -487,9 +490,6 @@ final class WatchCaptureEngine {
         }
 
         self.markStartStep(\.audioSessionActiveMs)
-        if self.locationProvider.authorizationStatus == .notDetermined {
-            self.ownerStartPresentedSystemPrompt = true
-        }
         self.locationArmed = self.armLocation()
         if self.locationArmed {
             do {
@@ -502,6 +502,7 @@ final class WatchCaptureEngine {
             }
         }
 
+        self.markStartStep(\.locationReadyMs)
         do {
             let startedAt = self.sessionStartedAt ?? self.clock.now()
             guard await self.beginStatusSession(startedAt: startedAt) else {
@@ -998,6 +999,7 @@ extension WatchCaptureEngine {
         case .authorized:
             return true
         case .notDetermined:
+            self.ownerStartPresentedSystemPrompt = true
             self.locationProvider.requestWhenInUseAuthorization()
             return false
         case .denied:
@@ -1030,15 +1032,15 @@ extension WatchCaptureEngine {
         let day = self.paths.dayString(for: startedAt, timeZone: zone)
         let provisional = self.paths.provisionalSegmentString(for: startedAt, timeZone: zone)
         let stem = provisional.components(separatedBy: "_").first ?? provisional
-        let (resolvedDay, segmentKey) = await self.bumpSegment(
-            day: day,
-            stem: stem,
-            durationSuffix: "1",
-            excludingDirectoryName: nil
-        )
+        let resolvedDay: String
+        let segmentKey: String
         let directory: URL
+        let wait = self.startStorageWait
         do {
-            directory = try await self.storageActor.prepareSegmentDirectory(day: resolvedDay, segment: segmentKey)
+            wait?.requested()
+            (resolvedDay, segmentKey, directory) = try await self.storageActor.reserveSegment(
+                day: day, stem: stem, wait: wait
+            )
         } catch {
             guard await self.continueOpeningLifecycleOperation(generation) else { return false }
             throw error
@@ -1047,6 +1049,7 @@ extension WatchCaptureEngine {
             generation,
             emptyDirectory: directory
         ) else { return false }
+        self.markStartStep(\.directoryReadyMs)
         var sensors: [WatchSensor] = []
         if self.audioArmed {
             sensors.append(.audio)
@@ -1084,6 +1087,7 @@ extension WatchCaptureEngine {
         } catch {
             manifest.powerSampledAt = self.clock.now()
         }
+        self.markStartStep(\.powerSampledMs)
         var active = ActiveSegment(
             directoryURL: directory,
             manifest: manifest,
@@ -1094,11 +1098,9 @@ extension WatchCaptureEngine {
         )
         self.openingSegment = active
         do {
-            try await self.storageActor.writeManifest(
-                manifest,
-                ensuringDirectory: false,
-                transactionClass: .captureSafety
-            )
+            wait?.requested()
+            try await self.storageActor.writeInitialManifest(manifest, wait: wait)
+            if let wait { self.startTiming?.storageWaitMs = wait.milliseconds }
         } catch {
             guard await self.continueOpeningLifecycleOperation(generation) else { return false }
             throw error
@@ -1535,7 +1537,7 @@ extension WatchCaptureEngine {
         } else {
             let stem = manifest.segment.components(separatedBy: "_").first ?? manifest.segment
             let durationSuffix = "\(SegmentWireTimeFormatter.durationSuffix(seconds: manifest.duration))"
-            let (finalDay, finalSegment) = await self.bumpSegment(
+            let (finalDay, finalSegment) = await self.storageActor.bumpSegment(
                 day: manifest.day,
                 stem: stem,
                 durationSuffix: durationSuffix,
@@ -1572,75 +1574,6 @@ extension WatchCaptureEngine {
                 self.requestRelayDrain(trigger: relayTrigger)
             } catch {
                 self.status = .needsAttention(WatchCaptureFailureMapper.observerError(for: error))
-            }
-        }
-    }
-
-    private func bumpSegment(
-        day: String,
-        stem: String,
-        durationSuffix: String,
-        excludingDirectoryName: String?
-    ) async -> (day: String, segment: String) {
-        guard stem.count == 6, Int(stem) != nil else {
-            return (day, "\(stem)_\(durationSuffix)")
-        }
-        var currentDay = day
-        var currentStem = stem
-        while true {
-            let entries: [String]
-            do {
-                entries = try await self.storageActor.listDayDirectorySegmentNames(day: currentDay)
-            } catch {
-                watchCaptureLog.error(
-                    "watch listing day directory failed: \(String(describing: error), privacy: .public)"
-                )
-                return (currentDay, "\(currentStem)_\(durationSuffix)")
-            }
-            let isTaken = entries.contains { entry in
-                guard entry != excludingDirectoryName else { return false }
-                return entry.hasPrefix("\(currentStem)_")
-            }
-            if !isTaken {
-                return (currentDay, "\(currentStem)_\(durationSuffix)")
-            }
-            let startIndex = currentStem.startIndex
-            let hStr = String(currentStem[startIndex..<currentStem.index(startIndex, offsetBy: 2)])
-            let mStr = String(currentStem[currentStem.index(startIndex, offsetBy: 2)..<currentStem.index(startIndex, offsetBy: 4)])
-            let sStr = String(currentStem[currentStem.index(startIndex, offsetBy: 4)..<currentStem.endIndex])
-            guard var h = Int(hStr), var m = Int(mStr), var s = Int(sStr) else {
-                return (currentDay, "\(currentStem)_\(durationSuffix)")
-            }
-            s += 1
-            if s >= 60 {
-                s = 0
-                m += 1
-            }
-            if m >= 60 {
-                m = 0
-                h += 1
-            }
-            if h >= 24 {
-                h = 0
-                m = 0
-                s = 0
-                // Converting the stem through the segment zone repeats or skips the Berlin fold.
-                var gmtCalendar = Calendar(identifier: .gregorian)
-                gmtCalendar.timeZone = TimeZone(secondsFromGMT: 0)!
-                gmtCalendar.locale = Locale(identifier: "en_US_POSIX")
-                let gmtFormatter = DateFormatter()
-                gmtFormatter.locale = Locale(identifier: "en_US_POSIX")
-                gmtFormatter.timeZone = TimeZone(secondsFromGMT: 0)!
-                gmtFormatter.calendar = gmtCalendar
-                gmtFormatter.dateFormat = "yyyyMMdd"
-                guard let parsedDay = gmtFormatter.date(from: currentDay),
-                      let nextDay = gmtCalendar.date(byAdding: .day, value: 1, to: parsedDay) else {
-                    return (currentDay, "\(currentStem)_\(durationSuffix)")
-                }
-                currentDay = gmtFormatter.string(from: nextDay)
-                currentStem = "000000"
-            } else {
-                currentStem = String(format: "%02d%02d%02d", h, m, s)
             }
         }
     }
@@ -2123,7 +2056,10 @@ extension WatchCaptureEngine {
             liveness: nil,
             environment: nil
         )
-        switch await self.storageActor.mintSession(entry, asOf: self.clock.now()) {
+        if attributeStartTiming { self.startStorageWait?.requested() }
+        switch await self.storageActor.mintSession(
+            entry, asOf: self.clock.now(), wait: attributeStartTiming ? self.startStorageWait : nil
+        ) {
         case .minted:
             self.currentSessionID = sessionID
             self.sessionStartedAt = startedAt

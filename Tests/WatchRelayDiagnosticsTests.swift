@@ -786,6 +786,32 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         XCTAssertGreaterThan(plusOneData.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
     }
 
+    func testFullHistoryRetainsDetailedStartTimingsThroughBoundedEnvelope() async throws {
+        let storage = try self.storage("start-timing-envelope")
+        let history = self.storageActor(for: storage)
+        let timing = WatchCaptureStartTiming(
+            executorBeganMs: 11322, sessionMintedMs: 15256, audioSessionActiveMs: 15310,
+            locationReadyMs: 15400, directoryReadyMs: 16500, powerSampledMs: 16600,
+            storageWaitMs: 1020, manifestWrittenMs: 17500, recordingMs: 17600, runningMs: 19603
+        )
+        for index in 0..<10 {
+            var entry = Self.historyEntry(index, at: Self.now)
+            entry.startTiming = timing
+            try await history.upsertSessionHistory(entry, asOf: Self.now, transactionClass: .maintenance)
+        }
+        let session = MockWatchConnectivitySession()
+        for index in 0..<50 { session.seedOutstandingTransfer(id: Self.uuid(20_000 + index)) }
+        let collector = WatchRelayDiagnosticsCollector(
+            paths: storage.paths, storageActor: history, session: session,
+            environmentProvider: MockWatchRelayDiagnosticsEnvironmentProvider()
+        )
+        let envelope = await collector.makeEnvelopeData(asOf: Self.now)
+        let data = try XCTUnwrap(envelope)
+        XCTAssertLessThanOrEqual(data.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        let payload = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
+        XCTAssertEqual(payload.sessionHistoryWindow.value?.compactMap(\.startTiming), Array(repeating: timing, count: 10))
+    }
+
     func testHistoryBudgetBackwardDecodeAndCompactionFidelity() async throws {
         let now = Self.now
         let entries = (0..<10).map { Self.historyEntry($0, at: now) }

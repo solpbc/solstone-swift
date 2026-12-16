@@ -330,6 +330,18 @@ nonisolated enum WatchCaptureTerminalTupleResolution: Equatable, Sendable {
     case failClosed
 }
 
+nonisolated final class WatchStartStorageWait: Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: (start: 0.0, elapsed: 0.0))
+    private let now: @Sendable () -> Double
+
+    init(now: @escaping @Sendable () -> Double) { self.now = now }
+
+    // Include waiting to enter the actor itself, before its transaction queue.
+    func requested() { self.state.withLock { $0.start = self.now() } }
+    func admitted() { self.state.withLock { $0.elapsed += self.now() - $0.start } }
+    var milliseconds: Int { self.state.withLock { Int(($0.elapsed * 1000).rounded()) } }
+}
+
 /// The Watch app's single owner for durable capture files and catalog reads.
 /// Its initializer intentionally only receives paths; root creation is delayed until a mutation.
 actor WatchCaptureStorageActor {
@@ -427,39 +439,134 @@ actor WatchCaptureStorageActor {
         }
     }
 
-    func prepareSegmentDirectory(day: String, segment: String) async throws -> URL {
-        try await self.withTransaction(transactionClass: .captureSafety) {
-            let directory = self.withSynchronousActorWork(.capturePreparation) {
-                self.paths.segmentDirectoryURL(day: day, segment: segment)
-            }
-            let exists = await self.fileWriter.fileExists(at: directory)
-            try self.withSynchronousActorWork(.capturePreparation) {
-                guard !exists else {
-                    throw NSError(
-                        domain: NSCocoaErrorDomain,
-                        code: NSFileWriteFileExistsError,
-                        userInfo: [NSFilePathErrorKey: directory.path]
-                    )
-                }
-            }
-            try await self.fileWriter.createDirectory(at: directory)
-            self.bumpRelevantMutationGeneration()
-            return directory
+    func reserveSegment(
+        day: String, stem: String, wait: WatchStartStorageWait?
+    ) async throws -> (day: String, segment: String, directory: URL) {
+        try await self.withTransaction(transactionClass: .captureSafety, wait: wait) {
+            let key = await self.resolveSegment(day: day, stem: stem, durationSuffix: "1", excludingDirectoryName: nil)
+            let url = try await self.createSegmentDirectory(day: key.day, segment: key.segment)
+            return (key.day, key.segment, url)
         }
     }
 
-    func listDayDirectorySegmentNames(day: String) async throws -> [String] {
+    func prepareSegmentDirectory(day: String, segment: String) async throws -> URL {
         try await self.withTransaction(transactionClass: .captureSafety) {
-            let dayURL = self.withSynchronousActorWork(.storageActorFileOperation) {
-                self.paths.rootURL.appendingPathComponent(day, isDirectory: true)
+            try await self.createSegmentDirectory(day: day, segment: segment)
+        }
+    }
+
+    private func createSegmentDirectory(day: String, segment: String) async throws -> URL {
+        let directory = self.withSynchronousActorWork(.capturePreparation) {
+            self.paths.segmentDirectoryURL(day: day, segment: segment)
+        }
+        let exists = await self.fileWriter.fileExists(at: directory)
+        try self.withSynchronousActorWork(.capturePreparation) {
+            guard !exists else {
+                throw NSError(
+                    domain: NSCocoaErrorDomain,
+                    code: NSFileWriteFileExistsError,
+                    userInfo: [NSFilePathErrorKey: directory.path]
+                )
             }
-            let kind = try await self.fileWriter.itemKind(at: dayURL)
-            if kind == .missing {
-                return []
+        }
+        try await self.fileWriter.createDirectory(at: directory)
+        self.bumpRelevantMutationGeneration()
+        return directory
+    }
+
+    private func listDayDirectorySegmentNames(day: String) async throws -> [String] {
+        let dayURL = self.withSynchronousActorWork(.storageActorFileOperation) {
+            self.paths.rootURL.appendingPathComponent(day, isDirectory: true)
+        }
+        let kind = try await self.fileWriter.itemKind(at: dayURL)
+        if kind == .missing {
+            return []
+        }
+        let urls = try await self.fileWriter.contentsOfDirectory(at: dayURL)
+        return self.withSynchronousActorWork(.storageActorFileOperation) {
+            urls.map(\.lastPathComponent)
+        }
+    }
+
+    func bumpSegment(
+        day: String, stem: String, durationSuffix: String, excludingDirectoryName: String?
+    ) async -> (day: String, segment: String) {
+        await self.withTransaction(transactionClass: .captureSafety) {
+            await self.resolveSegment(
+                day: day, stem: stem, durationSuffix: durationSuffix, excludingDirectoryName: excludingDirectoryName
+            )
+        }
+    }
+
+    private func resolveSegment(
+        day: String,
+        stem: String,
+        durationSuffix: String,
+        excludingDirectoryName: String?
+    ) async -> (day: String, segment: String) {
+        guard stem.count == 6, Int(stem) != nil else {
+            return (day, "\(stem)_\(durationSuffix)")
+        }
+        var currentDay = day
+        var currentStem = stem
+        var listedDay: String?
+        var entries: [String] = []
+        while true {
+            if listedDay != currentDay {
+                do {
+                    entries = try await self.listDayDirectorySegmentNames(day: currentDay)
+                } catch {
+                    Logger(subsystem: "app.solstone.swift", category: "watch-capture").error(
+                        "watch listing day directory failed: \(String(describing: error), privacy: .public)"
+                    )
+                    return (currentDay, "\(currentStem)_\(durationSuffix)")
+                }
+                listedDay = currentDay
             }
-            let urls = try await self.fileWriter.contentsOfDirectory(at: dayURL)
-            return self.withSynchronousActorWork(.storageActorFileOperation) {
-                urls.map(\.lastPathComponent)
+            let isTaken = entries.contains { entry in
+                guard entry != excludingDirectoryName else { return false }
+                return entry.hasPrefix("\(currentStem)_")
+            }
+            if !isTaken {
+                return (currentDay, "\(currentStem)_\(durationSuffix)")
+            }
+            let startIndex = currentStem.startIndex
+            let hStr = String(currentStem[startIndex..<currentStem.index(startIndex, offsetBy: 2)])
+            let mStr = String(currentStem[currentStem.index(startIndex, offsetBy: 2)..<currentStem.index(startIndex, offsetBy: 4)])
+            let sStr = String(currentStem[currentStem.index(startIndex, offsetBy: 4)..<currentStem.endIndex])
+            guard var h = Int(hStr), var m = Int(mStr), var s = Int(sStr) else {
+                return (currentDay, "\(currentStem)_\(durationSuffix)")
+            }
+            s += 1
+            if s >= 60 {
+                s = 0
+                m += 1
+            }
+            if m >= 60 {
+                m = 0
+                h += 1
+            }
+            if h >= 24 {
+                h = 0
+                m = 0
+                s = 0
+                // Converting the stem through the segment zone repeats or skips the Berlin fold.
+                var gmtCalendar = Calendar(identifier: .gregorian)
+                gmtCalendar.timeZone = TimeZone(secondsFromGMT: 0)!
+                gmtCalendar.locale = Locale(identifier: "en_US_POSIX")
+                let gmtFormatter = DateFormatter()
+                gmtFormatter.locale = Locale(identifier: "en_US_POSIX")
+                gmtFormatter.timeZone = TimeZone(secondsFromGMT: 0)!
+                gmtFormatter.calendar = gmtCalendar
+                gmtFormatter.dateFormat = "yyyyMMdd"
+                guard let parsedDay = gmtFormatter.date(from: currentDay),
+                      let nextDay = gmtCalendar.date(byAdding: .day, value: 1, to: parsedDay) else {
+                    return (currentDay, "\(currentStem)_\(durationSuffix)")
+                }
+                currentDay = gmtFormatter.string(from: nextDay)
+                currentStem = "000000"
+            } else {
+                currentStem = String(format: "%02d%02d%02d", h, m, s)
             }
         }
     }
@@ -568,12 +675,23 @@ actor WatchCaptureStorageActor {
         }
     }
 
+    // Keep the lighter scan private to recovery. Only return unfinished entries,
+    // after checking identity and duplicates against all the finished ones.
+    func scanForRecovery() async -> (rootState: WatchCaptureCatalogRootState, entries: [WatchCaptureCatalogEntry]) {
+        let catalog = await self.scanCatalogInner(
+            transactionClass: .captureSafety, boundary: .manifestScan, recoveryOnly: true
+        )
+        return (catalog.rootState, catalog.entries.filter { [.captured, .persisted].contains($0.manifest.state) })
+    }
+
     func scanCatalog(
-        transactionClass: WatchCaptureStorageTransactionClass
+        transactionClass: WatchCaptureStorageTransactionClass,
+        maintenanceCheckpoint: @Sendable () async -> Void = { await Task.yield() }
     ) async -> WatchCaptureCatalog {
         await self.scanCatalogInner(
             transactionClass: transactionClass,
-            boundary: .manifestScan
+            boundary: .manifestScan,
+            maintenanceCheckpoint: maintenanceCheckpoint
         )
     }
 
@@ -1448,9 +1566,10 @@ actor WatchCaptureStorageActor {
     /// An unreadable counter writes no row; a row that fails to write reverts the counter.
     func mintSession(
         _ entry: WatchCaptureSessionHistoryEntry,
-        asOf: Date
+        asOf: Date,
+        wait: WatchStartStorageWait? = nil
     ) async -> WatchCaptureSessionMintResult {
-        await self.withTransaction(transactionClass: .captureSafety) {
+        await self.withTransaction(transactionClass: .captureSafety, wait: wait) {
             let incremented: WatchCaptureSessionHistoryCounter
             do {
                 guard let counter = try await self.incrementLifetimeSessionCounterInner() else {
@@ -1610,7 +1729,9 @@ actor WatchCaptureStorageActor {
 
     private func scanCatalogInner(
         transactionClass: WatchCaptureStorageTransactionClass,
-        boundary: WatchSignpostBoundary
+        boundary: WatchSignpostBoundary,
+        recoveryOnly: Bool = false,
+        maintenanceCheckpoint: @Sendable () async -> Void = { await Task.yield() }
     ) async -> WatchCaptureCatalog {
         let generation = self.relevantMutationGeneration
         let rootStep = await self.scanCatalogStep(transactionClass: transactionClass) {
@@ -1624,6 +1745,7 @@ actor WatchCaptureStorageActor {
         var entries: [WatchCaptureCatalogEntry] = []
         var issues: [WatchCaptureCatalogIssue] = []
         var wasInterrupted = rootStep.wasInterrupted
+        var inspected = 0
         catalogLoop: for dayURL in root.days.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             if case .maintenance = transactionClass, Task.isCancelled {
                 wasInterrupted = true
@@ -1643,15 +1765,24 @@ actor WatchCaptureStorageActor {
             wasInterrupted = wasInterrupted || dayStep.wasInterrupted
             issues.append(contentsOf: dayInspection.issues)
             for segmentURL in dayInspection.segments.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-                if case .maintenance = transactionClass, Task.isCancelled {
-                    wasInterrupted = true
-                    break catalogLoop
+                if case .maintenance = transactionClass {
+                    // Foundation file calls can finish synchronously. Release the actor
+                    // between small groups so capture can reach the priority queue.
+                    if inspected > 0 && inspected.isMultiple(of: 8) {
+                        await maintenanceCheckpoint()
+                    }
+                    if Task.isCancelled {
+                        wasInterrupted = true
+                        break catalogLoop
+                    }
                 }
+                inspected += 1
                 let segmentStep = await self.scanCatalogStep(transactionClass: transactionClass) {
                     await self.scanCatalogSegmentStep(
                         at: segmentURL,
                         day: day,
-                        boundary: boundary
+                        boundary: boundary,
+                        recoveryOnly: recoveryOnly
                     )
                 }
                 let inspection = segmentStep.value
@@ -1664,7 +1795,7 @@ actor WatchCaptureStorageActor {
         }
 
         return self.withSynchronousActorWork(boundary) {
-            if wasInterrupted {
+            if wasInterrupted || generation != self.relevantMutationGeneration {
                 issues.append(self.issue(.incompleteSubtree, namespace: "catalog"))
             }
             let duplicateIDs = Dictionary(grouping: entries, by: { $0.manifest.id }).filter { $0.value.count > 1 }
@@ -1754,7 +1885,8 @@ actor WatchCaptureStorageActor {
     private func scanCatalogSegmentStep(
         at segmentURL: URL,
         day: String,
-        boundary: WatchSignpostBoundary
+        boundary: WatchSignpostBoundary,
+        recoveryOnly: Bool = false
     ) async -> CatalogSegmentInspection {
         let segment = segmentURL.lastPathComponent
         let id = WatchCaptureCatalogEntryID(day: day, segment: segment)
@@ -1818,11 +1950,16 @@ actor WatchCaptureStorageActor {
             guard issues.isEmpty else {
                 return CatalogSegmentInspection(entry: nil, issues: issues)
             }
-            let witness = await self.contentWitness(
-                manifestData: data,
-                directoryURL: segmentURL,
-                boundary: boundary
-            )
+            let witness: WatchCaptureContentWitness
+            if recoveryOnly && manifest.state != .captured && manifest.state != .persisted {
+                witness = WatchCaptureContentWitness(
+                    manifestData: Data(), audioState: .unreadable, locationState: .unreadable
+                )
+            } else {
+                witness = await self.contentWitness(
+                    manifestData: data, directoryURL: segmentURL, boundary: boundary
+                )
+            }
             let entry = self.withSynchronousActorWork(boundary) {
                 WatchCaptureCatalogEntry(
                     id: id,
@@ -2999,6 +3136,29 @@ actor WatchCaptureStorageActor {
         try await self.fileWriter.createDirectory(at: rootURL)
     }
 
+    func writeInitialManifest(_ manifest: WatchSegmentManifest, wait: WatchStartStorageWait?) async throws {
+        try await self.withTransaction(transactionClass: .captureSafety, wait: wait) {
+            let directory = self.paths.segmentDirectoryURL(day: manifest.day, segment: manifest.segment)
+            _ = try await self.persistManifest(manifest, directory: directory)
+            self.bumpRelevantMutationGeneration()
+        }
+    }
+
+    private func persistManifest(_ manifest: WatchSegmentManifest, directory: URL) async throws -> (Data, URL) {
+        let data = try self.withSynchronousActorWork(.storageActorManifestWrite) {
+            try self.manifestEncoder.encode(manifest)
+        }
+        let manifestURL = self.withSynchronousActorWork(.storageActorManifestWrite) {
+            self.paths.manifestURL(directory: directory)
+        }
+        try await self.fileWriter.writeData(
+            data,
+            to: manifestURL,
+            options: .atomic
+        )
+        return (data, manifestURL)
+    }
+
     private func writeManifestInner(
         _ manifest: WatchSegmentManifest,
         entry: WatchCaptureCatalogEntry?,
@@ -3018,17 +3178,7 @@ actor WatchCaptureStorageActor {
             try await self.prepareRootInner(boundary: .storageActorManifestWrite)
             try await self.fileWriter.createDirectory(at: directory)
         }
-        let data = try self.withSynchronousActorWork(.storageActorManifestWrite) {
-            try self.manifestEncoder.encode(manifest)
-        }
-        let manifestURL = self.withSynchronousActorWork(.storageActorManifestWrite) {
-            self.paths.manifestURL(directory: directory)
-        }
-        try await self.fileWriter.writeData(
-            data,
-            to: manifestURL,
-            options: .atomic
-        )
+        let (data, manifestURL) = try await self.persistManifest(manifest, directory: directory)
         let witness = await self.contentWitness(
             manifestData: data,
             directoryURL: directory,
@@ -3051,9 +3201,11 @@ actor WatchCaptureStorageActor {
 
     private func withTransaction<Value: Sendable>(
         transactionClass: WatchCaptureStorageTransactionClass,
+        wait: WatchStartStorageWait? = nil,
         _ body: () async throws -> Value
     ) async rethrows -> Value {
         await self.acquireTransaction(transactionClass: transactionClass)
+        wait?.admitted()
         // This interval intentionally includes awaited file work. Domain-specific
         // signposts are emitted by `withSynchronousActorWork`, which cannot contain an
         // await and therefore measures only actor-local synchronous work.
