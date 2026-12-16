@@ -1,0 +1,16 @@
+{
+  "description": "the marks don't match. get a new pairing link from your journal.",
+  "context": "Pairing with the owner's journal. Keep the distinction between checking, connected, pending, and verified removal.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "77b4e129d9219f87e47a1bc26a6c01c072d1b990082503a4d96de5a09a968309",
+  "risk": "routine",
+  "auto_merge": true
+}

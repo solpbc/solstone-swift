@@ -1,0 +1,16 @@
+{
+  "description": "your progress is on this device. try again to finish pairing.",
+  "context": "Pairing with the owner's journal. Keep the distinction between checking, connected, pending, and verified removal.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "6890ae8cba513fff2adcc0125c4bec54fb7cec396d748e2e34fa2ef7b997501f",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "this pairing link won't work. get a new one from your journal.",
+  "context": "Pairing with the owner's journal. Keep the distinction between checking, connected, pending, and verified removal.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "85784ce8e98b5c9987a4b9539dacebe870bb0b42f5c6e8a043fd041040b17bb7",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "checking the connection…",
+  "context": "Pairing with the owner's journal. Keep the distinction between checking, connected, pending, and verified removal.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "4a7955f9cd339e69260cba71444bc75cb533fe3ad40717bc2a19fa582e9ccf0c",
+  "risk": "routine",
+  "auto_merge": true
+}

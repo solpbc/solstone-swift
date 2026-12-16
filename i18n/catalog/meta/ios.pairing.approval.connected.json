@@ -1,0 +1,16 @@
+{
+  "description": "Successful pairing check, after closing the test connection",
+  "context": "Pairing with the owner's journal. Keep the distinction between checking, connected, pending, and verified removal.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "f7a58e267343e3a0ba608edf7ce3fcdd1d15c75f484bf11fe02b58d6ecd2502d",
+  "risk": "routine",
+  "auto_merge": true
+}

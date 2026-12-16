@@ -14,6 +14,7 @@ nonisolated final class KeyedAdmission: KeyedCustody {
         var expected: Snapshot
         var admitted = false
         var stopped = false
+        var removal: Snapshot?
     }
 
     let handle: Data
@@ -84,7 +85,20 @@ nonisolated final class KeyedAdmission: KeyedCustody {
             // Cancellation never suppresses a verified verdict. change
             // fences this exact revision if removal cannot be persisted.
             state.stopped = true
-            _ = try? self.slot.change(state.expected, .revoked)
+            if state.removal == nil {
+                state.removal = try? self.slot.change(state.expected, .revoked)
+            }
+        }
+    }
+
+    func completedCheck(closed: Bool) -> Bool {
+        closed && self.confirmed() != nil
+    }
+
+    func removed() -> Bool {
+        self.guardLock.withLock { state in
+            guard let receipt = state.removal, receipt.phase == .vacant else { return false }
+            return (try? self.slot.current()) == receipt
         }
     }
 }

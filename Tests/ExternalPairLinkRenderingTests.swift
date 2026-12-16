@@ -79,7 +79,11 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                     stagedDraft: handoff.stagedDraft, presenceCount: presence.count
                 ))
             } else {
+                #if DEBUG && SOLSTONE_SPL2
+                XCTAssertEqual(scannerMounts, 0)
+                #else
                 XCTAssertGreaterThan(scannerMounts, 0, "the hook must observe an actual scanner mount")
+                #endif
             }
             window.isHidden = true
             window.rootViewController = nil

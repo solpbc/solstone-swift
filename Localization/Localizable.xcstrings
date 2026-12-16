@@ -92005,6 +92005,710 @@
         }
       }
     },
+    "m696f732e70616972696e672e617070726f76616c2e636865636b696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking the connection…"
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e636f6d70617265": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e636f6e6e6563746564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your journal accepted the connection"
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e64657461696c73": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full mark"
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e656e646564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing has ended"
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e66756c6c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ %3$@° · %4$@ %5$@ %6$@° · %7$@ · %8$@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁨%1$@⁩ ⁨%2$@⁩ ⁨%3$@⁩° · ⁨%4$@⁩ ⁨%5$@⁩ ⁨%6$@⁩° · ⁨%7$@⁩ · ⁨%8$@⁩"
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e696e76616c6964": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this pairing link won't work. get a new one from your journal."
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e6d69736d61746368": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the marks don't match. get a new pairing link from your journal."
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e70656e64696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your progress is on this device. try again to finish pairing."
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e756e6b6e6f776e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't verify the connection"
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e617070726f76616c2e756e7265616461626c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't show your journal's mark. try again before you pair."
+          }
+        }
+      }
+    },
     "m696f732e70616972696e672e6261636b": {
       "localizations": {
         "de": {

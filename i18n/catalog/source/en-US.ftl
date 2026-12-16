@@ -4155,3 +4155,25 @@ ios.app.exportbgsystemdonesubtitle = in your chosen folder
 ios.app.exportbgsystempausedfallback = open the solstone app to resume
 
 ios.app.exportbgsystemstoppedsubtitle = not saved
+
+ios.pairing.approval.details = full mark
+
+ios.pairing.approval.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+ios.pairing.approval.compare = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+
+ios.pairing.approval.mismatch = the marks don't match. get a new pairing link from your journal.
+
+ios.pairing.approval.checking = checking the connection…
+
+ios.pairing.approval.connected = your journal accepted the connection
+
+ios.pairing.approval.unknown = couldn't verify the connection
+
+ios.pairing.approval.invalid = this pairing link won't work. get a new one from your journal.
+
+ios.pairing.approval.unreadable = couldn't show your journal's mark. try again before you pair.
+
+ios.pairing.approval.pending = your progress is on this device. try again to finish pairing.
+
+ios.pairing.approval.ended = this pairing has ended

@@ -233,6 +233,9 @@ struct PairFlowView: View {
     }
 
     var body: some View {
+        #if DEBUG && SOLSTONE_SPL2
+        KeyedPairFlow(onBack: self.onBack)
+        #else
         let _ = self.onRenderPhase?(self.displayedPhase)
         OnboardingScaffold(
             title: self.scaffoldTitle,
@@ -339,6 +342,7 @@ struct PairFlowView: View {
                 break
             }
         }
+        #endif
     }
 
     private func selectMode(_ newMode: EntryMode) {

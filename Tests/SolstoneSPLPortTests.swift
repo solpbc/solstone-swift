@@ -831,8 +831,18 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
             let handoff = PairingHandoffState()
             XCTAssertTrue(handoff.stageExternalLink(httpsURL, awaitingMarkConfirmation: false))
             XCTAssertNil(handoff.pairURL)
+            #if DEBUG && SOLSTONE_SPL2
+            let draft = try XCTUnwrap(handoff.stagedDraft)
+            XCTAssertEqual(draft, httpsURL.absoluteString)
+            XCTAssertNil(handoff.pairURLError)
+            XCTAssertTrue(PairingHandoffPresentation.shouldPresent(
+                pairURL: handoff.pairURL, pairURLError: handoff.pairURLError, stagedDraft: draft
+            ))
+            XCTAssertFalse(KeyedEnrollment.accepts(Data(draft.utf8)))
+            #else
             XCTAssertEqual(handoff.pairURLError, .invalidRelayOrigin)
             XCTAssertTrue(PairingHandoffPresentation.shouldPresent(pairURL: handoff.pairURL, pairURLError: handoff.pairURLError))
+            #endif
         }
     }
 

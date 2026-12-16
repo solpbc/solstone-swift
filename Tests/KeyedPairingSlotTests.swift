@@ -121,6 +121,7 @@ final class KeyedPairingSlotTests: XCTestCase {
         XCTAssertThrowsError(try slot.proof(held))
     }
 
+    @MainActor
     func testComparisonRequiresCurrentStageBeforeAndAfterDerivation() async throws {
         let items = SlotItems()
         let slot = KeyedPairingSlot(items: items)
@@ -138,8 +139,34 @@ final class KeyedPairingSlotTests: XCTestCase {
         let first = items.state.withLock { $0.rows }
         let actual = try await Task.detached { try slot.comparison(original) }.value
         XCTAssertEqual(actual, try markFromJournalID(binding.jid))
+        #if DEBUG && SOLSTONE_SPL2
+        let view = try await KeyedComparison(slot: slot, expected: original)
+        let later = try await KeyedComparison(slot: slot, expected: original)
+        XCTAssertEqual(view.mark, JournalMark(actual))
+        XCTAssertNotEqual(view.id, later.id)
+        for icon in [actual.icon1, actual.icon2] {
+            XCTAssertTrue(view.details.contains(icon.name))
+            XCTAssertTrue(view.details.contains(icon.color.name))
+            XCTAssertTrue(view.details.contains(String(icon.rot)))
+        }
+        for word in actual.words { XCTAssertTrue(view.details.contains(word)) }
+        do {
+            _ = try await view.answer(true, presentation: later.id, slot: slot)
+            XCTFail("An answer belongs to one presentation")
+        } catch KeyedStorageError.unavailable {}
+        XCTAssertEqual(try slot.current(), original)
+        _ = try await later.answer(false, presentation: later.id, slot: slot)
+        #else
         _ = try slot.change(original, .mismatch)
+        #endif
         let next = try slot.stage(candidate, moveKey: moveKey, replacing: slot.current())
+        #if DEBUG && SOLSTONE_SPL2
+        do {
+            _ = try await view.answer(true, presentation: view.id, slot: slot)
+            XCTFail("A replacement needs its own answer")
+        } catch KeyedStorageError.unavailable {}
+        XCTAssertEqual(try slot.current(), next)
+        #endif
         let second = items.state.withLock { $0.rows }
         let refused: @Sendable () -> Bool = {
             do {
@@ -157,6 +184,21 @@ final class KeyedPairingSlotTests: XCTestCase {
         let changed = await Task.detached(operation: refused).value
         XCTAssertTrue(changed)
         XCTAssertEqual(try slot.current(), next)
+    }
+
+    @MainActor
+    func testExternalDraftDoesNotSubmitOrRouteThroughLegacyInKeyedBuild() throws {
+        let state = PairingHandoffState()
+        let url = try XCTUnwrap(URL(string: "https://go.solstone.app/p#bad"))
+        XCTAssertTrue(state.stageExternalLink(url))
+        #if DEBUG && SOLSTONE_SPL2
+        XCTAssertEqual(state.stagedDraft, url.absoluteString)
+        XCTAssertNil(state.pairURLError)
+        #else
+        XCTAssertNil(state.stagedDraft)
+        XCTAssertNotNil(state.pairURLError)
+        #endif
+        XCTAssertNil(state.pairURL)
     }
 
     func testInvalidInvitationIsRefusedAtTheNativeBoundary() throws {
@@ -186,14 +228,20 @@ final class KeyedPairingSlotTests: XCTestCase {
         XCTAssertEqual(adapter.confirmed(), active)
         let rejoined = try KeyedAdmission(slot: slot, expected: active)
         XCTAssertNil(rejoined.confirmed())
+        XCTAssertFalse(rejoined.completedCheck(closed: true))
         XCTAssertTrue(rejoined.admitted())
+        XCTAssertFalse(adapter.completedCheck(closed: false))
+        XCTAssertTrue(adapter.completedCheck(closed: true))
         adapter.cancel()
+        XCTAssertFalse(adapter.completedCheck(closed: true))
         XCTAssertNil(adapter.confirmed())
         XCTAssertNil(adapter.read())
         XCTAssertEqual(try slot.current(), active)
         adapter.revoked()
         XCTAssertEqual(try slot.current().phase, .vacant)
+        XCTAssertTrue(adapter.removed())
         let replacement = try slot.change(stage(slot), .approve)
+        XCTAssertFalse(adapter.removed())
         XCTAssertFalse(rejoined.current())
         rejoined.revoked()
         XCTAssertEqual(try slot.current(), replacement)
@@ -209,6 +257,7 @@ final class KeyedPairingSlotTests: XCTestCase {
         XCTAssertNil(adapter.confirmed())
         XCTAssertNil(adapter.read())
         adapter.revoked()
+        XCTAssertFalse(adapter.removed())
         items.fail(after: nil)
         XCTAssertThrowsError(try slot.proof(approved))
         XCTAssertThrowsError(try slot.current())

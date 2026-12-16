@@ -1,0 +1,49 @@
+{
+  "description": "{color1} {picture1} {angle1}° · {color2} {picture2} {angle2}° · {word1} · {word2}",
+  "context": "Pairing with the owner's journal. Compare both pictures in order, with their colors and rotation angles in degrees, then both words.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "color1",
+      "type": "string"
+    },
+    {
+      "name": "picture1",
+      "type": "string"
+    },
+    {
+      "name": "angle1",
+      "type": "string"
+    },
+    {
+      "name": "color2",
+      "type": "string"
+    },
+    {
+      "name": "picture2",
+      "type": "string"
+    },
+    {
+      "name": "angle2",
+      "type": "string"
+    },
+    {
+      "name": "word1",
+      "type": "string"
+    },
+    {
+      "name": "word2",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "0e85134af88224fd6d85f492316cec00fc72642a09e61a31502439f4f93464bb",
+  "risk": "routine",
+  "auto_merge": true
+}

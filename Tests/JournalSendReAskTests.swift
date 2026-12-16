@@ -152,7 +152,7 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
     }
 
     @MainActor
-    func testPairFlowViewConfirmHeldJournalRendersConnectingFirstAndCompletesViaYes() throws {
+    func testPairFlowViewConfirmHeldJournalRendersConnectingFirstAndCompletesViaYes() async throws {
         let onboardingSuite = "test.onboarding.\(UUID().uuidString)"
         let markSuite = "test.mark.\(UUID().uuidString)"
         let onboardingDefaults = UserDefaults(suiteName: onboardingSuite)!
@@ -230,15 +230,46 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
                 scanPhaseMountedCount += 1
             },
             onBack: {},
-            onComplete: {}
+            onComplete: { flow.completeViaPairing() }
         )
-        .environment(appConfig)
         .environment(release)
         .environment(presence)
         .environment(handoff)
         .environment(tunnel)
 
-        let controller = UIHostingController(rootView: view)
+        #if DEBUG && SOLSTONE_SPL2
+        func showsEntry(_ owner: AppConfig) async throws -> Bool {
+            let controller = UIHostingController(rootView: view.environment(owner).id(UUID()))
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = controller
+            handoff.stagedDraft = "https://go.solstone.app/p#bad"
+            window.makeKeyAndVisible()
+            defer {
+                window.isHidden = true
+                window.rootViewController = nil
+            }
+            try await Task.sleep(for: .milliseconds(350))
+            window.layoutIfNeeded()
+            XCTAssertNil(handoff.stagedDraft)
+            XCTAssertEqual(presence.count, 1)
+            func hasInput(_ node: UIView) -> Bool {
+                if let field = node as? UITextField, field.isSecureTextEntry { return true }
+                return node.subviews.contains(where: { hasInput($0) })
+            }
+            return hasInput(controller.view)
+        }
+        let held = try await showsEntry(appConfig)
+        XCTAssertFalse(held)
+        let clean = JournalSendConfirmationStore.memory()
+        let empty = PairingCredentialStore(
+            confirmationStore: clean, loadPairing: { nil }, savePairing: { _ in }, deletePairing: {}
+        )
+        let available = try await showsEntry(AppConfig(confirmationStore: clean, store: empty))
+        XCTAssertTrue(available)
+        #else
+        let controller = UIHostingController(rootView: view.environment(appConfig))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
         window.rootViewController = controller
         window.isHidden = false
@@ -248,7 +279,15 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
 
         window.isHidden = true
         window.rootViewController = nil
+        #endif
 
+        #if DEBUG && SOLSTONE_SPL2
+        XCTAssertTrue(renderedPhases.isEmpty)
+        XCTAssertTrue(appConfig.awaitingMarkConfirmation)
+        XCTAssertFalse(flow.isCompleted)
+        XCTAssertEqual(scanPhaseMountedCount, 0)
+        XCTAssertEqual(pairOperationCount, 0)
+        #else
         XCTAssertEqual(renderedPhases.first, .connecting)
         XCTAssertFalse(renderedPhases.contains(.pairing))
         XCTAssertEqual(scanPhaseMountedCount, 0)
@@ -267,5 +306,6 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
         XCTAssertTrue(didComplete)
         XCTAssertTrue(flow.isCompleted)
         XCTAssertTrue(appConfig.journalSendConfirmed)
+        #endif
     }
 }

@@ -2341,6 +2341,27 @@ nonisolated enum AppStrings {
     static func ios_onboarding_body7_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e626f647937") }
     static func ios_onboarding_journallivespromise() -> String { render("m696f732e6f6e626f617264696e672e6a6f75726e616c6c6976657370726f6d697365", []) }
     static func ios_onboarding_journallivespromise_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6a6f75726e616c6c6976657370726f6d697365") }
+    static func ios_pairing_approval_checking() -> String { render("m696f732e70616972696e672e617070726f76616c2e636865636b696e67", []) }
+    static func ios_pairing_approval_checking_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e636865636b696e67") }
+    static func ios_pairing_approval_compare() -> String { render("m696f732e70616972696e672e617070726f76616c2e636f6d70617265", []) }
+    static func ios_pairing_approval_compare_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e636f6d70617265") }
+    static func ios_pairing_approval_connected() -> String { render("m696f732e70616972696e672e617070726f76616c2e636f6e6e6563746564", []) }
+    static func ios_pairing_approval_connected_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e636f6e6e6563746564") }
+    static func ios_pairing_approval_details() -> String { render("m696f732e70616972696e672e617070726f76616c2e64657461696c73", []) }
+    static func ios_pairing_approval_details_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e64657461696c73") }
+    static func ios_pairing_approval_ended() -> String { render("m696f732e70616972696e672e617070726f76616c2e656e646564", []) }
+    static func ios_pairing_approval_ended_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e656e646564") }
+    static func ios_pairing_approval_full(_ color1: String, _ picture1: String, _ angle1: String, _ color2: String, _ picture2: String, _ angle2: String, _ word1: String, _ word2: String) -> String { render("m696f732e70616972696e672e617070726f76616c2e66756c6c", [color1, picture1, angle1, color2, picture2, angle2, word1, word2]) }
+    static func ios_pairing_approval_invalid() -> String { render("m696f732e70616972696e672e617070726f76616c2e696e76616c6964", []) }
+    static func ios_pairing_approval_invalid_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e696e76616c6964") }
+    static func ios_pairing_approval_mismatch() -> String { render("m696f732e70616972696e672e617070726f76616c2e6d69736d61746368", []) }
+    static func ios_pairing_approval_mismatch_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e6d69736d61746368") }
+    static func ios_pairing_approval_pending() -> String { render("m696f732e70616972696e672e617070726f76616c2e70656e64696e67", []) }
+    static func ios_pairing_approval_pending_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e70656e64696e67") }
+    static func ios_pairing_approval_unknown() -> String { render("m696f732e70616972696e672e617070726f76616c2e756e6b6e6f776e", []) }
+    static func ios_pairing_approval_unknown_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e756e6b6e6f776e") }
+    static func ios_pairing_approval_unreadable() -> String { render("m696f732e70616972696e672e617070726f76616c2e756e7265616461626c65", []) }
+    static func ios_pairing_approval_unreadable_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e617070726f76616c2e756e7265616461626c65") }
     static func ios_pairing_back() -> String { render("m696f732e70616972696e672e6261636b", []) }
     static func ios_pairing_back_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6261636b") }
     static func ios_pairing_body3() -> String { render("m696f732e70616972696e672e626f647933", []) }
