@@ -6010,7 +6010,7 @@ final class WatchCaptureTests: XCTestCase {
             options: .atomic
         )
 
-        await self.drain(until: { self.pendingSleeperCount(in: harness.clock) >= 1 })
+        await self.drain(until: { harness.clock.hasSleeper(at: plantedStartedAt) })
         harness.clock.advance(by: 300)
         await self.drain(until: { harness.recorder.startURLs.count >= 2 })
         await harness.engine.settled()
@@ -6020,7 +6020,7 @@ final class WatchCaptureTests: XCTestCase {
         let readMarkerData = try await harness.storage.fileWriter.readData(from: markerURL)
         XCTAssertEqual(readMarkerData, markerData)
 
-        await self.drain(until: { self.pendingSleeperCount(in: harness.clock) >= 1 })
+        await self.drain(until: { harness.clock.hasSleeper(at: openInstant.addingTimeInterval(600)) })
         harness.clock.advance(by: 300)
         await self.drain(until: { harness.recorder.startURLs.count >= 3 })
         await harness.engine.settled()

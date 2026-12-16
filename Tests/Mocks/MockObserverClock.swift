@@ -18,6 +18,10 @@ final class MockObserverClock: ObserverClock {
         self.sleepers.count
     }
 
+    func hasSleeper(at deadline: Date) -> Bool {
+        self.sleepers.contains { $0.deadline == deadline }
+    }
+
     func now() -> Date {
         self.currentDate
     }
