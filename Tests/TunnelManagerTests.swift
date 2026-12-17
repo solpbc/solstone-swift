@@ -1079,6 +1079,64 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.disconnect(reason: .backgroundDrain)
     }
 
+    // Falsified by taking the routes from the live telemetry, which a re-dial clears before it has
+    // dialed anything: the record would then count two routes dialed and none heard.
+    @MainActor
+    func testACancelWhileARedialBuildsItsCandidatesRecordsWhatTheFirstDialHeard() async throws {
+        let transport = MockCFTunnelTransport()
+        transport.suspendConnectUntilDisconnect = true
+        let cache = EndpointCache(fileURL: Self.tempFileURL())
+        let diagnostics = DiagnosticLog()
+        let pairing = Self.fixturePairing(
+            localEndpoints: [LocalEndpoint(host: "journal-a.example", port: 7657, scope: "lan")]
+        )
+        let manager = makeManager(
+            transport: transport,
+            endpointCache: cache,
+            pairing: pairing,
+            deviceTokenRefresher: DeviceTokenRefresher(
+                session: Self.tokenRefreshSession(
+                    responseData: Self.tokenRefreshSuccessData(deviceToken: Self.makeDeviceToken(jti: "redial-window"))
+                ),
+                clientInfo: SPLRuntime.clientInfo
+            ),
+            diagnosticLog: diagnostics
+        )
+        let connectTask = Task { @MainActor in await manager.connect() }
+        let dialed = await Self.waitUntil({ transport.connectCallCount == 1 }, timeout: .seconds(5))
+        XCTAssertTrue(dialed)
+        Self.emitFailedCandidate(transport, route: .directPinned, ordinal: 0, failure: .refused, milliseconds: 5, attempt: 1)
+        Self.emitFailedCandidate(transport, route: .relay, ordinal: 1, failure: .authRefreshRequired, milliseconds: 6, attempt: 1)
+        await Self.settle()
+
+        // The re-dial reads the address cache after clearing the telemetry, so a busy cache holds
+        // it in exactly that window.
+        let cacheHeld = DispatchSemaphore(value: 0)
+        let releaseCache = DispatchSemaphore(value: 0)
+        let hold = Task.detached { await cache.holdForTesting(entered: cacheHeld, until: releaseCache) }
+        let held = await TestSemaphore.wait(cacheHeld, timeout: .now() + 5)
+        XCTAssertEqual(held, .success)
+        transport.failSuspendedConnect(attempt: 1, error: SessionError.authRefreshRequired)
+        let preparing = await Self.waitUntil({
+            diagnostics.events.filter { $0.message.hasPrefix("stage: prepareCandidates started") }.count == 2
+        }, timeout: .seconds(5))
+        XCTAssertTrue(preparing)
+        manager.cancelConnect(reason: .backgroundDrain)
+        releaseCache.signal()
+        await hold.value
+        await connectTask.value
+
+        XCTAssertEqual(transport.connectCallCount, 1)
+        XCTAssertEqual(manager.archivedAttemptsForTesting.count, 1)
+        let report = try XCTUnwrap(manager.lastAttempt)
+        XCTAssertEqual(report.outcome, .cancelled(by: .backgroundDrain))
+        XCTAssertEqual(report.dialCount, 1)
+        XCTAssertEqual(report.dialedCount, 2)
+        XCTAssertNotNil(report.dialStartedAt)
+        XCTAssertEqual(report.candidates.map(\.address), ["journal-a.example:7657", "relay.example.com"])
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
     @MainActor
     func testPinnedEventOnUnpinnedCandidateAppendsNoAddress() async {
         let transport = MockCFTunnelTransport()
@@ -5313,6 +5371,14 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.disconnect(reason: .backgroundDrain)
     }
 
+}
+
+private extension EndpointCache {
+    /// Keeps the cache busy until the test lets go.
+    func holdForTesting(entered: DispatchSemaphore, until release: DispatchSemaphore) {
+        entered.signal()
+        release.wait()
+    }
 }
 
 private final class TunnelTokenRefreshURLProtocol: URLProtocol, @unchecked Sendable {

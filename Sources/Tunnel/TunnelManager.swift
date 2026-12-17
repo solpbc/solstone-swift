@@ -193,6 +193,9 @@ private struct OpenAttempt: Sendable {
     var dialStartedAt: Date?
     var dialCount = 0
     var dialedCount = 0
+    /// What the last dial heard, held while a re-dial builds its candidates: the live telemetry is
+    /// cleared before the new dial begins, and until then the fields above are still the last dial's.
+    var heardBeforeRedial: [AttemptReport.Candidate]?
 }
 
 private struct HomeListenerObservation: Sendable {
@@ -580,14 +583,7 @@ final class TunnelManager {
             dialedCount: open.dialedCount,
             network: open.network,
             outcome: outcome,
-            candidates: self.candidateTelemetry.values.sorted { $0.ordinal < $1.ordinal }.map {
-                AttemptReport.Candidate(
-                    ordinal: $0.ordinal,
-                    route: $0.route,
-                    address: self.candidateAddress(ordinal: $0.ordinal, route: $0.route),
-                    phase: $0.phase
-                )
-            }
+            candidates: open.heardBeforeRedial ?? self.heardCandidates()
         )
         self.attemptOutcomeCounts[outcome.kind, default: 0] += 1
         self.diagnosticLog?.append(
@@ -603,6 +599,17 @@ final class TunnelManager {
 #if DEBUG
         self.archivedAttemptsForTesting.append(report)
 #endif
+    }
+
+    private func heardCandidates() -> [AttemptReport.Candidate] {
+        self.candidateTelemetry.values.sorted { $0.ordinal < $1.ordinal }.map {
+            AttemptReport.Candidate(
+                ordinal: $0.ordinal,
+                route: $0.route,
+                address: self.candidateAddress(ordinal: $0.ordinal, route: $0.route),
+                phase: $0.phase
+            )
+        }
     }
 
     /// The reports and rows describe a journal this device no longer expects. The counts describe
@@ -1397,6 +1404,7 @@ final class TunnelManager {
         // dial generation keeps a late event from the first race off the second race's map.
         self.currentDialGeneration &+= 1
         let dialGeneration = self.currentDialGeneration
+        self.openAttempt?.heardBeforeRedial = self.heardCandidates()
         self.candidateTelemetry = [:]
         self.candidateTelemetryTotal = 0
         self.candidateEndpointByOrdinal = [:]
@@ -1434,6 +1442,7 @@ final class TunnelManager {
             self.openAttempt?.dialedCount = self.candidateEndpointByOrdinal.count
             self.openAttempt?.dialCount += 1
             self.openAttempt?.dialStartedAt = Date()
+            self.openAttempt?.heardBeforeRedial = nil
         }
         return try await self.transport.connect(
             candidates: candidates,
