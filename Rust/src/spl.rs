@@ -98,10 +98,17 @@ pub unsafe extern "C" fn spl_bytes_free(bytes: SplBytes) {
 
 #[cfg(any(target_vendor = "apple", test))]
 fn is_loopback_host(host: &str) -> bool {
-    if host.eq_ignore_ascii_case("localhost") {
+    let trimmed = host.trim();
+    if trimmed.eq_ignore_ascii_case("localhost") {
         return true;
     }
-    host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
+    let unbracketed = trimmed
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+        .unwrap_or(trimmed);
+    unbracketed
+        .parse::<IpAddr>()
+        .is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Order resolved socket addresses according to Apple NAT64 / RFC 6724 rules:
@@ -155,12 +162,24 @@ mod darwin_resolver {
 
     use super::{is_loopback_host, order_resolved_addrs};
 
-    struct DarwinNat64Resolver;
+    pub(super) struct DarwinNat64Resolver;
+
+    pub(super) fn socket_addr_from_in6(sin6: &libc::sockaddr_in6) -> SocketAddrV6 {
+        let ip = Ipv6Addr::from(sin6.sin6_addr.s6_addr);
+        let p = u16::from_be(sin6.sin6_port);
+        SocketAddrV6::new(ip, p, u32::from_be(sin6.sin6_flowinfo), sin6.sin6_scope_id)
+    }
 
     impl HostResolver for DarwinNat64Resolver {
         fn resolve(&self, host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
-            if is_loopback_host(host) {
-                if let Ok(ip) = host.parse::<IpAddr>() {
+            let trimmed = host.trim();
+            let unbracketed = trimmed
+                .strip_prefix('[')
+                .and_then(|rest| rest.strip_suffix(']'))
+                .unwrap_or(trimmed);
+
+            if is_loopback_host(trimmed) {
+                if let Ok(ip) = unbracketed.parse::<IpAddr>() {
                     return Ok(vec![SocketAddr::new(ip, port)]);
                 }
                 return Ok(vec![
@@ -169,14 +188,28 @@ mod darwin_resolver {
                 ]);
             }
 
-            let non_loopback_v4 = host.parse::<Ipv4Addr>().ok().filter(|ip| !ip.is_loopback());
-            let flags = if non_loopback_v4.is_some() {
+            // Plain non-loopback IPv6 literals (with or without brackets) bypass getaddrinfo.
+            if let Ok(v6) = unbracketed.parse::<Ipv6Addr>() {
+                return Ok(vec![SocketAddr::new(IpAddr::V6(v6), port)]);
+            }
+
+            let is_zoned_v6 = unbracketed
+                .split_once('%')
+                .is_some_and(|(addr, zone)| !zone.is_empty() && addr.parse::<Ipv6Addr>().is_ok());
+
+            let non_loopback_v4 = unbracketed
+                .parse::<Ipv4Addr>()
+                .ok()
+                .filter(|ip| !ip.is_loopback());
+            let flags = if is_zoned_v6 {
+                libc::AI_NUMERICHOST
+            } else if non_loopback_v4.is_some() {
                 libc::AI_DEFAULT
             } else {
                 libc::AI_ADDRCONFIG
             };
 
-            let c_host = CString::new(host)
+            let c_host = CString::new(unbracketed)
                 .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "host contains NUL"))?;
             let c_port = CString::new(port.to_string()).map_err(|_| {
                 io::Error::new(io::ErrorKind::InvalidInput, "port formatting failed")
@@ -214,14 +247,7 @@ mod darwin_resolver {
                         && (info.ai_addrlen as usize) >= std::mem::size_of::<libc::sockaddr_in6>()
                     {
                         let sin6 = unsafe { &*(info.ai_addr as *const libc::sockaddr_in6) };
-                        let ip = Ipv6Addr::from(sin6.sin6_addr.s6_addr);
-                        let p = u16::from_be(sin6.sin6_port);
-                        raw.push(SocketAddr::V6(SocketAddrV6::new(
-                            ip,
-                            p,
-                            sin6.sin6_flowinfo,
-                            sin6.sin6_scope_id,
-                        )));
+                        raw.push(SocketAddr::V6(socket_addr_from_in6(sin6)));
                     }
                 }
                 cur = info.ai_next;
@@ -229,7 +255,7 @@ mod darwin_resolver {
             // SAFETY: `res` came from a successful `getaddrinfo` call.
             unsafe { libc::freeaddrinfo(res) };
 
-            let mut ordered = order_resolved_addrs(host, raw);
+            let mut ordered = order_resolved_addrs(unbracketed, raw);
             if let Some(v4) = non_loopback_v4 {
                 let raw_v4 = SocketAddr::from((v4, port));
                 if !ordered.contains(&raw_v4) {
@@ -597,6 +623,55 @@ mod tests {
             order_resolved_addrs("link.solstone.app", vec![dns_v4, dns_v6]),
             vec![dns_v4, dns_v6]
         );
+    }
+
+    #[cfg(target_vendor = "apple")]
+    #[test]
+    fn darwin_resolver_converts_flowinfo_and_handles_ipv6_literals() {
+        use spl_client::HostResolver;
+
+        // SAFETY: `libc::sockaddr_in6` is a plain C struct; all-zero bytes are valid.
+        let mut sin6: libc::sockaddr_in6 = unsafe { std::mem::zeroed() };
+        sin6.sin6_family = libc::AF_INET6 as libc::sa_family_t;
+        sin6.sin6_port = 7657u16.to_be();
+        sin6.sin6_flowinfo = 0x0001_2345u32.to_be();
+        sin6.sin6_scope_id = 3;
+        sin6.sin6_addr.s6_addr = "fe80::1".parse::<Ipv6Addr>().unwrap().octets();
+        let converted = darwin_resolver::socket_addr_from_in6(&sin6);
+        assert_eq!(converted.port(), 7657);
+        assert_eq!(converted.flowinfo(), 0x0001_2345);
+        assert_eq!(converted.scope_id(), 3);
+
+        let resolver = darwin_resolver::DarwinNat64Resolver;
+        let doc_v6: IpAddr = "2001:db8::1".parse().unwrap();
+        assert_eq!(
+            resolver.resolve("2001:db8::1", 443).unwrap(),
+            vec![SocketAddr::new(doc_v6, 443)]
+        );
+        assert_eq!(
+            resolver.resolve("[2001:db8::1]", 443).unwrap(),
+            vec![SocketAddr::new(doc_v6, 443)]
+        );
+        assert_eq!(
+            resolver.resolve("[::1]", 8443).unwrap(),
+            vec![SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 8443)]
+        );
+        assert_eq!(
+            resolver.resolve("localhost", 8443).unwrap(),
+            vec![
+                SocketAddr::from((Ipv4Addr::LOCALHOST, 8443)),
+                SocketAddr::from((Ipv6Addr::LOCALHOST, 8443)),
+            ]
+        );
+        let zoned = resolver.resolve("fe80::1%lo0", 7657).unwrap();
+        assert_eq!(zoned.len(), 1);
+        match zoned[0] {
+            SocketAddr::V6(v6) => {
+                assert_eq!(*v6.ip(), "fe80::1".parse::<Ipv6Addr>().unwrap());
+                assert!(v6.scope_id() > 0);
+            }
+            SocketAddr::V4(v4) => panic!("expected IPv6 for zoned literal, got {v4}"),
+        }
     }
 
     #[test]

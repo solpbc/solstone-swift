@@ -45,14 +45,18 @@ private actor MigrationControlSession: TunnelSessioning, ControlRequestSending {
     nonisolated let stateUpdates = AsyncStream<SolstoneSPL.TunnelState> { $0.finish() }
     nonisolated let connectionModeUpdates = AsyncStream<ConnectionMode?> { $0.finish() }
     private(set) var connectionMode: ConnectionMode?
-    private let response: Data?
+    private let result: Result<ControlHTTPResponse, any Error>
     private let capture: MigrationRequestCapture
     private let repliesToClose: Bool
     private var disconnectCount = 0
     private var requestCancelled = false
 
-    init(response: Data?, capture: MigrationRequestCapture, repliesToClose: Bool = true) {
-        self.response = response
+    init(
+        result: Result<ControlHTTPResponse, any Error>,
+        capture: MigrationRequestCapture,
+        repliesToClose: Bool = true
+    ) {
+        self.result = result
         self.capture = capture
         self.repliesToClose = repliesToClose
     }
@@ -87,16 +91,7 @@ private actor MigrationControlSession: TunnelSessioning, ControlRequestSending {
             self.requestCancelled = true
             throw CancellationError()
         }
-        guard let response else {
-            throw ControlRequestError.invalidHTTP
-        }
-        guard response.count <= maxResponseBytes + 32_768 else {
-            throw ControlRequestError.responseTooLarge
-        }
-        guard let parsed = MigrationHTTPResponseParser.parse(response, endOfStream: true) else {
-            throw ControlRequestError.invalidHTTP
-        }
-        return ControlHTTPResponse(status: parsed.status, body: parsed.body)
+        return try self.result.get()
     }
 
     func inboundActivitySnapshot() async -> UInt64 { 0 }
@@ -244,41 +239,14 @@ final class DeviceMigrationControlTests: XCTestCase {
         ))
     }
 
-    func testMigrationHTTPParserAcceptsContentLengthAndRejectsMalformedFraming() throws {
-        let body = try Self.createdMigrationResponseBody()
-        let journalResponse = Data(
-            "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n".utf8
-        ) + body
-        XCTAssertEqual(MigrationHTTPResponseParser.parse(journalResponse, endOfStream: true)?.body, body)
-
-        let conflicting = Data(
-            "HTTP/1.1 201 Created\r\nContent-Length: \(body.count)\r\nContent-Length: \(body.count)\r\n\r\n".utf8
-        ) + body
-        XCTAssertNil(MigrationHTTPResponseParser.parse(conflicting, endOfStream: true))
-        let transferAndLength = Data(
-            "HTTP/1.1 201 Created\r\nContent-Length: \(body.count)\r\nTransfer-Encoding: chunked\r\n\r\n".utf8
-        ) + body
-        XCTAssertNil(MigrationHTTPResponseParser.parse(transferAndLength, endOfStream: true))
-        let noLength = Data("HTTP/1.1 201 Created\r\nConnection: close\r\n\r\n".utf8) + body
-        XCTAssertNil(MigrationHTTPResponseParser.parse(noLength, endOfStream: true))
-        XCTAssertNil(MigrationHTTPResponseParser.parse(journalResponse, endOfStream: false))
-        let incomplete = Data("HTTP/1.1 201 Created\r\nContent-Length: \(body.count + 1)\r\n\r\n".utf8) + body
-        XCTAssertNil(MigrationHTTPResponseParser.parse(incomplete, endOfStream: true))
-        let excess = Data("HTTP/1.1 201 Created\r\nContent-Length: \(body.count)\r\n\r\n".utf8) + body + Data([0x21])
-        XCTAssertNil(MigrationHTTPResponseParser.parse(excess, endOfStream: true))
-        let ambiguousHTTP10 = Data("HTTP/1.0 201 Created\r\nConnection: keep-alive\r\n\r\n".utf8) + body
-        XCTAssertNil(MigrationHTTPResponseParser.parse(ambiguousHTTP10, endOfStream: true))
-    }
-
     func testPrivateMuxExchangeCarriesPersistedBodyAndFinishesBeforeDisconnect() async throws {
         let body = Data(#"{"operation_id":"123e4567-e89b-42d3-a456-426614174000"}"#.utf8)
         let expectedResponseBody = try Self.createdMigrationResponseBody()
-        let response = Data(
-            "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: \(expectedResponseBody.count)\r\nConnection: close\r\n\r\n".utf8
-        )
-            + expectedResponseBody
         let capture = MigrationRequestCapture()
-        let session = MigrationControlSession(response: response, capture: capture)
+        let session = MigrationControlSession(
+            result: .success(ControlHTTPResponse(status: 201, body: expectedResponseBody)),
+            capture: capture
+        )
         let exchange = SPLMigrationControlExchange(makeSession: { _ in session })
         let responseCapture = MigrationResponseCapture()
 
@@ -303,36 +271,32 @@ final class DeviceMigrationControlTests: XCTestCase {
         XCTAssertEqual(request.body, body)
     }
 
-    func testPrivateMuxExchangeRejectsIncompleteAndExcessResponses() async throws {
-        let body = try Self.createdMigrationResponseBody()
-        let incomplete = Data("HTTP/1.1 201 Created\r\nContent-Length: \(body.count + 1)\r\nConnection: close\r\n\r\n".utf8)
-            + body
-        let excess = Data("HTTP/1.1 201 Created\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n".utf8)
-            + body + Data([0x21])
-
-        for response in [incomplete, excess] {
-            let capture = MigrationRequestCapture()
-            let session = MigrationControlSession(response: response, capture: capture)
-            let exchange = SPLMigrationControlExchange(makeSession: { _ in session })
-            do {
-                try await exchange.postRekey(
-                    pairing: Self.pairing,
-                    candidates: [],
-                    body: Data("exact request".utf8),
-                    shouldContinue: { true }
-                ) { _ in }
-                XCTFail("malformed response framing must be rejected")
-            } catch {
-                XCTAssertEqual(error as? DeviceMigrationControlError, .invalidHTTP)
-            }
-            let disconnectCount = await session.disconnections()
-            XCTAssertEqual(disconnectCount, 1)
+    func testPrivateMuxExchangeMapsInvalidHTTPAndDisconnects() async throws {
+        let capture = MigrationRequestCapture()
+        let session = MigrationControlSession(result: .failure(ControlRequestError.invalidHTTP), capture: capture)
+        let exchange = SPLMigrationControlExchange(makeSession: { _ in session })
+        do {
+            try await exchange.postRekey(
+                pairing: Self.pairing,
+                candidates: [],
+                body: Data("exact request".utf8),
+                shouldContinue: { true }
+            ) { _ in }
+            XCTFail("invalid HTTP control response must be rejected")
+        } catch {
+            XCTAssertEqual(error as? DeviceMigrationControlError, .invalidHTTP)
         }
+        let disconnectCount = await session.disconnections()
+        XCTAssertEqual(disconnectCount, 1)
     }
 
     func testCancelledPrivateMuxReadResetsStreamAndDisconnectsSession() async throws {
         let capture = MigrationRequestCapture()
-        let session = MigrationControlSession(response: nil, capture: capture, repliesToClose: false)
+        let session = MigrationControlSession(
+            result: .failure(ControlRequestError.invalidHTTP),
+            capture: capture,
+            repliesToClose: false
+        )
         let exchange = SPLMigrationControlExchange(makeSession: { _ in session })
         let task = Task {
             try await exchange.postRekey(
@@ -374,11 +338,13 @@ final class DeviceMigrationControlTests: XCTestCase {
 
         let sessionBuilds = OSAllocatedUnfairLock<Int>(initialState: 0)
         let capture = MigrationRequestCapture()
-        let response = Data("HTTP/1.1 201 Created\r\nContent-Length: 2\r\n\r\n{}".utf8)
         let exchange = SPLMigrationControlExchange(
             makeSession: { _ in
                 sessionBuilds.withLock { $0 += 1 }
-                return MigrationControlSession(response: response, capture: capture)
+                return MigrationControlSession(
+                    result: .success(ControlHTTPResponse(status: 201, body: Data("{}".utf8))),
+                    capture: capture
+                )
             },
             orphanPurgeBarrier: barrier
         )
@@ -478,65 +444,5 @@ final class DeviceMigrationControlTests: XCTestCase {
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
-    }
-}
-
-private nonisolated enum MigrationHTTPResponseParser {
-    private static let headerTerminator = Data("\r\n\r\n".utf8)
-    private static let maximumBodySize = 1_048_576
-    private static let maximumHeaderSize = 32_768
-
-    static func parse(_ data: Data, endOfStream: Bool) -> (status: Int, body: Data)? {
-        guard endOfStream else { return nil }
-        guard let headerEnd = data.range(of: Self.headerTerminator) else {
-            return nil
-        }
-        guard headerEnd.lowerBound <= Self.maximumHeaderSize,
-              let header = String(data: data[..<headerEnd.lowerBound], encoding: .utf8) else { return nil }
-        let lines = header.components(separatedBy: "\r\n")
-        guard let statusLine = lines.first else { return nil }
-        let statusParts = statusLine.split(separator: " ", omittingEmptySubsequences: true)
-        guard statusParts.count >= 2,
-              statusParts[0] == "HTTP/1.0" || statusParts[0] == "HTTP/1.1",
-              statusParts[1].count == 3,
-              let status = Int(statusParts[1]),
-              (100...599).contains(status) else { return nil }
-
-        var headers: [String: [String]] = [:]
-        for line in lines.dropFirst() {
-            guard let colon = line.firstIndex(of: ":"),
-                  colon != line.startIndex else { return nil }
-            let name = line[..<colon].lowercased()
-            guard name.utf8.allSatisfy(Self.isHeaderNameByte) else { return nil }
-            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            headers[name, default: []].append(value)
-        }
-
-        let bodyStart = headerEnd.upperBound
-        let bodyBytes = data[bodyStart...]
-        let lengths = headers["content-length"] ?? []
-        let encodings = headers["transfer-encoding"] ?? []
-        guard lengths.count <= 1, encodings.isEmpty else { return nil }
-        if status < 200 || status == 204 || status == 304 {
-            guard bodyBytes.isEmpty else { return nil }
-            return (status, Data())
-        }
-
-        if let lengthText = lengths.first {
-            guard !lengthText.isEmpty,
-                  lengthText.utf8.allSatisfy({ (0x30...0x39).contains($0) }),
-                  let length = Int(lengthText),
-                  (0...Self.maximumBodySize).contains(length),
-                  bodyBytes.count == length else { return nil }
-            return (status, Data(bodyBytes))
-        }
-        return nil
-    }
-
-    private static func isHeaderNameByte(_ byte: UInt8) -> Bool {
-        (0x30...0x39).contains(byte) || (0x41...0x5a).contains(byte) || (0x61...0x7a).contains(byte)
-            || byte == 0x21 || byte == 0x23 || byte == 0x24 || byte == 0x25 || byte == 0x26 || byte == 0x27
-            || byte == 0x2a || byte == 0x2b || byte == 0x2d || byte == 0x2e || byte == 0x5e || byte == 0x5f
-            || byte == 0x60 || byte == 0x7c || byte == 0x7e
     }
 }
