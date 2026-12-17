@@ -41,6 +41,6 @@ nonisolated struct JournalLinkEvent: Codable, Equatable, Identifiable, Sendable 
     var id: String { self.kind.rawValue }
 
     var reportLine: String {
-        AppStrings.ios_frame_journallinkevent_n44("\(self.timestamp.ISO8601Format())", "\(self.kind.rawValue)", "\(self.kind.summary)", "\(self.kind.detail)")
+        AppStrings.ios_frame_journallinkevent_n44(DiagnosticTimestamp.makeFormatter().string(from: self.timestamp), "\(self.kind.rawValue)", "\(self.kind.summary)", "\(self.kind.detail)")
     }
 }

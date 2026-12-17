@@ -593,11 +593,12 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
     // MARK: - Timestamps
 
     @MainActor
-    func testEveryEventLineInTheSnapshotStartsWithAMillisecondTimeAndNumericOffset() async throws {
+    func testEveryLogEventAndLinkEventInTheSnapshotHasAMillisecondTimeAndNumericOffset() async throws {
         let rig = Rig()
         await self.failConnect(rig)
         await self.connectSuccessfully(rig)
         await rig.manager.disconnect(reason: .backgroundDrain)
+        rig.log.noteJournalLinkEvent(.transportClosed)
 
         let lines = rig.log.snapshot(tunnel: rig.manager).components(separatedBy: "\n")
         let separator = try XCTUnwrap(lines.lastIndex(of: "---"))
@@ -608,6 +609,9 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         for line in eventLines {
             XCTAssertNotNil(line.range(of: #"^\[\#(time)\] "#, options: .regularExpression), line)
         }
+        let linkLine = rig.log.journalLinkReport()
+        XCTAssertNotNil(linkLine.range(of: "^\(time) tunnel\\.transport_closed", options: .regularExpression), linkLine)
+        XCTAssertTrue(lines.contains { $0.contains(linkLine) })
     }
 
     func testTheTimestampKeepsMillisecondsAndWritesTheOffsetInDigits() throws {

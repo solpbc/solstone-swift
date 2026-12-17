@@ -3,8 +3,9 @@
 
 import Foundation
 
-/// The one timestamp the diagnostics report writes: milliseconds and a numeric offset, so a line
-/// can be matched against another machine's log without guessing what a zone abbreviation meant.
+/// The timestamp for connection history and log events in the diagnostics report: milliseconds and a
+/// numeric offset, so a line can be matched against another machine's log without guessing what a
+/// zone abbreviation meant. Journal event rows keep whole seconds, which is all their store saves.
 nonisolated enum DiagnosticTimestamp {
     static func makeFormatter() -> DateFormatter {
         // Pinned like the segment writers: the phone's own clock preferences (a forced 12-hour
