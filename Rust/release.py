@@ -39,12 +39,12 @@ LLVM version: 22.1.6""",
     "cargo_version": "cargo 1.97.1 (c980f4866 2026-06-30)",
 }
 TOOLS = {
-    "xcodebuild": "Xcode 27.2\nBuild version 27B52", "iphoneos": "27.2",
-    "sdk_build": "24B8118", "watchos": "27.2", "xcodegen": "Version: 2.45.3",
-    "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
-    "swiftc": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
-    "ld": "27106.1", "codesign_os_build": "26B131",
-    "codesign_sha256": "f9e0b219e5f934869f9647a2203bfd6bd00a819ad1bf9e617e9e6c14a4bef983",
+    "xcodebuild": "Xcode 27.3\nBuild version 27C47", "iphoneos": "27.3",
+    "sdk_build": "24C60", "watchos": "27.3", "xcodegen": "Version: 2.45.3",
+    "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+    "swiftc": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
+    "ld": "27200", "codesign_os_build": "26C62",
+    "codesign_sha256": "41bc269e5f729351976fd822c696721b6ace353465d405f7e563ec92180c9ec4",
 }
 SCHEMA = Draft202012Validator(json.loads((RUST / "rust-release-manifest.schema.json").read_bytes()),
                               format_checker=FormatChecker())
