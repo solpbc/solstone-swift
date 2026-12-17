@@ -47,6 +47,9 @@ nonisolated enum PhotosVocabulary {
     static let scanFailedTile = AppStrings.ios_photos_tile_scanfailed()
     static let scanFailedReason = AppStrings.ios_photos_reason_scanfailed()
     static let checkNow = AppStrings.ios_photos_action_checknow()
+    static let turnOff = AppStrings.ios_photos_action_turnoff()
+    static let turnOffTitle = AppStrings.ios_photos_turnoff_title()
+    static let turnOffBody = AppStrings.ios_photos_turnoff_body()
 
     static func scanningProgress(checked: Int, total: Int, locale: Locale = .current) -> String {
         guard total > 0 else { return self.scanningStarting }

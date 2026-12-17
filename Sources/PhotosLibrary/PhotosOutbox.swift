@@ -159,4 +159,9 @@ nonisolated final class PhotosTransferOutbox: PhotosOutbox {
             queueStarting: starting
         )
     }
+
+    func clearQueued() async {
+        _ = await self.awaitSpoolLoaded()
+        await self.engine.dropAll(sourceKey: PhotosLibraryWire.sourceKey)
+    }
 }

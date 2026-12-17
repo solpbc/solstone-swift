@@ -1375,6 +1375,105 @@ extension PhotosOutboxTests {
         XCTFail("timed out waiting for \(label)", file: file, line: line)
         throw CancellationError()
     }
+
+    @MainActor
+    func testClearQueuedWaitsForColdSpoolLoadDropsOnlyPhotosAndAllowsRestaging() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PhotosOutboxClearQueued-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let spoolRoot = root.appendingPathComponent("Transfers", isDirectory: true)
+        let stagingRoot = root.appendingPathComponent("PhotosStaging", isDirectory: true)
+
+        // Seed persisted spool with both a photos item and a screenshots item while paused.
+        let seedEngine = TransferEngine(
+            spool: TransferSpool(rootURL: spoolRoot),
+            transport: TransferTransport(),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("offline"))
+        )
+        await seedEngine.pause()
+        try await seedEngine.initialize()
+
+        let photoCopy = PhotosOutboxCopy(
+            assetID: "asset-cold-1",
+            cloudID: "cloud-cold-1",
+            jpeg: Data("photo-bytes".utf8),
+            capturedAt: "2026-12-01T12:00:00Z"
+        )
+        let photoCopy2 = PhotosOutboxCopy(
+            assetID: "asset-cold-2",
+            cloudID: "cloud-cold-2",
+            jpeg: Data("photo-bytes-2".utf8),
+            capturedAt: "2026-12-01T12:01:00Z"
+        )
+        let seedGate = PhotosOutboxTests.gate(capabilities: [PhotosOutboxWire.capability]).gate
+        let seedOutbox = PhotosTransferOutbox(
+            engine: seedEngine,
+            gate: seedGate,
+            stagingURL: stagingRoot,
+            endpoint: { PhotosOutboxRig.endpoint }
+        )
+        try await seedOutbox.stage(photoCopy)
+        try await seedOutbox.stage(photoCopy2)
+
+        let png = Data("screenshot-bytes".utf8)
+        let shotHash = ScreenshotsWire.sha256Hex(png)
+        let shotUpload = ScreenshotsUpload(
+            localIdentifier: "shot-cold-1",
+            itemID: ScreenshotsWire.itemID(forHash: shotHash),
+            bytes: png,
+            filename: ScreenshotsWire.filename(ext: "png"),
+            contentType: "image/png",
+            hash: shotHash,
+            capturedAt: "2026-12-01T12:05:00Z",
+            day: "20261201",
+            segment: "120500_1",
+            offsetSeconds: 0,
+            timeZoneIdentifier: "UTC",
+            created: Date(timeIntervalSince1970: 1_796_126_700)
+        )
+        _ = try await seedEngine.enqueue(
+            manifest: ScreenshotsTransfer.manifest(for: shotUpload),
+            payloads: [ScreenshotsTransfer.partID: png]
+        )
+
+        // Cold launch: new TransferEngine has NOT initialized yet.
+        let coldEngine = TransferEngine(
+            spool: TransferSpool(rootURL: spoolRoot),
+            transport: TransferTransport(),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("offline"))
+        )
+        await coldEngine.pause()
+        let coldOutbox = PhotosTransferOutbox(
+            engine: coldEngine,
+            gate: PhotosOutboxTests.gate(capabilities: [PhotosOutboxWire.capability]).gate,
+            stagingURL: stagingRoot,
+            endpoint: { PhotosOutboxRig.endpoint }
+        )
+
+        // Start clearQueued() BEFORE coldEngine.initialize() runs, then initialize concurrently.
+        let isInitBefore = await coldEngine.isInitializedForLaunch
+        XCTAssertFalse(isInitBefore)
+        let clearTask = Task { await coldOutbox.clearQueued() }
+        try await Task.sleep(for: .milliseconds(50))
+        try await coldEngine.initialize()
+        await clearTask.value
+
+        let remainingPhotos = await coldEngine.itemSnapshots(sourceKey: PhotosLibraryWire.sourceKey)
+        let remainingShots = await coldEngine.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertTrue(remainingPhotos.isEmpty, "clearQueued must drop persisted photos after spool loads")
+        XCTAssertEqual(remainingShots.count, 1, "clearQueued must not touch non-photos items")
+
+        // Re-staging the same assetID after clearQueued must succeed and clear droppedItemIDs
+        // so orderedCandidates will not silently skip the re-staged item on re-enable.
+        let photoItemID = PhotosOutboxWire.itemID(assetID: "asset-cold-1")
+        let droppedBeforeRestage = await coldEngine.droppedItemIDs.contains(photoItemID)
+        XCTAssertTrue(droppedBeforeRestage)
+        try await coldOutbox.stage(photoCopy)
+        let restaged = await coldOutbox.holds(assetID: "asset-cold-1")
+        XCTAssertTrue(restaged)
+        let droppedAfterRestage = await coldEngine.droppedItemIDs.contains(photoItemID)
+        XCTAssertFalse(droppedAfterRestage, "re-staging after clearQueued must clear droppedItemIDs")
+    }
 }
 
 /// The journal's lease endpoint, recording how many copies each lease asked for.

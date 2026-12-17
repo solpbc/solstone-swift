@@ -129,6 +129,11 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
         try await self.postJSON(path: "/app/sources/photos/api/resume", payload: [String: String](), timeout: .seconds(10))
     }
 
+    func postTurnOff() async throws -> PhotosJournalDashboardSummary? {
+        let data = try await self.postJSON(path: "/app/sources/photos/api/turn-off", payload: [String: String](), timeout: .seconds(10))
+        return try? JSONDecoder().decode(PhotosJournalDashboardSummary.self, from: data)
+    }
+
     @discardableResult
     private func postJSON<T: Encodable>(path: String, payload: T, timeout: Duration) async throws -> Data {
         let body = try JSONEncoder().encode(payload)

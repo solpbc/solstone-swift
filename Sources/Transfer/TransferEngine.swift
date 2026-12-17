@@ -1325,6 +1325,28 @@ actor TransferEngine {
     }
 
     func drop(itemID: UUID) {
+        self.dropSingle(itemID: itemID)
+        self.scheduleStatusUpdate(summary: "dropped")
+        self.scheduleWork()
+    }
+
+    func dropAll(sourceKey: String) {
+        let queuedIDs = self.queuedItems.values
+            .filter { $0.manifest.sourceKey == sourceKey }
+            .map(\.manifest.itemID)
+        let attentionIDs = self.attentionItems.values
+            .filter { $0.manifest.sourceKey == sourceKey }
+            .map(\.manifest.itemID)
+        let ids = queuedIDs + attentionIDs
+        guard !ids.isEmpty else { return }
+        for itemID in ids {
+            self.dropSingle(itemID: itemID)
+        }
+        self.scheduleStatusUpdate(summary: "dropped")
+        self.scheduleWork()
+    }
+
+    private func dropSingle(itemID: UUID) {
         guard !self.conflictedItemIDs.contains(itemID) else { return }
         let existingItem = self.queuedItems[itemID] ?? self.attentionItems[itemID]
         let resumableToAbort = existingItem?.manifest.saveThenStart?.resumable
@@ -1384,8 +1406,6 @@ actor TransferEngine {
                 endpointDescriptor: endpointToAbort
             )
         }
-        self.scheduleStatusUpdate(summary: "dropped")
-        self.scheduleWork()
     }
 
     func snapshot() -> TransferStatusSnapshot {

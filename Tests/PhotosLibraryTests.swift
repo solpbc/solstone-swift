@@ -117,7 +117,27 @@ final class PhotosLibraryTests: XCTestCase {
                 return .failed
             }
         }
-        func postScanStart(_ payload: PhotosScanStartPayload) async throws { self.lock.withLock { self.scanStarts.append(payload) } }
+        func postScanStart(_ payload: PhotosScanStartPayload) async throws {
+            self.lock.withLock {
+                self.scanStarts.append(payload)
+                // Match real journal activation: `scan/start` with `activate: true` leaves `"off"`.
+                if payload.activate,
+                   case .ok(let current) = self.dashboardResultOverride,
+                   current.state == "off"
+                {
+                    self.dashboardResultOverride = .ok(
+                        PhotosJournalDashboardSummary(
+                            state: "setting_up",
+                            substate: "scanning",
+                            attentionReason: nil,
+                            choice: current.choice,
+                            progress: current.progress,
+                            scan: current.scan
+                        )
+                    )
+                }
+            }
+        }
         func postScanBatch(_ payload: PhotosScanBatchPayload) async throws { self.lock.withLock { self.scanBatches.append(payload) } }
         var scanFinishError: (any Error)?
         func postScanFinish(_ payload: PhotosScanFinishPayload) async throws {
@@ -861,6 +881,7 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(fresh.sourceState, .readyToSetUp)
         XCTAssertEqual(fresh.primaryAction, .turnOn)
         XCTAssertFalse(fresh.showsAlreadyGrantedLine)
+        XCTAssertFalse(fresh.showsTurnOff)
 
         // Paired, full access already granted -> factual line + scan your library.
         let alreadyGranted = PhotosLibraryViewState.resolve(
@@ -870,8 +891,9 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(alreadyGranted.sourceState, .readyToSetUp)
         XCTAssertEqual(alreadyGranted.primaryAction, .scanLibrary)
         XCTAssertTrue(alreadyGranted.showsAlreadyGrantedLine)
+        XCTAssertFalse(alreadyGranted.showsTurnOff)
 
-        // Scanning -> setting up, no toggle, progress subline.
+        // Scanning -> setting up, no toggle, progress subline, turn off available.
         let scanningDoc = PhotosLibraryDocument(everEnabled: true, enabled: true, paused: false, scanComplete: false)
         let scanning = PhotosLibraryViewState.resolve(
             paired: true, access: .full, capability: .listed, document: scanningDoc,
@@ -881,6 +903,7 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(scanning.tileControl, .none)
         XCTAssertNotNil(scanning.pageSubline)
         XCTAssertEqual(scanning.primaryAction, .none)
+        XCTAssertTrue(scanning.showsTurnOff)
 
         // Scan finished, awaiting journal choice -> setting up + chooseInJournal button.
         let scannedDoc = PhotosLibraryDocument(everEnabled: true, enabled: true, paused: false, scanComplete: true)
@@ -897,8 +920,9 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(choose.sourceState, .enrolling)
         XCTAssertEqual(choose.primaryAction, .chooseInJournal)
         XCTAssertFalse(choose.showsPauseResume)
+        XCTAssertTrue(choose.showsTurnOff)
 
-        // Bringing in -> active with toggle, pause/resume, and open-journal door.
+        // Bringing in -> active with toggle, pause/resume, turn off, and open-journal door.
         let bringingJournal = PhotosJournalDashboardSummary(
             state: "on", substate: "bringing_in", attentionReason: nil,
             choice: .init(range: "1y", canWiden: true),
@@ -912,6 +936,7 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(bringing.sourceState, .active)
         XCTAssertEqual(bringing.tileControl, .toggle)
         XCTAssertTrue(bringing.showsPauseResume)
+        XCTAssertTrue(bringing.showsTurnOff)
         XCTAssertTrue(bringing.showsOpenJournalDoor)
         XCTAssertFalse(bringing.isPaused)
 
@@ -950,6 +975,7 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(paused.sourceState, .paused)
         XCTAssertEqual(paused.tileControl, .toggle)
         XCTAssertTrue(paused.isPaused)
+        XCTAssertTrue(paused.showsTurnOff)
         XCTAssertTrue(paused.showsOpenJournalDoor)
 
         // Turned off in journal -> off with journal door and re-entry scan action.
@@ -965,9 +991,10 @@ final class PhotosLibraryTests: XCTestCase {
         )
         XCTAssertEqual(off.sourceState, .off)
         XCTAssertEqual(off.primaryAction, .scanLibrary)
+        XCTAssertFalse(off.showsTurnOff)
         XCTAssertTrue(off.showsOpenJournalDoor)
 
-        // Limited / denied after being on -> needs attention + openSettings.
+        // Limited / denied after being on -> needs attention + openSettings + turn off.
         let limitedLater = PhotosLibraryViewState.resolve(
             paired: true, access: .limited, capability: .listed, document: scannedDoc,
             isScanning: false, scanChecked: 4_500, scanTotal: 4_500, journal: steadyWidenJournal, lastPromptResult: nil
@@ -975,6 +1002,7 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(limitedLater.sourceState, .needsAttention)
         XCTAssertEqual(limitedLater.primaryAction, .openSettings)
         XCTAssertEqual(limitedLater.tileControl, .none)
+        XCTAssertTrue(limitedLater.showsTurnOff)
 
         let revokedLater = PhotosLibraryViewState.resolve(
             paired: true, access: .denied, capability: .listed, document: scannedDoc,
@@ -1167,5 +1195,65 @@ final class PhotosLibraryTests: XCTestCase {
 
         XCTAssertEqual(transport.maxConcurrentStatus, 1, "foreground must serialize status check-ins")
         XCTAssertEqual(transport.statusCount, 2, "4 overlapping foreground calls must coalesce into one follow-up pass")
+    }
+
+    func testAuthenticatedClientPostTurnOffPostsExpectedRouteDecodesOffAndThrowsOnError() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+
+        let client = AuthenticatedPhotosLibraryClient(
+            localPortProvider: { 18421 },
+            admitSend: { true },
+            sessionFactory: { _ in
+                let config = URLSessionConfiguration.ephemeral
+                config.protocolClasses = [TransferURLProtocol.self]
+                return URLSession(configuration: config)
+            }
+        )
+
+        let offBody = Data(#"""
+        {
+          "state": "off",
+          "substate": "off",
+          "attention_reason": null,
+          "choice": { "range": null, "can_widen": true },
+          "progress": { "chosen_total": 0, "arrived": 0, "in_journal": 12, "waiting_on_phone": 0 },
+          "scan": { "items_checked": 0, "items_total": 0, "paused": false }
+        }
+        """#.utf8)
+        TransferURLProtocol.handler = { request, _ in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, offBody)
+        }
+
+        let summary = try await client.postTurnOff()
+        XCTAssertEqual(summary?.state, "off")
+        XCTAssertEqual(summary?.progress.inJournal, 12)
+        XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+        XCTAssertEqual(TransferURLProtocol.requests[0].httpMethod, "POST")
+        XCTAssertEqual(TransferURLProtocol.requests[0].url?.path, "/app/sources/photos/api/turn-off")
+
+        for status in [400, 500] {
+            TransferURLProtocol.handler = { request, _ in
+                let response = HTTPURLResponse(
+                    url: request.url!,
+                    statusCode: status,
+                    httpVersion: "HTTP/1.1",
+                    headerFields: ["Content-Type": "application/json"]
+                )!
+                return (response, Data(#"{"reason_code":"invalid_request"}"#.utf8))
+            }
+            do {
+                _ = try await client.postTurnOff()
+                XCTFail("expected httpStatus(\(status))")
+            } catch let error as PhotosLibraryTransportError {
+                XCTAssertEqual(error, .httpStatus(status))
+            }
+        }
     }
 }

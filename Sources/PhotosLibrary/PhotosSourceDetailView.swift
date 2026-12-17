@@ -22,6 +22,8 @@ private struct PhotosLibraryPage: View {
     @Environment(\.locale) private var locale
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
 
+    @State private var showingTurnOffDialog = false
+
     let source: PhotosLibraryEngine
 
     var body: some View {
@@ -67,6 +69,19 @@ private struct PhotosLibraryPage: View {
         .onChange(of: self.scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await self.source.foreground() }
+        }
+        .confirmationDialog(
+            PhotosVocabulary.turnOffTitle,
+            isPresented: self.$showingTurnOffDialog,
+            titleVisibility: .visible
+        ) {
+            Button(PhotosVocabulary.turnOff, role: .destructive) {
+                Task { await self.source.turnOffWithJournalSync() }
+            }
+            .accessibilityIdentifier("photos.turnOff.confirm")
+            Button(SourceVocabulary.cancel, role: .cancel) {}
+        } message: {
+            Text(PhotosVocabulary.turnOffBody)
         }
     }
 
@@ -121,6 +136,14 @@ private struct PhotosLibraryPage: View {
                     .buttonStyle(BrandQuietButtonStyle())
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .accessibilityIdentifier("photos.pause")
+                }
+                if view.showsTurnOff {
+                    Button(PhotosVocabulary.turnOff, role: .destructive) {
+                        self.showingTurnOffDialog = true
+                    }
+                    .buttonStyle(BrandQuietButtonStyle())
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("photos.turnOff")
                 }
             }
         }

@@ -3474,6 +3474,12 @@ ios.photos.reason.scanfailed = the solstone app couldn't finish scanning your li
 
 ios.photos.action.checknow = check now
 
+ios.photos.action.turnoff = turn off photos
+
+ios.photos.turnoff.title = turn off photos?
+
+ios.photos.turnoff.body = this stops photos for your journal and removes the scanned library details. photos already in your journal stay, and nothing changes in your photo library.
+
 ios.app.exportbgsystemtitle = saving journal copy
 
 ios.app.exportbgsystemchecking = checking copy

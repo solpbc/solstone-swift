@@ -25820,6 +25820,18 @@
       "selector": null
     },
     {
+      "id": "ios.photos.action.turnoff",
+      "resource": "m696f732e70686f746f732e616374696f6e2e7475726e6f6666",
+      "namespace": "ios.photos.action",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.photos.action.turnon",
       "resource": "m696f732e70686f746f732e616374696f6e2e7475726e6f6e",
       "namespace": "ios.photos.action",
@@ -26264,6 +26276,30 @@
       "id": "ios.photos.tile.steady",
       "resource": "m696f732e70686f746f732e74696c652e737465616479",
       "namespace": "ios.photos.tile",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.photos.turnoff.body",
+      "resource": "m696f732e70686f746f732e7475726e6f66662e626f6479",
+      "namespace": "ios.photos.turnoff",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.photos.turnoff.title",
+      "resource": "m696f732e70686f746f732e7475726e6f66662e7469746c65",
+      "namespace": "ios.photos.turnoff",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,

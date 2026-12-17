@@ -1,0 +1,16 @@
+{
+  "description": "Confirmation dialog explanation stating that turning off Photos stops Photos for the journal and removes scanned library details while keeping photos already in the journal and leaving the photo library unchanged.",
+  "context": "Native iOS confirmation dialog body shown when tapping turn off photos.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "01a9bccaafe1ffe3262845ebbabc57ba6756a1721d73a18af41aef12891f0579",
+  "risk": "routine",
+  "auto_merge": true
+}

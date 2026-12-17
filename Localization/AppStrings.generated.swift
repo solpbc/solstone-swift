@@ -2458,6 +2458,8 @@ nonisolated enum AppStrings {
     static func ios_photos_action_openjournal_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e616374696f6e2e6f70656e6a6f75726e616c") }
     static func ios_photos_action_scan() -> String { render("m696f732e70686f746f732e616374696f6e2e7363616e", []) }
     static func ios_photos_action_scan_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e616374696f6e2e7363616e") }
+    static func ios_photos_action_turnoff() -> String { render("m696f732e70686f746f732e616374696f6e2e7475726e6f6666", []) }
+    static func ios_photos_action_turnoff_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e616374696f6e2e7475726e6f6666") }
     static func ios_photos_action_turnon() -> String { render("m696f732e70686f746f732e616374696f6e2e7475726e6f6e", []) }
     static func ios_photos_action_turnon_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e616374696f6e2e7475726e6f6e") }
     static func ios_photos_fact_keepswhatsin() -> String { render("m696f732e70686f746f732e666163742e6b656570737768617473696e", []) }
@@ -2523,6 +2525,10 @@ nonisolated enum AppStrings {
     static func ios_photos_tile_scanning_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e7363616e6e696e67") }
     static func ios_photos_tile_steady() -> String { render("m696f732e70686f746f732e74696c652e737465616479", []) }
     static func ios_photos_tile_steady_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e74696c652e737465616479") }
+    static func ios_photos_turnoff_body() -> String { render("m696f732e70686f746f732e7475726e6f66662e626f6479", []) }
+    static func ios_photos_turnoff_body_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e7475726e6f66662e626f6479") }
+    static func ios_photos_turnoff_title() -> String { render("m696f732e70686f746f732e7475726e6f66662e7469746c65", []) }
+    static func ios_photos_turnoff_title_resource() -> LocalizedStringResource { resource("m696f732e70686f746f732e7475726e6f66662e7469746c65") }
     static func ios_plural_calendarvocabulary_n62(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e63616c656e646172766f636162756c6172792e6e3632", [Int64(count), value0, String(count)]) }
     static func ios_plural_calendarvocabulary_n83(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e63616c656e646172766f636162756c6172792e6e3833", [Int64(count), value0, String(count)]) }
     static func ios_plural_calendarvocabulary_n87(_ count: Int, _ value0: String) -> String { render("m696f732e706c7572616c2e63616c656e646172766f636162756c6172792e6e3837", [Int64(count), value0, String(count)]) }

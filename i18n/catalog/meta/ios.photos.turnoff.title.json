@@ -1,0 +1,16 @@
+{
+  "description": "Confirmation dialog heading asking whether to turn off the Photos source.",
+  "context": "Native iOS confirmation dialog shown when tapping turn off photos.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "cd62fb2202d9a964f09437eb112dbb394745602f606d44c0ebc925264f0786fb",
+  "risk": "routine",
+  "auto_merge": true
+}
