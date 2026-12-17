@@ -118,17 +118,19 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
     @MainActor
     private struct Rig {
         let transport = GatedTransport()
-        let log = DiagnosticLog()
+        let log: DiagnosticLog
         let recent: RecentConnectionLog
         let store: PairingCredentialStore
         let manager: TunnelManager
 
         init(
             connectDeadline: Duration = .seconds(30),
+            log: DiagnosticLog = DiagnosticLog(),
             recent: RecentConnectionLog = RecentConnectionLog(),
             fallbackScenePhase: @escaping @MainActor () -> TunnelScenePhase = { .active }
         ) {
             let pairing = OSAllocatedUnfairLock<StoredPairing?>(initialState: ConnectAttemptRecordTests.pairing())
+            self.log = log
             self.recent = recent
             self.store = PairingCredentialStore(
                 loadPairing: { pairing.withLock { $0 } },
@@ -249,6 +251,22 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
 
         XCTAssertEqual(rig.outcomes, [.connected])
         rig.assertRecordedOnce(begun: 1)
+    }
+
+    // Cancelling the watchdog wakes it, and whether it runs before the success is recorded is a
+    // race, so this goes round many times. Falsified by a watchdog that records its deadline before
+    // checking that it was cancelled.
+    @MainActor
+    func testACancelledWatchdogNeverTakesTheRecordFromASuccess() async {
+        let rounds = 50
+        // The default ring drops its oldest events before this many rounds are done.
+        let rig = Rig(log: DiagnosticLog(capacity: rounds * 100))
+        for _ in 0..<rounds {
+            await self.connectSuccessfully(rig)
+            await rig.manager.disconnect(reason: .backgroundDrain)
+        }
+        XCTAssertEqual(rig.manager.attemptOutcomeCounts, [.connected: rounds])
+        rig.assertRecordedOnce(begun: rounds)
     }
 
     @MainActor
