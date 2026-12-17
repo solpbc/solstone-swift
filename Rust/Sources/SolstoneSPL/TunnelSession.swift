@@ -524,10 +524,6 @@ private struct SessionStatusFFIResponse: Decodable {
     }
 }
 
-private struct SessionIsTransferringFFIResponse: Decodable {
-    let transferring: Bool
-}
-
 private struct PollEventsFFIResponse: Decodable {
     struct Event: Decodable {
         let type: String
@@ -653,25 +649,6 @@ final class SessionHandleBox: @unchecked Sendable {
     }
 
     func cancelInFlight() {
-        let (sid, streamHandle) = state.withLock { s -> (UInt64?, UInt64?) in
-            s.cancelled = true
-            let stream = s.activeStreamHandle
-            s.activeStreamHandle = nil
-            return (s.destroyed ? nil : s.sessionID, stream)
-        }
-        if let streamHandle {
-            FFIBridge.dispatchAsync {
-                _ = try? FFIBridge.callUnit { spl_stream_cancel(streamHandle) } as StreamCancelFFIResponse
-            }
-        }
-        if let sid {
-            FFIBridge.dispatchAsync {
-                _ = try? FFIBridge.callUnit { spl_session_shutdown(sid) } as AckFFIResponse
-            }
-        }
-    }
-
-    func cancelActiveStreamAndShutdown() {
         let (sid, streamHandle) = state.withLock { s -> (UInt64?, UInt64?) in
             s.cancelled = true
             let stream = s.activeStreamHandle
@@ -1097,18 +1074,6 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
         )
     }
 
-    public func isTransferring(quiet: Duration, pendingLimit: Duration) async -> Bool {
-        guard let sid = handleBox.currentSessionID else { return false }
-        let quietMS = Self.durationMS(quiet)
-        let pendingMS = Self.durationMS(pendingLimit)
-        guard let resp: SessionIsTransferringFFIResponse = try? await FFIBridge.runBlocking({
-            try FFIBridge.callUnit { spl_session_is_transferring(sid, quietMS, pendingMS) }
-        }) else {
-            return false
-        }
-        return resp.transferring
-    }
-
     /// Executes a headless streaming HTTP control request directly over the
     /// session's mux carrier without opening any loopback listener.
     public func sendControlRequest(
@@ -1200,7 +1165,7 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
                             guard pair.count == 2 else { return nil }
                             return ControlHTTPHeader(name: pair[0], value: pair[1])
                         }
-                        // Enforce strict framing matching MigrationHTTPResponseParser:
+                        // Enforce strict HTTP/1.x framing:
                         // reject Transfer-Encoding, duplicate/missing/invalid Content-Length,
                         // and oversize declared lengths.
                         let transferEncodings = rawHeaders.filter { $0.name.lowercased() == "transfer-encoding" }
@@ -1275,7 +1240,7 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
                 throw error
             }
         } onCancel: {
-            box.cancelActiveStreamAndShutdown()
+            box.cancelInFlight()
         }
     }
 

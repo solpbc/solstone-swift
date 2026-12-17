@@ -7,6 +7,7 @@ import os
 
 public protocol KeyedCustody: AnyObject, Sendable {
     var handle: Data { get }
+    func cancel()
     func current() -> Bool
     func read() -> ConnectionProof?
     func admitted() -> Bool
@@ -94,18 +95,21 @@ private struct DestroyReceipt: Decodable { let destroyed: Bool }
 public actor KeyedConnection {
     private static let reserved = OSAllocatedUnfairLock(initialState: false)
     private let box: SessionHandleBox
-    private let slot: any KeyedCustody
-    private var busy = false
     private var closed = false
 
-    private init(_ slot: any KeyedCustody, _ id: UInt64) {
-        self.slot = slot
+    private init(_ id: UInt64) {
         let box = SessionHandleBox()
         _ = box.installSession(id)
         self.box = box
     }
 
-    private static func reserve() throws {
+    public static func runBlocking<T: Sendable>(
+        _ work: @escaping @Sendable () throws -> T
+    ) async throws -> T {
+        try await FFIBridge.runBlocking(work)
+    }
+
+    static func reserve() throws {
         guard reserved.withLock({ held in
             guard !held else { return false }
             held = true
@@ -122,25 +126,33 @@ public actor KeyedConnection {
     public static func open(_ slot: any KeyedCustody) async throws -> KeyedConnection {
         try Task.checkCancellation()
         try reserve()
-        let handle = try await FFIBridge.runBlocking { CallbackOwner(slot).connect() }
+        var handedOff = false
+        defer {
+            if !handedOff { reserved.withLock { $0 = false } }
+        }
+        // Cancelling notifies the slot; an active in-flight dial leg in Rust
+        // still unwinds before connect() returns and releases the reservation.
+        let handle = try await withTaskCancellationHandler {
+            try await FFIBridge.runBlocking { CallbackOwner(slot).connect() }
+        } onCancel: {
+            slot.cancel()
+        }
         guard handle != 0 else {
-            reserved.withLock { $0 = false }
             throw SessionError.notConnected
         }
-        let owner = KeyedConnection(slot, handle)
-        let current = try await FFIBridge.runBlocking { slot.current() }
-        guard current, !Task.isCancelled else {
+        let owner = KeyedConnection(handle)
+        handedOff = true
+        guard !Task.isCancelled, slot.current() else {
             _ = await owner.close()
             throw SessionError.notConnected
         }
         return owner
     }
 
-    private static func dispose(_ id: UInt64) -> Bool {
+    static func dispose(_ id: UInt64) -> Bool {
+        defer { reserved.withLock { $0 = false } }
         let receipt: DestroyReceipt? = try? FFIBridge.callUnit { spl_session_destroy(id) }
-        guard receipt?.destroyed == true else { return false }
-        reserved.withLock { $0 = false }
-        return true
+        return receipt?.destroyed == true
     }
 
     deinit {
@@ -153,43 +165,5 @@ public actor KeyedConnection {
         guard !closed, let id = box.takeSessionForDestroy() else { return false }
         closed = true
         return (try? await FFIBridge.runBlocking { Self.dispose(id) }) == true
-    }
-
-    public func upload(type: String, body: Data) async throws -> ControlHTTPResponse {
-        guard !closed, !busy, body.count <= 8 * 1024 * 1024,
-              type.hasPrefix("multipart/form-data;"), type.utf8.count <= 256,
-              type.utf8.allSatisfy({ (32...126).contains($0) }) else { throw SessionError.notConnected }
-        busy = true
-        defer { busy = false }
-        let slot = self.slot
-        do {
-            let box = self.box
-            let response = try await withThrowingTaskGroup(of: ControlHTTPResponse.self) { group in
-                group.addTask {
-                    try await TunnelSession.control(
-                        box: box, method: "POST", path: "/app/devices/ingest",
-                        headers: [ControlHTTPHeader(name: "Content-Type", value: type),
-                                  ControlHTTPHeader(name: "X-Solstone-Protocol-Version", value: "3")],
-                        body: body, maxResponseBytes: 65536,
-                        shouldContinue: { (try? await FFIBridge.runBlocking { slot.current() }) == true }
-                    )
-                }
-                group.addTask {
-                    try await Task.sleep(for: .seconds(60))
-                    throw URLError(.timedOut)
-                }
-                // Cancelling control interrupts both stream credit and response waits.
-                defer { group.cancelAll() }
-                guard let reply = try await group.next() else { throw CancellationError() }
-                return reply
-            }
-            let current = try await FFIBridge.runBlocking { slot.current() }
-            try Task.checkCancellation()
-            guard current, !closed else { throw SessionError.notConnected }
-            return response
-        } catch {
-            _ = await close()
-            throw error
-        }
     }
 }

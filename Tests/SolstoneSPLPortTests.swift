@@ -2199,4 +2199,49 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
     }
+
+    func testKeyedConnectionOpenForwardsCancelAndDisposeReleasesReservation() async throws {
+        let spy = KeyedCustodySpy()
+        defer { spy.cancel() }
+        let opening = Task { try await KeyedConnection.open(spy) }
+        XCTAssertTrue(spy.waitUntilEntered())
+        opening.cancel()
+        do {
+            _ = try await opening.value
+            XCTFail("expected cancelled open to fail")
+        } catch SessionError.notConnected {
+        } catch is CancellationError {
+        }
+        XCTAssertTrue(spy.wasCancelled)
+        XCTAssertEqual(try KeyedConnection.withMoveReservation { 42 }, 42)
+
+        try KeyedConnection.reserve()
+        XCTAssertThrowsError(try KeyedConnection.withMoveReservation { 1 })
+        XCTAssertFalse(KeyedConnection.dispose(0))
+        XCTAssertEqual(try KeyedConnection.withMoveReservation { 1 }, 1)
+    }
+}
+
+private nonisolated final class KeyedCustodySpy: KeyedCustody, @unchecked Sendable {
+    let handle = Data(repeating: 0x11, count: 16)
+    private let entered = DispatchSemaphore(value: 0)
+    private let release = DispatchSemaphore(value: 0)
+    private let flag = OSAllocatedUnfairLock(initialState: false)
+    var wasCancelled: Bool { flag.withLock { $0 } }
+
+    func waitUntilEntered() -> Bool {
+        entered.wait(timeout: .now() + 5) == .success
+    }
+    func cancel() {
+        flag.withLock { $0 = true }
+        release.signal()
+    }
+    func current() -> Bool {
+        entered.signal()
+        _ = release.wait(timeout: .now() + 5)
+        return false
+    }
+    func read() -> ConnectionProof? { nil }
+    func admitted() -> Bool { false }
+    func revoked() {}
 }

@@ -16,38 +16,58 @@ private final class SlotItems: KeyedItems {
         var readsFail = false
         var dropPeerOnUpdate = false
         var beforeFailure: Int?
-        var failReadbackAfter: Int?
-        var failedItem: KeyedItem?
+        var readCount = 0
+        var writeCount = 0
+        var removeCount = 0
+        var sawMainThread = false
+        var onRead: (@Sendable (KeyedItem) -> Void)?
+        var onWrite: (@Sendable (KeyedItem) -> Void)?
     }
+    let gateID = UUID().uuidString
     let state = OSAllocatedUnfairLock(initialState: Storage())
 
-    func read(_ item: KeyedItem) throws -> Data? {
-        try state.withLock {
-            if $0.failedItem == item {
-                $0.failedItem = nil
-                throw KeyedStorageError.unavailable
-            }
-            if item == .device && $0.readsFail { throw KeyedStorageError.unavailable }
-            let data = $0.rows[item]
-            if item == .portable, let replacement = $0.afterNextPeerRead {
-                $0.afterNextPeerRead = nil
-                $0.rows = replacement
-            }
-            return data
+    func resetCounters() {
+        state.withLock {
+            $0.readCount = 0
+            $0.writeCount = 0
+            $0.removeCount = 0
+            $0.sawMainThread = false
         }
     }
-    private func set(_ item: KeyedItem, _ data: Data?) throws {
-        try state.withLock {
-            if let count = $0.beforeFailure {
-                if count == 0 { throw KeyedStorageError.unavailable }
-                $0.beforeFailure = count - 1
+
+    func counts() -> (reads: Int, writes: Int, removes: Int) {
+        state.withLock { ($0.readCount, $0.writeCount, $0.removeCount) }
+    }
+
+    func read(_ item: KeyedItem) throws -> Data? {
+        let onMain = Thread.isMainThread
+        let (data, hook) = try state.withLock { s -> (Data?, (@Sendable (KeyedItem) -> Void)?) in
+            s.readCount += 1
+            if onMain { s.sawMainThread = true }
+            if item == .device && s.readsFail { throw KeyedStorageError.unavailable }
+            let data = s.rows[item]
+            if item == .portable, let replacement = s.afterNextPeerRead {
+                s.afterNextPeerRead = nil
+                s.rows = replacement
             }
-            $0.rows[item] = data
-            if let count = $0.failReadbackAfter {
-                if count == 0 { $0.failedItem = item }
-                $0.failReadbackAfter = count > 0 ? count - 1 : nil
-            }
+            return (data, s.onRead)
         }
+        hook?(item)
+        return data
+    }
+    private func set(_ item: KeyedItem, _ data: Data?) throws {
+        let onMain = Thread.isMainThread
+        let hook = try state.withLock { s -> (@Sendable (KeyedItem) -> Void)? in
+            if onMain { s.sawMainThread = true }
+            if data == nil { s.removeCount += 1 } else { s.writeCount += 1 }
+            if let count = s.beforeFailure {
+                if count == 0 { throw KeyedStorageError.unavailable }
+                s.beforeFailure = count - 1
+            }
+            s.rows[item] = data
+            return data == nil ? nil : s.onWrite
+        }
+        hook?(item)
     }
     func write(_ data: Data, to item: KeyedItem, creating: Bool = false) throws {
         try state.withLock {
@@ -861,39 +881,419 @@ extension KeyedPairingSlotTests {
         }
     }
 
-    func testMoveReadbackFailureNeverReissuesAfterMOVED() async throws {
-        for checkpoint in 0...4 {
+    func testProvingColdReopenAfterFreshWindowNeverReissuesMOVE() async throws {
+        let items = SlotItems()
+        try self.restoreForMove(items)
+        try await Task.detached {
+            let slot = KeyedPairingSlot(items: items, now: { 100 })
+            let reply = KeyedPairingSlotTests.movedFixture()
+            let exchanges = OSAllocatedUnfairLock(initialState: 0)
+            let send: KeyedPairingSlot.Exchange = { _, _, _ in
+                exchanges.withLock { $0 += 1 }
+                return reply
+            }
+            let proving = try slot.runMove(slot.current(), cancelled: { false }, exchange: send)
+            XCTAssertEqual(proving.phase, .proving)
+            let cold = KeyedPairingSlot(items: items, now: { 5000 })
+            let state = try cold.current()
+            XCTAssertEqual(state.phase, .proving)
+            let data = try XCTUnwrap(items.state.withLock { $0.rows[.device] })
+            let fields = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+            let move = try XCTUnwrap(fields["movement"] as? [String: Any])
+            XCTAssertTrue((move["moved"] as? Data) == reply.wire)
+            XCTAssertThrowsError(try cold.runMove(state, cancelled: { false }, exchange: send))
+            XCTAssertEqual(exchanges.withLock { $0 }, 1)
+        }.value
+    }
+
+    func testCurrentOnEmptyStoreDoesNotWriteKeychain() throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let first = try slot.current()
+        XCTAssertEqual(first.phase, .vacant)
+        let c1 = items.counts()
+        XCTAssertEqual(c1.reads, 2)
+        XCTAssertEqual(c1.writes, 0)
+        XCTAssertEqual(c1.removes, 0)
+        XCTAssertNil(items.state.withLock { $0.rows[.device] })
+        let second = try slot.current()
+        XCTAssertEqual(second, first)
+        let c2 = items.counts()
+        XCTAssertEqual(c2.reads, 4)
+        XCTAssertEqual(c2.writes, 0)
+        let staged = try slot.stage(self.device(), moveKey: self.moveKey, replacing: first)
+        _ = try slot.change(staged, .mismatch)
+        XCTAssertThrowsError(try slot.stage(self.device(), moveKey: self.moveKey, replacing: first))
+    }
+
+    func testEmptyRevisionPersistedIsRejected() async throws {
+        @Sendable func rewriteRevision(_ data: Data) throws -> Data {
+            var dict = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+            dict["revision"] = "00000000-0000-0000-0000-000000000000"
+            return try PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0)
+        }
+        // Vacant persisted .device
+        do {
+            let items = SlotItems()
+            let slot = KeyedPairingSlot(items: items)
+            let staged = try self.stage(slot)
+            _ = try slot.change(staged, .mismatch)
+            let raw = try XCTUnwrap(items.state.withLock { $0.rows[.device] })
+            XCTAssertEqual(try slot.current().phase, .vacant)
+            try items.write(rewriteRevision(raw), to: .device)
+            XCTAssertThrowsError(try slot.current())
+        }
+        // Retiring persisted .device
+        do {
+            let items = SlotItems()
+            let slot = KeyedPairingSlot(items: items)
+            let approved = try slot.change(self.stage(slot), .approve)
+            items.fail(after: 1)
+            XCTAssertThrowsError(try slot.change(approved, .revoked))
+            items.fail(after: nil)
+            let raw = try XCTUnwrap(items.state.withLock { $0.rows[.device] })
+            try items.write(rewriteRevision(raw), to: .device)
+            XCTAssertThrowsError(try KeyedPairingSlot(items: items).current())
+        }
+        // Portable-only (restored) with zero revision
+        do {
             let items = SlotItems()
             try self.restoreForMove(items)
-            try await Task.detached {
-                let slot = KeyedPairingSlot(items: items, now: { 100 })
-                let reply = KeyedPairingSlotTests.movedFixture()
-                items.state.withLock { $0.failReadbackAfter = checkpoint }
-                var exchanges = 0
-                let send: KeyedPairingSlot.Exchange = { _, _, _ in exchanges += 1; return reply }
-                if checkpoint < 2 {
-                    XCTAssertThrowsError(try slot.runMove(slot.current(), cancelled: { false }, exchange: send))
-                } else {
-                    let proving = try slot.runMove(slot.current(), cancelled: { false }, exchange: send)
-                    XCTAssertThrowsError(try slot.change(proving, .trafficOK))
+            let raw = try XCTUnwrap(items.state.withLock { $0.rows[.portable] })
+            XCTAssertEqual(try KeyedPairingSlot(items: items).current().phase, .restored)
+            try items.write(rewriteRevision(raw), to: .portable)
+            XCTAssertThrowsError(try KeyedPairingSlot(items: items).current())
+        }
+        // Movement phases: moving, proving, promoting
+        let sample = self.device()
+        let moveKey = self.moveKey
+        try await Task.detached {
+            let items = SlotItems()
+            let slot = KeyedPairingSlot(items: items)
+            let staged = try slot.stage(sample, moveKey: moveKey, replacing: slot.current())
+            let approved = try slot.change(staged, .approve)
+            _ = try slot.change(approved, .trafficOK)
+            items.state.withLock { $0.rows[.device] = nil }
+            _ = try? slot.runMove(slot.current(), cancelled: { false }) { _, _, _ in nil }
+            let movingRaw = try XCTUnwrap(items.state.withLock { $0.rows[.device] })
+            XCTAssertEqual(try slot.current().phase, .moving)
+            try items.write(rewriteRevision(movingRaw), to: .device)
+            XCTAssertThrowsError(try slot.current(), "moving")
+            try items.write(movingRaw, to: .device)
+
+            let proving = try slot.runMove(slot.current(), cancelled: { false }) { _, _, _ in
+                KeyedPairingSlotTests.movedFixture()
+            }
+            let provingRaw = try XCTUnwrap(items.state.withLock { $0.rows[.device] })
+            try items.write(rewriteRevision(provingRaw), to: .device)
+            XCTAssertThrowsError(try slot.current(), "proving")
+            try items.write(provingRaw, to: .device)
+
+            items.fail(after: 1)
+            XCTAssertThrowsError(try slot.change(proving, .trafficOK))
+            items.fail(after: nil)
+            let promotingRaw = try XCTUnwrap(items.state.withLock { $0.rows[.device] })
+            try items.write(rewriteRevision(promotingRaw), to: .device)
+            XCTAssertThrowsError(try slot.current(), "promoting")
+        }.value
+    }
+
+    func testTransitionsAvoidReadAfterWriteAndPostWriteReloads() async throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let vacancy = try slot.current()
+        items.resetCounters()
+        let staged = try slot.stage(self.device(), moveKey: self.moveKey, replacing: vacancy)
+        let cStage = items.counts()
+        XCTAssertEqual((cStage.reads, cStage.writes, cStage.removes).0, 2)
+        XCTAssertEqual((cStage.reads, cStage.writes, cStage.removes).1, 2)
+        XCTAssertEqual((cStage.reads, cStage.writes, cStage.removes).2, 0)
+
+        items.resetCounters()
+        let approved = try slot.change(staged, .approve)
+        let cApprove = items.counts()
+        XCTAssertEqual(cApprove.reads, 2)
+        XCTAssertEqual(cApprove.writes, 1)
+        XCTAssertEqual(cApprove.removes, 0)
+
+        items.resetCounters()
+        let confirmed = try slot.change(approved, .trafficOK)
+        let cConfirm = items.counts()
+        XCTAssertEqual(cConfirm.reads, 2)
+        XCTAssertEqual(cConfirm.writes, 2)
+        XCTAssertEqual(cConfirm.removes, 0)
+
+        items.resetCounters()
+        _ = try slot.change(confirmed, .revoked)
+        let cRevoke = items.counts()
+        XCTAssertEqual(cRevoke.reads, 2)
+        XCTAssertEqual(cRevoke.writes, 2)
+        XCTAssertEqual(cRevoke.removes, 1)
+
+        // Proving -> confirmed via MOVE promotion (2R / 3W / 0D)
+        let moveItems = SlotItems()
+        try self.restoreForMove(moveItems)
+        try await Task.detached {
+            let moveSlot = KeyedPairingSlot(items: moveItems)
+            let proving = try moveSlot.runMove(moveSlot.current(), cancelled: { false }) { _, _, _ in
+                KeyedPairingSlotTests.movedFixture()
+            }
+            moveItems.resetCounters()
+            let promoted = try moveSlot.change(proving, .trafficOK)
+            XCTAssertEqual(promoted.phase, .confirmed)
+            let cPromote = moveItems.counts()
+            XCTAssertEqual(cPromote.reads, 2)
+            XCTAssertEqual(cPromote.writes, 3)
+            XCTAssertEqual(cPromote.removes, 0)
+        }.value
+    }
+
+    func testAdmissionCurrentDoesNotReadKeychain() throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(self.stage(slot), .approve)
+        let adapter = try KeyedAdmission(slot: slot, expected: approved)
+        let peer = try KeyedAdmission(slot: slot, expected: approved)
+        items.resetCounters()
+        for _ in 0..<10 { XCTAssertTrue(adapter.current()) }
+        XCTAssertEqual(items.counts().reads, 0)
+        XCTAssertEqual(items.counts().writes, 0)
+        // Mirror redacts cached relay bundle / secrets.
+        XCTAssertTrue(Mirror(reflecting: adapter).children.isEmpty)
+        XCTAssertTrue(adapter.admitted())
+        items.resetCounters()
+        for _ in 0..<5 { XCTAssertTrue(adapter.current()) }
+        XCTAssertFalse(peer.current())
+        XCTAssertEqual(items.counts().reads, 0)
+    }
+
+    func testAdmissionCurrentRacingAdmittedDoesNotSelfKill() throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(self.stage(slot), .approve)
+        let adapter = try KeyedAdmission(slot: slot, expected: approved)
+        let midTransitionResults = OSAllocatedUnfairLock(initialState: [Bool]())
+        items.state.withLock {
+            $0.onWrite = { _ in
+                let done = DispatchSemaphore(value: 0)
+                DispatchQueue.global().async {
+                    let ok = adapter.current()
+                    midTransitionResults.withLock { $0.append(ok) }
+                    done.signal()
                 }
-                XCTAssertEqual(exchanges, checkpoint == 0 ? 0 : 1)
-                let cold = KeyedPairingSlot(items: items, now: { 5000 })
-                let state = try cold.current()
-                if checkpoint == 0 {
-                    XCTAssertEqual(state.phase, .moving)
-                    return
+                XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
+            }
+        }
+        XCTAssertTrue(adapter.admitted())
+        XCTAssertEqual(midTransitionResults.withLock { $0 }, [true, true])
+        let active = try XCTUnwrap(adapter.confirmed())
+        XCTAssertEqual(active.phase, .confirmed)
+        let postDone = DispatchSemaphore(value: 0)
+        let postOK = OSAllocatedUnfairLock(initialState: false)
+        DispatchQueue.global().async {
+            postOK.withLock { $0 = adapter.current() }
+            postDone.signal()
+        }
+        XCTAssertEqual(postDone.wait(timeout: .now() + 5), .success)
+        XCTAssertTrue(postOK.withLock { $0 })
+    }
+
+    func testAdmittedRefusesExpiredRelayBeforePromotingApprovedOrProving() async throws {
+        let expiry = self.expiry
+        // From .approved: expired relay refuses without writing Keychain or marking eligible.
+        do {
+            let items = SlotItems()
+            let clock = OSAllocatedUnfairLock(initialState: expiry - 1)
+            let slot = KeyedPairingSlot(items: items, now: { clock.withLock { $0 } })
+            let approved = try slot.change(self.stage(slot, relay: true), .approve)
+            let adapter = try KeyedAdmission(slot: slot, expected: approved)
+            let portableBefore = items.state.withLock { $0.rows[.portable] }
+            clock.withLock { $0 = expiry }
+            items.resetCounters()
+            XCTAssertFalse(adapter.admitted())
+            XCTAssertEqual(items.counts().writes, 0)
+            XCTAssertEqual(items.counts().removes, 0)
+            XCTAssertNil(adapter.confirmed())
+            XCTAssertEqual(try slot.current(), approved)
+            XCTAssertEqual(items.state.withLock { $0.rows[.portable] }, portableBefore)
+        }
+        // From .proving: expired relay refuses without promoting successor or overwriting .portable.
+        let items = SlotItems()
+        let sample = self.device(relay: true)
+        let moveKey = self.moveKey
+        try await Task.detached {
+            let clock = OSAllocatedUnfairLock(initialState: expiry - 1)
+            let slot = KeyedPairingSlot(items: items, now: { clock.withLock { $0 } })
+            let staged = try slot.stage(sample, moveKey: moveKey, replacing: slot.current())
+            let approved = try slot.change(staged, .approve)
+            _ = try slot.change(approved, .trafficOK)
+            items.state.withLock { $0.rows[.device] = nil }
+            let proving = try slot.runMove(slot.current(), cancelled: { false }) { _, _, _ in
+                KeyedPairingSlotTests.movedFixture()
+            }
+            let adapter = try KeyedAdmission(slot: slot, expected: proving)
+            let portableBefore = items.state.withLock { $0.rows[.portable] }
+            clock.withLock { $0 = expiry }
+            items.resetCounters()
+            XCTAssertFalse(adapter.admitted())
+            XCTAssertEqual(items.counts().writes, 0)
+            XCTAssertEqual(items.counts().removes, 0)
+            XCTAssertNil(adapter.confirmed())
+            XCTAssertEqual(try slot.current(), proving)
+            XCTAssertEqual(items.state.withLock { $0.rows[.portable] }, portableBefore)
+        }.value
+    }
+
+    func testAdmissionCancelDuringTransitionAndRead() throws {
+        // Cancel mid-transition: admitted returns false, revoked still retires confirmed revision.
+        do {
+            let items = SlotItems()
+            let slot = KeyedPairingSlot(items: items)
+            let approved = try slot.change(self.stage(slot), .approve)
+            let adapter = try KeyedAdmission(slot: slot, expected: approved)
+            items.state.withLock {
+                $0.onWrite = { item in
+                    if item == .device { adapter.cancel() }
                 }
-                XCTAssertEqual(state.phase, checkpoint == 1 ? .proving : .confirmed)
-                if checkpoint == 1 {
-                    let data = try XCTUnwrap(items.read(.device))
-                    let fields = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-                    let move = try XCTUnwrap(fields["movement"] as? [String: Any])
-                    XCTAssertTrue((move["moved"] as? Data) == reply.wire)
+            }
+            XCTAssertFalse(adapter.admitted())
+            XCTAssertNil(adapter.confirmed())
+            items.state.withLock { $0.onWrite = nil }
+            XCTAssertEqual(try slot.current().phase, .confirmed)
+            adapter.revoked()
+            XCTAssertTrue(adapter.removed())
+            XCTAssertEqual(try slot.current().phase, .vacant)
+        }
+        // Cancel mid-read: read returns nil instead of leaking ConnectionProof.
+        do {
+            let items = SlotItems()
+            let slot = KeyedPairingSlot(items: items)
+            let approved = try slot.change(self.stage(slot), .approve)
+            let adapter = try KeyedAdmission(slot: slot, expected: approved)
+            items.state.withLock {
+                $0.onRead = { item in
+                    if item == .portable { adapter.cancel() }
                 }
-                XCTAssertThrowsError(try cold.runMove(state, cancelled: { false }, exchange: send))
-                XCTAssertEqual(exchanges, 1)
-            }.value
+            }
+            XCTAssertNil(adapter.read())
+            XCTAssertFalse(adapter.current())
         }
     }
+
+    func testCurrentRevisionSurvivesBenignErrorAndFailsClosedOnIOError() throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let staged = try self.stage(slot)
+        let approved = try slot.change(staged, .approve)
+        let adapter = try KeyedAdmission(slot: slot, expected: approved)
+        // Benign stale-snapshot rejection must not clear currentRevision.
+        XCTAssertThrowsError(try slot.change(staged, .revoked))
+        XCTAssertThrowsError(try slot.moveMaterial(approved))
+        items.resetCounters()
+        XCTAssertTrue(adapter.current())
+        XCTAssertEqual(items.counts().reads, 0)
+        // Read failure clears currentRevision (fail closed).
+        items.state.withLock { $0.readsFail = true }
+        XCTAssertThrowsError(try slot.current())
+        items.state.withLock { $0.readsFail = false }
+        XCTAssertFalse(adapter.current())
+        // Subsequent load repopulates currentRevision.
+        XCTAssertEqual(try slot.current(), approved)
+        let fresh = try KeyedAdmission(slot: slot, expected: approved)
+        XCTAssertTrue(fresh.current())
+        // Non-revoking write failure also clears currentRevision (fail closed).
+        items.fail(after: 0)
+        XCTAssertThrowsError(try slot.change(approved, .trafficOK))
+        items.fail(after: nil)
+        XCTAssertFalse(fresh.current())
+        XCTAssertEqual(try slot.current(), approved)
+        let recovered = try KeyedAdmission(slot: slot, expected: approved)
+        XCTAssertTrue(recovered.current())
+    }
+
+    func testDistinctStoresDoNotShareGateAndPinReleasesAfterRecovery() throws {
+        let itemsA = SlotItems()
+        let itemsB = SlotItems()
+        let slotA = KeyedPairingSlot(items: itemsA)
+        let slotB = KeyedPairingSlot(items: itemsB)
+        let vacA = try slotA.current()
+        let vacB = try slotB.current()
+        let peerA = self.device()
+        let peerB = self.device()
+        // Active issue attempt on store A does not block store B.
+        _ = try slotA.issue(replacing: vacA, cancelled: { false }) { save in
+            XCTAssertEqual(try? slotB.current(), vacB)
+            XCTAssertNotNil(try? slotB.stage(peerB, moveKey: self.moveKey, replacing: vacB))
+            return save(peerA, self.moveKey) ? .acknowledged : .notAttempted
+        }
+        // Failed-removal fence survives slot deallocation and unpins after checkpoint-1/2 recovery.
+        for checkpoint in [1, 2] {
+            let items = SlotItems()
+            do {
+                let slot = KeyedPairingSlot(items: items)
+                let approved = try slot.change(self.stage(slot), .approve)
+                let confirmed = try slot.change(approved, .trafficOK)
+                items.fail(after: checkpoint)
+                XCTAssertThrowsError(try slot.change(confirmed, .revoked))
+                items.fail(after: nil)
+            }
+            XCTAssertTrue(KeyedPairingSlot.isCoordinatorPinned(forGateID: items.gateID))
+            let reopened = KeyedPairingSlot(items: items)
+            XCTAssertEqual(try reopened.current().phase, .vacant)
+            XCTAssertFalse(KeyedPairingSlot.isCoordinatorPinned(forGateID: items.gateID))
+        }
+        // Failed discard mid-issue unpins after recovery.
+        do {
+            let items = SlotItems()
+            do {
+                let slot = KeyedPairingSlot(items: items)
+                let vacancy = try slot.current()
+                items.fail(after: 3)
+                XCTAssertThrowsError(try slot.issue(replacing: vacancy, cancelled: { false }) { save in
+                    XCTAssertTrue(save(self.device(), self.moveKey))
+                    return .notAttempted
+                })
+                items.fail(after: nil)
+            }
+            XCTAssertTrue(KeyedPairingSlot.isCoordinatorPinned(forGateID: items.gateID))
+            let reopened = KeyedPairingSlot(items: items)
+            if let first = try? reopened.current() { XCTAssertEqual(first.phase, .vacant) }
+            XCTAssertEqual(try reopened.current().phase, .vacant)
+            XCTAssertFalse(KeyedPairingSlot.isCoordinatorPinned(forGateID: items.gateID))
+        }
+    }
+
+    #if DEBUG && SOLSTONE_SPL2
+    @MainActor
+    func testKeyedComparisonAndAnswerRunOffMainThreadWithoutRederiving() async throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let sample = self.device()
+        let certificate = try XCTUnwrap(CertChain.certificates(fromPEM: CertlessTrustConstants.leafPEM).first)
+        let leaf = SecCertificateCopyData(certificate) as Data
+        let key = try XCTUnwrap(SecCertificateCopyKey(certificate))
+        let raw = try XCTUnwrap(SecKeyCopyExternalRepresentation(key, nil)) as Data
+        let spki = try P256.Signing.PublicKey(x963Representation: raw).derRepresentation
+        let binding = KeyedBinding(jid: sample.binding.jid, handle: sample.binding.handle,
+            cid: Data(SHA256.hash(data: leaf)), ca: sample.binding.ca, path: sample.binding.path)
+        let candidate = KeyedDevice(binding: binding, leaf: leaf, spki: spki,
+            privateKey: sample.privateKey, deviceKey: sample.deviceKey, relayBundle: nil)
+        let staged = try slot.stage(candidate, moveKey: self.moveKey, replacing: slot.current())
+
+        items.resetCounters()
+        let view = try await KeyedComparison(slot: slot, expected: staged)
+        XCTAssertFalse(items.state.withLock { $0.sawMainThread })
+        let cInit = items.counts()
+        XCTAssertEqual(cInit.reads, 4)
+        XCTAssertEqual(cInit.writes, 0)
+
+        items.resetCounters()
+        let approved = try await view.answer(true, presentation: view.id, slot: slot)
+        XCTAssertEqual(approved.phase, .approved)
+        XCTAssertFalse(items.state.withLock { $0.sawMainThread })
+        let cAnswer = items.counts()
+        XCTAssertEqual(cAnswer.reads, 2)
+        XCTAssertEqual(cAnswer.writes, 1)
+    }
+    #endif
 }

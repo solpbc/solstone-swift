@@ -480,3 +480,63 @@ final class DeviceMigrationControlTests: XCTestCase {
             .replacingOccurrences(of: "=", with: "")
     }
 }
+
+private nonisolated enum MigrationHTTPResponseParser {
+    private static let headerTerminator = Data("\r\n\r\n".utf8)
+    private static let maximumBodySize = 1_048_576
+    private static let maximumHeaderSize = 32_768
+
+    static func parse(_ data: Data, endOfStream: Bool) -> (status: Int, body: Data)? {
+        guard endOfStream else { return nil }
+        guard let headerEnd = data.range(of: Self.headerTerminator) else {
+            return nil
+        }
+        guard headerEnd.lowerBound <= Self.maximumHeaderSize,
+              let header = String(data: data[..<headerEnd.lowerBound], encoding: .utf8) else { return nil }
+        let lines = header.components(separatedBy: "\r\n")
+        guard let statusLine = lines.first else { return nil }
+        let statusParts = statusLine.split(separator: " ", omittingEmptySubsequences: true)
+        guard statusParts.count >= 2,
+              statusParts[0] == "HTTP/1.0" || statusParts[0] == "HTTP/1.1",
+              statusParts[1].count == 3,
+              let status = Int(statusParts[1]),
+              (100...599).contains(status) else { return nil }
+
+        var headers: [String: [String]] = [:]
+        for line in lines.dropFirst() {
+            guard let colon = line.firstIndex(of: ":"),
+                  colon != line.startIndex else { return nil }
+            let name = line[..<colon].lowercased()
+            guard name.utf8.allSatisfy(Self.isHeaderNameByte) else { return nil }
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            headers[name, default: []].append(value)
+        }
+
+        let bodyStart = headerEnd.upperBound
+        let bodyBytes = data[bodyStart...]
+        let lengths = headers["content-length"] ?? []
+        let encodings = headers["transfer-encoding"] ?? []
+        guard lengths.count <= 1, encodings.isEmpty else { return nil }
+        if status < 200 || status == 204 || status == 304 {
+            guard bodyBytes.isEmpty else { return nil }
+            return (status, Data())
+        }
+
+        if let lengthText = lengths.first {
+            guard !lengthText.isEmpty,
+                  lengthText.utf8.allSatisfy({ (0x30...0x39).contains($0) }),
+                  let length = Int(lengthText),
+                  (0...Self.maximumBodySize).contains(length),
+                  bodyBytes.count == length else { return nil }
+            return (status, Data(bodyBytes))
+        }
+        return nil
+    }
+
+    private static func isHeaderNameByte(_ byte: UInt8) -> Bool {
+        (0x30...0x39).contains(byte) || (0x41...0x5a).contains(byte) || (0x61...0x7a).contains(byte)
+            || byte == 0x21 || byte == 0x23 || byte == 0x24 || byte == 0x25 || byte == 0x26 || byte == 0x27
+            || byte == 0x2a || byte == 0x2b || byte == 0x2d || byte == 0x2e || byte == 0x5e || byte == 0x5f
+            || byte == 0x60 || byte == 0x7c || byte == 0x7e
+    }
+}

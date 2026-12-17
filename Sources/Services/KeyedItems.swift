@@ -17,6 +17,7 @@ nonisolated enum KeyedStorageError: Error {
 }
 
 nonisolated protocol KeyedItems: Sendable {
+    var gateID: String { get }
     func read(_ item: KeyedItem) throws -> Data?
     func write(_ data: Data, to item: KeyedItem, creating: Bool) throws
     func removePortable() throws
@@ -25,6 +26,8 @@ nonisolated protocol KeyedItems: Sendable {
 nonisolated struct PrivateKeyedItems: KeyedItems {
     private let service: String
     private let group: String
+
+    var gateID: String { "\(self.group)/\(self.service)" }
 
     init(service: String = "app.solstone.swift.spl2", bundle: Bundle = .main) throws {
         guard let prefix = bundle.object(forInfoDictionaryKey: "solstoneTeamPrefix") as? String,

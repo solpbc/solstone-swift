@@ -312,35 +312,6 @@ public enum RelayAccessValidation {
         }
     }
 
-    public static func validateV2Token(
-        _ token: String,
-        expectedInstanceID: String,
-        expiresAt: String,
-        now: Date = Date()
-    ) throws {
-        let syntheticOrigin = "https://link.solstone.app"
-        let req = ValidateRelayAccessRequest(
-            relayAccess: RawRelayAccessObject(
-                protocolVersion: 2,
-                status: "ready",
-                relayOrigin: syntheticOrigin,
-                instanceID: expectedInstanceID,
-                deviceToken: token,
-                expiresAt: expiresAt
-            ),
-            instanceID: expectedInstanceID,
-            expectedRelayOrigin: syntheticOrigin,
-            currentToken: nil,
-            strictHTTPS: true,
-            nowUnix: Int64(now.timeIntervalSince1970)
-        )
-        do {
-            let _: ValidateRelayAccessResponse = try FFIBridge.callJSON(req, spl_validate_relay_access)
-        } catch let error as SPLFFIError {
-            throw mapValidationError(error)
-        }
-    }
-
     static func mapValidationError(_ error: SPLFFIError) -> InstanceCapabilityError {
         switch error.code {
         case "downgrade_rejected": .downgradeRejected

@@ -4,6 +4,7 @@
 #if DEBUG && SOLSTONE_SPL2
 import SolstoneSPL
 import SwiftUI
+import os
 
 struct KeyedComparison {
     typealias Snapshot = KeyedPairingSlot.Snapshot
@@ -13,11 +14,13 @@ struct KeyedComparison {
     let details: String
 
     init(slot: KeyedPairingSlot, expected: Snapshot) async throws {
-        let spec = try await Task.detached { try slot.comparison(expected) }.value
+        let spec = try await KeyedConnection.runBlocking { try slot.comparison(expected) }
+        try Task.checkCancellation()
         guard let mark = JournalMark.validate(JournalMark(spec)),
               !spec.icon1.name.isEmpty, !spec.icon2.name.isEmpty,
-              !spec.icon1.color.name.isEmpty, !spec.icon2.color.name.isEmpty,
-              try slot.current() == expected else { throw KeyedStorageError.unavailable }
+              !spec.icon1.color.name.isEmpty, !spec.icon2.color.name.isEmpty else {
+            throw KeyedStorageError.unavailable
+        }
         self.expected = expected
         self.mark = mark
         self.details = AppStrings.ios_pairing_approval_full(
@@ -29,10 +32,11 @@ struct KeyedComparison {
 
     func answer(_ matches: Bool, presentation: UUID, slot: KeyedPairingSlot) async throws -> Snapshot {
         guard presentation == self.id else { throw KeyedStorageError.unavailable }
-        let fresh = try await Self(slot: slot, expected: self.expected)
         try Task.checkCancellation()
-        guard fresh.mark == self.mark else { throw KeyedStorageError.unavailable }
-        return try slot.change(self.expected, matches ? .approve : .mismatch)
+        let expected = self.expected
+        return try await KeyedConnection.runBlocking {
+            try slot.change(expected, matches ? .approve : .mismatch)
+        }
     }
 }
 
@@ -41,13 +45,13 @@ extension KeyedPairingSlot {
         try Task.checkCancellation()
         switch expected.phase {
         case .restored, .moving:
-            let attempt = Task.detached {
-                try self.move(expected, cancelled: { Task.isCancelled })
-            }
+            let cancelled = OSAllocatedUnfairLock(initialState: false)
             let successor = try await withTaskCancellationHandler {
-                try await attempt.value
+                try await KeyedConnection.runBlocking {
+                    try self.move(expected, cancelled: { cancelled.withLock { $0 } })
+                }
             } onCancel: {
-                attempt.cancel()
+                cancelled.withLock { $0 = true }
             }
             try Task.checkCancellation()
             guard successor.phase == .proving else { throw KeyedStorageError.unavailable }
@@ -174,13 +178,15 @@ struct KeyedPairFlow: View {
         self.screen = .checking
     }
 
-    private func requireEmptyLegacy() throws {
-        let old = self.config.store.snapshot()
+    private func requireEmptyLegacy() async throws {
+        let store = self.config.store
+        let old = store.snapshot()
         guard self.config.confirmationStore.hasSettledSuccessfully, !self.config.isPaired,
-              old.pairing == nil, old.failedDurableClear == nil,
-              try self.config.store.reloadPairingFromKeychain() == nil else {
+              old.pairing == nil, old.failedDurableClear == nil else {
             throw KeyedStorageError.unavailable
         }
+        let empty = try await KeyedConnection.runBlocking { try store.reloadPairingFromKeychain() == nil }
+        guard empty else { throw KeyedStorageError.unavailable }
     }
 
     private func run(_ action: @escaping @MainActor (KeyedPairingSlot) async throws -> Screen) {
@@ -190,8 +196,9 @@ struct KeyedPairFlow: View {
             let result: Screen
             do {
                 try Task.checkCancellation()
-                try self.requireEmptyLegacy()
-                result = try await action(KeyedPairingSlot(items: PrivateKeyedItems()))
+                try await self.requireEmptyLegacy()
+                let slot = try await KeyedConnection.runBlocking { KeyedPairingSlot(items: try PrivateKeyedItems()) }
+                result = try await action(slot)
             } catch {
                 result = .unknown
             }
@@ -204,7 +211,7 @@ struct KeyedPairFlow: View {
 
     private func resume() {
         self.run { slot in
-            let snapshot = try slot.current()
+            let snapshot = try await KeyedConnection.runBlocking { try slot.current() }
             switch snapshot.phase {
             case .vacant: return .entry(snapshot)
             case .unconfirmed: return await self.present(slot, snapshot)
@@ -225,13 +232,14 @@ struct KeyedPairFlow: View {
         self.run { slot in
             guard KeyedEnrollment.accepts(bytes) else { return .invalid(snapshot) }
             let label = PairFlowCoordinator.deviceLabel()
-            let issue = Task.detached {
-                try slot.enroll(link: bytes, label: label, replacing: snapshot, cancelled: { Task.isCancelled })
-            }
+            let cancelled = OSAllocatedUnfairLock(initialState: false)
             let staged = try await withTaskCancellationHandler {
-                try await issue.value
+                try await KeyedConnection.runBlocking {
+                    try slot.enroll(link: bytes, label: label, replacing: snapshot,
+                                    cancelled: { cancelled.withLock { $0 } })
+                }
             } onCancel: {
-                issue.cancel()
+                cancelled.withLock { $0 = true }
             }
             try Task.checkCancellation()
             return await self.present(slot, staged)
@@ -249,17 +257,28 @@ struct KeyedPairFlow: View {
 
     private func connect(_ slot: KeyedPairingSlot, _ expected: Snapshot) async throws -> Screen {
         try Task.checkCancellation()
-        try self.requireEmptyLegacy()
-        let guardState = try KeyedAdmission(slot: slot, expected: expected)
+        try await self.requireEmptyLegacy()
+        let guardState = try await KeyedConnection.runBlocking { try KeyedAdmission(slot: slot, expected: expected) }
+        if Task.isCancelled {
+            guardState.cancel()
+            throw CancellationError()
+        }
         self.admission = guardState
+        defer {
+            if self.admission === guardState { self.admission = nil }
+        }
         do {
             let live = try await KeyedConnection.open(guardState)
             let closed = await live.close()
             try Task.checkCancellation()
-            if guardState.removed() { return .ended }
-            return guardState.completedCheck(closed: closed) ? .accepted : .unknown
+            let (removed, accepted) = try await KeyedConnection.runBlocking {
+                (guardState.removed(), guardState.completedCheck(closed: closed))
+            }
+            if removed { return .ended }
+            return accepted ? .accepted : .unknown
         } catch {
-            return guardState.removed() ? .ended : .unknown
+            let removed = (try? await KeyedConnection.runBlocking { guardState.removed() }) == true
+            return removed ? .ended : .unknown
         }
     }
 }
