@@ -6,14 +6,17 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
-### Added
-
-- on apple watch, you can now start audio in solstone from the action button, control center, or a shortcut, and use it again to stop.
-- on iphone, you can now add a "start or stop audio" shortcut to the action button so one press starts audio and a second press stops it.
-
 ### Changed
 
 - on iphone and ipad, the diagnostic snapshot you can copy now shows how the last attempt to connect to your journal ended and what ended it, and how many attempts worked or failed since the app last started. it also lists your last ten connections, with the route each one took and, when the app knew it, whether it was on wifi or cellular. the event log no longer repeats "path changed" when your network stayed the same.
+
+## [2.0.38 (194)] - 2026-12-17
+
+### Added
+
+- on iphone and ipad, photos now has a "turn off photos" button, including while your library is still being scanned. it stops photos, clears the photos waiting to go to your journal, and tells your journal to turn photos off. photos already in your journal stay.
+- on apple watch, you can now start audio in solstone from the action button, control center, or a shortcut, and use it again to stop.
+- on iphone, you can now add a "start or stop audio" shortcut to the action button so one press starts audio and a second press stops it.
 
 ### Fixed
 
