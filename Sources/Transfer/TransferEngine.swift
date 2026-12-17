@@ -1700,17 +1700,24 @@ actor TransferEngine {
         }
         let attempt = self.attemptCountByItemID[itemID, default: 0] + 1
         self.attemptCountByItemID[itemID] = attempt
-        if attempt == 1 {
-            self.firstAttemptAtByItemID[itemID] = self.clock.wallNow()
+        // A glow goes one part per dispatch, and each part the journal takes starts the attempt
+        // count again. Only the first part is the start of the upload; logging every one pushes
+        // the rest of the event log out.
+        let continuesGlow = attempt == 1 && item.manifest.endpoint.destinationKind == .glow
+            && self.firstAttemptAtByItemID[itemID] != nil
+        if !continuesGlow {
+            if attempt == 1 {
+                self.firstAttemptAtByItemID[itemID] = self.clock.wallNow()
+            }
+            self.emit(
+                item: item,
+                previousState: .queued,
+                nextState: .dispatching,
+                outcome: .queued,
+                attempt: attempt,
+                detail: "dispatching"
+            )
         }
-        self.emit(
-            item: item,
-            previousState: .queued,
-            nextState: .dispatching,
-            outcome: .queued,
-            attempt: attempt,
-            detail: "dispatching"
-        )
         self.scheduleStatusUpdate(summary: "dispatching")
 
         if item.manifest.endpoint.destinationKind == .glow {

@@ -63,8 +63,13 @@ nonisolated final class TransferTests: XCTestCase {
             let data = try JSONSerialization.data(withJSONObject: value)
             return (HTTPURLResponse(url: url, statusCode: 201, httpVersion: nil, headerFields: nil)!, data)
         }
+        let logged = OSAllocatedUnfairLock(initialState: [TransferRuntimeState]())
         let engine = TransferEngine(spool: spool, transport: transport,
                                     endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
+                                    diagnosticsSink: { event in
+                                        guard event.itemID == id else { return }
+                                        logged.withLock { $0.append(event.nextState) }
+                                    },
                                     glowCapability: { $0 == 7071 })
         await engine.registerDeliveredHook(sourceKey: "glow") { received, _ in
             XCTAssertEqual(received.itemID, id)
@@ -74,6 +79,8 @@ nonisolated final class TransferTests: XCTestCase {
         await self.fulfillment(of: [delivered], timeout: 6)
         await engine.pause()
         XCTAssertEqual(TransferURLProtocol.requests.compactMap { $0.url?.path }, [GlowWire.root + "/part", GlowWire.root + "/finish"])
+        XCTAssertEqual(logged.withLock { $0.filter { $0 == .dispatching }.count }, 1, "two requests, one upload")
+        XCTAssertEqual(logged.withLock { $0.filter { $0 == .delivered }.count }, 1)
         let queue = await engine.queuedItems
         XCTAssertNil(queue[id])
     }
