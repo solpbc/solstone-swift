@@ -180,6 +180,104 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertTrue(GlowWire.allows(duration: 0, media: false, text: "x"))
     }
 
+    func testDeviceClockOverlapAndChangedGeneration() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString)
+        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        let a = Data(repeating: 1, count: 3200)
+        let b = Data(repeating: 2, count: 3200)
+        try draft.voice(a, atFrame: 0, source: 0..<4800, sampleRate: 48_000)
+        try draft.voice(b, atFrame: 1585, source: 4752..<9552, sampleRate: 48_000)
+        try draft.voice(b, atFrame: 1600, source: 4752..<9552, sampleRate: 48_000)
+        try draft.voice(a, atFrame: 3184, generation: 1, source: 9552..<14352, sampleRate: 48_000)
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("mic-0")), a + b.dropFirst(32))
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("mic-1")), a)
+    }
+
+    func testRecoverSampleBoundaryAndLegacyDraft() throws {
+        for count in [47_999, 48_000] {
+            let root = try self.scratch()
+            let id = UUID()
+            var draft = try GlowDraft(id: id, opened: Date(), root: root)
+            try draft.voice(Data(count: count * 2), atFrame: 0)
+            let recovered = try GlowDraft(recovering: root.appendingPathComponent(id.uuidString))
+            XCTAssertEqual(try recovered.freeze() != nil, count == 48_000)
+        }
+        let root = try self.scratch()
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString)
+        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        try draft.close(at: 3000)
+        let legacy = try XCTUnwrap(Data(base64Encoded: "UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAD+/w=="))
+        try legacy.write(to: folder.appendingPathComponent("0-voice"))
+        let recovered = try GlowDraft(recovering: folder)
+        let (_, files) = try XCTUnwrap(recovered.freeze())
+        struct Part: Decodable { let items: [GlowWire.Item] }
+        let bytes = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
+        XCTAssertEqual(try JSONDecoder().decode(Part.self, from: bytes).items.first?.data, legacy)
+    }
+
+    func testDeviceClockIgnoresJitterAndIdentifiesShortRestart() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString)
+        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        var expected = Data()
+        for (i, frame) in [0, 1601, 3200, 4780].enumerated() {
+            let block = Data(repeating: UInt8(i + 1), count: 3200)
+            let position = Int64(i * 4800)
+            try draft.voice(block, atFrame: frame, source: position..<(position + 4800))
+            expected.append(block)
+        }
+        try draft.voice(Data([5, 6]), atFrame: 6400, source: 19203..<19206)
+        try draft.close(at: 3000)
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("mic-0")), expected)
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("mic-1")), Data([5, 6]))
+        let recovered = try GlowDraft(recovering: folder)
+        let (_, files) = try XCTUnwrap(recovered.freeze())
+        let bytes = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
+        struct Part: Decodable { let items: [GlowWire.Item] }
+        let items = try JSONDecoder().decode(Part.self, from: bytes).items
+        XCTAssertEqual(items.map { Data($0.data.suffix(8)) }, [Data(count: 8), Data(count: 8)])
+    }
+
+    func testRecoverContinuousVoice() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString)
+        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        for i in 0..<120 {
+            try draft.voice(Data(repeating: UInt8(i), count: 32_000), atFrame: i * 16_000)
+        }
+        try draft.voice(Data([254, 255]), atFrame: 1_920_000)
+        let handle = try FileHandle(forWritingTo: folder.appendingPathComponent("mic-0"))
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data([99]))
+        try handle.close()
+        let recovered = try GlowDraft(recovering: folder)
+        let (_, files) = try XCTUnwrap(recovered.freeze())
+        struct Part: Decodable { let items: [GlowWire.Item] }
+        let items = try ["part-0.json", "part-1.json"].flatMap { key in
+            let bytes = try Data(contentsOf: XCTUnwrap(files[key]))
+            return try JSONDecoder().decode(Part.self, from: bytes).items
+        }
+        XCTAssertEqual(items.compactMap(\.at_ms), [0, 60_000, 120_000])
+        XCTAssertEqual(items.map { $0.data.count }, [1_920_072, 1_920_072, 74])
+        XCTAssertEqual(items[1].data[44], 60)
+        for (i, item) in items.enumerated() {
+            var offset = UInt64(i * 960_000).littleEndian
+            XCTAssertEqual(Data(item.data.suffix(8)), withUnsafeBytes(of: &offset) { Data($0) })
+        }
+        let original = try files.mapValues { try Data(contentsOf: $0) }
+        let (_, retry) = try XCTUnwrap(recovered.freeze())
+        XCTAssertEqual(try retry.mapValues { try Data(contentsOf: $0) }, original)
+        XCTAssertEqual(try GlowWire.wav(pcm: Data([254, 255]), offset: 960_000).base64EncodedString(),
+                       "UklGRkIAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAD+/0xJU1QUAAAAZ2x3MXNhbXAIAAAAAKYOAAAAAAA=")
+        try Data().write(to: folder.appendingPathComponent("mic-0"))
+        XCTAssertThrowsError(try recovered.freeze())
+    }
+
     func testOverlappingVoiceSurvivesInterruptionAndModeChanges() throws {
         let root = try self.scratch()
         let id = UUID()
@@ -208,13 +306,14 @@ nonisolated final class GlowTests: XCTestCase {
         }
         let tail = Data(repeating: 5, count: 16)
         let interrupted = try recoveredVoice()
-        XCTAssertEqual(interrupted.compactMap(\.at_ms), [0, 100, 199, 400, 500, 600])
-        XCTAssertEqual(interrupted.map { Data($0.data.dropFirst(44)) }, [a, Data(b.dropFirst(32)), c, Data(b.dropFirst(1600)), c, tail])
+        XCTAssertEqual(interrupted.compactMap(\.at_ms), [0, 400, 500])
+        XCTAssertEqual(interrupted.map { Data($0.data.dropFirst(44).dropLast(28)) },
+                       [a + b.dropFirst(32) + c, Data(b.dropFirst(1600)), c + tail])
         try draft.voice(a, atFrame: 600 * 16)
         try draft.close(at: 3000)
         let recovered = try recoveredVoice()
-        XCTAssertEqual(recovered.count, 6)
-        XCTAssertEqual(recovered.last?.data, try GlowWire.wav(pcm: tail + a.dropFirst(16)))
+        XCTAssertEqual(recovered.count, 3)
+        XCTAssertEqual(recovered.last?.data, try GlowWire.wav(pcm: c + tail + a.dropFirst(16)))
         XCTAssertEqual(GlowCapture.admittedFrames(generation: 1, current: nil, count: 1600, start: 1, through: 2), 0)
         XCTAssertEqual(GlowCapture.admittedFrames(generation: 1, current: 3, count: 1600, start: 1, through: 4), 0)
         XCTAssertEqual(GlowCapture.admittedFrames(generation: 3, current: 3, count: 1600, start: 3, through: 4), 1600)

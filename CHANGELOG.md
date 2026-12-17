@@ -10,6 +10,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - on iphone and ipad, the diagnostic snapshot you can copy now shows how the last attempt to connect to your journal ended and what ended it, and how many attempts worked or failed since the app last started. it also lists your last ten connections, with the route each one took and, when the app knew it, whether it was on wifi or cellular. the event log no longer repeats "path changed" when your network stayed the same, or adds a line for every part of a glow going into your journal.
 
+### Fixed
+
+- in a glow, each stretch of speech now stays together, with a new recording after you type.
+
 ## [2.0.38 (194)] - 2026-12-17
 
 ### Added

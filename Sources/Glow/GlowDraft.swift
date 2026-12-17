@@ -24,7 +24,14 @@ nonisolated struct GlowDraft {
     private var editor = Editor()
     private var lastBin: [GlowWire.Kind: Int] = [:]
     private var voiceEndFrame = 0
-    private var lastVoiceMS: Int?
+    private nonisolated struct Clip: Codable {
+        let start: Int
+        var samples: Int
+    }
+    private var clips: [Clip] = []
+    private var generation: Double?
+    private var nextSourceFrame: Int64?
+    private var clipsURL: URL { self.directory.appendingPathComponent("clips") }
     private var editorURL: URL { self.directory.appendingPathComponent("writing") }
     private var dirtyURL: URL { self.directory.appendingPathComponent("editing") }
     private static let options: Data.WritingOptions = [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
@@ -55,6 +62,11 @@ nonisolated struct GlowDraft {
         self.header = try JSONDecoder().decode(Header.self, from: Data(contentsOf: directory.appendingPathComponent("header")))
         guard directory.lastPathComponent == self.header.id.uuidString else { throw CocoaError(.fileReadCorruptFile) }
         self.editor = try JSONDecoder().decode(Editor.self, from: Data(contentsOf: self.editorURL))
+        do {
+            self.clips = try JSONDecoder().decode([Clip].self, from: Data(contentsOf: self.clipsURL))
+        } catch CocoaError.fileReadNoSuchFile {
+            // Earlier drafts have only individually timestamped WAVs.
+        }
         if try !self.isCurrent() {
             // Interrupted between a deletion and the new snapshot. Keep the media
             // and interval boundaries without reviving superseded writing.
@@ -92,7 +104,11 @@ nonisolated struct GlowDraft {
             self.editor.version = UUID()
             try self.invalidate(self.editor.version)
         }
-        if typing && self.editor.started == nil { self.editor.started = ms }
+        if typing && self.editor.started == nil {
+            try self.trimVoice(at: ms)
+            self.generation = nil
+            self.editor.started = ms
+        }
         if !typing, let start = self.editor.started {
             self.editor.intervals.append([start, max(start, ms)])
             self.editor.started = nil
@@ -109,25 +125,62 @@ nonisolated struct GlowDraft {
         self.lastBin[lens] = ms / 1000
     }
 
-    mutating func voice(_ pcm: Data, atFrame frame: Int) throws {
+    // The tap's sample position identifies successive buffers. Its host
+    // timestamp anchors a new stream but can jitter by several samples.
+    mutating func voice(_ pcm: Data, atFrame timestamp: Int, generation: Double = 0,
+                        source: Range<Int64>? = nil, sampleRate: Double = 16_000) throws {
+        let same = self.generation == generation
+        var frame = timestamp
+        var append = same && source == nil
+        if same, let source, let next = self.nextSourceFrame, source.lowerBound <= next {
+            guard source.upperBound > next else { return }
+            // Map duplicated source frames to the converted PCM clock. A
+            // delayed or early host timestamp must never change this count.
+            let overlap = Int((Double(next - source.lowerBound) * 16_000 / sampleRate).rounded())
+            frame = self.voiceEndFrame - overlap
+            append = true
+        }
         guard self.editor.started == nil, frame >= 0, !pcm.isEmpty else { return }
         let first = max(frame, self.voiceEndFrame, (self.editor.intervals.last?.last ?? 0) * 16)
         let skipped = first - frame
         guard skipped < pcm.count / 2 else { return }
-        let ms = first / 16
-        let url = self.directory.appendingPathComponent("\(ms)-voice")
-        // A short suffix and the next callback can occupy the same wire millisecond.
-        var retained = Data()
-        if self.lastVoiceMS == ms {
-            retained.append(try Data(contentsOf: url).dropFirst(44))
+        var clips = self.clips
+        append = append && !clips.isEmpty && first == self.voiceEndFrame
+        if !append { clips.append(Clip(start: first, samples: 0)) }
+        let index = clips.count - 1
+        let url = self.directory.appendingPathComponent("mic-\(index)")
+        if !append { try Data().write(to: url, options: Self.options) }
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        guard try handle.seekToEnd() == UInt64(clips[index].samples * 2) else {
+            throw CocoaError(.fileWriteUnknown)
         }
-        retained.append(pcm.dropFirst(skipped * 2))
-        try GlowWire.wav(pcm: retained).write(to: url, options: Self.options)
-        self.voiceEndFrame = frame + pcm.count / 2
-        self.lastVoiceMS = ms
+        try handle.write(contentsOf: pcm.dropFirst(skipped * 2))
+        try handle.synchronize()
+        let end = frame + pcm.count / 2
+        clips[index].samples = end - clips[index].start
+        try GlowWire.encode(clips).write(to: self.clipsURL, options: Self.options)
+        self.clips = clips
+        self.generation = generation
+        self.nextSourceFrame = source?.upperBound
+        self.voiceEndFrame = end
+    }
+
+    private mutating func trimVoice(at ms: Int) throws {
+        guard self.voiceEndFrame / 16 > ms else { return }
+        let end = ms * 16
+        while let last = self.clips.last, last.start >= end { self.clips.removeLast() }
+        if let last = self.clips.last {
+            self.voiceEndFrame = min(end, last.start + last.samples)
+            self.clips[self.clips.count - 1].samples = self.voiceEndFrame - last.start
+        } else {
+            self.voiceEndFrame = 0
+        }
+        try GlowWire.encode(self.clips).write(to: self.clipsURL, options: Self.options)
     }
 
     mutating func close(at ms: Int) throws {
+        try self.trimVoice(at: ms)
         try self.edit(text: self.editor.text, typing: false, at: ms)
     }
 
@@ -143,6 +196,24 @@ nonisolated struct GlowDraft {
             guard fields.count == 2, let ms = Int(fields[0]), let kind = GlowWire.Kind(rawValue: String(fields[1])),
                   kind != .writing else { return nil }
             return (ms, kind, url)
+        }
+        for (index, clip) in self.clips.enumerated() {
+            let url = self.directory.appendingPathComponent("mic-\(index)")
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            guard clip.start >= 0, clip.samples > 0, clip.samples <= (Int.max - clip.start) / 2 else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            for offset in stride(from: 0, to: clip.samples, by: 960_000) {
+                let size = min(clip.samples - offset, 960_000) * 2
+                guard let data = try file.read(upToCount: size), data.count == size else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                try builder.append(GlowWire.Item(kind: .voice, at_ms: (clip.start + offset) / 16,
+                                                 data: GlowWire.wav(pcm: data, offset: offset)))
+            }
+            duration = max(duration, (clip.start + clip.samples) / 16)
+            media = true
         }
         for (ms, kind, url) in entries.sorted(by: {
             ($0.0, $0.1.rawValue) < ($1.0, $1.1.rawValue)

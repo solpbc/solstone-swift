@@ -214,6 +214,9 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                 let start = AVAudioTime.seconds(forHostTime: time.hostTime)
                 guard self.lock.withLock({ self.voiceSince == generation }), start >= generation,
                       AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid == route else { return }
+                let sampleRate = source.sampleRate
+                let position = time.sampleTime
+                let sourceFrames = time.isSampleTimeValid ? position..<(position + Int64(buffer.frameLength)) : nil
                 let count = AVAudioFrameCount(ceil(Double(buffer.frameLength) * 16000 / source.sampleRate))
                 guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: count) else { return }
                 var supplied = false
@@ -238,7 +241,10 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                     let bytes = Data(bytes: samples, count: frames * 2)
                     self.queue.async {
                         let frame = Int(max(0, start - self.origin) * 16000)
-                        do { try self.draft?.voice(bytes, atFrame: frame) } catch { self.fail(error) }
+                        do {
+                            try self.draft?.voice(bytes, atFrame: frame, generation: generation,
+                                                  source: sourceFrames, sampleRate: sampleRate)
+                        } catch { self.fail(error) }
                         Task { @MainActor [level = self.level] in level(value) }
                     }
                 }
