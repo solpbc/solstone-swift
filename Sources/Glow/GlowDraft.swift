@@ -234,20 +234,32 @@ nonisolated struct GlowDraft {
         if let start = self.editor.started { intervals.append([start, max(start, duration)]) }
         // An older app may already have enqueued a long draft before it was retired.
         let window = Int(MobileSegmentDuration.rotationCeiling * 1000)
-        let split = duration > window && !manager.fileExists(atPath: self.directory.appendingPathComponent("finish.json").path)
-        let staging = self.directory.appendingPathComponent("packing")
-        if split && manager.fileExists(atPath: staging.path) { try manager.removeItem(at: staging) }
+        let rotate = duration > window && !manager.fileExists(atPath: self.directory.appendingPathComponent("finish.json").path)
+        var ranges: [(Int, Int)] = []
         var start = 0
         repeat {
             // All cuts are on whole seconds so camera bins remain aligned.
-            var end = split ? min(start + window, duration) : duration
+            var end = rotate ? min(start + window, duration) : duration
             if end < duration && duration - end < 3000 { end -= 3000 }
+            let last = end == duration
+            let hasAudio = audio.contains { clip, _, _ in
+                clip.start < end * 16 + (last ? 15 : 0) && clip.start + clip.samples > start * 16
+            }
+            let hasImage = images.contains { $0.0 >= start && ($0.0 < end || last) }
+            if hasAudio || hasImage || (!finalText.isEmpty && intervals.last.map {
+                $0[1] <= end && ($0[1] > start || $0[0] == start) && ($0[0] < end || last)
+            } == true) { ranges.append((start, end)) }
+            start = end
+        } while start < duration
+        let split = ranges.count > 1
+        let staging = self.directory.appendingPathComponent("packing")
+        if manager.fileExists(atPath: staging.path) { try manager.removeItem(at: staging) }
+        for (start, end) in ranges {
             let last = end == duration
             let id = split ? UUID() : self.header.id
             let folder = split ? staging.appendingPathComponent(id.uuidString) : self.directory
             if split { try manager.createDirectory(at: folder, withIntermediateDirectories: true) }
             var builder = GlowWire.Builder(id: id, directory: folder)
-            var media = false
             for (clip, url, header) in audio {
                 let lo = max(clip.start, start * 16)
                 let hi = min(clip.start + clip.samples, end * 16 + (last ? 15 : 0))
@@ -262,12 +274,10 @@ nonisolated struct GlowDraft {
                     }
                     let wav = try GlowWire.wav(pcm: bytes, offset: header == 0 ? offset : nil)
                     try builder.append(GlowWire.Item(kind: .voice, at_ms: (lo + offset) / 16 - start, data: wav))
-                    media = true
                 }
             }
             for (ms, kind, url) in images where ms >= start && (ms < end || last) {
                 try builder.append(GlowWire.Item(kind: kind, at_ms: ms - start, data: Data(contentsOf: url)))
-                media = true
             }
             var typing: [[Int]] = []
             var text = ""
@@ -277,21 +287,17 @@ nonisolated struct GlowDraft {
                 typing.append([a - start, b - start])
                 if i == intervals.count - 1 && b == span[1] { text = finalText }
             }
-            if media || !text.isEmpty {
-                if !typing.isEmpty { try builder.append(GlowWire.Writing(typing_ms: typing, text: text)) }
-                let opened = self.header.opened.addingTimeInterval(TimeInterval(start) / 1000)
-                let zone = try Self.zone(of: self.header.timestamp)
-                let formatter = Self.timestampFormatter(zone: zone)
-                let timestamp = start == 0 ? self.header.timestamp : formatter.string(from: opened)
-                var manifest = try builder.finish(opened: opened, timestamp: timestamp, duration: end - start)
-                if !split { return [(manifest, builder.files)] }
-                manifest.meta = .object(["session": .string(self.header.id.uuidString.lowercased())])
-                try GlowWire.encode(manifest).write(to: folder.appendingPathComponent("manifest"), options: Self.options)
-            } else {
-                try manager.removeItem(at: folder)
-            }
-            start = end
-        } while start < duration
+            if !typing.isEmpty { try builder.append(GlowWire.Writing(typing_ms: typing, text: text)) }
+            let opened = self.header.opened.addingTimeInterval(TimeInterval(start) / 1000)
+            let zone = try Self.zone(of: self.header.timestamp)
+            let formatter = Self.timestampFormatter(zone: zone)
+            let timestamp = start == 0 ? self.header.timestamp : formatter.string(from: opened)
+            var manifest = try builder.finish(opened: opened, timestamp: timestamp, duration: end - start)
+            if !split { return [(manifest, builder.files)] }
+            manifest.meta = .object(["session": .string(self.header.id.uuidString.lowercased())])
+            try GlowWire.encode(manifest).write(to: folder.appendingPathComponent("manifest"), options: Self.options)
+        }
+        guard split else { return [] }
         try manager.moveItem(at: staging, to: packed)
         return try Self.sends(in: packed)
     }
@@ -324,7 +330,9 @@ nonisolated struct GlowDraft {
     static func retire(_ id: UUID, session: UUID? = nil, root: URL = Self.root) throws {
         let parent = session.map { root.appendingPathComponent($0.uuidString).appendingPathComponent("packed") } ?? root
         do {
-            try FileManager.default.removeItem(at: parent.appendingPathComponent(id.uuidString))
+            let retired = root.appendingPathComponent("retired-\(id.uuidString)")
+            try FileManager.default.moveItem(at: parent.appendingPathComponent(id.uuidString), to: retired)
+            try FileManager.default.removeItem(at: retired)
         } catch CocoaError.fileNoSuchFile { return }
     }
 }

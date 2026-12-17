@@ -424,8 +424,11 @@ nonisolated struct TransferSpool: Sendable {
                     var flags = URLResourceValues()
                     flags.isExcludedFromBackup = true
                     try protected.setResourceValues(flags)
+                    // Keep the frozen producer intact until the entire send is adopted.
+                    try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
+                } else {
+                    try self.fileSystem.moveItem(at: sourceURL, to: destinationURL)
                 }
-                try self.fileSystem.moveItem(at: sourceURL, to: destinationURL)
                 consumedPartIDs.append(part.partID)
             } catch {
                 if consumedPartIDs.isEmpty {

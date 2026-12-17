@@ -92,7 +92,11 @@ final class GlowSession {
                 guard FileManager.default.fileExists(atPath: root.path) else { return nil }
                 do {
                     for url in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-                        where UUID(uuidString: url.lastPathComponent) != nil {
+                        where UUID(uuidString: url.lastPathComponent) != nil || url.lastPathComponent.hasPrefix("retired-") {
+                        if url.lastPathComponent.hasPrefix("retired-") {
+                            try? FileManager.default.removeItem(at: url)
+                            continue
+                        }
                         do { try await enqueueDraft(url, engine) }
                         catch { issue = GlowCapture.saveNotice(error) }
                     }

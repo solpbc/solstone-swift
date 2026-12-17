@@ -279,9 +279,31 @@ nonisolated final class GlowTests: XCTestCase {
         }
         XCTAssertEqual(speech, pcm)
         XCTAssertEqual(words, ["", "final"])
+        let spool = TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true))
+        _ = try spool.initialize()
+        let (manifest, files) = sends[0]
+        let staged = try spool.stage(manifest: manifest, payloadFileURLs: files)
+        // Model an interrupted copy, then restart both producer and spool.
+        try FileManager.default.removeItem(at: staged.item.directoryURL.appendingPathComponent("finish.json"))
+        _ = try spool.initialize()
+        let resumed = try GlowDraft(recovering: folder).freeze()
+        XCTAssertEqual(resumed.map { $0.0 }, sends.map { $0.0 })
+        _ = try spool.stage(manifest: manifest, payloadFileURLs: files)
+        _ = try spool.commitStagedItem(itemID: manifest.itemID)
+        XCTAssertEqual(try spool.verifyOwnership(expectedManifest: manifest, expectedPayloadSourceURLs: files), .ownedInQueued)
         try GlowDraft.retire(sends[0].0.itemID, session: id, root: root)
         let recovered = try GlowDraft(recovering: folder).freeze()
         XCTAssertEqual(recovered.map { $0.0 }, sends.dropFirst().map { $0.0 })
+    }
+
+    func testOnlyLastWritingWindowKeepsOriginalID() throws {
+        let id = UUID()
+        var draft = try GlowDraft(id: id, opened: Date(), root: self.scratch())
+        try draft.edit(text: "final", typing: true, at: 0)
+        try draft.close(at: 325_000)
+        let sends = try draft.freeze()
+        XCTAssertEqual(sends.map { $0.0.itemID }, [id])
+        XCTAssertNil(sends.first?.0.glowSession)
     }
 
     @MainActor
@@ -296,6 +318,7 @@ nonisolated final class GlowTests: XCTestCase {
             let child = part["id"] as! String
             var result: [String: Any] = ["id": child, "sha256": GlowWire.digest(body)]
             if let index = part["index"] {
+                XCTAssertNil(request.value(forHTTPHeaderField: "X-Solstone-Glow-Session"))
                 result["index"] = index
             } else if request.value(forHTTPHeaderField: "X-Solstone-Glow-Session") == id.uuidString.lowercased() {
                 _ = finished.withLock { $0.insert(child) }
