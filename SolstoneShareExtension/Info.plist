@@ -38,7 +38,9 @@
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>NSExtensionActivationRule</key>
-			<string>extensionItems.@count &gt; 0 AND SUBQUERY(extensionItems, $item, (($item.attachments.@count &gt; 0 AND SUBQUERY($item.attachments, $att, SUBQUERY($att.registeredTypeIdentifiers, $uti, ($uti UTI-CONFORMS-TO "public.data" AND NOT ($uti UTI-CONFORMS-TO "public.url")) OR $uti UTI-CONFORMS-TO "public.file-url" OR $uti == "public.folder").@count &gt; 0).@count &gt; 0) OR ($item.attachments.@count == 0 AND $item.attributedContentText != nil))).@count &gt; 0</string>
+			<string>extensionItems.@count &gt; 0 AND SUBQUERY(extensionItems, $item, (($item.attachments.@count &gt; 0 AND SUBQUERY($item.attachments, $att, SUBQUERY($att.registeredTypeIdentifiers, $uti, $uti UTI-CONFORMS-TO "public.data" OR $uti UTI-CONFORMS-TO "public.url" OR $uti UTI-CONFORMS-TO "public.file-url" OR $uti == "public.folder").@count &gt; 0).@count &gt; 0) OR ($item.attachments.@count == 0 AND $item.attributedContentText != nil))).@count &gt; 0</string>
+			<key>NSExtensionJavaScriptPreprocessingFile</key>
+			<string>SharePreprocessing</string>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.share-services</string>

@@ -127,9 +127,10 @@ nonisolated final class ShareImportCoordinatorTests: XCTestCase {
         XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.binary-property-list"], suggestedName: nil), [])
         XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.property-list"], suggestedName: "Config.plist"), ["com.apple.property-list"])
         XCTAssertEqual(ShareImportCoordinator.orderedTypes(["com.apple.property-list", "public.file-url"], suggestedName: nil), ["com.apple.property-list", "public.file-url"])
-        XCTAssertFalse(offered([["public.url"]]))
+        XCTAssertTrue(offered([["public.url"]]))
         XCTAssertFalse(offered([["com.apple.SharedWithYou.SWCollaborationMetadata"]]))
-        XCTAssertFalse(predicate.evaluate(with: ["extensionItems": [["attachments": [["registeredTypeIdentifiers": ["public.url"]]], "attributedContentText": "Web page"]]]))
+        XCTAssertTrue(predicate.evaluate(with: ["extensionItems": [["attachments": [["registeredTypeIdentifiers": ["public.url"]]], "attributedContentText": "Web page"]]]))
+        XCTAssertFalse(predicate.evaluate(with: ["extensionItems": [["attachments": [["registeredTypeIdentifiers": ["com.apple.SharedWithYou.SWCollaborationMetadata"]]], "attributedContentText": "Join my note"]]]))
         // Mixed shares with at least one supported item are offered (e.g. Safari PDF + URL).
         XCTAssertTrue(offered([["public.zip-archive"], ["public.url"]]))
         XCTAssertTrue(offered([["com.adobe.pdf"], ["com.apple.rtfd"]]))

@@ -3,6 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
+import UniformTypeIdentifiers
 import XCTest
 
 nonisolated final class ShareImportSaveBodyTests: XCTestCase {
@@ -162,6 +163,66 @@ nonisolated final class ShareImportSaveBodyTests: XCTestCase {
         let actualClientItemID = try XCTUnwrap(self.multipartValue(named: "client_item_id", in: TransferURLProtocol.bodies[0]))
         XCTAssertEqual(actualClientItemID, expectedClientItemID)
         XCTAssertEqual(actualClientItemID, fixture.itemID.lowercased())
+    }
+
+    @MainActor
+    func testAdoptedWebPageSaveBodyUsesQuickTextPart() async throws {
+        let storeRoot = self.tempDirectory.appendingPathComponent("WebPageQueue", isDirectory: true)
+        let store = ShareImportStore(cacheRootURL: storeRoot, now: { Self.baseDate })
+        let coordinator = ShareImportCoordinator(queue: store)
+        let payload: NSDictionary = [
+            NSExtensionJavaScriptPreprocessingResultsKey: [
+                "URL": "https://example.invalid/order",
+                "title": "Order confirmed",
+                "selection": "",
+                "text": "Pickup at 6pm",
+                "truncated": false,
+            ] as NSDictionary,
+        ]
+        let plistProvider = NSItemProvider(item: payload, typeIdentifier: UTType.propertyList.identifier)
+        let item = NSExtensionItem()
+        item.attachments = [plistProvider]
+        let outcomes = await coordinator.accept(item: ShareExtensionItem(item))
+        guard case .success(let itemID)? = outcomes.first?.result else {
+            return XCTFail("Expected staged web page")
+        }
+
+        TransferURLProtocol.handler = { request, _ in
+            (
+                transferTestResponse(for: request, statusCode: 200),
+                Data(#"{"recommended_action":"do_not_start","path":"/fixture/page","timestamp":"2026-07-09T00:00:00Z"}"#.utf8)
+            )
+        }
+        let engine = TransferEngine(
+            spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("WebPageTransfers", isDirectory: true)),
+            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            endpointResolver: TransferEndpointResolverStub(.available(TransferResolvedEndpoint(baseURL: URL(string: "http://127.0.0.1:7071")!))),
+            pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [0], maxDelay: 300)),
+            clock: FakeTransferClock(wall: Self.baseDate),
+            bodyBuilder: { stored, spool in
+                if stored.manifest.saveThenStart?.phase == .savePending {
+                    return try ShareImportSaveBody.build(item: stored, spool: spool)
+                }
+                return try DefaultTransferBodyBuilder.build(item: stored, spool: spool)
+            }
+        )
+        try await engine.start()
+
+        let unresolved = await store.adoptToTransfer(
+            engine: engine,
+            diagnosticLog: nil,
+            quarantineRootURL: self.tempDirectory.appendingPathComponent("WebPageQuarantine", isDirectory: true)
+        )
+        XCTAssertEqual(unresolved, 0)
+        try await transferTestWaitFor("adopted web page save body") {
+            TransferURLProtocol.bodies.count == 1
+        }
+        let body = TransferURLProtocol.bodies[0]
+        let bodyText = String(decoding: body, as: UTF8.self)
+        XCTAssertTrue(bodyText.contains("Content-Disposition: form-data; name=\"text\"\r\n\r\n"))
+        XCTAssertFalse(bodyText.contains("name=\"file\""))
+        XCTAssertEqual(self.multipartValue(named: "text", in: body), "Order confirmed\nhttps://example.invalid/order\n\nPickup at 6pm")
+        XCTAssertEqual(self.multipartValue(named: "client_item_id", in: body), itemID.uuidString.lowercased())
     }
 
     func testSaveBodyIncludesCapturedAtAndExactWrappingByteCount() throws {

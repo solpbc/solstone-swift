@@ -283,7 +283,11 @@ targets:
         buildPhase: resources
       - path: Localization/Metadata/SolstoneShareExtension/InfoPlist.xcstrings
         buildPhase: resources
-      - SolstoneShareExtension
+      - path: SolstoneShareExtension
+        excludes:
+          - SharePreprocessing.js
+      - path: SolstoneShareExtension/SharePreprocessing.js
+        buildPhase: resources
       - Sources/Background/MaintenanceCooperator.swift
       - Sources/ShareImport/ShareImportStore.swift
       - Sources/ShareImport/ShareImportOrigin.swift
@@ -324,7 +328,8 @@ targets:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
-            NSExtensionActivationRule: extensionItems.@count > 0 AND SUBQUERY(extensionItems, $item, (($item.attachments.@count > 0 AND SUBQUERY($item.attachments, $att, SUBQUERY($att.registeredTypeIdentifiers, $uti, ($uti UTI-CONFORMS-TO "public.data" AND NOT ($uti UTI-CONFORMS-TO "public.url")) OR $uti UTI-CONFORMS-TO "public.file-url" OR $uti == "public.folder").@count > 0).@count > 0) OR ($item.attachments.@count == 0 AND $item.attributedContentText != nil))).@count > 0
+            NSExtensionActivationRule: extensionItems.@count > 0 AND SUBQUERY(extensionItems, $item, (($item.attachments.@count > 0 AND SUBQUERY($item.attachments, $att, SUBQUERY($att.registeredTypeIdentifiers, $uti, $uti UTI-CONFORMS-TO "public.data" OR $uti UTI-CONFORMS-TO "public.url" OR $uti UTI-CONFORMS-TO "public.file-url" OR $uti == "public.folder").@count > 0).@count > 0) OR ($item.attachments.@count == 0 AND $item.attributedContentText != nil))).@count > 0
+            NSExtensionJavaScriptPreprocessingFile: SharePreprocessing
   SolstoneBroadcastExtension:
     type: app-extension
     platform: iOS

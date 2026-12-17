@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Added
 
+- on iphone and ipad, the solstone app now appears in the share sheet for web pages and links. sharing a page from Safari brings its title, web address, and visible text (or selected text) into your journal. sharing a link from another app brings the link and any title or accompanying text into your journal as text, without fetching the page.
 - on iphone and ipad, the solstone app adds shortcuts to "stop audio", "open your journal", "open a glow" (starts with voice, with a keyboard option in custom shortcuts), and "type a glow", alongside "start audio" and "start or stop audio". you can assign them to the action button on iphone, use them in the Shortcuts app, or ask Siri.
 
 ### Changed
@@ -16,6 +17,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, images shared from some apps could fail to come through or arrive unreadable when those apps pass them in a packaged format instead of as plain image files. the solstone app now unpacks them so they go into your journal as readable images.
 - on iphone and ipad, tapping anywhere on a scene in glow settings switches to it, not only the name underneath.
 - longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.
 - on iphone and ipad, the "turn on audio" shortcut could fail to start audio, or could stop it if it was already on. it is replaced by "start audio", which starts audio and leaves it on if it's already running. you can still ask Siri to "turn on audio". if you already added the old shortcut, pick "start audio" instead. the extra "audio" action no longer appears in the Shortcuts picker.

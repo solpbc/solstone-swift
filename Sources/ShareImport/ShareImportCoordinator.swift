@@ -266,9 +266,18 @@ final class ShareImportCoordinator {
     }
 
     func accept(items: [ShareExtensionItem]) async -> [ShareExtensionItem.Outcome] {
+        struct DeferredWebItem {
+            let item: ShareExtensionItem
+            let webPageProviders: [ShareExtensionItemProvider]
+            let urlProviders: [ShareExtensionItemProvider]
+            let snippetProviders: [ShareExtensionItemProvider]
+        }
+
         var outcomes: [ShareExtensionItem.Outcome] = []
         var hadAuxiliaryMetadata = false
         var auxiliaryFallbackName: String?
+        var savedConcreteFile = false
+        var deferredWebItems: [DeferredWebItem] = []
 
         func recordFilenameVariants(_ raw: String?, into set: inout Set<String>) {
             guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return }
@@ -292,11 +301,21 @@ final class ShareImportCoordinator {
             }
             let auxiliaryProviders = item.providers.filter(\.isAuxiliaryMetadata)
             let activeProviders = item.providers.filter { !$0.isAuxiliaryMetadata }
+            let webPageProviders = auxiliaryProviders.filter(\.hasWebPagePropertyList)
+            let urlProviders = auxiliaryProviders.filter(\.hasRemoteURL)
             if !auxiliaryProviders.isEmpty {
                 hadAuxiliaryMetadata = true
                 if auxiliaryFallbackName == nil { auxiliaryFallbackName = item.title }
             }
             if activeProviders.isEmpty, !auxiliaryProviders.isEmpty, !item.hasEmbeddedAttachment {
+                if !webPageProviders.isEmpty || !urlProviders.isEmpty {
+                    deferredWebItems.append(DeferredWebItem(
+                        item: item,
+                        webPageProviders: webPageProviders,
+                        urlProviders: urlProviders,
+                        snippetProviders: []
+                    ))
+                }
                 continue
             }
             if !item.hasEmbeddedAttachment {
@@ -309,6 +328,7 @@ final class ShareImportCoordinator {
                             _ = try await drawing.provider.deliverFile(to: sink)
                             try Data(drawing.markdown.utf8).write(to: folder.appendingPathComponent(drawing.noteTitle + ".md"))
                         }
+                        savedConcreteFile = true
                         outcomes.append((drawing.noteTitle, .success(id)))
                         continue
                     }
@@ -321,6 +341,7 @@ final class ShareImportCoordinator {
             if item.hasEmbeddedAttachment {
                 do {
                     let id = try await stageNote { folder in try item.writeEmbeddedNote(in: folder) }
+                    savedConcreteFile = true
                     outcomes.append((item.title, .success(id)))
                 } catch {
                     outcomes.append((item.title, fail(failure(from: error))))
@@ -335,12 +356,22 @@ final class ShareImportCoordinator {
 
             let fileProviders = activeProviders.filter { !isSnippetOnly($0) }
             let snippetProviders = activeProviders.filter { isSnippetOnly($0) }
+            if fileProviders.isEmpty, !webPageProviders.isEmpty || !urlProviders.isEmpty {
+                deferredWebItems.append(DeferredWebItem(
+                    item: item,
+                    webPageProviders: webPageProviders,
+                    urlProviders: urlProviders,
+                    snippetProviders: snippetProviders
+                ))
+                continue
+            }
             var fileNames = Set<String>()
             for provider in fileProviders {
                 if Task.isCancelled { return outcomes }
                 recordFilenameVariants(provider.suggestedFilename(), into: &fileNames)
                 let (result, landedFilename) = await acceptWithFilename(provider: provider, item: item)
                 recordFilenameVariants(landedFilename, into: &fileNames)
+                if case .success = result { savedConcreteFile = true }
                 outcomes.append((provider.suggestedFilename() ?? item.title, result))
             }
             let trimmedText = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -351,6 +382,154 @@ final class ShareImportCoordinator {
             for provider in snippetProviders {
                 if Task.isCancelled { return outcomes }
                 outcomes.append((provider.suggestedFilename() ?? item.title, await accept(provider: provider, item: item)))
+            }
+        }
+
+        if !deferredWebItems.isEmpty {
+            if savedConcreteFile {
+                for deferred in deferredWebItems where !deferred.snippetProviders.isEmpty {
+                    if Task.isCancelled { return outcomes }
+                    let trimmedText = deferred.item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmedText.isEmpty {
+                        do { outcomes.append((deferred.item.title, try stageText(deferred.item.text))) }
+                        catch { outcomes.append((deferred.item.title, fail(failure(from: error)))) }
+                    }
+                    for provider in deferred.snippetProviders {
+                        if Task.isCancelled { return outcomes }
+                        outcomes.append((provider.suggestedFilename() ?? deferred.item.title, await accept(provider: provider, item: deferred.item)))
+                    }
+                }
+            } else {
+                var handledIndices = Set<Int>()
+                var handledWebPageURLs = Set<String>()
+
+                for (index, deferred) in deferredWebItems.enumerated() {
+                    if Task.isCancelled { return outcomes }
+                    guard !deferred.webPageProviders.isEmpty else { continue }
+                    var resolvedPage: SharedWebPage?
+                    for provider in deferred.webPageProviders {
+                        if Task.isCancelled { return outcomes }
+                        do {
+                            if let page = try await provider.loadWebPage(), page.hasContent {
+                                resolvedPage = page
+                                break
+                            }
+                        } catch is CancellationError where Task.isCancelled {
+                            return outcomes
+                        } catch {
+                            continue
+                        }
+                    }
+                    guard let page = resolvedPage else { continue }
+                    handledIndices.insert(index)
+                    let normalizedURL = Self.normalizedWebURLString(page.url)
+                    if let normalizedURL {
+                        handledWebPageURLs.insert(normalizedURL)
+                    }
+                    let pageTitle = Self.stripNUL(page.title).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let outcomeName = (pageTitle.isEmpty ? nil : pageTitle) ?? deferred.item.title ?? normalizedURL
+                    if page.truncated {
+                        outcomes.append((outcomeName, fail(.tooLarge)))
+                        continue
+                    }
+                    let formatted = Self.formatWebPage(page, normalizedURL: normalizedURL)
+                    do {
+                        outcomes.append((outcomeName, try stageText(formatted, filename: "shared-page.txt")))
+                    } catch {
+                        outcomes.append((outcomeName, fail(failure(from: error))))
+                    }
+                }
+
+                for (index, deferred) in deferredWebItems.enumerated() where !handledIndices.contains(index) {
+                    if Task.isCancelled { return outcomes }
+                    guard !deferred.urlProviders.isEmpty || !deferred.snippetProviders.isEmpty else { continue }
+
+                    var survivingURLs: [String] = []
+                    var seenURLs = Set<String>()
+                    var urlFailures: [ShareImportFailure] = []
+
+                    for provider in deferred.urlProviders {
+                        if Task.isCancelled { return outcomes }
+                        do {
+                            let url = try await provider.loadRemoteURL()
+                            if handledWebPageURLs.contains(url) { continue }
+                            if seenURLs.insert(url).inserted {
+                                survivingURLs.append(url)
+                            }
+                        } catch {
+                            if Task.isCancelled { return outcomes }
+                            urlFailures.append(failure(from: error))
+                        }
+                    }
+
+                    var snippetTexts: [String] = []
+                    var seenSnippets = Set<String>()
+                    var matchedBaseText = false
+                    var snippetFailures: [(String?, ShareImportFailure)] = []
+                    let baseText = Self.stripNUL(deferred.item.text).trimmingCharacters(in: .whitespacesAndNewlines)
+
+                    for provider in deferred.snippetProviders {
+                        if Task.isCancelled { return outcomes }
+                        let representations = provider.representations()
+                        guard !representations.isEmpty else { continue }
+                        var loadedRaw: String?
+                        var firstFailure: ShareImportFailure?
+                        for representation in representations {
+                            if Task.isCancelled { return outcomes }
+                            do {
+                                loadedRaw = try await deferred.item.loadText(for: provider, representation: representation)
+                                break
+                            } catch {
+                                let reason = failure(from: error)
+                                if reason == .noRoom || Task.isCancelled {
+                                    firstFailure = reason
+                                    break
+                                }
+                                if firstFailure == nil { firstFailure = reason }
+                            }
+                        }
+                        if Task.isCancelled { return outcomes }
+                        guard let raw = loadedRaw else {
+                            if let firstFailure {
+                                snippetFailures.append((provider.suggestedFilename() ?? deferred.item.title, firstFailure))
+                            }
+                            continue
+                        }
+                        let cleaned = Self.stripNUL(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !cleaned.isEmpty else { continue }
+                        if deferred.item.matchesText(raw) || (!baseText.isEmpty && cleaned == baseText) {
+                            matchedBaseText = true
+                            continue
+                        }
+                        if seenSnippets.insert(cleaned).inserted {
+                            snippetTexts.append(cleaned)
+                        }
+                    }
+
+                    let hadSurvivingSnippet = !snippetTexts.isEmpty || matchedBaseText
+                    if !survivingURLs.isEmpty || hadSurvivingSnippet {
+                        var parts: [String] = []
+                        if !baseText.isEmpty { parts.append(baseText) }
+                        parts.append(contentsOf: snippetTexts)
+                        let joinedText = parts.joined(separator: "\n\n")
+                        for url in survivingURLs where !Self.containsURL(url, in: joinedText) {
+                            parts.append(url)
+                        }
+                        let combined = parts.joined(separator: "\n\n")
+                        let outcomeName = deferred.item.title ?? survivingURLs.first
+                        do {
+                            outcomes.append((outcomeName, try stageText(combined)))
+                        } catch {
+                            outcomes.append((outcomeName, fail(failure(from: error))))
+                        }
+                    }
+                    for reason in urlFailures {
+                        outcomes.append((deferred.item.title, fail(reason)))
+                    }
+                    for (name, reason) in snippetFailures {
+                        outcomes.append((name, fail(reason)))
+                    }
+                }
             }
         }
 
@@ -420,7 +599,7 @@ extension ShareImportCoordinator {
             if isSnippetType(id) { return 7 }
             if id == UTType.rtf.identifier || id == UTType.html.identifier || id == UTType.pdf.identifier { return 2 }
             if needsJPEG(id) { return 4 }
-            if isSupportedImageContentType(id) || UTType(id)?.conforms(to: .image) == true { return 3 }
+            if isImageContentType(id) { return 3 }
             return 1
         }
         let offersOpaquePackage = identifiers.contains {
@@ -468,9 +647,9 @@ extension ShareImportCoordinator {
             || identifier.hasPrefix("dyn.") {
             return true
         }
-        if isSupportedImageContentType(identifier) { return true }
+        if isImageContentType(identifier) { return true }
         guard let type = UTType(identifier) else { return false }
-        return type.conforms(to: .url) || type.conforms(to: .image)
+        return type.conforms(to: .url)
     }
 
     nonisolated static func isSupportedContentType(_ identifier: String) -> Bool {
@@ -516,6 +695,81 @@ extension ShareImportCoordinator {
         return type.conforms(to: .plainText)
     }
 
+    nonisolated static func isImageContentType(_ identifier: String) -> Bool {
+        self.isSupportedImageContentType(identifier) || UTType(identifier)?.conforms(to: .image) == true
+    }
+
+    nonisolated static func stripNUL(_ text: String) -> String {
+        text.replacingOccurrences(of: "\0", with: "")
+    }
+
+    nonisolated static func normalizedWebURL(_ raw: String) -> URL? {
+        let cleaned = Self.stripNUL(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty,
+              let url = URL(string: cleaned),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty
+        else { return nil }
+        return url
+    }
+
+    nonisolated static func normalizedWebURLString(_ raw: String) -> String? {
+        Self.normalizedWebURL(raw)?.absoluteString
+    }
+
+    nonisolated static func containsURL(_ url: String, in text: String) -> Bool {
+        guard !url.isEmpty, !text.isEmpty else { return false }
+        let leadingDelimiters: Set<Character> = ["(", "[", "{", "<", "\"", "'"]
+        let trailingDelimiters: Set<Character> = [")", "]", "}", ">", "\"", "'"]
+        let trailingPunctuation: Set<Character> = [".", ",", ";", ":", "!", "?"]
+
+        func isBoundaryBefore(_ index: String.Index) -> Bool {
+            guard index > text.startIndex else { return true }
+            let ch = text[text.index(before: index)]
+            return ch.isWhitespace || ch.isNewline || leadingDelimiters.contains(ch)
+        }
+
+        func isBoundaryAfter(_ index: String.Index) -> Bool {
+            var cursor = index
+            while cursor < text.endIndex, trailingPunctuation.contains(text[cursor]) {
+                cursor = text.index(after: cursor)
+            }
+            guard cursor < text.endIndex else { return true }
+            let ch = text[cursor]
+            return ch.isWhitespace || ch.isNewline || trailingDelimiters.contains(ch)
+        }
+
+        var searchStart = text.startIndex
+        while searchStart < text.endIndex,
+              let range = text.range(of: url, range: searchStart..<text.endIndex)
+        {
+            if isBoundaryBefore(range.lowerBound) && isBoundaryAfter(range.upperBound) {
+                return true
+            }
+            searchStart = text.index(after: range.lowerBound)
+        }
+        return false
+    }
+
+    nonisolated static func formatWebPage(_ page: SharedWebPage, normalizedURL: String?) -> String {
+        let title = Self.stripNUL(page.title).trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = normalizedURL ?? ""
+        let selection = Self.stripNUL(page.selection).trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = Self.stripNUL(page.text).trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var headerParts: [String] = []
+        if !title.isEmpty { headerParts.append(title) }
+        if !url.isEmpty, url != title { headerParts.append(url) }
+        let header = headerParts.joined(separator: "\n")
+        let body = selection.isEmpty ? text : selection
+
+        if header.isEmpty { return body }
+        if body.isEmpty { return header }
+        return header + "\n\n" + body
+    }
+
     nonisolated static func isSupportedImageContentType(_ identifier: String) -> Bool {
         switch identifier {
         case "public.jpeg", "public.jpg", "image/jpeg",
@@ -558,7 +812,7 @@ private extension ShareImportCoordinator {
         return .failure(failure)
     }
 
-    func stageText(_ text: String) throws -> ShareImportResult {
+    func stageText(_ text: String, filename: String = "shared-text.txt") throws -> ShareImportResult {
         guard text.utf8.count <= ShareNotePackage.maxBodyBytes else { throw ShareImportStoreError.tooLarge }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return .dropped
@@ -578,7 +832,7 @@ private extension ShareImportCoordinator {
             itemTime: Date(),
             basis: "file",
             contentType: "public.plain-text",
-            filename: "shared-text.txt"
+            filename: filename
         )
         self.emit(.precheckPassed)
         self.emit(.enqueueStarted)
