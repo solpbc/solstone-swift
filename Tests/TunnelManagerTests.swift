@@ -1072,6 +1072,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.archivedAttemptsForTesting.count, 1)
         XCTAssertEqual(manager.lastFailedAttempt?.dialCount, 2)
         XCTAssertEqual(manager.lastFailedAttempt?.dialedCount, 2)
+        XCTAssertEqual(manager.lastFailedAttempt?.reportedCount, 2)
         XCTAssertEqual(
             manager.lastFailedAttempt?.candidates.map(\.address),
             ["journal-b.example:7658", "relay.example.com"]
@@ -1080,7 +1081,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     // Falsified by taking the routes from the live telemetry, which a re-dial clears before it has
-    // dialed anything: the record would then count two routes dialed and none heard.
+    // dialed anything: the record would then count two routes dialed and none reported.
     @MainActor
     func testACancelWhileARedialBuildsItsCandidatesRecordsWhatTheFirstDialHeard() async throws {
         let transport = MockCFTunnelTransport()
@@ -1132,6 +1133,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(report.outcome, .cancelled(by: .backgroundDrain))
         XCTAssertEqual(report.dialCount, 1)
         XCTAssertEqual(report.dialedCount, 2)
+        XCTAssertEqual(report.reportedCount, 2)
         XCTAssertNotNil(report.dialStartedAt)
         XCTAssertEqual(report.candidates.map(\.address), ["journal-a.example:7657", "relay.example.com"])
         await manager.disconnect(reason: .backgroundDrain)

@@ -1736,6 +1736,7 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
             let report = try XCTUnwrap(manager.lastFailedAttempt, "iteration \(iteration)")
             XCTAssertEqual(report.outcome.kind, .failed, "iteration \(iteration)")
             XCTAssertEqual(report.dialedCount, 2, "iteration \(iteration)")
+            XCTAssertEqual(report.reportedCount, 2, "iteration \(iteration)")
             XCTAssertEqual(report.candidates.map(\.route), [.directPinned, .relay], "iteration \(iteration)")
             for candidate in report.candidates {
                 guard case .failed = candidate.phase else {
@@ -1747,7 +1748,7 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         }
     }
 
-    // A journal address that accepts the connection and never answers: nothing is heard, and the
+    // A journal address that accepts the connection and never answers: no route reports, and the
     // watchdog is what ends the attempt.
     @MainActor
     func testLiveDeadlineReportHasTheElapsedTimeAndNoRouteHeard() async throws {
@@ -1766,6 +1767,7 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(elapsed, 3)
         XCTAssertLessThan(elapsed, 10)
         XCTAssertEqual(report.dialedCount, 1)
+        XCTAssertEqual(report.reportedCount, 0)
         XCTAssertEqual(report.candidates, [])
         await manager.disconnect(reason: .backgroundDrain)
     }

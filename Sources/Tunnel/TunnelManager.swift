@@ -193,9 +193,11 @@ private struct OpenAttempt: Sendable {
     var dialStartedAt: Date?
     var dialCount = 0
     var dialedCount = 0
-    /// What the last dial heard, held while a re-dial builds its candidates: the live telemetry is
-    /// cleared before the new dial begins, and until then the fields above are still the last dial's.
+    /// What the last dial's routes reported, and how many did, held while a re-dial builds its
+    /// candidates: the live telemetry is cleared before the new dial begins, and until then the
+    /// fields above are still the last dial's.
     var heardBeforeRedial: [AttemptReport.Candidate]?
+    var candidateTelemetryTotalBeforeRedial: Int?
 }
 
 private struct HomeListenerObservation: Sendable {
@@ -581,6 +583,7 @@ final class TunnelManager {
             endedAt: Date(),
             dialCount: open.dialCount,
             dialedCount: open.dialedCount,
+            reportedCount: open.candidateTelemetryTotalBeforeRedial ?? self.candidateTelemetryTotal,
             network: open.network,
             outcome: outcome,
             candidates: open.heardBeforeRedial ?? self.heardCandidates()
@@ -1405,6 +1408,7 @@ final class TunnelManager {
         self.currentDialGeneration &+= 1
         let dialGeneration = self.currentDialGeneration
         self.openAttempt?.heardBeforeRedial = self.heardCandidates()
+        self.openAttempt?.candidateTelemetryTotalBeforeRedial = self.candidateTelemetryTotal
         self.candidateTelemetry = [:]
         self.candidateTelemetryTotal = 0
         self.candidateEndpointByOrdinal = [:]
@@ -1439,10 +1443,11 @@ final class TunnelManager {
         )
 
         if self.openAttempt?.epoch == epoch {
-            self.openAttempt?.dialedCount = self.candidateEndpointByOrdinal.count
+            self.openAttempt?.dialedCount = Self.dialedCount(for: candidates)
             self.openAttempt?.dialCount += 1
             self.openAttempt?.dialStartedAt = Date()
             self.openAttempt?.heardBeforeRedial = nil
+            self.openAttempt?.candidateTelemetryTotalBeforeRedial = nil
         }
         return try await self.transport.connect(
             candidates: candidates,
@@ -2405,6 +2410,23 @@ final class TunnelManager {
             throw TunnelError.unreachable
         }
         return (candidates, post)
+    }
+
+    /// How many routes the transport dials for these candidates. A private address is listed twice,
+    /// pinned to an interface and not, but each host and port is dialed once, and at most one relay.
+    nonisolated static func dialedCount(for candidates: [TransportEndpoint]) -> Int {
+        var directs = Set<String>()
+        var hasRelay = false
+        for candidate in candidates {
+            switch candidate {
+            case .lan(let host, let port, _, _):
+                guard let port = UInt16(exactly: port) else { continue }
+                directs.insert("\(host):\(port)")
+            case .relay:
+                hasRelay = true
+            }
+        }
+        return directs.count + (hasRelay ? 1 : 0)
     }
 
     private func directCandidateKey(for endpoint: TransportEndpoint) -> String? {

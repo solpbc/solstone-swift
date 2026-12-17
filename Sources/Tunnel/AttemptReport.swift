@@ -98,9 +98,12 @@ nonisolated struct AttemptReport: Equatable, Sendable {
     /// dialed count and the candidates then describe the last dial.
     let dialCount: Int
     let dialedCount: Int
+    /// How many dialed routes had reported by the end. A failure is a report too, so this does not
+    /// say anything answered. It can exceed `candidates`, which keeps only the first few.
+    let reportedCount: Int
     let network: AttemptNetwork
     let outcome: AttemptOutcome
-    /// The routes that had reported anything by the end, in ordinal order.
+    /// The first few routes that had reported by the end, in ordinal order.
     let candidates: [Candidate]
 
     var selectedOrdinal: Int? {
@@ -122,11 +125,13 @@ nonisolated struct AttemptReport: Equatable, Sendable {
         lines.append(AppStrings.ios_tunnel_attempt_ended(ended))
         lines.append(AppStrings.ios_tunnel_attempt_outcome(self.outcome.code))
         lines.append(AppStrings.ios_tunnel_attempt_network(self.network.rawValue))
-        lines.append(AppStrings.ios_tunnel_attempt_routesheard(String(self.candidates.count), String(self.dialedCount)))
+        if self.dialStartedAt != nil {
+            lines.append(AppStrings.ios_tunnel_attempt_routesheard(String(self.reportedCount), String(self.dialedCount)))
+        }
         if self.dialCount > 1 {
             lines.append(AppStrings.ios_tunnel_attempt_dialcount(String(self.dialCount)))
         }
-        if self.candidates.isEmpty {
+        if self.dialStartedAt != nil, self.reportedCount == 0 {
             lines.append(AppStrings.ios_tunnel_attempt_noneheard(ended))
         }
         for candidate in self.candidates {

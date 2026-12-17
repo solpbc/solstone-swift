@@ -22,6 +22,7 @@ private final class GatedTransport: Transporting {
     }
     let generationSnapshot = TransportGenerationSnapshot(currentGeneration: 0, activeGeneration: nil, lastClosedGeneration: nil)
     private(set) var connectCount = 0
+    private(set) var candidates: [TransportEndpoint] = []
     private(set) var disconnectCount = 0
     var holdsDisconnects = false
     var holdsBackgroundChange = false
@@ -56,6 +57,7 @@ private final class GatedTransport: Transporting {
         onStageChange: @Sendable @escaping (TransportStage) -> Void
     ) async throws -> Int {
         self.connectCount += 1
+        self.candidates = candidates
         self.onDisconnect = onDisconnect
         self.onStageChange = onStageChange
         let number = self.connectCount
@@ -125,11 +127,12 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
 
         init(
             connectDeadline: Duration = .seconds(30),
+            pairing storedPairing: StoredPairing = ConnectAttemptRecordTests.pairing(),
             log: DiagnosticLog = DiagnosticLog(),
             recent: RecentConnectionLog = RecentConnectionLog(),
             fallbackScenePhase: @escaping @MainActor () -> TunnelScenePhase = { .active }
         ) {
-            let pairing = OSAllocatedUnfairLock<StoredPairing?>(initialState: ConnectAttemptRecordTests.pairing())
+            let pairing = OSAllocatedUnfairLock<StoredPairing?>(initialState: storedPairing)
             self.log = log
             self.recent = recent
             self.store = PairingCredentialStore(
@@ -178,7 +181,10 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         }
     }
 
-    private static func pairing(instanceID: String = "instance-123") -> StoredPairing {
+    private static func pairing(
+        instanceID: String = "instance-123",
+        localEndpoints: [LocalEndpoint] = [LocalEndpoint(host: "journal-a.example", port: 7657, scope: "lan")]
+    ) -> StoredPairing {
         let claims: [String: Any] = [
             "iss": "independent-issuer", "sub": "instance:\(instanceID)", "aud": "spl-relay",
             "scope": "session.dial", "ver": 2, "instance_id": instanceID,
@@ -197,7 +203,7 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
             clientKeyPEM: "key",
             caChainPEM: CertlessTrustConstants.caPEM,
             relayEnrollment: .enrolled(deviceToken: "e30.\(payload).sig", expiresAt: nil),
-            localEndpoints: [LocalEndpoint(host: "journal-a.example", port: 7657, scope: "lan")],
+            localEndpoints: localEndpoints,
             pairedAt: Date(timeIntervalSince1970: 1_776_144_000)
         )
     }
@@ -554,6 +560,15 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         XCTAssertEqual(report.dialCount, 0)
         XCTAssertNil(report.dialStartedAt)
         XCTAssertEqual(report.candidates, [])
+        let formatter = DiagnosticTimestamp.makeFormatter()
+        let ended = formatter.string(from: report.endedAt)
+        XCTAssertEqual(report.detailLines(formatter: formatter), [
+            AppStrings.ios_tunnel_attempt_started(formatter.string(from: report.startedAt)),
+            AppStrings.ios_tunnel_attempt_notdialed(),
+            AppStrings.ios_tunnel_attempt_ended(ended),
+            AppStrings.ios_tunnel_attempt_outcome("deadline"),
+            AppStrings.ios_tunnel_attempt_network("unknown"),
+        ])
         await rig.manager.disconnect(reason: .backgroundDrain)
         rig.assertRecordedOnce(begun: 1)
     }
@@ -587,6 +602,86 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
             .init(ordinal: 1, route: .relay, address: "relay.example.com", phase: .started),
         ])
         XCTAssertEqual(rig.recent.rows.map(\.route), ["direct(lan)"])
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    /// Reports a failure for one route, the way a finished dial does.
+    @MainActor
+    private func emitFailure(_ rig: Rig, route: TunnelAttemptRoute, ordinal: Int) {
+        rig.transport.emit(.attemptEvent(TunnelAttemptEvent(route: route, ordinal: ordinal, phase: .started)))
+        rig.transport.emit(.attemptEvent(TunnelAttemptEvent(
+            route: route, ordinal: ordinal, phase: .failed(.unreachable, elapsedMilliseconds: 0)
+        )))
+    }
+
+    // A private address is a candidate twice and dialed once. Falsified by counting candidates.
+    @MainActor
+    func testAPrivateAddressListedTwiceCountsAsOneDial() async throws {
+        let rig = Rig(pairing: Self.pairing(
+            localEndpoints: [LocalEndpoint(host: "192.168.1.20", port: 7657, scope: "lan")]
+        ))
+        let attempt = await self.startDial(rig)
+        let sorted = CandidateOrdering.sorted(rig.transport.candidates, preferredEndpoint: nil)
+        XCTAssertEqual(sorted.count, 3)
+        let relay = try XCTUnwrap(sorted.firstIndex { if case .relay = $0 { true } else { false } })
+
+        // The transport reports a direct dial against the first candidate with its address.
+        self.emitFailure(rig, route: .directPinned, ordinal: 0)
+        self.emitFailure(rig, route: .relay, ordinal: relay)
+        await self.waitUntil { rig.log.events.contains { $0.message.hasPrefix("candidate \(relay): relay failed") } }
+        rig.transport.finishConnect(.failure(SessionError.unreachable))
+        await attempt.value
+        rig.manager.cancelReconnect()
+
+        let report = try XCTUnwrap(rig.manager.lastFailedAttempt)
+        XCTAssertEqual(report.dialedCount, 2)
+        XCTAssertEqual(report.reportedCount, 2)
+        XCTAssertEqual(report.candidates.map(\.address), ["192.168.1.20:7657", "relay.example.com"])
+        XCTAssertTrue(
+            rig.manager.diagnosticSnapshotLines().contains("  \(AppStrings.ios_tunnel_attempt_routesheard("2", "2"))")
+        )
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testDialedCountFollowsTheTransportsOwnRules() throws {
+        let relay = TransportEndpoint.relay(
+            endpoint: try XCTUnwrap(URL(string: "wss://relay.example.com")), instanceID: "instance-123", deviceToken: "token"
+        )
+        XCTAssertEqual(TunnelManager.dialedCount(for: []), 0)
+        XCTAssertEqual(TunnelManager.dialedCount(for: [relay, relay]), 1)
+        XCTAssertEqual(TunnelManager.dialedCount(for: [
+            .lan(host: "192.168.1.20", port: 7657, scope: "lan"),
+            .lan(host: "192.168.1.20", port: 7657, scope: "lan", unpinnedInterface: true),
+            .lan(host: "192.168.1.20", port: 7657, scope: "vpn"),
+            .lan(host: "192.168.1.20", port: 7658, scope: "lan"),
+            .lan(host: "192.168.1.21", port: 65_536, scope: "lan"),
+        ]), 2)
+    }
+
+    // The report lists only the first few routes. Falsified by counting the listed ones.
+    @MainActor
+    func testTheReportedCountIncludesRoutesTheReportDoesNotList() async throws {
+        let rig = Rig(pairing: Self.pairing(
+            localEndpoints: (0..<7).map { LocalEndpoint(host: "journal-\($0).example", port: 7657, scope: "lan") }
+        ))
+        let attempt = await self.startDial(rig)
+        for ordinal in 0..<7 {
+            self.emitFailure(rig, route: .directPinned, ordinal: ordinal)
+        }
+        self.emitFailure(rig, route: .relay, ordinal: 7)
+        rig.transport.emit(.attemptUpdatesFinished)
+        await self.waitUntil { rig.log.events.contains { $0.message.hasPrefix("candidate telemetry:") } }
+        rig.transport.finishConnect(.failure(SessionError.unreachable))
+        await attempt.value
+        rig.manager.cancelReconnect()
+
+        let report = try XCTUnwrap(rig.manager.lastFailedAttempt)
+        XCTAssertEqual(report.candidates.count, 6)
+        XCTAssertEqual(report.dialedCount, 8)
+        XCTAssertTrue(
+            report.detailLines(formatter: DiagnosticTimestamp.makeFormatter())
+                .contains(AppStrings.ios_tunnel_attempt_routesheard("8", "8"))
+        )
         await rig.manager.disconnect(reason: .backgroundDrain)
     }
 
