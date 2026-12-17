@@ -644,11 +644,11 @@ nonisolated final class RefusedItemsExportTests: XCTestCase {
 
         let lines = log.snapshot(tunnel: TunnelManager()).components(separatedBy: "\n")
 
-        let stamp = try NSRegularExpression(pattern: #"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} [\x21-\x7E]+$"#)
+        let stamp = try NSRegularExpression(pattern: #"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} [+-][0-9]{2}:[0-9]{2}$"#)
         let header = lines[1]
         XCTAssertNotNil(stamp.firstMatch(in: header, range: NSRange(header.startIndex..<header.endIndex, in: header)), header)
         let eventLine = try XCTUnwrap(lines.first { $0.contains("probe event") })
-        XCTAssertTrue(eventLine.hasPrefix("[2024-04-20 13:37:24 "), eventLine)
+        XCTAssertTrue(eventLine.hasPrefix("[2024-04-20 13:37:24.000 "), eventLine)
         XCTAssertTrue(eventLine.unicodeScalars.allSatisfy(\.isASCII), eventLine)
         XCTAssertTrue(header.unicodeScalars.allSatisfy(\.isASCII), header)
     }
