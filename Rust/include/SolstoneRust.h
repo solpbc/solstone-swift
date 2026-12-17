@@ -44,3 +44,17 @@ typedef struct {
     void (*release)(void *);
 } SolstoneSlot;
 uint64_t solstone_keyed_connect(const uint8_t *handle, size_t count, SolstoneSlot slot);
+
+// MOVE borrows every input and output for one synchronous callback only.
+typedef void (*SolstonePrepared)(void *, SolstoneSpan, SolstoneSpan, SolstoneSpan);
+typedef struct {
+    SolstoneSpan wire, handle, leaf, device_key, move_key;
+} SolstoneMoved;
+typedef struct {
+    void *context;
+    int32_t (*current)(void *);
+    size_t (*read)(void *, uint32_t, uint8_t *, size_t);
+    void (*receive)(void *, const SolstoneMoved *);
+} SolstoneMove;
+void solstone_prepare_move(void *context, SolstonePrepared receive);
+void solstone_resume_move(SolstoneMove attempt);

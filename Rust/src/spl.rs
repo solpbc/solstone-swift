@@ -11,6 +11,7 @@ use std::slice;
 
 mod connection;
 mod enrollment;
+mod movement;
 
 use spl_client::abi;
 use zeroize::{Zeroize, Zeroizing};

@@ -22,7 +22,7 @@ nonisolated final class KeyedAdmission: KeyedCustody {
     private let guardLock: OSAllocatedUnfairLock<State>
 
     init(slot: KeyedPairingSlot, expected: Snapshot) throws {
-        guard [.approved, .confirmed].contains(expected.phase),
+        guard [.approved, .confirmed, .proving].contains(expected.phase),
               let handle = expected.binding?.handle,
               try slot.current() == expected else { throw KeyedStorageError.unavailable }
         self.slot = slot
@@ -59,7 +59,7 @@ nonisolated final class KeyedAdmission: KeyedCustody {
     func admitted() -> Bool {
         self.guardLock.withLock { state in
             guard self.check(&state) != nil else { return false }
-            if state.expected.phase == .approved {
+            if state.expected.phase == .approved || state.expected.phase == .proving {
                 do {
                     state.expected = try self.slot.change(state.expected, .trafficOK)
                 } catch {

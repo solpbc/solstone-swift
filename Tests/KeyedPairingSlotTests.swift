@@ -16,11 +16,17 @@ private final class SlotItems: KeyedItems {
         var readsFail = false
         var dropPeerOnUpdate = false
         var beforeFailure: Int?
+        var failReadbackAfter: Int?
+        var failedItem: KeyedItem?
     }
     let state = OSAllocatedUnfairLock(initialState: Storage())
 
     func read(_ item: KeyedItem) throws -> Data? {
         try state.withLock {
+            if $0.failedItem == item {
+                $0.failedItem = nil
+                throw KeyedStorageError.unavailable
+            }
             if item == .device && $0.readsFail { throw KeyedStorageError.unavailable }
             let data = $0.rows[item]
             if item == .portable, let replacement = $0.afterNextPeerRead {
@@ -37,6 +43,10 @@ private final class SlotItems: KeyedItems {
                 $0.beforeFailure = count - 1
             }
             $0.rows[item] = data
+            if let count = $0.failReadbackAfter {
+                if count == 0 { $0.failedItem = item }
+                $0.failReadbackAfter = count > 0 ? count - 1 : nil
+            }
         }
     }
     func write(_ data: Data, to item: KeyedItem, creating: Bool = false) throws {
@@ -635,5 +645,255 @@ extension KeyedPairingSlotTests {
         var result: CFTypeRef?
         XCTAssertEqual(SecItemCopyMatching(siblingRead as CFDictionary, &result), errSecSuccess)
         XCTAssertEqual(result as? Data, sentinel)
+    }
+}
+
+extension KeyedPairingSlotTests {
+    private func restoreForMove(_ items: SlotItems) throws {
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(self.stage(slot), .approve)
+        _ = try slot.change(approved, .trafficOK)
+        items.state.withLock { $0.rows[.device] = nil }
+        XCTAssertEqual(try slot.current().phase, .restored)
+    }
+
+    #if DEBUG && SOLSTONE_SPL2
+    func testPairRetryKeepsSuccessorAndRejectsOldRestore() async throws {
+        let items = SlotItems()
+        try self.restoreForMove(items)
+        let slot = KeyedPairingSlot(items: items)
+        let restored = try slot.current()
+        let cancelled = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await slot.retryTarget(restored)
+        }
+        do {
+            _ = try await cancelled.value
+            XCTFail("cancelled retry")
+        } catch is CancellationError {}
+        XCTAssertEqual(try slot.current(), restored)
+
+        let proving = try await Task.detached {
+            try slot.runMove(restored, cancelled: { false }) { _, _, _ in Self.movedFixture() }
+        }.value
+        let cold = KeyedPairingSlot(items: items)
+        do {
+            _ = try await cold.retryTarget(restored)
+            XCTFail("stale restore")
+        } catch KeyedStorageError.unavailable {}
+        let target = try await cold.retryTarget(cold.current())
+        XCTAssertEqual(target, proving)
+        let access = try KeyedAdmission(slot: cold, expected: target)
+        XCTAssertTrue(access.admitted())
+        XCTAssertThrowsError(try KeyedAdmission(slot: cold, expected: proving))
+        XCTAssertEqual(try cold.current().phase, .confirmed)
+    }
+    #endif
+
+    func testMoveOnlyReplaysTheOriginalDeviceOperationInsideItsWindow() async throws {
+        let items = SlotItems()
+        try self.restoreForMove(items)
+        try await Task.detached {
+            let clock = OSAllocatedUnfairLock(initialState: UInt64(100))
+            let slot = KeyedPairingSlot(items: items, now: { clock.withLock { $0 } })
+            let original = try slot.current()
+            var attempted: [PhoneOperation] = []
+            let lost: KeyedPairingSlot.Exchange = { operation, _, check in
+                XCTAssertTrue(check())
+                XCTAssertNil(try? slot.current())
+                attempted.append(operation)
+                return nil
+            }
+            items.fail(after: 0)
+            XCTAssertThrowsError(try slot.runMove(original, cancelled: { false }, exchange: lost))
+            items.fail(after: nil)
+            XCTAssertThrowsError(try slot.runMove(original, cancelled: { true }, exchange: lost))
+            XCTAssertTrue(attempted.isEmpty)
+            for time: UInt64 in [100, 999, 1000, 500] {
+                clock.withLock { $0 = time }
+                XCTAssertThrowsError(try slot.runMove(slot.current(), cancelled: { false }, exchange: lost))
+                XCTAssertEqual(try slot.current().phase, .moving)
+            }
+            guard attempted.count == 4 else { return XCTFail("missing attempt") }
+            XCTAssertTrue(attempted[0] == attempted[1])
+            XCTAssertTrue(attempted[1].id != attempted[2].id && attempted[2].id != attempted[3].id)
+            XCTAssertThrowsError(try slot.runMove(original, cancelled: { false }, exchange: lost))
+            XCTAssertEqual(attempted.count, 4)
+        }.value
+    }
+
+    nonisolated private static func movedFixture() -> KeyedPairingSlot.MoveReply {
+        KeyedPairingSlot.MoveReply(wire: Data(repeating: 4, count: 72), handle: Data(repeating: 5, count: 16),
+                                   leaf: Data([7, 8]), deviceKey: Data(repeating: 10, count: 32),
+                                   moveKey: Data(repeating: 11, count: 32))
+    }
+
+    func testMoveAdmissionResumesAtEveryPromotionBoundary() async throws {
+        for checkpoint in 0...2 {
+            let items = SlotItems()
+            try self.restoreForMove(items)
+            try await Task.detached {
+                let slot = KeyedPairingSlot(items: items)
+                let old = try items.read(.portable)
+                let reply = KeyedPairingSlotTests.movedFixture()
+                let proving = try slot.runMove(slot.current(), cancelled: { false }) { _, _, _ in reply }
+                XCTAssertEqual(proving.phase, .proving)
+                XCTAssertTrue(try items.read(.portable) == old)
+                XCTAssertTrue(try slot.proof(proving).deviceKey == reply.deviceKey)
+                XCTAssertThrowsError(try slot.moveMaterial(proving))
+                let owner = try KeyedAdmission(slot: slot, expected: proving)
+                items.fail(after: checkpoint)
+                XCTAssertFalse(owner.admitted())
+                items.fail(after: nil)
+                let cold = KeyedPairingSlot(items: items)
+                if checkpoint == 0 {
+                    XCTAssertEqual(try cold.current(), proving)
+                    XCTAssertThrowsError(try cold.runMove(proving, cancelled: { false }) { _, _, _ in XCTFail(); return nil })
+                    XCTAssertTrue(try KeyedAdmission(slot: cold, expected: proving).admitted())
+                }
+                let ready = try cold.current()
+                XCTAssertEqual(ready.phase, .confirmed)
+                XCTAssertTrue(ready.binding == proving.binding)
+                let bytes = try XCTUnwrap(items.read(.device))
+                let fields = try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, format: nil) as? [String: Any])
+                XCTAssertNil(fields["movement"])
+                items.state.withLock { $0.rows[.device] = nil }
+                let restored = try cold.current()
+                XCTAssertTrue(try cold.moveMaterial(restored).moveKey == reply.moveKey)
+                XCTAssertTrue(restored.binding == ready.binding)
+            }.value
+        }
+    }
+
+    func testMoveLostWriteCancellationAndVerifiedRemoval() async throws {
+        let items = SlotItems()
+        try self.restoreForMove(items)
+        try await Task.detached {
+            let slot = KeyedPairingSlot(items: items)
+            let cancel = OSAllocatedUnfairLock(initialState: false)
+            var first: PhoneOperation?
+            items.fail(after: 1)
+            XCTAssertThrowsError(try slot.runMove(slot.current(), cancelled: { false }) { operation, _, _ in
+                first = operation
+                return KeyedPairingSlotTests.movedFixture()
+            })
+            items.fail(after: nil)
+            XCTAssertEqual(try slot.current().phase, .moving)
+            XCTAssertThrowsError(try slot.runMove(slot.current(), cancelled: { cancel.withLock { $0 } }) { operation, _, _ in
+                XCTAssertTrue(operation == first)
+                cancel.withLock { $0 = true }
+                return KeyedPairingSlotTests.movedFixture()
+            })
+            let proving = try slot.current()
+            XCTAssertEqual(proving.phase, .proving)
+            let owner = try KeyedAdmission(slot: slot, expected: proving)
+            owner.cancel()
+            owner.revoked()
+            XCTAssertEqual(try slot.current().phase, .vacant)
+            XCTAssertNil(try items.read(.portable))
+        }.value
+    }
+}
+
+extension KeyedPairingSlotTests {
+    func testMoveChecksRouteOnEachLegAndCannotPromoteOverAnotherRestore() async throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(self.stage(slot, relay: true), .approve)
+        _ = try slot.change(approved, .trafficOK)
+        items.state.withLock { $0.rows[.device] = nil }
+        let unrelated = SlotItems()
+        try self.restoreForMove(unrelated)
+        let other = try XCTUnwrap(unrelated.read(.portable))
+        let expiry = self.expiry
+        try await Task.detached {
+            let clock = OSAllocatedUnfairLock(initialState: expiry - 1)
+            let client = KeyedPairingSlot(items: items, now: { clock.withLock { $0 } })
+            let ready = try client.current()
+            XCTAssertThrowsError(try client.runMove(ready, cancelled: { false }) { _, _, current in
+                XCTAssertTrue(current())
+                clock.withLock { $0 = expiry }
+                XCTAssertFalse(current())
+                return nil
+            })
+            XCTAssertThrowsError(try client.runMove(client.current(), cancelled: { false }) { _, _, _ in
+                XCTFail("expired route")
+                return nil
+            })
+            clock.withLock { $0 = expiry - 1 }
+            let proving = try client.runMove(client.current(), cancelled: { false }) { _, _, _ in
+                KeyedPairingSlotTests.movedFixture()
+            }
+            items.fail(after: 1)
+            XCTAssertThrowsError(try client.change(proving, .trafficOK))
+            items.fail(after: nil)
+            try items.write(other, to: .portable)
+            XCTAssertThrowsError(try client.current())
+            XCTAssertTrue(try items.read(.portable) == other)
+        }.value
+    }
+}
+
+extension KeyedPairingSlotTests {
+    func testMoveRejectsSameRevisionParentOrRouteChange() async throws {
+        let items = SlotItems()
+        let slot = KeyedPairingSlot(items: items)
+        let approved = try slot.change(self.stage(slot, relay: true), .approve)
+        let active = try slot.change(approved, .trafficOK)
+        let original = try XCTUnwrap(items.read(.portable))
+        items.state.withLock { $0.rows[.device] = nil }
+        let restored = try slot.current()
+        let jid = try XCTUnwrap(active.binding?.jid)
+        let values = ["relayBundle": self.bundle(jid, signature: 1), "moveKey": Data(repeating: 111, count: 32)]
+        for (name, value) in values {
+            var fields = try XCTUnwrap(PropertyListSerialization.propertyList(from: original, format: nil) as? [String: Any])
+            fields[name] = value
+            try items.write(PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0), to: .portable)
+            XCTAssertEqual(try slot.current().phase, .restored)
+            XCTAssertThrowsError(try slot.moveMaterial(restored))
+            await Task.detached {
+                do {
+                    _ = try slot.runMove(restored, cancelled: { false }) { _, _, _ in XCTFail("changed snapshot"); return nil }
+                    XCTFail("unexpected MOVE")
+                } catch {}
+            }.value
+            XCTAssertNil(try items.read(.device))
+        }
+    }
+
+    func testMoveReadbackFailureNeverReissuesAfterMOVED() async throws {
+        for checkpoint in 0...4 {
+            let items = SlotItems()
+            try self.restoreForMove(items)
+            try await Task.detached {
+                let slot = KeyedPairingSlot(items: items, now: { 100 })
+                let reply = KeyedPairingSlotTests.movedFixture()
+                items.state.withLock { $0.failReadbackAfter = checkpoint }
+                var exchanges = 0
+                let send: KeyedPairingSlot.Exchange = { _, _, _ in exchanges += 1; return reply }
+                if checkpoint < 2 {
+                    XCTAssertThrowsError(try slot.runMove(slot.current(), cancelled: { false }, exchange: send))
+                } else {
+                    let proving = try slot.runMove(slot.current(), cancelled: { false }, exchange: send)
+                    XCTAssertThrowsError(try slot.change(proving, .trafficOK))
+                }
+                XCTAssertEqual(exchanges, checkpoint == 0 ? 0 : 1)
+                let cold = KeyedPairingSlot(items: items, now: { 5000 })
+                let state = try cold.current()
+                if checkpoint == 0 {
+                    XCTAssertEqual(state.phase, .moving)
+                    return
+                }
+                XCTAssertEqual(state.phase, checkpoint == 1 ? .proving : .confirmed)
+                if checkpoint == 1 {
+                    let data = try XCTUnwrap(items.read(.device))
+                    let fields = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+                    let move = try XCTUnwrap(fields["movement"] as? [String: Any])
+                    XCTAssertTrue((move["moved"] as? Data) == reply.wire)
+                }
+                XCTAssertThrowsError(try cold.runMove(state, cancelled: { false }, exchange: send))
+                XCTAssertEqual(exchanges, 1)
+            }.value
+        }
     }
 }

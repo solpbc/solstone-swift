@@ -71,6 +71,7 @@ nonisolated struct KeyedPairingSlot: Sendable {
     enum Phase: String, Codable, Sendable {
         case vacant, unconfirmed, approved, confirmed, retiring
         case incomplete, restored, needsRoute, recovery
+        case moving, proving, promoting
     }
     enum Action { case approve, mismatch, abandon, trafficOK, revoked }
     struct Snapshot: Sendable, Equatable {
@@ -79,6 +80,8 @@ nonisolated struct KeyedPairingSlot: Sendable {
         let binding: KeyedBinding?
         let leaf: Data?
         let spki: Data?
+        fileprivate let parentDigest: Data?
+        fileprivate let routeDigest: Data?
     }
 
     private struct Local: Codable {
@@ -87,9 +90,10 @@ nonisolated struct KeyedPairingSlot: Sendable {
         let device: KeyedDevice?
         let peerID: UUID?
         let retiring: KeyedBinding?
+        var movement: Movement?
     }
 
-    private struct Portable: Codable, CustomReflectable {
+    private struct Portable: Codable, Equatable, CustomReflectable {
         let revision: UUID
         let binding: KeyedBinding
         let moveKey: Data
@@ -170,6 +174,9 @@ nonisolated struct KeyedPairingSlot: Sendable {
             else { phase = .needsRoute }
             return (Local(revision: portable.revision, phase: phase, device: nil, peerID: portable.revision, retiring: nil), portable)
         }
+        if let movement = local.movement {
+            return try self.reopen(local, portable, movement)
+        }
         if local.phase == .retiring { return (try self.finishRemoval(local, peer: portable), nil) }
         guard local.retiring == nil else { throw KeyedStorageError.unavailable }
         if local.phase == .vacant && local.device == nil && local.peerID == nil && portable == nil { return (local, nil) }
@@ -195,8 +202,11 @@ nonisolated struct KeyedPairingSlot: Sendable {
     }
 
     private func snapshot(_ local: Local, _ portable: Portable?) -> Snapshot {
-        Snapshot(phase: local.phase, revision: local.revision, binding: local.device?.binding ?? portable?.binding,
-                 leaf: local.device?.leaf, spki: local.device?.spki)
+        let restored = [.restored, .moving].contains(local.phase) ? portable : nil
+        return Snapshot(phase: local.phase, revision: local.revision, binding: local.device?.binding ?? portable?.binding,
+                 leaf: local.device?.leaf, spki: local.device?.spki,
+                 parentDigest: restored.map { Data(SHA256.hash(data: $0.moveKey)) },
+                 routeDigest: restored?.relayBundle.map { Data(SHA256.hash(data: $0)) })
     }
 
     private func guarded<T: Sendable>(
@@ -341,7 +351,7 @@ nonisolated struct KeyedPairingSlot: Sendable {
     func change(_ expected: Snapshot, _ action: Action) throws -> Snapshot {
         let revoking: Bool
         switch action {
-        case .revoked: revoking = [.approved, .confirmed].contains(expected.phase)
+        case .revoked: revoking = [.approved, .confirmed, .proving].contains(expected.phase)
         case .abandon: revoking = [.incomplete, .unconfirmed, .approved].contains(expected.phase)
         case .mismatch: revoking = expected.phase == .unconfirmed
         default: revoking = false
@@ -350,6 +360,18 @@ nonisolated struct KeyedPairingSlot: Sendable {
             switch (local.phase, action) {
             case (.unconfirmed, .approve):
                 return try self.snapshot(self.publish(.approved, local.device, peerID: local.peerID), peer)
+            case (.proving, .trafficOK):
+                var intent = Local(revision: UUID(), phase: .promoting, device: local.device,
+                                   peerID: local.peerID, retiring: nil)
+                intent.movement = local.movement
+                try self.save(intent, to: .device)
+                let (confirmed, portable) = try self.load()
+                return self.snapshot(confirmed, portable)
+            case (.proving, .revoked):
+                // Until promotion the portable item still names the predecessor.
+                _ = try self.publish(.retiring, nil, peerID: peer?.revision, retiring: peer?.binding)
+                let (empty, _) = try self.load()
+                return self.snapshot(empty, nil)
             case (.approved, .trafficOK):
                 _ = try self.publish(.confirmed, local.device, peerID: local.peerID)
                 let (confirmed, portable) = try self.load()
@@ -366,7 +388,7 @@ nonisolated struct KeyedPairingSlot: Sendable {
 
     func proof(_ expected: Snapshot) throws -> KeyedDevice {
         try self.guarded(expected) { local, _ in
-            guard [.approved, .confirmed].contains(local.phase), let device = local.device,
+            guard [.approved, .confirmed, .proving].contains(local.phase), let device = local.device,
                   device.binding.accepts(device.relayBundle, now: self.now()) else {
                 throw KeyedStorageError.unavailable
             }
@@ -388,6 +410,159 @@ nonisolated struct KeyedPairingSlot: Sendable {
         try self.guarded(expected) { local, peer in
             guard local.phase == .restored, let peer, expected.binding == peer.binding else { throw KeyedStorageError.unavailable }
             return MoveMaterial(binding: peer.binding, moveKey: peer.moveKey, relayBundle: peer.relayBundle)
+        }
+    }
+}
+
+nonisolated extension KeyedPairingSlot {
+    // Entirely ThisDeviceOnly, including the prospective portable item.
+    nonisolated private struct Movement: Codable, Equatable, CustomReflectable {
+        let previous: KeyedBinding
+        let parentDigest: Data
+        let routeDigest: Data?
+        let started: UInt64
+        let operation: PhoneOperation
+        var moved: Data?
+        var successor: Portable?
+        var customMirror: Mirror { Mirror(self, children: [:]) }
+
+        func matches(_ peer: Portable) -> Bool {
+            peer.eligible && previous == peer.binding && parentDigest == Data(SHA256.hash(data: peer.moveKey))
+                && routeDigest == peer.relayBundle.map { Data(SHA256.hash(data: $0)) }
+        }
+
+        func fresh(_ now: UInt64) -> Bool { now >= started && now - started < 900 }
+    }
+
+    private func reopen(_ local: Local, _ portable: Portable?, _ move: Movement) throws -> (Local, Portable?) {
+        guard let peer = portable, local.retiring == nil else { throw KeyedStorageError.unavailable }
+        let previous = local.peerID == peer.revision && move.matches(peer)
+        if local.phase == .moving, previous, local.device == nil, move.moved == nil, move.successor == nil {
+            return (local, peer)
+        }
+        // MOVED is a permanent proving marker. A lost ok or interrupted
+        // promotion can never send the device back to the predecessor.
+        guard let device = local.device, let next = move.successor, next.eligible,
+              next.binding == device.binding, next.relayBundle == device.relayBundle,
+              next.binding.jid == move.previous.jid, next.binding.ca == move.previous.ca,
+              next.binding.path == move.previous.path, next.binding.handle != move.previous.handle,
+              next.moveKey.count == 32, move.moved?.isEmpty == false,
+              move.operation.signingKey == device.privateKey, move.operation.spki == device.spki else {
+            throw KeyedStorageError.unavailable
+        }
+        try device.validate()
+        if local.phase == .proving, previous { return (local, peer) }
+        guard local.phase == .promoting, previous || peer == next else { throw KeyedStorageError.unavailable }
+        if previous { try self.save(next, to: .portable) }
+        return (try self.publish(.confirmed, device, peerID: next.revision), next)
+    }
+
+    private func prepareMove(_ expected: Snapshot) throws -> (Local, Portable, Movement) {
+        let (local, portable) = try self.load()
+        guard let peer = portable, peer.eligible, self.snapshot(local, peer) == expected,
+              [.restored, .moving].contains(local.phase), local.device == nil,
+              peer.binding.accepts(peer.relayBundle, now: self.now()) else { throw KeyedStorageError.unavailable }
+        let now = self.now()
+        if let existing = local.movement, existing.fresh(now) { return (local, peer, existing) }
+        guard now != .max, let operation = PhoneOperation.prepare() else { throw KeyedStorageError.unavailable }
+        let move = Movement(previous: peer.binding, parentDigest: Data(SHA256.hash(data: peer.moveKey)),
+                            routeDigest: peer.relayBundle.map { Data(SHA256.hash(data: $0)) },
+                            started: now, operation: operation)
+        let prepared = Local(revision: UUID(), phase: .moving, device: nil, peerID: peer.revision,
+                             retiring: nil, movement: move)
+        try self.save(prepared, to: .device, creating: local.phase == .restored)
+        return (prepared, peer, move)
+    }
+
+    private func checkMove(_ revision: UUID, _ peer: Portable, _ move: Movement) throws {
+        let (local, portable) = try self.load()
+        guard local.revision == revision, local.phase == .moving, local.movement == move, portable == peer else {
+            throw KeyedStorageError.unavailable
+        }
+    }
+
+    struct MoveReply: Sendable, CustomReflectable {
+        let wire, handle, leaf, deviceKey, moveKey: Data
+        var customMirror: Mirror { Mirror(self, children: [:]) }
+    }
+
+    private func storeMove(_ reply: MoveReply, peer: Portable, movement: Movement) throws -> Snapshot {
+        let op = movement.operation
+        let binding = KeyedBinding(jid: peer.binding.jid, handle: reply.handle,
+                                   cid: Data(SHA256.hash(data: reply.leaf)), ca: peer.binding.ca, path: peer.binding.path)
+        let device = KeyedDevice(binding: binding, leaf: reply.leaf, spki: op.spki, privateKey: op.signingKey,
+                                 deviceKey: reply.deviceKey, relayBundle: peer.relayBundle)
+        try device.validate()
+        guard !reply.wire.isEmpty, reply.moveKey.count == 32, reply.handle != peer.binding.handle else {
+            throw KeyedStorageError.unavailable
+        }
+        var saved = movement
+        saved.moved = reply.wire
+        saved.successor = Portable(revision: UUID(), binding: binding, moveKey: reply.moveKey,
+                                   relayBundle: peer.relayBundle, eligible: true)
+        let proving = Local(revision: UUID(), phase: .proving, device: device, peerID: peer.revision,
+                            retiring: nil, movement: saved)
+        try self.save(proving, to: .device)
+        let (reopened, original) = try self.load()
+        guard reopened.revision == proving.revision, reopened.movement == saved, original == peer else {
+            throw KeyedStorageError.unavailable
+        }
+        return self.snapshot(reopened, original)
+    }
+
+    typealias Exchange = (PhoneOperation, MoveMaterial, @escaping @Sendable () -> Bool) -> MoveReply?
+
+    func runMove(_ expected: Snapshot, cancelled: @escaping @Sendable () -> Bool,
+                 exchange: Exchange) throws -> Snapshot {
+        try KeyedConnection.withMoveReservation {
+            let id = UUID()
+            guard !cancelled() else { throw KeyedStorageError.unavailable }
+            let (prepared, peer, move) = try Self.guardLock.withLock { gate in
+                guard gate.attempt == nil, !gate.fenced.contains(expected.revision) else {
+                    throw KeyedStorageError.unavailable
+                }
+                let prepared = try self.prepareMove(expected)
+                gate.attempt = id
+                return prepared
+            }
+            defer { Self.guardLock.withLock { $0.attempt = nil } }
+            let material = MoveMaterial(binding: peer.binding, moveKey: peer.moveKey, relayBundle: peer.relayBundle)
+            let current: @Sendable () -> Bool = {
+                guard !cancelled() else { return false }
+                return Self.guardLock.withLock { gate in
+                    let now = self.now()
+                    return gate.attempt == id && move.fresh(now) && peer.binding.accepts(peer.relayBundle, now: now)
+                        && (try? self.checkMove(prepared.revision, peer, move)) != nil
+                }
+            }
+            guard current(), let reply = exchange(move.operation, material, current) else {
+                throw KeyedStorageError.unavailable
+            }
+            // Cancellation may withhold publication, never persistence of MOVED.
+            let result = try Self.guardLock.withLock { gate in
+                guard gate.attempt == id else { throw KeyedStorageError.unavailable }
+                try self.checkMove(prepared.revision, peer, move)
+                return try self.storeMove(reply, peer: peer, movement: move)
+            }
+            guard !cancelled() else { throw KeyedStorageError.unavailable }
+            return result
+        }
+    }
+
+    func move(_ expected: Snapshot, cancelled: @escaping @Sendable () -> Bool) throws -> Snapshot {
+        try self.runMove(expected, cancelled: cancelled) { operation, material, current in
+            let binding = material.binding
+            let route: ConnectionProof.Route
+            switch binding.path {
+            case .direct(let addresses, let port): route = .direct(addresses, port)
+            case .relay(let origin):
+                guard let bundle = material.relayBundle else { return nil }
+                route = .relay(binding.jid, origin, bundle)
+            }
+            guard let reply = operation.resume(jid: binding.jid, ca: binding.ca, predecessor: binding.handle,
+                                               moveKey: material.moveKey, route: route, current: current) else { return nil }
+            return MoveReply(wire: reply.wire, handle: reply.handle, leaf: reply.leaf,
+                             deviceKey: reply.deviceKey, moveKey: reply.moveKey)
         }
     }
 }

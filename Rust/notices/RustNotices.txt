@@ -1,6 +1,6 @@
 Rust dependencies
 
-Cargo.lock SHA-256 39c20d365dff9ab29d94766e82951d047e7f6f429c3ea9ad66083b0b76e4b94d
+Cargo.lock SHA-256 9be2d069c468b767c54be42e4fbd2c3b0c8363ffe3195219a3753c954aa55aca
 
 argon2-0.5.3
 

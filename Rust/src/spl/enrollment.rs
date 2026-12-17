@@ -14,7 +14,7 @@ pub struct Span {
     len: usize,
 }
 
-fn span(bytes: &[u8]) -> Span {
+pub(super) fn span(bytes: &[u8]) -> Span {
     Span {
         ptr: bytes.as_ptr(),
         len: bytes.len(),

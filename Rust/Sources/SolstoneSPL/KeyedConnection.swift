@@ -32,6 +32,14 @@ public struct ConnectionProof: Sendable, CustomReflectable {
 
     // Write into Rust's single-use, zeroizing allocation.
     fileprivate func copy(into output: UnsafeMutableBufferPointer<UInt8>) -> Int {
+        guard handle.count == 16, device.count == 32, output.count >= 48 else { return 0 }
+        handle.copyBytes(to: output.baseAddress!, count: 16)
+        device.copyBytes(to: output.baseAddress!.advanced(by: 16), count: 32)
+        let n = Self.copy(route, into: UnsafeMutableBufferPointer(rebasing: output[48...]))
+        return n == 0 ? 0 : n + 48
+    }
+
+    static func copy(_ route: Route, into output: UnsafeMutableBufferPointer<UInt8>) -> Int {
         var offset = 0
         func put(_ bytes: Data) -> Bool {
             guard !bytes.isEmpty, bytes.count <= output.count - offset else { return false }
@@ -42,7 +50,6 @@ public struct ConnectionProof: Sendable, CustomReflectable {
         func number(_ n: UInt16) -> Bool {
             withUnsafeBytes(of: n.bigEndian) { put(Data($0)) }
         }
-        guard handle.count == 16, device.count == 32, put(handle), put(device) else { return 0 }
         switch route {
         case let .direct(ips, port):
             guard port != 0, (1...4).contains(ips.count), number(port),
@@ -98,13 +105,23 @@ public actor KeyedConnection {
         self.box = box
     }
 
-    public static func open(_ slot: any KeyedCustody) async throws -> KeyedConnection {
-        try Task.checkCancellation()
+    private static func reserve() throws {
         guard reserved.withLock({ held in
             guard !held else { return false }
             held = true
             return true
         }) else { throw SessionError.notConnected }
+    }
+
+    public static func withMoveReservation<T>(_ body: () throws -> T) throws -> T {
+        try reserve()
+        defer { reserved.withLock { $0 = false } }
+        return try body()
+    }
+
+    public static func open(_ slot: any KeyedCustody) async throws -> KeyedConnection {
+        try Task.checkCancellation()
+        try reserve()
         let handle = try await FFIBridge.runBlocking { CallbackOwner(slot).connect() }
         guard handle != 0 else {
             reserved.withLock { $0 = false }

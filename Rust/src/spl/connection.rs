@@ -41,6 +41,17 @@ impl Drop for Callbacks {
 fn decode(input: &[u8]) -> Option<NativeProof> {
     let (id, tail) = input.split_at_checked(16)?;
     let (key, tail) = tail.split_at_checked(32)?;
+    let route = decode_route(tail)?;
+    let mut device = Zeroizing::new([0; 32]);
+    device.copy_from_slice(key);
+    Some(NativeProof {
+        id: id.try_into().ok()?,
+        device,
+        route,
+    })
+}
+
+pub(super) fn decode_route(tail: &[u8]) -> Option<NativeRoute> {
     let (port, tail) = tail.split_at_checked(2)?;
     let port = u16::from_be_bytes(port.try_into().ok()?);
     let route = if port != 0 {
@@ -72,13 +83,7 @@ fn decode(input: &[u8]) -> Option<NativeProof> {
             bundle: Zeroizing::new(bundle.to_vec()),
         }
     };
-    let mut device = Zeroizing::new([0; 32]);
-    device.copy_from_slice(key);
-    Some(NativeProof {
-        id: id.try_into().ok()?,
-        device,
-        route,
-    })
+    Some(route)
 }
 
 impl NativeSlot for Callbacks {

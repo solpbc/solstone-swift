@@ -20,6 +20,17 @@ public struct EnrollmentStage: Sendable, CustomReflectable {
     public var customMirror: Mirror { Mirror(self, children: [:]) }
 }
 
+func borrowedField(_ bytes: SolstoneSpan, secret: Bool = false, limit: Int = 65535) -> Data? {
+    guard let pointer = bytes.ptr, (1...limit).contains(bytes.len) else { return nil }
+    if !secret { return Data(bytes: pointer, count: bytes.len) }
+    let copy = UnsafeMutableRawPointer.allocate(byteCount: bytes.len, alignment: 1)
+    copy.copyMemory(from: pointer, byteCount: bytes.len)
+    return Data(bytesNoCopy: copy, count: bytes.len, deallocator: .custom { buffer, size in
+        _ = memset_s(buffer, size, 0, size)
+        buffer.deallocate()
+    })
+}
+
 private final class NativeSave {
     let write: @Sendable (EnrollmentStage) -> Bool
     private var used = false
@@ -30,30 +41,20 @@ private final class NativeSave {
     func receive(_ stage: SolstoneStage) -> Bool {
         guard !used else { return false }
         used = true
-        func field(_ bytes: SolstoneSpan, secret: Bool = false) -> Data? {
-            guard let pointer = bytes.ptr, (1...65535).contains(bytes.len) else { return nil }
-            if !secret { return Data(bytes: pointer, count: bytes.len) }
-            let copy = UnsafeMutableRawPointer.allocate(byteCount: bytes.len, alignment: 1)
-            copy.copyMemory(from: pointer, byteCount: bytes.len)
-            return Data(bytesNoCopy: copy, count: bytes.len, deallocator: .custom { buffer, size in
-                _ = memset_s(buffer, size, 0, size)
-                buffer.deallocate()
-            })
-        }
         func text(_ bytes: SolstoneSpan) -> String? {
-            field(bytes).flatMap { String(data: $0, encoding: .utf8) }
+            borrowedField(bytes).flatMap { String(data: $0, encoding: .utf8) }
         }
-        guard let jid = text(stage.jid), let handle = field(stage.handle), let cid = field(stage.cid),
-              let ca = field(stage.ca), let leaf = field(stage.leaf), let spki = field(stage.spki),
-              let signing = field(stage.private_key, secret: true),
-              let device = field(stage.device_key, secret: true), let move = field(stage.move_key, secret: true),
+        guard let jid = text(stage.jid), let handle = borrowedField(stage.handle), let cid = borrowedField(stage.cid),
+              let ca = borrowedField(stage.ca), let leaf = borrowedField(stage.leaf), let spki = borrowedField(stage.spki),
+              let signing = borrowedField(stage.private_key, secret: true),
+              let device = borrowedField(stage.device_key, secret: true), let move = borrowedField(stage.move_key, secret: true),
               handle.count == 16, cid.count == 32, device.count == 32, move.count == 32 else { return false }
         let addresses: [String]
         let origin: String?
         let bundle: Data?
         if stage.port == 0 {
             guard stage.addresses.len == 0, let relay = text(stage.origin),
-                  let access = field(stage.bundle, secret: true) else { return false }
+                  let access = borrowedField(stage.bundle, secret: true) else { return false }
             addresses = []
             origin = relay
             bundle = access

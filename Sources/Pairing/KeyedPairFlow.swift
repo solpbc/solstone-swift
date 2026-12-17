@@ -36,6 +36,30 @@ struct KeyedComparison {
     }
 }
 
+extension KeyedPairingSlot {
+    func retryTarget(_ expected: Snapshot) async throws -> Snapshot {
+        try Task.checkCancellation()
+        switch expected.phase {
+        case .restored, .moving:
+            let attempt = Task.detached {
+                try self.move(expected, cancelled: { Task.isCancelled })
+            }
+            let successor = try await withTaskCancellationHandler {
+                try await attempt.value
+            } onCancel: {
+                attempt.cancel()
+            }
+            try Task.checkCancellation()
+            guard successor.phase == .proving else { throw KeyedStorageError.unavailable }
+            return successor
+        case .approved, .confirmed, .proving:
+            return expected
+        default:
+            throw KeyedStorageError.unavailable
+        }
+    }
+}
+
 struct KeyedPairFlow: View {
     private typealias Snapshot = KeyedPairingSlot.Snapshot
     private enum Screen {
@@ -103,7 +127,10 @@ struct KeyedPairFlow: View {
                 .id(choice.id)
             case .pending(let snapshot):
                 Button(AppStrings.ios_home_taprecoveryretry()) {
-                    self.run { try await self.connect($0, snapshot) }
+                    self.run { slot in
+                        let target = try await slot.retryTarget(snapshot)
+                        return try await self.connect(slot, target)
+                    }
                 }
                 .buttonStyle(BrandQuietButtonStyle())
             case .unknown, .unreadable, .mismatch, .ended:
@@ -181,7 +208,7 @@ struct KeyedPairFlow: View {
             switch snapshot.phase {
             case .vacant: return .entry(snapshot)
             case .unconfirmed: return await self.present(slot, snapshot)
-            case .approved, .confirmed: return .pending(snapshot)
+            case .approved, .confirmed, .restored, .moving, .proving: return .pending(snapshot)
             default: return .unknown
             }
         }
