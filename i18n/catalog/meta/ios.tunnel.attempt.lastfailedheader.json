@@ -1,0 +1,16 @@
+{
+  "description": "Heading above the details of the most recent connect attempt that failed or timed out.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "9c7e88752c5fc810aee3b6c21e9b0c319b517b4e99b91ae53d7f9ba8aa0cecb0",
+  "risk": "routine",
+  "auto_merge": true
+}

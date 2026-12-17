@@ -1,0 +1,33 @@
+{
+  "description": "The connection that is open now. connected and alive are fixed-format timestamps or not recorded; route and network are fixed codes.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "connected",
+      "type": "string"
+    },
+    {
+      "name": "alive",
+      "type": "string"
+    },
+    {
+      "name": "route",
+      "type": "string"
+    },
+    {
+      "name": "network",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "02aef8b1b640b1823cf9d6898615a7e07f1b95f14381163d834cce6e0493a1a9",
+  "risk": "routine",
+  "auto_merge": true
+}

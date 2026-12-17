@@ -1,0 +1,25 @@
+{
+  "description": "Detail of the disconnected log line. identity is the port and epoch; reason is a fixed code for the part of the app that ended the connection.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "identity",
+      "type": "string"
+    },
+    {
+      "name": "reason",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "513b06acd2ce8e1381cd8b3a8c1c2c6d93cc5d1a4ea268eaf1d6f8dff9333a6d",
+  "risk": "routine",
+  "auto_merge": true
+}

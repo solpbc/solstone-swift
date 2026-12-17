@@ -1,0 +1,21 @@
+{
+  "description": "No dialed route had reported anything when the attempt ended. time is a fixed-format timestamp.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "time",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "380286f05fd3a31bb6a1f691ecf03b953e2bdc186a58f2df4876fd0fcd74894e",
+  "risk": "routine",
+  "auto_merge": true
+}

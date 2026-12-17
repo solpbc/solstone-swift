@@ -34778,6 +34778,290 @@
       "selector": null
     },
     {
+      "id": "ios.tunnel.attempt.candidate",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e63616e646964617465",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "ordinal",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "route",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "phase",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.dialcount",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6469616c636f756e74",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.dialstarted",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6469616c73746172746564",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "time",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.ended",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e656e646564",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "time",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.lastfailedheader",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6c6173746661696c6564686561646572",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.lastheader",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6c617374686561646572",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.logmessage",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6c6f676d657373616765",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "outcome",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.network",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6e6574776f726b",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "network",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.noneheard",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6e6f6e656865617264",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "time",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.notdialed",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6e6f746469616c6564",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.outcome",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e6f7574636f6d65",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "outcome",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.routesheard",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e726f757465736865617264",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "heard",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "dialed",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.sincelaunch",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e73696e63656c61756e6368",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "breakdown",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.attempt.started",
+      "resource": "m696f732e74756e6e656c2e617474656d70742e73746172746564",
+      "namespace": "ios.tunnel.attempt",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "time",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.tunnel.cancelstage",
       "resource": "m696f732e74756e6e656c2e63616e63656c7374616765",
       "namespace": "ios.tunnel",
@@ -35518,6 +35802,33 @@
       "selector": null
     },
     {
+      "id": "ios.tunnel.disconnecteddetail",
+      "resource": "m696f732e74756e6e656c2e646973636f6e6e656374656464657461696c",
+      "namespace": "ios.tunnel",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "identity",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.tunnel.exportlabel",
       "resource": "m696f732e74756e6e656c2e6578706f72746c6162656c",
       "namespace": "ios.tunnel",
@@ -36179,6 +36490,126 @@
       "replacement": null,
       "format_intent": "text",
       "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.recent.header",
+      "resource": "m696f732e74756e6e656c2e726563656e742e686561646572",
+      "namespace": "ios.tunnel.recent",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.recent.notrecorded",
+      "resource": "m696f732e74756e6e656c2e726563656e742e6e6f747265636f72646564",
+      "namespace": "ios.tunnel.recent",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.recent.openrow",
+      "resource": "m696f732e74756e6e656c2e726563656e742e6f70656e726f77",
+      "namespace": "ios.tunnel.recent",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "connected",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "alive",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "route",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.tunnel.recent.row",
+      "resource": "m696f732e74756e6e656c2e726563656e742e726f77",
+      "namespace": "ios.tunnel.recent",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "connected",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "alive",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "ended",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "route",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
       "protected_slots": [],
       "selector": null
     },

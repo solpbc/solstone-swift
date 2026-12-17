@@ -174,7 +174,7 @@ nonisolated final class ConnectionStallWiringTests: XCTestCase {
         let didRun503Probes = await Self.waitUntil { WiringProbeURLProtocol.capturedRequests.count >= 4 }
         XCTAssertTrue(didRun503Probes)
         XCTAssertNil(store1.load().lastHeardFromJournalAt)
-        await manager1.disconnect()
+        await manager1.disconnect(reason: .backgroundDrain)
 
         // 2. Timeout handler
         WiringProbeURLProtocol.reset(error: URLError(.timedOut))
@@ -193,7 +193,7 @@ nonisolated final class ConnectionStallWiringTests: XCTestCase {
         let didRunTimeoutProbes = await Self.waitUntil { WiringProbeURLProtocol.capturedRequests.count >= 4 }
         XCTAssertTrue(didRunTimeoutProbes)
         XCTAssertNil(store2.load().lastHeardFromJournalAt)
-        await manager2.disconnect()
+        await manager2.disconnect(reason: .backgroundDrain)
 
         // 3. 200 OK handler
         WiringProbeURLProtocol.reset(statusCode: 200)
@@ -226,7 +226,7 @@ nonisolated final class ConnectionStallWiringTests: XCTestCase {
         let t60 = clock3.now
         let didRecordAfterAdvance = await Self.waitUntil { store3.load().lastHeardFromJournalAt == t60 }
         XCTAssertTrue(didRecordAfterAdvance)
-        await manager3.disconnect()
+        await manager3.disconnect(reason: .backgroundDrain)
     }
 
     private func makeManifest(

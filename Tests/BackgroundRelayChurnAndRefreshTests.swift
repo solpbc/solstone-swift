@@ -206,7 +206,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertEqual(manager.reconnectCount, 1)
         XCTAssertEqual(transport.connectCallCount, connectsBeforePathSwitch)
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await location.stop()
     }
 
@@ -299,8 +299,8 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertEqual(headlessTransport.connectCallCount, 1)
 
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
-        await headlessManager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
+        await headlessManager.disconnect(reason: .backgroundDrain)
     }
 
     // MARK: - AC 2: Non-retryable errors (.revoked vs .refusalsExhausted) in background
@@ -354,8 +354,8 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertNil(exhaustedManager.reconnectCountdown)
         XCTAssertEqual(exhaustedTransport.connectCallCount, 1)
 
-        await revokedManager.disconnect()
-        await exhaustedManager.disconnect()
+        await revokedManager.disconnect(reason: .backgroundDrain)
+        await exhaustedManager.disconnect(reason: .backgroundDrain)
     }
 
     // MARK: - AC 2: Already-armed retryTask suppressed after background transition
@@ -377,7 +377,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             manager.reconnectCountdown == nil
         }
         XCTAssertEqual(transport.connectCallCount, 1)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // MARK: - AC 2: pathMonitor all four arms in background (unsustained vs sustained positive twin)
@@ -467,7 +467,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         }
 
         // Positive twin Arm 2: .disconnected schedules reconnect on path change.
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         manager.startNetworkMonitoring()
         transport.nextResult = .success(55202)
         pathSource.trigger(Self.cellularPath)
@@ -476,7 +476,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         }
 
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // MARK: - AC 2: forceReconnect stale-epoch guard across await transport.disconnect()
@@ -514,7 +514,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertNil(manager.reconnectCountdown)
         XCTAssertEqual(transport.connectCallCount, 2)
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // MARK: - AC 3: connectForSourceRefresh cold-wake race suite
@@ -536,7 +536,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertFalse(dialStarted)
         XCTAssertEqual(manager.connectionEpoch, epochBefore)
         XCTAssertEqual(transport.connectCallCount, 1)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testConnectForSourceRefreshDeadConnectedReplacesPreservingCounters() async throws {
@@ -579,7 +579,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(manager.reconnectCount, 1)
         XCTAssertGreaterThanOrEqual(manager.reconnectCountLastFiveMinutes(), 1)
         XCTAssertEqual(manager.inboundClosedFaultCounts["prior_fault"], 1)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testConnectForSourceRefreshMidProbeInboundClosedVariants() async throws {
@@ -615,7 +615,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertTrue(dialStarted)
             XCTAssertLessThan(elapsed, .milliseconds(800))
             XCTAssertEqual(manager.activeConnection?.port, 55410)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // Variant (b): inboundClosed mid-probe under isBackgroundAutoReconnectAllowed == false
@@ -646,7 +646,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertTrue(ok)
             XCTAssertTrue(dialStarted)
             XCTAssertEqual(manager.activeConnection?.port, 55411)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // Variant (c): inboundClosed(.revoked) mid-probe -> returns false without redialing or claiming ownership.
@@ -676,7 +676,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertFalse(dialStarted)
             XCTAssertEqual(manager.state, .error(.revoked))
             XCTAssertEqual(transport.connectCallCount, 1)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // Variant (d): mid-probe replacement by another caller -> returns true without calling onStartDial.
@@ -696,7 +696,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
                 await MainActor.run {
                     transport.nextResult = .success(55412)
                 }
-                await manager.disconnect()
+                await manager.disconnect(reason: .backgroundDrain)
                 await manager.connect()
                 throw URLError(.cancelled)
             }
@@ -707,7 +707,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertFalse(dialStarted, "must not claim ownership when another caller already replaced the epoch")
             XCTAssertEqual(manager.activeConnection?.port, 55412)
             XCTAssertEqual(transport.connectCallCount, 2)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
     }
 
@@ -737,7 +737,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertTrue(dialStarted)
         XCTAssertEqual(transport.connectCallCount, 2)
         XCTAssertEqual(manager.activeConnection?.port, 55420)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testConnectForSourceRefreshConnectingJoinsOnceOnSuccessAndFailure() async throws {
@@ -767,7 +767,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertFalse(ok)
             XCTAssertFalse(dialStarted)
             XCTAssertEqual(transport.connectCallCount, 1)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // Success: joins in-flight dial once and returns true with 0 extra probes.
@@ -805,7 +805,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertEqual(probeCalls.withLock { $0 }, 0)
             XCTAssertEqual(transport.connectCallCount, 1)
             XCTAssertEqual(manager.activeConnection?.port, 55430)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
     }
 
@@ -837,7 +837,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertTrue(dialStarted)
         XCTAssertEqual(transport.connectCallCount, 2)
         XCTAssertEqual(manager.activeConnection?.port, 55440)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // MARK: - AC 3: Production PhotosRefreshOpportunity.make factory ownership matrix
@@ -888,7 +888,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertTrue(isBackgroundTunnelSustained(locationSustaining: location.isSustainingBackground, finishSyncingActive: false))
             await opportunity.end(grant: grant)
             XCTAssertEqual(manager.state, .disconnected)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // (b) Warm .connected tunnel -> end(grant:) leaves it connected.
@@ -930,7 +930,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             await opportunity.end(grant: grant)
             XCTAssertTrue(manager.state.isConnected, "warm tunnel must remain connected after end(grant:)")
             XCTAssertEqual(manager.connectionEpoch, epochBefore)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // (c) BGTask expiration while connectForSourceRefresh() is suspended mid-dial -> end(grant:) cancels & disconnects.
@@ -971,7 +971,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertEqual(manager.state, .disconnected)
             XCTAssertNil(manager.reconnectCountdown)
             XCTAssertGreaterThanOrEqual(transport.disconnectCallCount, 1)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // (d) Failed dial (arms retry while activeGrant != nil) -> end(grant:) cancels retry and disconnects.
@@ -1005,7 +1005,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             await opportunity.end(grant: grant)
             XCTAssertEqual(manager.state, .disconnected)
             XCTAssertNil(manager.reconnectCountdown, "end(grant:) must cancel retry timer on failed dial")
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         // (e) Foregrounding mid-grant consumes ownsConnection so a later warm-tunnel background grant leaves it connected.
@@ -1053,7 +1053,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertTrue(grant2OK)
             await opportunity.end(grant: grant2)
             XCTAssertTrue(manager.state.isConnected, "grant 1 ownership must not leak into grant 2")
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         await location.stop()

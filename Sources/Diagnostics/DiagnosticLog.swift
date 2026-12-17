@@ -148,11 +148,7 @@ final class DiagnosticLog {
     }
 
     private func reportHead(tunnel: TunnelManager, syncState: [String], sourceLines: [String], now: Date) -> [String] {
-        // Pinned like the segment writers: the phone's own clock preferences (a forced 12-hour
-        // clock, a non-Gregorian calendar) otherwise rewrite this fixed format.
-        let formatter = DateFormatter()
-        SegmentWireTimeFormatter.configure(formatter)
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss zzz"
+        let formatter = DiagnosticTimestamp.makeFormatter()
 
         var lines: [String] = []
         lines.append(AppStrings.ios_diagnostics_reporthead5())

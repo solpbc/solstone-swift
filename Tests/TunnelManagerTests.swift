@@ -97,7 +97,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(pending.requestBytes, control.bodies.first)
         XCTAssertEqual(transport.connectCallCount, 0)
         XCTAssertNil(manager.activeConnection)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await cache.wipe()
     }
 
@@ -132,7 +132,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.connect()
         for _ in 0..<200 where transport.connectCallCount == 0 { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(transport.connectCallCount, 1)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -151,7 +151,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.state, .connected(localPort: 7111, via: .lan))
         XCTAssertNil(manager.activeConnection)
         XCTAssertEqual(transport.connectCallCount, 0)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor private func makeManager(
@@ -255,7 +255,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         ])
         XCTAssertEqual(manager.unknownJournals.map(\.claim), [.mark(.uiTestSample), .noIdentity, .noIdentity])
         XCTAssertEqual(manager.state, connected)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by deriving per sighting (argon2id on every re-dial), by keying the cache on the
@@ -287,7 +287,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await Self.settle()
         XCTAssertEqual(derived.withLock { $0 }, [Self.claimedJID, Self.claimedJID, Self.otherClaimedJID])
         XCTAssertEqual(manager.unknownJournals.first?.claimedJournalID, Self.otherClaimedJID)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by showing a claimed jid as if it presented no identity while its mark is computed,
@@ -324,7 +324,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         gate.continuation.yield()
         await Self.settle()
         XCTAssertEqual(manager.unknownJournals.first?.claim, .mark(otherMark))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by saying no identity was presented when one was and it only couldn't be drawn, or
@@ -356,7 +356,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         transport.emitStage(Self.sighting("192.168.1.20"), attempt: 1)
         await Self.settle()
         XCTAssertEqual(attempts.withLock { $0 }, 2)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by running Argon2 for each place while one is already running for that jid.
@@ -386,7 +386,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await Self.settle()
         XCTAssertEqual(derived.withLock { $0 }, 1)
         XCTAssertEqual(manager.unknownJournals.map(\.claim), [.mark(.uiTestSample), .mark(.uiTestSample)])
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by keeping a row for an address nothing dials any more: it could never clear.
@@ -405,7 +405,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.reconnectAfterPairingChange()
 
         XCTAssertEqual(manager.unknownJournals.map(\.place), [.address(Self.sightingA), .relay])
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by adopting a new comparison while the pairing has no owner: the rows would go, and
@@ -432,7 +432,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await Self.settle()
 
         XCTAssertTrue(manager.unknownJournals.isEmpty)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by clearing everything on any connection, by requiring the address to win the race
@@ -474,7 +474,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         )
         await Self.settle()
         XCTAssertTrue(manager.unknownJournals.isEmpty)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by holding a sighting to the attempt that saw it, or by clearing notices when the
@@ -485,12 +485,12 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let manager = makeManager(transport: transport, pairing: Self.twoAddressPairing())
         await manager.connect()
 
-        manager.cancelConnect()
+        manager.cancelConnect(reason: .backgroundDrain)
         transport.emitStage(Self.sighting("192.168.1.20"), attempt: 1)
         await Self.settle()
         XCTAssertEqual(manager.unknownJournals.map(\.place), [.address(Self.sightingA)])
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         XCTAssertEqual(manager.unknownJournals.map(\.place), [.address(Self.sightingA)])
     }
 
@@ -539,7 +539,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         transport.emitStage(Self.sighting("192.168.1.20"), attempt: 1)
         await Self.settle()
         XCTAssertTrue(manager.unknownJournals.isEmpty)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by leaving a notice standing once there is no journal to compare it with.
@@ -568,7 +568,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await Self.settle()
 
         XCTAssertTrue(manager.unknownJournals.isEmpty)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -616,7 +616,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         if case .connected = manager.state {
             XCTFail("ordinary transport connected before migration admission")
         }
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -635,7 +635,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await clock.advance(by: .milliseconds(1))
         let didRerace = await Self.waitUntil { transport.connectCallCount == 2 }
         XCTAssertTrue(didRerace)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await task.value
     }
 
@@ -653,7 +653,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertTrue(manager.diagnosticSnapshotLines().contains {
             $0 == "broker wait: active 12s, reraces 0, next in 18s"
         })
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await task.value
     }
 
@@ -671,7 +671,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await clock.advance(by: .seconds(30))
         let didRerace = await Self.waitUntil { transport.connectCallCount == 2 }
         XCTAssertTrue(didRerace)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await task.value
     }
 
@@ -687,7 +687,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertFalse(diagnostics.events.contains {
             $0.message.hasPrefix("stage: raceCandidates done")
         })
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await task.value
     }
 
@@ -725,7 +725,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.state, .connected(localPort: 5656, via: .remote))
         XCTAssertEqual(transport.connectCallCount, 2)
         XCTAssertEqual(transport.disconnectCallCount, disconnectsBeforeStaleCallback)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -746,7 +746,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         XCTAssertEqual(transport.connectCallCount, 1)
         XCTAssertEqual(manager.state, .waitingForHome)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -780,7 +780,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             .connect(2),
         ])
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         for redrive in redrives {
             await redrive.value
         }
@@ -807,7 +807,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await Self.settle()
 
         XCTAssertFalse(diagnosticLog.events.contains { $0.message == "candidate 91: unavailable" })
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -835,7 +835,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertTrue(snapshot.contains("candidate telemetry: unavailable"))
         XCTAssertTrue(snapshot.contains { $0 == "candidate 1: relay unfinished (ended) 7ms → relay.example.com" })
         XCTAssertTrue(diagnostics.events.contains { $0.message == "candidate telemetry: unavailable" })
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -861,7 +861,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let snapshot = manager.diagnosticSnapshotLines()
         XCTAssertTrue(snapshot.contains("candidate telemetry: complete"))
         XCTAssertTrue(snapshot.contains { $0 == "candidate 1: relay selected 9ms → relay.example.com" })
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -893,7 +893,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let snapshot = manager.diagnosticSnapshotLines()
         XCTAssertTrue(snapshot.contains("candidate telemetry: unavailable"))
         XCTAssertTrue(snapshot.contains("candidate outcomes omitted: 1"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -933,7 +933,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             ],
             omittedCount: 0
         ))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -998,7 +998,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
                 "192.168.1.21:7657 · no answer",
             ]
         )
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         XCTAssertNil(manager.lastFailedDial)
     }
 
@@ -1068,7 +1068,15 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             entries: [TriedAddresses.Entry(address: "journal-b.example:7658", outcome: .noAnswer)],
             omittedCount: 0
         ))
-        await manager.disconnect()
+        // One attempt, one record, and it describes the second dial.
+        XCTAssertEqual(manager.archivedAttemptsForTesting.count, 1)
+        XCTAssertEqual(manager.lastFailedAttempt?.dialCount, 2)
+        XCTAssertEqual(manager.lastFailedAttempt?.dialedCount, 2)
+        XCTAssertEqual(
+            manager.lastFailedAttempt?.candidates.map(\.address),
+            ["journal-b.example:7658", "relay.example.com"]
+        )
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1100,7 +1108,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             entries: [TriedAddresses.Entry(address: "192.168.1.20:7657", outcome: .noAnswer)],
             omittedCount: 0
         ))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -1135,7 +1143,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.connectedAddress, "192.168.1.21:7657")
         XCTAssertEqual(manager.connectedDirectAddress, "192.168.1.21:7657")
         XCTAssertTrue(manager.diagnosticSnapshotLines().contains("connected through: 192.168.1.21:7657"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         XCTAssertNil(manager.connectedAddress)
     }
 
@@ -1170,7 +1178,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.state, .error(.unreachable))
         XCTAssertNil(manager.lastFailedDial)
         XCTAssertTrue(manager.diagnosticSnapshotLines().contains("relay: off"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1198,7 +1206,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             manager.lastFailedDial?.entries.map(\.address),
             (1...6).map { "journal-\($0).example:7657" }
         )
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -1225,7 +1233,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertTrue(diagnostics.events.contains { $0.message == "candidate 0: direct pinned failed unreachable 4ms → [fd00::1]:7657" })
         XCTAssertTrue(manager.diagnosticSnapshotLines().contains("  [fd00::1]:7657 (ula)"))
         XCTAssertEqual(manager.lastFailedDial?.entries.map(\.address), ["[fd00::1]:7657"])
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -1279,7 +1287,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             guard case .lan(let host, _, _, _) = endpoint else { return false }
             return host == "10.0.0.1"
         })
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1381,7 +1389,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             }
         }
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1414,7 +1422,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let probeResult = await manager.probeConnection()
         XCTAssertEqual(probeResult?.alive, true)
         pairingStore.withLock { $0 = nil }
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
 
         let snapshot = diagnostics.snapshot(tunnel: manager)
         XCTAssertTrue(snapshot.contains("journal fingerprint: unavailable"))
@@ -1476,7 +1484,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         // The journal was asked, and a refusal is not heard.
         XCTAssertFalse(TunnelProbeURLProtocol.capturedRequests.isEmpty)
         XCTAssertNil(manager.lastHeardAt)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1507,7 +1515,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
 
         XCTAssertNotNil(manager.lastHeardAt)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1527,7 +1535,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(first.port, 1111)
         XCTAssertEqual(first.epoch, 1)
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
 
         XCTAssertEqual(manager.connectionEpoch, 1)
         XCTAssertNil(manager.activeConnection)
@@ -1540,7 +1548,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let second = try XCTUnwrap(manager.activeConnection)
         XCTAssertEqual(second.port, 1111)
         XCTAssertEqual(second.epoch, 2)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1690,7 +1698,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await Self.settle()
         let afterCacheFailure = await cache.endpoints()
         XCTAssertFalse(afterCacheFailure.contains(cacheCandidate))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1727,7 +1735,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         let endpoints = await cache.endpoints()
         XCTAssertFalse(endpoints.contains(cacheCandidate))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     // Falsified by keeping an address where a peer other than the paired journal answered.
@@ -1765,7 +1773,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         let endpoints = await cache.endpoints()
         XCTAssertFalse(endpoints.contains(cacheCandidate))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1819,7 +1827,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             }
             return false
         })
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1869,7 +1877,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         let endpoints = await cache.endpoints()
         XCTAssertTrue(endpoints.contains(cacheCandidate))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1907,7 +1915,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         let endpoints = await cache.endpoints()
         XCTAssertFalse(endpoints.contains(cacheCandidate))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -1957,7 +1965,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         )
         let endpoints = await cache.endpoints()
         XCTAssertTrue(endpoints.contains(cacheCandidate))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2010,7 +2018,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let endpoints = await cache.endpoints()
         XCTAssertFalse(endpoints.contains(rfc1918Candidate))
         XCTAssertFalse(endpoints.contains(ulaCandidate))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2448,7 +2456,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         XCTAssertEqual(manager.state, .connected(localPort: 9090, via: .remote))
         XCTAssertEqual(transport.connectCallCount, 4)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2580,7 +2588,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             XCTAssertNotNil(manager.reconnectCountdown, "\(sessionError)")
             XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs().count, 0, "\(sessionError)")
             manager.cancelReconnect()
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
     }
 
@@ -2617,7 +2625,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.retryNow()
 
         Self.assertReconnectBuckets(manager, expected: [.transportClosed: 1])
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2649,7 +2657,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         Self.assertReconnectBuckets(manager, expected: [.transportClosed: 1])
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2671,7 +2679,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.retryNow()
 
         Self.assertReconnectBuckets(manager, expected: [.keepaliveMissed: 1])
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2709,7 +2717,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         Self.assertReconnectBuckets(manager, expected: [.pathChanged: 1])
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2751,7 +2759,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.retryNow()
 
         Self.assertReconnectBuckets(manager, expected: [.probeFailed: 1])
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2839,7 +2847,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             .watchdogTimeout: 1,
         ])
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2869,7 +2877,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertTrue(didSchedule)
         let fakeConnectCallCount = await fakeSession.connectCallCount
         XCTAssertEqual(fakeConnectCallCount, 1)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2889,7 +2897,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
         XCTAssertEqual(manager.state, .error(.unreachable))
         XCTAssertNotNil(manager.reconnectCountdown)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2927,7 +2935,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs().count, 1)
         let fakeConnectCallCount = await fakeSession.connectCallCount
         XCTAssertEqual(fakeConnectCallCount, 2)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2957,7 +2965,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
         XCTAssertTrue(didAggregate)
         XCTAssertEqual(manager.state, .error(.unreachable))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -2980,7 +2988,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         )
         XCTAssertTrue(detail.contains("scope=direct"))
         XCTAssertFalse(detail.contains("scope=relay"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3003,7 +3011,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         )
         XCTAssertTrue(detail.contains("scope=relay"))
         XCTAssertFalse(detail.contains("scope=direct"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3021,7 +3029,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             }
         }
         XCTAssertTrue(didLog)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3047,7 +3055,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let delay = try XCTUnwrap(manager.lastScheduledReconnectDelay)
         let delayMs = Self.milliseconds(for: delay)
         XCTAssertEqual(detail, "delayMs=\(delayMs) error=muxTeardown")
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3080,7 +3088,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             "consecutiveNotEntitled=3 limit=3"
         )
         XCTAssertNil(manager.reconnectCountdown)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3099,7 +3107,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.retryNow()
         XCTAssertEqual(manager.reconnectCountLastFiveMinutes(), 1)
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         XCTAssertTrue(manager.inboundClosedFaultCounts.isEmpty)
         XCTAssertEqual(manager.reconnectCountLastFiveMinutes(), 0)
         XCTAssertTrue(diagnosticLog.snapshot(tunnel: manager).contains("tunnel reconnects (last 5m): 0"))
@@ -3135,7 +3143,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.reconnectCountLastFiveMinutes(), 2)
         XCTAssertTrue(diagnosticLog.snapshot(tunnel: manager).contains("tunnel reconnects (last 5m): 2"))
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         XCTAssertEqual(manager.reconnectCountLastFiveMinutes(), 0)
         XCTAssertTrue(diagnosticLog.snapshot(tunnel: manager).contains("tunnel reconnects (last 5m): 0"))
     }
@@ -3168,7 +3176,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
         guard didTimeout else {
             connectTask.cancel()
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             XCTFail("watchdog did not time out")
             return
         }
@@ -3180,7 +3188,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertNotNil(manager.reconnectCountdown)
         XCTAssertEqual(transport.disconnectCallCount, 1)
         XCTAssertNil(transport.returnedPort)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3205,7 +3213,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
         guard didTimeout else {
             connectTask.cancel()
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             XCTFail("watchdog did not time out")
             return
         }
@@ -3223,7 +3231,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(transport.disconnectCallCount, 1)
         XCTAssertEqual(timeoutEvents.count, 1)
         XCTAssertEqual(connectionFailedEvents.count, 0)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3277,7 +3285,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await connectTask.value
 
         XCTAssertEqual(manager.state, .connected(localPort: 4242, via: .remote))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3302,7 +3310,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         XCTAssertEqual(manager.state, .waitingForHome)
         XCTAssertNil(manager.reconnectCountdown)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await connectTask.value
     }
 
@@ -3331,7 +3339,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.state, .error(.tlsHandshakeFailed))
         XCTAssertNotNil(manager.reconnectCountdown)
         XCTAssertNotEqual(manager.reconnectCountdown, 60)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3428,7 +3436,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertTrue(didConnect)
         XCTAssertEqual(manager.state, .connected(localPort: 5151, via: .remote))
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3471,7 +3479,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertTrue(didConnect)
         XCTAssertEqual(manager.state, .connected(localPort: 5252, via: .remote))
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3503,7 +3511,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await firstConnectTask.value
 
         XCTAssertEqual(manager.state, .connected(localPort: 5353, via: .remote))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3537,7 +3545,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(transport.disconnectCallCount, 0)
         XCTAssertEqual(manager.state, .waitingForHome)
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         await firstConnectTask.value
     }
 
@@ -3567,7 +3575,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         XCTAssertLessThanOrEqual(transport.connectCallCount, 2)
         XCTAssertEqual(manager.state, .connected(localPort: 5454, via: .remote))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3598,7 +3606,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             transport.connectCallCount == 3 && manager.state == .waitingForHome
         }
         guard didReraceAgain else {
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             await redriveTask.value
             await firstConnectTask.value
             XCTFail("fresh broker wait did not re-arm cadence")
@@ -3608,7 +3616,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await redriveTask.value
         await firstConnectTask.value
         XCTAssertEqual(manager.reconnectCount, 0)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3641,7 +3649,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(connectCountsAtDisconnect.first, 1)
         XCTAssertEqual(manager.state, .error(.unreachable))
         XCTAssertNotNil(manager.reconnectCountdown)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3666,7 +3674,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         XCTAssertEqual(manager.state, .connected(localPort: 5555, via: .remote))
         Self.assertReconnectBuckets(manager, expected: [:])
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3693,7 +3701,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             XCTAssertTrue(diagnosticLog.events.contains {
                 $0.category == .tunnel && $0.message == "re-dialing" && $0.detail == "foreground"
             })
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
 
         do {
@@ -3733,7 +3741,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
                 $0.category == .tunnel && $0.message == "re-dialing" && $0.detail == "network changed"
             })
             manager.stopNetworkMonitoring()
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
     }
 
@@ -3830,7 +3838,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
         guard didTimeout else {
             connectTask.cancel()
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             XCTFail("watchdog did not time out")
             return
         }
@@ -3842,7 +3850,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
         XCTAssertEqual(timeoutEvents.count, 1)
         XCTAssertNil(timeoutEvents.first?.detail)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3899,7 +3907,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.retryNow()
         XCTAssertEqual(transport.connectCallCount, 2)
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3933,7 +3941,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.currentPathStatus?.isExpensive, true)
         XCTAssertNil(manager.reconnectCountdown)
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3956,7 +3964,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         Self.assertReconnectBuckets(manager, expected: [.pathRestore: 1])
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -3996,7 +4004,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         manager.cancelReconnect()
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4175,7 +4183,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         manager.receiveScenePhase(.active)
         let resumed = await Self.waitUntil({ TunnelProbeURLProtocol.capturedRequests.count >= backgroundCount + 3 }, timeout: .seconds(1))
         XCTAssertTrue(resumed)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     /// Going to the background slows the transport's keepalive and coming back restores it;
@@ -4232,7 +4240,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(140))
         await Self.settle()
         XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, requestCount)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4276,7 +4284,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }, timeout: .seconds(2))
         XCTAssertTrue(didEscalateAtRaisedLimit)
         XCTAssertGreaterThanOrEqual(TunnelProbeURLProtocol.capturedRequests.count, 4)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4339,7 +4347,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             $0.category == .tunnel && $0.message == "forcing reconnect"
         })
         XCTAssertTrue((reconnect.detail ?? "").contains("probe failed"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4375,7 +4383,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.state, .connected(localPort: 54321, via: .remote))
         XCTAssertNil(manager.reconnectCountdown)
         XCTAssertEqual(transport.disconnectCallCount, 0)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4409,7 +4417,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }, timeout: .seconds(2))
 
         XCTAssertTrue(didForceReconnect)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4442,7 +4450,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }, timeout: .seconds(2))
 
         XCTAssertTrue(didForceReconnect)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4551,7 +4559,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }, timeout: .seconds(2), interval: .milliseconds(20))
         XCTAssertTrue(didEscalateOnSameConnection)
         XCTAssertEqual(manager.state, .error(.muxTeardown))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4615,7 +4623,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await Self.settle()
         XCTAssertEqual(transport.connectCallCount, 2)
         manager.stopNetworkMonitoring()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4647,7 +4655,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         source.trigger(.satisfiedWiFi)
         await Self.settle()
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         let requestCount = TunnelProbeURLProtocol.capturedRequests.count
         source.trigger(.unsatisfiedCellular)
         try? await Task.sleep(for: .milliseconds(140))
@@ -4693,7 +4701,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             $0.category == .tunnel && $0.message == "forcing reconnect"
         }
         XCTAssertEqual(reconnectEvents.last?.detail, "keepalive missed port=54321 epoch=1 scope=direct")
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4743,7 +4751,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertLessThan(firstConnected ?? 0, error ?? 0)
         XCTAssertLessThan(error ?? 0, connecting ?? 0)
         XCTAssertLessThan(connecting ?? 0, secondConnected ?? 0)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -4788,6 +4796,44 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         manager.stopNetworkMonitoring()
     }
 
+    // Falsified by clearing the logged path when monitoring stops, or by leaving the reconnect
+    // unarmed because the path was already logged.
+    @MainActor
+    func testRestartedMonitoringOnTheSamePathRearmsTheReconnectWithoutLoggingAgain() async {
+        let source = MockPathSource()
+        let transport = MockCFTunnelTransport()
+        let diagnosticLog = DiagnosticLog()
+        let manager = makeManager(
+            transport: transport,
+            pathMonitor: PathMonitor(source: source),
+            jitterRandom: { range in range.upperBound },
+            diagnosticLog: diagnosticLog
+        )
+        manager.state = .error(.unreachable)
+        let schedules = { diagnosticLog.events.filter { $0.message == "scheduling reconnect" }.count }
+
+        manager.startNetworkMonitoring()
+        source.trigger(.satisfiedWiFi)
+        let didSchedule = await Self.waitUntil { schedules() == 1 }
+        XCTAssertTrue(didSchedule)
+        XCTAssertEqual(Self.pathChangedEvents(in: diagnosticLog).count, 1)
+
+        manager.stopNetworkMonitoring()
+        manager.startNetworkMonitoring()
+        source.trigger(.satisfiedWiFi)
+        let didRearm = await Self.waitUntil { schedules() == 2 }
+        XCTAssertTrue(didRearm)
+        XCTAssertEqual(Self.pathChangedEvents(in: diagnosticLog).count, 1)
+
+        source.trigger(.satisfiedCellular)
+        let didLog = await Self.waitUntil { Self.pathChangedEvents(in: diagnosticLog).count == 2 }
+        XCTAssertTrue(didLog)
+
+        manager.cancelReconnect()
+        manager.stopNetworkMonitoring()
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
     @MainActor
     func testStatePreservationAcrossReconnects() async {
         let transport = MockCFTunnelTransport()
@@ -4798,7 +4844,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.connect()
         XCTAssertEqual(manager.state, .connected(localPort: 1111, via: .lan))
 
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         transport.connectionMode = .plViaSpl
         transport.nextResult = .success(2222)
         await manager.connect()
@@ -5101,7 +5147,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         XCTAssertEqual(manager.state, .connected(localPort: 54321, via: .lan))
         XCTAssertEqual(transport.connectCallCount, 1)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         transport.connectionMode = .plViaSpl
         await manager.connect()
 
@@ -5112,7 +5158,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         }
         XCTAssertEqual(origins, ["new-relay.example.com"])
         XCTAssertEqual(manager.state, .connected(localPort: 54321, via: .remote))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -5138,18 +5184,18 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             } catch { XCTAssertTrue(saveFails) }
             XCTAssertEqual(manager.state, .connected(localPort: 54321, via: .lan))
             XCTAssertEqual(transport.connectCallCount, 1)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             await manager.connect()
             XCTAssertFalse(Self.lanCandidates(from: transport.capturedCandidates).isEmpty)
             XCTAssertEqual(Self.relayCandidateCount(from: transport.capturedCandidates), 0)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             let priorDials = transport.connectCallCount
             manager.installIntegrationGateRelayOnlyCandidatePolicy()
             await manager.connect()
             XCTAssertEqual(transport.connectCallCount, priorDials)
             XCTAssertEqual(manager.integrationGateCandidateBuildSummary?.returnedRelayCandidateCount, 0)
             XCTAssertEqual(manager.integrationGateCandidateBuildSummary?.returnedDirectCandidateCount, 0)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
     }
 
@@ -5187,7 +5233,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             let manager = makeManager(transport: transport)
             let old = Task { await manager.connect() }
             await fulfillment(of: [entered], timeout: 2)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             transport.onConnectInvoked = nil
             transport.queuedResults = [.success(54322)]
             await manager.connect()
@@ -5200,7 +5246,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             await Self.settle()
             XCTAssertEqual(manager.state, .connected(localPort: 54322, via: .lan))
             XCTAssertEqual(transport.disconnectCallCount, disconnects)
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
         }
     }
 
@@ -5221,14 +5267,14 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let old = Task { await manager.connect() }
         await fulfillment(of: [entered], timeout: 2)
         transport.onDisconnectAwaited = nil
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
         transport.nextResult = .success(54322)
         await manager.connect()
         gate.withLock { value in value?.resume(); value = nil }
         await old.value
         XCTAssertEqual(manager.state, .connected(localPort: 54322, via: .lan))
         XCTAssertNil(manager.reconnectCountdown)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -5264,7 +5310,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
                        .enrolled(deviceToken: readyToken, expiresAt: "2036-01-01T00:00:00Z"))
         XCTAssertEqual(manager.state, .error(.unreachable))
         XCTAssertNotNil(manager.reconnectCountdown)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
 }

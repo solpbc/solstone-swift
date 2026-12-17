@@ -1652,6 +1652,124 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         XCTAssertLessThan(elapsed, .seconds(1), "transport.disconnect() during blackhole connect must unblock < 1 s")
     }
 
+    /// A loopback TCP port, bound to port 0 by the system. With `listens` false the socket is closed
+    /// again, so a dial to the port is refused at once.
+    private static func reserveLoopbackPort(listens: Bool) throws -> (fd: Int32, port: UInt16) {
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        XCTAssertGreaterThanOrEqual(fd, 0)
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+        addr.sin_port = 0
+        XCTAssertEqual(withUnsafePointer(to: &addr) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }, 0)
+        if listens {
+            XCTAssertEqual(Darwin.listen(fd, 4), 0)
+        }
+        var bound = sockaddr_in()
+        var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &bound) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.getsockname(fd, $0, &len)
+            }
+        }
+        if !listens {
+            Darwin.close(fd)
+        }
+        return (fd, UInt16(bigEndian: bound.sin_port))
+    }
+
+    @MainActor
+    private static func makeLiveManager(pairing: StoredPairing, connectDeadline: Duration) -> TunnelManager {
+        let store = LockedRefusalStore()
+        return TunnelManager(
+            transport: CFTunnelTransport(
+                loadPairing: { pairing },
+                makeSession: { TunnelSession(pairing: $0, clientInfo: SPLRuntime.clientInfo, refusalStore: store) }
+            ),
+            endpointCache: EndpointCache(
+                fileURL: FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString, isDirectory: true)
+                    .appendingPathComponent("endpoints.json")
+            ),
+            loadPairing: { pairing },
+            savePairing: { _ in },
+            deletePairing: {},
+            connectDeadline: connectDeadline
+        )
+    }
+
+    // A dial both routes refuse at once. The report is built as soon as the transport throws, so
+    // this fails if the routes' outcomes are still on their way then. Repeated, because arriving
+    // late is a race.
+    @MainActor
+    func testLiveFastFailureReportNamesEveryRouteItDialed() async throws {
+        let (_, closedPort) = try Self.reserveLoopbackPort(listens: false)
+        let (base, _, _, _) = try Self.makeLiveTestPairing(port: closedPort)
+        let pairing = StoredPairing(
+            instanceID: base.instanceID,
+            homeLabel: base.homeLabel,
+            relayEndpoint: "https://127.0.0.1:\(closedPort)",
+            fingerprint: base.fingerprint,
+            clientCertPEM: base.clientCertPEM,
+            clientKeyPEM: base.clientKeyPEM,
+            caChainPEM: base.caChainPEM,
+            relayEnrollment: .enrolled(
+                deviceToken: Self.makeV2JWT(
+                    instanceID: base.instanceID, iat: 1_767_225_600, exp: 2_082_758_400, jti: "fast-failure"
+                ),
+                expiresAt: nil
+            ),
+            localEndpoints: base.localEndpoints,
+            pairedAt: base.pairedAt
+        )
+
+        for iteration in 0..<20 {
+            let manager = Self.makeLiveManager(pairing: pairing, connectDeadline: .seconds(20))
+            await manager.connect()
+            manager.cancelReconnect()
+
+            let report = try XCTUnwrap(manager.lastFailedAttempt, "iteration \(iteration)")
+            XCTAssertEqual(report.outcome.kind, .failed, "iteration \(iteration)")
+            XCTAssertEqual(report.dialedCount, 2, "iteration \(iteration)")
+            XCTAssertEqual(report.candidates.map(\.route), [.directPinned, .relay], "iteration \(iteration)")
+            for candidate in report.candidates {
+                guard case .failed = candidate.phase else {
+                    XCTFail("iteration \(iteration): route \(candidate.ordinal) ended in \(candidate.phase)")
+                    continue
+                }
+            }
+            await manager.disconnect(reason: .backgroundDrain)
+        }
+    }
+
+    // A journal address that accepts the connection and never answers: nothing is heard, and the
+    // watchdog is what ends the attempt.
+    @MainActor
+    func testLiveDeadlineReportHasTheElapsedTimeAndNoRouteHeard() async throws {
+        let (listenFD, port) = try Self.reserveLoopbackPort(listens: true)
+        defer { Darwin.close(listenFD) }
+        let (pairing, _, _, _) = try Self.makeLiveTestPairing(port: port)
+        let manager = Self.makeLiveManager(pairing: pairing, connectDeadline: .seconds(3))
+
+        await manager.connect()
+        manager.cancelReconnect()
+
+        let report = try XCTUnwrap(manager.lastAttempt)
+        XCTAssertEqual(report.outcome, .deadline)
+        XCTAssertEqual(manager.lastFailedAttempt, report)
+        let elapsed = report.endedAt.timeIntervalSince(report.startedAt)
+        XCTAssertGreaterThanOrEqual(elapsed, 3)
+        XCTAssertLessThan(elapsed, 10)
+        XCTAssertEqual(report.dialedCount, 1)
+        XCTAssertEqual(report.candidates, [])
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
     func testLiveRustPreDestroyEventDrainDeliversUnknownJournalSighting() async throws {
         let (_, _, wrongP12, expectedWrongJID) = try Self.makeLiveTestPairing(port: 1)
         let wrongPeer = try LocalSPL1MuxPeer(p12Data: wrongP12)

@@ -38,7 +38,7 @@ nonisolated final class SolstoneSwiftAppForegroundRevalidationTests: XCTestCase 
         XCTAssertEqual(transport.disconnectCallCount, 1)
         XCTAssertEqual(drainCount, 0)
         manager.cancelReconnect()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -67,7 +67,7 @@ nonisolated final class SolstoneSwiftAppForegroundRevalidationTests: XCTestCase 
         XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 1)
         XCTAssertEqual(transport.disconnectCallCount, 0)
         XCTAssertEqual(drainCount, 1)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -141,7 +141,7 @@ nonisolated final class SolstoneSwiftAppForegroundRevalidationTests: XCTestCase 
         XCTAssertEqual(transport.disconnectCallCount, 1)
         XCTAssertEqual(drainCount, 0)
         manager.cancelReconnect()
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor

@@ -113,7 +113,7 @@ final class IntegrationGateRelayOnlyTests: XCTestCase {
         let cachedDirectEndpoints = await Self.cachedLanEndpoints(in: cache)
         let cachedDirectCount = cachedDirectEndpoints.count
         XCTAssertEqual(cachedDirectCount, 0)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testPostConnectLanRefreshRunsWithoutRelayOnlyPolicy() async throws {
@@ -162,7 +162,7 @@ final class IntegrationGateRelayOnlyTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(requestCount.withLock { $0 }, 1)
         let cachedEndpoints = await Self.cachedLanEndpoints(in: cache)
         XCTAssertTrue(cachedEndpoints.contains(refreshedEndpoint))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testPostConnectRefreshSavesTheJournalsAddressesOnThePairing() async throws {
@@ -200,7 +200,7 @@ final class IntegrationGateRelayOnlyTests: XCTestCase {
         // why: the retired 10.0.0.10 drops out; reaching the journal through the relay keeps nothing extra.
         XCTAssertEqual(saved.withLock { $0 }?.localEndpoints, expected)
         XCTAssertEqual(manager.pairedJournalAddresses().endpoints, expected)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testAnEmptyAddressListKeepsTheSavedAddresses() async throws {
@@ -230,7 +230,7 @@ final class IntegrationGateRelayOnlyTests: XCTestCase {
         XCTAssertEqual(requestCount.withLock { $0 }, 1)
         XCTAssertFalse(saved.withLock { $0 })
         XCTAssertEqual(manager.pairedJournalAddresses().endpoints, original)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testPairingValidationFailClosedCases() throws {
@@ -302,7 +302,7 @@ final class IntegrationGateRelayOnlyTests: XCTestCase {
         let transfer = await Self.actionResult(manager: manager, action: .syncTransferWindow)
         XCTAssertEqual(transfer.verdict, .fail)
         XCTAssertEqual(transfer.reasonCode, .selectedLanEndpoint)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testRelayOnlyPolicyAllowsCanaryClassifierWithSeededCachedDirectCandidates() async throws {
@@ -344,7 +344,7 @@ final class IntegrationGateRelayOnlyTests: XCTestCase {
         )
         XCTAssertEqual(canary.verdict, .fail)
         XCTAssertEqual(canary.reasonCode, .noActiveGeneration)
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     private static func manifest(action: IntegrationGateAction = .canary) -> IntegrationGateManifest {

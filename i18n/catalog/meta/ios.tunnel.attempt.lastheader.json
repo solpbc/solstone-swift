@@ -1,0 +1,16 @@
+{
+  "description": "Heading above the details of the most recent connect attempt.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "44a8aa06c9f49e1bd5e44f96ab320abe86d6650ccf401d364182348949cd47d2",
+  "risk": "routine",
+  "auto_merge": true
+}

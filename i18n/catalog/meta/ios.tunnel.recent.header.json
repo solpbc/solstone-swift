@@ -1,0 +1,16 @@
+{
+  "description": "Heading above the list of recent connections to the journal.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "cd53a5b1ba47a5947160bf0ba0b38971a09d543655404a4a79e218289db1eaf2",
+  "risk": "routine",
+  "auto_merge": true
+}

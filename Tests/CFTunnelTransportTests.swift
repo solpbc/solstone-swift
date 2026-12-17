@@ -204,7 +204,7 @@ nonisolated final class CFTunnelTransportTests: XCTestCase {
         XCTAssertTrue(snapshot.contains("candidate 1: relay failed transport 7ms → relay.example.com"))
         XCTAssertTrue(snapshot.contains("candidate 2: direct unpinned selected 11ms"))
         XCTAssertTrue(snapshot.contains("candidate 3: relay cancelled 13ms"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -246,7 +246,7 @@ nonisolated final class CFTunnelTransportTests: XCTestCase {
             diagnostics.snapshot(tunnel: manager).contains("candidate telemetry: complete")
         }
         XCTAssertFalse(diagnostics.snapshot(tunnel: manager).contains("candidate 77:"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor
@@ -264,7 +264,7 @@ nonisolated final class CFTunnelTransportTests: XCTestCase {
 
         XCTAssertTrue(manager.state.isConnected)
         XCTAssertTrue(diagnostics.snapshot(tunnel: manager).contains("candidate telemetry: unavailable"))
-        await manager.disconnect()
+        await manager.disconnect(reason: .backgroundDrain)
     }
 
     @MainActor

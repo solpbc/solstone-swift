@@ -73,10 +73,10 @@ final class BackgroundTunnelGrantLedger {
             syncConnectedEndpoint: syncConnectedEndpoint,
             disconnectOwnedTunnel: { [weak tunnel] in
                 guard let tunnel else { return }
-                tunnel.cancelConnect()
+                tunnel.cancelConnect(reason: .calendarRefresh)
                 tunnel.cancelReconnect()
                 tunnel.stopNetworkMonitoring()
-                await tunnel.disconnect()
+                await tunnel.disconnect(reason: .calendarRefresh)
             },
             isInBackground: isInBackground,
             isOtherSustainerActive: isOtherSustainerActive

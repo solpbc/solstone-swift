@@ -241,10 +241,10 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
                 ) else {
                     return
                 }
-                rig.tunnelManager.cancelConnect()
+                rig.tunnelManager.cancelConnect(reason: .backgroundDrain)
                 rig.tunnelManager.cancelReconnect()
                 rig.tunnelManager.stopNetworkMonitoring()
-                await rig.tunnelManager.disconnect()
+                await rig.tunnelManager.disconnect(reason: .backgroundDrain)
             },
             scheduling: scheduling,
             clock: ImmediateWakeObserverClock(),
@@ -326,7 +326,7 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         XCTAssertEqual(defaultManager.backgroundProbeInterval, .seconds(18))
         XCTAssertLessThanOrEqual(CFTunnelTransport.backgroundKeepaliveInterval, .seconds(18))
         XCTAssertEqual(CFTunnelTransport.backgroundKeepaliveInterval, .seconds(18))
-        await defaultManager.disconnect()
+        await defaultManager.disconnect(reason: .backgroundDrain)
 
         // Manual (.retryNow) redrive in .background when sustained vs unsustained.
         let manualPathSource = SustainMockPathSource()
@@ -362,7 +362,7 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         await initialManualConnect.value
         XCTAssertEqual(manualTransport.connectCallCount, 2)
         XCTAssertEqual(manualManager.state, .connected(localPort: 6123, via: .remote))
-        await manualManager.disconnect()
+        await manualManager.disconnect(reason: .backgroundDrain)
 
         // Network-changed redrive in .background when sustained vs unsustained.
         let netPathSource = SustainMockPathSource()
@@ -412,7 +412,7 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         }
         await initialNetConnect.value
         netManager.stopNetworkMonitoring()
-        await netManager.disconnect()
+        await netManager.disconnect(reason: .backgroundDrain)
     }
 
     func testNonActiveObserverStartBootstrapsTransferAndConnectsFromDisconnectedRetryableErrorAndWaitingForHome() async throws {
@@ -898,7 +898,7 @@ private extension ObserverBackgroundTunnelSustainTests {
             _ = await observerManager.stopSession()
             await locationManager.stop()
             tunnelManager.stopNetworkMonitoring()
-            await tunnelManager.disconnect()
+            await tunnelManager.disconnect(reason: .backgroundDrain)
             await transferEngine.pause()
             // A final segment can still be awaiting request admission when the engine pauses.
             // Keep its session alive until that request has finished.

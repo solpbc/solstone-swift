@@ -1,0 +1,21 @@
+{
+  "description": "How a connect attempt ended. outcome is a fixed code such as connected, deadline or cancelled by=backgroundDrain.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "outcome",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "51a3cf7703b27ff49e9ccd98144462a9d98c673a030021565e3fd731c2b4ff94",
+  "risk": "routine",
+  "auto_merge": true
+}

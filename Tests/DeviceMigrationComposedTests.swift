@@ -308,7 +308,7 @@ final class DeviceMigrationComposedTests: XCTestCase {
             }
             XCTAssertTrue(events.withLock { $0.allSatisfy { $0.outcome != .dropped } })
             XCTAssertEqual(context.control.bodies, [context.pending.requestBytes])
-            await manager.disconnect()
+            await manager.disconnect(reason: .backgroundDrain)
             await cache.wipe()
             await engine.pause()
         }

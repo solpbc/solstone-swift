@@ -1,0 +1,16 @@
+{
+  "description": "Stands in for a time the app did not record.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "3fdc1313b80c04a2ecf7d78f91f0f56fb65a1d85b8106fb38932c0f1badd003e",
+  "risk": "routine",
+  "auto_merge": true
+}

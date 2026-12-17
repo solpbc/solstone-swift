@@ -286,9 +286,9 @@ final class ObserverBackgroundTunnelCoordinator {
     }
 
     private func disconnectTunnelNow() async {
-        self.tunnelManager.cancelConnect()
+        self.tunnelManager.cancelConnect(reason: .backgroundDrain)
         self.tunnelManager.cancelReconnect()
         self.tunnelManager.stopNetworkMonitoring()
-        await self.tunnelManager.disconnect()
+        await self.tunnelManager.disconnect(reason: .backgroundDrain)
     }
 }

@@ -2217,6 +2217,44 @@ ios.transfer.unsupportedsavepayload = unsupported save payload
 
 ios.tunnel.adoptjournaladdresses = journal addresses updated
 
+ios.tunnel.attempt.logmessage = connect attempt ended: { $outcome }
+
+ios.tunnel.attempt.lastheader = last attempt:
+
+ios.tunnel.attempt.lastfailedheader = last failed attempt:
+
+ios.tunnel.attempt.started = started { $time }
+
+ios.tunnel.attempt.dialstarted = dial started { $time }
+
+ios.tunnel.attempt.notdialed = dial not started
+
+ios.tunnel.attempt.ended = ended { $time }
+
+ios.tunnel.attempt.outcome = outcome: { $outcome }
+
+ios.tunnel.attempt.network = network: { $network }
+
+ios.tunnel.attempt.routesheard = routes heard by end: { $heard } of { $dialed }
+
+ios.tunnel.attempt.noneheard = no route heard from by { $time }
+
+ios.tunnel.attempt.dialcount = dials: { $count }
+
+ios.tunnel.attempt.candidate = route { $ordinal }: { $route }{ $address } { $phase }
+
+ios.tunnel.attempt.sincelaunch = attempts since launch: { $breakdown }
+
+ios.tunnel.disconnecteddetail = { $identity } by={ $reason }
+
+ios.tunnel.recent.header = recent connections:
+
+ios.tunnel.recent.row = connected { $connected } · last alive { $alive } · end noticed { $ended } · { $route } · { $network } · end={ $reason }
+
+ios.tunnel.recent.openrow = connected { $connected } · last alive { $alive } · { $route } · { $network } · still open
+
+ios.tunnel.recent.notrecorded = not recorded
+
 ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }candidate{ $value1 }
 
 ios.tunnel.candidateline2 = candidate { $ordinal }: unavailable

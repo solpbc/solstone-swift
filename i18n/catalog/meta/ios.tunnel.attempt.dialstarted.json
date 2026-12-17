@@ -1,0 +1,21 @@
+{
+  "description": "When the attempt began dialing the journal's addresses. time is a fixed-format timestamp.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "time",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "067c8df93599e506007ab4b3277457cfda33483cc866dc931d8732cb08edc42b",
+  "risk": "routine",
+  "auto_merge": true
+}

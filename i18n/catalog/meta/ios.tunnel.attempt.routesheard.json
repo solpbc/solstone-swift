@@ -1,0 +1,25 @@
+{
+  "description": "How many of the dialed routes had reported anything when the attempt ended.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "heard",
+      "type": "string"
+    },
+    {
+      "name": "dialed",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "e3a4a99636052f2151598130165cba98cf85bd683fdb1ad79946b3567493ae0e",
+  "risk": "routine",
+  "auto_merge": true
+}

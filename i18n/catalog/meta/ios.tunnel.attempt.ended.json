@@ -1,0 +1,21 @@
+{
+  "description": "When a connect attempt ended. time is a fixed-format timestamp.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "time",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "a22e6d7c84a50d7ac2ece0365252a75508f41e463c34f69fcc4d62c1a7b2ba49",
+  "risk": "routine",
+  "auto_merge": true
+}

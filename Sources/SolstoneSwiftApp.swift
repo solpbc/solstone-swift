@@ -759,6 +759,7 @@ struct SolstoneSwiftApp: App {
                 )
             },
             diagnosticLog: log,
+            recentConnections: RecentConnectionLog(defaults: .standard),
             journalVersion: appConfig.journalVersion,
             homeJobs: homeJobs,
             migrationCoordinator: migrationCoordinator,
@@ -1149,10 +1150,10 @@ struct SolstoneSwiftApp: App {
                     )
             },
             disconnect: {
-                tunnel.cancelConnect()
+                tunnel.cancelConnect(reason: .finishSyncingExit)
                 tunnel.cancelReconnect()
                 tunnel.stopNetworkMonitoring()
-                await tunnel.disconnect()
+                await tunnel.disconnect(reason: .finishSyncingExit)
             },
             onPausedWithBacklog: {
                 await calendarBackgroundRefresh.scheduleSyncProcessingIfNeededAsync(
@@ -1186,10 +1187,10 @@ struct SolstoneSwiftApp: App {
                     )
             },
             disconnect: {
-                tunnel.cancelConnect()
+                tunnel.cancelConnect(reason: .exportDownloadExit)
                 tunnel.cancelReconnect()
                 tunnel.stopNetworkMonitoring()
-                await tunnel.disconnect()
+                await tunnel.disconnect(reason: .exportDownloadExit)
             }
         )
         exportBackgroundDownloadRef = exportBackgroundDownload
@@ -1273,10 +1274,10 @@ struct SolstoneSwiftApp: App {
             Task {
                 _ = await observerManager?.stopSession()
                 await locationManager?.haltSystemMonitoring()
-                tunnel?.cancelConnect()
+                tunnel?.cancelConnect(reason: .ageGate)
                 tunnel?.cancelReconnect()
                 tunnel?.stopNetworkMonitoring()
-                await tunnel?.disconnect()
+                await tunnel?.disconnect(reason: .ageGate)
             }
         }
         // A process iOS starts while the last check stopped or held the app stops what the OS

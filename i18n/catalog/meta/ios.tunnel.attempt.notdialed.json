@@ -1,0 +1,16 @@
+{
+  "description": "The attempt ended before it dialed any address.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "09e25a3507ccc12169caa080cfcd89fee807aec9c98a298a40f411d88794f67e",
+  "risk": "routine",
+  "auto_merge": true
+}

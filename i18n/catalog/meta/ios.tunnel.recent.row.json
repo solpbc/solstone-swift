@@ -1,0 +1,41 @@
+{
+  "description": "One past connection. connected, alive and ended are fixed-format timestamps or not recorded; route, network and reason are fixed codes.",
+  "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
+  "surfaces": [
+    "tunnel"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "connected",
+      "type": "string"
+    },
+    {
+      "name": "alive",
+      "type": "string"
+    },
+    {
+      "name": "ended",
+      "type": "string"
+    },
+    {
+      "name": "route",
+      "type": "string"
+    },
+    {
+      "name": "network",
+      "type": "string"
+    },
+    {
+      "name": "reason",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "5f56ca7fde0d8727ceab2ab3c102c3e8d681c41e2f3554e191567a38225acf2b",
+  "risk": "routine",
+  "auto_merge": true
+}

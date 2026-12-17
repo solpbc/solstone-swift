@@ -185,6 +185,16 @@ private struct CandidateAttemptTelemetry: Sendable {
     var unfinishedReason: UnfinishedAttemptReason?
 }
 
+/// A connect attempt that has not ended yet. `archiveAttempt` turns it into an `AttemptReport`.
+private struct OpenAttempt: Sendable {
+    let epoch: UInt64
+    let startedAt: Date
+    let network: AttemptNetwork
+    var dialStartedAt: Date?
+    var dialCount = 0
+    var dialedCount = 0
+}
+
 private struct HomeListenerObservation: Sendable {
     let journalFingerprint: String
     let connectionEpoch: UInt64
@@ -351,6 +361,9 @@ final class TunnelManager {
     var connectionHeardSink: ConnectionHeardSink?
     private(set) var dialedPairingIdentity: String?
     @ObservationIgnored private var lastEmittedPathSignature: PathMeaningfulSignature?
+    /// Outlives a monitoring stop, which clears the one above to re-arm the reconnect: a restart on
+    /// the same network is not a path change worth a log line.
+    @ObservationIgnored private var lastLoggedPathSignature: PathMeaningfulSignature?
     @ObservationIgnored private var redriveBaselineSignature: PathMeaningfulSignature?
     var consecutiveKeepaliveFailures: Int = 0
     var reconnectCount: Int = 0
@@ -378,6 +391,17 @@ final class TunnelManager {
     @ObservationIgnored private var latestListenerObservation: HomeListenerObservation?
     @ObservationIgnored private var latestProbeSequence: UInt64 = 0
     @ObservationIgnored private var latestStartedProbeSequenceByEpoch: [UInt64: UInt64] = [:]
+    @ObservationIgnored private var openAttempt: OpenAttempt?
+    @ObservationIgnored private(set) var lastAttempt: AttemptReport?
+    /// The last attempt that failed or ran out of time, kept when a later one is cancelled or works.
+    @ObservationIgnored private(set) var lastFailedAttempt: AttemptReport?
+    /// How every attempt since launch ended. Unlike the reconnect counters, nothing resets it.
+    @ObservationIgnored private(set) var attemptOutcomeCounts: [AttemptOutcome.Kind: Int] = [:]
+    @ObservationIgnored let recentConnections: RecentConnectionLog
+#if DEBUG
+    /// Every report in order, for tests that check an attempt was recorded exactly once.
+    @ObservationIgnored private(set) var archivedAttemptsForTesting: [AttemptReport] = []
+#endif
 #if DEBUG && targetEnvironment(simulator)
     @ObservationIgnored private var integrationGateRelayOnlyCandidatePolicy: IntegrationGateRelayOnlyCandidatePolicy?
     @ObservationIgnored private(set) var integrationGateCandidateBuildSummary: IntegrationGateCandidateBuildSummary?
@@ -420,6 +444,7 @@ final class TunnelManager {
         random: @escaping @Sendable (ClosedRange<Double>) -> Double = { Double.random(in: $0) },
         activeLocalTransferCountProvider: @escaping @Sendable @MainActor () -> Int = { 0 },
         diagnosticLog: DiagnosticLog? = nil,
+        recentConnections: RecentConnectionLog = RecentConnectionLog(),
         journalVersion: JournalVersionMetadata? = nil,
         homeJobs: HomeAuthenticatedJobs? = nil,
         migrationCoordinator: DeviceMigrationCoordinator? = nil,
@@ -458,6 +483,7 @@ final class TunnelManager {
         // why: SolstoneSPL prescribes the reconnect table; the app only schedules the chosen step.
         self.reconnectBackoff = ReconnectBackoff(schedule: .default, random: random)
         self.diagnosticLog = diagnosticLog
+        self.recentConnections = recentConnections
         effectiveStore.registerOnCredentialInvalidation { [weak self] in
             self?.closeOrdinaryAdmission()
             self?.adoptUnknownJournalPairingKey(nil)
@@ -502,7 +528,8 @@ final class TunnelManager {
         let snapshot = self.store.snapshot()
         guard snapshot.pairing == nil
                 || (snapshot.pairingGeneration == generation && snapshot.deviceOwnerID == nil) else { return }
-        await self.disconnect()
+        await self.disconnect(reason: .pairingInvalidated)
+        self.clearConnectionHistory()
     }
 
     var transportGenerationSnapshot: TransportGenerationSnapshot {
@@ -510,6 +537,8 @@ final class TunnelManager {
     }
 
     private func beginAttempt() -> UInt64 {
+        // Before the telemetry below is cleared: an attempt nothing ended still gets its record.
+        self.archiveAttempt(epoch: self.openAttempt?.epoch, outcome: .abandoned)
         self.activeAttemptPermit.cancel()
         self.activeAttemptPermit = PairingMutationPermit()
         self.nextAttemptEpoch &+= 1
@@ -518,7 +547,70 @@ final class TunnelManager {
         self.candidateTelemetry = [:]
         self.candidateTelemetryTotal = 0
         self.telemetryCompleteness = .unavailable
+        self.openAttempt = OpenAttempt(
+            epoch: self.nextAttemptEpoch,
+            startedAt: Date(),
+            network: self.currentAttemptNetwork
+        )
         return self.nextAttemptEpoch
+    }
+
+    private var currentAttemptNetwork: AttemptNetwork {
+        switch self.currentPathStatus.map(self.pathInterfaceBucket) {
+        case .wifi: .wifi
+        case .cellular: .cellular
+        case .other: .other
+        case nil: .unknown
+        }
+    }
+
+    /// Records how an attempt ended, once. The first caller wins: an attempt already archived, or
+    /// replaced by a newer one, is left as it was, so a teardown that follows a failure or a
+    /// success adds nothing. Callers archive before their first side effect, while the telemetry
+    /// is still the attempt's own.
+    private func archiveAttempt(epoch: UInt64?, outcome: AttemptOutcome) {
+        guard let open = self.openAttempt, open.epoch == epoch else { return }
+        self.openAttempt = nil
+        let report = AttemptReport(
+            epoch: open.epoch,
+            startedAt: open.startedAt,
+            dialStartedAt: open.dialStartedAt,
+            endedAt: Date(),
+            dialCount: open.dialCount,
+            dialedCount: open.dialedCount,
+            network: open.network,
+            outcome: outcome,
+            candidates: self.candidateTelemetry.values.sorted { $0.ordinal < $1.ordinal }.map {
+                AttemptReport.Candidate(
+                    ordinal: $0.ordinal,
+                    route: $0.route,
+                    address: self.candidateAddress(ordinal: $0.ordinal, route: $0.route),
+                    phase: $0.phase
+                )
+            }
+        )
+        self.attemptOutcomeCounts[outcome.kind, default: 0] += 1
+        self.diagnosticLog?.append(
+            category: .tunnel,
+            severity: outcome.isFailure ? .warning : .info,
+            message: AppStrings.ios_tunnel_attempt_logmessage(outcome.code),
+            detail: report.detailLines(formatter: DiagnosticTimestamp.makeFormatter()).joined(separator: "; ")
+        )
+        self.lastAttempt = report
+        if outcome.isFailure {
+            self.lastFailedAttempt = report
+        }
+#if DEBUG
+        self.archivedAttemptsForTesting.append(report)
+#endif
+    }
+
+    /// The reports and rows describe a journal this device no longer expects. The counts describe
+    /// the app, so they stay.
+    private func clearConnectionHistory() {
+        self.lastAttempt = nil
+        self.lastFailedAttempt = nil
+        self.recentConnections.clear()
     }
 
     private func isCurrentAttempt(_ epoch: UInt64) -> Bool {
@@ -542,6 +634,9 @@ final class TunnelManager {
         self.hasReceivedScenePhase = true
         self.scenePhase = phase
         let inBackground = phase == .background
+        if inBackground {
+            self.recentConnections.noteAlive(self.lastHeardAt)
+        }
         if !inBackground, priorSceneWasBackground || wasTransportInBackground {
             self.resumeForegroundProbe()
         }
@@ -670,25 +765,9 @@ final class TunnelManager {
 
     private func candidateLine(for ordinal: Int, elapsed: Int? = nil) -> String {
         guard let candidate = self.candidateTelemetry[ordinal] else { return AppStrings.ios_tunnel_candidateline2("\(ordinal)") }
-        let route: String
-        switch candidate.route {
-        case .directPinned: route = AppStrings.ios_tunnel_route()
-        case .directUnpinned: route = AppStrings.ios_tunnel_route2()
-        case .relay: route = "relay"
-        }
-        let phase: String
-        if let unfinishedReason = candidate.unfinishedReason {
-            phase = AppStrings.ios_tunnel_phase6("\(unfinishedReason.rawValue)")
-        } else {
-            switch candidate.phase {
-            case .started: phase = AppStrings.ios_tunnel_phase4()
-            case .waitingForBroker: phase = AppStrings.ios_tunnel_phase7()
-            case .transportReady: phase = AppStrings.ios_tunnel_phase5()
-            case .selected: phase = AppStrings.ios_tunnel_phase3()
-            case .failed(let failure, _): phase = AppStrings.ios_tunnel_phase2("\(String(describing: failure))")
-            case .cancelled: phase = AppStrings.ios_tunnel_phase()
-            }
-        }
+        let route = candidate.route.diagnosticLabel
+        let phase = candidate.unfinishedReason.map { AppStrings.ios_tunnel_phase6("\($0.rawValue)") }
+            ?? candidate.phase.diagnosticLabel
         let milliseconds: Int
         if let elapsed { milliseconds = elapsed } else {
             switch candidate.phase {
@@ -1129,10 +1208,18 @@ final class TunnelManager {
                     await self.rejectCurrentConnection(epoch: epoch)
                     return
                 }
+                self.archiveAttempt(epoch: epoch, outcome: .connected)
                 self.connectionEpoch += 1
                 let connectionEpoch = self.connectionEpoch
                 self.ordinaryAdmissionClosed = false
                 self.state = .connected(localPort: localPort, via: endpoint)
+                self.recentConnections.open(
+                    route: endpoint == .lan
+                        ? RecentConnection.directRoute(scope: self.connectedDirectEndpoint?.scope)
+                        : "relay",
+                    network: self.currentAttemptNetwork,
+                    at: Date()
+                )
                 self.clearBrokerWaitEpisode()
                 self.completeStage(.loopback)
                 self.appendStage(.connected)
@@ -1180,11 +1267,13 @@ final class TunnelManager {
                 guard self.isCurrentAttempt(epoch) else { return }
                 self.cancelConnectWatchdog()
                 if !Task.isCancelled, permit.isValid, case .connecting = self.state {
+                    self.archiveAttempt(epoch: epoch, outcome: .failed(self.attemptFailure(for: TunnelError.unreachable)))
                     self.state = .error(.unreachable)
                 }
                 return
             } catch {
                 if Task.isCancelled || !self.isCurrentAttempt(epoch) { return }
+                self.archiveAttempt(epoch: epoch, outcome: .failed(self.attemptFailure(for: error)))
                 self.cancelConnectWatchdog()
                 self.clearBrokerWaitEpisode()
                 log.error("[solstone-swift] connect() failed: \(String(describing: error), privacy: .public)")
@@ -1238,6 +1327,7 @@ final class TunnelManager {
             guard !Task.isCancelled else { return }
             guard self.isCurrentAttempt(epoch) else { return }
             guard case .connecting = self.state else { return }
+            self.archiveAttempt(epoch: epoch, outcome: .deadline)
             self.connectTask?.cancel()
             await self.transport.disconnect()
             guard self.isCurrentAttempt(epoch), case .connecting = self.state else { return }
@@ -1252,6 +1342,7 @@ final class TunnelManager {
 
     private func rejectCurrentConnection(epoch: UInt64) async {
         guard self.isCurrentAttempt(epoch) else { return }
+        self.archiveAttempt(epoch: epoch, outcome: .failed(.rejected))
         self.cancelConnectWatchdog()
         await self.transport.disconnect()
         guard self.isCurrentAttempt(epoch) else { return }
@@ -1339,6 +1430,11 @@ final class TunnelManager {
             uniqueKeysWithValues: CandidateOrdering.sorted(candidates, preferredEndpoint: nil).enumerated().map { ($0.offset, $0.element) }
         )
 
+        if self.openAttempt?.epoch == epoch {
+            self.openAttempt?.dialedCount = self.candidateEndpointByOrdinal.count
+            self.openAttempt?.dialCount += 1
+            self.openAttempt?.dialStartedAt = Date()
+        }
         return try await self.transport.connect(
             candidates: candidates,
             onDisconnect: { [weak self] error in
@@ -1438,13 +1534,15 @@ final class TunnelManager {
         }
     }
 
-    func disconnect() async {
+    func disconnect(reason: DisconnectReason) async {
         let reconnecting = self.pairingReconnectTask
         reconnecting?.cancel()
-        await self.disconnectCurrentTransport()
+        await self.disconnectCurrentTransport(reason: reason)
     }
 
-    private func disconnectCurrentTransport() async {
+    private func disconnectCurrentTransport(reason: DisconnectReason) async {
+        self.archiveAttempt(epoch: self.activeAttemptEpoch, outcome: .cancelled(by: reason))
+        self.recentConnections.close(reason: reason.rawValue, lastHeardAt: self.lastHeardAt, at: Date())
         let active = self.activeConnection
         self.closeOrdinaryAdmission()
         self.cancelReconnect()
@@ -1480,7 +1578,10 @@ final class TunnelManager {
         self.diagnosticLog?.append(
             category: .tunnel,
             message: AppStrings.ios_tunnel_disconnected(),
-            detail: self.connectionIdentityDetail(port: active?.port, epoch: active?.epoch)
+            detail: AppStrings.ios_tunnel_disconnecteddetail(
+                self.connectionIdentityDetail(port: active?.port, epoch: active?.epoch),
+                reason.rawValue
+            )
         )
     }
 
@@ -1491,7 +1592,8 @@ final class TunnelManager {
         }
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.disconnectCurrentTransport()
+            await self.disconnectCurrentTransport(reason: .pairingChanged)
+            self.clearConnectionHistory()
             guard !Task.isCancelled, (try? self.loadPairing()) != nil else { return }
             await self.connect()
         }
@@ -1500,7 +1602,8 @@ final class TunnelManager {
         self.pairingReconnectTask = nil
     }
 
-    func cancelConnect() {
+    func cancelConnect(reason: DisconnectReason) {
+        self.archiveAttempt(epoch: self.activeAttemptEpoch, outcome: .cancelled(by: reason))
         self.cancelConnectWatchdog()
         self.clearBrokerWaitEpisode()
         self.stopLivenessProbe()
@@ -1564,6 +1667,7 @@ final class TunnelManager {
         }
         guard case .waitingForHome = self.state else { return }
         guard self.canRedriveWaitingForHome(for: reason) else { return }
+        self.archiveAttempt(epoch: self.activeAttemptEpoch, outcome: .cancelled(by: .rerace))
         self.cancelBrokerWaitCadence()
         self.cancelStage(.raceCandidates)
         self.markUnfinishedCandidates(.rerace)
@@ -1754,6 +1858,7 @@ final class TunnelManager {
             guard self.isCurrentAttempt(epoch) else { return }
         }
         guard case .connected = self.state else { return }
+        self.recentConnections.close(reason: reason.bucket.rawValue, lastHeardAt: self.lastHeardAt, at: Date())
         let effectiveEpoch = epoch ?? self.activeAttemptEpoch
         let active = self.activeConnection
         let tunnelError = reason.tunnelError
@@ -1828,6 +1933,9 @@ final class TunnelManager {
                 let rearmsReconnect = self.retryTask == nil || pathChanged
                 if pathChanged {
                     self.lastEmittedPathSignature = signature
+                }
+                if signature != self.lastLoggedPathSignature {
+                    self.lastLoggedPathSignature = signature
                     self.diagnosticLog?.append(
                         category: .tunnel,
                         message: AppStrings.ios_tunnel_pathchanged(),
@@ -2010,6 +2118,29 @@ final class TunnelManager {
         lines.append(AppStrings.ios_tunnel_diagnosticsnapshotlines7_native(AppStrings.ios_presentation_tunnelmanager_n82("\(paired.relayHost ?? "off")")))
         if self.state.isConnected, let connectedAddress = self.connectedAddress {
             lines.append(AppStrings.ios_tunnel_diagnosticsnapshotlines3("\(connectedAddress)"))
+        }
+        lines.append(contentsOf: self.connectionHistoryLines())
+        return lines
+    }
+
+    private func connectionHistoryLines() -> [String] {
+        let formatter = DiagnosticTimestamp.makeFormatter()
+        let outcomes = AttemptOutcome.Kind.allCases.map { "\($0.rawValue) \(self.attemptOutcomeCounts[$0] ?? 0)" }
+        var lines = [AppStrings.ios_tunnel_attempt_sincelaunch(outcomes.joined(separator: ", "))]
+        if let lastAttempt {
+            lines.append(AppStrings.ios_tunnel_attempt_lastheader())
+            lines.append(contentsOf: lastAttempt.detailLines(formatter: formatter).map { "  \($0)" })
+        }
+        if let lastFailedAttempt {
+            lines.append(AppStrings.ios_tunnel_attempt_lastfailedheader())
+            lines.append(contentsOf: lastFailedAttempt.detailLines(formatter: formatter).map { "  \($0)" })
+        }
+        let rows = self.recentConnections.rows
+        if !rows.isEmpty {
+            lines.append(AppStrings.ios_tunnel_recent_header())
+            lines.append(contentsOf: rows.reversed().map {
+                "  \($0.reportLine(formatter: formatter, heardAt: self.lastHeardAt))"
+            })
         }
         return lines
     }
@@ -2359,6 +2490,13 @@ final class TunnelManager {
             }
         }
         return .unknown(String(describing: error))
+    }
+
+    private func attemptFailure(for error: any Error) -> AttemptFailure {
+        .error(
+            tunnel: self.mapTransportError(error).caseName,
+            session: (error as? SessionError)?.caseName
+        )
     }
 
     private func shouldScheduleReconnect(after error: Error) -> Bool {

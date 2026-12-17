@@ -102515,6 +102515,104 @@
       ]
     },
     {
+      "id": "ios.tunnel.attempt.candidate",
+      "source": "4ed4f7296c04545d91b9b45c1e8d950c6893579a7926acc1cada4be219de35c9",
+      "contract": "43bf00f7df4e5c1d4afcdb0f16be53d021a400ce07c29a31a9ccd7c5641e0446",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.dialcount",
+      "source": "823b4633dfc9c136e129402e8818ccf2119701c66c92330ba85fe671ed7f083c",
+      "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.dialstarted",
+      "source": "067c8df93599e506007ab4b3277457cfda33483cc866dc931d8732cb08edc42b",
+      "contract": "2d16102d08e2b249b186681a706dc45ccfbe2fb586e6c90258b722d5814b8535",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.ended",
+      "source": "a22e6d7c84a50d7ac2ece0365252a75508f41e463c34f69fcc4d62c1a7b2ba49",
+      "contract": "2d16102d08e2b249b186681a706dc45ccfbe2fb586e6c90258b722d5814b8535",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.lastfailedheader",
+      "source": "9c7e88752c5fc810aee3b6c21e9b0c319b517b4e99b91ae53d7f9ba8aa0cecb0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.lastheader",
+      "source": "44a8aa06c9f49e1bd5e44f96ab320abe86d6650ccf401d364182348949cd47d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.logmessage",
+      "source": "d4203ee843050d43b1b12f5a05824fc3811585aa358c958b4e86b7718fccc026",
+      "contract": "8938f2eb299819161120eee27fc76e7c8993421d6194e446b723c8b6e62c206b",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.network",
+      "source": "c36d89475a8833a5fc1ed29c75c07373c1e8804a0031d17538d5aff5c884bc8f",
+      "contract": "643b3a0a51a5b1a5ae6aa6017ef82213543047d030c21f8846b5d63e58ceeb92",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.noneheard",
+      "source": "380286f05fd3a31bb6a1f691ecf03b953e2bdc186a58f2df4876fd0fcd74894e",
+      "contract": "2d16102d08e2b249b186681a706dc45ccfbe2fb586e6c90258b722d5814b8535",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.notdialed",
+      "source": "09e25a3507ccc12169caa080cfcd89fee807aec9c98a298a40f411d88794f67e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.outcome",
+      "source": "51a3cf7703b27ff49e9ccd98144462a9d98c673a030021565e3fd731c2b4ff94",
+      "contract": "8938f2eb299819161120eee27fc76e7c8993421d6194e446b723c8b6e62c206b",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.routesheard",
+      "source": "e3a4a99636052f2151598130165cba98cf85bd683fdb1ad79946b3567493ae0e",
+      "contract": "08a372407511453100daa253eadaf501174f04f1352f5a6c8c35c136a42148ca",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.sincelaunch",
+      "source": "f1f609092e79a932080bba342d003e00b89c38af260154f1402ef428388e8498",
+      "contract": "c8b2911bea42c8aa7729314ac5d31fef4cedba4a706a15336aeffd84bc8546ae",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.attempt.started",
+      "source": "cf9ec6aba2be570a17ae84ca3533181a2ceed1cac4b788911497c5f2a7151acb",
+      "contract": "2d16102d08e2b249b186681a706dc45ccfbe2fb586e6c90258b722d5814b8535",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.tunnel.candidate.count",
       "source": "a7eaad78796fe292a9850f2d67d508317c6b0030e45b237664bf41bc6a658f59",
       "contract": "e22d6d7545584e9888c94fe309dd2b067b8abd37839d85dba255137f1d1e2c91",
@@ -104249,6 +104347,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.tunnel.disconnecteddetail",
+      "source": "513b06acd2ce8e1381cd8b3a8c1c2c6d93cc5d1a4ea268eaf1d6f8dff9333a6d",
+      "contract": "5f72376cfd768f4cef7201e83b53f130ecc4909c1c97460d27461608e575f5e2",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.tunnel.exportlabel",
@@ -106233,6 +106338,34 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.tunnel.recent.header",
+      "source": "cd53a5b1ba47a5947160bf0ba0b38971a09d543655404a4a79e218289db1eaf2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.recent.notrecorded",
+      "source": "3fdc1313b80c04a2ecf7d78f91f0f56fb65a1d85b8106fb38932c0f1badd003e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.recent.openrow",
+      "source": "02aef8b1b640b1823cf9d6898615a7e07f1b95f14381163d834cce6e0493a1a9",
+      "contract": "ae35ccaef85bf59bcfebd0c3121adfd53b560a1a01b7bab03fe661c0c61f1ece",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.tunnel.recent.row",
+      "source": "5f56ca7fde0d8727ceab2ab3c102c3e8d681c41e2f3554e191567a38225acf2b",
+      "contract": "2b971073eb3874fa7ca3b6c197cc90dab910b7075fe03b9d8fe679482c71dfd3",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.tunnel.route",

@@ -3192,6 +3192,23 @@ nonisolated enum AppStrings {
     static func ios_transfer_unsupportedsavepayload_resource() -> LocalizedStringResource { resource("m696f732e7472616e736665722e756e737570706f72746564736176657061796c6f6164") }
     static func ios_tunnel_adoptjournaladdresses() -> String { render("m696f732e74756e6e656c2e61646f70746a6f75726e616c616464726573736573", []) }
     static func ios_tunnel_adoptjournaladdresses_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e61646f70746a6f75726e616c616464726573736573") }
+    static func ios_tunnel_attempt_candidate(_ ordinal: String, _ route: String, _ address: String, _ phase: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e63616e646964617465", [ordinal, route, address, phase]) }
+    static func ios_tunnel_attempt_dialcount(_ count: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e6469616c636f756e74", [count]) }
+    static func ios_tunnel_attempt_dialstarted(_ time: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e6469616c73746172746564", [time]) }
+    static func ios_tunnel_attempt_ended(_ time: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e656e646564", [time]) }
+    static func ios_tunnel_attempt_lastfailedheader() -> String { render("m696f732e74756e6e656c2e617474656d70742e6c6173746661696c6564686561646572", []) }
+    static func ios_tunnel_attempt_lastfailedheader_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e617474656d70742e6c6173746661696c6564686561646572") }
+    static func ios_tunnel_attempt_lastheader() -> String { render("m696f732e74756e6e656c2e617474656d70742e6c617374686561646572", []) }
+    static func ios_tunnel_attempt_lastheader_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e617474656d70742e6c617374686561646572") }
+    static func ios_tunnel_attempt_logmessage(_ outcome: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e6c6f676d657373616765", [outcome]) }
+    static func ios_tunnel_attempt_network(_ network: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e6e6574776f726b", [network]) }
+    static func ios_tunnel_attempt_noneheard(_ time: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e6e6f6e656865617264", [time]) }
+    static func ios_tunnel_attempt_notdialed() -> String { render("m696f732e74756e6e656c2e617474656d70742e6e6f746469616c6564", []) }
+    static func ios_tunnel_attempt_notdialed_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e617474656d70742e6e6f746469616c6564") }
+    static func ios_tunnel_attempt_outcome(_ outcome: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e6f7574636f6d65", [outcome]) }
+    static func ios_tunnel_attempt_routesheard(_ heard: String, _ dialed: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e726f757465736865617264", [heard, dialed]) }
+    static func ios_tunnel_attempt_sincelaunch(_ breakdown: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e73696e63656c61756e6368", [breakdown]) }
+    static func ios_tunnel_attempt_started(_ time: String) -> String { render("m696f732e74756e6e656c2e617474656d70742e73746172746564", [time]) }
     static func ios_tunnel_candidate_count(_ count: Int) -> String { render("m696f732e74756e6e656c2e63616e6469646174652e636f756e74", [Int64(count), String(count)]) }
     static func ios_tunnel_candidatecountdetail_native(_ value0: String, _ value1: String) -> String { render("m696f732e74756e6e656c2e63616e646964617465636f756e7464657461696c2e6e6174697665", [value0, value1]) }
     static func ios_tunnel_candidateline2(_ ordinal: String) -> String { render("m696f732e74756e6e656c2e63616e6469646174656c696e6532", [ordinal]) }
@@ -3231,6 +3248,7 @@ nonisolated enum AppStrings {
     static func ios_tunnel_diagnosticsnapshotlines8(_ rawValue: String) -> String { render("m696f732e74756e6e656c2e646961676e6f73746963736e617073686f746c696e657338", [rawValue]) }
     static func ios_tunnel_disconnected() -> String { render("m696f732e74756e6e656c2e646973636f6e6e6563746564", []) }
     static func ios_tunnel_disconnected_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e646973636f6e6e6563746564") }
+    static func ios_tunnel_disconnecteddetail(_ identity: String, _ reason: String) -> String { render("m696f732e74756e6e656c2e646973636f6e6e656374656464657461696c", [identity, reason]) }
     static func ios_tunnel_exportlabel() -> String { render("m696f732e74756e6e656c2e6578706f72746c6162656c", []) }
     static func ios_tunnel_exportlabel_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e6578706f72746c6162656c") }
     static func ios_tunnel_exportlabel2() -> String { render("m696f732e74756e6e656c2e6578706f72746c6162656c32", []) }
@@ -3286,6 +3304,12 @@ nonisolated enum AppStrings {
     static func ios_tunnel_probefailed_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e70726f62656661696c6564") }
     static func ios_tunnel_probenotreachable() -> String { render("m696f732e74756e6e656c2e70726f62656e6f74726561636861626c65", []) }
     static func ios_tunnel_probenotreachable_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e70726f62656e6f74726561636861626c65") }
+    static func ios_tunnel_recent_header() -> String { render("m696f732e74756e6e656c2e726563656e742e686561646572", []) }
+    static func ios_tunnel_recent_header_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e726563656e742e686561646572") }
+    static func ios_tunnel_recent_notrecorded() -> String { render("m696f732e74756e6e656c2e726563656e742e6e6f747265636f72646564", []) }
+    static func ios_tunnel_recent_notrecorded_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e726563656e742e6e6f747265636f72646564") }
+    static func ios_tunnel_recent_openrow(_ connected: String, _ alive: String, _ route: String, _ network: String) -> String { render("m696f732e74756e6e656c2e726563656e742e6f70656e726f77", [connected, alive, route, network]) }
+    static func ios_tunnel_recent_row(_ connected: String, _ alive: String, _ ended: String, _ route: String, _ network: String, _ reason: String) -> String { render("m696f732e74756e6e656c2e726563656e742e726f77", [connected, alive, ended, route, network, reason]) }
     static func ios_tunnel_route() -> String { render("m696f732e74756e6e656c2e726f757465", []) }
     static func ios_tunnel_route_resource() -> LocalizedStringResource { resource("m696f732e74756e6e656c2e726f757465") }
     static func ios_tunnel_route2() -> String { render("m696f732e74756e6e656c2e726f75746532", []) }
