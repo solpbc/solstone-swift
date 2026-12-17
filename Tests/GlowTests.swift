@@ -202,7 +202,7 @@ nonisolated final class GlowTests: XCTestCase {
             var draft = try GlowDraft(id: id, opened: Date(), root: root)
             try draft.voice(Data(count: count * 2), atFrame: 0)
             let recovered = try GlowDraft(recovering: root.appendingPathComponent(id.uuidString))
-            XCTAssertEqual(try recovered.freeze() != nil, count == 48_000)
+            XCTAssertEqual(try !recovered.freeze().isEmpty, count == 48_000)
         }
         let root = try self.scratch()
         let id = UUID()
@@ -212,7 +212,7 @@ nonisolated final class GlowTests: XCTestCase {
         let legacy = try XCTUnwrap(Data(base64Encoded: "UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAD+/w=="))
         try legacy.write(to: folder.appendingPathComponent("0-voice"))
         let recovered = try GlowDraft(recovering: folder)
-        let (_, files) = try XCTUnwrap(recovered.freeze())
+        let (_, files) = try XCTUnwrap(recovered.freeze().first)
         struct Part: Decodable { let items: [GlowWire.Item] }
         let bytes = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
         XCTAssertEqual(try JSONDecoder().decode(Part.self, from: bytes).items.first?.data, legacy)
@@ -235,11 +235,98 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("mic-0")), expected)
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("mic-1")), Data([5, 6]))
         let recovered = try GlowDraft(recovering: folder)
-        let (_, files) = try XCTUnwrap(recovered.freeze())
+        let (_, files) = try XCTUnwrap(recovered.freeze().first)
         let bytes = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
         struct Part: Decodable { let items: [GlowWire.Item] }
         let items = try JSONDecoder().decode(Part.self, from: bytes).items
         XCTAssertEqual(items.map { Data($0.data.suffix(8)) }, [Data(count: 8), Data(count: 8)])
+    }
+
+    func testRolloverResumesOnlyUnsentWindows() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString)
+        var draft = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 0), root: root, zone: TimeZone(secondsFromGMT: -25200)!)
+        let pcm = Data(repeating: 7, count: 64_000)
+        try draft.voice(pcm, atFrame: 299_000 * 16)
+        try draft.frame(Data([1]), lens: .front, at: 299_999)
+        try draft.frame(Data([2]), lens: .front, at: 300_000)
+        try draft.edit(text: "draft", typing: true, at: 501_000)
+        try draft.edit(text: "final", typing: true, at: 600_000)
+        try draft.close(at: 601_000)
+        let sends = try GlowDraft(recovering: folder).freeze()
+        XCTAssertEqual(Set(sends.map { $0.0.itemID }).count, 3)
+        struct Part: Decodable { let items: [GlowWire.Item] }
+        var speech = Data()
+        var words = [String]()
+        for (i, send) in sends.enumerated() {
+            XCTAssertEqual(send.0.glowSession, id)
+            let finish = try Data(contentsOf: XCTUnwrap(send.1["finish.json"]))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: finish) as? [String: Any])
+            XCTAssertEqual(json["duration_ms"] as? Int, [300000, 297000, 4000][i])
+            XCTAssertEqual(json["opened_at"] as? String, "1969-12-31T17:" + ["00:00","05:00","09:57"][i] + ".000-07:00")
+            let part = try Data(contentsOf: XCTUnwrap(send.1["part-0.json"]))
+            for item in try JSONDecoder().decode(Part.self, from: part).items {
+                switch item.kind {
+                case .voice:
+                    XCTAssertEqual(item.at_ms, i == 0 ? 299000 : 0)
+                    speech.append(item.data.dropFirst(44).dropLast(28))
+                case .front: XCTAssertEqual(item.at_ms, i == 0 ? 299999 : 0)
+                case .writing: words.append(try JSONDecoder().decode(GlowWire.Writing.self, from: item.data).text)
+                case .rear: XCTFail()
+                }
+            }
+        }
+        XCTAssertEqual(speech, pcm)
+        XCTAssertEqual(words, ["", "final"])
+        try GlowDraft.retire(sends[0].0.itemID, session: id, root: root)
+        let recovered = try GlowDraft(recovering: folder).freeze()
+        XCTAssertEqual(recovered.map { $0.0 }, sends.dropFirst().map { $0.0 })
+    }
+
+    @MainActor
+    func testGlowWindowTransferHeaders() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+        let root = try self.scratch()
+        let id = UUID()
+        let finished = OSAllocatedUnfairLock(initialState: Set<String>())
+        TransferURLProtocol.handler = { request, body in
+            let part = try JSONSerialization.jsonObject(with: body) as! [String: Any]
+            let child = part["id"] as! String
+            var result: [String: Any] = ["id": child, "sha256": GlowWire.digest(body)]
+            if let index = part["index"] {
+                result["index"] = index
+            } else if request.value(forHTTPHeaderField: "X-Solstone-Glow-Session") == id.uuidString.lowercased() {
+                _ = finished.withLock { $0.insert(child) }
+            }
+            return (transferTestResponse(for: request, statusCode: 201), try JSONSerialization.data(withJSONObject: result))
+        }
+        let mirror = TransferStatusMirror()
+        let endpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "http://127.0.0.1:7071")!,
+            port: 7071,
+            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "test")
+        )
+        let engine = TransferEngine(
+            spool: TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true)),
+            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
+            statusMirror: mirror,
+            maxConcurrent: 1,
+            glowCapability: { $0 == 7071 }
+        )
+        try await engine.start()
+        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        try draft.frame(Data([1]), lens: .front, at: 299_999)
+        try draft.frame(Data([2]), lens: .front, at: 300_000)
+        try draft.close(at: 305_000)
+        for (manifest, files) in try draft.freeze() {
+            _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+        }
+        try await transferTestWaitFor("both window finishes carry the original session") {
+            finished.withLock { $0.count == 2 }
+        }
     }
 
     func testRecoverContinuousVoice() throws {
@@ -256,7 +343,7 @@ nonisolated final class GlowTests: XCTestCase {
         try handle.write(contentsOf: Data([99]))
         try handle.close()
         let recovered = try GlowDraft(recovering: folder)
-        let (_, files) = try XCTUnwrap(recovered.freeze())
+        let (_, files) = try XCTUnwrap(recovered.freeze().first)
         struct Part: Decodable { let items: [GlowWire.Item] }
         let items = try ["part-0.json", "part-1.json"].flatMap { key in
             let bytes = try Data(contentsOf: XCTUnwrap(files[key]))
@@ -270,12 +357,12 @@ nonisolated final class GlowTests: XCTestCase {
             XCTAssertEqual(Data(item.data.suffix(8)), withUnsafeBytes(of: &offset) { Data($0) })
         }
         let original = try files.mapValues { try Data(contentsOf: $0) }
-        let (_, retry) = try XCTUnwrap(recovered.freeze())
+        let (_, retry) = try XCTUnwrap(recovered.freeze().first)
         XCTAssertEqual(try retry.mapValues { try Data(contentsOf: $0) }, original)
         XCTAssertEqual(try GlowWire.wav(pcm: Data([254, 255]), offset: 960_000).base64EncodedString(),
                        "UklGRkIAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAD+/0xJU1QUAAAAZ2x3MXNhbXAIAAAAAKYOAAAAAAA=")
         try Data().write(to: folder.appendingPathComponent("mic-0"))
-        XCTAssertThrowsError(try recovered.freeze())
+        XCTAssertThrowsError(try recovered.freeze().first)
     }
 
     func testOverlappingVoiceSurvivesInterruptionAndModeChanges() throws {
@@ -299,7 +386,7 @@ nonisolated final class GlowTests: XCTestCase {
         try draft.voice(Data(repeating: 5, count: 32), atFrame: 600 * 16 - 8)
         func recoveredVoice() throws -> [GlowWire.Item] {
             let recovered = try GlowDraft(recovering: folder)
-            let (_, files) = try XCTUnwrap(recovered.freeze())
+            let (_, files) = try XCTUnwrap(recovered.freeze().first)
             let part = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
             struct Part: Decodable { let items: [GlowWire.Item] }
             return try JSONDecoder().decode(Part.self, from: part).items.filter { $0.kind == .voice }
@@ -332,7 +419,7 @@ nonisolated final class GlowTests: XCTestCase {
         try draft.edit(text: "kept", typing: true, at: 1200)
         let folder = root.appendingPathComponent(id.uuidString)
         let recovered = try GlowDraft(recovering: folder)
-        let (manifest, files) = try XCTUnwrap(recovered.freeze())
+        let (manifest, files) = try XCTUnwrap(recovered.freeze().first)
         XCTAssertEqual(manifest.itemID, id)
         let part = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: part) as? [String: Any])
@@ -351,7 +438,7 @@ nonisolated final class GlowTests: XCTestCase {
         try draft.invalidate(UUID())
         try draft.edit(text: "removed", typing: true, at: 3400, version: stale)
         let interrupted = try GlowDraft(recovering: folder)
-        let (_, retained) = try XCTUnwrap(interrupted.freeze())
+        let (_, retained) = try XCTUnwrap(interrupted.freeze().first)
         let after = try Data(contentsOf: XCTUnwrap(retained["part-0.json"]))
         let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: after) as? [String: Any])
         let fieldsAfter = try XCTUnwrap(envelope["items"] as? [[String: Any]])
@@ -438,7 +525,7 @@ nonisolated final class GlowTests: XCTestCase {
         var draft1 = try GlowDraft(id: glowID, opened: Date(timeIntervalSince1970: 100), root: root.appendingPathComponent("Drafts", isDirectory: true), zone: .gmt)
         try draft1.edit(text: "hello glow", typing: true, at: 1200)
         try draft1.close(at: 1700)
-        let (manifest1, files1) = try XCTUnwrap(draft1.freeze())
+        let (manifest1, files1) = try XCTUnwrap(draft1.freeze().first)
         _ = try await engine.enqueueIfAbsent(manifest: manifest1, payloadFileURLs: files1)
 
         try await transferTestWaitFor("glow enters attention on 409") {
@@ -460,7 +547,7 @@ nonisolated final class GlowTests: XCTestCase {
         var draft2 = try GlowDraft(id: permanentID, opened: Date(timeIntervalSince1970: 200), root: root.appendingPathComponent("Drafts2", isDirectory: true), zone: .gmt)
         try draft2.edit(text: "permanent conflict", typing: true, at: 1200)
         try draft2.close(at: 1700)
-        let (manifest2, files2) = try XCTUnwrap(draft2.freeze())
+        let (manifest2, files2) = try XCTUnwrap(draft2.freeze().first)
         _ = try await engine.enqueueIfAbsent(manifest: manifest2, payloadFileURLs: files2)
 
         try await transferTestWaitFor("second glow enters attention") {

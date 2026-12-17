@@ -62,7 +62,7 @@ nonisolated enum GlowWire {
         return receipt.id == id.uuidString.lowercased() && receipt.index == index && receipt.sha256 == digest
     }
 
-    static func wav(pcm: Data, offset: Int = 0) throws -> Data {
+    static func wav(pcm: Data, offset: Int? = 0) throws -> Data {
         guard !pcm.isEmpty, pcm.count.isMultiple(of: 2), pcm.count <= 60 * 32000 else {
             throw CocoaError(.fileWriteInapplicableStringEncoding)
         }
@@ -70,7 +70,7 @@ nonisolated enum GlowWire {
         func put<T: FixedWidthInteger>(_ value: T) {
             withUnsafeBytes(of: value.littleEndian) { wave.append(contentsOf: $0) }
         }
-        put(UInt32(pcm.count + 64))
+        put(UInt32(pcm.count + (offset == nil ? 36 : 64)))
         wave.append(Data("WAVEfmt ".utf8))
         put(UInt32(16))
         put(UInt16(1))
@@ -82,6 +82,7 @@ nonisolated enum GlowWire {
         wave.append(Data("data".utf8))
         put(UInt32(pcm.count))
         wave.append(pcm)
+        guard let offset else { return wave }
         wave.append(contentsOf: "LIST".utf8)
         put(UInt32(20))
         wave.append(contentsOf: "glw1samp".utf8)

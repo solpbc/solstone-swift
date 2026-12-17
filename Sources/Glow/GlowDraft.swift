@@ -38,12 +38,22 @@ nonisolated struct GlowDraft {
 
     static var root: URL { URL.applicationSupportDirectory.appendingPathComponent("GlowDrafts", isDirectory: true) }
 
-    init(id: UUID, opened: Date, root: URL = Self.root, zone: TimeZone = .current) throws {
+    private static func zone(of stamp: String) throws -> TimeZone {
+        guard let zone = TimeZone(identifier: "GMT" + stamp.suffix(6)) else { throw CocoaError(.fileReadCorruptFile) }
+        return zone
+    }
+
+    private static func timestampFormatter(zone: TimeZone) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = zone
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"
+        return formatter
+    }
+
+    init(id: UUID, opened: Date, root: URL = Self.root, zone: TimeZone = .current) throws {
+        let formatter = Self.timestampFormatter(zone: zone)
         self.header = Header(id: id, opened: opened, timestamp: formatter.string(from: opened))
         self.directory = root.appendingPathComponent(id.uuidString, isDirectory: true)
         var parent = root
@@ -184,71 +194,144 @@ nonisolated struct GlowDraft {
         try self.edit(text: self.editor.text, typing: false, at: ms)
     }
 
-    func freeze() throws -> (TransferManifest, [String: URL])? {
+    typealias Send = (TransferManifest, [String: URL])
+
+    // Finish writing first. A cut never publishes a draft of the owner's text.
+    func freeze() throws -> [Send] {
         let manager = FileManager.default
+        let packed = self.directory.appendingPathComponent("packed")
+        if manager.fileExists(atPath: packed.path) { return try Self.sends(in: packed) }
         let finalText = try self.isCurrent() ? self.editor.text : ""
         let files = try manager.contentsOfDirectory(at: self.directory, includingPropertiesForKeys: nil)
-        var builder = GlowWire.Builder(id: self.header.id, directory: self.directory)
         var duration = self.editor.through
-        var media = false
-        let entries: [(Int, GlowWire.Kind, URL)] = files.compactMap { url in
-            let fields = url.lastPathComponent.split(separator: "-")
-            guard fields.count == 2, let ms = Int(fields[0]), let kind = GlowWire.Kind(rawValue: String(fields[1])),
-                  kind != .writing else { return nil }
-            return (ms, kind, url)
-        }
+        var images: [(Int, GlowWire.Kind, URL)] = []
+        var audio: [(Clip, URL, Int)] = []
         for (index, clip) in self.clips.enumerated() {
-            let url = self.directory.appendingPathComponent("mic-\(index)")
-            let file = try FileHandle(forReadingFrom: url)
-            defer { try? file.close() }
             guard clip.start >= 0, clip.samples > 0, clip.samples <= (Int.max - clip.start) / 2 else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            for offset in stride(from: 0, to: clip.samples, by: 960_000) {
-                let size = min(clip.samples - offset, 960_000) * 2
-                guard let data = try file.read(upToCount: size), data.count == size else {
-                    throw CocoaError(.fileReadCorruptFile)
-                }
-                try builder.append(GlowWire.Item(kind: .voice, at_ms: (clip.start + offset) / 16,
-                                                 data: GlowWire.wav(pcm: data, offset: offset)))
-            }
+            audio.append((clip, self.directory.appendingPathComponent("mic-\(index)"), 0))
             duration = max(duration, (clip.start + clip.samples) / 16)
-            media = true
         }
-        for (ms, kind, url) in entries.sorted(by: {
-            ($0.0, $0.1.rawValue) < ($1.0, $1.1.rawValue)
-        }) {
-            let data = try Data(contentsOf: url)
-            try builder.append(GlowWire.Item(kind: kind, at_ms: ms, data: data))
-            media = true
-            duration = max(duration, ms + (kind == .voice ? (data.count - 44) / 32 : 0))
+        for url in files {
+            let fields = url.lastPathComponent.split(separator: "-")
+            guard fields.count == 2, let ms = Int(fields[0]), ms >= 0,
+                  let kind = GlowWire.Kind(rawValue: String(fields[1])), kind != .writing else { continue }
+            if kind == .voice {
+                let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                guard size > 44, size.isMultiple(of: 2) else { throw CocoaError(.fileReadCorruptFile) }
+                audio.append((Clip(start: ms * 16, samples: (size - 44) / 2), url, 44))
+                duration = max(duration, ms + (size - 44) / 32)
+            } else {
+                images.append((ms, kind, url))
+                duration = max(duration, ms)
+            }
         }
-        guard GlowWire.allows(duration: duration, media: media, text: finalText) else { return nil }
+        audio.sort { $0.0.start < $1.0.start }
+        images.sort { ($0.0, $0.1.rawValue) < ($1.0, $1.1.rawValue) }
+        guard GlowWire.allows(duration: duration, media: !audio.isEmpty || !images.isEmpty, text: finalText) else { return [] }
         var intervals = self.editor.intervals
         if let start = self.editor.started { intervals.append([start, max(start, duration)]) }
-        if !intervals.isEmpty {
-            try builder.append(GlowWire.Writing(typing_ms: intervals, text: finalText))
-        }
-        let manifest = try builder.finish(opened: self.header.opened, timestamp: self.header.timestamp, duration: duration)
-        return (manifest, builder.files)
+        // An older app may already have enqueued a long draft before it was retired.
+        let window = Int(MobileSegmentDuration.rotationCeiling * 1000)
+        let split = duration > window && !manager.fileExists(atPath: self.directory.appendingPathComponent("finish.json").path)
+        let staging = self.directory.appendingPathComponent("packing")
+        if split && manager.fileExists(atPath: staging.path) { try manager.removeItem(at: staging) }
+        var start = 0
+        repeat {
+            // All cuts are on whole seconds so camera bins remain aligned.
+            var end = split ? min(start + window, duration) : duration
+            if end < duration && duration - end < 3000 { end -= 3000 }
+            let last = end == duration
+            let id = split ? UUID() : self.header.id
+            let folder = split ? staging.appendingPathComponent(id.uuidString) : self.directory
+            if split { try manager.createDirectory(at: folder, withIntermediateDirectories: true) }
+            var builder = GlowWire.Builder(id: id, directory: folder)
+            var media = false
+            for (clip, url, header) in audio {
+                let lo = max(clip.start, start * 16)
+                let hi = min(clip.start + clip.samples, end * 16 + (last ? 15 : 0))
+                guard hi > lo else { continue }
+                let file = try FileHandle(forReadingFrom: url)
+                defer { try? file.close() }
+                try file.seek(toOffset: UInt64(header + (lo - clip.start) * 2))
+                for offset in stride(from: 0, to: hi - lo, by: 960_000) {
+                    let size = min(hi - lo - offset, 960_000) * 2
+                    guard let bytes = try file.read(upToCount: size), bytes.count == size else {
+                        throw CocoaError(.fileReadCorruptFile)
+                    }
+                    let wav = try GlowWire.wav(pcm: bytes, offset: header == 0 ? offset : nil)
+                    try builder.append(GlowWire.Item(kind: .voice, at_ms: (lo + offset) / 16 - start, data: wav))
+                    media = true
+                }
+            }
+            for (ms, kind, url) in images where ms >= start && (ms < end || last) {
+                try builder.append(GlowWire.Item(kind: kind, at_ms: ms - start, data: Data(contentsOf: url)))
+                media = true
+            }
+            var typing: [[Int]] = []
+            var text = ""
+            for (i, span) in intervals.enumerated() {
+                let a = max(span[0], start), b = min(span[1], end)
+                guard a < b || (span[0] == span[1] && a == b && (a < end || last)) else { continue }
+                typing.append([a - start, b - start])
+                if i == intervals.count - 1 && b == span[1] { text = finalText }
+            }
+            if media || !text.isEmpty {
+                if !typing.isEmpty { try builder.append(GlowWire.Writing(typing_ms: typing, text: text)) }
+                let opened = self.header.opened.addingTimeInterval(TimeInterval(start) / 1000)
+                let zone = try Self.zone(of: self.header.timestamp)
+                let formatter = Self.timestampFormatter(zone: zone)
+                let timestamp = start == 0 ? self.header.timestamp : formatter.string(from: opened)
+                var manifest = try builder.finish(opened: opened, timestamp: timestamp, duration: end - start)
+                if !split { return [(manifest, builder.files)] }
+                manifest.meta = .object(["session": .string(self.header.id.uuidString.lowercased())])
+                try GlowWire.encode(manifest).write(to: folder.appendingPathComponent("manifest"), options: Self.options)
+            } else {
+                try manager.removeItem(at: folder)
+            }
+            start = end
+        } while start < duration
+        try manager.moveItem(at: staging, to: packed)
+        return try Self.sends(in: packed)
+    }
+
+    private static func sends(in packed: URL) throws -> [Send] {
+        try FileManager.default.contentsOfDirectory(at: packed, includingPropertiesForKeys: nil).map { folder -> Send in
+            let data = try Data(contentsOf: folder.appendingPathComponent("manifest"))
+            let manifest = try JSONDecoder().decode(TransferManifest.self, from: data)
+            guard manifest.itemID.uuidString == folder.lastPathComponent else { throw CocoaError(.fileReadCorruptFile) }
+            var files: [String: URL] = [:]
+            for part in manifest.payloadParts { files[part.partID] = folder.appendingPathComponent(part.relativePath) }
+            return (manifest, files)
+        }.sorted { $0.0.createdAt < $1.0.createdAt }
     }
 
     func enqueue(on engine: TransferEngine) async throws {
-        if let (manifest, files) = try self.freeze() {
+        for (manifest, files) in try self.freeze() {
             let root = try AppGroupContainer.rootURL().appendingPathComponent(TransferSpool.rootDirectoryName, isDirectory: true)
             guard engine.spool.rootURL.standardizedFileURL == root.standardizedFileURL else {
                 throw CocoaError(.fileWriteNoPermission)
             }
             _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+            try Self.retire(manifest.itemID, session: manifest.glowSession)
         }
         try Self.retire(self.header.id)
     }
 
     // Dispatch and producer recovery meet here. No POST may start while an
     // independently recoverable producer exists, including after a crash.
-    static func retire(_ id: UUID, root: URL = Self.root) throws {
+    static func retire(_ id: UUID, session: UUID? = nil, root: URL = Self.root) throws {
+        let parent = session.map { root.appendingPathComponent($0.uuidString).appendingPathComponent("packed") } ?? root
         do {
-            try FileManager.default.removeItem(at: root.appendingPathComponent(id.uuidString))
+            try FileManager.default.removeItem(at: parent.appendingPathComponent(id.uuidString))
         } catch CocoaError.fileNoSuchFile { return }
+    }
+}
+
+extension TransferManifest {
+    nonisolated var glowSession: UUID? {
+        guard case .object(let fields) = self.meta, case .string(let value) = fields["session"] else { return nil }
+        return UUID(uuidString: value)
     }
 }

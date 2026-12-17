@@ -33,7 +33,7 @@ nonisolated final class TransferTests: XCTestCase {
         var draft = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 100), root: draftRoot, zone: .gmt)
         try draft.edit(text: "synthetic", typing: true, at: 1200)
         try draft.close(at: 1700)
-        let (manifest, files) = try XCTUnwrap(draft.freeze())
+        let (manifest, files) = try XCTUnwrap(draft.freeze().first)
         let expected = try manifest.payloadParts.map { try Data(contentsOf: XCTUnwrap(files[$0.filename])) }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [TransferURLProtocol.self]

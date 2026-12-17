@@ -1153,7 +1153,7 @@ nonisolated final class BackgroundSyncRobustnessTests: XCTestCase {
             draftRoot: draftRoot,
             isEnabled: { true },
             enqueueDraft: { url, targetEngine in
-                if let (manifest, files) = try GlowDraft(recovering: url).freeze() {
+                for (manifest, files) in try GlowDraft(recovering: url).freeze() {
                     _ = try await targetEngine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
                 }
             }

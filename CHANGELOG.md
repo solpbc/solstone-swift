@@ -12,7 +12,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
-- in a glow, each stretch of speech now stays together, with a new recording after you type.
+- longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.
 
 ## [2.0.38 (194)] - 2026-12-17
 

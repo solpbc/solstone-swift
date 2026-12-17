@@ -14,7 +14,7 @@ nonisolated enum MobileSegmentAudioContainerVerdict: Sendable, Equatable {
 }
 
 enum MobileSegmentDuration {
-    static let rotationCeiling: TimeInterval = 300
+    nonisolated static let rotationCeiling: TimeInterval = 300
 
     static func bounded(container: TimeInterval?, elapsed: TimeInterval) -> TimeInterval {
         if let container, container.isFinite, container > 0 {

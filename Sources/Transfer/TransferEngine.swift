@@ -3044,7 +3044,8 @@ extension TransferEngine {
         var result = TransferHTTPResult(statusCode: nil, issue: .cancelled)
         do {
             if item.manifest.meta != .string("received") {
-                try GlowDraft.retire(id)
+                let session = item.manifest.glowSession
+                try GlowDraft.retire(id, session: session)
                 guard let listed = await glowCapability(port), !self.paused, self.inFlight.contains(id),
                       await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
                 guard listed else {
@@ -3066,10 +3067,11 @@ extension TransferEngine {
                       part.filename == (finish ? "finish.json" : "part-\(index).json") else {
                     throw URLError(.cannotDecodeRawData)
                 }
+                var headers = ["X-Solstone-Protocol-Version": "3", "Content-Type": "application/json"]
+                if finish { headers["X-Solstone-Glow-Session"] = session?.uuidString.lowercased() }
                 result = await self.transport.sendRawRequest(
                     method: "POST", path: GlowWire.root + (finish ? "/finish" : "/part"),
-                    headers: ["X-Solstone-Protocol-Version": "3", "Content-Type": "application/json"],
-                    body: body, endpoint: endpoint
+                    headers: headers, body: body, endpoint: endpoint
                 )
                 guard await self.endpointResolver.isCurrent(endpoint), self.inFlight.contains(id),
                       var manifest = self.queuedItems[id]?.manifest else { throw CancellationError() }
@@ -3078,8 +3080,9 @@ extension TransferEngine {
                 let reason = refusal?["reason_code"] ?? refusal?["error"]
                 let reset = result.statusCode == 409 && reason == .string("glow_incomplete")
                 if receipt || reset {
-                    manifest.meta = finish && receipt ? .string("received") :
-                        .object(["pairing": .string(key), "next": .int(reset ? 0 : index + 1)])
+                    var progress: [String: JSONValue] = ["pairing": .string(key), "next": .int(reset ? 0 : index + 1)]
+                    if let session { progress["session"] = .string(session.uuidString.lowercased()) }
+                    manifest.meta = finish && receipt ? .string("received") : .object(progress)
                     self.setQueuedItem(try self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL))
                     if !finish && receipt {
                         self.attemptCountByItemID[id] = 0
