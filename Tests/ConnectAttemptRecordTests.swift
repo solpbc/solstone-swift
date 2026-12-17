@@ -10,7 +10,16 @@ import os
 /// takes time over both. A teardown aborts the dial in flight, as the real one does.
 @MainActor
 private final class GatedTransport: Transporting {
-    var connectionMode: ConnectionMode? = .plDirect
+    var mode: ConnectionMode? = .plDirect
+    /// Runs once, the first time a finished dial's mode is read. That is after the manager's first
+    /// check that the pairing is unchanged and before its last one.
+    var onModeRead: (() -> Void)?
+    var connectionMode: ConnectionMode? {
+        let hook = self.onModeRead
+        self.onModeRead = nil
+        hook?()
+        return self.mode
+    }
     let generationSnapshot = TransportGenerationSnapshot(currentGeneration: 0, activeGeneration: nil, lastClosedGeneration: nil)
     private(set) var connectCount = 0
     private(set) var disconnectCount = 0
@@ -347,6 +356,26 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         await rig.manager.disconnect(reason: .backgroundDrain)
     }
 
+    // The same change, landing between the manager's two checks. Falsified by recording success
+    // before the last of them.
+    @MainActor
+    func testAPairingChangeInTheLastStepBeforeConnectedIsRejectedToo() async {
+        let rig = Rig()
+        let attempt = await self.startDial(rig)
+        var changed = false
+        rig.transport.onModeRead = {
+            changed = (try? rig.store.applyPairing(Self.pairing(instanceID: "another-journal"))) != nil
+        }
+        rig.transport.finishConnect(.success(54321))
+        await attempt.value
+
+        XCTAssertTrue(changed)
+        XCTAssertEqual(rig.outcomes, [.failed(.rejected)])
+        XCTAssertEqual(rig.recent.rows, [])
+        rig.assertRecordedOnce(begun: 1)
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
     @MainActor
     func testCancelConnectNamesWhoCancelled() async {
         let rig = Rig()
@@ -556,9 +585,10 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         let separator = try XCTUnwrap(lines.lastIndex(of: "---"))
         let eventLines = lines[(separator + 1)...]
         XCTAssertEqual(eventLines.count, rig.log.events.count)
-        let pattern = #"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2}"#
-        for line in eventLines + [lines[1]] {
-            XCTAssertNotNil(line.range(of: pattern, options: .regularExpression), line)
+        let time = #"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2}"#
+        XCTAssertNotNil(lines[1].range(of: "^\(time)$", options: .regularExpression), lines[1])
+        for line in eventLines {
+            XCTAssertNotNil(line.range(of: #"^\[\#(time)\] "#, options: .regularExpression), line)
         }
     }
 
@@ -648,7 +678,7 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
     @MainActor
     func testBothWaysAConnectionEndsKeepWhenTheJournalWasLastHeard() async {
         let rig = Rig()
-        rig.transport.connectionMode = .plViaSpl
+        rig.transport.mode = .plViaSpl
         rig.manager.forceNetworkStatus(isSatisfied: true, isWiFi: false)
 
         await self.connectSuccessfully(rig)
