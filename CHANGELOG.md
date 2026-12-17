@@ -14,7 +14,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Added
 
-- on iphone and ipad, photos now has a "turn off photos" button, including while your library is still being scanned. it stops photos, clears the photos waiting to go to your journal, and tells your journal to turn photos off. photos already in your journal stay.
+- on iphone and ipad, photos now has a "turn off photos" button, including while your library is still being scanned. it stops photos, clears the photos waiting to go to your journal, and tells your journal to turn photos off, while photos already in your journal stay.
 - on apple watch, you can now start audio in solstone from the action button, control center, or a shortcut, and use it again to stop.
 - on iphone, you can now add a "start or stop audio" shortcut to the action button so one press starts audio and a second press stops it.
 
