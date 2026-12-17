@@ -1,5 +1,5 @@
 {
-  "description": "One dialed route and the last thing heard from it. route and phase are short labels; address is empty or an arrow followed by a host and port.",
+  "description": "One dialed route and the last thing it reported. ordinal is the number the other candidate lines in the same report use. route and phase are short labels; address is empty or an arrow followed by a host and port.",
   "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
   "surfaces": [
     "tunnel"
@@ -27,7 +27,7 @@
   ],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "4ed4f7296c04545d91b9b45c1e8d950c6893579a7926acc1cada4be219de35c9",
+  "source_revision": "4ae61bcc31aee280a85b898ced1cfe0e61b0d148a2b43d47b3dde5a68757e9d4",
   "risk": "routine",
   "auto_merge": true
 }

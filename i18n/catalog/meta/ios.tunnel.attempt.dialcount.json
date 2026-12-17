@@ -1,5 +1,5 @@
 {
-  "description": "How many times one attempt dialed. Shown only when it dialed more than once.",
+  "description": "How many times one attempt dialed. Shown only when it dialed more than once; the dial time and routes around it describe the last dial.",
   "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
   "surfaces": [
     "tunnel"
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "823b4633dfc9c136e129402e8818ccf2119701c66c92330ba85fe671ed7f083c",
+  "source_revision": "c91fbd88e308b770114c137d79ac66ad6269173f376a31e9cdb39dde59c3bb40",
   "risk": "routine",
   "auto_merge": true
 }

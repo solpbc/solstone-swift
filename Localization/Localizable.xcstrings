@@ -128202,61 +128202,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "route %1$@: %2$@%3$@ %4$@"
+            "value": "candidate %1$@: %2$@%3$@ %4$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "route ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
+            "value": "candidate ⁨%1$@⁩: ⁨%2$@⁩⁨%3$@⁩ ⁨%4$@⁩"
           }
         }
       }
@@ -128266,61 +128266,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: %1$@"
+            "value": "dials: %1$@ (last one shown)"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "dials: ⁨%1$@⁩"
+            "value": "dials: ⁨%1$@⁩ (last one shown)"
           }
         }
       }
@@ -128458,61 +128458,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "last failed attempt:"
+            "value": "last failed connect attempt:"
           }
         }
       }
@@ -128522,61 +128522,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "last attempt:"
+            "value": "last connect attempt:"
           }
         }
       }
@@ -128714,61 +128714,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by %1$@"
+            "value": "no route reported by %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "no route heard from by ⁨%1$@⁩"
+            "value": "no route reported by ⁨%1$@⁩"
           }
         }
       }
@@ -128906,61 +128906,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: %1$@ of %2$@"
+            "value": "routes reported by end: %1$@ of %2$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "routes heard by end: ⁨%1$@⁩ of ⁨%2$@⁩"
+            "value": "routes reported by end: ⁨%1$@⁩ of ⁨%2$@⁩"
           }
         }
       }
@@ -128970,61 +128970,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: %1$@"
+            "value": "connect attempts since launch: %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "attempts since launch: ⁨%1$@⁩"
+            "value": "connect attempts since launch: ⁨%1$@⁩"
           }
         }
       }

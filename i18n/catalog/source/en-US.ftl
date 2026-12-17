@@ -2219,9 +2219,9 @@ ios.tunnel.adoptjournaladdresses = journal addresses updated
 
 ios.tunnel.attempt.logmessage = connect attempt ended: { $outcome }
 
-ios.tunnel.attempt.lastheader = last attempt:
+ios.tunnel.attempt.lastheader = last connect attempt:
 
-ios.tunnel.attempt.lastfailedheader = last failed attempt:
+ios.tunnel.attempt.lastfailedheader = last failed connect attempt:
 
 ios.tunnel.attempt.started = started { $time }
 
@@ -2235,15 +2235,15 @@ ios.tunnel.attempt.outcome = outcome: { $outcome }
 
 ios.tunnel.attempt.network = network: { $network }
 
-ios.tunnel.attempt.routesheard = routes heard by end: { $heard } of { $dialed }
+ios.tunnel.attempt.routesheard = routes reported by end: { $heard } of { $dialed }
 
-ios.tunnel.attempt.noneheard = no route heard from by { $time }
+ios.tunnel.attempt.noneheard = no route reported by { $time }
 
-ios.tunnel.attempt.dialcount = dials: { $count }
+ios.tunnel.attempt.dialcount = dials: { $count } (last one shown)
 
-ios.tunnel.attempt.candidate = route { $ordinal }: { $route }{ $address } { $phase }
+ios.tunnel.attempt.candidate = candidate { $ordinal }: { $route }{ $address } { $phase }
 
-ios.tunnel.attempt.sincelaunch = attempts since launch: { $breakdown }
+ios.tunnel.attempt.sincelaunch = connect attempts since launch: { $breakdown }
 
 ios.tunnel.disconnecteddetail = { $identity } by={ $reason }
 

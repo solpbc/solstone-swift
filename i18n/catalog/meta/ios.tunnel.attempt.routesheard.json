@@ -1,5 +1,5 @@
 {
-  "description": "How many of the dialed routes had reported anything when the attempt ended.",
+  "description": "How many of the dialed routes had reported by the time the attempt ended. A route that failed has reported, even if nothing answered. heard is how many reported; dialed is how many were dialed.",
   "context": "Diagnostics screen log and the copied diagnostic snapshot in the solstone app. Plain technical lines an owner may send to support.",
   "surfaces": [
     "tunnel"
@@ -19,7 +19,7 @@
   ],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "e3a4a99636052f2151598130165cba98cf85bd683fdb1ad79946b3567493ae0e",
+  "source_revision": "1cf8a24917298faa8ac67266b59ae54d97d342f8f468cc1baeb053bb9aa66071",
   "risk": "routine",
   "auto_merge": true
 }
