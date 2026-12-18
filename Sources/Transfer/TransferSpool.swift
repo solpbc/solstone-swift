@@ -425,7 +425,10 @@ nonisolated struct TransferSpool: Sendable {
                     flags.isExcludedFromBackup = true
                     try protected.setResourceValues(flags)
                     // Keep the frozen producer intact until the entire send is adopted.
-                    try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
+                    // Recovery promotes only complete filenames. A partial copy must stay invisible.
+                    let temporary = destinationURL.appendingPathExtension("partial")
+                    try FileManager.default.copyItem(at: sourceURL, to: temporary)
+                    try self.fileSystem.moveItem(at: temporary, to: destinationURL)
                 } else {
                     try self.fileSystem.moveItem(at: sourceURL, to: destinationURL)
                 }

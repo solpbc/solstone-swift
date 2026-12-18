@@ -197,7 +197,7 @@ nonisolated struct GlowDraft {
     typealias Send = (TransferManifest, [String: URL])
 
     // Finish writing first. A cut never publishes a draft of the owner's text.
-    func freeze() throws -> [Send] {
+    func freeze(spool: TransferSpool? = nil) throws -> [Send] {
         let manager = FileManager.default
         let packed = self.directory.appendingPathComponent("packed")
         if manager.fileExists(atPath: packed.path) { return try Self.sends(in: packed) }
@@ -232,9 +232,15 @@ nonisolated struct GlowDraft {
         guard GlowWire.allows(duration: duration, media: !audio.isEmpty || !images.isEmpty, text: finalText) else { return [] }
         var intervals = self.editor.intervals
         if let start = self.editor.started { intervals.append([start, max(start, duration)]) }
-        // An older app may already have enqueued a long draft before it was retired.
+        // Earlier versions moved finish.json out of the draft. Check disk even
+        // before the transfer engine has loaded its queued and attention items.
+        let adopted = spool.map { spool in
+            [spool.stagingDirectoryURL, spool.queuedDirectoryURL, spool.attentionDirectoryURL].contains {
+                manager.fileExists(atPath: $0.appendingPathComponent(self.header.id.uuidString).path)
+            }
+        } ?? false
         let window = Int(MobileSegmentDuration.rotationCeiling * 1000)
-        let rotate = duration > window && !manager.fileExists(atPath: self.directory.appendingPathComponent("finish.json").path)
+        let rotate = duration > window && !adopted
         var ranges: [(Int, Int)] = []
         var start = 0
         repeat {
@@ -257,8 +263,8 @@ nonisolated struct GlowDraft {
         for (start, end) in ranges {
             let last = end == duration
             let id = split ? UUID() : self.header.id
-            let folder = split ? staging.appendingPathComponent(id.uuidString) : self.directory
-            if split { try manager.createDirectory(at: folder, withIntermediateDirectories: true) }
+            let folder = rotate ? staging.appendingPathComponent(id.uuidString) : self.directory
+            if rotate { try manager.createDirectory(at: folder, withIntermediateDirectories: true) }
             var builder = GlowWire.Builder(id: id, directory: folder)
             for (clip, url, header) in audio {
                 let lo = max(clip.start, start * 16)
@@ -293,18 +299,20 @@ nonisolated struct GlowDraft {
             let formatter = Self.timestampFormatter(zone: zone)
             let timestamp = start == 0 ? self.header.timestamp : formatter.string(from: opened)
             var manifest = try builder.finish(opened: opened, timestamp: timestamp, duration: end - start)
-            if !split { return [(manifest, builder.files)] }
-            manifest.meta = .object(["session": .string(self.header.id.uuidString.lowercased())])
+            if !rotate { return [(manifest, builder.files)] }
+            if split { manifest.meta = .object(["session": .string(self.header.id.uuidString.lowercased())]) }
             try GlowWire.encode(manifest).write(to: folder.appendingPathComponent("manifest"), options: Self.options)
         }
-        guard split else { return [] }
+        guard rotate, !ranges.isEmpty else { return [] }
         try manager.moveItem(at: staging, to: packed)
         return try Self.sends(in: packed)
     }
 
     private static func sends(in packed: URL) throws -> [Send] {
-        try FileManager.default.contentsOfDirectory(at: packed, includingPropertiesForKeys: nil).map { folder -> Send in
-            let data = try Data(contentsOf: folder.appendingPathComponent("manifest"))
+        try FileManager.default.contentsOfDirectory(at: packed, includingPropertiesForKeys: nil).compactMap { folder -> Send? in
+            let data: Data
+            do { data = try Data(contentsOf: folder.appendingPathComponent("manifest")) }
+            catch where !FileManager.default.fileExists(atPath: folder.path) { return nil }
             let manifest = try JSONDecoder().decode(TransferManifest.self, from: data)
             guard manifest.itemID.uuidString == folder.lastPathComponent else { throw CocoaError(.fileReadCorruptFile) }
             var files: [String: URL] = [:]
@@ -314,12 +322,19 @@ nonisolated struct GlowDraft {
     }
 
     func enqueue(on engine: TransferEngine) async throws {
-        for (manifest, files) in try self.freeze() {
+        for (manifest, files) in try self.freeze(spool: engine.spool) {
             let root = try AppGroupContainer.rootURL().appendingPathComponent(TransferSpool.rootDirectoryName, isDirectory: true)
             guard engine.spool.rootURL.standardizedFileURL == root.standardizedFileURL else {
                 throw CocoaError(.fileWriteNoPermission)
             }
-            _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+            do {
+                _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+            } catch {
+                // Dispatch can retire a previously adopted child during the disk scan.
+                let child = self.directory.appendingPathComponent("packed").appendingPathComponent(manifest.itemID.uuidString)
+                if manifest.glowSession != nil && !FileManager.default.fileExists(atPath: child.path) { continue }
+                throw error
+            }
             try Self.retire(manifest.itemID, session: manifest.glowSession)
         }
         try Self.retire(self.header.id)

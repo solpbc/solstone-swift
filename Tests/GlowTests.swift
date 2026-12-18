@@ -284,7 +284,9 @@ nonisolated final class GlowTests: XCTestCase {
         let (manifest, files) = sends[0]
         let staged = try spool.stage(manifest: manifest, payloadFileURLs: files)
         // Model an interrupted copy, then restart both producer and spool.
-        try FileManager.default.removeItem(at: staged.item.directoryURL.appendingPathComponent("finish.json"))
+        let finish = staged.item.directoryURL.appendingPathComponent("finish.json")
+        try FileManager.default.moveItem(at: finish, to: finish.appendingPathExtension("partial"))
+        try Data([123]).write(to: finish.appendingPathExtension("partial"))
         _ = try spool.initialize()
         let resumed = try GlowDraft(recovering: folder).freeze()
         XCTAssertEqual(resumed.map { $0.0 }, sends.map { $0.0 })
@@ -296,6 +298,29 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertEqual(recovered.map { $0.0 }, sends.dropFirst().map { $0.0 })
     }
 
+    func testUpgradeAfterOriginalFilesMovedToSpool() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        try draft.frame(Data([1]), lens: .front, at: 1000)
+        try draft.frame(Data([2]), lens: .front, at: 301000)
+        try draft.close(at: 325000)
+        let spool = TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true))
+        _ = try spool.initialize()
+        let original = spool.stagingDirectoryURL.appendingPathComponent(id.uuidString)
+        try FileManager.default.createDirectory(at: original, withIntermediateDirectories: true)
+        let old = try XCTUnwrap(draft.freeze(spool: spool).first)
+        for (key, file) in old.1 { try FileManager.default.moveItem(at: file, to: original.appendingPathComponent(key)) }
+        try FileManager.default.moveItem(at: original, to: spool.queuedDirectoryURL.appendingPathComponent(id.uuidString))
+        let recovered = try GlowDraft(recovering: root.appendingPathComponent(id.uuidString))
+        let sends = try recovered.freeze(spool: spool)
+        XCTAssertEqual(sends.map { $0.0.itemID }, [id])
+        for (key, file) in sends[0].1 {
+            let adopted = spool.queuedDirectoryURL.appendingPathComponent(id.uuidString).appendingPathComponent(key)
+            XCTAssertEqual(try Data(contentsOf: file), try Data(contentsOf: adopted))
+        }
+    }
+
     func testOnlyLastWritingWindowKeepsOriginalID() throws {
         let id = UUID()
         var draft = try GlowDraft(id: id, opened: Date(), root: self.scratch())
@@ -304,6 +329,10 @@ nonisolated final class GlowTests: XCTestCase {
         let sends = try draft.freeze()
         XCTAssertEqual(sends.map { $0.0.itemID }, [id])
         XCTAssertNil(sends.first?.0.glowSession)
+        XCTAssertEqual(try draft.freeze().map { $0.0 }, sends.map { $0.0 })
+        let finish = try Data(contentsOf: XCTUnwrap(sends[0].1["finish.json"]))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: finish) as? [String: Any])
+        XCTAssertEqual(json["duration_ms"] as? Int, 25000)
     }
 
     @MainActor
@@ -313,6 +342,7 @@ nonisolated final class GlowTests: XCTestCase {
         let root = try self.scratch()
         let id = UUID()
         let finished = OSAllocatedUnfairLock(initialState: Set<String>())
+        let dropped = OSAllocatedUnfairLock(initialState: [String: Data]())
         TransferURLProtocol.handler = { request, body in
             let part = try JSONSerialization.jsonObject(with: body) as! [String: Any]
             let child = part["id"] as! String
@@ -321,6 +351,12 @@ nonisolated final class GlowTests: XCTestCase {
                 XCTAssertNil(request.value(forHTTPHeaderField: "X-Solstone-Glow-Session"))
                 result["index"] = index
             } else if request.value(forHTTPHeaderField: "X-Solstone-Glow-Session") == id.uuidString.lowercased() {
+                let lost = dropped.withLock { prior in
+                    if prior.isEmpty { prior[child] = body; return true }
+                    if let bytes = prior[child] { XCTAssertEqual(bytes, body) }
+                    return false
+                }
+                if lost { throw URLError(.networkConnectionLost) }
                 _ = finished.withLock { $0.insert(child) }
             }
             return (transferTestResponse(for: request, statusCode: 201), try JSONSerialization.data(withJSONObject: result))
@@ -331,14 +367,17 @@ nonisolated final class GlowTests: XCTestCase {
             port: 7071,
             dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "test")
         )
-        let engine = TransferEngine(
-            spool: TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true)),
-            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
-            endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
-            statusMirror: mirror,
-            maxConcurrent: 1,
-            glowCapability: { $0 == 7071 }
-        )
+        func makeEngine() -> TransferEngine {
+            TransferEngine(
+                spool: TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true)),
+                transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+                endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
+                statusMirror: mirror,
+                maxConcurrent: 1,
+                glowCapability: { $0 == 7071 }
+            )
+        }
+        let engine = makeEngine()
         try await engine.start()
         var draft = try GlowDraft(id: id, opened: Date(), root: root)
         try draft.frame(Data([1]), lens: .front, at: 299_999)
@@ -347,7 +386,11 @@ nonisolated final class GlowTests: XCTestCase {
         for (manifest, files) in try draft.freeze() {
             _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
         }
-        try await transferTestWaitFor("both window finishes carry the original session") {
+        try await transferTestWaitFor("lose first finish receipt") { dropped.withLock { !$0.isEmpty } }
+        await engine.pause()
+        let restarted = makeEngine()
+        try await restarted.start()
+        try await transferTestWaitFor("both window finishes carry the original session", timeout: .seconds(15)) {
             finished.withLock { $0.count == 2 }
         }
     }
