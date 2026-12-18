@@ -37,8 +37,15 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     private let unavailable: @MainActor @Sendable (MicIssue) -> Void
     private var routeObserver: NSObjectProtocol?
     private let failure: @MainActor @Sendable (String) -> Void
+    private let draftRoot: URL
+    private var audioStartAttempts = 0
+
+    var isVoiceOpen: Bool { self.lock.withLock { self.voiceSince != nil } }
+    var audioStartAttemptCount: Int { self.lock.withLock { self.audioStartAttempts } }
+    var hasAudioEngine: Bool { self.queue.sync { self.audio != nil } }
 
     init(rear: AVCaptureVideoPreviewLayer, front: AVCaptureVideoPreviewLayer, microphone: String?,
+         draftRoot: URL = GlowDraft.root,
          level: @escaping @MainActor @Sendable (Float) -> Void,
          available: @escaping @MainActor @Sendable (Bool, Bool, Bool) -> Void,
          audible: @escaping @MainActor @Sendable () -> Void,
@@ -47,6 +54,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         self.rear = rear
         self.front = front
         self.preferredMic = microphone
+        self.draftRoot = draftRoot
         self.level = level
         self.available = available
         self.audible = audible
@@ -56,19 +64,23 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
 
     private static var now: Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
 
-    func start(front: Bool, split: Bool, muted: Bool) {
+    func start(front: Bool, split: Bool, muted: Bool, typing: Bool = false) {
         let start = Self.now
         let date = Date()
         self.lock.withLock {
             self.open = true
-            self.voiceSince = start
+            self.voiceSince = typing ? nil : start
         }
         self.queue.async {
             self.origin = start
             do {
-                self.draft = try GlowDraft(id: UUID(), opened: date)
+                self.draft = try GlowDraft(id: UUID(), opened: date, root: self.draftRoot)
                 self.lock.withLock { self.fence = self.draft }
-                self.startAudio()
+                if typing {
+                    try self.draft?.edit(text: "", typing: true, at: 0, version: nil)
+                } else {
+                    self.startAudio()
+                }
             } catch { self.fail(error) }
         }
         self.cameras(front: front, split: split, muted: muted)
@@ -180,6 +192,7 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     }
 
     private func startAudio() {
+        self.lock.withLock { self.audioStartAttempts += 1 }
         guard let generation = self.lock.withLock({ self.voiceSince }), self.audio == nil,
               AVAudioApplication.shared.recordPermission == .granted else { return }
         let engine = AVAudioEngine()

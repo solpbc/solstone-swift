@@ -1,0 +1,21 @@
+{
+  "description": "open { $applicationName } journal",
+  "context": "Native app presentation. Translate the whole message; named values may be reordered.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "applicationName",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "56c400bbfa50d281508c84e4203c50e42541537cb6210ef860d8b8a055bad47f",
+  "risk": "routine",
+  "auto_merge": true
+}

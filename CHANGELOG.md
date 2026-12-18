@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- on iphone and ipad, the solstone app adds shortcuts to "stop audio", "open your journal", "open a glow" (starts with voice, with a keyboard option in custom shortcuts), and "type a glow", alongside "start audio" and "start or stop audio". you can assign them to the action button on iphone, use them in the Shortcuts app, or ask Siri.
+
 ### Changed
 
 - on iphone and ipad, the diagnostic snapshot you can copy now shows how the last attempt to connect to your journal ended and what ended it, and how many attempts worked or failed since the app last started. it also lists your last ten connections, with the route each one took and, when the app knew it, whether it was on wifi or cellular. the event log no longer repeats "path changed" when your network stayed the same, or adds a line for every part of a glow going into your journal.
@@ -14,6 +18,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - on iphone and ipad, tapping anywhere on a scene in glow settings switches to it, not only the name underneath.
 - longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.
+- on iphone and ipad, the "turn on audio" shortcut could fail to start audio, or could stop it if it was already on. it is replaced by "start audio", which starts audio and leaves it on if it's already running. you can still ask Siri to "turn on audio". if you already added the old shortcut, pick "start audio" instead. the extra "audio" action no longer appears in the Shortcuts picker.
+- on iphone, ipad, and apple watch, the solstone app now updates its shortcuts when it starts so Shortcuts and Siri pick them up.
 
 ## [2.0.38 (194)] - 2026-12-17
 

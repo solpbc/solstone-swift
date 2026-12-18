@@ -13,12 +13,14 @@ nonisolated private let glowSessionLog = Logger(subsystem: "app.solstone.swift",
 final class GlowSession {
     private let engine: TransferEngine
     private let draftRoot: URL
+    private let isolationRoot: URL?
     private let isEnabled: () -> Bool
     private let enqueueDraft: @Sendable (URL, TransferEngine) async throws -> Void
     private var lease: (GlowIsolation, Int32)?
     private var owner: UUID?
     private var observer: ObserverManager?
     private var recovering: Task<Void, Never>?
+    private var finishing: (id: UUID, task: Task<Void, Never>)?
     var issue: String?
 
     private let mirror: TransferStatusMirror
@@ -36,6 +38,7 @@ final class GlowSession {
         engine: TransferEngine,
         mirror: TransferStatusMirror,
         draftRoot: URL = GlowDraft.root,
+        isolationRoot: URL? = nil,
         isEnabled: @escaping () -> Bool = { GlowFeature.enabled },
         enqueueDraft: @escaping @Sendable (URL, TransferEngine) async throws -> Void = { url, engine in
             try await GlowDraft(recovering: url).enqueue(on: engine)
@@ -44,6 +47,7 @@ final class GlowSession {
         self.mirror = mirror
         self.engine = engine
         self.draftRoot = draftRoot
+        self.isolationRoot = isolationRoot
         self.isEnabled = isEnabled
         self.enqueueDraft = enqueueDraft
         Task { [weak self] in
@@ -113,6 +117,10 @@ final class GlowSession {
     }
 
     func acquire(_ id: UUID, observer: ObserverManager) async -> Bool {
+        while let current = self.finishing, self.lease == nil {
+            await current.task.value
+            if self.finishing?.id == current.id { break }
+        }
         guard GlowFeature.enabled, self.owner == nil else { return false }
         self.owner = id
         await self.recovering?.value
@@ -120,9 +128,11 @@ final class GlowSession {
             self.owner = nil
             return false
         }
+        let isolationRoot = self.isolationRoot
         do {
             self.lease = try await Task.detached {
-                let isolation = try GlowIsolation(root: AppGroupContainer.rootURL())
+                let root = try isolationRoot ?? AppGroupContainer.rootURL()
+                let isolation = try GlowIsolation(root: root)
                 return (isolation, try isolation.begin())
             }.value
             self.observer = observer
@@ -141,13 +151,26 @@ final class GlowSession {
         catch { self.issue = GlowCapture.saveNotice(error) }
     }
 
+    func waitForFinish() async {
+        while let current = self.finishing {
+            await current.task.value
+            if self.finishing?.id == current.id { break }
+        }
+    }
+
     func finish(_ id: UUID, capture: GlowCapture?, hidden: Task<Void, Never>? = nil) {
         guard self.owner == id, let (isolation, fd) = self.lease else { return }
         self.lease = nil
+        let token = UUID()
         let background = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
-        Task {
+        let task = Task {
             defer {
-                self.owner = nil
+                if self.finishing?.id == token {
+                    self.finishing = nil
+                }
+                if self.owner == id {
+                    self.owner = nil
+                }
                 if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
             }
             var draft: GlowDraft?
@@ -163,5 +186,6 @@ final class GlowSession {
                 catch { self.issue = GlowCapture.saveNotice(error) }
             }
         }
+        self.finishing = (token, task)
     }
 }

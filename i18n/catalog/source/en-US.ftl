@@ -1186,6 +1186,16 @@ ios.intents.onthisphonesourcelabel = source
 
 ios.intents.startorstopaudio = start or stop audio
 
+ios.intents.glowmode = start with
+
+ios.intents.glowmode.keyboard = keyboard
+
+ios.intents.glowmode.voice = voice
+
+ios.intents.startaudio = start audio
+
+ios.intents.typeaglow = type a glow
+
 ios.intents.text = allow microphone access
 
 ios.intents.text2 = allow microphone in ios settings
@@ -2979,6 +2989,24 @@ ios.shortcuts.audio.after = { $applicationName } audio on
 ios.shortcuts.audio.toggle = start or stop audio in { $applicationName }
 
 ios.shortcuts.audio.togglealt = toggle audio in { $applicationName }
+
+ios.shortcuts.audio.afteroff = { $applicationName } audio off
+
+ios.shortcuts.audio.off = turn off audio in { $applicationName }
+
+ios.shortcuts.audio.stop = stop audio in { $applicationName }
+
+ios.shortcuts.glow.keyboard = open a glow with keyboard in { $applicationName }
+
+ios.shortcuts.glow.open = open a glow in { $applicationName }
+
+ios.shortcuts.glow.start = start a glow in { $applicationName }
+
+ios.shortcuts.glow.type = type a glow in { $applicationName }
+
+ios.shortcuts.journal.open = open your journal in { $applicationName }
+
+ios.shortcuts.journal.show = open { $applicationName } journal
 
 ios.presentation.solstoneswiftapp.n20 = needs attention
 

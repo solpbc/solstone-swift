@@ -20,6 +20,8 @@ final class GlowLibrary {
     private(set) var bundle: GlowBundle?
     private(set) var revision = UUID()
     private let cache: GlowCache
+    private let readCached: @Sendable (GlowOwner) async throws -> GlowBundle?
+    private let clearCache: @Sendable () async throws -> Void
     private let client: AuthenticatedHomeClient
     private var owner: GlowOwner?
     private var purge: Task<Void, Never>?
@@ -43,10 +45,18 @@ final class GlowLibrary {
         self.revision = UUID()
     }
 #endif
+    var isRefreshActive: Bool { self.refresh.map { !$0.isCancelled } ?? false }
 
-    init(cache: GlowCache = GlowCache(), client: AuthenticatedHomeClient = AuthenticatedHomeClient()) {
+    init(
+        cache: GlowCache = GlowCache(),
+        client: AuthenticatedHomeClient = AuthenticatedHomeClient(),
+        cachedReader: (@Sendable (GlowOwner) async throws -> GlowBundle?)? = nil,
+        clearCached: (@Sendable () async throws -> Void)? = nil
+    ) {
         self.cache = cache
         self.client = client
+        self.readCached = cachedReader ?? { try await cache.cached(for: $0) }
+        self.clearCache = clearCached ?? { try await cache.clear() }
     }
 
     func verifyForOpen() async -> Bool {
@@ -88,10 +98,66 @@ final class GlowLibrary {
         UserDefaults.standard.removeObject(forKey: self.guideKey)
         self.retire()
         let previous = self.purge
-        self.purge = Task { [cache] in
+        let clearCache = self.clearCache
+        self.purge = Task {
             await previous?.value
-            try? await cache.clear()
+            try? await clearCache()
         }
+    }
+
+    private func bindStoreIfNeeded(_ store: PairingCredentialStore) {
+        guard !self.bound else { return }
+        self.bound = true
+        store.registerOnNewPairing { [weak self] in self?.unlink() }
+        store.registerOnCredentialInvalidation { [weak self] in self?.unlink() }
+        store.registerOnCredentialReplacement { [weak self] in self?.unlink() }
+    }
+
+    /// Restores the verified cached bundle for a confirmed pairing without waiting
+    /// on the network or cancelling an in-flight `synchronize` refresh.
+    func preloadCached(config: AppConfig, enabled: Bool = GlowFeature.enabled) async -> Bool {
+#if DEBUG
+        if self.debugLocked { return self.bundle != nil && self.supported }
+#endif
+        guard enabled else { return false }
+        let store = config.store
+        self.bindStoreIfNeeded(store)
+        while let purge = self.purge {
+            await purge.value
+            if self.purge == purge { break }
+        }
+        let snapshot = store.snapshot()
+        guard let owner = GlowOwner(snapshot: snapshot) else {
+            self.unlink()
+            return false
+        }
+        guard config.journalSendConfirmed else {
+            self.retire()
+            return false
+        }
+        if self.owner != owner {
+            self.retire()
+            self.owner = owner
+        }
+        if self.bundle != nil, self.supported {
+            return true
+        }
+        let revision = self.revision
+        let pairingGeneration = snapshot.pairingGeneration
+        let restored = try? await self.readCached(owner)
+        let currentSnapshot = store.snapshot()
+        guard self.revision == revision,
+              self.owner == owner,
+              config.journalSendConfirmed,
+              currentSnapshot.pairingGeneration == pairingGeneration,
+              GlowOwner(snapshot: currentSnapshot) == owner else {
+            return false
+        }
+        if self.bundle == nil, let restored {
+            self.bundle = restored
+            self.supported = true
+        }
+        return self.bundle != nil && self.supported
     }
 
     func synchronize(config: AppConfig, tunnel: TunnelManager, enabled: Bool = GlowFeature.enabled) {
@@ -100,12 +166,7 @@ final class GlowLibrary {
 #endif
         guard enabled else { return }
         let store = config.store
-        if !self.bound {
-            self.bound = true
-            store.registerOnNewPairing { [weak self] in self?.unlink() }
-            store.registerOnCredentialInvalidation { [weak self] in self?.unlink() }
-            store.registerOnCredentialReplacement { [weak self] in self?.unlink() }
-        }
+        self.bindStoreIfNeeded(store)
         let snapshot = store.snapshot()
         guard let owner = GlowOwner(snapshot: snapshot) else {
             self.unlink()

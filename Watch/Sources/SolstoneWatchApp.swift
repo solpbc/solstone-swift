@@ -140,6 +140,7 @@ struct SolstoneWatchApp: App {
 
     private static func registerCaptureController(_ captureModel: WatchCaptureModel) {
         AppDependencyManager.shared.add(dependency: captureModel as any WatchCaptureControlling)
+        SolstoneWatchAppShortcuts.updateAppShortcutParameters()
     }
 
     var body: some Scene {

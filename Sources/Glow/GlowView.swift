@@ -271,43 +271,268 @@ struct GlowSettings: View {
     }
 }
 
-private struct GlowWindow: UIViewRepresentable {
+struct GlowWindow: UIViewRepresentable {
     let anchor: UIView
     func makeUIView(context: Context) -> UIView { self.anchor }
     func updateUIView(_ uiView: UIView, context: Context) {}
 }
 
-private struct GlowScreen: UIViewControllerRepresentable {
+struct GlowScreen: UIViewControllerRepresentable {
+    final class Coordinator {
+        var onDismantle: (() -> Void)?
+    }
+
     let session: GlowSession
     let library: GlowLibrary
     let observer: ObserverManager
     let home: UIView?
+    let initialTyping: Bool
+    let isShortcutLaunch: Bool
     let revision: UUID
+    let onReady: () -> Void
+    let onDismantle: () -> Void
     let dismiss: () -> Void
 
-    func makeUIViewController(context: Context) -> GlowController {
-        GlowController(session: self.session, library: self.library, observer: self.observer, home: self.home, dismiss: self.dismiss)
+    func makeCoordinator() -> Coordinator {
+        let coordinator = Coordinator()
+        coordinator.onDismantle = self.onDismantle
+        return coordinator
     }
 
-    func updateUIViewController(_ controller: GlowController, context: Context) { controller.refresh() }
+    func makeUIViewController(context: Context) -> GlowController {
+        GlowController(
+            session: self.session,
+            library: self.library,
+            observer: self.observer,
+            home: self.home,
+            initialTyping: self.initialTyping,
+            isShortcutLaunch: self.isShortcutLaunch,
+            onReady: self.onReady,
+            dismiss: self.dismiss
+        )
+    }
 
-    static func dismantleUIViewController(_ controller: GlowController, coordinator: ()) { controller.end() }
+    func updateUIViewController(_ controller: GlowController, context: Context) {
+        context.coordinator.onDismantle = self.onDismantle
+        controller.refresh()
+    }
+
+    static func dismantleUIViewController(_ controller: GlowController, coordinator: Coordinator) {
+        controller.end()
+        let dismantle = coordinator.onDismantle
+        coordinator.onDismantle = nil
+        dismantle?()
+    }
+}
+
+private struct GlowPresentation: Identifiable, Equatable {
+    let id: UUID
+    let initialTyping: Bool
+    let isShortcutLaunch: Bool
+}
+
+struct GlowCoverHost: ViewModifier {
+    let isKeyScene: Bool
+    let pairingBlocked: Bool
+    let hasBlockingPresentation: Bool
+    let dismissBlockingPresentations: () -> Void
+    let dismissShelfIfOpen: () -> Void
+    var dismissDelay: Duration = .milliseconds(450)
+
+    @Environment(AppConfig.self) private var config
+    @Environment(ObserverManager.self) private var observer
+    @Environment(PendingGlowOpenState.self) private var pendingGlowOpen
+    @Environment(\.scenePhase) private var phase
+    @State private var anchor = UIView()
+    @State private var home: UIView?
+    @State private var presentation: GlowPresentation?
+    @State private var lastPresentedID: UUID?
+    @State private var isCoverDismissing = false
+    @State private var deferredDismissTask: Task<Void, Never>?
+    @State private var unmanagedRetryTask: Task<Void, Never>?
+    @State private var unmanagedRetryCount = 0
+    /// Incremented by async/escaping closures so `drain()` always runs on SwiftUI's
+    /// latest `GlowCoverHost` value snapshot instead of a stale captured `self`.
+    @State private var drainTick = 0
+
+    private static let maxUnmanagedRetries = 4
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                GlowWindow(anchor: self.anchor).allowsHitTesting(false)
+            }
+            .fullScreenCover(item: self.$presentation, onDismiss: {
+                self.home = nil
+                self.isCoverDismissing = false
+                let dismissedID = self.lastPresentedID
+                self.lastPresentedID = nil
+                if let dismissedID {
+                    self.pendingGlowOpen.clearCoverPresented(matching: dismissedID)
+                }
+                self.drainTick &+= 1
+            }) { item in
+                if let session = self.config.glowSession {
+                    let library = self.config.glow
+                    GlowScreen(
+                        session: session,
+                        library: library,
+                        observer: self.observer,
+                        home: self.home,
+                        initialTyping: item.initialTyping,
+                        isShortcutLaunch: item.isShortcutLaunch,
+                        revision: library.revision,
+                        onReady: { self.drainTick &+= 1 },
+                        onDismantle: {
+                            self.pendingGlowOpen.clearCoverPresented(matching: item.id)
+                        }
+                    ) {
+                        guard self.presentation?.id == item.id else { return }
+                        self.isCoverDismissing = true
+                        self.presentation = nil
+                    }
+                    .ignoresSafeArea()
+                    .interactiveDismissDisabled()
+                } else {
+                    Color.clear
+                        .onAppear {
+                            guard self.presentation?.id == item.id else { return }
+                            self.isCoverDismissing = true
+                            self.presentation = nil
+                        }
+                }
+            }
+            .onAppear { self.drain() }
+            .onDisappear { self.cancelPendingTimers() }
+            .onChange(of: self.pendingGlowOpen.request) { _, request in
+                if request == nil {
+                    self.cancelPendingTimers()
+                } else {
+                    self.unmanagedRetryCount = 0
+                    self.drain()
+                }
+            }
+            .onChange(of: self.isKeyScene) { _, _ in self.drain() }
+            .onChange(of: self.phase) { _, newPhase in
+                if newPhase == .background {
+                    self.cancelPendingTimers()
+                } else {
+                    self.drain()
+                }
+            }
+            .onChange(of: self.pairingBlocked) { _, _ in self.drain() }
+            .onChange(of: self.hasBlockingPresentation) { _, _ in self.drain() }
+            .onChange(of: self.config.glow.bundle != nil) { _, _ in self.drain() }
+            .onChange(of: self.config.journalSendConfirmed) { _, _ in self.drain() }
+            .onChange(of: self.drainTick) { _, _ in self.drain() }
+    }
+
+    private var isGlowReady: Bool {
+        GlowFeature.enabled
+            && self.config.journalSendConfirmed
+            && self.config.glowSession != nil
+            && self.config.glow.bundle != nil
+    }
+
+    private func cancelPendingTimers() {
+        self.deferredDismissTask?.cancel()
+        self.deferredDismissTask = nil
+        self.unmanagedRetryTask?.cancel()
+        self.unmanagedRetryTask = nil
+        self.unmanagedRetryCount = 0
+    }
+
+    private func drain() {
+        guard let request = self.pendingGlowOpen.request else { return }
+        let isActive = self.phase == .active
+        let hasActiveController = GlowController.current != nil
+        let isCoverPresented = self.presentation != nil || self.pendingGlowOpen.isCoverPresented
+        let rootPresented = self.anchor.window?.rootViewController?.presentedViewController != nil
+        let hasUnmanagedPresentedController = rootPresented
+            && !self.hasBlockingPresentation
+            && !isCoverPresented
+            && !self.isCoverDismissing
+        let action = GlowForegroundRouting.decide(
+            isActive: isActive,
+            isKeyScene: self.isKeyScene,
+            isCoverPresented: isCoverPresented,
+            isCoverDismissing: self.isCoverDismissing,
+            deferredDismissInFlight: self.deferredDismissTask != nil,
+            pairingBlocked: self.pairingBlocked,
+            isGlowReady: self.isGlowReady,
+            hasActiveGlowController: hasActiveController,
+            hasBlockingPresentation: self.hasBlockingPresentation,
+            hasUnmanagedPresentedController: hasUnmanagedPresentedController
+        )
+        switch action {
+        case .wait:
+            if hasUnmanagedPresentedController, isActive, self.isKeyScene,
+               self.deferredDismissTask == nil, !self.isCoverDismissing, !isCoverPresented {
+                if self.unmanagedRetryCount >= Self.maxUnmanagedRetries {
+                    self.cancelPendingTimers()
+                    _ = self.pendingGlowOpen.consume(matching: request.id)
+                } else if self.unmanagedRetryTask == nil {
+                    self.unmanagedRetryCount += 1
+                    self.unmanagedRetryTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(300))
+                        guard !Task.isCancelled else { return }
+                        self.unmanagedRetryTask = nil
+                        self.drainTick &+= 1
+                    }
+                }
+            }
+        case .drop:
+            self.cancelPendingTimers()
+            _ = self.pendingGlowOpen.consume(matching: request.id)
+        case .switchActiveMode:
+            self.cancelPendingTimers()
+            guard let consumed = self.pendingGlowOpen.consume(matching: request.id) else { return }
+            GlowController.current?.applyRequestedMode(typing: consumed.mode == .keyboard)
+        case .dismissAndDefer:
+            self.unmanagedRetryTask?.cancel()
+            self.unmanagedRetryTask = nil
+            self.unmanagedRetryCount = 0
+            self.dismissBlockingPresentations()
+            self.deferredDismissTask?.cancel()
+            let delay = self.dismissDelay
+            self.deferredDismissTask = Task { @MainActor in
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+                self.deferredDismissTask = nil
+                self.drainTick &+= 1
+            }
+        case .presentNow:
+            guard let window = self.anchor.window, window.isKeyWindow else { return }
+            guard let consumed = self.pendingGlowOpen.consume(matching: request.id) else { return }
+            self.cancelPendingTimers()
+            self.dismissShelfIfOpen()
+            self.home = window.snapshotView(afterScreenUpdates: false)
+            self.lastPresentedID = consumed.id
+            self.pendingGlowOpen.markCoverPresented(consumed.id)
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                self.presentation = GlowPresentation(
+                    id: consumed.id,
+                    initialTyping: consumed.mode == .keyboard,
+                    isShortcutLaunch: consumed.isShortcut
+                )
+            }
+        }
+    }
 }
 
 struct GlowEntry: ViewModifier {
     @Environment(AppConfig.self) private var config
-    @Environment(ObserverManager.self) private var observer
+    @Environment(PendingGlowOpenState.self) private var pendingGlowOpen: PendingGlowOpenState?
     @Environment(\.scenePhase) private var phase
     @State private var anchor = UIView()
-    @State private var home: UIView?
-    @State private var showing = false
     @State private var pulled = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if GlowFeature.enabled, self.config.journalSendConfirmed, let session = self.config.glowSession,
+        if GlowFeature.enabled, self.config.journalSendConfirmed, self.config.glowSession != nil,
            self.config.glow.bundle != nil {
-            let library = self.config.glow
             content
                 .onScrollGeometryChange(for: Bool.self) { geometry in
                     geometry.contentOffset.y + geometry.contentInsets.top < -12
@@ -326,24 +551,14 @@ struct GlowEntry: ViewModifier {
                 }
                 .accessibilityAction(named: AppStrings.ios_glow_home_action_a11y(), self.open)
                 .accessibilityHint(AppStrings.ios_glow_home_action_hint_mobile())
-                .fullScreenCover(isPresented: self.$showing, onDismiss: { self.home = nil }) {
-                    GlowScreen(session: session, library: library, observer: self.observer, home: self.home, revision: library.revision) {
-                        self.showing = false
-                    }
-                    .ignoresSafeArea()
-                    .interactiveDismissDisabled()
-                }
-
         } else { content }
     }
 
     private func open() {
-        guard self.phase == .active, !self.showing else { return }
+        guard self.phase == .active, let pendingGlowOpen = self.pendingGlowOpen,
+              !pendingGlowOpen.isCoverPresented,
+              let window = self.anchor.window, window.isKeyWindow else { return }
         if UserSettings.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        guard let window = self.anchor.window, window.isKeyWindow else { return }
-        self.home = window.snapshotView(afterScreenUpdates: false)
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { self.showing = true }
+        pendingGlowOpen.enqueue(mode: .voice, isShortcut: false)
     }
 }

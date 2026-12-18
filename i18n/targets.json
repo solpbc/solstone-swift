@@ -166,10 +166,63 @@
     "unknown_journal.slot.word_1": "ios.lookup.unknown.journal.slot.word.n1",
     "unknown_journal.slot.word_2": "ios.lookup.unknown.journal.slot.word.n2"
   },
-  "shortcuts": [
-    "ios.shortcuts.audio.on",
-    "ios.shortcuts.audio.start",
-    "ios.shortcuts.audio.after"
+  "app_shortcuts": [
+    {
+      "intent": "ToggleObserverCaptureIntent()",
+      "title": "ios.intents.startorstopaudio",
+      "symbol": "waveform",
+      "phrases": [
+        "ios.shortcuts.audio.toggle",
+        "ios.shortcuts.audio.togglealt"
+      ]
+    },
+    {
+      "intent": "StartAudioIntent()",
+      "title": "ios.intents.startaudio",
+      "symbol": "waveform",
+      "phrases": [
+        "ios.shortcuts.audio.start",
+        "ios.shortcuts.audio.on",
+        "ios.shortcuts.audio.after"
+      ]
+    },
+    {
+      "intent": "StopAudioIntent()",
+      "title": "ios.liveactivity.stopbuttontitle",
+      "symbol": "waveform.slash",
+      "phrases": [
+        "ios.shortcuts.audio.stop",
+        "ios.shortcuts.audio.off",
+        "ios.shortcuts.audio.afteroff"
+      ]
+    },
+    {
+      "intent": "OpenJournalIntent()",
+      "title": "ios.liveactivity.title",
+      "symbol": "book.closed",
+      "phrases": [
+        "ios.shortcuts.journal.open",
+        "ios.shortcuts.journal.show"
+      ]
+    },
+    {
+      "intent": "OpenGlowIntent()",
+      "title": "ios.glow.home.action.a11y",
+      "symbol": "sparkles",
+      "phrases": [
+        "ios.shortcuts.glow.open",
+        "ios.shortcuts.glow.start"
+      ]
+    },
+    {
+      "intent": "OpenGlowKeyboardIntent()",
+      "title": "ios.intents.typeaglow",
+      "symbol": "keyboard",
+      "phrases": [
+        "ios.shortcuts.glow.type",
+        "ios.shortcuts.glow.keyboard"
+      ]
+    }
   ],
   "toggle_shortcuts": [
     "ios.shortcuts.audio.toggle",

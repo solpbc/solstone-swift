@@ -53,6 +53,7 @@ struct RootShellView: View {
     @Environment(ScreencastManager.self) private var screencastManager
     @Environment(PendingNotificationRouteState.self) private var pendingRoute
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen
+    @Environment(PendingGlowOpenState.self) private var pendingGlowOpen
     @Environment(PendingSocialJoinState.self) private var pendingSocialJoin
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(PairFlowPresence.self) private var pairFlowPresence
@@ -88,6 +89,7 @@ struct RootShellView: View {
     @State private var journalGapVisit = JournalGapVisit()
     @State private var showingSources = false
     @State private var noticeSceneID = ""
+    @State private var isKeyScene = false
     @State private var appliedNoticeKey: String?
     @State private var appliedPresentSerial = -1
     @State private var noticeOpenAttempts: [String: Int] = [:]
@@ -252,6 +254,19 @@ struct RootShellView: View {
             presentationBlocked: self.pendingJournalOpen.request != nil
                 || self.pendingSocialJoin.pendingOpen != nil
                 || self.presentedPane == .journal
+                || self.pendingGlowOpen.request != nil
+                || self.pendingGlowOpen.isCoverPresented
+        ))
+        .modifier(GlowCoverHost(
+            isKeyScene: self.isKeyScene,
+            pairingBlocked: self.journalOpenBlockedByPairing,
+            hasBlockingPresentation: self.hasBlockingPresentationForGlow,
+            dismissBlockingPresentations: { self.dismissBlockingPresentationsForGlow() },
+            dismissShelfIfOpen: {
+                if self.presentedPane == .shelf {
+                    self.presentedPane = nil
+                }
+            }
         ))
         // Injected here, above every sheet and presentation the shell declares, so a
         // source screen opened from inside one of them finds it too. Injected lower,
@@ -275,6 +290,7 @@ struct RootShellView: View {
         }
         .background {
             NoticeSceneAnchor(active: self.scenePhase == .active) { id, present, isKey in
+                self.isKeyScene = present && isKey
                 if present {
                     self.noticeSceneID = id
                     self.pendingRoute.reportShell(id: id, active: self.scenePhase == .active, key: isKey)
@@ -1059,6 +1075,35 @@ struct RootShellView: View {
 
     private var journalOpenBlockedByPairing: Bool {
         self.pairFlowRouter.request != nil || self.pairFlowPresence.isPresent
+    }
+
+    private var hasBlockingPresentationForGlow: Bool {
+        if self.noticeLimitation != nil {
+            return true
+        }
+        guard self.isPhoneShell else { return false }
+        return self.presentedPane == .journal
+            || self.presentedPane == .status
+            || self.showingSources
+            || self.showingJournalLives
+            || WebTileOpener.shared.coverAnchor != nil
+    }
+
+    private func dismissBlockingPresentationsForGlow() {
+        self.pendingJournalHandoff = nil
+        self.deferredJournalOpenTask?.cancel()
+        self.deferredJournalOpenTask = nil
+        self.pendingJournalOpen.request = nil
+        self.presentedPane = nil
+        self.showingSources = false
+        self.showingJournalLives = false
+        if self.noticeLimitation != nil {
+            self.programmaticNoticeDismiss = true
+            self.noticeLimitation = nil
+        }
+        if self.isPhoneShell && WebTileOpener.shared.isShowing {
+            WebTileOpener.shared.ownerClosed()
+        }
     }
 
     private func openJournalSetup() {

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import AVFoundation
 import CryptoKit
 import Foundation
 import os
@@ -649,5 +650,58 @@ nonisolated final class GlowTests: XCTestCase {
         }
         XCTAssertNil(session.issue)
         await engine.pause()
+    }
+
+    @MainActor
+    func testGlowDraftAndCaptureStartInTypingModeWithoutAudio() async throws {
+        // 1. GlowDraft rejects voice frames while typing started at 0, then admits after switching to voice.
+        let draftRoot = try self.scratch()
+        var draft = try GlowDraft(id: UUID(), opened: Date(timeIntervalSince1970: 500), root: draftRoot, zone: .gmt)
+        try draft.edit(text: "", typing: true, at: 0, version: nil)
+        try draft.voice(Data(repeating: 1, count: 3200), atFrame: 0)
+        try draft.edit(text: "typed first", typing: false, at: 500)
+        try draft.voice(Data(repeating: 2, count: 3200), atFrame: 10_000)
+        try draft.close(at: 800)
+        let (_, files) = try XCTUnwrap(draft.freeze().first)
+        let part = try Data(contentsOf: XCTUnwrap(files["part-0.json"]))
+        let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: part) as? [String: Any])
+        let items = try XCTUnwrap(envelope["items"] as? [[String: Any]])
+        XCTAssertEqual(items.compactMap { $0["kind"] as? String }, ["voice", "writing"])
+        XCTAssertEqual(items.first?["at_ms"] as? Int, 625)
+        let writingRaw = try XCTUnwrap(Data(base64Encoded: XCTUnwrap(items.last?["data"] as? String)))
+        let writing = try JSONDecoder().decode(GlowWire.Writing.self, from: writingRaw)
+        XCTAssertEqual(writing.text, "typed first")
+        XCTAssertEqual(writing.typing_ms, [[0, 500]])
+
+        // 2. GlowCapture started with typing: true never attempts audio start; negative control typing: false attempts once.
+        let typingCapture = GlowCapture(
+            rear: AVCaptureVideoPreviewLayer(),
+            front: AVCaptureVideoPreviewLayer(),
+            microphone: nil,
+            draftRoot: try self.scratch(),
+            level: { _ in }, available: { _, _, _ in }, audible: {}, unavailable: { _ in }, failure: { _ in }
+        )
+        typingCapture.start(front: true, split: false, muted: true, typing: true)
+        XCTAssertFalse(typingCapture.isVoiceOpen)
+        XCTAssertFalse(typingCapture.hasAudioEngine)
+        XCTAssertEqual(typingCapture.audioStartAttemptCount, 0)
+
+        // Switching from typing to voice opens voice admission and attempts audio start once.
+        typingCapture.edit("", typing: false)
+        XCTAssertTrue(typingCapture.isVoiceOpen)
+        _ = try await typingCapture.finish()
+        XCTAssertEqual(typingCapture.audioStartAttemptCount, 1)
+
+        let voiceCapture = GlowCapture(
+            rear: AVCaptureVideoPreviewLayer(),
+            front: AVCaptureVideoPreviewLayer(),
+            microphone: nil,
+            draftRoot: try self.scratch(),
+            level: { _ in }, available: { _, _, _ in }, audible: {}, unavailable: { _ in }, failure: { _ in }
+        )
+        voiceCapture.start(front: true, split: false, muted: true, typing: false)
+        XCTAssertTrue(voiceCapture.isVoiceOpen)
+        _ = try await voiceCapture.finish()
+        XCTAssertEqual(voiceCapture.audioStartAttemptCount, 1)
     }
 }

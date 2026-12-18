@@ -1,0 +1,21 @@
+{
+  "description": "stop audio in { $applicationName }",
+  "context": "Native app presentation. Translate the whole message; named values may be reordered.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "applicationName",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "b6c5012662ed8c5df3cc4a18960d64142335f663b34e70c833e20bbcb5c32af9",
+  "risk": "routine",
+  "auto_merge": true
+}

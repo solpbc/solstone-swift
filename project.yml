@@ -392,6 +392,7 @@ targets:
       - Sources/Widgets/ObserverStatusPresentation.swift
       - Sources/AppIntents/ObserverWidgetConfigurationIntent.swift
       - Sources/AppIntents/ObserverCaptureIntent.swift
+      - Sources/AppIntents/OpenJournalIntent.swift
     entitlements:
       path: SolstoneLiveActivityWidget/SolstoneLiveActivityWidget.entitlements
       properties:

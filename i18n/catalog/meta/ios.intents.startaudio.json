@@ -1,0 +1,16 @@
+{
+  "description": "start audio",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "appintents"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "91e4bea82320db926c3e1f748199c644d225770fce02f48a7ea2d330652bb9c5",
+  "risk": "routine",
+  "auto_merge": true
+}

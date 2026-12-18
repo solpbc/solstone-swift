@@ -27,6 +27,21 @@ final class ObserverManagerAppDependencyTests: XCTestCase {
     func testToggleObserverCaptureIntentDeclaresDynamicForegroundSupport() {
         XCTAssertEqual(ToggleObserverCaptureIntent.supportedModes, [.background, .foreground(.dynamic)])
         XCTAssertEqual(ObserverCaptureIntent.supportedModes, [.background, .foreground(.dynamic)])
+        XCTAssertEqual(StartAudioIntent.supportedModes, [.background, .foreground(.dynamic)])
+        XCTAssertEqual(StopAudioIntent.supportedModes, [.background])
+        XCTAssertEqual(OpenGlowIntent.supportedModes, [.foreground(.immediate)])
+        XCTAssertEqual(OpenGlowKeyboardIntent.supportedModes, [.foreground(.immediate)])
+        // Verify OpenJournalIntent is compiled into the main app target (not widget-only).
+        _ = OpenJournalIntent()
+    }
+
+    func testAppDependencyResolvesTheSingleRegisteredGlowShortcutOpener() async throws {
+        let registeredIdentifier = try XCTUnwrap(GlowShortcutDependencyRegistrationWitness.registeredIdentifier)
+        XCTAssertEqual(GlowShortcutDependencyRegistrationWitness.registrationCount, 1)
+
+        try await GlowShortcutOpeningDependencyResolutionIntent()(donate: false)
+
+        XCTAssertEqual(GlowShortcutDependencyRegistrationWitness.resolvedIdentifier, registeredIdentifier)
     }
 }
 
@@ -56,6 +71,20 @@ private struct ObserverSessionControllingDependencyResolutionIntent: AppIntent {
         }
         await MainActor.run {
             ObserverManagerDependencyRegistrationWitness.recordResolution(of: concreteObserverManager)
+        }
+        return .result(value: "resolved")
+    }
+}
+
+private struct GlowShortcutOpeningDependencyResolutionIntent: AppIntent {
+    static var title: LocalizedStringResource { "glow shortcut opener dependency resolution" }
+
+    @Dependency private var glowOpener: any GlowShortcutOpening
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let opener = self.glowOpener
+        await MainActor.run {
+            GlowShortcutDependencyRegistrationWitness.recordResolution(of: opener)
         }
         return .result(value: "resolved")
     }

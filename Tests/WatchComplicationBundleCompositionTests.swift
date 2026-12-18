@@ -119,6 +119,23 @@ nonisolated final class WatchComplicationBundleCompositionTests: XCTestCase {
             3,
             "SolstoneWatchApp.init must register WatchCaptureControlling across normal, error fallback, and simulator seed paths"
         )
+        let helperBody = try Self.section(
+            of: source,
+            from: "private static func registerCaptureController(_ captureModel: WatchCaptureModel) {",
+            to: "var body: some Scene {"
+        )
+        XCTAssertTrue(
+            helperBody.contains("SolstoneWatchAppShortcuts.updateAppShortcutParameters()"),
+            "SolstoneWatchApp.registerCaptureController must refresh watch App Shortcuts across every init path"
+        )
+
+        let iosShortcuts = try String(
+            contentsOf: Self.worktreeRoot().appendingPathComponent("Sources/AppIntents/SolstoneAppShortcuts.swift"),
+            encoding: .utf8
+        )
+        let iosShortcutCount = iosShortcuts.components(separatedBy: "AppShortcut(intent:").count - 1
+        XCTAssertTrue((1...10).contains(iosShortcutCount), "SolstoneAppShortcuts must stay within Apple's 1...10 cap, got \(iosShortcutCount)")
+        XCTAssertFalse(iosShortcuts.contains("intent: ObserverCaptureIntent("), "SolstoneAppShortcuts must use dedicated parameterless intents instead of ObserverCaptureIntent(value:)")
     }
 
     /// 🔒 The provider must override `relevance()`, and must stay silent when capture is off.

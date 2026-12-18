@@ -1,0 +1,21 @@
+{
+  "description": "start a glow in { $applicationName }",
+  "context": "Native app presentation. Translate the whole message; named values may be reordered.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "applicationName",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "b9511d9ae6df84061958391a5f8d6591a9f5e2d6dca5a52985dd4170876fa47b",
+  "risk": "routine",
+  "auto_merge": true
+}

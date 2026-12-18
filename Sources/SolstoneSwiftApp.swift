@@ -66,6 +66,7 @@ struct SolstoneSwiftApp: App {
     @State private var garminWatchManager: GarminWatchManager
     @State private var pendingObserverCommand = PendingObserverCommandState()
     @State private var pendingJournalOpen = PendingJournalOpenState()
+    @State private var pendingGlowOpen: PendingGlowOpenState
     @State private var pendingSocialJoin: PendingSocialJoinState
     @State private var pairingHandoff = PairingHandoffState()
     @State private var shellNav = ShellNavModel()
@@ -1269,8 +1270,11 @@ struct SolstoneSwiftApp: App {
             homeJobs: homeJobs
         )
         let pairFlowPresence = PairFlowPresence()
+        let pendingGlowOpen = PendingGlowOpenState()
         let ageSignal = AgeSignalModel.live()
-        ageSignal.onBlocked = { [weak observerManager, weak locationManager, weak tunnel] in
+        ageSignal.onBlocked = { [weak observerManager, weak locationManager, weak tunnel, weak pendingGlowOpen] in
+            pendingGlowOpen?.clear()
+            pendingGlowOpen?.clearCoverPresented()
             Task {
                 _ = await observerManager?.stopSession()
                 await locationManager?.haltSystemMonitoring()
@@ -1285,6 +1289,32 @@ struct SolstoneSwiftApp: App {
         if ageSignal.presentation == .stopped || ageSignal.presentation == .held {
             ageSignal.onBlocked()
         }
+        let glowShortcutOpener = AppGlowShortcutOpener(
+            isEnabled: { GlowFeature.enabled },
+            isAgeBlocked: { [weak ageSignal] in
+                guard let presentation = ageSignal?.presentation else { return true }
+                return presentation == .stopped || presentation == .held
+            },
+            isProtectedDataAvailable: { UIApplication.shared.isProtectedDataAvailable },
+            retrySettleIfNeeded: { [weak appConfig, weak journalSendRelease] in
+                if appConfig?.retrySettleIfNeeded() == true {
+                    journalSendRelease?.kickConfirmedSend()
+                }
+            },
+            isPairedAndConfirmed: { [weak appConfig] in
+                appConfig?.isPaired == true && appConfig?.journalSendConfirmed == true
+            },
+            preloadCachedBundle: { [weak appConfig] in
+                guard let appConfig else { return false }
+                return await appConfig.glow.preloadCached(config: appConfig)
+            },
+            enqueue: { [weak pendingGlowOpen] mode in
+                pendingGlowOpen?.enqueue(mode: mode, isShortcut: true)
+            }
+        )
+        AppDependencyManager.shared.add(dependency: glowShortcutOpener as any GlowShortcutOpening)
+        GlowShortcutDependencyRegistrationWitness.recordRegistration(of: glowShortcutOpener)
+        SolstoneAppShortcuts.updateAppShortcutParameters()
         let backgroundAutoReconnectAllowed: @MainActor () -> Bool = { [weak calendarBackgroundRefresh, weak finishSyncing, weak exportBackgroundDownload, weak observerManager] in
             isBackgroundAutoReconnectPermitted(
                 finishSyncingActive: finishSyncing?.isSustainingBackground ?? false,
@@ -1520,6 +1550,7 @@ struct SolstoneSwiftApp: App {
                 await homeClient.fetchSocialStatus(localPort: port)
             }
         )
+        self._pendingGlowOpen = State(initialValue: pendingGlowOpen)
         self._pendingSocialJoin = State(initialValue: pendingSocialJoin)
         self._finishSyncingCoordinator = State(initialValue: finishSyncing)
         self._journalExportTransferManager = State(initialValue: journalExportTransferManager)
@@ -1605,6 +1636,7 @@ struct SolstoneSwiftApp: App {
                 .environment(self.observerManager)
                 .environment(self.pendingObserverCommand)
                 .environment(self.pendingJournalOpen)
+                .environment(self.pendingGlowOpen)
                 .environment(self.pendingSocialJoin)
                 .environment(self.pairingHandoff)
                 .environment(self.diagnosticLog)
@@ -1830,6 +1862,9 @@ struct SolstoneSwiftApp: App {
 #endif
         }
         .onChange(of: self.scenePhase) { oldPhase, newPhase in
+            if newPhase == .background && oldPhase != .background {
+                self.pendingGlowOpen.clear()
+            }
             self.handleScenePhase(oldPhase, newPhase)
         }
         // The first foreground's work waits for the launch check; it runs once the check lets

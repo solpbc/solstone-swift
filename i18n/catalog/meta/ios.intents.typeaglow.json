@@ -1,0 +1,16 @@
+{
+  "description": "type a glow",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "appintents"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "0a6e82afa254f580032ea97bacabacecc138908a2601e8e7effa2ec9a37f75ec",
+  "risk": "routine",
+  "auto_merge": true
+}

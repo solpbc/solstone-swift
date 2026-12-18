@@ -6,14 +6,31 @@ import AppIntents
 struct SolstoneAppShortcuts: AppShortcutsProvider {
     static var shortcutTileColor: ShortcutTileColor { .orange }
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: ObserverCaptureIntent(value: true), phrases: [
-            "turn on audio in \(.applicationName)",
-            "start audio in \(.applicationName)",
-            "\(.applicationName) audio on"
-        ], shortTitle: LocalizedStringResource("m696f732e696e74656e74732e7475726e6f6e617564696f", table: "Localizable"), systemImageName: "waveform")
         AppShortcut(intent: ToggleObserverCaptureIntent(), phrases: [
             "start or stop audio in \(.applicationName)",
             "toggle audio in \(.applicationName)"
         ], shortTitle: LocalizedStringResource("m696f732e696e74656e74732e73746172746f7273746f70617564696f", table: "Localizable"), systemImageName: "waveform")
+        AppShortcut(intent: StartAudioIntent(), phrases: [
+            "start audio in \(.applicationName)",
+            "turn on audio in \(.applicationName)",
+            "\(.applicationName) audio on"
+        ], shortTitle: LocalizedStringResource("m696f732e696e74656e74732e7374617274617564696f", table: "Localizable"), systemImageName: "waveform")
+        AppShortcut(intent: StopAudioIntent(), phrases: [
+            "stop audio in \(.applicationName)",
+            "turn off audio in \(.applicationName)",
+            "\(.applicationName) audio off"
+        ], shortTitle: LocalizedStringResource("m696f732e6c69766561637469766974792e73746f70627574746f6e7469746c65", table: "Localizable"), systemImageName: "waveform.slash")
+        AppShortcut(intent: OpenJournalIntent(), phrases: [
+            "open your journal in \(.applicationName)",
+            "open \(.applicationName) journal"
+        ], shortTitle: LocalizedStringResource("m696f732e6c69766561637469766974792e7469746c65", table: "Localizable"), systemImageName: "book.closed")
+        AppShortcut(intent: OpenGlowIntent(), phrases: [
+            "open a glow in \(.applicationName)",
+            "start a glow in \(.applicationName)"
+        ], shortTitle: LocalizedStringResource("m696f732e676c6f772e686f6d652e616374696f6e2e61313179", table: "Localizable"), systemImageName: "sparkles")
+        AppShortcut(intent: OpenGlowKeyboardIntent(), phrases: [
+            "type a glow in \(.applicationName)",
+            "open a glow with keyboard in \(.applicationName)"
+        ], shortTitle: LocalizedStringResource("m696f732e696e74656e74732e7479706561676c6f77", table: "Localizable"), systemImageName: "keyboard")
     }
 }

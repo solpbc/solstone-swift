@@ -58975,6 +58975,27 @@
       ]
     },
     {
+      "id": "ios.intents.glowmode",
+      "source": "90b34cf2305c606f94198df76394eb9a71545053af61c99320895e31be4681d6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.intents.glowmode.keyboard",
+      "source": "34427852a7403ae23a824d717eea1ffe671c531797ca71876814cfbe743a8525",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.intents.glowmode.voice",
+      "source": "e414992f65ab2704a1bae923c1770bd0bddacabc25306345f6e155cb6bfa0c8b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.intents.onthisphonesourcelabel",
       "source": "6859d467050b2a3daa1574ca66f745aef8a131383faba193d6fcbf936255013b",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -59035,6 +59056,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.intents.startaudio",
+      "source": "91e4bea82320db926c3e1f748199c644d225770fce02f48a7ea2d330652bb9c5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.intents.startorstopaudio",
@@ -59290,6 +59318,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.intents.typeaglow",
+      "source": "0a6e82afa254f580032ea97bacabacecc138908a2601e8e7effa2ec9a37f75ec",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.item.spoken",
@@ -91520,6 +91555,20 @@
       ]
     },
     {
+      "id": "ios.shortcuts.audio.afteroff",
+      "source": "4df037de533ddf8abf73e1c6295ba25f48ec57a90651809a4c6df0d3d9d5d657",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.audio.off",
+      "source": "0ee13517b9c8abf8f80bbdfe70bcdffba85c772da21e4cad85b3abbe88853d88",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.shortcuts.audio.on",
       "source": "6443932e141cf1e2830699c0bc2cbb460190880adcb3df30f3655fa70f93137e",
       "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
@@ -91644,6 +91693,13 @@
       ]
     },
     {
+      "id": "ios.shortcuts.audio.stop",
+      "source": "b6c5012662ed8c5df3cc4a18960d64142335f663b34e70c833e20bbcb5c32af9",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.shortcuts.audio.toggle",
       "source": "485b1ab56706f5a84ff1a37c2e4622753c42e57da6aff8ce81d75141ed4b7d92",
       "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
@@ -91653,6 +91709,48 @@
     {
       "id": "ios.shortcuts.audio.togglealt",
       "source": "072cdcaff2c8d3f73b1b160eb2bd6b2bf89d27574acee7ac532588381c9aeb85",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.glow.keyboard",
+      "source": "adf40fda074ccc695e2e14a3b0c9e336a878d4d77b73c241444ec8403469aa1f",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.glow.open",
+      "source": "cd13225e0e7eb7581bb7f09bf1c9807e42970efca53160ae0b505abad058a752",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.glow.start",
+      "source": "b9511d9ae6df84061958391a5f8d6591a9f5e2d6dca5a52985dd4170876fa47b",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.glow.type",
+      "source": "b43ba25f0a9bdb257fd4c14f00ce954bac14bb7de5842aed58f3510edf066b0a",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.journal.open",
+      "source": "0567787122db8f6df4c11a29480c894d068998c260b48414e85787296f92f180",
+      "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.shortcuts.journal.show",
+      "source": "56c400bbfa50d281508c84e4203c50e42541537cb6210ef860d8b8a055bad47f",
       "contract": "2044c849f2144292d1b897ae00a5498964785b485a363e10268654bb445362d0",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

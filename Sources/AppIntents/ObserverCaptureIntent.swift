@@ -225,6 +225,7 @@ enum ObserverCaptureIntentExecution {
 
 struct ObserverCaptureIntent: AppIntent, SetValueIntent, AudioRecordingIntent, LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource("m696f732e6170702e617564696f", table: "Localizable") }
+    static var isDiscoverable: Bool { false }
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
     @Parameter(title: LocalizedStringResource("m696f732e6170702e6f6e", table: "Localizable"), default: false)

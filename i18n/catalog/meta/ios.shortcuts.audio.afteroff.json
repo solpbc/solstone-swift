@@ -1,0 +1,21 @@
+{
+  "description": "{ $applicationName } audio off",
+  "context": "Native app presentation. Translate the whole message; named values may be reordered.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "applicationName",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "4df037de533ddf8abf73e1c6295ba25f48ec57a90651809a4c6df0d3d9d5d657",
+  "risk": "routine",
+  "auto_merge": true
+}

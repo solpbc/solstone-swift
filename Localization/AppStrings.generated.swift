@@ -1894,8 +1894,16 @@ nonisolated enum AppStrings {
     static func ios_integrationgate_unreachable_resource() -> LocalizedStringResource { resource("m696f732e696e746567726174696f6e676174652e756e726561636861626c65") }
     static func ios_intents_connectajournal() -> String { render("m696f732e696e74656e74732e636f6e6e656374616a6f75726e616c", []) }
     static func ios_intents_connectajournal_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e636f6e6e656374616a6f75726e616c") }
+    static func ios_intents_glowmode() -> String { render("m696f732e696e74656e74732e676c6f776d6f6465", []) }
+    static func ios_intents_glowmode_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e676c6f776d6f6465") }
+    static func ios_intents_glowmode_keyboard() -> String { render("m696f732e696e74656e74732e676c6f776d6f64652e6b6579626f617264", []) }
+    static func ios_intents_glowmode_keyboard_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e676c6f776d6f64652e6b6579626f617264") }
+    static func ios_intents_glowmode_voice() -> String { render("m696f732e696e74656e74732e676c6f776d6f64652e766f696365", []) }
+    static func ios_intents_glowmode_voice_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e676c6f776d6f64652e766f696365") }
     static func ios_intents_onthisphonesourcelabel() -> String { render("m696f732e696e74656e74732e6f6e7468697370686f6e65736f757263656c6162656c", []) }
     static func ios_intents_onthisphonesourcelabel_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e6f6e7468697370686f6e65736f757263656c6162656c") }
+    static func ios_intents_startaudio() -> String { render("m696f732e696e74656e74732e7374617274617564696f", []) }
+    static func ios_intents_startaudio_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e7374617274617564696f") }
     static func ios_intents_startorstopaudio() -> String { render("m696f732e696e74656e74732e73746172746f7273746f70617564696f", []) }
     static func ios_intents_startorstopaudio_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e73746172746f7273746f70617564696f") }
     static func ios_intents_text() -> String { render("m696f732e696e74656e74732e74657874", []) }
@@ -1906,6 +1914,8 @@ nonisolated enum AppStrings {
     static func ios_intents_text3_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e7465787433") }
     static func ios_intents_turnonaudio() -> String { render("m696f732e696e74656e74732e7475726e6f6e617564696f", []) }
     static func ios_intents_turnonaudio_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e7475726e6f6e617564696f") }
+    static func ios_intents_typeaglow() -> String { render("m696f732e696e74656e74732e7479706561676c6f77", []) }
+    static func ios_intents_typeaglow_resource() -> LocalizedStringResource { resource("m696f732e696e74656e74732e7479706561676c6f77") }
     static func ios_item_spoken(_ source: String, _ payload: String, _ state: String) -> String { render("m696f732e6974656d2e73706f6b656e", [source, payload, state]) }
     static func ios_journalevents_importline(_ imported: String, _ skipped: String) -> String { render("m696f732e6a6f75726e616c6576656e74732e696d706f72746c696e65", [imported, skipped]) }
     static func ios_journalevents_importline2(_ reason: String) -> String { render("m696f732e6a6f75726e616c6576656e74732e696d706f72746c696e6532", [reason]) }
@@ -2875,10 +2885,19 @@ nonisolated enum AppStrings {
     static func ios_shelfpane_unpaired() -> String { render("m696f732e7368656c6670616e652e756e706169726564", []) }
     static func ios_shelfpane_unpaired_resource() -> LocalizedStringResource { resource("m696f732e7368656c6670616e652e756e706169726564") }
     static func ios_shortcuts_audio_after(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6166746572", [applicationName]) }
+    static func ios_shortcuts_audio_afteroff(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e61667465726f6666", [applicationName]) }
+    static func ios_shortcuts_audio_off(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6f6666", [applicationName]) }
     static func ios_shortcuts_audio_on(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6f6e", [applicationName]) }
     static func ios_shortcuts_audio_start(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e7374617274", [applicationName]) }
+    static func ios_shortcuts_audio_stop(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e73746f70", [applicationName]) }
     static func ios_shortcuts_audio_toggle(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e746f67676c65", [applicationName]) }
     static func ios_shortcuts_audio_togglealt(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e746f67676c65616c74", [applicationName]) }
+    static func ios_shortcuts_glow_keyboard(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e676c6f772e6b6579626f617264", [applicationName]) }
+    static func ios_shortcuts_glow_open(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e676c6f772e6f70656e", [applicationName]) }
+    static func ios_shortcuts_glow_start(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e676c6f772e7374617274", [applicationName]) }
+    static func ios_shortcuts_glow_type(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e676c6f772e74797065", [applicationName]) }
+    static func ios_shortcuts_journal_open(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e6a6f75726e616c2e6f70656e", [applicationName]) }
+    static func ios_shortcuts_journal_show(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e6a6f75726e616c2e73686f77", [applicationName]) }
     static func ios_social_join_discard() -> String { render("m696f732e736f6369616c2e6a6f696e2e64697363617264", []) }
     static func ios_social_join_discard_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e64697363617264") }
     static func ios_social_join_needsupdate_body() -> String { render("m696f732e736f6369616c2e6a6f696e2e6e656564737570646174652e626f6479", []) }

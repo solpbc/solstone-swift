@@ -24,7 +24,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private var slidePosition: CGFloat = 1
     private var finished = false
     private var requesting = false
-    private var started = false
+    var started = false
     private var voiceRunning = false
     private var appeared = false
     private var acquired = false
@@ -37,10 +37,30 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private let library: GlowLibrary
     private let observer: ObserverManager
     private let dismissAction: () -> Void
+    private let onReady: (() -> Void)?
+    private var initialTyping: Bool
+    private let isShortcutLaunch: Bool
+    private let recordPermission: @MainActor () -> AVAudioApplication.recordPermission
+    private let requestMicPermission: @MainActor () async -> Bool
+    private let cameraAuthorizationStatus: @MainActor () -> AVAuthorizationStatus
+    private let requestCameraPermission: @MainActor () async -> Bool
+    private let sceneActiveOverride: (@MainActor () -> Bool)?
+    private enum PendingPermissionAction: Equatable {
+        case switchToVoice
+        case showMicDenied
+        case reopenCamera
+        case showCameraDenied
+    }
+    private var pendingPermissionAction: PendingPermissionAction?
     private var notice: UIHostingController<GlowNotice>?
     var settings = GlowPreferences.load()
     var glowing = false, typing = false
     var backAvailable = false, faceAvailable = false
+    var isFinished: Bool { self.finished }
+    var isRequestingPermission: Bool { self.requesting }
+    private var isSceneActive: Bool {
+        self.sceneActiveOverride?() ?? (self.view.window?.windowScene?.activationState == .foregroundActive)
+    }
     var pill: PillGeometry {
         var area = view.safeAreaLayoutGuide.layoutFrame
         let keyboard = view.keyboardLayoutGuide.layoutFrame
@@ -53,10 +73,32 @@ final class GlowController: UIViewController, UITextViewDelegate {
         return PillGeometry(area: area.insetBy(dx: 12, dy: 12))
     }
 
-    init(session: GlowSession, library: GlowLibrary, observer: ObserverManager, home: UIView?, dismiss: @escaping () -> Void) {
+    init(
+        session: GlowSession,
+        library: GlowLibrary,
+        observer: ObserverManager,
+        home: UIView?,
+        initialTyping: Bool = false,
+        isShortcutLaunch: Bool = false,
+        recordPermission: @escaping @MainActor () -> AVAudioApplication.recordPermission = { AVAudioApplication.shared.recordPermission },
+        requestMicPermission: @escaping @MainActor () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
+        cameraAuthorizationStatus: @escaping @MainActor () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .video) },
+        requestCameraPermission: @escaping @MainActor () async -> Bool = { await AVCaptureDevice.requestAccess(for: .video) },
+        sceneActiveOverride: (@MainActor () -> Bool)? = nil,
+        onReady: (() -> Void)? = nil,
+        dismiss: @escaping () -> Void
+    ) {
         self.session = session
         self.library = library
         self.observer = observer
+        self.initialTyping = initialTyping
+        self.isShortcutLaunch = isShortcutLaunch
+        self.recordPermission = recordPermission
+        self.requestMicPermission = requestMicPermission
+        self.cameraAuthorizationStatus = cameraAuthorizationStatus
+        self.requestCameraPermission = requestCameraPermission
+        self.sceneActiveOverride = sceneActiveOverride
+        self.onReady = onReady
         self.dismissAction = dismiss
         super.init(nibName: nil, bundle: nil)
         if let home {
@@ -162,21 +204,30 @@ final class GlowController: UIViewController, UITextViewDelegate {
         center.addObserver(self, selector: #selector(inactive), name: UIScene.willDeactivateNotification, object: scene)
         center.addObserver(self, selector: #selector(end), name: UIScene.didEnterBackgroundNotification, object: scene)
         center.addObserver(self, selector: #selector(markHidden), name: UIScene.didEnterBackgroundNotification, object: scene)
-        center.addObserver(self, selector: #selector(active), name: UIScene.didActivateNotification, object: scene)
+        center.addObserver(self, selector: #selector(sceneDidActivate), name: UIScene.didActivateNotification, object: scene)
         Task {
-            guard await self.session.acquire(self.id, observer: self.observer) else { self.end(); return }
+            guard await self.session.acquire(self.id, observer: self.observer) else {
+                if !self.finished, self.isShortcutLaunch, self.session.issue == nil {
+                    self.session.issue = AppStrings.ios_glow_state_openfailed()
+                }
+                self.end()
+                return
+            }
             guard !self.finished, scene.activationState == .foregroundActive else {
                 self.session.finish(self.id, capture: nil)
                 self.end()
                 return
             }
             guard await self.library.verifyForOpen(), !self.finished else {
-                self.session.issue = AppStrings.ios_glow_state_openfailed()
+                if !self.finished {
+                    self.session.issue = AppStrings.ios_glow_state_openfailed()
+                }
                 self.end()
                 return
             }
             self.acquired = true
             Self.current = self
+            self.onReady?()
             self.refresh()
         }
     }
@@ -232,28 +283,63 @@ final class GlowController: UIViewController, UITextViewDelegate {
         guide.view.addGestureRecognizer(swipe)
     }
 
-    private func request() {
+    func request() {
         guard !self.requesting, !self.finished else { return }
         self.requesting = true
         Task {
-            if AVAudioApplication.shared.recordPermission == .undetermined {
-                _ = await AVAudioApplication.requestRecordPermission()
+            defer { self.requesting = false }
+            if !self.initialTyping && self.recordPermission() == .undetermined {
+                _ = await self.requestMicPermission()
             }
             guard !self.finished else { return }
-            if !self.settings.bubbleMuted && AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
-                _ = await AVCaptureDevice.requestAccess(for: .video)
+            if !self.settings.bubbleMuted && self.cameraAuthorizationStatus() == .notDetermined {
+                _ = await self.requestCameraPermission()
             }
+            guard !self.finished else { return }
+            if !self.initialTyping && self.recordPermission() == .undetermined {
+                _ = await self.requestMicPermission()
+            }
+            guard !self.finished else { return }
             self.requesting = false
             self.active()
         }
     }
 
+    @objc private func sceneDidActivate() {
+        self.handleSceneDidActivate()
+    }
+
+    func handleSceneDidActivate() {
+        guard !self.finished, !self.requesting, self.isSceneActive else { return }
+        if self.started {
+            if let action = self.pendingPermissionAction {
+                self.pendingPermissionAction = nil
+                switch action {
+                case .switchToVoice:
+                    if self.typing { self.type(false) }
+                case .showMicDenied:
+                    if self.typing { self.micDenied() }
+                case .reopenCamera:
+                    self.reopenCamera()
+                case .showCameraDenied:
+                    self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
+                }
+            }
+            return
+        }
+        self.active()
+    }
+
     @objc private func active() {
         guard self.acquired, !self.started, !self.finished, !self.requesting, self.guide == nil, self.library.guideSeen,
-              self.revision != nil, self.cover.isHidden, self.view.window?.windowScene?.activationState == .foregroundActive,
+              self.revision != nil, self.cover.isHidden, self.isSceneActive,
               self.presentedViewController == nil else { return }
+        let startTyping = self.initialTyping
         self.started = true
         self.glowing = true
+        self.typing = startTyping
+        self.voiceRunning = false
+        self.editor.isHidden = !startTyping
         self.bubble.isHidden = false
         let capture = GlowCapture(
             rear: self.rearPane.preview, front: self.frontPane.preview, microphone: self.settings.microphone,
@@ -293,10 +379,18 @@ final class GlowController: UIViewController, UITextViewDelegate {
             }
         )
         self.capture = capture
-        capture.start(front: self.settings.cameras.primaryFront, split: self.settings.cameras.split, muted: self.settings.bubbleMuted)
+        capture.start(front: self.settings.cameras.primaryFront, split: self.settings.cameras.split, muted: self.settings.bubbleMuted, typing: startTyping)
         self.stage.send(.lifecycle(.active))
         self.layoutFeeds()
-        if AVAudioApplication.shared.recordPermission != .granted { self.type(true); self.micDenied() }
+        if startTyping {
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
+            self.editor.becomeFirstResponder()
+            self.sendEdit(.caret)
+        } else if self.recordPermission() != .granted {
+            self.type(true)
+            self.micDenied()
+        }
         self.accessibility()
     }
 
@@ -316,12 +410,19 @@ final class GlowController: UIViewController, UITextViewDelegate {
     @objc private func clockChanged() { self.session.clockChanged(self.id) }
 
     @objc private func inactive() {
-        if self.started || !self.requesting { self.end() }
+        self.handleSceneWillDeactivate()
+    }
+
+    func handleSceneWillDeactivate() {
+        // `requesting` is strictly scoped to OS permission sheets; backgrounding and
+        // audio interruptions still call `end()` unconditionally.
+        if !self.requesting { self.end() }
     }
 
     @objc func end() {
         guard !self.finished else { return }
         self.finished = true
+        self.pendingPermissionAction = nil
         if Self.current === self { Self.current = nil }
         self.acquired = false
         self.glowing = false
@@ -501,9 +602,54 @@ final class GlowController: UIViewController, UITextViewDelegate {
         sendEdit(.caret)
     }
 
+    func applyRequestedMode(typing: Bool) {
+        guard !self.finished else { return }
+        self.initialTyping = typing
+        if typing, self.pendingPermissionAction == .switchToVoice || self.pendingPermissionAction == .showMicDenied {
+            self.pendingPermissionAction = nil
+        }
+        if self.started && self.glowing {
+            if self.typing != typing {
+                self.type(typing)
+            } else if typing && !self.editor.isFirstResponder {
+                self.editor.becomeFirstResponder()
+            }
+        }
+    }
+
     func type(_ enabled: Bool) {
-        guard glowing else { return }
-        if !enabled && AVAudioApplication.shared.recordPermission != .granted { micDenied(); return }
+        guard self.glowing, !self.finished else { return }
+        if enabled {
+            if self.pendingPermissionAction == .switchToVoice || self.pendingPermissionAction == .showMicDenied {
+                self.pendingPermissionAction = nil
+            }
+        } else {
+            let permission = self.recordPermission()
+            if permission == .undetermined {
+                guard !self.requesting else { return }
+                self.requesting = true
+                Task {
+                    defer { self.requesting = false }
+                    let granted = await self.requestMicPermission()
+                    self.requesting = false
+                    guard self.glowing, !self.finished, self.typing else { return }
+                    if !self.isSceneActive {
+                        self.pendingPermissionAction = granted ? .switchToVoice : .showMicDenied
+                        return
+                    }
+                    if granted {
+                        self.type(false)
+                    } else {
+                        self.micDenied()
+                    }
+                }
+                return
+            }
+            if permission != .granted {
+                self.micDenied()
+                return
+            }
+        }
         typing = enabled
         if enabled { voiceRunning = false }
         capture?.edit(editor.text, typing: typing)
@@ -544,20 +690,24 @@ final class GlowController: UIViewController, UITextViewDelegate {
         return settings.cameras
     }
     func reopenCamera() {
-        if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+        if self.cameraAuthorizationStatus() == .notDetermined {
             guard !self.requesting else { return }
             self.requesting = true
             Task {
-                let granted = await AVCaptureDevice.requestAccess(for: .video)
+                defer { self.requesting = false }
+                let granted = await self.requestCameraPermission()
                 self.requesting = false
-                guard self.glowing, !self.finished,
-                      self.view.window?.windowScene?.activationState == .foregroundActive else { return }
+                guard self.glowing, !self.finished else { return }
+                if !self.isSceneActive {
+                    self.pendingPermissionAction = granted ? .reopenCamera : .showCameraDenied
+                    return
+                }
                 if granted { self.reopenCamera() }
                 else { self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet()) }
             }
             return
         }
-        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+        guard self.cameraAuthorizationStatus() == .authorized else {
             showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
             return
         }
