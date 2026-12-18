@@ -6,25 +6,25 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.39 (195)] - 2026-12-18
+
 ### Added
 
-- on iphone and ipad, the solstone app now appears in the share sheet for web pages and links. sharing a page from Safari brings its title, web address, and visible text (or selected text) into your journal. sharing a link from another app brings the link and any title or accompanying text into your journal as text, without fetching the page.
+- on iphone and ipad, the solstone app now appears in the share sheet for web pages and links. sharing a page from Safari brings its title, web address, and visible text (or selected text) into your journal, and sharing a link from another app brings the link and any title or accompanying text into your journal as text, without fetching the page.
 - on iphone and ipad, the solstone app adds shortcuts to "stop audio", "open your journal", "open a glow" (starts with voice, with a keyboard option in custom shortcuts), and "type a glow", alongside "start audio" and "start or stop audio". you can assign them to the action button on iphone, use them in the Shortcuts app, or ask Siri.
 - once your journal is updated, you can pair with it on a newer connection, confirming your journal's mark before pairing finishes. existing pairings keep working without changes.
 
 ### Changed
 
-- on iphone and ipad, the diagnostic snapshot you can copy now shows how the last attempt to connect to your journal ended and what ended it, and how many attempts worked or failed since the app last started. it also lists your last ten connections, with the route each one took and, when the app knew it, whether it was on wifi or cellular. the event log no longer repeats "path changed" when your network stayed the same, or adds a line for every part of a glow going into your journal.
+- on iphone and ipad, the diagnostic snapshot you can copy now shows how the last attempt to connect to your journal ended and what ended it, and how many attempts worked or failed since the app last started. it also lists your last ten connections, with the route each one took and, when the app knew it, whether it was on wifi or cellular.
+- longer glows go to your journal in five-minute sections.
 
 ### Fixed
 
 - away from home, your iphone or ipad could run out of time trying to connect to your journal.
 - on iphone and ipad, images shared from some apps could fail to come through or arrive unreadable when those apps pass them in a packaged format instead of as plain image files. the solstone app now unpacks them so they go into your journal as readable images.
 - on iphone and ipad, tapping anywhere on a scene in glow settings switches to it, not only the name underneath.
-- longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.
-- on iphone and ipad, the "turn on audio" shortcut could fail to start audio, or could stop it if it was already on. it is replaced by "start audio", which starts audio and leaves it on if it's already running. you can still ask Siri to "turn on audio". if you already added the old shortcut, pick "start audio" instead. the extra "audio" action no longer appears in the Shortcuts picker.
-- on iphone, ipad, and apple watch, the solstone app now updates its shortcuts when it starts so Shortcuts and Siri pick them up.
-- on the newer connection, if the solstone app closes while you're removing a pairing, it finishes the removal from your iphone or ipad the next time you open it.
+- on iphone and ipad, the "turn on audio" shortcut could fail to start audio, or could stop it if it was already on. it is replaced by "start audio", which starts audio and leaves it on if it's already running, and if you already added the old shortcut, pick "start audio" instead.
 
 ## [2.0.38 (194)] - 2026-12-17
 
