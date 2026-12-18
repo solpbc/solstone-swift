@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption on dual-camera devices: tap a single preview to split both lenses, then tap either half to pick that lens.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 70,
+  "source_revision": "d32109decb1234a38cc2cef4130a8e5026d38f9a3b4c542569c861c1542b19c1",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -5,60 +5,9 @@ import AVFoundation
 import SwiftUI
 
 private enum GlowColors {
-    static let ink = Color(white: 26 / 255)
-    static let paper = Color(red: 254 / 255, green: 252 / 255, blue: 248 / 255)
-    static let action = Color(red: 232 / 255, green: 145 / 255, blue: 58 / 255)
     static let notice = Color(red: 30 / 255, green: 25 / 255, blue: 22 / 255)
     static let cream = Color(red: 252 / 255, green: 243 / 255, blue: 228 / 255)
     static let link = Color(red: 242 / 255, green: 164 / 255, blue: 81 / 255)
-}
-
-struct GlowGuide: View {
-    let accept: () -> Void
-
-    var body: some View {
-        let dual = AVCaptureMultiCamSession.isMultiCamSupported
-        ViewThatFits(in: .vertical) {
-            self.card(dual)
-            ScrollView { self.card(dual) }
-        }
-        .frame(maxWidth: 420)
-        .padding(24)
-    }
-
-    private func card(_ dual: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(AppStrings.ios_glow_guide_mobile_title()).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text(self.introduction(dual))
-            Text(AppStrings.ios_glow_guide_mobile_gestures_one())
-            if self.controls.bubbleMuted {
-                Text(AppStrings.ios_glow_guide_mobile_gestures_two_camerasoff())
-            } else {
-                Text(dual ? AppStrings.ios_glow_guide_mobile_gestures_two_dual() : AppStrings.ios_glow_guide_mobile_gestures_two_single())
-            }
-            Text(AppStrings.ios_glow_guide_mobile_gestures_three_ios())
-            Button(action: self.accept) {
-                Text(AppStrings.ios_glow_guide_mobile_cta())
-                    .font(.headline)
-                    .foregroundStyle(GlowColors.ink)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(GlowColors.action, in: Capsule())
-            }
-            .buttonStyle(.plain)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(24)
-        .foregroundStyle(GlowColors.ink)
-        .background(GlowColors.paper, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.15)))
-    }
-
-    private let controls = GlowPreferences.load()
-    private func introduction(_ dual: Bool) -> String {
-        if self.controls.bubbleMuted { return AppStrings.ios_glow_guide_mobile_body_camerasoff() }
-        if dual && self.controls.cameras.split { return AppStrings.ios_glow_guide_mobile_body_both() }
-        return self.controls.cameras.primaryFront ? AppStrings.ios_glow_guide_mobile_body_front() : AppStrings.ios_glow_guide_mobile_body_rear()
-    }
 }
 
 private struct GlowSettingsLink: View {
@@ -210,7 +159,9 @@ struct GlowSettings: View {
         }
         .navigationTitle(AppStrings.ios_glow_settings_title())
         .onChange(of: self.settings) { _, value in self.saveFailed = !value.save() }
-        .sheet(isPresented: self.$guide) { GlowGuide { self.guide = false } }
+        .sheet(isPresented: self.$guide) {
+            GlowGuide(context: .replay, controls: self.settings) { self.guide = false }
+        }
 #if DEBUG
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if self.visiblePreviews.count == GlowScene.allCases.count {

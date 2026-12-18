@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption explaining how to pinch the floating camera preview to resize or turn it off.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 50,
+  "source_revision": "6b7d03d09e43197c6fa778eca8bd01a897fa0495d7a9cd1b1620ff66bbff0e60",
+  "risk": "routine",
+  "auto_merge": true
+}

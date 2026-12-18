@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption on iPhone for opening a glow.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "523a0f6d569bc14aadaceb7f0284303c1c63289714be6b7ef1860bbaf93c29c9",
+  "risk": "routine",
+  "auto_merge": true
+}

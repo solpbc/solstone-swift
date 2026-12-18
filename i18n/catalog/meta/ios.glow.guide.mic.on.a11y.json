@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide accessibility value for the speak-or-type tile when the microphone indicator is active (voice mode).",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "25070e2cb3ec4562b704917c3185d1f0e45d7ce660f51b549294e3b009f8b47f",
+  "risk": "routine",
+  "auto_merge": true
+}

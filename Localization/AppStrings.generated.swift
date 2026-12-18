@@ -1563,6 +1563,18 @@ nonisolated enum AppStrings {
     static func ios_glow_close_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e636c6f73652e61313179") }
     static func ios_glow_editor_placeholder_a11y() -> String { render("m696f732e676c6f772e656469746f722e706c616365686f6c6465722e61313179", []) }
     static func ios_glow_editor_placeholder_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e656469746f722e706c616365686f6c6465722e61313179") }
+    static func ios_glow_guide_footer_camerasoff() -> String { render("m696f732e676c6f772e67756964652e666f6f7465722e63616d657261736f6666", []) }
+    static func ios_glow_guide_footer_camerasoff_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e666f6f7465722e63616d657261736f6666") }
+    static func ios_glow_guide_footer_ios() -> String { render("m696f732e676c6f772e67756964652e666f6f7465722e696f73", []) }
+    static func ios_glow_guide_footer_ios_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e666f6f7465722e696f73") }
+    static func ios_glow_guide_footer_shortcuts_ipad() -> String { render("m696f732e676c6f772e67756964652e666f6f7465722e73686f7274637574732e69706164", []) }
+    static func ios_glow_guide_footer_shortcuts_ipad_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e666f6f7465722e73686f7274637574732e69706164") }
+    static func ios_glow_guide_footer_shortcuts_iphone() -> String { render("m696f732e676c6f772e67756964652e666f6f7465722e73686f7274637574732e6970686f6e65", []) }
+    static func ios_glow_guide_footer_shortcuts_iphone_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e666f6f7465722e73686f7274637574732e6970686f6e65") }
+    static func ios_glow_guide_mic_muted_a11y() -> String { render("m696f732e676c6f772e67756964652e6d69632e6d757465642e61313179", []) }
+    static func ios_glow_guide_mic_muted_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d69632e6d757465642e61313179") }
+    static func ios_glow_guide_mic_on_a11y() -> String { render("m696f732e676c6f772e67756964652e6d69632e6f6e2e61313179", []) }
+    static func ios_glow_guide_mic_on_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d69632e6f6e2e61313179") }
     static func ios_glow_guide_mobile_body_both() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e626f7468", []) }
     static func ios_glow_guide_mobile_body_both_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e626f7468") }
     static func ios_glow_guide_mobile_body_camerasoff() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e63616d657261736f6666", []) }
@@ -1573,18 +1585,46 @@ nonisolated enum AppStrings {
     static func ios_glow_guide_mobile_body_rear_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e72656172") }
     static func ios_glow_guide_mobile_cta() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e637461", []) }
     static func ios_glow_guide_mobile_cta_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e637461") }
-    static func ios_glow_guide_mobile_gestures_one() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e6f6e65", []) }
-    static func ios_glow_guide_mobile_gestures_one_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e6f6e65") }
-    static func ios_glow_guide_mobile_gestures_three_ios() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74687265652e696f73", []) }
-    static func ios_glow_guide_mobile_gestures_three_ios_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74687265652e696f73") }
-    static func ios_glow_guide_mobile_gestures_two_camerasoff() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e63616d657261736f6666", []) }
-    static func ios_glow_guide_mobile_gestures_two_camerasoff_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e63616d657261736f6666") }
-    static func ios_glow_guide_mobile_gestures_two_dual() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e6475616c", []) }
-    static func ios_glow_guide_mobile_gestures_two_dual_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e6475616c") }
-    static func ios_glow_guide_mobile_gestures_two_single() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e73696e676c65", []) }
-    static func ios_glow_guide_mobile_gestures_two_single_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e67657374757265732e74776f2e73696e676c65") }
     static func ios_glow_guide_mobile_title() -> String { render("m696f732e676c6f772e67756964652e6d6f62696c652e7469746c65", []) }
     static func ios_glow_guide_mobile_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f62696c652e7469746c65") }
+    static func ios_glow_guide_motion_pause_a11y() -> String { render("m696f732e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179", []) }
+    static func ios_glow_guide_motion_pause_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179") }
+    static func ios_glow_guide_motion_play_a11y() -> String { render("m696f732e676c6f772e67756964652e6d6f74696f6e2e706c61792e61313179", []) }
+    static func ios_glow_guide_motion_play_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e6d6f74696f6e2e706c61792e61313179") }
+    static func ios_glow_guide_tile_cameramove_caption() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d6572616d6f76652e63617074696f6e", []) }
+    static func ios_glow_guide_tile_cameramove_caption_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d6572616d6f76652e63617074696f6e") }
+    static func ios_glow_guide_tile_cameramove_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d6572616d6f76652e7469746c65", []) }
+    static func ios_glow_guide_tile_cameramove_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d6572616d6f76652e7469746c65") }
+    static func ios_glow_guide_tile_cameraon_caption() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d6572616f6e2e63617074696f6e", []) }
+    static func ios_glow_guide_tile_cameraon_caption_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d6572616f6e2e63617074696f6e") }
+    static func ios_glow_guide_tile_cameraon_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d6572616f6e2e7469746c65", []) }
+    static func ios_glow_guide_tile_cameraon_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d6572616f6e2e7469746c65") }
+    static func ios_glow_guide_tile_cameraresize_caption() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d657261726573697a652e63617074696f6e", []) }
+    static func ios_glow_guide_tile_cameraresize_caption_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d657261726573697a652e63617074696f6e") }
+    static func ios_glow_guide_tile_cameraresize_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d657261726573697a652e7469746c65", []) }
+    static func ios_glow_guide_tile_cameraresize_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d657261726573697a652e7469746c65") }
+    static func ios_glow_guide_tile_cameraswitch_caption_dual() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d6572617377697463682e63617074696f6e2e6475616c", []) }
+    static func ios_glow_guide_tile_cameraswitch_caption_dual_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d6572617377697463682e63617074696f6e2e6475616c") }
+    static func ios_glow_guide_tile_cameraswitch_caption_single() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d6572617377697463682e63617074696f6e2e73696e676c65", []) }
+    static func ios_glow_guide_tile_cameraswitch_caption_single_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d6572617377697463682e63617074696f6e2e73696e676c65") }
+    static func ios_glow_guide_tile_cameraswitch_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e63616d6572617377697463682e7469746c65", []) }
+    static func ios_glow_guide_tile_cameraswitch_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e63616d6572617377697463682e7469746c65") }
+    static func ios_glow_guide_tile_finish_caption_ipad() -> String { render("m696f732e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e69706164", []) }
+    static func ios_glow_guide_tile_finish_caption_ipad_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e69706164") }
+    static func ios_glow_guide_tile_finish_caption_iphone() -> String { render("m696f732e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e6970686f6e65", []) }
+    static func ios_glow_guide_tile_finish_caption_iphone_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e6970686f6e65") }
+    static func ios_glow_guide_tile_finish_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e66696e6973682e7469746c65", []) }
+    static func ios_glow_guide_tile_finish_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e66696e6973682e7469746c65") }
+    static func ios_glow_guide_tile_mode_caption_ios() -> String { render("m696f732e676c6f772e67756964652e74696c652e6d6f64652e63617074696f6e2e696f73", []) }
+    static func ios_glow_guide_tile_mode_caption_ios_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e6d6f64652e63617074696f6e2e696f73") }
+    static func ios_glow_guide_tile_mode_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e6d6f64652e7469746c65", []) }
+    static func ios_glow_guide_tile_mode_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e6d6f64652e7469746c65") }
+    static func ios_glow_guide_tile_open_caption_ipad() -> String { render("m696f732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e69706164", []) }
+    static func ios_glow_guide_tile_open_caption_ipad_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e69706164") }
+    static func ios_glow_guide_tile_open_caption_iphone() -> String { render("m696f732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e6970686f6e65", []) }
+    static func ios_glow_guide_tile_open_caption_iphone_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e6970686f6e65") }
+    static func ios_glow_guide_tile_open_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e6f70656e2e7469746c65", []) }
+    static func ios_glow_guide_tile_open_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e6f70656e2e7469746c65") }
     static func ios_glow_home_action_a11y() -> String { render("m696f732e676c6f772e686f6d652e616374696f6e2e61313179", []) }
     static func ios_glow_home_action_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e686f6d652e616374696f6e2e61313179") }
     static func ios_glow_home_action_hint_mobile() -> String { render("m696f732e676c6f772e686f6d652e616374696f6e2e68696e742e6d6f62696c65", []) }

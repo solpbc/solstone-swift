@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile title for resizing or pinching shut the floating camera preview.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "d89fc9cd36381c9cfc4c2a58c4cc2ec758f923a30dbb9a26d34fb794e3eb6116",
+  "risk": "routine",
+  "auto_merge": true
+}

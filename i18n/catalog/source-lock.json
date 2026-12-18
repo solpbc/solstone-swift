@@ -52889,29 +52889,71 @@
       "locales": []
     },
     {
+      "id": "ios.glow.guide.footer.camerasoff",
+      "source": "57724fa34083eced94d11730a1c751779d2c2db9c17cf239853508cf456a30f1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.footer.ios",
+      "source": "de67c250aa7d11d4ab37e645391c653e76536f6721a16471beb97038652f0afd",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.footer.shortcuts.ipad",
+      "source": "d89be5cf01e98818ce8d5b53d5db3daf37012dd7817694e19a569f27e246cd84",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.footer.shortcuts.iphone",
+      "source": "02099889f3b0d19038408bcdde15ab051449cc7a4da3c7000d274c36e8d5733b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.mic.muted.a11y",
+      "source": "5ccc5f2e054d8611fa8d53350ff7d6f21ea485eb3858ccda086d07318d70f5f3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.mic.on.a11y",
+      "source": "25070e2cb3ec4562b704917c3185d1f0e45d7ce660f51b549294e3b009f8b47f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.glow.guide.mobile.body.both",
-      "source": "07ac776afb31428984d0a004534a317f57a94a77c36cc9225c33d801c9322d9e",
+      "source": "3e530011cb2ce279f8a62bfbc6043bb433689211bf35b386e53a933363067677",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
       "id": "ios.glow.guide.mobile.body.camerasoff",
-      "source": "195e7e6215a3ab2acff1db54a0331f7d61e963e99398e5c874df6772c2719d7a",
+      "source": "fffdce31225635401cbdcdca03acf81e94355a8b0cfb5f5dfafc0188ea02f5c3",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
       "id": "ios.glow.guide.mobile.body.front",
-      "source": "b012670c9ebf3c55a288d00237a7f336b9a92905f5d2f05694c5e388b6eb22ed",
+      "source": "f0b56fa722e3e45d3ae78e7556df293bf3a5efc682da3d0a5568db79c9ca19fe",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
       "id": "ios.glow.guide.mobile.body.rear",
-      "source": "b79bd9f48481c277112f2b3bb8144d9bd4dfc6207282c65cf8bd6f3a1879cc41",
+      "source": "09388cf58b9b1408e7bc616637ac8eec1a206577a29d6d28da47e3ef174d6d92",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -52924,43 +52966,141 @@
       "locales": []
     },
     {
-      "id": "ios.glow.guide.mobile.gestures.one",
-      "source": "d962915d1d6a8aa760a05412312cf20d818702032461455047e02435e4b4a9b6",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
-      "id": "ios.glow.guide.mobile.gestures.three.ios",
-      "source": "1737181369df0d41e7c1d3f3e7aa781deae3e738c03287b1c18aa86b00b3f1e6",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
-      "id": "ios.glow.guide.mobile.gestures.two.camerasoff",
-      "source": "4264eea256d9cfd20bf5cf7a45bf13a171784ea4d966790124b458fcbc9acc09",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
-      "id": "ios.glow.guide.mobile.gestures.two.dual",
-      "source": "9995d683f20ffe4f22aee54b809ccde99dcfd4c06b2d91950c7e5905d99e6534",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
-      "id": "ios.glow.guide.mobile.gestures.two.single",
-      "source": "a8d1493029212d0e58c92ea8877e0a7b2158c48f403513b7904555eea8959e0d",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
       "id": "ios.glow.guide.mobile.title",
       "source": "6d8993f51bc9ce07459b7fb176914dcde2a7099fae545774f2ff672f8e17cdea",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.motion.pause.a11y",
+      "source": "c3e18e7bd952bd84a48e7803b5cf4dc056469ea1b9ebc6b7d7e22aa0bce0b407",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.motion.play.a11y",
+      "source": "7eeac49ea0cabbc1a353a7874b8c5d056abe41e60226c4e14ea3b7caeeacf080",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameramove.caption",
+      "source": "8d5b28667075ae7602fea578fddd90a4aebc6abac11213bdd67afd4d08e8c7c8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameramove.title",
+      "source": "82c838e6244cd4de4d5557fc16b730578a887665db9d58f1fb208d3c0df7e583",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameraon.caption",
+      "source": "c9bc91f59082efe985bb8b51ec69ab1fbdec69d94d91c8894478e8acd86b9610",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameraon.title",
+      "source": "f01f2eadafc6a55dd55e2ef2314f06ade11b8165bd85304f215bd03a818380d4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameraresize.caption",
+      "source": "6b7d03d09e43197c6fa778eca8bd01a897fa0495d7a9cd1b1620ff66bbff0e60",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameraresize.title",
+      "source": "d89fc9cd36381c9cfc4c2a58c4cc2ec758f923a30dbb9a26d34fb794e3eb6116",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameraswitch.caption.dual",
+      "source": "d32109decb1234a38cc2cef4130a8e5026d38f9a3b4c542569c861c1542b19c1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameraswitch.caption.single",
+      "source": "6723aeb6f84b06eebed7a87b243cfff99aef2580d5f397595bf476740df09cf2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.cameraswitch.title",
+      "source": "fa14e48f792aa08573c80443c8afcde574b833926e97079909419d4d728bce1a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.finish.caption.ipad",
+      "source": "6f0674ba3bc6d58f12eeb6140a4fed961c763031d968635b8c384a3265446475",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.finish.caption.iphone",
+      "source": "8246c15937496d97f57e4e8432f3b060d2be88966e2af4139d401e9ffe0913d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.finish.title",
+      "source": "9be791af174f9980a838dcc064bceb7a242d71359d2ebf45a7b94ac3c1e20dab",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.mode.caption.ios",
+      "source": "e2408d83178207a4b4085bd4a9895275d488afe22e294fcfa11928c3bcd1d064",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.mode.title",
+      "source": "46a9eb2b33fc990805b47750aadb35b410bee38ceed926864323c24952d3c095",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.open.caption.ipad",
+      "source": "1b3b8fe0a3401a81f9bf12be5251d1a1ea3d6859f4ae236f1679db48d7602e50",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.open.caption.iphone",
+      "source": "523a0f6d569bc14aadaceb7f0284303c1c63289714be6b7ef1860bbaf93c29c9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.tile.open.title",
+      "source": "10df801ad300ae8ccc6289731aaf330a38c7963bbfdfa751764fc554f221dea0",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

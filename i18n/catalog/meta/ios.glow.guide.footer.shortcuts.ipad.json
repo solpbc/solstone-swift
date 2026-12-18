@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide on iPad, first footer line naming Apple Shortcuts and Siri as additional ways to open a glow. Keep proper product names Shortcuts and Siri capitalized.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "d89be5cf01e98818ce8d5b53d5db3daf37012dd7817694e19a569f27e246cd84",
+  "risk": "routine",
+  "auto_merge": true
+}

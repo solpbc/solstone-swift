@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption on iPad for opening a glow from home or with the hardware keyboard shortcut. Preserve ⌘G.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 50,
+  "source_revision": "1b3b8fe0a3401a81f9bf12be5251d1a1ea3d6859f4ae236f1679db48d7602e50",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide on iPhone and iPad, footer line shown only when cameras start off, explaining how to move or close the camera preview once turned on.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 190,
+  "source_revision": "57724fa34083eced94d11730a1c751779d2c2db9c17cf239853508cf456a30f1",
+  "risk": "routine",
+  "auto_merge": true
+}

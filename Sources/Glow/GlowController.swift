@@ -18,6 +18,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private let cover = UIView()
     private let cameraButton = UIImageView(image: UIImage(systemName: "video.slash.fill"))
     private var guide: UIHostingController<GlowGuide>?
+    private let guideSwipeDelegate = GlowGuideSwipeDelegate()
     private var draftAnchor: CGPoint?
     private var hovering = false
     private var alternateLens = false
@@ -58,6 +59,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     var backAvailable = false, faceAvailable = false
     var isFinished: Bool { self.finished }
     var isRequestingPermission: Bool { self.requesting }
+    var isShowingGuide: Bool { self.guide != nil }
     private var isSceneActive: Bool {
         self.sceneActiveOverride?() ?? (self.view.window?.windowScene?.activationState == .foregroundActive)
     }
@@ -115,9 +117,16 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { self.glowing && !self.typing }
+    override var canBecomeFirstResponder: Bool { self.guide != nil && !self.finished }
     override var keyCommands: [UIKeyCommand]? {
-        [UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(end)),
-         UIKeyCommand(input: "w", modifierFlags: .command, action: #selector(end))]
+        var commands = [
+            UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(end)),
+            UIKeyCommand(input: "w", modifierFlags: .command, action: #selector(end)),
+        ]
+        if self.guide != nil && !self.finished {
+            commands.append(UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(acceptGuide)))
+        }
+        return commands
     }
     override func accessibilityPerformEscape() -> Bool { self.end(); return true }
 
@@ -262,14 +271,13 @@ final class GlowController: UIViewController, UITextViewDelegate {
         self.cover.isHidden = true
         if self.started { return }
         if self.library.guideSeen { self.request(); return }
-        guard self.guide == nil else { return }
-        let guide = UIHostingController(rootView: GlowGuide { [weak self] in
-            guard let self else { return }
-            self.library.guideSeen = true
-            self.guide?.view.removeFromSuperview()
-            self.guide?.removeFromParent()
-            self.guide = nil
-            self.request()
+        self.presentGuide()
+    }
+
+    func presentGuide() {
+        guard !self.finished, self.guide == nil else { return }
+        let guide = UIHostingController(rootView: GlowGuide(context: .firstUse, controls: self.settings) { [weak self] in
+            self?.acceptGuide()
         })
         self.addChild(guide)
         guide.view.backgroundColor = .clear
@@ -280,7 +288,19 @@ final class GlowController: UIViewController, UITextViewDelegate {
         self.guide = guide
         let swipe = UISwipeGestureRecognizer(target: self, action: #selector(end))
         swipe.direction = .up
+        swipe.delegate = self.guideSwipeDelegate
         guide.view.addGestureRecognizer(swipe)
+        self.becomeFirstResponder()
+    }
+
+    @objc func acceptGuide() {
+        guard let guide = self.guide, !self.finished else { return }
+        self.guide = nil
+        self.library.guideSeen = true
+        guide.willMove(toParent: nil)
+        guide.view.removeFromSuperview()
+        guide.removeFromParent()
+        self.request()
     }
 
     func request() {
@@ -798,5 +818,24 @@ final class GlowController: UIViewController, UITextViewDelegate {
         let bottom = CGRect(x:0,y:cut,width:b.width,height:b.height-cut)
         frontPane.frame = topIsFront ? top : bottom
         rearPane.frame = topIsFront ? bottom : top
+    }
+}
+
+/// Prevents the first-use swipe-up dismissal recognizer from stealing upward flicks inside an
+/// overflowing guide scroll view while keeping dismissal active when content fits or on
+/// non-scrollable chrome.
+private final class GlowGuideSwipeDelegate: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var current = touch.view
+        while let view = current {
+            if let scrollView = view as? UIScrollView, scrollView.isScrollEnabled {
+                let insets = scrollView.adjustedContentInset
+                if scrollView.contentSize.height + insets.top + insets.bottom > scrollView.bounds.height + 1 {
+                    return false
+                }
+            }
+            current = view.superview
+        }
+        return true
     }
 }

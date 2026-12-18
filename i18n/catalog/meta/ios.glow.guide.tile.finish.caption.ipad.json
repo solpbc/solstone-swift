@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption on iPad for ending a glow. Keep esc lowercase and preserve ⌘W.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "6f0674ba3bc6d58f12eeb6140a4fed961c763031d968635b8c384a3265446475",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption on single-concurrent-camera devices: tap the preview to switch between front and rear cameras.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "6723aeb6f84b06eebed7a87b243cfff99aef2580d5f397595bf476740df09cf2",
+  "risk": "routine",
+  "auto_merge": true
+}

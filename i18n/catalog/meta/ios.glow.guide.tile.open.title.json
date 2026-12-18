@@ -1,16 +1,16 @@
 {
-  "description": "Glow on iPhone and iPad, bullet 1 (voice/type).",
+  "description": "Glow visual guide tile title for opening a glow.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
-    "glowviewswift"
+    "glowguideswift"
   ],
   "bundles": [
     "ios"
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 202,
-  "source_revision": "d962915d1d6a8aa760a05412312cf20d818702032461455047e02435e4b4a9b6",
+  "max_length": 40,
+  "source_revision": "10df801ad300ae8ccc6289731aaf330a38c7963bbfdfa751764fc554f221dea0",
   "risk": "routine",
   "auto_merge": true
 }

@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption shown when cameras start off, explaining how to tap the closed camera capsule to turn the camera on.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 50,
+  "source_revision": "c9bc91f59082efe985bb8b51ec69ab1fbdec69d94d91c8894478e8acd86b9610",
+  "risk": "routine",
+  "auto_merge": true
+}

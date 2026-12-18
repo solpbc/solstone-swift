@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide on iPhone and iPad, final footer line explaining that typing mutes the microphone and locking or leaving the app ends the glow.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 180,
+  "source_revision": "de67c250aa7d11d4ab37e645391c653e76536f6721a16471beb97038652f0afd",
+  "risk": "routine",
+  "auto_merge": true
+}

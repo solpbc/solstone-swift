@@ -1,0 +1,16 @@
+{
+  "description": "Glow visual guide tile caption explaining how to drag the floating camera preview.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowguideswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 50,
+  "source_revision": "8d5b28667075ae7602fea578fddd90a4aebc6abac11213bdd67afd4d08e8c7c8",
+  "risk": "routine",
+  "auto_merge": true
+}
