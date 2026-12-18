@@ -217,17 +217,12 @@ final class KeyedPairingSlotTests: XCTestCase {
     }
 
     @MainActor
-    func testExternalDraftDoesNotSubmitOrRouteThroughLegacyInKeyedBuild() throws {
+    func testMalformedExternalDraftIsRejectedBeforeEitherPairingFlow() throws {
         let state = PairingHandoffState()
         let url = try XCTUnwrap(URL(string: "https://go.solstone.app/p#bad"))
         XCTAssertTrue(state.stageExternalLink(url))
-        #if DEBUG && SOLSTONE_SPL2
-        XCTAssertEqual(state.stagedDraft, url.absoluteString)
-        XCTAssertNil(state.pairURLError)
-        #else
         XCTAssertNil(state.stagedDraft)
         XCTAssertNotNil(state.pairURLError)
-        #endif
         XCTAssertNil(state.pairURL)
     }
 

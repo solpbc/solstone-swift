@@ -6,7 +6,6 @@ use spl_client::keyed::{self, Commit, Platform, Stage};
 use spl_core::pairlink::v2::Route;
 use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use zeroize::Zeroizing;
 
 #[repr(C)]
 pub struct Span {
@@ -137,34 +136,12 @@ pub unsafe extern "C" fn solstone_invitation(link: *const u8, count: usize) -> S
     }
 }
 
-fn comparison(input: &[u8]) -> Option<Zeroizing<Vec<u8>>> {
-    fn field(buf: &[u8]) -> Option<(&[u8], &[u8])> {
-        let (size, rest) = buf.split_at_checked(2)?;
-        rest.split_at_checked(usize::from(u16::from_be_bytes(size.try_into().ok()?)))
-    }
-    let (jid, rest) = input.split_at_checked(36)?;
-    let (digest, rest) = rest.split_at_checked(32)?;
-    let (ca, rest) = field(rest)?;
-    let (leaf, rest) = field(rest)?;
-    let (spki, trailing) = field(rest)?;
-    if !trailing.is_empty() {
-        return None;
-    }
-    Some(keyed::comparison(
-        ca,
-        leaf,
-        spki,
-        std::str::from_utf8(jid).ok()?,
-        digest.try_into().ok()?,
-    ))
-}
-
 /// # Safety
 /// The public comparison fields are borrowed for this call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn solstone_comparison(fields: *const u8, count: usize) -> SplBytes {
     match unsafe { slice_from_ffi(fields, count) } {
-        Ok(input) => catch_ffi(|| comparison(input).unwrap_or_else(|| keyed::invitation(&[]))),
+        Ok(input) => catch_ffi(|| keyed::comparison_packed(input)),
         Err(error) => error,
     }
 }

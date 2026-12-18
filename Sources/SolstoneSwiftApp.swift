@@ -118,7 +118,7 @@ struct SolstoneSwiftApp: App {
 #endif
     }
 
-    private static var isUnitTest: Bool {
+    static var isUnitTest: Bool {
 #if DEBUG
         ProcessInfo.processInfo.environment.keys.contains {
             $0.lowercased() == "xctestconfigurationfilepath"
@@ -318,7 +318,11 @@ struct SolstoneSwiftApp: App {
         }
         let observerClock = SystemObserverClock()
         let onboardingFlow = OnboardingFlow()
+#if SOLSTONE_SPL2
+        let transport = CFTunnelTransport.makeTransport(appConfig: appConfig, store: appConfig.store, diagnosticLog: log)
+#else
         let transport = CFTunnelTransport(appConfig: appConfig, diagnosticLog: log)
+#endif
 #if DEBUG
         OnThisPhoneUITestSeeder.runIfRequested()
         ProblemReportsUITestSeeder.runIfRequested()

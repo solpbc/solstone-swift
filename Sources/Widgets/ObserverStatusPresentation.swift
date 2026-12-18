@@ -76,7 +76,7 @@ nonisolated enum ObserverStatusPresentations {
         }
 
         guard snapshot.pairing.isPaired else {
-            return .notPaired
+            return snapshot.pairing.pendingKeyedMark == true ? .awaitingMarkConfirmation(count: 0) : .notPaired
         }
 
         if snapshot.sourceStates[sourceKind] == .needsAttention {
@@ -106,7 +106,7 @@ nonisolated enum ObserverStatusPresentations {
         }
 
         guard snapshot.pairing.isPaired else {
-            return .notPaired
+            return snapshot.pairing.pendingKeyedMark == true ? .awaitingMarkConfirmation(count: 0) : .notPaired
         }
 
         if snapshot.sourceStates.values.contains(.needsAttention) {
@@ -136,7 +136,7 @@ nonisolated enum ObserverStatusPresentations {
         }
 
         guard snapshot.pairing.isPaired else {
-            return .notPaired
+            return snapshot.pairing.pendingKeyedMark == true ? .awaitingMarkConfirmation(count: 0) : .notPaired
         }
 
         if snapshot.sourceStates.values.contains(.needsAttention) {

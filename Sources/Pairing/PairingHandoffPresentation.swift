@@ -113,12 +113,13 @@ extension PairingHandoffState {
 
         let rawString = url.absoluteString.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        #if DEBUG && SOLSTONE_SPL2
-        guard rawString.hasPrefix("https://go.solstone.app/p#") else { return false }
-        self.stagedDraft = rawString
-        self.pairURLError = nil
-        return true
-        #else
+        #if SOLSTONE_SPL2
+        if KeyedPairFlow.invitation(from: rawString) != nil {
+            self.stagedDraft = rawString
+            self.pairURLError = nil
+            return true
+        }
+        #endif
         let isAlias = url.scheme?.lowercased() == "solstone" && url.host?.lowercased() == "pair"
         let result: Result<PairURL, PairURLError>?
         if isAlias {
@@ -139,7 +140,6 @@ extension PairingHandoffState {
         case nil:
             return false
         }
-        #endif
     }
 
     @discardableResult

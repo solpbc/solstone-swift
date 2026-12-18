@@ -2388,6 +2388,8 @@ nonisolated enum AppStrings {
     static func ios_pairing_confirmed_generic_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e636f6e6669726d65642e67656e65726963") }
     static func ios_pairing_errormessage() -> String { render("m696f732e70616972696e672e6572726f726d657373616765", []) }
     static func ios_pairing_errormessage_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6572726f726d657373616765") }
+    static func ios_pairing_forgetfirst() -> String { render("m696f732e70616972696e672e666f726765746669727374", []) }
+    static func ios_pairing_forgetfirst_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e666f726765746669727374") }
     static func ios_pairing_generic_spoken() -> String { render("m696f732e70616972696e672e67656e657269632e73706f6b656e", []) }
     static func ios_pairing_generic_spoken_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e67656e657269632e73706f6b656e") }
     static func ios_pairing_generic_your() -> String { render("m696f732e70616972696e672e67656e657269632e796f7572", []) }

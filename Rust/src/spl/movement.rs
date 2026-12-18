@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-use super::connection::decode_route;
 use super::enrollment::{Span, span};
 use spl_client::keyed::{self, NativeMove, Operation, Restored};
 use std::ffi::c_void;
@@ -69,7 +68,7 @@ impl Attempt {
         let csr = self.field(6, 65535)?;
         let spki = self.field(7, 65535)?;
         let pem = self.field(8, 4096)?;
-        let route = decode_route(&self.field(9, 65536)?)?;
+        let route = keyed::decode_route_packed(&self.field(9, 65536)?)?;
         let attempt = NativeMove {
             jid: std::str::from_utf8(&jid).ok()?,
             predecessor: Restored {

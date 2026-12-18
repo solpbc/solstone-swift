@@ -186,6 +186,12 @@ public enum CertChain {
         return stripped
     }
 
+    /// Encodes DER bytes as PEM with 64-character base64 lines and a trailing newline.
+    public static func encodePEM(label: String, der: Data) -> String {
+        let encoded = der.base64EncodedString(options: [.lineLength64Characters, .endLineWithLineFeed])
+        return "-----BEGIN \(label)-----\n\(encoded)\n-----END \(label)-----\n"
+    }
+
     static func sha256DigestBytes(ofCertificatePEM pem: String) throws -> [UInt8] {
         guard let der = try pemBlocks(from: pem, label: "CERTIFICATE").first else {
             throw CertChainError.emptyChain

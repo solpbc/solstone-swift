@@ -15,6 +15,8 @@ final class AppGroupMirror {
     struct PairingSnapshot: Codable, Equatable, Sendable {
         let journalName: String?
         let isPaired: Bool
+        // An interrupted comparison is not a pairing. Older snapshots omit this field.
+        var pendingKeyedMark: Bool? = nil
     }
 
     enum MicrophonePermissionSnapshot: Codable, Equatable, Sendable {
@@ -97,8 +99,15 @@ final class AppGroupMirror {
 
     @discardableResult
     func clearPairing() -> Result<Void, StorageError> {
+        self.writeUnpaired(pendingKeyedMark: false)
+    }
+
+    @discardableResult
+    func writeUnpaired(pendingKeyedMark: Bool) -> Result<Void, StorageError> {
         self.write { snapshot, now in
-            snapshot.pairing = PairingSnapshot(journalName: nil, isPaired: false)
+            snapshot.pairing = PairingSnapshot(
+                journalName: nil, isPaired: false, pendingKeyedMark: pendingKeyedMark ? true : nil
+            )
             snapshot.awaitingMarkConfirmation = false
             snapshot.writtenAt = now
         }

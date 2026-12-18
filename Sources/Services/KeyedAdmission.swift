@@ -14,31 +14,58 @@ nonisolated final class KeyedAdmission: KeyedCustody, CustomReflectable {
         var expected: Snapshot
         let binding: KeyedBinding
         let relayBundle: Data?
+        var initialDevice: KeyedDevice?
+        var readConsumed = false
         var admitted = false
         var admitting = false
         var stopped = false
+        var revokedTriggered = false
         var removal: Snapshot?
     }
 
-    let handle: Data
     private let slot: KeyedPairingSlot
+    private let oneShot: Bool
+    private let onConfirmed: (@Sendable (Snapshot) -> Void)?
     private let guardLock: OSAllocatedUnfairLock<State>
     private let opQueue = DispatchQueue(label: "app.solstone.swift.keyed-admission")
 
     var customMirror: Mirror { Mirror(self, children: [:]) }
 
-    init(slot: KeyedPairingSlot, expected: Snapshot) throws {
+    init(
+        slot: KeyedPairingSlot,
+        expected: Snapshot,
+        oneShot: Bool = true,
+        cacheInitialProof: Bool = false,
+        onConfirmed: (@Sendable (Snapshot) -> Void)? = nil
+    ) throws {
         guard [.approved, .confirmed, .proving].contains(expected.phase),
-              let handle = expected.binding?.handle else { throw KeyedStorageError.unavailable }
+              expected.binding?.handle != nil else { throw KeyedStorageError.unavailable }
         let device = try slot.proof(expected)
         self.slot = slot
-        self.handle = handle
+        self.oneShot = oneShot
+        self.onConfirmed = onConfirmed
         self.guardLock = OSAllocatedUnfairLock(initialState: State(
-            expected: expected, binding: device.binding, relayBundle: device.relayBundle
+            expected: expected,
+            binding: device.binding,
+            relayBundle: device.relayBundle,
+            initialDevice: cacheInitialProof ? device : nil
         ))
     }
 
-    func cancel() { self.guardLock.withLock { $0.stopped = true } }
+    deinit {
+        self.guardLock.withLock { $0.initialDevice = nil }
+    }
+
+    func cancel() {
+        self.guardLock.withLock {
+            $0.stopped = true
+            $0.initialDevice = nil
+        }
+    }
+
+    func wasRevoked() -> Bool {
+        self.guardLock.withLock { $0.revokedTriggered || $0.removal != nil }
+    }
 
     // Non-blocking in-memory check (no Keychain I/O or opQueue wait).
     func current() -> Bool {
@@ -70,9 +97,25 @@ nonisolated final class KeyedAdmission: KeyedCustody, CustomReflectable {
 
     func read() -> ConnectionProof? {
         self.opQueue.sync {
-            let (stopped, expected) = self.guardLock.withLock { ($0.stopped, $0.expected) }
-            guard !stopped else { return nil }
-            let peer = try? self.slot.proof(expected)
+            let taken = self.guardLock.withLock { state -> (stopped: Bool, expected: Snapshot, initial: KeyedDevice?, consumed: Bool) in
+                let initial = state.initialDevice
+                state.initialDevice = nil
+                let wasConsumed = state.readConsumed
+                if !state.stopped {
+                    state.readConsumed = true
+                }
+                return (state.stopped, state.expected, initial, wasConsumed)
+            }
+            guard !taken.stopped else { return nil }
+            let peer: KeyedDevice?
+            if let initial = taken.initial, !taken.consumed {
+                peer = (self.slot.isRouteAccepted(initial.binding, bundle: initial.relayBundle)
+                    && self.slot.isRevisionActive(taken.expected)) ? initial : nil
+            } else if taken.consumed && self.oneShot {
+                return nil
+            } else {
+                peer = try? self.slot.proof(taken.expected)
+            }
             return self.guardLock.withLock { state -> ConnectionProof? in
                 guard !state.stopped, let peer else {
                     state.stopped = true
@@ -103,7 +146,10 @@ nonisolated final class KeyedAdmission: KeyedCustody, CustomReflectable {
             let transitioning = expected.phase == .approved || expected.phase == .proving
             if transitioning {
                 guard self.slot.isRouteAccepted(binding, bundle: relayBundle) else {
-                    self.guardLock.withLock { $0.stopped = true }
+                    self.guardLock.withLock {
+                        $0.stopped = true
+                        $0.initialDevice = nil
+                    }
                     return false
                 }
                 let started = self.guardLock.withLock { state -> Bool in
@@ -124,7 +170,7 @@ nonisolated final class KeyedAdmission: KeyedCustody, CustomReflectable {
                 }
                 let active = self.slot.isRouteAccepted(binding, bundle: relayBundle)
                     && self.slot.isRevisionActive(next)
-                return self.guardLock.withLock { state in
+                let accepted = self.guardLock.withLock { state -> Bool in
                     state.admitting = false
                     // Always record the persisted revision so a later revoked() targets it.
                     state.expected = next
@@ -135,9 +181,16 @@ nonisolated final class KeyedAdmission: KeyedCustody, CustomReflectable {
                     state.admitted = true
                     return true
                 }
+                if accepted {
+                    self.onConfirmed?(next)
+                }
+                return accepted
             }
             guard expected.phase == .confirmed, self.current() else {
-                self.guardLock.withLock { $0.stopped = true }
+                self.guardLock.withLock {
+                    $0.stopped = true
+                    $0.initialDevice = nil
+                }
                 return false
             }
             return self.guardLock.withLock { state in
@@ -157,7 +210,11 @@ nonisolated final class KeyedAdmission: KeyedCustody, CustomReflectable {
     func revoked() {
         // Cancellation never suppresses a verified verdict. change
         // fences this exact revision if removal cannot be persisted.
-        self.guardLock.withLock { $0.stopped = true }
+        self.guardLock.withLock {
+            $0.stopped = true
+            $0.revokedTriggered = true
+            $0.initialDevice = nil
+        }
         self.opQueue.sync {
             let target = self.guardLock.withLock { state -> Snapshot? in
                 guard state.removal == nil else { return nil }

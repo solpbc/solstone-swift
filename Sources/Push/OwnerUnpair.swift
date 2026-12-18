@@ -46,6 +46,17 @@ func ownerUnpair(
 ) async -> Bool {
     guard (expectedOwnerID == nil) == (expectedPairingGeneration == nil) else { return false }
     let state = tunnelManager.state
+#if SOLSTONE_SPL2
+    if expectedOwnerID == nil,
+       appConfig.store.snapshot().pairing == nil,
+       appConfig.store.isKeyedRevoked {
+        let generation = appConfig.store.snapshot().pairingGeneration
+        tunnelManager.closeOrdinaryAdmission()
+        let cleared = appConfig.clearPairing()
+        await tunnelManager.disconnectIfPairingInvalidated(generation: generation)
+        return cleared
+    }
+#endif
     let lease: DeviceMigrationInvalidationLease
     do {
         lease = try appConfig.beginPairingInvalidation(
@@ -53,6 +64,9 @@ func ownerUnpair(
             expectedPairingGeneration: expectedPairingGeneration
         )
     } catch {
+#if SOLSTONE_SPL2
+        if expectedOwnerID == nil { appConfig.reportKeyedRemovalFailure() }
+#endif
         unpairLog.error("pairing invalidation could not be persisted")
         return false
     }

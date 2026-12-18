@@ -2,6 +2,9 @@
 // Copyright (c) 2026 sol pbc
 
 import os
+#if SOLSTONE_SPL2
+import SolstoneSPL
+#endif
 import SwiftUI
 import UIKit
 
@@ -108,6 +111,9 @@ struct ContentView: View {
     @State private var shellStatusContext = ShellStatusContext()
     @State private var pairFlowRouter = PairFlowRouter()
     @State private var showingReinstallNotice = false
+#if SOLSTONE_SPL2
+    @State private var showingKeyedRevocation = false
+#endif
     @State private var lastPort: Int = 0
 #if DEBUG
     @State private var showGenericJournalMarkPreview = false
@@ -195,6 +201,15 @@ struct ContentView: View {
             }
         }
         .onChange(of: self.tunnelManager.state) { _, newState in
+#if SOLSTONE_SPL2
+            if case .error(.revoked) = newState,
+               self.appConfig.store.isKeyedRevoked, self.appConfig.store.snapshot().pairing == nil {
+                if self.appConfig.clearPairing() {
+                    self.onboardingFlow.reset()
+                    self.showingKeyedRevocation = true
+                }
+            }
+#endif
             if case .connected(let port, let via) = newState {
                 self.lastPort = port
                 self.shellStatusContext.via = via
@@ -403,6 +418,9 @@ struct ContentView: View {
             self.completeOnboardingIfPaired()
             self.startTunnelIfPaired()
             self.presentHeldJournalReAskIfNeeded()
+#if SOLSTONE_SPL2
+            self.presentPendingKeyedSlotIfNeeded()
+#endif
         }
         .alert(AppStrings.ios_contentview_thisjournallinkisntvalid(), isPresented: Bindable(self.pendingJournalOpen).showsInvalidLinkNotice) {
             Button(AppStrings.ios_contentview_close(), role: .cancel) {}
@@ -417,6 +435,28 @@ struct ContentView: View {
         } message: {
             Text(AppStrings.ios_source_garmin_twowatches_body())
         }
+#if SOLSTONE_SPL2
+        .alert(AppStrings.ios_pairing_approval_ended(), isPresented: self.$showingKeyedRevocation) {
+            Button(AppStrings.ios_contentview_close(), role: .cancel) {}
+        }
+        .alert(AppStrings.ios_lookup_migration_storage_unavailable_title(),
+               isPresented: Bindable(self.appConfig).pairingStorageUnavailable) {
+            Button(AppStrings.ios_home_taprecoveryretry()) {
+                Task { @MainActor in
+                    if let handle = self.appConfig.failedRemovalHandle {
+                        guard handle == self.appConfig.store.snapshot().pairing?.keyed?.handle else { return }
+                        await unpairAndReturnToOnboarding(appConfig: self.appConfig,
+                                                          onboardingFlow: self.onboardingFlow,
+                                                          tunnelManager: self.tunnelManager)
+                    } else {
+                        self.appConfig.recoverKeyedRemoval()
+                    }
+                }
+            }
+        } message: {
+            Text(AppStrings.ios_lookup_migration_storage_unavailable_body())
+        }
+#endif
         .alert(SourceVocabulary.reinstallNoticeTitle, isPresented: self.$showingReinstallNotice) {
             Button(SourceVocabulary.reinstallNoticeKeep, role: .cancel) {}
             Button(SourceVocabulary.reinstallNoticeForget, role: .destructive) {
@@ -523,6 +563,34 @@ private extension ContentView {
             || arguments.contains("--integration-test")
             || arguments.contains("--integration-test-live")
     }
+
+#if SOLSTONE_SPL2
+    private func presentPendingKeyedSlotIfNeeded() {
+        guard !Self.isTestSeededLaunch,
+              !SolstoneSwiftApp.isUnitTest,
+              !self.appConfig.isPaired,
+              self.pairFlowRouter.request == nil,
+              self.pairFlowPresence.count == 0,
+              let slot = self.appConfig.store.keyedSlot else { return }
+        Task { @MainActor in
+            guard let snapshot = try? await KeyedConnection.runBlocking({ try slot.current() }) else { return }
+            guard !self.appConfig.isPaired,
+                  self.pairFlowRouter.request == nil,
+                  self.pairFlowPresence.count == 0 else { return }
+            switch snapshot.phase {
+            case .unconfirmed:
+                // Keychain can survive a reinstall. Welcome offers a choice before resuming.
+                if self.appConfig.resumeKeyedMarkOnLaunch(onboardingCompleted: self.onboardingFlow.isCompleted) {
+                    self.pairFlowRouter.present(.resumeKeyed)
+                }
+            case .restored, .moving, .incomplete, .needsRoute, .recovery:
+                self.pairFlowRouter.present(.resumeKeyed)
+            default:
+                break
+            }
+        }
+    }
+#endif
 
     func checkForReinstall() {
         guard !Self.isTestSeededLaunch else { return }

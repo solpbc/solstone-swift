@@ -92394,7 +92394,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "Verbindung wird geprüft…"
           }
         },
         "en-US": {
@@ -92406,49 +92406,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "revisando la conexión…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "vérification de la connexion en cours…"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "कनेक्शन की जाँच जारी है…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "controllo della connessione in corso…"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "ချိတ်ဆက်မှုကို စစ်ဆေးနေသည်…"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "కనెక్షన్‌ను సరిచూస్తోంది…"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "กำลังตรวจสอบการเชื่อมต่อ…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "checking the connection…"
+            "value": "正在检查连接…"
           }
         }
       }
@@ -92458,7 +92458,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals."
           }
         },
         "en-US": {
@@ -92470,49 +92470,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la app de red de tu diario."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "दोनों तस्वीरों, उनके रंगों और कोणों, और दोनों शब्दों की तुलना अपने जर्नल के नेटवर्क ऐप के निशान से करें।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nell'app di rete del tuo diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "ပုံနှစ်ပုံလုံး၊ ၎င်းတို့၏ အရောင်နှင့် ထောင့်များ၊ စကားလုံးနှစ်လုံးလုံးကို သင့်ဂျာနယ်၏ ကွန်ရက်အက်ပ်ရှိ အမှတ်အသားနှင့် နှိုင်းယှဉ်ပါ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "రెండు చిత్రాలను, వాటి రంగులు, కోణాలను, అలాగే రెండు పదాలను మీ జర్నల్ నెట్‌వర్క్ యాప్‌లోని మార్క్‌తో పోల్చండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "เปรียบเทียบรูปภาพทั้งสองรูป สีและมุมของรูป และคำทั้งสองคำ กับเครื่องหมายในแอปเครือข่ายของ journal ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "compare both pictures, their colors and angles, and both words with the mark in your journal's network app."
+            "value": "将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。"
           }
         }
       }
@@ -92522,7 +92522,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "dein Journal hat die Verbindung angenommen"
           }
         },
         "en-US": {
@@ -92534,49 +92534,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "tu diario aceptó la conexión"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "ton journal a accepté la connexion"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "आपके जर्नल ने कनेक्शन स्वीकार किया"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "il tuo diario ha accettato la connessione"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "သင့်ဂျာနယ်သည် ချိတ်ဆက်မှုကို လက်ခံခဲ့သည်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "మీ జర్నల్ కనెక్షన్‌ను అంగీకరించింది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "journal ของคุณยอมรับการเชื่อมต่อแล้ว"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal accepted the connection"
+            "value": "你的 journal 已接受连接"
           }
         }
       }
@@ -92586,7 +92586,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "vollständige mark"
           }
         },
         "en-US": {
@@ -92598,49 +92598,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "marca completa"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "marque complète"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "पूरा निशान"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "marca completa"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "အမှတ်အသား အပြည့်အစုံ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "పూర్తి మార్క్"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "เครื่องหมายแบบเต็ม"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "full mark"
+            "value": "完整标记"
           }
         }
       }
@@ -92650,7 +92650,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "diese Kopplung ist beendet"
           }
         },
         "en-US": {
@@ -92662,49 +92662,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "esta vinculación terminó"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "cette association a pris fin"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "यह जोड़ी खत्म हो गई है"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "questo abbinamento è terminato"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "ဤတွဲချိတ်မှု ပြီးဆုံးသွားပြီ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "ఈ పెయిరింగ్ ముగిసింది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "การจับคู่นี้สิ้นสุดแล้ว"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing has ended"
+            "value": "此配对已结束"
           }
         }
       }
@@ -92778,7 +92778,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "dieser Kopplungslink funktioniert nicht. hol dir einen neuen aus deinem Journal."
           }
         },
         "en-US": {
@@ -92790,49 +92790,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "este enlace de vinculación no funcionará. obtén uno nuevo en tu diario."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "ce lien d’association ne fonctionnera pas. obtiens-en un nouveau dans ton journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "जोड़ी बनाने का यह लिंक काम नहीं करेगा। अपने जर्नल से नया लिंक लें।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "questo link di abbinamento non funzionerà. ottienine uno nuovo dal tuo diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "ဤတွဲချိတ်လင့်ခ် အလုပ်မလုပ်ပါ။ သင့်ဂျာနယ်မှ လင့်ခ်အသစ် ရယူပါ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "ఈ పెయిరింగ్ లింక్ పని చేయదు. మీ జర్నల్ నుండి కొత్తది పొందండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "ลิงก์จับคู่นี้ใช้ไม่ได้ รับลิงก์ใหม่จาก journal ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "this pairing link won't work. get a new one from your journal."
+            "value": "此配对链接无法使用。从你的 journal 获取新链接。"
           }
         }
       }
@@ -92842,7 +92842,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "die marks stimmen nicht überein. hol dir einen neuen Kopplungslink aus deinem Journal."
           }
         },
         "en-US": {
@@ -92854,49 +92854,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "las marcas no coinciden. obtén un nuevo enlace de vinculación en tu diario."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "les marques ne correspondent pas. obtiens un nouveau lien d’association dans ton journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "निशान मेल नहीं खाते। अपने जर्नल से जोड़ी बनाने का नया लिंक लें।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "le marche non corrispondono. ottieni un nuovo link di abbinamento dal tuo diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "အမှတ်အသားများ မကိုက်ညီပါ။ သင့်ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပါ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "మార్క్‌లు ఒకదానితో ఒకటి సరిపోవడం లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ పొందండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "เครื่องหมายไม่ตรงกัน รับลิงก์จับคู่ใหม่จาก journal ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "the marks don't match. get a new pairing link from your journal."
+            "value": "标记不一致。从你的 journal 获取新的配对链接。"
           }
         }
       }
@@ -92906,7 +92906,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "dein Fortschritt ist auf diesem Gerät. versuch es noch einmal, um die Kopplung abzuschließen."
           }
         },
         "en-US": {
@@ -92918,49 +92918,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "tu avance está en este dispositivo. vuelve a intentarlo para terminar la vinculación."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "ta progression est sur cet appareil. réessaie pour terminer l’association."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "आपकी प्रगति इस डिवाइस पर है। जोड़ी बनाना पूरा करने के लिए फिर कोशिश करें।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "i tuoi progressi sono su questo dispositivo. riprova per completare l'abbinamento."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "သင့်တိုးတက်မှုသည် ဤစက်တွင် ရှိသည်။ တွဲချိတ်မှု အပြီးသတ်ရန် ထပ်စမ်းပါ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "మీ ప్రోగ్రెస్ ఈ పరికరంలో ఉంది. పెయిరింగ్ పూర్తి చేయడానికి మళ్ళీ ప్రయత్నించండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "ความคืบหน้าของคุณอยู่บนอุปกรณ์นี้ ลองอีกครั้งเพื่อจับคู่ให้เสร็จ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "your progress is on this device. try again to finish pairing."
+            "value": "你的进度在这台设备上。重试以完成配对。"
           }
         }
       }
@@ -92970,7 +92970,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "die Verbindung konnte nicht überprüft werden"
           }
         },
         "en-US": {
@@ -92982,49 +92982,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "no se pudo verificar la conexión"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "impossible de vérifier la connexion"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "कनेक्शन की पुष्टि नहीं हो सकी"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "non è stato possibile verificare la connessione"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "ချိတ်ဆက်မှုကို အတည်ပြုမရပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "కనెక్షన్‌ను ధృవీకరించలేకపోయింది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "ยืนยันการเชื่อมต่อไม่ได้"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't verify the connection"
+            "value": "无法验证连接"
           }
         }
       }
@@ -93034,7 +93034,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "die mark deines Journals konnte nicht angezeigt werden. versuch es noch einmal, bevor du koppelst."
           }
         },
         "en-US": {
@@ -93046,49 +93046,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "no se pudo mostrar la marca de tu diario. vuelve a intentarlo antes de vincular."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "impossible d’afficher la marque de ton journal. réessaie avant l’association."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "आपके जर्नल का निशान नहीं दिखाया जा सका। जोड़ी बनाने से पहले फिर कोशिश करें।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "non è stato possibile mostrare la marca del tuo diario. riprova prima dell'abbinamento."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "သင့်ဂျာနယ်အမှတ်အသားကို ပြသ၍မရပါ။ မတွဲချိတ်မီ ထပ်စမ်းပါ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "మీ జర్నల్ మార్క్‌ను చూపించలేకపోయింది. పెయిరింగ్ చేసే ముందు మళ్ళీ ప్రయత్నించండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "แสดงเครื่องหมายของ journal ของคุณไม่ได้ ลองอีกครั้งก่อนจับคู่"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't show your journal's mark. try again before you pair."
+            "value": "无法显示你的 journal 标记。配对前重试。"
           }
         }
       }
@@ -93537,6 +93537,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "输入有效的配对链接。"
+          }
+        }
+      }
+    },
+    "m696f732e70616972696e672e666f726765746669727374": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dieses Gerät ist schon gekoppelt. vergiss zuerst dein aktuelles Journal, um ein neues zu koppeln. deine aktuelle Kopplung hat sich nicht geändert."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this device is already paired. forget your current journal first to pair a new one. your current pairing hasn't changed."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "este dispositivo ya está vinculado. primero olvida tu diario actual para vincular uno nuevo. tu vinculación actual no cambió."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cet appareil est déjà associé. dissocie d’abord ton journal actuel pour en associer un nouveau. ton association actuelle n’a pas changé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस की जोड़ी पहले से बनी है। नए जर्नल से जोड़ी बनाने के लिए पहले अपने मौजूदा जर्नल से जोड़ी हटाएँ। आपकी मौजूदा जोड़ी में कोई बदलाव नहीं हुआ है।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "questo dispositivo è già abbinato. dimentica prima il tuo diario attuale per abbinarne uno nuovo. il tuo abbinamento attuale non è cambiato."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤစက်သည် တွဲချိတ်ထားပြီးသား ဖြစ်သည်။ ဂျာနယ်အသစ် တွဲချိတ်ရန် သင့်လက်ရှိ ဂျာနယ်ကို ဦးစွာ တွဲဖြုတ်ပါ။ သင့်လက်ရှိ တွဲချိတ်မှု မပြောင်းလဲပါ။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఈ పరికరం ఇప్పటికే పెయిర్ అయి ఉంది. కొత్త జర్నల్‌ను పెయిరింగ్ చేయడానికి ముందు మీ ప్రస్తుత జర్నల్‌ను మర్చిపోండి. మీ ప్రస్తుత పెయిరింగ్ మారలేదు."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อุปกรณ์นี้จับคู่อยู่แล้ว เลิกจับคู่กับ journal ปัจจุบันของคุณก่อนเพื่อจับคู่กับ journal ใหม่ การจับคู่ปัจจุบันของคุณไม่เปลี่ยนแปลง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备已配对。先忘记你当前的 journal，再配对新的 journal。你当前的配对未更改。"
           }
         }
       }

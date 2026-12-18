@@ -59,6 +59,9 @@ public struct SPLKeychainStore: Sendable {
     }
 
     public func save(_ pairing: StoredPairing) throws {
+        guard !pairing.isKeyed else {
+            throw SPLKeychainError.encodingFailed
+        }
         let data = try Self.encode(pairing)
         let status = SecItemAdd(policy.addAttributes(data: data) as CFDictionary, nil)
         switch status {
@@ -255,6 +258,31 @@ public enum RelayEnrollment: Codable, Sendable, Equatable, CustomStringConvertib
     }
 }
 
+public enum KeyedPairingPhase: String, Sendable, Equatable, Hashable, Codable {
+    case unconfirmed
+    case approved
+    case confirmed
+    case proving
+
+    public var isConfirmedForSend: Bool {
+        self != .unconfirmed
+    }
+}
+
+public struct KeyedPairingInfo: Sendable, Equatable, Hashable {
+    public let handle: Data
+    public let revision: UUID
+    public let phase: KeyedPairingPhase
+    public let isRelay: Bool
+
+    public init(handle: Data, revision: UUID, phase: KeyedPairingPhase, isRelay: Bool) {
+        self.handle = handle
+        self.revision = revision
+        self.phase = phase
+        self.isRelay = isRelay
+    }
+}
+
 public struct StoredPairing: Codable, Sendable, Equatable, CustomStringConvertible, CustomDebugStringConvertible {
     public let instanceID: String
     public let homeLabel: String
@@ -266,9 +294,14 @@ public struct StoredPairing: Codable, Sendable, Equatable, CustomStringConvertib
     public let relayEnrollment: RelayEnrollment
     public let localEndpoints: [LocalEndpoint]
     public let pairedAt: Date
+    /// Non-persisted projection metadata for an SPL/2 keyed pairing. Excluded from `Codable`.
+    public let keyed: KeyedPairingInfo?
+
+    public var isKeyed: Bool { keyed != nil }
 
     public var description: String {
-        "StoredPairing(instanceID: \(instanceID), fingerprint: \(fingerprint), relayEnrollment: \(relayEnrollment), localEndpoints: \(localEndpoints.count), <redacted>)"
+        let keyedPart = keyed.map { ", keyed: \($0.phase.rawValue)" } ?? ""
+        return "StoredPairing(instanceID: \(instanceID), fingerprint: \(fingerprint), relayEnrollment: \(relayEnrollment), localEndpoints: \(localEndpoints.count)\(keyedPart), <redacted>)"
     }
 
     public var debugDescription: String { description }
@@ -297,7 +330,8 @@ public struct StoredPairing: Codable, Sendable, Equatable, CustomStringConvertib
         caChainPEM: String,
         relayEnrollment: RelayEnrollment,
         localEndpoints: [LocalEndpoint] = [],
-        pairedAt: Date
+        pairedAt: Date,
+        keyed: KeyedPairingInfo? = nil
     ) {
         self.instanceID = instanceID
         self.homeLabel = homeLabel
@@ -309,6 +343,7 @@ public struct StoredPairing: Codable, Sendable, Equatable, CustomStringConvertib
         self.relayEnrollment = relayEnrollment
         self.localEndpoints = localEndpoints
         self.pairedAt = pairedAt
+        self.keyed = keyed
     }
 
     public init(from decoder: Decoder) throws {
@@ -329,6 +364,7 @@ public struct StoredPairing: Codable, Sendable, Equatable, CustomStringConvertib
         }
         localEndpoints = try container.decodeIfPresent([LocalEndpoint].self, forKey: .localEndpoints) ?? []
         pairedAt = try container.decode(Date.self, forKey: .pairedAt)
+        keyed = nil
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -356,7 +392,8 @@ public struct StoredPairing: Codable, Sendable, Equatable, CustomStringConvertib
             caChainPEM: caChainPEM,
             relayEnrollment: relayEnrollment,
             localEndpoints: localEndpoints,
-            pairedAt: pairedAt
+            pairedAt: pairedAt,
+            keyed: keyed
         )
     }
 }

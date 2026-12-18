@@ -831,18 +831,8 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
             let handoff = PairingHandoffState()
             XCTAssertTrue(handoff.stageExternalLink(httpsURL, awaitingMarkConfirmation: false))
             XCTAssertNil(handoff.pairURL)
-            #if DEBUG && SOLSTONE_SPL2
-            let draft = try XCTUnwrap(handoff.stagedDraft)
-            XCTAssertEqual(draft, httpsURL.absoluteString)
-            XCTAssertNil(handoff.pairURLError)
-            XCTAssertTrue(PairingHandoffPresentation.shouldPresent(
-                pairURL: handoff.pairURL, pairURLError: handoff.pairURLError, stagedDraft: draft
-            ))
-            XCTAssertFalse(KeyedEnrollment.accepts(Data(draft.utf8)))
-            #else
             XCTAssertEqual(handoff.pairURLError, .invalidRelayOrigin)
             XCTAssertTrue(PairingHandoffPresentation.shouldPresent(pairURL: handoff.pairURL, pairURLError: handoff.pairURLError))
-            #endif
         }
     }
 
@@ -2104,6 +2094,51 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         XCTAssertNil(polled, "Live spl_session_poll_events idle wire payload must match TunnelSession.emptyPollEventsPayload")
     }
 
+    func testLiveRustSessionWaitEventsShutdownWakeupAndMultiBatchDrainPredicate() async throws {
+        XCTAssertTrue(TunnelSession.shouldContinueWaitPump(eventCount: 256, closed: true, sawTerminalDrop: false))
+        XCTAssertTrue(TunnelSession.shouldContinueWaitPump(eventCount: 1, closed: true, sawTerminalDrop: false))
+        XCTAssertFalse(TunnelSession.shouldContinueWaitPump(eventCount: 0, closed: true, sawTerminalDrop: false))
+        XCTAssertTrue(TunnelSession.shouldContinueWaitPump(eventCount: 0, closed: false, sawTerminalDrop: false))
+        XCTAssertFalse(TunnelSession.shouldContinueWaitPump(eventCount: 256, closed: false, sawTerminalDrop: true))
+
+        let (pairing, _, _, _) = try Self.makeLiveTestPairing(port: 1)
+        let session = TunnelSession(pairing: pairing, clientInfo: SPLRuntime.clientInfo, refusalStore: LockedRefusalStore())
+        let result = try await session.waitEventsShutdownWakeupForTesting()
+        XCTAssertFalse(result.timedOutClosed, "short timeout on idle session must report closed == false")
+        XCTAssertTrue(result.wakeupClosed, "UInt64.max wait_events must wake with closed == true on shutdown")
+        XCTAssertTrue(result.postShutdownClosed, "post-shutdown wait_events before destroy must report closed == true")
+        XCTAssertLessThan(result.elapsed, .seconds(1), "blocking wait_events(UInt64.max) must wake promptly on disconnect")
+        XCTAssertFalse(result.sawFailed, "clean disconnect must not emit a duplicate .failed state")
+        XCTAssertTrue(result.postDestroyNotFound, "post-destroy wait_events must return not_found")
+
+        let pumpSession = TunnelSession(pairing: pairing, clientInfo: SPLRuntime.clientInfo, refusalStore: LockedRefusalStore())
+        let drained = await pumpSession.drainSyntheticWaitBatchesForTesting(batchCounts: [
+            (256, true),
+            (50, true),
+            (0, true),
+            (10, true),
+        ])
+        XCTAssertEqual(drained.resetsDelivered, 306, "pump must drain >256 events across closed && !events.isEmpty")
+        XCTAssertEqual(drained.batchesRead, 3, "pump must stop on the first empty closed batch")
+
+        let raceSession = TunnelSession(pairing: pairing, clientInfo: SPLRuntime.clientInfo, refusalStore: LockedRefusalStore())
+        let lateDrops = await raceSession.disconnectRacingStateDropForTesting()
+        XCTAssertEqual(lateDrops, 0, "disconnect() during classifyAndRecordStateDrop must suppress .failed")
+
+        // CertChain.encodePEM round-trip with 64-char base64 lines and trailing newline.
+        let caBlocks = try CertChain.pemBlocks(from: CertlessTrustFixtures.caPEM, label: "CERTIFICATE")
+        let der = Data(try XCTUnwrap(caBlocks.first))
+        let encoded = CertChain.encodePEM(label: "CERTIFICATE", der: der)
+        XCTAssertTrue(encoded.hasPrefix("-----BEGIN CERTIFICATE-----\n"))
+        XCTAssertTrue(encoded.hasSuffix("\n-----END CERTIFICATE-----\n"))
+        for line in encoded.split(separator: "\n") where !line.hasPrefix("-----") {
+            XCTAssertLessThanOrEqual(line.count, 64)
+        }
+        let decoded = try CertChain.pemBlocks(from: encoded, label: "CERTIFICATE")
+        XCTAssertEqual(decoded.count, 1)
+        XCTAssertEqual(Data(decoded[0]), der)
+    }
+
     func testCertChainASCIIWhitespacePEMParityAndRejections() throws {
         // Multi-cert chain with CRLF, tabs, spaces, and LF matches SecCertificate & journalID.
         let caCRLF = CertlessTrustFixtures.caPEM.replacingOccurrences(of: "\n", with: "\r\n")
@@ -2223,7 +2258,6 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
 }
 
 private nonisolated final class KeyedCustodySpy: KeyedCustody, @unchecked Sendable {
-    let handle = Data(repeating: 0x11, count: 16)
     private let entered = DispatchSemaphore(value: 0)
     private let release = DispatchSemaphore(value: 0)
     private let flag = OSAllocatedUnfairLock(initialState: false)

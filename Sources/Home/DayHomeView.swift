@@ -441,6 +441,11 @@ private extension DayHomeView {
         case .mark(let mark): journalPaneTitle(mark: mark)
         case .generic, .awaitingConfirmation, .unavailable: nil
         }
+        #if SOLSTONE_SPL2
+        if self.appConfig.pendingKeyedMark {
+            return .init(journalName: nil, isPaired: false, pendingKeyedMark: true)
+        }
+        #endif
         return AppGroupMirror.PairingSnapshot(
             journalName: name,
             isPaired: self.appConfig.isPaired

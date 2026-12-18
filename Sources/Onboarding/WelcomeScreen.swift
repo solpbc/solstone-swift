@@ -12,6 +12,13 @@ struct WelcomeScreen: View {
     @State private var isShowingPairFlow = false
     @State private var didAutoAdvance = false
 
+    private var pairStart: PairFlowView.PairFlowStart {
+        #if SOLSTONE_SPL2
+        if self.appConfig.pendingKeyedMark { return .resumeKeyed }
+        #endif
+        return .ceremony
+    }
+
     var body: some View {
         OnboardingScaffold(
             title: AppStrings.ios_onboarding_body7(),
@@ -26,11 +33,23 @@ struct WelcomeScreen: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
 
+                #if SOLSTONE_SPL2
+                if self.appConfig.pendingKeyedMark {
+                    Text(AppStrings.ios_pairing_approval_pending())
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                #endif
                 JournalSetupRoute(showsMark: false) {
                     Button {
                         self.isShowingPairFlow = true
                     } label: {
-                        JournalSetupPairLabel()
+                        if self.pairStart == .ceremony {
+                            JournalSetupPairLabel()
+                        } else {
+                            Text(AppStrings.ios_home_taprecoveryretry())
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
                     }
                     .accessibilityIdentifier("welcome.alreadyHaveOne")
                 }
@@ -47,6 +66,7 @@ struct WelcomeScreen: View {
         }
         .navigationDestination(isPresented: self.$isShowingPairFlow) {
             PairFlowView(
+                startMode: self.pairStart,
                 onBack: {
                     self.isShowingPairFlow = false
                 },

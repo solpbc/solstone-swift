@@ -2,6 +2,9 @@
 // Copyright (c) 2026 sol pbc
 
 import SolstoneSPL
+import os
+
+private nonisolated let runtimeLog = Logger(subsystem: "app.solstone.swift", category: "spl-runtime")
 
 nonisolated enum SPLRuntime {
     static let clientInfo = SPLClientInfo(userAgent: "solstone-ios/\(AppVersion.shortVersion)", platform: .ios)
@@ -29,9 +32,27 @@ nonisolated enum SPLRuntime {
 
     static let deviceMigrationStore = DeviceMigrationStore()
 
+#if SOLSTONE_SPL2
+    static let keyedSlot: KeyedPairingSlot? = {
+        do {
+            return KeyedPairingSlot(items: try PrivateKeyedItems())
+        } catch {
+            runtimeLog.error("failed to initialize SPL/2 private keyed items: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }()
+
+    static let pairingStore = PairingCredentialStore(
+        store: keychainStore,
+        confirmationStore: confirmationStore,
+        migrationStore: deviceMigrationStore,
+        keyedSlot: keyedSlot
+    )
+#else
     static let pairingStore = PairingCredentialStore(
         store: keychainStore,
         confirmationStore: confirmationStore,
         migrationStore: deviceMigrationStore
     )
+#endif
 }

@@ -96,6 +96,7 @@ nonisolated protocol KeepaliveCadenceAdjusting: Sendable {
 }
 
 extension TunnelSession: KeepaliveCadenceAdjusting {}
+extension KeyedTunnelSession: KeepaliveCadenceAdjusting {}
 
 /// Runs `OrphanedIdentityPurge.purgeOrphanedIdentities()` once off the main thread at launch and
 /// gates TLS session assembly until the purge finishes, so startup never blocks
@@ -626,4 +627,51 @@ final class CFTunnelTransport: Transporting {
         let _: any ControlRequestSending = session
         return session
     }
+
+#if SOLSTONE_SPL2
+    static func makeTransport(
+        appConfig: AppConfig? = nil,
+        store: PairingCredentialStore,
+        diagnosticLog: DiagnosticLog? = nil
+    ) -> CFTunnelTransport {
+        CFTunnelTransport(
+            appConfig: appConfig,
+            diagnosticLog: diagnosticLog,
+            loadPairing: { try store.load() },
+            makeSession: { pairing in
+                if let keyed = pairing.keyed {
+                    return KeyedTunnelSession(
+                        pairing: pairing,
+                        policy: SessionPolicy(
+                            keepalive: KeepalivePolicy(
+                                interval: foregroundKeepaliveInterval,
+                                missedLimit: 3,
+                                runsOnRelayPath: false
+                            )
+                        ),
+                        makeCustody: {
+                            guard let slot = store.keyedSlot else {
+                                throw SessionError.notConnected
+                            }
+                            let snapshot = try slot.current()
+                            guard snapshot.binding?.handle == keyed.handle else {
+                                throw SessionError.notConnected
+                            }
+                            return try KeyedAdmission(
+                                slot: slot,
+                                expected: snapshot,
+                                oneShot: true,
+                                cacheInitialProof: true,
+                                onConfirmed: { confirmed in
+                                    store.refreshKeyedProjection(from: confirmed)
+                                }
+                            )
+                        }
+                    )
+                }
+                return makeProductionSession(pairing: pairing)
+            }
+        )
+    }
+#endif
 }

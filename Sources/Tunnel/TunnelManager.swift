@@ -282,6 +282,10 @@ final class TunnelManager {
                 journalVersion?.disconnected()
                 self.connectedAddress = nil
                 self.connectedDirectEndpoint = nil
+#if SOLSTONE_SPL2
+                self.connectedPairingGen = nil
+                self.connectedMutationGen = nil
+#endif
             }
             switch state {
             case .error, .waitingForHome:
@@ -305,6 +309,11 @@ final class TunnelManager {
     private(set) var connectedAddress: String?
     /// The direct address the current connection won through; nil through the relay.
     @ObservationIgnored private var connectedDirectEndpoint: LocalEndpoint?
+#if SOLSTONE_SPL2
+    @ObservationIgnored private var connectedPairingGen: UInt64?
+    @ObservationIgnored private var connectedMutationGen: UInt64?
+    @ObservationIgnored private var keyedRevocationInFlight = false
+#endif
     private var ordinaryAdmissionClosed = false
     private(set) var migrationRecoveryState: DeviceMigrationRecoveryState?
     static let connectedThroughRelay = AppStrings.ios_tunnel_connectedthroughrelay()
@@ -466,7 +475,11 @@ final class TunnelManager {
         self.homeJobs = homeJobs
         self.migrationCoordinator = migrationCoordinator
         self.journalVersion = journalVersion
+#if SOLSTONE_SPL2
+        self.transport = transport ?? CFTunnelTransport.makeTransport(store: effectiveStore, diagnosticLog: diagnosticLog)
+#else
         self.transport = transport ?? CFTunnelTransport(diagnosticLog: diagnosticLog, loadPairing: { try effectiveStore.load() })
+#endif
         self.ageGate = ageGate
         self.endpointCache = endpointCache
         self.pathMonitor = pathMonitor
@@ -1149,13 +1162,23 @@ final class TunnelManager {
                 }
             }
             do {
+#if SOLSTONE_SPL2
+                if snap.pairing?.isKeyed == true, self.store.isKeyedRevoked {
+                    throw TunnelError.revoked
+                }
+#endif
                 let inBackground = self.effectiveScenePhase == .background
                 if inBackground != self.lastAppliedTransportInBackground {
                     self.lastAppliedTransportInBackground = inBackground
                     await self.transport.setInBackground(inBackground)
                     guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
                 }
-                if let pairing = snap.pairing, let migrationCoordinator = self.migrationCoordinator {
+#if SOLSTONE_SPL2
+                let isKeyedPairing = snap.pairing?.isKeyed == true
+#else
+                let isKeyedPairing = false
+#endif
+                if !isKeyedPairing, let pairing = snap.pairing, let migrationCoordinator = self.migrationCoordinator {
                     let expectedPath = self.currentPathStatus.map(self.pathMeaningfulSignature)
                     do {
                         let requiresMigration = try migrationCoordinator.requiresMigrationPreparation(
@@ -1222,6 +1245,10 @@ final class TunnelManager {
                 self.connectionEpoch += 1
                 let connectionEpoch = self.connectionEpoch
                 self.ordinaryAdmissionClosed = false
+#if SOLSTONE_SPL2
+                self.connectedPairingGen = finalSnap.pairingGeneration
+                self.connectedMutationGen = finalSnap.accessMutationGeneration
+#endif
                 self.state = .connected(localPort: localPort, via: endpoint)
                 self.recentConnections.open(
                     route: endpoint == .lan
@@ -1257,6 +1284,12 @@ final class TunnelManager {
                 self.cancelReconnect()
                 let attemptEpoch = epoch
                 let connectedDirect = endpoint == .lan ? self.connectedDirectEndpoint : nil
+#if SOLSTONE_SPL2
+                let skipEndpointRefresh = finalSnap.pairing?.isKeyed == true
+#else
+                let skipEndpointRefresh = false
+#endif
+                if !skipEndpointRefresh {
                 Task { @MainActor [weak self] in
                     guard let self, self.isCurrentAttempt(attemptEpoch) else { return }
 #if DEBUG && targetEnvironment(simulator)
@@ -1272,6 +1305,7 @@ final class TunnelManager {
                     } catch {
                         log.info("[solstone-swift] journal address refresh failed; keeping the saved addresses")
                     }
+                }
                 }
             } catch is CancellationError {
                 guard self.isCurrentAttempt(epoch) else { return }
@@ -1872,6 +1906,9 @@ final class TunnelManager {
             guard self.isCurrentAttempt(epoch) else { return }
         }
         guard case .connected = self.state else { return }
+#if SOLSTONE_SPL2
+        guard !self.keyedRevocationInFlight else { return }
+#endif
         self.recentConnections.close(reason: reason.bucket.rawValue, lastHeardAt: self.lastHeardAt, at: Date())
         let effectiveEpoch = epoch ?? self.activeAttemptEpoch
         let active = self.activeConnection
@@ -1920,6 +1957,38 @@ final class TunnelManager {
         self.stopLivenessProbe()
         self.connectTask?.cancel()
         self.connectTask = nil
+#if SOLSTONE_SPL2
+        if tunnelError == .revoked, self.store.snapshot().pairing?.isKeyed == true {
+            self.keyedRevocationInFlight = true
+            defer { self.keyedRevocationInFlight = false }
+            let snap = self.store.snapshot()
+            let pairingGen = self.connectedPairingGen ?? snap.pairingGeneration
+            let mutationGen = self.connectedMutationGen ?? snap.accessMutationGeneration
+            self.lastHeardAt = nil
+            self.closeOrdinaryAdmission()
+            await self.transport.disconnect()
+            if let effectiveEpoch, !self.isCurrentAttempt(effectiveEpoch) { return }
+            let permit = self.activeAttemptPermit
+            _ = try? await self.store.revokeIfCurrentGeneration(
+                pairingGen: pairingGen,
+                mutationGen: mutationGen,
+                mayPublish: { permit.isValid }
+            )
+            if let effectiveEpoch, !self.isCurrentAttempt(effectiveEpoch) { return }
+            if self.store.snapshot().pairing == nil {
+                await self.endpointCache.wipe()
+                if let effectiveEpoch, !self.isCurrentAttempt(effectiveEpoch) { return }
+                self.cancelReconnect()
+                self.state = .error(.revoked)
+            } else {
+                self.state = .error(.unreachable)
+                if scheduleRetry {
+                    self.scheduleReconnect(for: .unreachable, epoch: effectiveEpoch)
+                }
+            }
+            return
+        }
+#endif
         self.state = .error(tunnelError)
         self.lastHeardAt = nil
         await self.transport.disconnect()
@@ -2185,6 +2254,11 @@ final class TunnelManager {
     func pairedJournalAddresses() -> (endpoints: [LocalEndpoint], relayHost: String?) {
         let snap = self.store.snapshot()
         guard let pairing = snap.pairing else { return ([], nil) }
+        #if SOLSTONE_SPL2
+        if pairing.keyed?.isRelay == true {
+            return (pairing.localEndpoints, URL(string: pairing.relayEndpoint)?.host)
+        }
+        #endif
         var relayHost: String?
         if !snap.isLiveRelayDisabled {
             for case .relay(let endpoint, _, _) in TransportEndpoint.candidates(for: pairing) {
@@ -2319,6 +2393,27 @@ final class TunnelManager {
             }
             pairing = loaded
         }
+
+#if SOLSTONE_SPL2
+        if let keyed = pairing.keyed {
+            guard permit.isValid else { throw CancellationError() }
+            if keyed.isRelay {
+                guard !initialSnap.isLiveRelayDisabled,
+                      let relayURL = URL(string: pairing.relayEndpoint),
+                      let scheme = relayURL.scheme?.lowercased(),
+                      scheme == "https" || scheme == "wss",
+                      relayURL.host != nil else {
+                    throw TunnelError.unreachable
+                }
+                return ([.relay(endpoint: relayURL, instanceID: pairing.instanceID, deviceToken: "")], initialSnap)
+            }
+            let direct = pairing.localEndpoints.map {
+                TransportEndpoint.lan(host: $0.host, port: $0.port, scope: $0.scope)
+            }
+            guard !direct.isEmpty else { throw TunnelError.unreachable }
+            return (direct, initialSnap)
+        }
+#endif
 
         if pairingOverride == nil {
             let capturedPairingGen = initialSnap.pairingGeneration

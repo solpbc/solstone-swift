@@ -64,13 +64,8 @@ final class ExternalPairLinkStagingTests: XCTestCase {
         let aliasURL = URL(string: "solstone://pair#\(UniversalLinkRouterTests.canonicalBlob)")!
         let aliasStaged = handoff.stageExternalLink(aliasURL)
 
-        #if DEBUG && SOLSTONE_SPL2
-        XCTAssertFalse(aliasStaged)
-        XCTAssertNil(handoff.stagedDraft)
-        #else
         XCTAssertTrue(aliasStaged)
         XCTAssertEqual(handoff.stagedDraft, aliasURL.absoluteString)
-        #endif
         XCTAssertNil(handoff.pairURL)
         XCTAssertFalse(appConfig.journalSendConfirmed)
         XCTAssertFalse(onboarding.isCompleted)
@@ -86,11 +81,7 @@ final class ExternalPairLinkStagingTests: XCTestCase {
     }
 
     private var acceptedURL: URL {
-        #if DEBUG && SOLSTONE_SPL2
-        URL(string: "https://go.solstone.app/p#\(UniversalLinkRouterTests.canonicalBlob)")!
-        #else
         URL(string: "solstone://pair#\(UniversalLinkRouterTests.canonicalBlob)")!
-        #endif
     }
 
     func testSecondCallWithSameURLLeavesPairURLNilAndSingleDraft() {
@@ -225,13 +216,8 @@ final class ExternalPairLinkStagingTests: XCTestCase {
         let handoff = PairingHandoffState()
         let badAlias = URL(string: "solstone://pair#%30" + UniversalLinkRouterTests.canonicalBlob.dropFirst())!
 
-        #if DEBUG && SOLSTONE_SPL2
-        XCTAssertFalse(handoff.stageExternalLink(badAlias))
-        XCTAssertNil(handoff.pairURLError)
-        #else
         XCTAssertTrue(handoff.stageExternalLink(badAlias))
         XCTAssertNotNil(handoff.pairURLError)
-        #endif
         XCTAssertNil(handoff.stagedDraft)
         XCTAssertNil(handoff.pairURL)
     }

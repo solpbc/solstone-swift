@@ -306,6 +306,9 @@ struct JournalSettingsPane: View {
 
     @State private var showingForgetConfirm = false
     @State private var showingPairNewConfirm = false
+#if SOLSTONE_SPL2
+    @State private var showingForgetFirst = false
+#endif
     @State private var showingPairFlow = false
     @State private var showingJournalLives = false
     @AccessibilityFocusState private var headingFocused: Bool
@@ -372,9 +375,18 @@ struct JournalSettingsPane: View {
                 }
                 .disabled(!self.appConfig.isPaired)
 
+#if SOLSTONE_SPL2
+                if self.showingForgetFirst && self.appConfig.isPaired {
+                    Text(AppStrings.ios_pairing_forgetfirst())
+                }
+#endif
                 Button(AppStrings.ios_home_body52()) {
                     if self.appConfig.isPaired {
+#if SOLSTONE_SPL2
+                        self.showingForgetFirst = true
+#else
                         self.showingPairNewConfirm = true
+#endif
                     } else {
                         self.showingJournalLives = true
                     }

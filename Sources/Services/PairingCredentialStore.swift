@@ -50,6 +50,10 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         var deviceOwnerID: UUID? = nil
         var failedDurableClear: FailedDurableClearClassification? = nil
         var migrationGenerationPending = false
+#if SOLSTONE_SPL2
+        var pendingKeyedInvalidation: (lease: DeviceMigrationInvalidationLease, handle: Data)? = nil
+        var lastPairingWasKeyedRevoked = false
+#endif
 
         mutating func setPairing(_ newPairing: StoredPairing?) {
             if let newPairing {
@@ -70,6 +74,12 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     private let lock = NSLock()
     private var state = State()
     private let keychainQueue = DispatchQueue(label: "app.solstone.swift.pairing-store.keychain")
+#if SOLSTONE_SPL2
+    /// Serializes keyed `withCurrentCredentialAdmission` against keyed invalidation/revocation.
+    /// Lock order: `keychainQueue` -> `keyedAdmissionLock` -> `lock` -> `keyedSlot.stateLock`.
+    private let keyedAdmissionLock = NSLock()
+    let keyedSlot: KeyedPairingSlot?
+#endif
 
     private let confirmationStore: JournalSendConfirmationStore
     let migrationStore: DeviceMigrationStore
@@ -78,6 +88,67 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     private let deletePairingClosure: @Sendable () throws -> Void
     private let deletePushKeyClosure: @Sendable () throws -> Void
 
+#if SOLSTONE_SPL2
+    init(
+        confirmationStore: JournalSendConfirmationStore = SPLRuntime.confirmationStore,
+        migrationStore: DeviceMigrationStore = .memory(),
+        loadPairing: @escaping @Sendable () throws -> StoredPairing? = { try SPLRuntime.keychainStore.load() },
+        savePairing: @escaping @Sendable (StoredPairing) throws -> Void = { try SPLRuntime.keychainStore.save($0) },
+        deletePairing: @escaping @Sendable () throws -> Void = { try SPLRuntime.keychainStore.delete() },
+        deletePushKey: @escaping @Sendable () throws -> Void = {},
+        keyedSlot: KeyedPairingSlot? = nil
+    ) {
+        self.confirmationStore = confirmationStore
+        self.migrationStore = migrationStore
+        self.loadPairingClosure = loadPairing
+        self.savePairingClosure = savePairing
+        self.deletePairingClosure = deletePairing
+        self.deletePushKeyClosure = deletePushKey
+        self.keyedSlot = keyedSlot
+
+        do {
+            if let existing = try loadPairing() {
+                self.state.setPairing(existing)
+                self.state.pairingIdentity = journalVersionMetadataIdentity(for: existing)
+                do {
+                    self.state.deviceOwnerID = try self.recoverDeviceOwner(for: existing)
+                } catch {
+                    do {
+                        self.state.deviceOwnerID = try migrationStore.claimExistingPairing(existing)
+                    } catch {
+                        storeLog.error("stored pairing has no active migration owner")
+                    }
+                }
+            } else if let slot = keyedSlot,
+                      let snapshot = try? slot.current(),
+                      let projected = slot.storedPairingProjection(from: snapshot),
+                      let keyed = projected.keyed {
+                self.state.setPairing(projected)
+                self.state.pairingIdentity = journalVersionMetadataIdentity(for: projected)
+                self.state.deviceOwnerID = Self.keyedOwnerID(for: keyed.handle)
+            }
+        } catch {
+            storeLog.error("stored pairing load failed on init")
+        }
+    }
+
+    convenience init(
+        store: SPLKeychainStore,
+        confirmationStore: JournalSendConfirmationStore,
+        migrationStore: DeviceMigrationStore = DeviceMigrationStore(),
+        keyedSlot: KeyedPairingSlot? = nil
+    ) {
+        self.init(
+            confirmationStore: confirmationStore,
+            migrationStore: migrationStore,
+            loadPairing: { try store.load() },
+            savePairing: { try store.save($0) },
+            deletePairing: { try store.delete() },
+            deletePushKey: { try PushKeyStore.production().delete() },
+            keyedSlot: keyedSlot
+        )
+    }
+#else
     init(
         confirmationStore: JournalSendConfirmationStore = SPLRuntime.confirmationStore,
         migrationStore: DeviceMigrationStore = .memory(),
@@ -122,6 +193,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             deletePushKey: { try PushKeyStore.production().delete() }
         )
     }
+#endif
 
     private var onApplyPairingHook: (@MainActor @Sendable () -> Void)?
     private var onCredentialInvalidationHooks: [@MainActor @Sendable () -> Void] = []
@@ -176,17 +248,169 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         // The loadPairing closure must not hop to the main actor and must not call back onto keychainQueue.
         // Match mutations: Keychain queue before migration-store serialization.
         try self.keychainQueue.sync {
-            let loaded = try self.loadPairingClosure()
-            guard let loaded else { return nil }
-            let ownerID = try self.recoverDeviceOwner(for: loaded)
-            self.lock.withLock {
-                self.state.setPairing(loaded)
-                self.state.pairingIdentity = journalVersionMetadataIdentity(for: loaded)
-                self.state.deviceOwnerID = ownerID
+            if let loaded = try self.loadPairingClosure() {
+                let ownerID = try self.recoverDeviceOwner(for: loaded)
+                self.lock.withLock {
+                    self.state.setPairing(loaded)
+                    self.state.pairingIdentity = journalVersionMetadataIdentity(for: loaded)
+                    self.state.deviceOwnerID = ownerID
+                }
+                return loaded
             }
-            return loaded
+#if SOLSTONE_SPL2
+            guard let slot = self.keyedSlot else { return nil }
+            let snapshot = try slot.current()
+            if let projected = slot.storedPairingProjection(from: snapshot),
+               let keyed = projected.keyed {
+                self.lock.withLock {
+                    guard self.state.pendingKeyedInvalidation == nil else { return }
+                    self.state.setPairing(projected)
+                    self.state.pairingIdentity = journalVersionMetadataIdentity(for: projected)
+                    self.state.deviceOwnerID = Self.keyedOwnerID(for: keyed.handle)
+                    self.state.lastPairingWasKeyedRevoked = false
+                }
+                return self.lock.withLock { self.state.pairing }
+            }
+            self.lock.withLock {
+                if self.state.pairing?.isKeyed == true, self.state.pendingKeyedInvalidation == nil {
+                    self.state.setPairing(nil)
+                    self.state.pairingIdentity = nil
+                    self.state.deviceOwnerID = nil
+                }
+            }
+#endif
+            return nil
         }
     }
+
+#if SOLSTONE_SPL2
+    static func keyedOwnerID(for handle: Data) -> UUID {
+        let bytes = Array(handle.prefix(16))
+        guard bytes.count == 16 else { return UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) }
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3],
+            bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11],
+            bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
+    }
+
+    var isKeyedRevoked: Bool {
+        self.lock.withLock { self.state.lastPairingWasKeyedRevoked }
+    }
+
+    func recoverKeyedRemoval() throws -> Bool {
+        try self.keychainQueue.sync {
+            guard let slot = self.keyedSlot, self.snapshot().pairing == nil,
+                  try self.loadPairingClosure() == nil else { return false }
+            return try slot.finishOwnerRemoval {
+                try self.confirmationStore.clearRecord()
+                try self.deletePushKeyClosure()
+            }
+        }
+    }
+
+    var hasPendingKeyedInvalidation: Bool {
+        self.lock.withLock { self.state.pendingKeyedInvalidation != nil }
+    }
+
+    func clearKeyedRevokedFlag() {
+        self.lock.withLock { self.state.lastPairingWasKeyedRevoked = false }
+    }
+
+    func reloadLegacyPairingOnly() throws -> StoredPairing? {
+        try self.keychainQueue.sync {
+            try self.loadPairingClosure()
+        }
+    }
+
+    func adoptKeyedPairing(_ snapshot: KeyedPairingSlot.Snapshot, isNewPairing: Bool) throws -> StoredPairing {
+        let projected: StoredPairing = try self.keychainQueue.sync {
+            guard let slot = self.keyedSlot else {
+                throw KeyedStorageError.unavailable
+            }
+            guard try self.loadPairingClosure() == nil else {
+                throw SPLKeychainError.encodingFailed
+            }
+            let current = self.lock.withLock {
+                (self.state.pairing, self.state.failedDurableClear, self.state.pendingKeyedInvalidation != nil)
+            }
+            guard current.1 == nil, !current.2, current.0?.isKeyed != false else {
+                throw SPLKeychainError.encodingFailed
+            }
+            guard let projected = slot.storedPairingProjection(from: snapshot),
+                  let keyed = projected.keyed else {
+                throw KeyedStorageError.unavailable
+            }
+            if let existing = current.0, isNewPairing, existing.keyed?.handle != keyed.handle {
+                throw SPLKeychainError.encodingFailed
+            }
+            if isNewPairing {
+                if GlowFeature.enabled { try GlowOwner.rotate() }
+                try self.deletePushKeyClosure()
+            }
+            try self.keyedAdmissionLock.withLock {
+                try self.lock.withLock {
+                    guard self.state.pendingKeyedInvalidation == nil else {
+                        throw SPLKeychainError.encodingFailed
+                    }
+                    self.state.setPairing(projected)
+                    self.state.pairingGeneration &+= 1
+                    self.state.accessMutationGeneration &+= 1
+                    self.state.liveRelayDisabled = false
+                    self.state.pairingIdentity = journalVersionMetadataIdentity(for: projected)
+                    self.state.deviceOwnerID = Self.keyedOwnerID(for: keyed.handle)
+                    self.state.failedDurableClear = nil
+                    self.state.migrationGenerationPending = false
+                    self.state.lastPairingWasKeyedRevoked = false
+                }
+            }
+            return projected
+        }
+        // Fire hooks strictly outside keychainQueue.sync to prevent DispatchQueue.main.sync deadlock.
+        if isNewPairing {
+            let newHooks = self.lock.withLock { self.onNewPairingHooks }
+            newHooks.forEach(self.runOnMain)
+            let replaceHooks = self.lock.withLock { self.onCredentialReplacementHooks }
+            replaceHooks.forEach(self.runOnMain)
+        }
+        return projected
+    }
+
+    func refreshKeyedProjection(from snapshot: KeyedPairingSlot.Snapshot) {
+        guard let slot = self.keyedSlot,
+              let next = slot.storedPairingProjection(from: snapshot),
+              let nextKeyed = next.keyed else { return }
+        self.lock.withLock {
+            guard let current = self.state.pairing,
+                  let currentKeyed = current.keyed,
+                  currentKeyed.handle == nextKeyed.handle,
+                  current.fingerprint == next.fingerprint else { return }
+            self.state.setPairing(next)
+        }
+    }
+
+    private func isKeyedOwnerActiveLocked(ownerID: UUID, handle: Data) -> Bool {
+        guard self.state.pendingKeyedInvalidation == nil,
+              self.state.deviceOwnerID == ownerID,
+              let currentKeyed = self.state.pairing?.keyed,
+              currentKeyed.handle == handle,
+              currentKeyed.phase.isConfirmedForSend else { return false }
+        return self.keyedSlot?.isRevisionActive(currentKeyed.revision) == true
+    }
+
+    private func dispatchInvalidationHooksAsync() {
+        let hooks = self.lock.withLock { self.onCredentialInvalidationHooks }
+        guard !hooks.isEmpty else { return }
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { hooks.forEach { $0() } }
+        } else {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { hooks.forEach { $0() } }
+            }
+        }
+    }
+#endif
 
     private func recoverDeviceOwner(for pairing: StoredPairing) throws -> UUID {
         try self.migrationStore.withMigrationMutation {
@@ -291,6 +515,14 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     }
 
     var hasActiveOwner: Bool {
+#if SOLSTONE_SPL2
+        let keyedCheck: Bool? = self.lock.withLock {
+            guard let keyed = self.state.pairing?.keyed else { return nil }
+            guard let ownerID = self.state.deviceOwnerID else { return false }
+            return self.isKeyedOwnerActiveLocked(ownerID: ownerID, handle: keyed.handle)
+        }
+        if let keyedCheck { return keyedCheck }
+#endif
         let (ownerID, pairing, identity): (UUID?, StoredPairing?, DevicePairingIdentity?) = self.lock.withLock {
             (self.state.deviceOwnerID, self.state.pairing, self.state.devicePairingIdentity)
         }
@@ -303,6 +535,13 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     }
 
     func owns(ownerID: UUID, pairing: StoredPairing) -> Bool {
+#if SOLSTONE_SPL2
+        if let keyed = pairing.keyed {
+            return self.lock.withLock {
+                self.isKeyedOwnerActiveLocked(ownerID: ownerID, handle: keyed.handle)
+            }
+        }
+#endif
         guard let identity = self.resolvedIdentity(for: pairing) else { return false }
         return (try? self.migrationStore.owns(
             ownerID: ownerID,
@@ -316,6 +555,17 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         pairing: StoredPairing,
         operation: @Sendable () -> T?
     ) -> T? {
+#if SOLSTONE_SPL2
+        if let keyed = pairing.keyed {
+            return self.keyedAdmissionLock.withLock {
+                let allowed = self.lock.withLock {
+                    self.isKeyedOwnerActiveLocked(ownerID: ownerID, handle: keyed.handle)
+                }
+                guard allowed else { return nil }
+                return operation()
+            }
+        }
+#endif
         guard let identity = self.resolvedIdentity(for: pairing) else { return nil }
         return self.migrationStore.withCurrentCredentialAdmission(
             ownerID: ownerID,
@@ -388,10 +638,19 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     ) throws {
         var pairingCredentialChanged = false
         var pairingWasSaved = false
+        guard !pairing.isKeyed else { throw SPLKeychainError.encodingFailed }
         do {
         try self.keychainQueue.sync {
             let commit = {
             let previous = self.lock.withLock { (self.state.pairing, self.state.deviceOwnerID) }
+#if SOLSTONE_SPL2
+            if previous.0?.isKeyed == true {
+                throw SPLKeychainError.encodingFailed
+            }
+            if let slot = self.keyedSlot, (try? slot.current().phase) != .vacant {
+                throw SPLKeychainError.encodingFailed
+            }
+#endif
             if let lease {
                 guard shouldCommit(),
                       try self.migrationStore.ownsPairingFlowLease(lease),
@@ -520,7 +779,8 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     ) throws {
         try self.keychainQueue.sync {
             let current = self.lock.withLock { (self.state.pairing, self.state.deviceOwnerID) }
-            guard let ownerID = current.1,
+            guard current.0?.isKeyed != true,
+                  let ownerID = current.1,
                   try self.migrationStore.owns(ownerID: ownerID) else {
                 throw DeviceMigrationStoreError.ownershipUnavailable
             }
@@ -584,6 +844,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             guard snap.pairingGeneration == pairingGen,
                   snap.accessMutationGeneration == mutationGen,
                   let current = snap.pairing,
+                  !current.isKeyed,
                   self.ownsCurrentCredential(snap, pairing: current),
                   Self.isUnexpired(expiresAt) else { return false }
             let updated = Self.replacingAccess(current, origin: relayOrigin,
@@ -615,6 +876,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             guard snap.pairingGeneration == pairingGen,
                   snap.accessMutationGeneration == mutationGen,
                   let current = snap.pairing,
+                  !current.isKeyed,
                   self.ownsCurrentCredential(snap, pairing: current) else { return false }
             let updated = Self.replacingAccess(current, enrollment: .unavailable)
             let nextMutation = self.lock.withLock {
@@ -650,6 +912,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                   snap.accessMutationGeneration == mutationGen,
                   snap.failedDurableClear == .uncommittedClear(pairingGen: pairingGen, mutationGen: mutationGen),
                   let current = snap.pairing,
+                  !current.isKeyed,
                   self.ownsCurrentCredential(snap, pairing: current) else { return false }
             let updated = Self.replacingAccess(current, enrollment: .unavailable)
             try self.savePairingClosure(updated)
@@ -674,6 +937,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             guard !endpoints.isEmpty,
                   snap.pairingGeneration == pairingGen,
                   let current = snap.pairing,
+                  !current.isKeyed,
                   self.ownsCurrentCredential(snap, pairing: current) else { return false }
             let updated = Self.replacingEndpoints(current, with: endpoints)
             do {
@@ -702,6 +966,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                   snap.accessMutationGeneration == mutationGen,
                   !snap.isLiveRelayDisabled,
                   let current = snap.pairing,
+                  !current.isKeyed,
                   current.instanceID == updated.instanceID,
                   current.clientCertPEM == updated.clientCertPEM,
                   current.clientKeyPEM == updated.clientKeyPEM,
@@ -735,8 +1000,36 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             let snap = self.snapshot()
             guard snap.pairingGeneration == pairingGen,
                   snap.accessMutationGeneration == mutationGen,
-                  let current = snap.pairing,
-                  self.ownsCurrentCredential(snap, pairing: current),
+                  let current = snap.pairing else { return false }
+#if SOLSTONE_SPL2
+            if let keyed = current.keyed {
+                guard let slot = self.keyedSlot else { return false }
+                let expectedOwner = Self.keyedOwnerID(for: keyed.handle)
+                let claimed = self.keyedAdmissionLock.withLock {
+                    self.lock.withLock { () -> Bool in
+                        guard self.state.pendingKeyedInvalidation == nil,
+                              self.state.pairingGeneration == pairingGen,
+                              self.state.accessMutationGeneration == mutationGen,
+                              (self.state.deviceOwnerID == expectedOwner
+                                  || (self.state.deviceOwnerID == nil && self.state.lastPairingWasKeyedRevoked)),
+                              self.state.pairing?.keyed?.handle == keyed.handle else { return false }
+                        self.state.deviceOwnerID = nil
+                        self.state.lastPairingWasKeyedRevoked = true
+                        self.state.pairingGeneration &+= 1
+                        self.state.accessMutationGeneration &+= 1
+                        return true
+                    }
+                }
+                guard claimed else { return false }
+                self.dispatchInvalidationHooksAsync()
+                try slot.removeMatchingHandle(keyed.handle)
+                try self.confirmationStore.clearRecord()
+                try self.deletePushKeyClosure()
+                self.publishClearedPairing()
+                return true
+            }
+#endif
+            guard self.ownsCurrentCredential(snap, pairing: current),
                   let ownerID = snap.deviceOwnerID else { return false }
             let lease = try self.migrationStore.beginInvalidation(ownerID: ownerID)
             self.lock.withLock {
@@ -758,11 +1051,21 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         let durablePairing = try self.keychainQueue.sync { try self.loadPairingClosure() }
         let invalidation = try self.migrationStore.resumeInvalidation()
         let ownership = try self.migrationStore.ownershipRecord()
+#if SOLSTONE_SPL2
+        let hasPendingKeyed = self.lock.withLock { self.state.pendingKeyedInvalidation != nil }
+        if !hasPendingKeyed, snapshot.pairing == nil, durablePairing == nil, invalidation == nil,
+           ownership.active == nil, ownership.pendingReplacement == nil {
+            self.clearKeyedRevokedFlag()
+            try self.keychainQueue.sync { try self.deletePairingClosure() }
+            return
+        }
+#else
         if snapshot.pairing == nil, durablePairing == nil, invalidation == nil,
            ownership.active == nil, ownership.pendingReplacement == nil {
             try self.keychainQueue.sync { try self.deletePairingClosure() }
             return
         }
+#endif
         let lease = try self.beginPairingInvalidation()
         guard try self.clearPairing(invalidation: lease) else { throw DeviceMigrationStoreError.ownershipUnavailable }
     }
@@ -778,6 +1081,39 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                     throw DeviceMigrationStoreError.ownershipUnavailable
                 }
             }
+#if SOLSTONE_SPL2
+            if try self.loadPairingClosure() == nil {
+                let existingPending = self.lock.withLock { self.state.pendingKeyedInvalidation }
+                if let existingPending {
+                    guard expectedOwnerID == nil, expectedPairingGeneration == nil else {
+                        throw DeviceMigrationStoreError.ownershipUnavailable
+                    }
+                    return existingPending.lease
+                }
+                if let pairing = snapshot.pairing, let keyed = pairing.keyed {
+                    let ownerID = snapshot.deviceOwnerID ?? Self.keyedOwnerID(for: keyed.handle)
+                    if let expectedOwnerID {
+                        guard snapshot.deviceOwnerID == expectedOwnerID else {
+                            throw DeviceMigrationStoreError.ownershipUnavailable
+                        }
+                    }
+                    let identity = try DevicePairingIdentity.make(for: pairing)
+                    let owner = DeviceMigrationCredentialOwner(id: ownerID, identity: identity, credentialCID: pairing.fingerprint)
+                    let keyedLease = DeviceMigrationInvalidationLease(id: UUID(), owner: owner)
+                    guard let slot = self.keyedSlot else { throw KeyedStorageError.unavailable }
+                    try self.keyedAdmissionLock.withLock {
+                        try slot.beginOwnerRemoval(handle: keyed.handle)
+                        self.lock.withLock {
+                            self.state.pendingKeyedInvalidation = (keyedLease, keyed.handle)
+                            self.state.deviceOwnerID = nil
+                            self.state.pairingGeneration &+= 1
+                            self.state.accessMutationGeneration &+= 1
+                        }
+                    }
+                    return keyedLease
+                }
+            }
+#endif
             if let expectedOwnerID {
                 guard snapshot.deviceOwnerID == expectedOwnerID,
                       let durablePairing = try self.loadPairingClosure(),
@@ -828,6 +1164,24 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     @discardableResult
     func clearPairing(invalidation lease: DeviceMigrationInvalidationLease) throws -> Bool {
         try self.keychainQueue.sync {
+#if SOLSTONE_SPL2
+            let pending = self.lock.withLock { self.state.pendingKeyedInvalidation }
+            if let pending, pending.lease.id == lease.id {
+                guard let slot = self.keyedSlot else {
+                    throw KeyedStorageError.unavailable
+                }
+                try slot.finishOwnerRemoval(handle: pending.handle) {
+                    try self.confirmationStore.clearRecord()
+                    try self.deletePushKeyClosure()
+                }
+                self.lock.withLock {
+                    self.state.pendingKeyedInvalidation = nil
+                    self.state.lastPairingWasKeyedRevoked = false
+                }
+                self.publishClearedPairing()
+                return true
+            }
+#endif
             guard try self.migrationStore.ownsInvalidation(lease) else { return false }
             if let pairing = try self.loadPairingClosure() {
                 guard try self.durablePairingMatches(lease.owner, pairing: pairing) else { return false }

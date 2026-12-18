@@ -1,0 +1,16 @@
+{
+  "description": "this device is already paired. forget your current journal first to pair a new one. your current pairing hasn't changed.",
+  "context": "Shown when an existing pairing prevents another journal link. Forget is a separate action on this device.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "6490465684f3f24a6ee1528e37bec0cfd96fba1e69af0c3774d0fe07fea0db43",
+  "risk": "routine",
+  "auto_merge": true
+}

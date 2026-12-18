@@ -524,8 +524,8 @@ private struct SessionStatusFFIResponse: Decodable {
     }
 }
 
-private struct PollEventsFFIResponse: Decodable {
-    struct Event: Decodable {
+struct PollEventsFFIResponse: Decodable, Sendable {
+    struct Event: Decodable, Sendable {
         let type: String
         let connected: Bool?
         let route: String?
@@ -557,7 +557,120 @@ private struct PollEventsFFIResponse: Decodable {
     let events: [Event]
 }
 
+struct WaitEventsFFIResponse: Decodable, Sendable {
+    let events: [PollEventsFFIResponse.Event]
+    let closed: Bool
+}
+
 private struct AckFFIResponse: Decodable {}
+
+/// Shared low-level `spl_client` FFI session helpers reused by `TunnelSession` and `KeyedTunnelSession`.
+enum SPLSessionFFI {
+    static let maxRequestBodyBytes: UInt64 = 4 * 1024 * 1024 * 1024 // 4 GiB
+    static let preferredPortRetryMS: UInt64 = 2_000
+
+    static func durationMS(_ duration: Duration) -> UInt64 {
+        let c = duration.components
+        let ms = Int64(c.seconds) * 1_000 + Int64(c.attoseconds / 1_000_000_000_000_000)
+        return UInt64(max(1, ms))
+    }
+
+    static func startLoopbackBridge(
+        sessionID sid: UInt64,
+        preferredPort: UInt16?,
+        capability: LoopbackCapability
+    ) async throws -> LoopbackBinding {
+        let req = StartBridgeFFIRequest(
+            port: preferredPort ?? 0,
+            preferredPortFallback: true,
+            preferredPortRetryMS: preferredPortRetryMS,
+            capabilityCookieName: LoopbackCapability.cookieName,
+            upstreamCookiePrefix: "",
+            observerHeaderName: "",
+            protocolVersionHeaderName: "",
+            endpointHosts: [],
+            fixedCapability: capability.token,
+            disableBootstrap: true,
+            capabilityGate: true,
+            refusalHeaderName: "X-SPL-Loopback-Refused",
+            streamAllResponses: true,
+            maxRequestBodyBytes: maxRequestBodyBytes
+        )
+        do {
+            let resp: StartBridgeFFIResponse = try await FFIBridge.runBlocking {
+                try FFIBridge.callJSON(req) { ptr, len in
+                    spl_session_start_bridge(sid, ptr, len)
+                }
+            }
+            let fallback: LoopbackBinding.Fallback?
+            if preferredPort != nil, !resp.usedPreferred {
+                if resp.fallbackReason == "addr_in_use" {
+                    fallback = .preferredPortInUse
+                } else {
+                    fallback = .preferredPortFailed(resp.fallbackReason ?? "bind-failed")
+                }
+            } else {
+                fallback = nil
+            }
+            return LoopbackBinding(port: resp.port, fallback: fallback)
+        } catch let error as SPLFFIError {
+            throw LoopbackProxyError.listenerFailed(error.description)
+        }
+    }
+
+    static func stopLoopbackBridge(sessionID sid: UInt64) async {
+        _ = try? await FFIBridge.runBlocking {
+            stopBridgeSync(sid)
+        }
+    }
+
+    static func setKeepalive(
+        sessionID sid: UInt64,
+        intervalMS: UInt64,
+        missedLimit: Int,
+        runOnRelay: Bool
+    ) async {
+        let req = KeepaliveFFIRequest(
+            intervalMS: intervalMS,
+            deadlineMS: intervalMS,
+            missedLimit: UInt32(max(1, missedLimit)),
+            runOnRelay: runOnRelay
+        )
+        _ = try? await FFIBridge.runBlocking {
+            try FFIBridge.callJSON(req) { ptr, len in
+                spl_session_set_keepalive(sid, ptr, len)
+            } as AckFFIResponse
+        }
+    }
+
+    static func inboundActivitySnapshot(sessionID sid: UInt64) async -> UInt64 {
+        let nowMS = Int64(Date().timeIntervalSince1970 * 1000)
+        guard let status: SessionStatusFFIResponse = try? await FFIBridge.runBlocking({
+            try FFIBridge.callUnit { spl_session_status(sid, nowMS) }
+        }) else {
+            return 0
+        }
+        return status.inboundActivity
+    }
+
+    static func waitEvents(sessionID sid: UInt64, maxEvents: Int = 256, timeoutMS: UInt64 = UInt64.max) async throws -> WaitEventsFFIResponse {
+        try await FFIBridge.runBlocking {
+            try FFIBridge.callUnit { spl_session_wait_events(sid, maxEvents, timeoutMS) }
+        }
+    }
+
+    static func stopBridgeSync(_ sid: UInt64) {
+        _ = try? FFIBridge.callUnit { spl_session_stop_bridge(sid) } as AckFFIResponse
+    }
+
+    static func shutdownSync(_ sid: UInt64) {
+        _ = try? FFIBridge.callUnit { spl_session_shutdown(sid) } as AckFFIResponse
+    }
+
+    static func destroySync(_ sid: UInt64) {
+        _ = try? FFIBridge.callUnit { spl_session_destroy(sid) } as AckFFIResponse
+    }
+}
 
 /// Lock-protected handle registry for safe cross-thread `onCancel` shutdown
 /// and stream cancellation without racing `session_create` or `session_destroy`.
@@ -574,18 +687,22 @@ final class SessionHandleBox: @unchecked Sendable {
 
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    func installSession(_ id: UInt64) -> Bool {
-        let shouldShutdownImmediately = state.withLock { s -> Bool in
-            if s.cancelled || s.destroyed {
-                return true
-            }
+    /// Installs `id` only if the box is neither cancelled nor destroyed. Does not spawn
+    /// a detached teardown when returning `false`, so callers owning an external
+    /// reservation can shut down and destroy `id` before releasing it.
+    func tryInstallSession(_ id: UInt64) -> Bool {
+        state.withLock { s -> Bool in
+            guard !s.cancelled, !s.destroyed else { return false }
             s.sessionID = id
-            return false
+            return true
         }
-        if shouldShutdownImmediately {
+    }
+
+    func installSession(_ id: UInt64) -> Bool {
+        guard tryInstallSession(id) else {
             FFIBridge.dispatchAsync {
-                _ = try? FFIBridge.callUnit { spl_session_shutdown(id) } as AckFFIResponse
-                _ = try? FFIBridge.callUnit { spl_session_destroy(id) } as AckFFIResponse
+                SPLSessionFFI.shutdownSync(id)
+                SPLSessionFFI.destroySync(id)
             }
             return false
         }
@@ -709,8 +826,6 @@ final class SessionHandleBox: @unchecked Sendable {
 /// keeping `TunnelManager` as the sole reconnect/refresh supervisor while sharing
 /// one open `MuxCarrier` between `connect()` and `startLoopbackBridge()`.
 public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSending, TunnelAttemptObserving {
-    private static let maxRequestBodyBytes: UInt64 = 4 * 1024 * 1024 * 1024 // 4 GiB
-    private static let preferredPortRetryMS: UInt64 = 2_000
 
     public nonisolated var stateUpdates: AsyncStream<TunnelState> { stateStream }
     public nonisolated var connectionModeUpdates: AsyncStream<ConnectionMode?> { connectionModeStream }
@@ -740,12 +855,15 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
     private var activeVia: ConnectedVia?
     private var onPeerStreamReset: (@Sendable (ResetReason) -> Void)?
     private var eventPumpTask: Task<Void, Never>?
+    private var disconnectTask: Task<Void, Never>?
     private var emittedSightings: Set<String> = []
     private var startedAttemptOrdinals: Set<Int> = []
     private var transportReadyAttemptOrdinals: Set<Int> = []
     private var terminalAttemptOrdinals: Set<Int> = []
     private var isDisconnected = false
     private var attemptUpdatesFinished = false
+    private var beforeClassifyStateDropForTesting: (@Sendable () async -> Void)?
+    private(set) var emittedStateDropCountForTesting = 0
 
     public init(
         pairing: StoredPairing,
@@ -793,7 +911,8 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
     deinit {
         eventPumpTask?.cancel()
         if let sid = handleBox.takeSessionForDestroy() {
-            DispatchQueue.global(qos: .utility).async {
+            FFIBridge.dispatchAsync {
+                _ = try? FFIBridge.callUnit { spl_session_shutdown(sid) } as AckFFIResponse
                 _ = try? FFIBridge.callUnit { spl_session_destroy(sid) } as AckFFIResponse
             }
         }
@@ -969,51 +1088,16 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
             throw SessionError.notConnected
         }
         self.onPeerStreamReset = onPeerStreamReset
-
-        let req = StartBridgeFFIRequest(
-            port: preferredPort ?? 0,
-            preferredPortFallback: true,
-            preferredPortRetryMS: Self.preferredPortRetryMS,
-            capabilityCookieName: LoopbackCapability.cookieName,
-            upstreamCookiePrefix: "",
-            observerHeaderName: "",
-            protocolVersionHeaderName: "",
-            endpointHosts: [],
-            fixedCapability: capability.token,
-            disableBootstrap: true,
-            capabilityGate: true,
-            refusalHeaderName: "X-SPL-Loopback-Refused",
-            streamAllResponses: true,
-            maxRequestBodyBytes: Self.maxRequestBodyBytes
+        return try await SPLSessionFFI.startLoopbackBridge(
+            sessionID: sid,
+            preferredPort: preferredPort,
+            capability: capability
         )
-
-        do {
-            let resp: StartBridgeFFIResponse = try await FFIBridge.runBlocking {
-                try FFIBridge.callJSON(req) { ptr, len in
-                    spl_session_start_bridge(sid, ptr, len)
-                }
-            }
-            let fallback: LoopbackBinding.Fallback?
-            if preferredPort != nil, !resp.usedPreferred {
-                if resp.fallbackReason == "addr_in_use" {
-                    fallback = .preferredPortInUse
-                } else {
-                    fallback = .preferredPortFailed(resp.fallbackReason ?? "bind-failed")
-                }
-            } else {
-                fallback = nil
-            }
-            return LoopbackBinding(port: resp.port, fallback: fallback)
-        } catch let error as SPLFFIError {
-            throw LoopbackProxyError.listenerFailed(error.description)
-        }
     }
 
     public func stopLoopbackBridge() async {
         guard let sid = handleBox.currentSessionID else { return }
-        _ = try? await FFIBridge.runBlocking {
-            try FFIBridge.callUnit { spl_session_stop_bridge(sid) } as AckFFIResponse
-        }
+        await SPLSessionFFI.stopLoopbackBridge(sessionID: sid)
     }
 
     public func setKeepaliveInterval(_ interval: Duration) async {
@@ -1031,30 +1115,19 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
         while !isDisconnected, let sid = handleBox.currentSessionID {
             let targetMS = Self.durationMS(keepaliveInterval)
             guard pushedKeepaliveMS != targetMS else { break }
-            let req = KeepaliveFFIRequest(
+            await SPLSessionFFI.setKeepalive(
+                sessionID: sid,
                 intervalMS: targetMS,
-                deadlineMS: targetMS,
-                missedLimit: UInt32(max(1, policy.keepalive.missedLimit)),
+                missedLimit: policy.keepalive.missedLimit,
                 runOnRelay: policy.keepalive.runsOnRelayPath
             )
-            _ = try? await FFIBridge.runBlocking {
-                try FFIBridge.callJSON(req) { ptr, len in
-                    spl_session_set_keepalive(sid, ptr, len)
-                } as AckFFIResponse
-            }
             pushedKeepaliveMS = targetMS
         }
     }
 
     public func inboundActivitySnapshot() async -> UInt64 {
         guard let sid = handleBox.currentSessionID else { return 0 }
-        let nowMS = Int64(Date().timeIntervalSince1970 * 1000)
-        guard let status: SessionStatusFFIResponse = try? await FFIBridge.runBlocking({
-            try FFIBridge.callUnit { spl_session_status(sid, nowMS) }
-        }) else {
-            return 0
-        }
-        return status.inboundActivity
+        return await SPLSessionFFI.inboundActivitySnapshot(sessionID: sid)
     }
 
     public func loopbackStats() async -> LoopbackProxyStats {
@@ -1245,22 +1318,37 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
     }
 
     public func disconnect() async {
+        if let existing = disconnectTask {
+            await existing.value
+            return
+        }
+        let task = Task {
+            await self.performDisconnect()
+        }
+        disconnectTask = task
+        await task.value
+    }
+
+    private func performDisconnect() async {
         guard !isDisconnected else { return }
         isDisconnected = true
-        eventPumpTask?.cancel()
+        let pump = eventPumpTask
         eventPumpTask = nil
         onPeerStreamReset = nil
 
-        // Preserve exact teardown order: stop_bridge -> shutdown -> final poll_events drain -> destroy.
+        // Preserve exact teardown order: stop_bridge -> shutdown (wakes wait_events) -> await pump -> final poll_events drain -> destroy.
         if let sid = handleBox.takeSessionForDestroy() {
             _ = try? await FFIBridge.runBlocking {
                 _ = try? FFIBridge.callUnit { spl_session_stop_bridge(sid) } as AckFFIResponse
                 _ = try? FFIBridge.callUnit { spl_session_shutdown(sid) } as AckFFIResponse
             }
+            await pump?.value
             await drainEvents(sessionID: sid, handleStateChanges: false)
             _ = try? await FFIBridge.runBlocking {
                 _ = try? FFIBridge.callUnit { spl_session_destroy(sid) } as AckFFIResponse
             }
+        } else {
+            pump?.cancel()
         }
 
         activeVia = nil
@@ -1342,13 +1430,22 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
         }
     }
 
-    private func startEventPump(sessionID: UInt64) {
+    private func startEventPump(
+        sessionID: UInt64,
+        nextBatch: (@Sendable () async throws -> WaitEventsFFIResponse)? = nil
+    ) {
+        let fetch = nextBatch ?? { try await SPLSessionFFI.waitEvents(sessionID: sessionID) }
         eventPumpTask?.cancel()
         eventPumpTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(100))
-                guard !Task.isCancelled, let self else { break }
-                let keepRunning = await self.pollOnce(sessionID: sessionID)
+            while true {
+                let batch: WaitEventsFFIResponse
+                do {
+                    batch = try await fetch()
+                } catch {
+                    break
+                }
+                guard let self else { break }
+                let keepRunning = await self.applyWaitBatch(batch, sessionID: sessionID)
                 if !keepRunning {
                     break
                 }
@@ -1363,10 +1460,29 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
         var lastDropEvent: PollEventsFFIResponse.Event?
     }
 
-    private func pollOnce(sessionID: UInt64) async -> Bool {
-        guard !isDisconnected else { return false }
-        let drain = await drainEvents(sessionID: sessionID, handleStateChanges: true)
-        return !drain.sawTerminalDrop
+    private func applyWaitBatch(_ batch: WaitEventsFFIResponse, sessionID: UInt64) async -> Bool {
+        var sawTerminalDrop = false
+        for event in batch.events {
+            if await handleRustEvent(event, sessionID: sessionID, handleStateChanges: !isDisconnected) {
+                sawTerminalDrop = true
+            }
+        }
+        return Self.shouldContinueWaitPump(
+            eventCount: batch.events.count,
+            closed: batch.closed,
+            sawTerminalDrop: sawTerminalDrop
+        )
+    }
+
+    /// Continue draining while `events` is non-empty even after `closed == true`;
+    /// stop once `events` is empty and `closed` is `true` or a terminal drop fired.
+    nonisolated static func shouldContinueWaitPump(
+        eventCount: Int,
+        closed: Bool,
+        sawTerminalDrop: Bool
+    ) -> Bool {
+        guard !sawTerminalDrop else { return false }
+        return !(eventCount == 0 && closed)
     }
 
     /// Exact JSON envelope returned by `spl_session_poll_events` when no events are queued.
@@ -1408,6 +1524,165 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
             emptyPayload: Self.emptyPollEventsPayload,
             { spl_session_poll_events(created.sessionID, 256) }
         )
+    }
+
+    /// Live-FFI contract seam: checks short timeout (`closed == false`), starts the
+    /// blocking wait pump (`UInt64.max`), runs two concurrent `disconnect()` calls,
+    /// and verifies the pump wakes promptly and `not_found` is returned post-destroy.
+    func waitEventsShutdownWakeupForTesting() async throws -> (
+        timedOutClosed: Bool,
+        wakeupClosed: Bool,
+        postShutdownClosed: Bool,
+        elapsed: Duration,
+        sawFailed: Bool,
+        postDestroyNotFound: Bool
+    ) {
+        func createIdleSession() throws -> UInt64 {
+            let (credential, mode, directMax, relayMax) = try buildRustCredential(
+                for: [.lan(host: "127.0.0.1", port: 1, scope: "")]
+            )
+            let keepaliveMS = Self.durationMS(keepaliveInterval)
+            let createReq = SessionCreateFFIRequest(
+                credential: credential,
+                mode: mode,
+                maxDirectAttempts: directMax,
+                maxRelayAttempts: relayMax,
+                autoRefresh: false,
+                strictHTTPSRelay: true,
+                noRedialOnDrop: true,
+                keepalive: KeepaliveFFIRequest(
+                    intervalMS: keepaliveMS,
+                    deadlineMS: keepaliveMS,
+                    missedLimit: UInt32(max(1, policy.keepalive.missedLimit)),
+                    runOnRelay: policy.keepalive.runsOnRelayPath
+                ),
+                initialRefusals: InitialRefusalsFFIRequest(refusals: 0, lastCountedUnixMS: nil, stop: nil),
+                nowUnixMS: Int64(Date().timeIntervalSince1970 * 1000),
+                directVerdictTimeoutMS: Self.durationMS(policy.race.directConnectTimeout),
+                relayVerdictTimeoutMS: Self.durationMS(policy.race.relayOpenTimeout)
+            )
+            let created: SessionCreateFFIResponse = try FFIBridge.callJSON(createReq, spl_session_create)
+            return created.sessionID
+        }
+
+        // Direct FFI check: timeout (closed == false), UInt64.max shutdown wakeup (closed == true),
+        // post-shutdown before destroy (closed == true), and post-destroy (not_found).
+        let directSID = try createIdleSession()
+        let timedOut: WaitEventsFFIResponse = try await FFIBridge.runBlocking {
+            try FFIBridge.callUnit { spl_session_wait_events(directSID, 8, 15) }
+        }
+        let waiter = Task<WaitEventsFFIResponse, Error> {
+            try await FFIBridge.runBlocking {
+                try FFIBridge.callUnit { spl_session_wait_events(directSID, 8, UInt64.max) }
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(25))
+        _ = try await FFIBridge.runBlocking { SPLSessionFFI.shutdownSync(directSID) }
+        let woken = try await waiter.value
+        let postShutdown: WaitEventsFFIResponse = try await FFIBridge.runBlocking {
+            try FFIBridge.callUnit { spl_session_wait_events(directSID, 8, 5) }
+        }
+        _ = try await FFIBridge.runBlocking { SPLSessionFFI.destroySync(directSID) }
+
+        // Pump + concurrent disconnect() wakeup check.
+        let sid = try createIdleSession()
+        guard handleBox.installSession(sid) else {
+            throw CancellationError()
+        }
+        startEventPump(sessionID: sid)
+        try? await Task.sleep(for: .milliseconds(30))
+        let observer = Task<[TunnelState], Never> { [stateStream] in
+            var states: [TunnelState] = []
+            for await state in stateStream {
+                states.append(state)
+            }
+            return states
+        }
+        let clock = ContinuousClock()
+        let start = clock.now
+        async let first: Void = disconnect()
+        async let second: Void = disconnect()
+        _ = await (first, second)
+        let elapsed = clock.now - start
+        let states = await observer.value
+        let sawFailed = states.contains {
+            if case .failed = $0 { return true }
+            return false
+        }
+        let postDestroyNotFound: Bool
+        do {
+            let _: WaitEventsFFIResponse = try FFIBridge.callUnit { spl_session_wait_events(sid, 8, 5) }
+            postDestroyNotFound = false
+        } catch let err as SPLFFIError {
+            postDestroyNotFound = err.code == "not_found"
+        }
+        return (timedOut.closed, woken.closed, postShutdown.closed, elapsed, sawFailed, postDestroyNotFound)
+    }
+
+    /// Drives the production `startEventPump` loop with synthetic batches to verify draining
+    /// across >256 events while `closed == true` and stopping on the first empty closed batch.
+    func drainSyntheticWaitBatchesForTesting(batchCounts: [(count: Int, closed: Bool)]) async -> (
+        resetsDelivered: Int,
+        batchesRead: Int
+    ) {
+        let resetEvent = try! JSONDecoder().decode(
+            PollEventsFFIResponse.Event.self,
+            from: Data(#"{"type":"peer_stream_reset","reason":"cancel","code":0}"#.utf8)
+        )
+        let batches = batchCounts.map { spec in
+            WaitEventsFFIResponse(events: Array(repeating: resetEvent, count: spec.count), closed: spec.closed)
+        }
+        let cursor = OSAllocatedUnfairLock(initialState: 0)
+        let delivered = OSAllocatedUnfairLock(initialState: 0)
+        onPeerStreamReset = { _ in delivered.withLock { $0 += 1 } }
+        startEventPump(sessionID: 0) {
+            let idx = cursor.withLock { i -> Int in
+                let current = i
+                i += 1
+                return current
+            }
+            guard idx < batches.count else { throw CancellationError() }
+            return batches[idx]
+        }
+        await eventPumpTask?.value
+        eventPumpTask = nil
+        onPeerStreamReset = nil
+        return (delivered.withLock { $0 }, min(cursor.withLock { $0 }, batches.count))
+    }
+
+    /// Deterministically suspends inside `classifyAndRecordStateDrop`, runs `disconnect()`,
+    /// resumes classification, and returns the count of `.failed` yields emitted past the
+    /// post-await `!isDisconnected` guard.
+    func disconnectRacingStateDropForTesting() async -> Int {
+        let entered = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        beforeClassifyStateDropForTesting = {
+            entered.signal()
+            await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global().async {
+                    release.wait()
+                    cont.resume()
+                }
+            }
+        }
+        let dropEvent = try! JSONDecoder().decode(
+            PollEventsFFIResponse.Event.self,
+            from: Data(#"{"type":"state_changed","connected":false}"#.utf8)
+        )
+        let handleTask = Task {
+            _ = await self.handleRustEvent(dropEvent, sessionID: 0, handleStateChanges: true)
+        }
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async {
+                entered.wait()
+                cont.resume()
+            }
+        }
+        await disconnect()
+        release.signal()
+        await handleTask.value
+        beforeClassifyStateDropForTesting = nil
+        return emittedStateDropCountForTesting
     }
 
     @discardableResult
@@ -1461,6 +1736,9 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
         sessionID: UInt64,
         prefetchedStatus: SessionStatusFFIResponse? = nil
     ) async -> SessionError {
+        if let hook = beforeClassifyStateDropForTesting {
+            await hook()
+        }
         if event?.terminalReason == "tls_access_denied" {
             _ = await refusals.record(.accessDenied)
             return .revoked
@@ -1529,6 +1807,8 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
             guard event.connected == false else { return false }
             if isDisconnected { return true }
             let mapped = await classifyAndRecordStateDrop(event, sessionID: sessionID)
+            guard !isDisconnected else { return true }
+            emittedStateDropCountForTesting += 1
             stateContinuation.yield(.failed(mapped))
             return true
 
@@ -1637,6 +1917,9 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
     private func buildRustCredential(
         for sorted: [TransportEndpoint]
     ) throws -> (credential: RustCredential, mode: String, directMax: Int, relayMax: Int) {
+        guard !pairing.isKeyed else {
+            throw SessionError.tlsFailed("keyed pairing requires keyed session")
+        }
         var directEndpoints: [RustEndpointAddr] = []
         var seenDirect: Set<String> = []
         var relayCandidate: (origin: String, instanceID: String, token: String)?

@@ -4255,3 +4255,5 @@ ios.pairing.approval.unreadable = couldn't show your journal's mark. try again b
 ios.pairing.approval.pending = your progress is on this device. try again to finish pairing.
 
 ios.pairing.approval.ended = this pairing has ended
+
+ios.pairing.forgetfirst = this device is already paired. forget your current journal first to pair a new one. your current pairing hasn't changed.

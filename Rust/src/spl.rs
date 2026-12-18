@@ -378,7 +378,7 @@ ffi_json_entry!(network spl_enroll_device, abi::enroll_device);
 ffi_json_entry!(network spl_refresh_device_token, abi::refresh_device_token);
 
 // ---------------------------------------------------------------------------
-// 13..32: Persistent session, loopback bridge, streaming HTTP & events
+// 13..33: Persistent session, loopback bridge, streaming HTTP & events
 // ---------------------------------------------------------------------------
 
 ffi_json_entry!(network spl_session_create, abi::session_create);
@@ -454,6 +454,15 @@ pub extern "C" fn spl_session_poll_events(session_id: u64, max_events: usize) ->
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn spl_session_wait_events(
+    session_id: u64,
+    max_events: usize,
+    timeout_ms: u64,
+) -> SplBytes {
+    catch_ffi(|| abi::session_wait_events(session_id, max_events, timeout_ms))
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn spl_session_shutdown(session_id: u64) -> SplBytes {
     catch_ffi(|| abi::session_shutdown(session_id))
 }
@@ -475,7 +484,6 @@ pub unsafe extern "C" fn solstone_check_relay_route(
     bundle_len: usize,
     now: u64,
 ) -> i32 {
-    use spl_core::pairlink::v2::{Access, Route, canonical_origin};
     if ca.is_null()
         || jid.is_null()
         || origin.is_null()
@@ -497,17 +505,13 @@ pub unsafe extern "C" fn solstone_check_relay_route(
                 slice::from_raw_parts(bundle, bundle_len),
             )
         };
-        let spki = spl_core::ca::extract_spki_der(ca).ok()?;
-        let home = spl_core::relay_window::jid_from_spki(&spki).ok()?;
-        let origin = std::str::from_utf8(origin).ok()?;
-        if home.as_bytes() != jid || !canonical_origin(origin) {
-            return None;
-        }
-        Access::decode(bundle, &Route::Relay(origin.to_owned()), &home, now)?;
-        Some(1)
+        let (Ok(jid), Ok(origin)) = (std::str::from_utf8(jid), std::str::from_utf8(origin)) else {
+            return 0;
+        };
+        i32::from(spl_client::keyed::check_relay_route(
+            ca, jid, origin, bundle, now,
+        ))
     })
-    .ok()
-    .flatten()
     .unwrap_or(0)
 }
 
@@ -703,5 +707,89 @@ mod tests {
         let bad_val = take_json(unsafe { spl_parse_pair_link(bad_req.as_ptr(), bad_req.len()) });
         assert_eq!(bad_val["ok"], false);
         assert_eq!(bad_val["error"]["code"], "pair_link");
+    }
+
+    #[test]
+    fn check_relay_route_and_comparison_reject_malformed_inputs() {
+        let jid = b"f30ed159-ef46-8e9c-913f-e49f0fe7d201";
+        let origin = b"https://relay.example";
+        let bytes = [1u8; 4];
+        // SAFETY: explicit null-pointer and valid-slice calls testing bounds rejection.
+        unsafe {
+            assert_eq!(
+                solstone_check_relay_route(
+                    ptr::null(),
+                    0,
+                    jid.as_ptr(),
+                    jid.len(),
+                    origin.as_ptr(),
+                    origin.len(),
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    0,
+                ),
+                0
+            );
+            assert_eq!(
+                solstone_check_relay_route(
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    jid.as_ptr(),
+                    35,
+                    origin.as_ptr(),
+                    origin.len(),
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    0,
+                ),
+                0
+            );
+            assert_eq!(
+                solstone_check_relay_route(
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    jid.as_ptr(),
+                    jid.len(),
+                    origin.as_ptr(),
+                    origin.len(),
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    0,
+                ),
+                0
+            );
+        }
+
+        // Truncated comparison payload returns invalid_input.
+        let truncated = [0u8; 16];
+        // SAFETY: valid slice pointer and length.
+        let cmp_val = take_json(unsafe {
+            enrollment::solstone_comparison(truncated.as_ptr(), truncated.len())
+        });
+        assert_eq!(cmp_val["ok"], false);
+        assert_eq!(cmp_val["error"]["code"], "invalid_input");
+
+        // Trailing byte on a packed comparison payload is rejected.
+        let mut trailing = Vec::new();
+        trailing.extend_from_slice(jid);
+        trailing.extend_from_slice(&[0u8; 32]);
+        for _ in 0..3 {
+            trailing.extend_from_slice(&1u16.to_be_bytes());
+            trailing.push(0x30);
+        }
+        trailing.push(0xff);
+        // SAFETY: valid slice pointer and length.
+        let trail_val = take_json(unsafe {
+            enrollment::solstone_comparison(trailing.as_ptr(), trailing.len())
+        });
+        assert_eq!(trail_val["ok"], false);
+        assert_eq!(trail_val["error"]["code"], "invalid_input");
+    }
+
+    #[test]
+    fn wait_events_rejects_unknown_session_id() {
+        let missing = take_json(spl_session_wait_events(999_999_997, 8, 5));
+        assert_eq!(missing["ok"], false);
+        assert_eq!(missing["error"]["code"], "not_found");
     }
 }

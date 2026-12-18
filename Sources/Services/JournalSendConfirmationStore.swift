@@ -308,6 +308,11 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
 
     func allowsSend(pairing: StoredPairing?) -> Bool {
         guard let pairing else { return false }
+#if SOLSTONE_SPL2
+        if let keyed = pairing.keyed {
+            return keyed.phase.isConfirmedForSend
+        }
+#endif
         guard let expectedKey = journalSendConfirmationKey(for: pairing) else { return false }
         do {
             guard let record = try self.loadRecordClosure() else { return false }
@@ -348,6 +353,32 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
         loadPairing: () throws -> StoredPairing?,
         onRestoreSnapshot: ((StoredPairing) -> Void)? = nil
     ) throws -> SettleOutcome {
+        try self.settleImpl(
+            loadPairing: loadPairing,
+            keyedFallback: { nil },
+            onRestoreSnapshot: onRestoreSnapshot
+        )
+    }
+
+#if SOLSTONE_SPL2
+    func settle(
+        loadPairing: () throws -> StoredPairing?,
+        keyedFallback: () -> StoredPairing?,
+        onRestoreSnapshot: ((StoredPairing) -> Void)? = nil
+    ) throws -> SettleOutcome {
+        try self.settleImpl(
+            loadPairing: loadPairing,
+            keyedFallback: keyedFallback,
+            onRestoreSnapshot: onRestoreSnapshot
+        )
+    }
+#endif
+
+    private func settleImpl(
+        loadPairing: () throws -> StoredPairing?,
+        keyedFallback: () -> StoredPairing?,
+        onRestoreSnapshot: ((StoredPairing) -> Void)?
+    ) throws -> SettleOutcome {
         let (alreadySettled, wasSuppressed) = self.lock.withLock {
             (self.processState.hasSettledSuccessfully, self.processState.suppressGrandfatherOnLaterSettle)
         }
@@ -362,6 +393,15 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
             markerPresent = try self.loadMarkerClosure()
             record = try self.loadRecordClosure()
         } catch {
+#if SOLSTONE_SPL2
+            if let pairing = keyedFallback(), let keyed = pairing.keyed {
+                onRestoreSnapshot?(pairing)
+                self.lock.withLock {
+                    self.processState.hasSettledSuccessfully = true
+                }
+                return SettleOutcome(isConfirmed: keyed.phase.isConfirmedForSend, isGrandfathered: false)
+            }
+#endif
             self.lock.withLock {
                 self.processState.firstSettleReadFailed = true
             }
@@ -372,6 +412,15 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
         if let pairing {
             onRestoreSnapshot?(pairing)
         }
+
+#if SOLSTONE_SPL2
+        if let pairing, let keyed = pairing.keyed {
+            self.lock.withLock {
+                self.processState.hasSettledSuccessfully = true
+            }
+            return SettleOutcome(isConfirmed: keyed.phase.isConfirmedForSend, isGrandfathered: false)
+        }
+#endif
 
         let key = pairing.flatMap(journalSendConfirmationKey(for:))
 
