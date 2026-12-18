@@ -92,11 +92,13 @@ struct GlowNotice: View {
 private struct GlowPreview: UIViewRepresentable {
     let scene: GlowScene
     let bundle: GlowBundle
+    var onVisible: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     func makeUIView(context: Context) -> GlowStage {
         let view = GlowStage()
         view.isUserInteractionEnabled = false
+        view.onVisible = self.onVisible
         self.updateUIView(view, context: context)
         view.show(self.scene, bundle: self.bundle.preview)
         return view
@@ -117,6 +119,9 @@ struct GlowSettings: View {
     @State private var guide = false
     @State private var saveFailed = false
     @State private var showingDiscardConfirm = false
+#if DEBUG
+    @State private var visiblePreviews: Set<GlowScene> = []
+#endif
 
     var body: some View {
         Form {
@@ -206,6 +211,16 @@ struct GlowSettings: View {
         .navigationTitle(AppStrings.ios_glow_settings_title())
         .onChange(of: self.settings) { _, value in self.saveFailed = !value.save() }
         .sheet(isPresented: self.$guide) { GlowGuide { self.guide = false } }
+#if DEBUG
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if self.visiblePreviews.count == GlowScene.allCases.count {
+                Text("\u{200B}")
+                    .frame(width: 1, height: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier("glow.settings.previewsReady")
+            }
+        }
+#endif
     }
 
     private var layout: Binding<PillCameras?> {
@@ -217,28 +232,42 @@ struct GlowSettings: View {
         })
     }
 
+    private func recordPreviewVisible(_ scene: GlowScene) {
+#if DEBUG
+        self.visiblePreviews.insert(scene)
+#endif
+    }
+
     private func choice(_ scene: GlowScene, _ label: String) -> some View {
         let selected = (self.settings.scene ?? .stars) == scene
+        let shape = RoundedRectangle(cornerRadius: 16)
         return Button {
             self.settings.scene = scene
         } label: {
             VStack {
                 if let bundle = self.config.glow.bundle {
-                    GlowPreview(scene: scene, bundle: bundle)
-                        .frame(maxWidth: .infinity, minHeight: 96)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                    GlowPreview(scene: scene, bundle: bundle) {
+                        self.recordPreviewVisible(scene)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 96)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
                 HStack {
                     Text(label)
                     if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
-                }.padding(.bottom, 8)
+                }
+                .padding(.top, self.config.glow.bundle == nil ? 8 : 0)
+                .padding(.bottom, 8)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? Color.solOrangeAdaptive : .clear, lineWidth: 2))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(selected ? Color.solOrangeAdaptive : .clear, lineWidth: 2))
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("glow.settings.scene.\(scene.rawValue)")
     }
 }
 

@@ -294,6 +294,13 @@ struct ContentView: View {
                     self.onboardingFlow.markCompletedForUITest()
                 }
 
+                if arguments.contains("--ui-test-glow") {
+                    self.appConfig.glow.seedUITest()
+                    var controls = GlowPreferences.load()
+                    controls.scene = nil
+                    precondition(controls.save(), "Failed to reset Glow scene preference for UI test")
+                }
+
                 if arguments.contains("--ui-test-journal-mark-generic") {
                     self.showGenericJournalMarkPreview = true
                 }

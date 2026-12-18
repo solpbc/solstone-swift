@@ -12,6 +12,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, tapping anywhere on a scene in glow settings switches to it, not only the name underneath.
 - longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.
 
 ## [2.0.38 (194)] - 2026-12-17

@@ -26,6 +26,23 @@ final class GlowLibrary {
     private var refresh: Task<Void, Never>?
     private var bound = false
     private var generation = UUID()
+#if DEBUG
+    @ObservationIgnored private var debugLocked = false
+
+    func seedUITest() {
+        self.debugLocked = true
+        self.refresh?.cancel()
+        self.refresh = nil
+        self.generation = UUID()
+        self.supported = true
+        do {
+            self.bundle = try GlowBundle()
+        } catch {
+            preconditionFailure("Failed to load bundled Glow scenes for UI test: \(error)")
+        }
+        self.revision = UUID()
+    }
+#endif
 
     init(cache: GlowCache = GlowCache(), client: AuthenticatedHomeClient = AuthenticatedHomeClient()) {
         self.cache = cache
@@ -51,6 +68,9 @@ final class GlowLibrary {
     }
 
     func withdrawn(ownerID: UUID) async {
+#if DEBUG
+        if self.debugLocked { return }
+#endif
         guard let owner, owner.id == ownerID else { return }
         self.refresh?.cancel()
         self.generation = UUID()
@@ -62,6 +82,9 @@ final class GlowLibrary {
     }
 
     private func unlink() {
+#if DEBUG
+        if self.debugLocked { return }
+#endif
         UserDefaults.standard.removeObject(forKey: self.guideKey)
         self.retire()
         let previous = self.purge
@@ -72,6 +95,9 @@ final class GlowLibrary {
     }
 
     func synchronize(config: AppConfig, tunnel: TunnelManager, enabled: Bool = GlowFeature.enabled) {
+#if DEBUG
+        if self.debugLocked { return }
+#endif
         guard enabled else { return }
         let store = config.store
         if !self.bound {
