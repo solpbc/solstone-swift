@@ -23,6 +23,9 @@ nonisolated struct ObsidianNoteRecord: Codable, Equatable, Sendable {
     var contentIsCurrent: Bool = true
     var firstMissingStamp: ObsidianStamp? = nil
     var lastImmutableWindowStart: Int64? = nil
+    var lastImmutablePath: String? = nil
+    var displacedImmutablePaths: [String]? = nil
+    var displacedImmutableWindowStart: Int64? = nil
 }
 
 nonisolated struct ObsidianPendingChange: Codable, Equatable, Sendable {
@@ -38,6 +41,7 @@ nonisolated struct ObsidianPendingChange: Codable, Equatable, Sendable {
     var windowKey: String
     var documentIdentifier: Int?
     var firstSight: Bool = false
+    var replacesImmutableWindowStart: Int64? = nil
 }
 
 nonisolated struct ObsidianOutboxItem: Codable, Equatable, Sendable {
@@ -83,6 +87,9 @@ nonisolated struct ObsidianVaultState: Codable, Equatable, Sendable {
             self.table[path]?.lastReportedTime = nil
             self.table[path]?.lastReportedWindowKey = nil
             self.table[path]?.lastImmutableWindowStart = nil
+            self.table[path]?.lastImmutablePath = nil
+            self.table[path]?.displacedImmutablePaths = nil
+            self.table[path]?.displacedImmutableWindowStart = nil
         }
         self.sameNameChecked = false
     }

@@ -243,10 +243,22 @@ final class ObsidianStoreWritesTests: XCTestCase {
         XCTAssertTrue(engine.status.showsRetryStoreLoad)
         XCTAssertFalse(engine.status.allowsChooseVaultInSetup)
 
-        // Replace store.json with a valid enabled vault holding one closed pending change;
-        // retryStoreLoad must load the store AND run post-load delivery bootstrap.
+        // Replace store.json with a valid enabled vault holding one already-packed outbox item
+        // (with its payload file in outbox/); retryStoreLoad must load the store and deliver the
+        // packed item without packing unverified mutable windows.
+        try FileManager.default.createDirectory(at: store.outboxDirectoryURL, withIntermediateDirectories: true)
+        let packed = try ObsidianWindowPacker.pack(
+            self.backlog(noteCount: 1, textBytes: 64),
+            now: Date(timeIntervalSince1970: 1_700_001_000),
+            directory: store.outboxDirectoryURL
+        )
+        XCTAssertEqual(packed.vault.outboxItems.count, 1)
+        let packedItem = try XCTUnwrap(packed.vault.outboxItems.first)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: store.outboxDirectoryURL.appendingPathComponent("\(packedItem.itemID.uuidString).jsonl").path
+        ))
         let repaired = ObsidianStore(rootURL: self.root.appendingPathComponent("repaired", isDirectory: true))
-        repaired.document.vaults["vault"] = self.backlog(noteCount: 1, textBytes: 64)
+        repaired.document.vaults["vault"] = packed.vault
         repaired.document.selectedVaultID = "vault"
         repaired.document.enabled = true
         try repaired.save()
@@ -258,7 +270,7 @@ final class ObsidianStoreWritesTests: XCTestCase {
         XCTAssertNil(engine.status.attention)
         XCTAssertFalse(engine.status.showsRetryStoreLoad)
         XCTAssertTrue(engine.status.allowsChooseVaultInSetup)
-        XCTAssertEqual(delivery.delivered.count, 1)
+        XCTAssertEqual(delivery.delivered.map(\.itemID), [packedItem.itemID])
 
         // 2. privateSaveFault clears via retrySave even when the source is turned off.
         engine.turnOff()
@@ -271,5 +283,42 @@ final class ObsidianStoreWritesTests: XCTestCase {
         await engine.retrySave()
         XCTAssertNil(engine.status.attention)
         XCTAssertFalse(engine.status.showsRetrySave)
+    }
+
+    func testRetryStoreLoadDoesNotPackPendingChangesWithoutBookmark() async throws {
+        let storeFile = self.root.appendingPathComponent("store.json")
+        try Data("{corrupt".utf8).write(to: storeFile)
+        let store = ObsidianStore(rootURL: self.root)
+        XCTAssertTrue(store.hasFault)
+
+        let delivery = RecordingObsidianDelivery()
+        let engine = ObsidianSourceEngine(store: store, delivery: delivery)
+
+        try FileManager.default.createDirectory(at: store.outboxDirectoryURL, withIntermediateDirectories: true)
+        let packed = try ObsidianWindowPacker.pack(
+            self.backlog(noteCount: 1, textBytes: 32),
+            now: Date(timeIntervalSince1970: 1_700_001_000),
+            directory: store.outboxDirectoryURL
+        )
+        let packedItem = try XCTUnwrap(packed.vault.outboxItems.first)
+
+        // Vault has no bookmark: one already-packed outbox item and one due mutable pending change.
+        var vault = self.backlog(noteCount: 1, textBytes: 64)
+        vault.bookmarkData = nil
+        vault.outboxItems = [packedItem]
+        let repaired = ObsidianStore(rootURL: self.root.appendingPathComponent("repaired-nobm", isDirectory: true))
+        repaired.document.vaults["vault"] = vault
+        repaired.document.selectedVaultID = "vault"
+        repaired.document.enabled = true
+        try repaired.save()
+        try FileManager.default.removeItem(at: storeFile)
+        try FileManager.default.copyItem(at: repaired.storeFileURL, to: storeFile)
+
+        await engine.retryStoreLoad()
+        XCTAssertTrue(store.isLoaded)
+        XCTAssertNil(engine.status.attention)
+        XCTAssertEqual(delivery.delivered.map(\.itemID), [packedItem.itemID])
+        XCTAssertEqual(store.document.vaults["vault"]?.pendingChanges.count, 1)
+        XCTAssertTrue(store.document.vaults["vault"]?.outboxItems.isEmpty ?? false)
     }
 }

@@ -9,11 +9,23 @@ nonisolated struct ObsidianPackedWindows: Sendable {
 }
 
 nonisolated enum ObsidianWindowPacker {
+    private struct GroupKey: Hashable, Comparable, Sendable {
+        let startEpochSeconds: Int64
+        let timeZoneIdentifier: String
+
+        static func < (lhs: Self, rhs: Self) -> Bool {
+            if lhs.startEpochSeconds != rhs.startEpochSeconds {
+                return lhs.startEpochSeconds < rhs.startEpochSeconds
+            }
+            return lhs.timeZoneIdentifier < rhs.timeZoneIdentifier
+        }
+    }
+
     static func pack(_ original: ObsidianVaultState, now: Date, directory: URL) throws -> ObsidianPackedWindows {
         var vault = original
         let grouped = Dictionary(grouping: vault.pendingChanges, by: groupKey)
         let pathsByID = Dictionary(uniqueKeysWithValues: vault.table.map { ($0.value.logicalID, $0.key) })
-        var closed = Set<String>()
+        var closed = Set<GroupKey>()
         for key in grouped.keys.sorted() {
             try Task.checkCancellation()
             guard let changes = grouped[key], let first = changes.first,
@@ -52,11 +64,12 @@ nonisolated enum ObsidianWindowPacker {
                     noteIdentityHashes: Array(Set(chunk.filter { $0.change != .removed }.map(\.logicalKey))).sorted()))
             }
             for change in changes {
-                if let path = pathsByID[change.logicalKey] {
-                    let previous = vault.table[path]?.lastImmutableWindowStart ?? Int64.min
-                    vault.table[path]?.lastImmutableWindowStart = max(previous,
-                        change.changedAt.window.startEpochSeconds)
-                }
+                guard change.change != .removed,
+                      let path = pathsByID[change.logicalKey],
+                      var record = vault.table[path]
+                else { continue }
+                self.recordPackedNonRemoved(change: change, onto: &record)
+                vault.table[path] = record
             }
             closed.insert(key)
         }
@@ -64,7 +77,55 @@ nonisolated enum ObsidianWindowPacker {
         return ObsidianPackedWindows(vault: vault, changed: !closed.isEmpty)
     }
 
-    private static func groupKey(_ change: ObsidianPendingChange) -> String {
-        "\(change.changedAt.window.startEpochSeconds)|\(change.changedAt.timeZoneIdentifier)"
+    private static func recordPackedNonRemoved(change: ObsidianPendingChange, onto record: inout ObsidianNoteRecord) {
+        var displaced = record.displacedImmutablePaths ?? []
+        let consumedDisplaced = displaced.contains { $0 == change.path || $0 == change.previousPath }
+        let previousDisplacedStart = record.displacedImmutableWindowStart
+        displaced.removeAll { $0 == change.path || $0 == change.previousPath }
+        let start = change.changedAt.window.startEpochSeconds
+        if let previousStart = record.lastImmutableWindowStart, start < previousStart {
+            if record.lastImmutablePath == nil || record.lastImmutablePath == change.previousPath {
+                record.lastImmutablePath = change.path
+            } else if record.lastImmutablePath != change.path, !displaced.contains(change.path) {
+                displaced.append(change.path)
+                record.displacedImmutableWindowStart = max(record.displacedImmutableWindowStart ?? start, start)
+            }
+        } else {
+            let previousStart = record.lastImmutableWindowStart
+            record.lastImmutableWindowStart = start
+            if let oldPath = record.lastImmutablePath,
+               oldPath != change.path,
+               oldPath != change.previousPath,
+               !displaced.contains(oldPath)
+            {
+                displaced.append(oldPath)
+                if let previousStart {
+                    record.displacedImmutableWindowStart = max(
+                        record.displacedImmutableWindowStart ?? previousStart,
+                        previousStart
+                    )
+                }
+            }
+            record.lastImmutablePath = change.path
+        }
+        if consumedDisplaced, let previousDisplacedStart {
+            record.lastImmutableWindowStart = max(
+                record.lastImmutableWindowStart ?? previousDisplacedStart,
+                previousDisplacedStart
+            )
+        }
+        if displaced.isEmpty {
+            record.displacedImmutablePaths = nil
+            record.displacedImmutableWindowStart = nil
+        } else {
+            record.displacedImmutablePaths = displaced
+        }
+    }
+
+    private static func groupKey(_ change: ObsidianPendingChange) -> GroupKey {
+        GroupKey(
+            startEpochSeconds: change.changedAt.window.startEpochSeconds,
+            timeZoneIdentifier: change.changedAt.timeZoneIdentifier
+        )
     }
 }

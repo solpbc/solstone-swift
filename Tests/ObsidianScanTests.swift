@@ -1825,6 +1825,363 @@ final class ObsidianScanTests: XCTestCase {
         await engine.recordDelivered(manifest: ObsidianTransfer.manifest(for: item),
             successKind: .delivered(serverPath: nil, serverTimestamp: nil))
     }
+
+    // MARK: - Scan-Before-Pack Ordering & Orphan Outbox Pruning
+
+    private func makeLocalVaultResources(name: String) -> ObsidianLocationResources {
+        ObsidianLocationResources(
+            isDirectory: true,
+            isUbiquitousItem: false,
+            volumeIsLocal: true,
+            canonicalPath: "/var/mobile/Containers/Data/Application/UUID/Documents/\(name)",
+            isSymbolicLink: false
+        )
+    }
+
+    /// Creates a vault with `note.md` sealed in W0, edited to "v2" in W1, removed from disk, and
+    /// observed missing once at W1+30 while paused. Returns `(store, engine, vaultID, initialItemID)`.
+    private func preparePendingDeleteAfterFirstMiss(name: String, storeSubdir: String) async throws -> (ObsidianStore, ObsidianSourceEngine, String, UUID) {
+        let dir = self.testDir.appendingPathComponent(storeSubdir, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = ObsidianStore(rootURL: dir)
+        let engine = ObsidianSourceEngine(store: store)
+        engine.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+
+        let vaultURL = try self.createTestVault(name: name)
+        let noteURL = vaultURL.appendingPathComponent("note.md")
+        let t0 = Date(timeIntervalSince1970: 1_700_000_100)
+        try "v1".write(to: noteURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: t0], ofItemAtPath: noteURL.path)
+
+        let t0Obs = Date(timeIntervalSince1970: 1_700_000_110)
+        engine.clock = { t0Obs }
+        _ = await engine.chooseVault(url: vaultURL, resources: self.makeLocalVaultResources(name: name))
+        await engine.turnOn()
+        let vaultID = try XCTUnwrap(store.document.selectedVaultID)
+
+        // Seal W0 (closes at 1_700_000_490).
+        let tSeal = Date(timeIntervalSince1970: 1_700_000_495)
+        engine.clock = { tSeal }
+        await engine.closeDueWindowsAndDeliver()
+        let initialItem = try XCTUnwrap(store.document.vaults[vaultID]?.outboxItems.first)
+
+        // Edit in W1 (closes at 1_700_000_790).
+        let tEdit = Date(timeIntervalSince1970: 1_700_000_500)
+        try "v2".write(to: noteURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: tEdit], ofItemAtPath: noteURL.path)
+        let tEditObs = Date(timeIntervalSince1970: 1_700_000_505)
+        engine.clock = { tEditObs }
+        await engine.checkNow()
+        XCTAssertEqual(store.document.vaults[vaultID]?.pendingChanges.count, 1)
+
+        // Delete on disk, record first miss at W1+120 while paused.
+        try FileManager.default.removeItem(at: noteURL)
+        engine.pause()
+        let tMiss1 = Date(timeIntervalSince1970: 1_700_000_520)
+        engine.clock = { tMiss1 }
+        await engine.checkNow()
+        XCTAssertEqual(store.document.vaults[vaultID]?.pendingChanges.count, 1)
+        return (store, engine, vaultID, initialItem.itemID)
+    }
+
+    private func assertOnlyRemovedNotePacked(store: ObsidianStore, vaultID: String, initialItemID: UUID) throws {
+        let items = store.document.vaults[vaultID]?.outboxItems ?? []
+        let added = items.filter { $0.itemID != initialItemID }
+        XCTAssertEqual(added.count, 1)
+        let item = try XCTUnwrap(added.first)
+        let data = try Data(contentsOf: store.outboxDirectoryURL.appendingPathComponent("\(item.itemID.uuidString).jsonl"))
+        let text = try XCTUnwrap(String(data: data, encoding: .utf8))
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
+        XCTAssertEqual(lines.count, 1)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(lines[0].utf8)) as? [String: Any])
+        XCTAssertEqual(json["change"] as? String, "removed")
+        XCTAssertEqual(json["path"] as? String, "note.md")
+        XCTAssertFalse(text.contains("\"v2\""))
+    }
+
+    func testLaunchResumeAndRetryStoreLoadScanBeforePackingDueWindows() async throws {
+        let pastClose = Date(timeIntervalSince1970: 1_700_000_900)
+
+        // 1. resume() clears lastScanEndedAt synchronously and scans before packing W1.
+        let (resumeStore, resumeEngine, resumeVaultID, resumeInitialID) =
+            try await self.preparePendingDeleteAfterFirstMiss(name: "ResumeOrder", storeSubdir: "store-resume")
+        XCTAssertNotNil(resumeEngine.lastScanEndedAt)
+        resumeEngine.clock = { pastClose }
+        let resumeDone = self.expectation(description: "resume task completes")
+        resumeEngine.testAfterResumeTask = { resumeDone.fulfill() }
+        resumeEngine.resume()
+        XCTAssertNil(resumeEngine.lastScanEndedAt)
+        await self.fulfillment(of: [resumeDone], timeout: 5)
+        try self.assertOnlyRemovedNotePacked(store: resumeStore, vaultID: resumeVaultID, initialItemID: resumeInitialID)
+
+        // setAppActive false -> true clears lastScanEndedAt synchronously.
+        XCTAssertNotNil(resumeEngine.lastScanEndedAt)
+        resumeEngine.setAppActive(true)
+        defer { resumeEngine.setAppActive(false) }
+        XCTAssertNil(resumeEngine.lastScanEndedAt)
+        resumeEngine.setAppActive(false)
+
+        // 2. launch() scans before packing W1.
+        let (launchStore, _, launchVaultID, launchInitialID) =
+            try await self.preparePendingDeleteAfterFirstMiss(name: "LaunchOrder", storeSubdir: "store-launch")
+        launchStore.document.paused = false
+        try launchStore.save()
+        let relaunchedStore = ObsidianStore(rootURL: launchStore.rootURL)
+        let relaunched = ObsidianSourceEngine(store: relaunchedStore)
+        relaunched.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+        relaunched.clock = { pastClose }
+        await relaunched.launch()
+        try self.assertOnlyRemovedNotePacked(store: relaunchedStore, vaultID: launchVaultID, initialItemID: launchInitialID)
+
+        // 3. retryStoreLoad() scans before packing W1.
+        let (retrySource, _, retryVaultID, retryInitialID) =
+            try await self.preparePendingDeleteAfterFirstMiss(name: "RetryOrder", storeSubdir: "store-retry")
+        retrySource.document.paused = false
+        try retrySource.save()
+        let validBytes = try Data(contentsOf: retrySource.storeFileURL)
+        try Data("{corrupt".utf8).write(to: retrySource.storeFileURL)
+        let faultStore = ObsidianStore(rootURL: retrySource.rootURL)
+        XCTAssertTrue(faultStore.hasFault)
+        let retryEngine = ObsidianSourceEngine(store: faultStore)
+        retryEngine.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+        retryEngine.clock = { pastClose }
+        try validBytes.write(to: retrySource.storeFileURL)
+        await retryEngine.retryStoreLoad()
+        XCTAssertTrue(faultStore.isLoaded)
+        try self.assertOnlyRemovedNotePacked(store: faultStore, vaultID: retryVaultID, initialItemID: retryInitialID)
+    }
+
+    func testUnreadableVaultOnLaunchAndResumeDeliversOutboxWithoutPackingPending() async throws {
+        let store = ObsidianStore(rootURL: self.storeURL)
+        let engine = ObsidianSourceEngine(store: store)
+        engine.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+        let vaultURL = try self.createTestVault(name: "UnreadableVault")
+        let noteURL = vaultURL.appendingPathComponent("note.md")
+        let t0 = Date(timeIntervalSince1970: 1_700_000_100)
+        try "v1".write(to: noteURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: t0], ofItemAtPath: noteURL.path)
+        let t0Obs = Date(timeIntervalSince1970: 1_700_000_110)
+        engine.clock = { t0Obs }
+        _ = await engine.chooseVault(url: vaultURL, resources: self.makeLocalVaultResources(name: "UnreadableVault"))
+        await engine.turnOn()
+        let vaultID = try XCTUnwrap(store.document.selectedVaultID)
+
+        // Seal W0 into outbox (with payload on disk), then add a mutable W1 edit while paused.
+        let tSeal = Date(timeIntervalSince1970: 1_700_000_495)
+        engine.clock = { tSeal }
+        await engine.closeDueWindowsAndDeliver()
+        let packed1 = try XCTUnwrap(store.document.vaults[vaultID]?.outboxItems.first)
+        engine.pause()
+        let tEdit = Date(timeIntervalSince1970: 1_700_000_500)
+        try "v2".write(to: noteURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: tEdit], ofItemAtPath: noteURL.path)
+        let tEditObs = Date(timeIntervalSince1970: 1_700_000_505)
+        engine.clock = { tEditObs }
+        await engine.checkNow()
+        XCTAssertEqual(store.document.vaults[vaultID]?.pendingChanges.count, 1)
+
+        // Remove vault root so scans fail with accessLost.
+        try FileManager.default.removeItem(at: vaultURL)
+        let pastClose = Date(timeIntervalSince1970: 1_700_000_900)
+
+        // launch() delivers already-packed outbox item and leaves W1 pending unpacked.
+        store.document.paused = false
+        try store.save()
+        let launchDelivery = ScanTestObsidianDelivery()
+        let launchStore = ObsidianStore(rootURL: self.storeURL)
+        let launchEngine = ObsidianSourceEngine(store: launchStore, delivery: launchDelivery)
+        launchEngine.clock = { pastClose }
+        await launchEngine.launch()
+        XCTAssertEqual(launchDelivery.delivered.map(\.itemID), [packed1.itemID])
+        XCTAssertEqual(launchStore.document.vaults[vaultID]?.pendingChanges.count, 1)
+        XCTAssertTrue(launchStore.document.vaults[vaultID]?.outboxItems.isEmpty ?? false)
+
+        // resume() likewise delivers a second already-packed outbox item and leaves W1 pending unpacked.
+        let packed2ID = UUID()
+        let payload2 = Data("{\"v\":1}\n".utf8)
+        _ = try launchStore.writeOutboxPayload(itemID: packed2ID, bytes: payload2)
+        let packed2 = ObsidianOutboxItem(itemID: packed2ID, filename: "p2.jsonl",
+            window: ObsidianWindow(day: "20231114", segment: "151500_300", startEpochSeconds: 1_700_000_100),
+            createdAt: t0, lineCount: 1, byteCount: payload2.count, sha256Hex: ObsidianWire.sha256Hex(payload2),
+            timeZoneIdentifier: "America/Denver", offsetSeconds: -25200, vaultID: vaultID, folderName: "UnreadableVault")
+        launchStore.document.vaults[vaultID]?.outboxItems = [packed2]
+        launchStore.document.paused = true
+        try launchStore.save()
+        let resumeDelivery = ScanTestObsidianDelivery()
+        launchEngine.delivery = resumeDelivery
+        let resumeDone = self.expectation(description: "resume unreadable vault completes")
+        launchEngine.testAfterResumeTask = { resumeDone.fulfill() }
+        launchEngine.resume()
+        await self.fulfillment(of: [resumeDone], timeout: 5)
+        XCTAssertEqual(resumeDelivery.delivered.map(\.itemID), [packed2ID])
+        XCTAssertEqual(launchStore.document.vaults[vaultID]?.pendingChanges.count, 1)
+        XCTAssertTrue(launchStore.document.vaults[vaultID]?.outboxItems.isEmpty ?? false)
+    }
+
+    func testActiveLoopElseWakeDoesNotPackAfterIncompleteScanOrAccessLost() async throws {
+        let store = ObsidianStore(rootURL: self.storeURL)
+        let delivery = ScanTestObsidianDelivery()
+        let engine = ObsidianSourceEngine(store: store, delivery: delivery)
+        engine.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+
+        let vaultURL = try self.createTestVault(name: "LoopVault")
+        let subdir = vaultURL.appendingPathComponent("sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: subdir, withIntermediateDirectories: true)
+        let noteURL = subdir.appendingPathComponent("note.md")
+        let t0 = Date(timeIntervalSince1970: 1_700_000_100)
+        try "v1".write(to: noteURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: t0], ofItemAtPath: noteURL.path)
+
+        let t1 = Date(timeIntervalSince1970: 1_700_000_110)
+        engine.clock = { t1 }
+        _ = await engine.chooseVault(url: vaultURL, resources: self.makeLocalVaultResources(name: "LoopVault"))
+        await engine.turnOn()
+        let vaultID = try XCTUnwrap(store.document.selectedVaultID)
+
+        // Scan just before W0 close (490) so lastScanEndedAt = 480 and W0 stays pending.
+        let tBeforeClose = Date(timeIntervalSince1970: 1_700_000_480)
+        engine.clock = { tBeforeClose }
+        await engine.checkNow()
+        XCTAssertEqual(engine.lastScanEndedAt, tBeforeClose)
+        XCTAssertEqual(store.document.vaults[vaultID]?.pendingChanges.count, 1)
+
+        // Seed one already-packed outbox item to confirm it still delivers during the else wake.
+        let readyID = UUID()
+        let readyBytes = Data("{\"v\":1}\n".utf8)
+        _ = try store.writeOutboxPayload(itemID: readyID, bytes: readyBytes)
+        let readyItem = ObsidianOutboxItem(itemID: readyID, filename: "ready.jsonl",
+            window: ObsidianWindow(day: "20231114", segment: "151000_300", startEpochSeconds: 1_699_999_800),
+            createdAt: Date(timeIntervalSince1970: 1_699_999_800), lineCount: 1, byteCount: readyBytes.count,
+            sha256Hex: ObsidianWire.sha256Hex(readyBytes), timeZoneIdentifier: "America/Denver",
+            offsetSeconds: -25200, vaultID: vaultID, folderName: "LoopVault")
+        store.document.vaults[vaultID]?.outboxItems = [readyItem]
+        try store.save()
+
+        // 1. incompleteScanOccurred keeps W0 unpacked in the else branch (clock < 480 + 60).
+        chmod(subdir.path, 0o000)
+        do {
+            defer { chmod(subdir.path, 0o755) }
+            let tFail = Date(timeIntervalSince1970: 1_700_000_485)
+            engine.clock = { tFail }
+            await engine.checkNow()
+            XCTAssertTrue(engine.incompleteScanOccurred)
+            XCTAssertFalse(engine.shouldPackDueInActiveLoop)
+
+            let tWake = Date(timeIntervalSince1970: 1_700_000_500)
+            engine.clock = { tWake }
+            await engine.runActiveLoopIteration()
+            XCTAssertEqual(delivery.delivered.map(\.itemID), [readyID])
+            XCTAssertEqual(store.document.vaults[vaultID]?.pendingChanges.count, 1)
+            XCTAssertTrue(store.document.vaults[vaultID]?.outboxItems.isEmpty ?? false)
+        }
+
+        // 2. accessLostOccurred also keeps W0 unpacked in the else branch (clock < 480 + 60).
+        engine.incompleteScanOccurred = false
+        try FileManager.default.removeItem(at: vaultURL)
+        let tLost = Date(timeIntervalSince1970: 1_700_000_505)
+        engine.clock = { tLost }
+        await engine.checkNow()
+        XCTAssertEqual(engine.status.attention, .accessLost)
+        XCTAssertFalse(engine.shouldPackDueInActiveLoop)
+
+        let tWake2 = Date(timeIntervalSince1970: 1_700_000_510)
+        engine.clock = { tWake2 }
+        await engine.runActiveLoopIteration()
+        XCTAssertEqual(store.document.vaults[vaultID]?.pendingChanges.count, 1)
+        XCTAssertTrue(store.document.vaults[vaultID]?.outboxItems.isEmpty ?? false)
+    }
+
+    func testLaunchAndRetryStoreLoadPruneOrphanOutboxFilesSafely() async throws {
+        let store = ObsidianStore(rootURL: self.storeURL)
+        let activeID = UUID()
+        let inactiveID = UUID()
+        func makeItem(_ id: UUID, vaultID: String) -> ObsidianOutboxItem {
+            ObsidianOutboxItem(itemID: id, filename: "\(id.uuidString).jsonl",
+                window: ObsidianWindow(day: "20231114", segment: "151500_300", startEpochSeconds: 1_700_000_100),
+                createdAt: Date(), lineCount: 1, byteCount: 2, sha256Hex: "aa",
+                timeZoneIdentifier: "America/Denver", offsetSeconds: -25200, vaultID: vaultID, folderName: "Notes")
+        }
+        var activeVault = ObsidianVaultState(id: "v1", folderName: "Active")
+        activeVault.outboxItems = [makeItem(activeID, vaultID: "v1")]
+        var inactiveVault = ObsidianVaultState(id: "v2", folderName: "Inactive")
+        inactiveVault.outboxItems = [makeItem(inactiveID, vaultID: "v2")]
+        store.document.vaults = ["v1": activeVault, "v2": inactiveVault]
+        store.document.selectedVaultID = "v1"
+        store.document.enabled = false
+        try store.save()
+
+        let fm = FileManager.default
+        let outbox = store.outboxDirectoryURL
+
+        // 1. Missing outbox directory is a clean no-op.
+        if fm.fileExists(atPath: outbox.path) {
+            try fm.removeItem(at: outbox)
+        }
+        let absentEngine = ObsidianSourceEngine(store: ObsidianStore(rootURL: self.storeURL))
+        await absentEngine.launch()
+        XCTAssertFalse(fm.fileExists(atPath: outbox.path))
+
+        // 2. launch() prunes unreferenced UUID.jsonl (case-insensitive) while keeping referenced,
+        //    non-UUID, non-.jsonl, and directory entries.
+        try fm.createDirectory(at: outbox, withIntermediateDirectories: true)
+        let orphanUpper = outbox.appendingPathComponent("\(UUID().uuidString).jsonl")
+        let orphanLower = outbox.appendingPathComponent("\(UUID().uuidString.lowercased()).jsonl")
+        let activeFile = outbox.appendingPathComponent("\(activeID.uuidString).jsonl")
+        let inactiveFile = outbox.appendingPathComponent("\(inactiveID.uuidString.lowercased()).jsonl")
+        let nonUUIDFile = outbox.appendingPathComponent("keep-me.jsonl")
+        let tmpFile = outbox.appendingPathComponent("\(UUID().uuidString).tmp")
+        let uuidDir = outbox.appendingPathComponent("\(UUID().uuidString).jsonl", isDirectory: true)
+        for file in [orphanUpper, orphanLower, activeFile, inactiveFile, nonUUIDFile, tmpFile] {
+            try Data("x".utf8).write(to: file)
+        }
+        try fm.createDirectory(at: uuidDir, withIntermediateDirectories: true)
+
+        let launchEngine = ObsidianSourceEngine(store: ObsidianStore(rootURL: self.storeURL))
+        await launchEngine.launch()
+        XCTAssertFalse(fm.fileExists(atPath: orphanUpper.path))
+        XCTAssertFalse(fm.fileExists(atPath: orphanLower.path))
+        XCTAssertTrue(fm.fileExists(atPath: activeFile.path))
+        XCTAssertTrue(fm.fileExists(atPath: inactiveFile.path))
+        XCTAssertTrue(fm.fileExists(atPath: nonUUIDFile.path))
+        XCTAssertTrue(fm.fileExists(atPath: tmpFile.path))
+        XCTAssertTrue(fm.fileExists(atPath: uuidDir.path))
+
+        // 3. Corrupt/unloaded store keeps ALL files intact on launch() and retryStoreLoad().
+        let validBytes = try Data(contentsOf: store.storeFileURL)
+        try Data("{corrupt".utf8).write(to: store.storeFileURL)
+        let orphanDuringFault = outbox.appendingPathComponent("\(UUID().uuidString).jsonl")
+        try Data("x".utf8).write(to: orphanDuringFault)
+
+        let faultStore = ObsidianStore(rootURL: self.storeURL)
+        XCTAssertTrue(faultStore.hasFault)
+        let faultEngine = ObsidianSourceEngine(store: faultStore)
+        await faultEngine.launch()
+        await faultEngine.retryStoreLoad()
+        XCTAssertTrue(fm.fileExists(atPath: orphanDuringFault.path))
+        XCTAssertTrue(fm.fileExists(atPath: activeFile.path))
+        XCTAssertTrue(fm.fileExists(atPath: inactiveFile.path))
+
+        // 4. Once store.json is valid again, retryStoreLoad() prunes the orphan while keeping referenced files.
+        try validBytes.write(to: store.storeFileURL)
+        await faultEngine.retryStoreLoad()
+        XCTAssertTrue(faultStore.isLoaded)
+        XCTAssertFalse(fm.fileExists(atPath: orphanDuringFault.path))
+        XCTAssertTrue(fm.fileExists(atPath: activeFile.path))
+        XCTAssertTrue(fm.fileExists(atPath: inactiveFile.path))
+        XCTAssertTrue(fm.fileExists(atPath: nonUUIDFile.path))
+    }
+}
+
+@MainActor
+private final class ScanTestObsidianDelivery: ObsidianNoteDelivering {
+    var delivered: [ObsidianOutboxItem] = []
+
+    func deliver(item: ObsidianOutboxItem, fileURL: URL) async throws -> TransferEnqueueIfAbsentOutcome {
+        self.delivered.append(item)
+        return .enqueued
+    }
+
+    func queuedFileCount() async -> Int { 0 }
 }
 
 private extension Result where Success == Void, Failure: Equatable {

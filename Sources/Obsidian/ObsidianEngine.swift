@@ -113,7 +113,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     private var activeLoop: Task<Void, Never>?
     private var appIsActive = false
     private var isResolvingBookmark = false
-    private var lastScanEndedAt: Date?
+    private(set) var lastScanEndedAt: Date?
     private var lastScanDuration: TimeInterval = 0
     var incompleteScanOccurred = false {
         didSet { if !self.incompleteScanOccurred { self.incompleteScanError = nil } }
@@ -134,6 +134,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     var transferSnapshots: [TransferItemSnapshot] = []
     var testAfterWalkBeforeGenerationCheck: (@MainActor () -> Void)? = nil
     var testAfterPreparingCheckpoint: (@MainActor () -> Void)? = nil
+    var testAfterResumeTask: (@MainActor () -> Void)? = nil
 
     init(
         store: ObsidianStore,
@@ -293,10 +294,15 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     func resume() {
         guard self.store.isLoaded, self.store.document.enabled else { return }
         self.store.document.paused = false
+        self.lastScanEndedAt = nil
         self.saveControlState()
         self.refreshStatus()
         Task {
-            await self.closeDueWindowsAndDeliver()
+            defer { self.testAfterResumeTask?() }
+            let scanned = await self.scanIfPossible()
+            if !self.store.document.paused && !scanned && !self.isScanning {
+                await self.closeDueWindowsAndDeliver(packDue: false)
+            }
         }
     }
 
@@ -318,13 +324,14 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         }
         self.persistenceFailed = false
         self.replayOnLaunch()
-        await self.closeDueWindowsAndDeliver()
+        self.pruneOrphanOutboxFiles()
         self.refreshStatus()
         if self.store.document.enabled {
-            self.ensureActiveLoop()
-            if !self.store.document.paused {
-                await self.scanIfPossible()
+            let scanned = await self.scanIfPossible()
+            if !self.store.document.paused && !scanned && !self.isScanning {
+                await self.closeDueWindowsAndDeliver(packDue: false)
             }
+            self.ensureActiveLoop()
         }
     }
 
@@ -351,9 +358,12 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
 
     func launch() async {
         self.replayOnLaunch()
-        await self.closeDueWindowsAndDeliver()
+        self.pruneOrphanOutboxFiles()
         if self.store.document.enabled {
-            await self.scanIfPossible()
+            let scanned = await self.scanIfPossible()
+            if !self.store.document.paused && !scanned && !self.isScanning {
+                await self.closeDueWindowsAndDeliver(packDue: false)
+            }
         }
     }
 
@@ -425,6 +435,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     }
 
     func setAppActive(_ active: Bool) {
+        let wasActive = self.appIsActive
         self.appIsActive = active
         if !active {
             // Also fences a manual check whose worker completed just before
@@ -436,7 +447,24 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             self.activeLoop = nil
             return
         }
+        if !wasActive {
+            self.lastScanEndedAt = nil
+        }
         self.ensureActiveLoop()
+    }
+
+    var shouldPackDueInActiveLoop: Bool {
+        !self.accessLostOccurred && !self.incompleteScanOccurred
+    }
+
+    func runActiveLoopIteration() async {
+        let interval = self.lastScanDuration > 0.6 ? min(900, self.lastScanDuration * 100) : 60
+        let nextScan = self.lastScanEndedAt?.addingTimeInterval(interval) ?? self.clock()
+        if self.clock() >= nextScan {
+            await self.scanIfPossible()
+        } else {
+            await self.closeDueWindowsAndDeliver(packDue: self.shouldPackDueInActiveLoop)
+        }
     }
 
     private func ensureActiveLoop() {
@@ -444,13 +472,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.activeLoop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.appIsActive, self.store.document.enabled else { return }
-                let interval = self.lastScanDuration > 0.6 ? min(900, self.lastScanDuration * 100) : 60
-                let nextScan = self.lastScanEndedAt?.addingTimeInterval(interval) ?? self.clock()
-                if self.clock() >= nextScan {
-                    await self.scanIfPossible()
-                } else {
-                    await self.closeDueWindowsAndDeliver()
-                }
+                await self.runActiveLoopIteration()
                 let now = self.clock()
                 let followingScan = self.lastScanEndedAt?.addingTimeInterval(ObsidianWire.scanInterval(afterScanTaking: self.lastScanDuration)) ?? now.addingTimeInterval(60)
                 var nextWake = max(followingScan, now.addingTimeInterval(1))
@@ -490,14 +512,15 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
 
     // MARK: - Scan Orchestration
 
-    func scanIfPossible() async {
+    @discardableResult
+    func scanIfPossible() async -> Bool {
         guard !self.isScanning, !self.isClosingWindows, !self.persistenceFailed,
               self.store.isLoaded, self.store.document.enabled,
               let vaultID = self.store.document.selectedVaultID,
               let vault = self.store.document.vaults[vaultID],
               let bookmarkData = vault.bookmarkData
         else {
-            return
+            return false
         }
 
         self.isScanning = true
@@ -532,11 +555,11 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
                 worker.cancel()
             }
         } catch is CancellationError {
-            return
+            return false
         } catch ObsidianWalkError.cancelled {
-            return
+            return false
         } catch {
-            guard self.store.document.generation == generation else { return }
+            guard self.store.document.generation == generation else { return false }
             if Self.isVaultAccessLoss(error) {
                 self.accessLostOccurred = true
             } else {
@@ -544,7 +567,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
                 self.incompleteScanError = DiagnosticErrorCode.describe(error)
                 obsidianEngineLog.error("obsidian walk incomplete: \(DiagnosticErrorCode.describe(error), privacy: .public)")
             }
-            return
+            return false
         }
         let walkSnapshot = scopedWalk.snapshot
 
@@ -557,12 +580,12 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
               self.store.document.selectedVaultID == vaultID,
               !Task.isCancelled
         else {
-            return
+            return false
         }
 
-        guard var planned = scopedWalk.plannedVault else { return }
+        guard var planned = scopedWalk.plannedVault else { return false }
         if let bookmark = scopedWalk.refreshedBookmark { planned.bookmarkData = bookmark }
-        guard await self.commitPlannedVault(planned, vaultID: vaultID, generation: generation) else { return }
+        guard await self.commitPlannedVault(planned, vaultID: vaultID, generation: generation) else { return false }
         self.accessLostOccurred = false
         self.persistenceFailed = false
         self.incompleteScanOccurred = false
@@ -571,6 +594,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.replayOnLaunch()
         self.isScanning = false
         if !self.store.document.paused { await self.closeDueWindowsAndDeliver() }
+        return true
     }
 
     private func commitPlannedVault(_ plan: ObsidianVaultState, vaultID: String, generation: UInt64, requiresUnpaused: Bool = false) async -> Bool {
@@ -651,9 +675,49 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.refreshStatus()
     }
 
+    /// Removes unreferenced `<UUID>.jsonl` files left behind in the outbox by a crash between
+    /// writing a packed batch and committing `store.json` (or between committing adoption and
+    /// removing the payload). Runs synchronously on the main actor with no suspension between
+    /// collecting referenced IDs across all vaults and unlinking.
+    private func pruneOrphanOutboxFiles() {
+        guard self.store.isLoaded, !self.store.hasFault, !self.isClosingWindows else { return }
+        let outboxURL = self.store.outboxDirectoryURL
+        let fileManager = self.store.fileManager
+        var isDirectory: ObjCBool = false
+        guard fileManager.fileExists(atPath: outboxURL.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            return
+        }
+        guard let entries = try? fileManager.contentsOfDirectory(
+            at: outboxURL,
+            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
+            options: []
+        ) else {
+            return
+        }
+        var referenced = Set<UUID>()
+        for vault in self.store.document.vaults.values {
+            for item in vault.outboxItems {
+                referenced.insert(item.itemID)
+            }
+        }
+        for entry in entries {
+            guard let values = try? entry.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
+                  values.isRegularFile == true,
+                  values.isSymbolicLink != true
+            else {
+                continue
+            }
+            let name = entry.lastPathComponent
+            guard name.hasSuffix(".jsonl") else { continue }
+            let stem = String(name.dropLast(".jsonl".count))
+            guard let itemID = UUID(uuidString: stem), !referenced.contains(itemID) else { continue }
+            try? fileManager.removeItem(at: entry)
+        }
+    }
+
     // MARK: - Window Closing & Outbox Delivery
 
-    func closeDueWindowsAndDeliver() async {
+    func closeDueWindowsAndDeliver(packDue: Bool = true) async {
         guard self.store.isLoaded, !self.persistenceFailed,
               self.store.document.enabled,
               !self.store.document.paused,
@@ -666,26 +730,28 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.isClosingWindows = true
         defer { self.isClosingWindows = false }
         let generation = self.store.document.generation
-        let now = self.clock()
 
-        do {
-            try self.store.ensureDirectories()
-            let directory = self.store.outboxDirectoryURL
-            let input = vault
-            let packer = Task.detached(priority: .utility) { try ObsidianWindowPacker.pack(input, now: now, directory: directory) }
-            self.currentPacking = packer
-            defer { self.currentPacking = nil }
-            let packed = try await withTaskCancellationHandler { try await packer.value } onCancel: { packer.cancel() }
-            if packed.changed {
-                guard await self.commitPlannedVault(packed.vault, vaultID: vaultID, generation: generation, requiresUnpaused: true) else { return }
+        if packDue {
+            let now = self.clock()
+            do {
+                try self.store.ensureDirectories()
+                let directory = self.store.outboxDirectoryURL
+                let input = vault
+                let packer = Task.detached(priority: .utility) { try ObsidianWindowPacker.pack(input, now: now, directory: directory) }
+                self.currentPacking = packer
+                defer { self.currentPacking = nil }
+                let packed = try await withTaskCancellationHandler { try await packer.value } onCancel: { packer.cancel() }
+                if packed.changed {
+                    guard await self.commitPlannedVault(packed.vault, vaultID: vaultID, generation: generation, requiresUnpaused: true) else { return }
+                }
+                guard self.store.document.generation == generation,
+                      let fresh = self.store.document.vaults[vaultID] else { return }
+                vault = fresh
+            } catch is CancellationError { return }
+            catch {
+                self.notePersistenceFailure(error); self.refreshStatus()
+                return
             }
-            guard self.store.document.generation == generation,
-                  let fresh = self.store.document.vaults[vaultID] else { return }
-            vault = fresh
-        } catch is CancellationError { return }
-        catch {
-            self.notePersistenceFailure(error); self.refreshStatus()
-            return
         }
 
         // Adoption can suspend while scans, controls and acknowledgements commit.
