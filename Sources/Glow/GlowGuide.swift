@@ -222,24 +222,30 @@ nonisolated struct GlowGuidePlayback: Equatable, Sendable {
         self.userPaused.toggle()
     }
 
-    mutating func advance(by rawDelta: Double, tiles: [GlowGuideTile]) {
-        guard tiles.indices.contains(self.activeIndex) else { return }
-        let duration = tiles[self.activeIndex].scene.duration
-        guard duration > 0, duration.isFinite, rawDelta > 0 else { return }
-        let dt = min(rawDelta, Self.maxFrameDelta)
-        self.elapsed = (self.elapsed + dt).truncatingRemainder(dividingBy: duration)
-    }
-
-    mutating func clamp(to tiles: [GlowGuideTile]) {
-        guard !tiles.isEmpty else {
+    /// Reconciles `activeIndex` against an updated tile list (e.g. after a settings change).
+    /// Returns `true` and resets `elapsed` to `0` only when the index was clamped or the active
+    /// tile's scene changed, leaving unrelated preference changes uninterrupted.
+    @discardableResult
+    mutating func reconcile(from previousTiles: [GlowGuideTile], to updatedTiles: [GlowGuideTile]) -> Bool {
+        let previousIndex = self.activeIndex
+        let previousScene = previousTiles.indices.contains(previousIndex) ? previousTiles[previousIndex].scene : nil
+        if updatedTiles.isEmpty {
             self.activeIndex = 0
-            self.elapsed = 0
-            return
+            if previousIndex != 0 || previousScene != nil {
+                self.elapsed = 0
+                return true
+            }
+            return false
         }
-        if self.activeIndex >= tiles.count {
+        if self.activeIndex >= updatedTiles.count {
             self.activeIndex = 0
-            self.elapsed = 0
         }
+        let updatedScene = updatedTiles[self.activeIndex].scene
+        if self.activeIndex != previousIndex || updatedScene != previousScene {
+            self.elapsed = 0
+            return true
+        }
+        return false
     }
 
     func normalizedTime(for index: Int, tiles: [GlowGuideTile]) -> Double {
@@ -466,10 +472,20 @@ struct GlowGuide: View {
         .onChange(of: self.reduceMotion) { _, reduced in
             if reduced { self.clock.pause() }
         }
-        .onChange(of: self.controls) { _, _ in
-            let updated = self.model
-            self.playback.clamp(to: updated.tiles)
-            self.clock.reset(to: self.playback.elapsed)
+        .onChange(of: self.controls) { previous, current in
+            let previousModel = GlowGuideModel(
+                isPad: self.isPad,
+                supportsDualCamera: self.supportsDualCamera,
+                camera: GlowGuideModel.cameraState(controls: previous, supportsDualCamera: self.supportsDualCamera)
+            )
+            let updatedModel = GlowGuideModel(
+                isPad: self.isPad,
+                supportsDualCamera: self.supportsDualCamera,
+                camera: GlowGuideModel.cameraState(controls: current, supportsDualCamera: self.supportsDualCamera)
+            )
+            if self.playback.reconcile(from: previousModel.tiles, to: updatedModel.tiles) {
+                self.clock.reset(to: 0)
+            }
         }
     }
 
@@ -502,7 +518,7 @@ struct GlowGuide: View {
             horizontalPad: 20,
             bottomPad: 24
         )
-        .frame(maxWidth: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .top) {
             UnevenRoundedRectangle(
                 topLeadingRadius: 24,
@@ -511,7 +527,7 @@ struct GlowGuide: View {
                 topTrailingRadius: 24,
                 style: .continuous
             )
-            .stroke(GlowGuideColors.line2, lineWidth: 1)
+            .strokeBorder(GlowGuideColors.line2, lineWidth: 1)
             .frame(height: 48)
             .mask(alignment: .top) { Rectangle().frame(height: 24) }
             .allowsHitTesting(false)
@@ -590,12 +606,16 @@ struct GlowGuide: View {
         .padding(.bottom, bottomPad)
     }
 
+    private static func lineSpacing(size: CGFloat, weight: UIFont.Weight, multiplier: CGFloat) -> CGFloat {
+        max(0, size * multiplier - UIFont.systemFont(ofSize: size, weight: weight).lineHeight)
+    }
+
     private func headerRow(model: GlowGuideModel) -> some View {
         HStack(alignment: .center, spacing: 8) {
             Text(model.title)
                 .font(.system(size: self.titleSize, weight: .bold))
                 .tracking(-0.01 * self.titleSize)
-                .lineSpacing(self.titleSize * 0.2)
+                .lineSpacing(Self.lineSpacing(size: self.titleSize, weight: .bold, multiplier: 1.2))
                 .foregroundStyle(GlowGuideColors.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -642,7 +662,7 @@ struct GlowGuide: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text(model.lead)
                 .font(.system(size: self.leadSize, weight: .regular))
-                .lineSpacing(self.leadSize * 0.42)
+                .lineSpacing(Self.lineSpacing(size: self.leadSize, weight: .regular, multiplier: 1.42))
                 .foregroundStyle(GlowGuideColors.soft)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -658,7 +678,7 @@ struct GlowGuide: View {
                 ForEach(Array(model.footerLines.enumerated()), id: \.offset) { _, line in
                     Text(line)
                         .font(.system(size: self.footerSize, weight: .regular))
-                        .lineSpacing(self.footerSize * 0.38)
+                        .lineSpacing(Self.lineSpacing(size: self.footerSize, weight: .regular, multiplier: 1.38))
                         .foregroundStyle(GlowGuideColors.faint)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -713,14 +733,14 @@ struct GlowGuide: View {
 
                 Text(tile.title)
                     .font(.system(size: self.tileTitleSize, weight: .semibold))
-                    .lineSpacing(self.tileTitleSize * 0.2)
+                    .lineSpacing(Self.lineSpacing(size: self.tileTitleSize, weight: .semibold, multiplier: 1.2))
                     .foregroundStyle(GlowGuideColors.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(tile.caption)
                     .font(.system(size: self.tileCaptionSize, weight: .regular))
-                    .lineSpacing(self.tileCaptionSize * 0.28)
+                    .lineSpacing(Self.lineSpacing(size: self.tileCaptionSize, weight: .regular, multiplier: 1.28))
                     .foregroundStyle(GlowGuideColors.soft)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

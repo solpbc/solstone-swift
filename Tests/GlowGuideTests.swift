@@ -138,33 +138,28 @@ nonisolated final class GlowGuideTests: XCTestCase {
     // MARK: - Responsive grid columns and width bounds
 
     func testGridColumnsAndFirstUseWidthBounds() {
-        let breakpoint = GlowGuideLayout.padThreeColumnMinWidth
-        for width: CGFloat in [0, 320, breakpoint, breakpoint + 1, 900] {
+        for width: CGFloat in [0, 320, 560, 561, 900] {
             XCTAssertEqual(GlowGuideLayout.columnCount(isPad: false, width: width, tileCount: 6), 2)
             XCTAssertEqual(GlowGuideLayout.columnCount(isPad: false, width: width, tileCount: 4), 2)
         }
 
-        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: breakpoint, tileCount: 6), 2)
-        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: breakpoint + 1, tileCount: 6), 3)
-        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: breakpoint + 1, tileCount: 5), 3)
-        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: breakpoint + 1, tileCount: 4), 2)
+        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: 560, tileCount: 6), 2)
+        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: 561, tileCount: 6), 3)
+        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: 561, tileCount: 5), 3)
+        XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: 561, tileCount: 4), 2)
         XCTAssertEqual(GlowGuideLayout.columnCount(isPad: true, width: 1200, tileCount: 4), 2)
 
         XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 0), 0)
-        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: GlowGuideLayout.phoneFirstUseHorizontalMargin - 1), 0)
-        XCTAssertLessThan(GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 280), 280)
-        XCTAssertEqual(
-            GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 1000),
-            GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 600)
-        )
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 31), 0)
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 280), 248)
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 388), 356)
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 1000), 356)
 
         XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: 0), 0)
-        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: GlowGuideLayout.padHorizontalMargin - 1), 0)
-        XCTAssertLessThan(GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: 500), 500)
-        XCTAssertGreaterThan(
-            GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: 1000),
-            GlowGuideLayout.firstUseMaxWidth(isPad: false, containerWidth: 1000)
-        )
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: 47), 0)
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: 500), 452)
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: 728), 680)
+        XCTAssertEqual(GlowGuideLayout.firstUseMaxWidth(isPad: true, containerWidth: 1200), 680)
     }
 
     // MARK: - Playback initial focus and state transitions
@@ -226,7 +221,7 @@ nonisolated final class GlowGuideTests: XCTestCase {
         XCTAssertTrue(playback.userPaused)
 
         // Hovering the already-active tile or exiting hover leaves state unchanged.
-        playback.advance(by: 0.05, tiles: model.tiles)
+        playback.elapsed = 0.05
         playback.hoverTile(3, isHovering: true, tiles: model.tiles)
         XCTAssertEqual(playback.elapsed, 0.05, accuracy: 0.0001)
         playback.hoverTile(3, isHovering: false, tiles: model.tiles)
@@ -259,29 +254,36 @@ nonisolated final class GlowGuideTests: XCTestCase {
         playback.hoverTile(model.tiles.count, isHovering: true, tiles: model.tiles)
         XCTAssertEqual(playback.activeIndex, 2)
 
-        // Clamp resets activeIndex when tile list shrinks (e.g. toggling cameras off).
-        playback.selectTile(5, tiles: model.tiles, reduceMotion: false)
+        // Reconcile preserves elapsed when neither activeIndex nor active scene changes.
+        playback.selectTile(1, tiles: model.tiles, reduceMotion: false)
+        playback.elapsed = 1.25
+        let rearModel = GlowGuideModel(isPad: false, supportsDualCamera: true, camera: .rear)
+        XCTAssertFalse(playback.reconcile(from: model.tiles, to: rearModel.tiles))
+        XCTAssertEqual(playback.activeIndex, 1)
+        XCTAssertEqual(playback.elapsed, 1.25, accuracy: 0.0001)
+
+        // Reconcile resets elapsed when active tile's scene changes at the same index.
+        playback.selectTile(2, tiles: model.tiles, reduceMotion: false)
+        playback.elapsed = 0.9
         let offModel = GlowGuideModel(isPad: false, supportsDualCamera: true, camera: .off)
-        playback.clamp(to: offModel.tiles)
+        XCTAssertTrue(playback.reconcile(from: model.tiles, to: offModel.tiles))
+        XCTAssertEqual(playback.activeIndex, 2)
+        XCTAssertEqual(playback.elapsed, 0)
+
+        // Reconcile clamps activeIndex and resets elapsed when tile list shrinks past activeIndex.
+        playback.selectTile(5, tiles: model.tiles, reduceMotion: false)
+        playback.elapsed = 0.7
+        XCTAssertTrue(playback.reconcile(from: model.tiles, to: offModel.tiles))
         XCTAssertEqual(playback.activeIndex, 0)
         XCTAssertEqual(playback.elapsed, 0)
-    }
 
-    func testPlaybackAdvanceClampsDeltaIgnoresNegativeAndWraps() {
-        let model = GlowGuideModel(isPad: false, supportsDualCamera: true, camera: .front)
-        var playback = GlowGuidePlayback(context: .firstUse, tiles: model.tiles)
-        let duration = model.tiles[1].scene.duration
-        playback.selectTile(1, tiles: model.tiles, reduceMotion: false)
-
-        playback.advance(by: -0.5, tiles: model.tiles)
+        // Reconcile handles empty tile list cleanly.
+        playback.selectTile(1, tiles: offModel.tiles, reduceMotion: false)
+        playback.elapsed = 0.4
+        XCTAssertTrue(playback.reconcile(from: offModel.tiles, to: []))
+        XCTAssertEqual(playback.activeIndex, 0)
         XCTAssertEqual(playback.elapsed, 0)
-
-        playback.advance(by: 10.0, tiles: model.tiles)
-        XCTAssertEqual(playback.elapsed, GlowGuidePlayback.maxFrameDelta, accuracy: 0.0001)
-
-        playback.togglePause(reduceMotion: false, currentElapsed: duration - 0.01)
-        playback.advance(by: 0.03, tiles: model.tiles)
-        XCTAssertEqual(playback.elapsed, 0.02, accuracy: 0.0001)
+        XCTAssertFalse(playback.reconcile(from: [], to: []))
     }
 
     @MainActor
@@ -321,10 +323,21 @@ nonisolated final class GlowGuideTests: XCTestCase {
         _ = clock.tick(at: t0.addingTimeInterval(25.0), isPlaying: true, duration: 5.0)
         XCTAssertEqual(clock.elapsed, 0, accuracy: 0.0001)
 
-        // Non-positive duration returns 0 without NaN.
+        // Zero and negative durations return 0 without NaN.
         let zeroResult = clock.tick(at: t0.addingTimeInterval(26.0), isPlaying: true, duration: 0)
         XCTAssertEqual(zeroResult, 0)
         XCTAssertFalse(zeroResult.isNaN)
+        let negativeResult = clock.tick(at: t0.addingTimeInterval(27.0), isPlaying: true, duration: -2.0)
+        XCTAssertEqual(negativeResult, 0)
+        XCTAssertFalse(negativeResult.isNaN)
+
+        // Elapsed wraps modulo duration across a loop boundary.
+        clock.reset(to: 4.99)
+        let preWrap = clock.tick(at: t0.addingTimeInterval(30.0), isPlaying: true, duration: 5.0)
+        XCTAssertEqual(preWrap, 4.99 / 5.0, accuracy: 0.0001)
+        let postWrap = clock.tick(at: t0.addingTimeInterval(30.03), isPlaying: true, duration: 5.0)
+        XCTAssertEqual(clock.elapsed, 0.02, accuracy: 0.0001)
+        XCTAssertEqual(postWrap, 0.02 / 5.0, accuracy: 0.0001)
     }
 
     func testModeMobileMicAccessibilitySnapshotReflectsPausedPhase() {
