@@ -99,6 +99,7 @@ struct RootShellView: View {
     @State private var programmaticNoticeDismiss = false
     @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
+    @State private var glowCurtain = GlowCurtainCoordinator()
     /// Measured rather than read from a `GeometryReader`: wrapping the whole shell in
     /// one disturbed layout and presentation across surfaces that have nothing to do
     /// with the shelf.
@@ -145,7 +146,7 @@ struct RootShellView: View {
 
         return ZStack(alignment: .leading) {
             self.shellBehindShelf
-                .environment(\.sunArcCovered, isOpen && fillsWindow)
+                .environment(\.sunArcCovered, (isOpen && fillsWindow) || self.glowCurtain.isFullyOpen)
                 // The scrim rides ON the shell, so it translates with it.
                 .overlay {
                     Color.black
@@ -233,7 +234,7 @@ struct RootShellView: View {
             palette: DeckSunArcPalette.value,
             presentationCoordinate: self.locationManager.sunArcPresentationCoordinate,
             debugOverride: self.sunArcDebugOverride,
-            rootCovered: self.presentedPane == .shelf && self.shelfFillsWindow
+            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isFullyOpen
         ) {
             self.shellWithSheets
         }
@@ -241,7 +242,7 @@ struct RootShellView: View {
         SunArcBackgroundHost(
             palette: DeckSunArcPalette.value,
             presentationCoordinate: self.locationManager.sunArcPresentationCoordinate,
-            rootCovered: self.presentedPane == .shelf && self.shelfFillsWindow
+            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isFullyOpen
         ) {
             self.shellWithSheets
         }
@@ -256,6 +257,7 @@ struct RootShellView: View {
                 || self.presentedPane == .journal
                 || self.pendingGlowOpen.request != nil
                 || self.pendingGlowOpen.isCoverPresented
+                || self.glowCurtain.isActive
         ))
         .modifier(GlowCoverHost(
             isKeyScene: self.isKeyScene,
@@ -266,7 +268,11 @@ struct RootShellView: View {
                 if self.presentedPane == .shelf {
                     self.presentedPane = nil
                 }
-            }
+            },
+            curtain: self.glowCurtain,
+            isShelfOpen: self.presentedPane == .shelf,
+            isPullAllowedInShell: self.isPhoneShellAtRest || !self.isPhoneShell,
+            prefersCrossFade: self.reduceMotion || self.prefersCrossFade
         ))
         // Injected here, above every sheet and presentation the shell declares, so a
         // source screen opened from inside one of them finds it too. Injected lower,
@@ -608,6 +614,7 @@ struct RootShellView: View {
             preferredCompactColumn: self.$preferredCompactColumn
         ) {
             self.deckColumn
+                .accessibilityHidden(self.glowCurtain.isFullyOpen)
                 .navigationSplitViewColumnWidth(
                     min: DeckMetrics.columnMinimum,
                     ideal: DeckMetrics.columnIdeal,
@@ -615,6 +622,7 @@ struct RootShellView: View {
                 )
         } detail: {
             self.paneColumn
+                .accessibilityHidden(self.glowCurtain.isFullyOpen)
         }
         .navigationSplitViewStyle(.balanced)
         // `padSplit` only mounts in the foreground when `horizontalSizeClass == .regular`.
@@ -663,7 +671,7 @@ struct RootShellView: View {
                 // reach the deck — which is why this once used
                 // `.accessibilityChildren { EmptyView() }`, the modifier that also
                 // stopped the shell rendering. Applied to the content it simply works.
-                .accessibilityHidden(self.presentedPane == .shelf)
+                .accessibilityHidden(self.presentedPane == .shelf || self.glowCurtain.isFullyOpen)
                 .navigationDestination(for: ShellDestination.self) { destination in
                     ShellDestinationView(
                         destination: destination,
@@ -673,6 +681,7 @@ struct RootShellView: View {
                         journalOpenID: self.journalOpenID,
                         journalReconnectLocation: self.journalReconnectLocation
                     )
+                    .accessibilityHidden(self.glowCurtain.isFullyOpen)
                 }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

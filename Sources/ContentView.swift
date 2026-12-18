@@ -313,6 +313,7 @@ struct ContentView: View {
                     self.appConfig.glow.seedUITest()
                     var controls = GlowPreferences.load()
                     controls.scene = nil
+                    controls.lastMode = nil
                     precondition(controls.save(), "Failed to reset Glow scene preference for UI test")
                 }
 

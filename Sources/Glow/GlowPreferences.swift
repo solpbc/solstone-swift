@@ -39,6 +39,21 @@ struct GlowPreferences: Equatable, Codable {
     var cameraLayout: PillCameras? = .front
     var cameras: PillCameras { cameraLayout ?? .front }
     var bubbleWidth: CGFloat?, location: CGPoint?
+    var lastMode: GlowStartMode?
+    var preferredMode: GlowStartMode { self.lastMode ?? .voice }
+
+    static let didChangeNotification = Notification.Name("GlowPreferencesDidChange")
+
+    /// Preserves fields that Settings never edits so concurrent session updates
+    /// (for example toggling mode or repositioning the camera pill on iPad) are not lost.
+    static func mergingSettingsEdit(_ edited: Self, over current: Self) -> Self {
+        var merged = edited
+        merged.lastMode = current.lastMode
+        merged.bubbleWidth = current.bubbleWidth
+        merged.location = current.location
+        return merged
+    }
+
     private static var controls: URL {
         URL.applicationSupportDirectory.appendingPathComponent("glow-controls.json")
     }
@@ -52,6 +67,7 @@ struct GlowPreferences: Equatable, Codable {
             // Never turn a camera back on because saved controls are unreadable.
             var fallback = Self()
             fallback.bubbleMuted = true
+            fallback.lastMode = nil
             return fallback
         }
     }
@@ -62,6 +78,9 @@ struct GlowPreferences: Equatable, Codable {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(self).write(to: url, options: [.atomic, .completeFileProtection])
+            if file == nil {
+                NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
+            }
             return true
         } catch {
             return false

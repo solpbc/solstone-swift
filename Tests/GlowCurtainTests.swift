@@ -1,0 +1,1218 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+@testable import solstone_swift
+import AVFoundation
+import Foundation
+import SwiftUI
+import UIKit
+import XCTest
+
+@MainActor
+final class GlowTestNoOpStageTransport: GlowStageTransport {
+    var onClosed: (@MainActor () -> Void)?
+    private let scope: TileScope
+    private let read: @MainActor (TileScope, [String: Any]) async throws -> [String: Any]
+    private var view: UIView?
+
+    init(
+        scope: TileScope,
+        read: @escaping @MainActor (TileScope, [String: Any]) async throws -> [String: Any]
+    ) {
+        self.scope = scope
+        self.read = read
+    }
+
+    func open(frame: CGRect) async throws -> UIView {
+        let surface = UIView(frame: frame)
+        self.view = surface
+        _ = try? await self.read(self.scope, ["type": "glow.ready", "id": "stars", "v": 1, "proto": "solstone.glow"])
+        return surface
+    }
+
+    func send(_ payload: [String: Any]) async throws {}
+
+    func isRendered(dark: Bool) async throws -> Bool { true }
+
+    func close() {
+        self.view?.removeFromSuperview()
+        self.view = nil
+    }
+}
+
+@MainActor
+private final class FakeGlowStageTransport: GlowStageTransport {
+    let instanceID = UUID()
+    var onClosed: (@MainActor () -> Void)?
+    private let scope: TileScope
+    private let read: @MainActor (TileScope, [String: Any]) async throws -> [String: Any]
+    private var surface: UIView?
+    var autoReadyScene: GlowScene? = .stars
+    var renderedDark: Bool?
+    var failSendOnIndex: Int?
+    private(set) var openFrames: [CGRect] = []
+    private(set) var sentPayloads: [[String: Any]] = []
+    private(set) var closeCount = 0
+    var onCloseEvent: (() -> Void)?
+
+    init(
+        scope: TileScope,
+        read: @escaping @MainActor (TileScope, [String: Any]) async throws -> [String: Any]
+    ) {
+        self.scope = scope
+        self.read = read
+    }
+
+    var sentTypes: [String] {
+        self.sentPayloads.compactMap { $0["type"] as? String }
+    }
+
+    func sentStates() -> [[String: Any]] {
+        self.sentPayloads.filter { ($0["type"] as? String) == "glow.state" }
+    }
+
+    func sentLifecycles() -> [String] {
+        self.sentPayloads
+            .filter { ($0["type"] as? String) == "glow.lifecycle" }
+            .compactMap { $0["phase"] as? String }
+    }
+
+    func sentDictionaries() -> [[String]] {
+        self.sentPayloads
+            .filter { ($0["type"] as? String) == "glow.dictionary" }
+            .compactMap { $0["words"] as? [String] }
+    }
+
+    func open(frame: CGRect) async throws -> UIView {
+        self.openFrames.append(frame)
+        let view = UIView(frame: frame)
+        self.surface = view
+        if let scene = self.autoReadyScene {
+            _ = try await self.read(self.scope, [
+                "type": "glow.ready",
+                "id": scene.rawValue,
+                "v": 1,
+                "proto": "solstone.glow",
+            ])
+        }
+        return view
+    }
+
+    func emitReady(scene: GlowScene) async throws {
+        _ = try await self.read(self.scope, [
+            "type": "glow.ready",
+            "id": scene.rawValue,
+            "v": 1,
+            "proto": "solstone.glow",
+        ])
+    }
+
+    func send(_ payload: [String: Any]) async throws {
+        let index = self.sentPayloads.count
+        if self.failSendOnIndex == index {
+            self.failSendOnIndex = nil
+            throw TileHostError.notReady
+        }
+        self.sentPayloads.append(payload)
+        if (payload["type"] as? String) == "glow.state", let mode = payload["mode"] as? String {
+            self.renderedDark = (mode == "typing")
+        }
+    }
+
+    func isRendered(dark: Bool) async throws -> Bool {
+        guard let renderedDark = self.renderedDark else { return true }
+        return renderedDark == dark
+    }
+
+    func close() {
+        self.closeCount += 1
+        self.surface?.removeFromSuperview()
+        self.surface = nil
+        self.onCloseEvent?()
+    }
+
+    func simulateCrash() {
+        self.onClosed?()
+    }
+}
+
+nonisolated final class GlowCurtainTests: XCTestCase {
+    private func makeScratch() throws -> URL {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("glow-curtain-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        self.addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return root
+    }
+
+    private func makeBundle(words: [String] = []) throws -> GlowBundle {
+        let payload: [String: Any] = [
+            "v": 1,
+            "words": words,
+            "stars": try GlowScene.stars.bundledBytes().base64EncodedString(),
+            "garden": try GlowScene.garden.bundledBytes().base64EncodedString(),
+        ]
+        return try GlowBundle(bytes: JSONSerialization.data(withJSONObject: payload))
+    }
+
+    @MainActor
+    private func makeSessionAndObserver(root: URL) throws -> (GlowSession, ObserverManager) {
+        let isolationRoot = root.appendingPathComponent("iso", isDirectory: true)
+        try FileManager.default.createDirectory(at: isolationRoot, withIntermediateDirectories: true)
+        let suiteName = "glow-curtain-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        self.addTeardownBlock { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+
+        let clock = MockObserverClock()
+        let uploader = MobileSegmentUploader(
+            store: MobileSegmentStore(rootURL: root.appendingPathComponent("obs", isDirectory: true)),
+            clock: clock
+        )
+        let observer = ObserverManager(
+            recorder: MockObserverRecorder(),
+            mobileSegmentEngine: MobileSegmentEngine(uploader: uploader, clock: clock),
+            journalEvents: uploader.journalEvents,
+            clock: clock,
+            liveActivity: MockObserverLiveActivity(),
+            defaults: defaults
+        )
+        let mirror = TransferStatusMirror()
+        let engine = TransferEngine(
+            spool: TransferSpool(rootURL: root.appendingPathComponent("spool", isDirectory: true)),
+            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("offline")),
+            statusMirror: mirror,
+            maxConcurrent: 1,
+            glowCapability: { _ in false }
+        )
+        let session = GlowSession(
+            engine: engine,
+            mirror: mirror,
+            draftRoot: root.appendingPathComponent("drafts", isDirectory: true),
+            isolationRoot: isolationRoot
+        )
+        return (session, observer)
+    }
+
+    @MainActor
+    private func waitUntil(
+        _ description: String,
+        timeout: Duration = .seconds(2),
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        condition: @MainActor () -> Bool
+    ) async {
+        let deadline = ContinuousClock.now + timeout
+        while !condition() {
+            if ContinuousClock.now >= deadline {
+                XCTFail("timed out waiting for: \(description)", file: file, line: line)
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    @MainActor
+    private func makeKeyWindow() -> (UIWindow, UIWindow?) {
+        let windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let priorKeyWindow = windowScene?.windows.first(where: \.isKeyWindow)
+        let window: UIWindow = if let windowScene {
+            UIWindow(windowScene: windowScene)
+        } else {
+            UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        }
+        return (window, priorKeyWindow)
+    }
+
+    // MARK: - AC1: Curtain math & thresholds
+
+    func testCurtainMathDeadzoneThresholdsAndEdgeCases() {
+        XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: -10, containerHeight: 800), 0)
+        XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: 0, containerHeight: 800), 0)
+        XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: 6, containerHeight: 800), 0)
+        XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: 16, containerHeight: 800), 10)
+        XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: 1200, containerHeight: 800), 800)
+        XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: .nan, containerHeight: 800), 0)
+        XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: 50, containerHeight: 0), 0)
+
+        XCTAssertTrue(GlowCurtainMath.isAtTop(contentOffsetY: -112, adjustedTopInset: 112))
+        XCTAssertTrue(GlowCurtainMath.isAtTop(contentOffsetY: -111.5, adjustedTopInset: 112))
+        XCTAssertFalse(GlowCurtainMath.isAtTop(contentOffsetY: -111.4, adjustedTopInset: 112))
+        XCTAssertEqual(GlowCurtainMath.pinnedContentOffsetY(adjustedTopInset: 112), -112)
+
+        XCTAssertFalse(GlowCurtainMath.shouldCommitOpen(offset: 75.9, velocity: 419.9))
+        XCTAssertTrue(GlowCurtainMath.shouldCommitOpen(offset: 76, velocity: 0))
+        XCTAssertTrue(GlowCurtainMath.shouldCommitOpen(offset: 10, velocity: 420))
+
+        // Dismiss offset has no bubble clamp: full negative translation reaches 0.
+        XCTAssertEqual(GlowCurtainMath.dismissOffset(translationY: 0, containerHeight: 800), 800)
+        XCTAssertEqual(GlowCurtainMath.dismissOffset(translationY: -200, containerHeight: 800), 600)
+        XCTAssertEqual(GlowCurtainMath.dismissOffset(translationY: -800, containerHeight: 800), 0)
+        XCTAssertEqual(GlowCurtainMath.dismissOffset(translationY: -950, containerHeight: 800), 0)
+        XCTAssertEqual(GlowCurtainMath.dismissOffset(translationY: 40, containerHeight: 800), 800)
+
+        XCTAssertFalse(GlowCurtainMath.shouldCommitDismiss(progress: 0.75, velocity: -420, cancelled: false))
+        XCTAssertTrue(GlowCurtainMath.shouldCommitDismiss(progress: 0.749, velocity: 0, cancelled: false))
+        XCTAssertTrue(GlowCurtainMath.shouldCommitDismiss(progress: 0.95, velocity: -421, cancelled: false))
+        XCTAssertFalse(GlowCurtainMath.shouldCommitDismiss(progress: 0.1, velocity: -900, cancelled: true))
+
+        let allReasons: [(GlowDismissReason, Bool)] = [
+            (.interactive, false),
+            (.command, false),
+            (.acquireFailed, false),
+            (.interrupted, false),
+            (.deactivated, true),
+            (.backgrounded, true),
+            (.failure, true),
+            (.dismantle, true),
+            (.unlinked, true),
+        ]
+        for (reason, immediateWithoutCrossFade) in allReasons {
+            XCTAssertEqual(
+                GlowCurtainMath.shouldDismissImmediately(reason: reason, usesCrossFade: false),
+                immediateWithoutCrossFade,
+                "reason=\(reason) crossFade=false"
+            )
+            XCTAssertTrue(
+                GlowCurtainMath.shouldDismissImmediately(reason: reason, usesCrossFade: true),
+                "reason=\(reason) crossFade=true"
+            )
+        }
+
+        XCTAssertEqual(GlowCurtainMath.springInitialVelocity(pointsPerSecond: 600, distance: 300), 2, accuracy: 0.001)
+        let zeroDistance = GlowCurtainMath.springInitialVelocity(pointsPerSecond: 400, distance: 0)
+        XCTAssertTrue(zeroDistance.isFinite)
+        XCTAssertEqual(zeroDistance, GlowCurtainMath.maxSpringInitialVelocity)
+        XCTAssertEqual(GlowCurtainMath.springInitialVelocity(pointsPerSecond: -100, distance: 300), 0)
+        XCTAssertEqual(GlowCurtainMath.springInitialVelocity(pointsPerSecond: 10_000, distance: 10), GlowCurtainMath.maxSpringInitialVelocity)
+        XCTAssertEqual(GlowCurtainMath.springInitialVelocity(pointsPerSecond: .nan, distance: 100), 0)
+
+        XCTAssertFalse(GlowCurtainMath.showsNightGround(typing: false, permission: .granted, micFailed: false))
+        XCTAssertTrue(GlowCurtainMath.showsNightGround(typing: true, permission: .granted, micFailed: false))
+        XCTAssertTrue(GlowCurtainMath.showsNightGround(typing: false, permission: .denied, micFailed: false))
+        XCTAssertTrue(GlowCurtainMath.showsNightGround(typing: false, permission: .undetermined, micFailed: false))
+        XCTAssertTrue(GlowCurtainMath.showsNightGround(typing: false, permission: .granted, micFailed: true))
+
+        XCTAssertFalse(GlowCurtainMath.shouldShowMutedPeekPill(bubbleMuted: false, cameraStatus: .authorized))
+        XCTAssertFalse(GlowCurtainMath.shouldShowMutedPeekPill(bubbleMuted: false, cameraStatus: .notDetermined))
+        XCTAssertTrue(GlowCurtainMath.shouldShowMutedPeekPill(bubbleMuted: true, cameraStatus: .authorized))
+        XCTAssertTrue(GlowCurtainMath.shouldShowMutedPeekPill(bubbleMuted: false, cameraStatus: .denied))
+        XCTAssertTrue(GlowCurtainMath.shouldShowMutedPeekPill(bubbleMuted: false, cameraStatus: .restricted))
+    }
+
+    // MARK: - AC2: GlowStage pre-warm, dictionary deferral, retry & hideUntilRendered
+
+    @MainActor
+    func testGlowStageDefersDictionaryQueuesBeforeReadyPreservesOnRetryAndClearsOnCloseOrShow() async throws {
+        var transports: [FakeGlowStageTransport] = []
+        var nextAutoReady: GlowScene? = .stars
+        var failNextFirstSend = false
+
+        let stage = GlowStage(
+            frame: CGRect(x: 0, y: 0, width: 390, height: 844),
+            makeTransport: { _, scope, _, read in
+                let t = FakeGlowStageTransport(scope: scope, read: read)
+                t.autoReadyScene = nextAutoReady
+                if failNextFirstSend {
+                    t.failSendOnIndex = 0
+                    failNextFirstSend = false
+                }
+                transports.append(t)
+                return t
+            },
+            readyPollInterval: .milliseconds(2),
+            snapshotPollInterval: .milliseconds(2),
+            deliveryInterval: .zero,
+            deadlineTimeout: .seconds(5)
+        )
+
+        var visibleCount = 0
+        var coverCount = 0
+        stage.onVisible = { visibleCount += 1 }
+        stage.onCover = { coverCount += 1 }
+
+        let bundle = try self.makeBundle(words: ["cedar", "river"])
+        stage.show(.stars, bundle: bundle)
+        await self.waitUntil("first mount visible") { stage.isVisible }
+
+        let first = try XCTUnwrap(transports.first)
+        XCTAssertEqual(first.sentLifecycles(), ["quiesced"])
+        XCTAssertTrue(first.sentDictionaries().isEmpty, "show() must never emit glow.dictionary before sendDictionary()")
+        XCTAssertEqual(stage.currentPhase, .quiesced)
+
+        // Empty dictionary is ignored.
+        stage.sendDictionary([])
+        try? await Task.sleep(for: .milliseconds(15))
+        XCTAssertTrue(first.sentDictionaries().isEmpty)
+
+        // Serial ordering after ready: state -> dictionary -> lifecycle(active).
+        stage.send(.state(typing: false, pill: nil, safe: .zero, keyboard: 0, voice: 1, keys: 0.35, reduced: false))
+        stage.sendDictionary(["cedar", "river"])
+        stage.send(.lifecycle(.active))
+        await self.waitUntil("active lifecycle delivered") { first.sentLifecycles().last == "active" }
+        XCTAssertEqual(first.sentDictionaries(), [["cedar", "river"]])
+        let stateIdx = try XCTUnwrap(first.sentTypes.lastIndex(of: "glow.state"))
+        let dictIdx = try XCTUnwrap(first.sentTypes.lastIndex(of: "glow.dictionary"))
+        let phaseIdx = try XCTUnwrap(first.sentTypes.lastIndex(of: "glow.lifecycle"))
+        XCTAssertLessThan(stateIdx, dictIdx)
+        XCTAssertLessThan(dictIdx, phaseIdx)
+
+        // hideUntilRendered covers immediately and re-fires onVisible once opposite mode renders.
+        let coversBefore = coverCount
+        let visiblesBefore = visibleCount
+        stage.hideUntilRendered()
+        XCTAssertFalse(stage.isVisible)
+        XCTAssertEqual(coverCount, coversBefore + 1)
+        stage.send(.state(typing: true, pill: nil, safe: .zero, keyboard: 0, voice: 1, keys: 0.35, reduced: false))
+        await self.waitUntil("re-verified visible in typing mode") { visibleCount == visiblesBefore + 1 }
+        XCTAssertTrue(stage.isVisible)
+        XCTAssertTrue(stage.currentDark)
+
+        // Subsequent show() clears prior authorized words.
+        stage.show(.stars, bundle: bundle)
+        await self.waitUntil("second show visible") { transports.count == 2 && stage.isVisible }
+        XCTAssertTrue(transports[1].sentDictionaries().isEmpty)
+
+        // sendDictionary() before glow.ready queues and delivers on ready, and survives a single-retry remount.
+        nextAutoReady = nil
+        failNextFirstSend = true
+        stage.close()
+        XCTAssertEqual(stage.currentPhase, .quiesced)
+        stage.show(.stars, bundle: bundle)
+        await self.waitUntil("third transport opened") { transports.count == 3 && !transports[2].openFrames.isEmpty }
+        stage.sendDictionary(["meadow"])
+        XCTAssertTrue(transports[2].sentDictionaries().isEmpty)
+        nextAutoReady = .stars
+        try await transports[2].emitReady(scene: .stars)
+        await self.waitUntil("retry transport receives queued dictionary and renders") {
+            transports.count == 4 && stage.isVisible
+        }
+        XCTAssertEqual(transports[3].sentDictionaries(), [["meadow"]])
+
+        // close() clears authorized words so the next show() does not re-emit them.
+        stage.close()
+        stage.show(.stars, bundle: bundle)
+        await self.waitUntil("post-close show visible") { transports.count == 5 && stage.isVisible }
+        XCTAssertTrue(transports[4].sentDictionaries().isEmpty)
+    }
+
+    // MARK: - AC3: Coordinator pre-warm, crash-loop guard, opposite-mode cover, debounce, ordering & recycle
+
+    @MainActor
+    func testCoordinatorPrewarmLifecycleDebounceCrashGuardAndDismissOrdering() async throws {
+        var transports: [FakeGlowStageTransport] = []
+        var expectedScene: GlowScene = .stars
+        var events: [String] = []
+        let stage = GlowStage(
+            makeTransport: { _, scope, _, read in
+                let t = FakeGlowStageTransport(scope: scope, read: read)
+                t.autoReadyScene = expectedScene
+                t.onCloseEvent = { events.append("stage.close:\(t.instanceID)") }
+                transports.append(t)
+                return t
+            },
+            readyPollInterval: .milliseconds(2),
+            snapshotPollInterval: .milliseconds(2),
+            deliveryInterval: .zero,
+            deadlineTimeout: .seconds(5)
+        )
+
+        var prefs = GlowPreferences()
+        prefs.scene = .stars
+        var commitCalled = 0
+        var commitContinuation: CheckedContinuation<Void, Never>?
+        var holdCommit = false
+
+        let coordinator = GlowCurtainCoordinator(
+            stage: stage,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .authorized },
+            loadPreferences: { prefs },
+            reducedMotionProvider: { false },
+            sceneRewarmDebounce: .milliseconds(60),
+            openFallbackDelay: .milliseconds(40),
+            dismissFallbackDelay: .milliseconds(40),
+            waitForCommit: {
+                commitCalled += 1
+                events.append("waitForCommit")
+                if holdCommit {
+                    await withCheckedContinuation { commitContinuation = $0 }
+                }
+            }
+        )
+
+        let bundle = try self.makeBundle(words: ["private"])
+        let rev1 = UUID()
+        let baseEnv = GlowCurtainEnvironment(
+            isGlowReady: true,
+            isSceneActive: true,
+            isBackground: false,
+            isKeyScene: true,
+            isShelfOpen: false,
+            hasBlockingPresentation: false,
+            bundle: bundle,
+            revision: rev1,
+            containerSize: CGSize(width: 390, height: 844),
+            isForegroundActiveForCommit: true
+        )
+
+        // Does not pre-warm when not key, zero size, shelf open, or blocking presentation.
+        var blocked = baseEnv
+        blocked.isKeyScene = false
+        coordinator.syncEnvironment(blocked)
+        XCTAssertTrue(transports.isEmpty)
+
+        blocked = baseEnv
+        blocked.containerSize = .zero
+        coordinator.syncEnvironment(blocked)
+        XCTAssertTrue(transports.isEmpty)
+
+        blocked = baseEnv
+        blocked.isShelfOpen = true
+        coordinator.syncEnvironment(blocked)
+        XCTAssertTrue(transports.isEmpty)
+
+        blocked = baseEnv
+        blocked.hasBlockingPresentation = true
+        coordinator.syncEnvironment(blocked)
+        XCTAssertTrue(transports.isEmpty)
+
+        // Pre-warms once when eligible.
+        coordinator.syncEnvironment(baseEnv)
+        await self.waitUntil("initial pre-warm visible") { coordinator.stageVisible }
+        XCTAssertEqual(transports.count, 1)
+        XCTAssertEqual(transports[0].sentLifecycles(), ["quiesced"])
+        XCTAssertTrue(transports[0].sentDictionaries().isEmpty)
+        XCTAssertNil(GlowController.current)
+
+        // Sensitivity-only preference change emits zero redundant glow.state payloads.
+        let stateCountBefore = transports[0].sentStates().count
+        prefs.voiceSensitivity = 5.5
+        coordinator.handlePreferencesChanged()
+        try? await Task.sleep(for: .milliseconds(15))
+        XCTAssertEqual(transports[0].sentStates().count, stateCountBefore)
+
+        // Peek stays quiesced with zero dictionary.
+        coordinator.beginPeek(mode: .voice)
+        coordinator.updatePeek(offset: 40)
+        XCTAssertEqual(coordinator.phase, .peeking)
+        XCTAssertEqual(stage.currentPhase, .quiesced)
+        XCTAssertTrue(transports[0].sentDictionaries().isEmpty)
+        XCTAssertNil(GlowController.current)
+        coordinator.cancelPeek(usesCrossFade: true)
+        XCTAssertEqual(coordinator.phase, .closed)
+        XCTAssertEqual(coordinator.offset, 0)
+
+        // Idle crash does not respawn for the same (scene, revision).
+        transports[0].simulateCrash()
+        XCTAssertEqual(transports[0].closeCount, 1)
+        XCTAssertFalse(coordinator.stageVisible)
+        coordinator.syncEnvironment(baseEnv)
+        try? await Task.sleep(for: .milliseconds(20))
+        XCTAssertEqual(transports.count, 1, "idle crash must not crash-loop for the same scene/revision")
+
+        // Cycling background clears the crash-loop guard and allows warming on return.
+        var bg = baseEnv
+        bg.isBackground = true
+        bg.isSceneActive = false
+        coordinator.syncEnvironment(bg)
+        coordinator.syncEnvironment(baseEnv)
+        await self.waitUntil("re-warmed after background cycle") { transports.count == 2 && coordinator.stageVisible }
+
+        // Scene change while shelf is open closes immediately and defers re-warm until shelf closes.
+        var shelfOpen = baseEnv
+        shelfOpen.isShelfOpen = true
+        coordinator.syncEnvironment(shelfOpen)
+        prefs.scene = .garden
+        expectedScene = .garden
+        coordinator.handlePreferencesChanged()
+        XCTAssertEqual(transports[1].closeCount, 1)
+        try? await Task.sleep(for: .milliseconds(90))
+        XCTAssertEqual(transports.count, 2, "must defer re-warm while shelf is open")
+
+        // Closing shelf warms garden once.
+        coordinator.syncEnvironment(baseEnv)
+        await self.waitUntil("garden warmed after shelf close") { transports.count == 3 && coordinator.stageVisible }
+
+        // Rapid scene toggles while shelf is closed debounce into one spawn.
+        prefs.scene = .stars
+        expectedScene = .stars
+        coordinator.handlePreferencesChanged()
+        prefs.scene = .garden
+        expectedScene = .garden
+        coordinator.handlePreferencesChanged()
+        prefs.scene = .stars
+        expectedScene = .stars
+        coordinator.handlePreferencesChanged()
+        XCTAssertEqual(transports[2].closeCount, 1)
+        await self.waitUntil("debounced single re-warm to stars") { transports.count == 4 && coordinator.stageVisible }
+        XCTAssertEqual(transports.count, 4)
+
+        // Revision change while idle retires immediately.
+        var rev2Env = baseEnv
+        rev2Env.revision = UUID()
+        coordinator.syncEnvironment(rev2Env)
+        XCTAssertEqual(transports[3].closeCount, 1)
+        await self.waitUntil("rev2 warmed") { transports.count == 5 && coordinator.stageVisible }
+
+        // Opposite-mode commitOpen on day-warmed stage hides stageVisible until night frame renders.
+        let warmTransport = transports[4]
+        XCTAssertFalse(stage.currentDark)
+        let openID = UUID()
+        coordinator.commitOpen(id: openID, mode: .keyboard, isShortcut: true, velocity: 0, usesCrossFade: false)
+        XCTAssertFalse(coordinator.stageVisible, "opposite-mode commit must cover stale day bitmap immediately")
+        XCTAssertTrue(coordinator.showsNightGround)
+        await self.waitUntil("night frame rendered") { coordinator.stageVisible }
+        await self.waitUntil("curtain cleared") { coordinator.isCurtainCleared }
+
+        // Active-session immunity: revision change and preference change do not close active stage.
+        var rev3Env = rev2Env
+        rev3Env.revision = UUID()
+        coordinator.syncEnvironment(rev3Env)
+        prefs.scene = .garden
+        expectedScene = .garden
+        coordinator.handlePreferencesChanged()
+        XCTAssertEqual(warmTransport.closeCount, 0)
+
+        // Normal foreground interactive dismiss: stage.close() runs strictly after offset==0, waitForCommit, markCovered, waitForHidden.
+        events.removeAll()
+        holdCommit = true
+        var hiddenGate: CheckedContinuation<Void, Never>?
+        var clearedID: UUID?
+        var completed = false
+        coordinator.beginDismiss(
+            id: openID,
+            reason: .interactive,
+            velocity: -500,
+            usesCrossFade: false,
+            markCovered: {
+                XCTAssertEqual(coordinator.offset, 0)
+                events.append("markCovered")
+            },
+            waitForHidden: {
+                events.append("waitForHidden")
+                await withCheckedContinuation { hiddenGate = $0 }
+            },
+            onClearPresentation: { id in
+                clearedID = id
+                events.append("clearPresentation")
+            },
+            onComplete: { _ in
+                completed = true
+                events.append("complete")
+            }
+        )
+        await self.waitUntil("dismiss reaches waitForCommit") { commitContinuation != nil }
+        XCTAssertEqual(warmTransport.closeCount, 0)
+        commitContinuation?.resume()
+        commitContinuation = nil
+        await self.waitUntil("dismiss reaches waitForHidden") { hiddenGate != nil }
+        XCTAssertEqual(warmTransport.closeCount, 0)
+        hiddenGate?.resume()
+        hiddenGate = nil
+        await self.waitUntil("dismiss completed") { completed }
+
+        XCTAssertEqual(clearedID, openID)
+        XCTAssertEqual(warmTransport.closeCount, 1)
+        XCTAssertEqual(events, [
+            "waitForCommit",
+            "markCovered",
+            "waitForHidden",
+            "clearPresentation",
+            "stage.close:\(warmTransport.instanceID)",
+            "complete",
+        ])
+
+        // Async recycle creates a fresh distinct transport.
+        await self.waitUntil("fresh transport recycled") { transports.count == 6 }
+        XCTAssertNotEqual(transports[5].instanceID, warmTransport.instanceID)
+
+        // Foreground usesCrossFade dismiss STILL runs waitForCommit before markCovered.
+        holdCommit = false
+        let commitsBeforeCrossFade = commitCalled
+        let crossID = UUID()
+        coordinator.commitOpen(id: crossID, mode: .voice, isShortcut: false, velocity: 0, usesCrossFade: true)
+        var crossDone = false
+        coordinator.beginDismiss(
+            id: crossID,
+            reason: .command,
+            velocity: 0,
+            usesCrossFade: true,
+            markCovered: {},
+            waitForHidden: {},
+            onClearPresentation: { _ in },
+            onComplete: { _ in crossDone = true }
+        )
+        await self.waitUntil("cross-fade dismiss done") { crossDone }
+        XCTAssertEqual(commitCalled, commitsBeforeCrossFade + 1)
+
+        // Wait for recycle, then test in-flight .dismissing completes synchronously on background.
+        await self.waitUntil("post-crossfade recycle") { transports.count == 7 }
+        let bgID = UUID()
+        coordinator.commitOpen(id: bgID, mode: .voice, isShortcut: false, velocity: 0, usesCrossFade: false)
+        holdCommit = true
+        var bgCovered = false
+        var bgCleared = false
+        var bgHiddenGate: CheckedContinuation<Void, Never>?
+        coordinator.beginDismiss(
+            id: bgID,
+            reason: .interactive,
+            velocity: -300,
+            usesCrossFade: false,
+            markCovered: { bgCovered = true },
+            waitForHidden: {
+                await withCheckedContinuation { bgHiddenGate = $0 }
+            },
+            onClearPresentation: { _ in bgCleared = true },
+            onComplete: { _ in }
+        )
+        var bgNow = rev3Env
+        bgNow.isBackground = true
+        bgNow.isSceneActive = false
+        coordinator.syncEnvironment(bgNow)
+        XCTAssertEqual(coordinator.phase, .closed)
+        XCTAssertEqual(coordinator.offset, 0)
+        XCTAssertTrue(bgCovered)
+        XCTAssertTrue(bgCleared)
+        XCTAssertNil(coordinator.activePresentation)
+        XCTAssertEqual(transports[6].closeCount, 1)
+        commitContinuation?.resume()
+        commitContinuation = nil
+        bgHiddenGate?.resume()
+        bgHiddenGate = nil
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(transports.count, 7, "recycle must not spawn while backgrounded")
+    }
+
+    // MARK: - AC4: Startup flash fix
+
+    @MainActor
+    func testStartupSkyHonestyAndMicUnavailableFallback() async throws {
+        let root = try self.makeScratch()
+        let (session, observer) = try self.makeSessionAndObserver(root: root)
+        let library = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("cache", isDirectory: true)))
+        let bundle = try self.makeBundle()
+
+        func makeStage() -> (GlowStage, () -> FakeGlowStageTransport?) {
+            var latest: FakeGlowStageTransport?
+            let stage = GlowStage(
+                makeTransport: { _, scope, _, read in
+                    let t = FakeGlowStageTransport(scope: scope, read: read)
+                    latest = t
+                    return t
+                },
+                readyPollInterval: .milliseconds(2),
+                snapshotPollInterval: .milliseconds(2),
+                deliveryInterval: .zero
+            )
+            return (stage, { latest })
+        }
+
+        // 1. Granted voice launch emits "voice" immediately while voiceRunning == false.
+        let (stage1, getT1) = makeStage()
+        stage1.show(.stars, bundle: bundle)
+        await self.waitUntil("stage1 visible") { stage1.isVisible }
+        let t1 = try XCTUnwrap(getT1())
+
+        var micPerm: AVAudioApplication.recordPermission = .granted
+        let prefsFile = root.appendingPathComponent("prefs1.json")
+        let ctrl1 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { micPerm },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage1,
+            preferencesFile: prefsFile,
+            draftRoot: root.appendingPathComponent("d1", isDirectory: true),
+            isCurtainCleared: true
+        )
+        ctrl1.enterActiveForTesting()
+        await self.waitUntil("voice state sent") {
+            t1.sentStates().last?["mode"] as? String == "voice"
+        }
+        XCTAssertFalse(ctrl1.typing)
+
+        // handleMicrophoneUnavailable sets micFailed and flips to "typing".
+        ctrl1.handleMicrophoneUnavailable(.unavailable)
+        await self.waitUntil("unavailable flips to typing") {
+            t1.sentStates().last?["mode"] as? String == "typing"
+        }
+        XCTAssertTrue(ctrl1.typing)
+
+        // type(false) when denied stays typing; when granted clears micFailed and immediately emits "voice".
+        micPerm = .denied
+        ctrl1.type(false)
+        XCTAssertTrue(ctrl1.typing)
+
+        micPerm = .granted
+        ctrl1.type(false)
+        await self.waitUntil("type(false) restores voice immediately") {
+            t1.sentStates().last?["mode"] as? String == "voice"
+        }
+        XCTAssertFalse(ctrl1.typing)
+        ctrl1.end(reason: .dismantle)
+        await session.waitForFinish()
+
+        // 2. Denied and undetermined mic permission emit "typing" (negative twins).
+        for perm in [AVAudioApplication.recordPermission.denied, .undetermined] {
+            let (stageN, getTN) = makeStage()
+            stageN.show(.stars, bundle: bundle)
+            await self.waitUntil("stageN visible") { stageN.isVisible }
+            let tn = try XCTUnwrap(getTN())
+            let ctrlN = GlowController(
+                session: session,
+                library: library,
+                observer: observer,
+                initialTyping: false,
+                recordPermission: { perm },
+                cameraAuthorizationStatus: { .denied },
+                sceneActiveOverride: { true },
+                stage: stageN,
+                preferencesFile: root.appendingPathComponent("prefs-\(perm.rawValue).json"),
+                draftRoot: root.appendingPathComponent("dn-\(perm.rawValue)", isDirectory: true)
+            )
+            ctrlN.enterActiveForTesting()
+            await self.waitUntil("non-granted emits typing") {
+                tn.sentStates().last?["mode"] as? String == "typing"
+            }
+            ctrlN.end(reason: .dismantle)
+            await session.waitForFinish()
+        }
+
+        // 3. Pre-start typing launch with granted mic emits "typing" before active() runs.
+        let (stageT, getTT) = makeStage()
+        stageT.show(.stars, bundle: bundle)
+        await self.waitUntil("stageT visible") { stageT.isVisible }
+        let tt = try XCTUnwrap(getTT())
+        let ctrlT = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: true,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stageT,
+            preferencesFile: root.appendingPathComponent("prefs-t.json"),
+            draftRoot: root.appendingPathComponent("dt", isDirectory: true)
+        )
+        ctrlT.updateStateForTesting()
+        await self.waitUntil("pre-start typing emits typing") {
+            tt.sentStates().last?["mode"] as? String == "typing"
+        }
+        ctrlT.end(reason: .dismantle)
+    }
+
+    // MARK: - AC5: GlowPreferences.lastMode & persistence
+
+    @MainActor
+    func testGlowPreferencesLastModeDecodeFallbackMergeAndPersistenceRules() async throws {
+        let root = try self.makeScratch()
+        let file = root.appendingPathComponent("glow-controls.json")
+
+        // Default.
+        let fresh = GlowPreferences.load(from: file)
+        XCTAssertNil(fresh.lastMode)
+        XCTAssertEqual(fresh.preferredMode, .voice)
+
+        // Hardcoded pre-change legacy JSON without lastMode.
+        let legacyJSON = #"{"scene":"garden","bubbleMuted":true,"cameraLayout":"rear"}"#
+        try Data(legacyJSON.utf8).write(to: file)
+        let decoded = GlowPreferences.load(from: file)
+        XCTAssertNil(decoded.lastMode)
+        XCTAssertEqual(decoded.preferredMode, .voice)
+        XCTAssertEqual(decoded.scene, .garden)
+        XCTAssertTrue(decoded.bubbleMuted)
+        XCTAssertEqual(decoded.cameraLayout, .rear)
+
+        // Corrupt JSON fallback.
+        try Data("{corrupt".utf8).write(to: file)
+        let corrupt = GlowPreferences.load(from: file)
+        XCTAssertTrue(corrupt.bubbleMuted)
+        XCTAssertNil(corrupt.lastMode)
+        XCTAssertEqual(corrupt.preferredMode, .voice)
+
+        // save(to: nonNil) does not post didChangeNotification.
+        var notifications = 0
+        let token = NotificationCenter.default.addObserver(
+            forName: GlowPreferences.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { notifications += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        var saved = GlowPreferences()
+        saved.lastMode = .voice
+        saved.bubbleWidth = 160
+        saved.location = CGPoint(x: 0.25, y: 0.75)
+        XCTAssertTrue(saved.save(to: file))
+        XCTAssertEqual(notifications, 0)
+
+        // mergingSettingsEdit preserves external lastMode, bubbleWidth, and location.
+        var edited = GlowPreferences()
+        edited.scene = .garden
+        edited.voiceSensitivity = 4.2
+        edited.bubbleMuted = true
+        edited.lastMode = nil
+        edited.bubbleWidth = nil
+        edited.location = nil
+        var current = saved
+        current.lastMode = .keyboard
+        let merged = GlowPreferences.mergingSettingsEdit(edited, over: current)
+        XCTAssertEqual(merged.scene, .garden)
+        XCTAssertEqual(merged.voiceSensitivity, 4.2, accuracy: 0.001)
+        XCTAssertTrue(merged.bubbleMuted)
+        XCTAssertEqual(merged.lastMode, .keyboard)
+        XCTAssertEqual(merged.bubbleWidth, 160)
+        XCTAssertEqual(merged.location, CGPoint(x: 0.25, y: 0.75))
+
+        // Owner-initiated type() persists; forced fallback does not overwrite saved .voice.
+        let (session, observer) = try self.makeSessionAndObserver(root: root)
+        let library = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("cache", isDirectory: true)))
+        let stage = GlowStage(makeTransport: { _, scope, _, read in FakeGlowStageTransport(scope: scope, read: read) })
+        let prefsFile = root.appendingPathComponent("session-prefs.json")
+        var initial = GlowPreferences()
+        initial.lastMode = .voice
+        XCTAssertTrue(initial.save(to: prefsFile))
+
+        let ctrl = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: prefsFile,
+            draftRoot: root.appendingPathComponent("d-prefs", isDirectory: true)
+        )
+        ctrl.enterActiveForTesting()
+        ctrl.handleMicrophoneUnavailable(.unavailable)
+        XCTAssertEqual(GlowPreferences.load(from: prefsFile).lastMode, .voice, "forced unavailable fallback must not overwrite lastMode")
+        ctrl.end(reason: .dismantle)
+        XCTAssertEqual(GlowPreferences.load(from: prefsFile).lastMode, .voice, "end() after forced fallback must not overwrite lastMode")
+        await session.waitForFinish()
+
+        let ctrl2 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: prefsFile,
+            draftRoot: root.appendingPathComponent("d-prefs2", isDirectory: true)
+        )
+        ctrl2.enterActiveForTesting()
+        ctrl2.type(true)
+        XCTAssertEqual(GlowPreferences.load(from: prefsFile).lastMode, .keyboard)
+        ctrl2.type(false)
+        XCTAssertEqual(GlowPreferences.load(from: prefsFile).lastMode, .voice)
+        ctrl2.end(reason: .dismantle)
+        await session.waitForFinish()
+
+        // initialTyping: true without calling type() persists .keyboard on end().
+        let ctrl3 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: true,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: prefsFile,
+            draftRoot: root.appendingPathComponent("d-prefs3", isDirectory: true)
+        )
+        ctrl3.enterActiveForTesting()
+        ctrl3.end(reason: .command)
+        XCTAssertEqual(GlowPreferences.load(from: prefsFile).lastMode, .keyboard)
+        await session.waitForFinish()
+    }
+
+    // MARK: - AC6: Lifecycle, exit reasons, !ownsStage, guide, keyboard focus & hidden safety
+
+    @MainActor
+    func testControllerExitReasonsCoverExclusionSlideKeyboardFocusAndHiddenSafety() async throws {
+        let root = try self.makeScratch()
+        let (session, observer) = try self.makeSessionAndObserver(root: root)
+        let library = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("cache", isDirectory: true)))
+        let (window, priorKeyWindow) = self.makeKeyWindow()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            priorKeyWindow?.makeKeyAndVisible()
+        }
+
+        // 1. !ownsStage never mounts cover; stage.onCover fires onStageCover without throwing; slide has no bubble clamp.
+        let stage = GlowStage(makeTransport: { _, scope, _, read in FakeGlowStageTransport(scope: scope, read: read) })
+        var stageCoverCalls = 0
+        var slides: [CGFloat] = []
+        let ctrl = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: root.appendingPathComponent("p1.json"),
+            draftRoot: root.appendingPathComponent("d1", isDirectory: true),
+            isCurtainCleared: false,
+            onSlide: { slides.append($0) },
+            onStageCover: { stageCoverCalls += 1 }
+        )
+        ctrl.loadViewIfNeeded()
+        XCTAssertFalse(ctrl.hasMountedCover)
+        stage.onCover?()
+        XCTAssertEqual(stageCoverCalls, 1)
+        ctrl.bubble.frame = CGRect(x: 20, y: 0, width: 100, height: 148)
+        ctrl.slide(to: 0)
+        XCTAssertEqual(slides.last, 0)
+        ctrl.end(reason: .dismantle)
+
+        // 2. Exit reasons: deactivate, interrupt, background (never .command).
+        func verifyExitReason(trigger: (GlowController) -> Void, expected: GlowDismissReason) {
+            var recorded: GlowDismissReason?
+            let c = GlowController(
+                session: session,
+                library: library,
+                observer: observer,
+                initialTyping: false,
+                recordPermission: { .granted },
+                cameraAuthorizationStatus: { .denied },
+                sceneActiveOverride: { true },
+                stage: stage,
+                preferencesFile: root.appendingPathComponent("exit-\(UUID().uuidString).json"),
+                draftRoot: root.appendingPathComponent("exit-d-\(UUID().uuidString)", isDirectory: true),
+                dismissWithReason: { reason, _ in recorded = reason }
+            )
+            c.enterActiveForTesting()
+            trigger(c)
+            XCTAssertEqual(recorded, expected)
+            XCTAssertNil(GlowController.current)
+        }
+
+        verifyExitReason(trigger: { $0.handleSceneWillDeactivate() }, expected: .deactivated)
+        verifyExitReason(trigger: { _ in
+            NotificationCenter.default.post(
+                name: AVAudioSession.interruptionNotification,
+                object: nil,
+                userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+            )
+        }, expected: .interrupted)
+
+        // 3. Auto-keyboard gating + reverse order + canBecomeFirstResponder in voice mode.
+        let kbCtrl = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: true,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: root.appendingPathComponent("kb.json"),
+            draftRoot: root.appendingPathComponent("kb-d", isDirectory: true),
+            isCurtainCleared: false
+        )
+        window.rootViewController = kbCtrl
+        window.makeKeyAndVisible()
+        kbCtrl.enterActiveForTesting()
+        XCTAssertFalse(kbCtrl.editor.isFirstResponder, "keyboard must not focus while curtain is not cleared")
+        kbCtrl.notifyCurtainCleared()
+        await self.waitUntil("editor focused after curtain cleared") { kbCtrl.editor.isFirstResponder }
+        kbCtrl.type(false)
+        XCTAssertTrue(kbCtrl.canBecomeFirstResponder, "voice mode must accept hardware key commands")
+        kbCtrl.end(reason: .dismantle)
+        XCTAssertFalse(kbCtrl.canBecomeFirstResponder)
+
+        // Reverse order: notifyCurtainCleared before active().
+        let revCtrl = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: true,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: root.appendingPathComponent("rev.json"),
+            draftRoot: root.appendingPathComponent("rev-d", isDirectory: true),
+            isCurtainCleared: false
+        )
+        window.rootViewController = revCtrl
+        window.makeKeyAndVisible()
+        revCtrl.notifyCurtainCleared()
+        revCtrl.enterActiveForTesting()
+        await self.waitUntil("editor focused immediately when already cleared") { revCtrl.editor.isFirstResponder }
+        revCtrl.end(reason: .dismantle)
+
+        // 4. waitUntilHidden resolves after markCovered and within keyboardHideFallback when hide notification is dropped,
+        //    then releases the acquired GlowSession lease cleanly.
+        let (hiddenSession, hiddenObserver) = try self.makeSessionAndObserver(root: root.appendingPathComponent("s4", isDirectory: true))
+        let hiddenLibrary = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("hid-cache", isDirectory: true)))
+        hiddenLibrary.seedUITest()
+        let hiddenGuideKey = hiddenLibrary.guideKey
+        defer { UserDefaults.standard.removeObject(forKey: hiddenGuideKey) }
+        hiddenLibrary.guideSeen = false
+        let hiddenStage = GlowStage(
+            makeTransport: { _, scope, _, read in FakeGlowStageTransport(scope: scope, read: read) },
+            readyPollInterval: .milliseconds(2),
+            snapshotPollInterval: .milliseconds(2),
+            deliveryInterval: .zero
+        )
+        hiddenStage.show(.stars, bundle: try XCTUnwrap(hiddenLibrary.bundle).preview)
+        await self.waitUntil("hiddenStage visible") { hiddenStage.isVisible }
+        let hiddenCtrl = GlowController(
+            session: hiddenSession,
+            library: hiddenLibrary,
+            observer: hiddenObserver,
+            initialTyping: true,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: hiddenStage,
+            stagedRevision: hiddenLibrary.revision,
+            preferencesFile: root.appendingPathComponent("hid.json"),
+            draftRoot: root.appendingPathComponent("hid-d", isDirectory: true),
+            isCurtainCleared: true,
+            keyboardHideFallback: .milliseconds(50)
+        )
+        window.rootViewController = hiddenCtrl
+        window.makeKeyAndVisible()
+        await self.waitUntil("hiddenCtrl acquired session") { GlowController.current === hiddenCtrl }
+        NotificationCenter.default.post(
+            name: UIResponder.keyboardWillShowNotification,
+            object: nil,
+            userInfo: [UIResponder.keyboardFrameEndUserInfoKey: CGRect(x: 0, y: 500, width: 390, height: 344)]
+        )
+        hiddenCtrl.end(reason: .interactive, velocity: -500)
+        XCTAssertNil(GlowController.current)
+        hiddenCtrl.markCovered()
+        let start = ContinuousClock.now
+        await hiddenCtrl.waitUntilHidden()
+        let elapsed = ContinuousClock.now - start
+        XCTAssertLessThan(elapsed, .seconds(1))
+        // Calling markHidden a second time is a safe no-op (no double-resume).
+        hiddenCtrl.markHidden()
+        await hiddenSession.waitForFinish()
+        let reacquired = UUID()
+        let ok = await hiddenSession.acquire(reacquired, observer: hiddenObserver)
+        XCTAssertTrue(ok)
+        hiddenSession.finish(reacquired, capture: nil)
+        await hiddenSession.waitForFinish()
+
+        // 5. Guide gate when !library.guideSeen: viewDidAppear sets GlowController.current and presents guide without starting capture.
+        let (guideSession, guideObserver) = try self.makeSessionAndObserver(root: root.appendingPathComponent("s5", isDirectory: true))
+        let seededLibrary = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("seed-cache", isDirectory: true)))
+        seededLibrary.seedUITest()
+        let guideKey = seededLibrary.guideKey
+        defer { UserDefaults.standard.removeObject(forKey: guideKey) }
+        seededLibrary.guideSeen = false
+        let guideStage = GlowStage(
+            makeTransport: { _, scope, _, read in FakeGlowStageTransport(scope: scope, read: read) },
+            readyPollInterval: .milliseconds(2),
+            snapshotPollInterval: .milliseconds(2),
+            deliveryInterval: .zero
+        )
+        let guideBundle = try XCTUnwrap(seededLibrary.bundle)
+        guideStage.show(.stars, bundle: guideBundle.preview)
+        await self.waitUntil("guideStage visible") { guideStage.isVisible }
+
+        var bgReason: GlowDismissReason?
+        let guideCtrl = GlowController(
+            session: guideSession,
+            library: seededLibrary,
+            observer: guideObserver,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: guideStage,
+            stagedRevision: seededLibrary.revision,
+            preferencesFile: root.appendingPathComponent("guide.json"),
+            draftRoot: root.appendingPathComponent("guide-d", isDirectory: true),
+            dismissWithReason: { reason, _ in bgReason = reason }
+        )
+        window.rootViewController = guideCtrl
+        window.makeKeyAndVisible()
+        await self.waitUntil("guide presented after acquire + verify") { guideCtrl.isShowingGuide }
+        XCTAssertTrue(GlowController.current === guideCtrl)
+        XCTAssertFalse(guideCtrl.started)
+
+        // Posting UIScene.didEnterBackgroundNotification dispatches .backgrounded (never .command).
+        if let scene = guideCtrl.view.window?.windowScene {
+            NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            XCTAssertEqual(bgReason, .backgrounded)
+            XCTAssertNil(GlowController.current)
+        } else {
+            guideCtrl.end(reason: .backgrounded)
+        }
+        await guideSession.waitForFinish()
+
+        // 6. Reduce Motion alone enables cross-fade even when prefersCrossFade is false.
+        XCTAssertTrue(GlowCoverHost.shouldUseCrossFade(reduceMotion: true, prefersCrossFade: false))
+        XCTAssertTrue(GlowCoverHost.shouldUseCrossFade(reduceMotion: false, prefersCrossFade: true))
+        XCTAssertFalse(GlowCoverHost.shouldUseCrossFade(reduceMotion: false, prefersCrossFade: false))
+
+        // 7. Denied-mic fallback while !isCurtainCleared defers keyboard focus until cleared;
+        //    and switching back to voice before clear cancels pending keyboard focus.
+        var perm7: AVAudioApplication.recordPermission = .denied
+        let deniedCtrl = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { perm7 },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: root.appendingPathComponent("denied7.json"),
+            draftRoot: root.appendingPathComponent("denied7-d", isDirectory: true),
+            isCurtainCleared: false
+        )
+        window.rootViewController = deniedCtrl
+        window.makeKeyAndVisible()
+        deniedCtrl.enterActiveForTesting()
+        XCTAssertTrue(deniedCtrl.typing)
+        XCTAssertFalse(deniedCtrl.editor.isFirstResponder)
+        deniedCtrl.applyRequestedMode(typing: true)
+        XCTAssertFalse(deniedCtrl.editor.isFirstResponder)
+        perm7 = .granted
+        deniedCtrl.type(false)
+        deniedCtrl.notifyCurtainCleared()
+        XCTAssertFalse(deniedCtrl.editor.isFirstResponder)
+        deniedCtrl.end(reason: .dismantle)
+
+        // When cleared, denied-mic fallback keeps editor focused (does not steal focus to controller).
+        let deniedCleared = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .denied },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: root.appendingPathComponent("denied8.json"),
+            draftRoot: root.appendingPathComponent("denied8-d", isDirectory: true),
+            isCurtainCleared: true
+        )
+        window.rootViewController = deniedCleared
+        window.makeKeyAndVisible()
+        deniedCleared.enterActiveForTesting()
+        await self.waitUntil("editor focused on denied-mic fallback when cleared") { deniedCleared.editor.isFirstResponder }
+        deniedCleared.end(reason: .dismantle)
+        await session.waitForFinish()
+    }
+}

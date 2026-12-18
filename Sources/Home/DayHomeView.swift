@@ -316,6 +316,11 @@ struct DayHomeView: View {
             // `ConcentricRectangle` has no container to derive from and every tile
             // renders as a hard-cornered rectangle, which is what shipped.
             .containerShape(.rect(cornerRadius: ShellMetrics.containerRadius))
+            .background {
+                GlowPullDownAnchor()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
         .modifier(GlowEntry())
         // On the page, not the tile: a tile in the lazy grid can leave the screen

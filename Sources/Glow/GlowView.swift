@@ -158,7 +158,10 @@ struct GlowSettings: View {
             Button(AppStrings.ios_glow_settings_guide_button()) { self.guide = true }
         }
         .navigationTitle(AppStrings.ios_glow_settings_title())
-        .onChange(of: self.settings) { _, value in self.saveFailed = !value.save() }
+        .onChange(of: self.settings) { _, value in
+            let merged = GlowPreferences.mergingSettingsEdit(value, over: GlowPreferences.load())
+            self.saveFailed = !merged.save()
+        }
         .sheet(isPresented: self.$guide) {
             GlowGuide(context: .replay, controls: self.settings) { self.guide = false }
         }
@@ -231,55 +234,92 @@ struct GlowWindow: UIViewRepresentable {
 struct GlowScreen: UIViewControllerRepresentable {
     final class Coordinator {
         var onDismantle: (() -> Void)?
+        var onSlide: ((CGFloat) -> Void)?
+        var onCancelSlide: ((CGFloat) -> Void)?
+        var onDismiss: ((GlowDismissReason, CGFloat) -> Void)?
     }
 
+    let stage: GlowStage
+    let stagedRevision: UUID?
     let session: GlowSession
     let library: GlowLibrary
     let observer: ObserverManager
-    let home: UIView?
     let initialTyping: Bool
     let isShortcutLaunch: Bool
+    let isCurtainCleared: Bool
     let revision: UUID
     let onReady: () -> Void
+    let onControllerReady: (GlowController) -> Void
+    let onSlide: (CGFloat) -> Void
+    let onCancelSlide: (CGFloat) -> Void
+    let onBubbleVisibilityChanged: (Bool) -> Void
+    let onGuideVisibilityChanged: (Bool) -> Void
+    let onModeChanged: (Bool) -> Void
+    let onStageVisible: () -> Void
+    let onStageCover: () -> Void
     let onDismantle: () -> Void
-    let dismiss: () -> Void
+    let dismiss: (GlowDismissReason, CGFloat) -> Void
 
     func makeCoordinator() -> Coordinator {
         let coordinator = Coordinator()
         coordinator.onDismantle = self.onDismantle
+        coordinator.onSlide = self.onSlide
+        coordinator.onCancelSlide = self.onCancelSlide
+        coordinator.onDismiss = self.dismiss
         return coordinator
     }
 
     func makeUIViewController(context: Context) -> GlowController {
-        GlowController(
+        let coordinator = context.coordinator
+        let controller = GlowController(
             session: self.session,
             library: self.library,
             observer: self.observer,
-            home: self.home,
+            home: nil,
             initialTyping: self.initialTyping,
             isShortcutLaunch: self.isShortcutLaunch,
             onReady: self.onReady,
-            dismiss: self.dismiss
+            stage: self.stage,
+            stagedRevision: self.stagedRevision,
+            isCurtainCleared: self.isCurtainCleared,
+            onSlide: { progress in coordinator.onSlide?(progress) },
+            onCancelSlide: { velocity in coordinator.onCancelSlide?(velocity) },
+            onBubbleVisibilityChanged: self.onBubbleVisibilityChanged,
+            onGuideVisibilityChanged: self.onGuideVisibilityChanged,
+            onModeChanged: self.onModeChanged,
+            onStageVisible: self.onStageVisible,
+            onStageCover: self.onStageCover,
+            dismissWithReason: { reason, velocity in coordinator.onDismiss?(reason, velocity) },
+            dismiss: { coordinator.onDismiss?(.command, 0) }
         )
+        self.onControllerReady(controller)
+        return controller
     }
 
     func updateUIViewController(_ controller: GlowController, context: Context) {
         context.coordinator.onDismantle = self.onDismantle
+        context.coordinator.onSlide = self.onSlide
+        context.coordinator.onCancelSlide = self.onCancelSlide
+        context.coordinator.onDismiss = self.dismiss
+        if self.isCurtainCleared {
+            controller.notifyCurtainCleared()
+        }
         controller.refresh()
     }
 
     static func dismantleUIViewController(_ controller: GlowController, coordinator: Coordinator) {
-        controller.end()
+        controller.end(reason: .dismantle)
+        controller.markHidden()
         let dismantle = coordinator.onDismantle
         coordinator.onDismantle = nil
         dismantle?()
     }
 }
 
-private struct GlowPresentation: Identifiable, Equatable {
-    let id: UUID
-    let initialTyping: Bool
-    let isShortcutLaunch: Bool
+@MainActor
+private final class GlowHostControllerBox {
+    weak var current: GlowController?
+    var pendingPullCommit: (mode: GlowStartMode, velocity: CGFloat)?
 }
 
 struct GlowCoverHost: ViewModifier {
@@ -289,93 +329,211 @@ struct GlowCoverHost: ViewModifier {
     let dismissBlockingPresentations: () -> Void
     let dismissShelfIfOpen: () -> Void
     var dismissDelay: Duration = .milliseconds(450)
+    var curtain: GlowCurtainCoordinator? = nil
+    var isShelfOpen: Bool = false
+    var isPullAllowedInShell: Bool = true
+    var prefersCrossFade: Bool = false
 
     @Environment(AppConfig.self) private var config
     @Environment(ObserverManager.self) private var observer
     @Environment(PendingGlowOpenState.self) private var pendingGlowOpen
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var anchor = UIView()
-    @State private var home: UIView?
-    @State private var presentation: GlowPresentation?
-    @State private var lastPresentedID: UUID?
-    @State private var isCoverDismissing = false
+    @State private var ownedCurtain = GlowCurtainCoordinator()
+    @State private var controllerBox = GlowHostControllerBox()
+    @State private var containerSize: CGSize = .zero
     @State private var deferredDismissTask: Task<Void, Never>?
     @State private var unmanagedRetryTask: Task<Void, Never>?
     @State private var unmanagedRetryCount = 0
     /// Incremented by async/escaping closures so `drain()` always runs on SwiftUI's
     /// latest `GlowCoverHost` value snapshot instead of a stale captured `self`.
     @State private var drainTick = 0
+    @State private var pullCommitTick = 0
 
     private static let maxUnmanagedRetries = 4
 
+    private var activeCurtain: GlowCurtainCoordinator {
+        self.curtain ?? self.ownedCurtain
+    }
+
+    static func shouldUseCrossFade(reduceMotion: Bool, prefersCrossFade: Bool) -> Bool {
+        reduceMotion || prefersCrossFade
+    }
+
+    private var usesCrossFade: Bool {
+        Self.shouldUseCrossFade(reduceMotion: self.reduceMotion, prefersCrossFade: self.prefersCrossFade)
+    }
+
+    private var shouldShowCurtainEdge: Bool {
+        !self.usesCrossFade && self.activeCurtain.offset > 0 && !self.activeCurtain.isFullyOpen
+    }
+
     func body(content: Content) -> some View {
-        content
-            .background {
-                GlowWindow(anchor: self.anchor).allowsHitTesting(false)
-            }
-            .fullScreenCover(item: self.$presentation, onDismiss: {
-                self.home = nil
-                self.isCoverDismissing = false
-                let dismissedID = self.lastPresentedID
-                self.lastPresentedID = nil
-                if let dismissedID {
-                    self.pendingGlowOpen.clearCoverPresented(matching: dismissedID)
-                }
-                self.drainTick &+= 1
-            }) { item in
+        let curtain = self.activeCurtain
+        let crossFade = self.usesCrossFade
+        ZStack {
+            GlowUnderlayRepresentable(curtain: curtain, usesCrossFade: crossFade)
+                .ignoresSafeArea(.all)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+
+            if let item = curtain.activePresentation {
                 if let session = self.config.glowSession {
                     let library = self.config.glow
                     GlowScreen(
+                        stage: curtain.stage,
+                        stagedRevision: curtain.warmedRevision,
                         session: session,
                         library: library,
                         observer: self.observer,
-                        home: self.home,
                         initialTyping: item.initialTyping,
                         isShortcutLaunch: item.isShortcutLaunch,
+                        isCurtainCleared: curtain.isCurtainCleared,
                         revision: library.revision,
                         onReady: { self.drainTick &+= 1 },
+                        onControllerReady: { controller in
+                            self.controllerBox.current = controller
+                        },
+                        onSlide: { progress in
+                            curtain.updateDismissSlide(progress: progress, usesCrossFade: self.usesCrossFade)
+                        },
+                        onCancelSlide: { velocity in
+                            curtain.cancelDismissSlide(velocity: velocity, usesCrossFade: self.usesCrossFade)
+                        },
+                        onBubbleVisibilityChanged: { visible in
+                            curtain.setControllerBubbleVisible(visible)
+                        },
+                        onGuideVisibilityChanged: { showing in
+                            curtain.setShowingGuide(showing)
+                        },
+                        onModeChanged: { typing in
+                            curtain.setTyping(typing)
+                        },
+                        onStageVisible: {
+                            curtain.setStageVisible(true)
+                        },
+                        onStageCover: {
+                            curtain.setStageVisible(false)
+                        },
                         onDismantle: {
                             self.pendingGlowOpen.clearCoverPresented(matching: item.id)
                         }
-                    ) {
-                        guard self.presentation?.id == item.id else { return }
-                        self.isCoverDismissing = true
-                        self.presentation = nil
+                    ) { reason, velocity in
+                        self.handleDismiss(id: item.id, reason: reason, velocity: velocity)
                     }
-                    .ignoresSafeArea()
-                    .interactiveDismissDisabled()
+                    .id(item.id)
+                    .ignoresSafeArea(.all)
+                    .allowsHitTesting(curtain.isOpen)
                 } else {
                     Color.clear
                         .onAppear {
-                            guard self.presentation?.id == item.id else { return }
-                            self.isCoverDismissing = true
-                            self.presentation = nil
+                            self.handleDismiss(id: item.id, reason: .unlinked, velocity: 0)
                         }
                 }
             }
-            .onAppear { self.drain() }
-            .onDisappear { self.cancelPendingTimers() }
-            .onChange(of: self.pendingGlowOpen.request) { _, request in
-                if request == nil {
-                    self.cancelPendingTimers()
-                } else {
-                    self.unmanagedRetryCount = 0
-                    self.drain()
+
+            content
+                .environment(curtain)
+                .background(Color.deckGround.ignoresSafeArea())
+                .overlay(alignment: .top) {
+                    if self.shouldShowCurtainEdge {
+                        GlowCurtainEdge()
+                            .ignoresSafeArea(edges: .top)
+                    }
                 }
-            }
-            .onChange(of: self.isKeyScene) { _, _ in self.drain() }
-            .onChange(of: self.phase) { _, newPhase in
-                if newPhase == .background {
-                    self.cancelPendingTimers()
-                } else {
-                    self.drain()
+                .environment(\.sunArcVerticalOffset, crossFade ? 0 : curtain.offset)
+                .offset(y: crossFade ? 0 : curtain.offset)
+                .opacity(crossFade && curtain.isOpen ? 0 : 1)
+                .allowsHitTesting(curtain.allowsHomeHitTesting)
+                .accessibilityHidden(curtain.isFullyOpen)
+        }
+        .background {
+            GlowWindow(anchor: self.anchor).allowsHitTesting(false)
+            Color.clear
+                .ignoresSafeArea(.all)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { size in
+                    self.containerSize = size
+                    self.syncCurtain(sizeOverride: size)
                 }
+        }
+        .statusBarHidden(curtain.hidesStatusBar)
+        .persistentSystemOverlays(curtain.isFullyOpen && !curtain.isTyping ? .hidden : .automatic)
+        .onAppear {
+            self.syncCurtain()
+            self.drain()
+        }
+        .onDisappear {
+            self.cancelPendingTimers()
+            self.activeCurtain.teardown()
+            self.controllerBox.current = nil
+        }
+        .onReceive(NotificationCenter.default.publisher(for: GlowPreferences.didChangeNotification)) { _ in
+            self.activeCurtain.handlePreferencesChanged()
+        }
+        .onChange(of: self.pendingGlowOpen.request) { _, request in
+            if request == nil {
+                self.cancelPendingTimers()
+            } else {
+                self.unmanagedRetryCount = 0
+                self.drain()
             }
-            .onChange(of: self.pairingBlocked) { _, _ in self.drain() }
-            .onChange(of: self.hasBlockingPresentation) { _, _ in self.drain() }
-            .onChange(of: self.config.glow.bundle != nil) { _, _ in self.drain() }
-            .onChange(of: self.config.journalSendConfirmed) { _, _ in self.drain() }
-            .onChange(of: self.drainTick) { _, _ in self.drain() }
+            self.syncCurtain()
+        }
+        .onChange(of: self.pendingGlowOpen.isCoverPresented) { _, _ in self.syncCurtain() }
+        .onChange(of: self.isKeyScene) { _, _ in
+            self.syncCurtain()
+            self.drain()
+        }
+        .onChange(of: self.phase) { _, newPhase in
+            if newPhase == .background {
+                self.cancelPendingTimers()
+                self.controllerBox.current?.end(reason: .backgrounded)
+                self.controllerBox.current?.markHidden()
+            }
+            self.syncCurtain()
+            if newPhase != .background {
+                self.drain()
+            }
+        }
+        .onChange(of: self.pairingBlocked) { _, _ in
+            self.syncCurtain()
+            self.drain()
+        }
+        .onChange(of: self.hasBlockingPresentation) { _, blocked in
+            if blocked {
+                self.dismissForCoveringPresentation()
+            }
+            self.syncCurtain()
+            self.drain()
+        }
+        .onChange(of: self.isShelfOpen) { _, open in
+            if open {
+                self.dismissForCoveringPresentation()
+            }
+            self.syncCurtain()
+        }
+        .onChange(of: self.isPullAllowedInShell) { _, _ in self.syncCurtain() }
+        .onChange(of: self.config.glow.bundle != nil) { _, _ in
+            self.syncCurtain()
+            self.drain()
+        }
+        .onChange(of: self.config.glow.revision) { _, _ in self.syncCurtain() }
+        .onChange(of: self.config.journalSendConfirmed) { _, _ in
+            self.syncCurtain()
+            self.drain()
+        }
+        .onChange(of: self.drainTick) { _, _ in
+            self.syncCurtain()
+            self.drain()
+        }
+        .onChange(of: self.pullCommitTick) { _, _ in
+            guard let pending = self.controllerBox.pendingPullCommit else { return }
+            self.controllerBox.pendingPullCommit = nil
+            self.commitFromPullDown(mode: pending.mode, velocity: pending.velocity)
+        }
     }
 
     private var isGlowReady: Bool {
@@ -383,6 +541,124 @@ struct GlowCoverHost: ViewModifier {
             && self.config.journalSendConfirmed
             && self.config.glowSession != nil
             && self.config.glow.bundle != nil
+    }
+
+    private func syncCurtain(sizeOverride: CGSize? = nil) {
+        let curtain = self.activeCurtain
+        let box = self.controllerBox
+        curtain.onPullDownCommit = { mode, velocity in
+            box.pendingPullCommit = (mode, velocity)
+            self.pullCommitTick &+= 1
+        }
+        curtain.onForceEnd = { reason in
+            box.current?.end(reason: reason)
+        }
+        let rootPresented = self.anchor.window?.rootViewController?.presentedViewController != nil
+        curtain.isPullBlocked = self.pairingBlocked
+            || self.hasBlockingPresentation
+            || !self.isGlowReady
+            || !self.isKeyScene
+            || self.phase != .active
+            || self.isShelfOpen
+            || !self.isPullAllowedInShell
+            || rootPresented
+            || self.pendingGlowOpen.isCoverPresented
+            || curtain.isDismissing
+            || GlowController.current != nil
+        let isForegroundActive = self.phase == .active
+            && (self.anchor.window?.windowScene?.activationState ?? .foregroundActive) == .foregroundActive
+        curtain.syncEnvironment(GlowCurtainEnvironment(
+            isGlowReady: self.isGlowReady,
+            isSceneActive: self.phase == .active,
+            isBackground: self.phase == .background,
+            isKeyScene: self.isKeyScene,
+            isShelfOpen: self.isShelfOpen,
+            hasBlockingPresentation: self.hasBlockingPresentation,
+            bundle: self.config.glow.bundle,
+            revision: self.config.glow.revision,
+            containerSize: sizeOverride ?? self.containerSize,
+            isForegroundActiveForCommit: isForegroundActive
+        ))
+    }
+
+    private func dismissForCoveringPresentation() {
+        let curtain = self.activeCurtain
+        if curtain.phase == .peeking {
+            curtain.cancelPeek(usesCrossFade: self.usesCrossFade)
+        } else if curtain.isOpen {
+            self.controllerBox.current?.end(reason: .deactivated)
+            if case .open(let id) = curtain.phase {
+                self.handleDismiss(id: id, reason: .deactivated, velocity: 0)
+            }
+        }
+    }
+
+    private func handleDismiss(id: UUID, reason: GlowDismissReason, velocity: CGFloat) {
+        let curtain = self.activeCurtain
+        let box = self.controllerBox
+        let controller = box.current
+        let pendingGlowOpen = self.pendingGlowOpen
+        curtain.beginDismiss(
+            id: id,
+            reason: reason,
+            velocity: velocity,
+            usesCrossFade: self.usesCrossFade,
+            markCovered: { [weak controller] in
+                controller?.markCovered()
+            },
+            waitForHidden: { [weak controller] in
+                await controller?.waitUntilHidden()
+            },
+            onClearPresentation: { clearedID in
+                pendingGlowOpen.clearCoverPresented(matching: clearedID)
+            },
+            onComplete: { [weak controller] _ in
+                if controller == nil || box.current === controller {
+                    box.current = nil
+                }
+                self.drainTick &+= 1
+            }
+        )
+    }
+
+    private func commitFromPullDown(mode: GlowStartMode, velocity: CGFloat) {
+        let curtain = self.activeCurtain
+        let isActive = self.phase == .active
+        let hasActiveController = GlowController.current != nil
+        let isCoverPresented = curtain.isOpen || self.pendingGlowOpen.isCoverPresented
+        let rootPresented = self.anchor.window?.rootViewController?.presentedViewController != nil
+        let hasUnmanagedPresentedController = rootPresented
+            && !self.hasBlockingPresentation
+            && !isCoverPresented
+            && !curtain.isDismissing
+        let action = GlowForegroundRouting.decide(
+            isActive: isActive,
+            isKeyScene: self.isKeyScene,
+            isCoverPresented: isCoverPresented,
+            isCoverDismissing: curtain.isDismissing,
+            deferredDismissInFlight: self.deferredDismissTask != nil,
+            pairingBlocked: self.pairingBlocked,
+            isGlowReady: self.isGlowReady,
+            hasActiveGlowController: hasActiveController,
+            hasBlockingPresentation: self.hasBlockingPresentation,
+            hasUnmanagedPresentedController: hasUnmanagedPresentedController
+        )
+        guard action == .presentNow,
+              !self.isShelfOpen,
+              self.isPullAllowedInShell,
+              let window = self.anchor.window, window.isKeyWindow else {
+            curtain.cancelPeek(usesCrossFade: self.usesCrossFade)
+            return
+        }
+        let id = UUID()
+        self.pendingGlowOpen.markCoverPresented(id)
+        curtain.commitOpen(
+            id: id,
+            mode: mode,
+            isShortcut: false,
+            velocity: velocity,
+            usesCrossFade: self.usesCrossFade
+        )
     }
 
     private func cancelPendingTimers() {
@@ -395,19 +671,20 @@ struct GlowCoverHost: ViewModifier {
 
     private func drain() {
         guard let request = self.pendingGlowOpen.request else { return }
+        let curtain = self.activeCurtain
         let isActive = self.phase == .active
         let hasActiveController = GlowController.current != nil
-        let isCoverPresented = self.presentation != nil || self.pendingGlowOpen.isCoverPresented
+        let isCoverPresented = curtain.isOpen || self.pendingGlowOpen.isCoverPresented
         let rootPresented = self.anchor.window?.rootViewController?.presentedViewController != nil
         let hasUnmanagedPresentedController = rootPresented
             && !self.hasBlockingPresentation
             && !isCoverPresented
-            && !self.isCoverDismissing
+            && !curtain.isDismissing
         let action = GlowForegroundRouting.decide(
             isActive: isActive,
             isKeyScene: self.isKeyScene,
             isCoverPresented: isCoverPresented,
-            isCoverDismissing: self.isCoverDismissing,
+            isCoverDismissing: curtain.isDismissing,
             deferredDismissInFlight: self.deferredDismissTask != nil,
             pairingBlocked: self.pairingBlocked,
             isGlowReady: self.isGlowReady,
@@ -418,7 +695,7 @@ struct GlowCoverHost: ViewModifier {
         switch action {
         case .wait:
             if hasUnmanagedPresentedController, isActive, self.isKeyScene,
-               self.deferredDismissTask == nil, !self.isCoverDismissing, !isCoverPresented {
+               self.deferredDismissTask == nil, !curtain.isDismissing, !isCoverPresented {
                 if self.unmanagedRetryCount >= Self.maxUnmanagedRetries {
                     self.cancelPendingTimers()
                     _ = self.pendingGlowOpen.consume(matching: request.id)
@@ -457,18 +734,14 @@ struct GlowCoverHost: ViewModifier {
             guard let consumed = self.pendingGlowOpen.consume(matching: request.id) else { return }
             self.cancelPendingTimers()
             self.dismissShelfIfOpen()
-            self.home = window.snapshotView(afterScreenUpdates: false)
-            self.lastPresentedID = consumed.id
             self.pendingGlowOpen.markCoverPresented(consumed.id)
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) {
-                self.presentation = GlowPresentation(
-                    id: consumed.id,
-                    initialTyping: consumed.mode == .keyboard,
-                    isShortcutLaunch: consumed.isShortcut
-                )
-            }
+            curtain.commitOpen(
+                id: consumed.id,
+                mode: consumed.mode,
+                isShortcut: consumed.isShortcut,
+                velocity: 0,
+                usesCrossFade: self.usesCrossFade
+            )
         }
     }
 }
@@ -478,21 +751,12 @@ struct GlowEntry: ViewModifier {
     @Environment(PendingGlowOpenState.self) private var pendingGlowOpen: PendingGlowOpenState?
     @Environment(\.scenePhase) private var phase
     @State private var anchor = UIView()
-    @State private var pulled = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if GlowFeature.enabled, self.config.journalSendConfirmed, self.config.glowSession != nil,
            self.config.glow.bundle != nil {
             content
-                .onScrollGeometryChange(for: Bool.self) { geometry in
-                    geometry.contentOffset.y + geometry.contentInsets.top < -12
-                } action: { _, pulled in self.pulled = pulled }
-                .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { value in
-                    let delta = value.translation
-                    guard self.pulled, delta.height > abs(delta.width), delta.height >= 76 || value.velocity.height >= 420 else { return }
-                    self.open()
-                })
                 .background {
                     GlowWindow(anchor: self.anchor).allowsHitTesting(false)
                     Button(AppStrings.ios_glow_home_action_a11y(), action: self.open)
@@ -510,6 +774,6 @@ struct GlowEntry: ViewModifier {
               !pendingGlowOpen.isCoverPresented,
               let window = self.anchor.window, window.isKeyWindow else { return }
         if UserSettings.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        pendingGlowOpen.enqueue(mode: .voice, isShortcut: false)
+        pendingGlowOpen.enqueue(mode: GlowPreferences.load().preferredMode, isShortcut: false)
     }
 }

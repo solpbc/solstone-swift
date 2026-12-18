@@ -5,7 +5,7 @@ import AppIntents
 import Foundation
 import Observation
 
-enum GlowStartMode: String, AppEnum, Sendable {
+nonisolated enum GlowStartMode: String, Codable, AppEnum, Sendable {
     case voice
     case keyboard
 

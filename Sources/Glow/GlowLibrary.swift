@@ -60,6 +60,9 @@ final class GlowLibrary {
     }
 
     func verifyForOpen() async -> Bool {
+#if DEBUG
+        if self.debugLocked { return self.supported && self.bundle != nil }
+#endif
         guard self.supported, let owner else { return false }
         let revision = self.revision
         let bundle = try? await self.cache.cached(for: owner)

@@ -92,12 +92,14 @@ final class GlowTouchSurface: UIView {
         }
         if [.ended,.cancelled,.failed].contains(g.state) {
             let completed = g.state == .ended
-            switch drag {
+            let endedDrag = drag
+            switch endedDrag {
             case .scene: owner.pointer(g.location(in:self),active:false)
             case .sheet: owner.finishSlide(entering:false,velocity:velocity.y,cancelled:!completed)
             default: break
             }
-            drag = .none; owner.save()
+            drag = .none
+            if endedDrag == .pill { owner.save() }
         }
     }
     @objc private func pinched(_ g: UIPinchGestureRecognizer) {

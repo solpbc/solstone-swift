@@ -111,6 +111,7 @@ private final class GlowCoverHostTestModel {
 
 private struct GlowCoverHostTestWrapper: View {
     let model: GlowCoverHostTestModel
+    let curtain: GlowCurtainCoordinator
     var body: some View {
         Color.clear
             .modifier(GlowCoverHost(
@@ -123,7 +124,8 @@ private struct GlowCoverHostTestWrapper: View {
                     self.model.pairingBlocked = true
                 },
                 dismissShelfIfOpen: {},
-                dismissDelay: .milliseconds(40)
+                dismissDelay: .milliseconds(40),
+                curtain: self.curtain
             ))
     }
 }
@@ -690,6 +692,8 @@ nonisolated final class AppShortcutsAndGlowIntentTests: XCTestCase {
             cameraAuthorizationStatus: { .denied },
             requestCameraPermission: { false },
             sceneActiveOverride: { sceneActive },
+            preferencesFile: self.tempDirectory.appendingPathComponent("glow-ctrl-prefs.json"),
+            draftRoot: self.tempDirectory.appendingPathComponent("glow-ctrl-drafts", isDirectory: true),
             dismiss: {}
         )
         controller.loadViewIfNeeded()
@@ -818,6 +822,8 @@ nonisolated final class AppShortcutsAndGlowIntentTests: XCTestCase {
                 return await reopenGate.wait()
             },
             sceneActiveOverride: { sceneActive },
+            preferencesFile: self.tempDirectory.appendingPathComponent("glow-cam-prefs.json"),
+            draftRoot: self.tempDirectory.appendingPathComponent("glow-cam-drafts", isDirectory: true),
             dismiss: {}
         )
         camController.loadViewIfNeeded()
@@ -855,8 +861,23 @@ nonisolated final class AppShortcutsAndGlowIntentTests: XCTestCase {
         let observer = self.makeObserverManager(name: "glow-host-obs")
         let pending = PendingGlowOpenState()
         let model = GlowCoverHostTestModel()
+        let testStage = GlowStage(
+            makeTransport: { _, scope, _, read in
+                GlowTestNoOpStageTransport(scope: scope, read: read)
+            },
+            readyPollInterval: .milliseconds(1),
+            snapshotPollInterval: .milliseconds(1),
+            deliveryInterval: .zero,
+            deadlineTimeout: .seconds(5)
+        )
+        let curtain = GlowCurtainCoordinator(
+            stage: testStage,
+            loadPreferences: { GlowPreferences() },
+            sceneRewarmDebounce: .zero,
+            waitForCommit: {}
+        )
         let host = UIHostingController(
-            rootView: GlowCoverHostTestWrapper(model: model)
+            rootView: GlowCoverHostTestWrapper(model: model, curtain: curtain)
                 .environment(config)
                 .environment(observer)
                 .environment(pending)

@@ -194,6 +194,7 @@ struct SunArcBackgroundHost<Content: View>: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.sunArcVerticalOffset) private var verticalOffset
     private let palette: SunArcGroundPalette
     private let presentationCoordinate: SunArcCoordinate?
     private let fixedAppearance: SunArcAppearance?
@@ -280,7 +281,7 @@ struct SunArcBackgroundHost<Content: View>: View {
                     )
             }
             .onGeometryChange(for: CGRect.self) { proxy in
-                proxy.frame(in: .global)
+                proxy.frame(in: .global).offsetBy(dx: 0, dy: -self.verticalOffset)
             } action: { self.viewportFrame = $0 }
         }
     }
@@ -379,6 +380,7 @@ private struct SunArcGroundCanvas: View {
     let exposure: SunArcExposure
     @State private var painterID = UUID()
     @Environment(\.sunArcCovered) private var covered
+    @Environment(\.sunArcVerticalOffset) private var verticalOffset
     @State private var appeared = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -408,7 +410,7 @@ private struct SunArcGroundCanvas: View {
             // The root (no viewport) draws in its own bounds, independent of the global space.
             let localFrame = self.viewportFrame == nil
                 ? CGRect(origin: .zero, size: proxy.size)
-                : proxy.frame(in: .global)
+                : proxy.frame(in: .global).offsetBy(dx: 0, dy: -self.verticalOffset)
             if let sceneFrame = SunArcSceneFrame.resolve(
                 viewportFrame: self.viewportFrame,
                 localFrame: localFrame
@@ -590,9 +592,15 @@ extension Color {
     }
 }
 private struct SunArcCoveredKey: EnvironmentKey { static let defaultValue = false }
+private struct SunArcVerticalOffsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 extension EnvironmentValues {
     var sunArcCovered: Bool {
         get { self[SunArcCoveredKey.self] }
         set { self[SunArcCoveredKey.self] = newValue }
+    }
+
+    var sunArcVerticalOffset: CGFloat {
+        get { self[SunArcVerticalOffsetKey.self] }
+        set { self[SunArcVerticalOffsetKey.self] = newValue }
     }
 }
