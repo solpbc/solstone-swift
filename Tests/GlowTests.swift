@@ -298,26 +298,50 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertEqual(recovered.map { $0.0 }, sends.dropFirst().map { $0.0 })
     }
 
-    func testUpgradeAfterOriginalFilesMovedToSpool() throws {
+    @MainActor
+    func testUpgradeAfterOriginalFilesMovedToSpool() async throws {
         let root = try self.scratch()
-        let id = UUID()
-        var draft = try GlowDraft(id: id, opened: Date(), root: root)
+        let id = UUID(uuidString: "12345678-1234-4123-8123-123456789abc")!
+        let opened = Date(timeIntervalSince1970: 0)
+        var draft = try GlowDraft(id: id, opened: opened, root: root, zone: TimeZone(secondsFromGMT: 0)!)
         try draft.frame(Data([1]), lens: .front, at: 1000)
         try draft.frame(Data([2]), lens: .front, at: 301000)
         try draft.close(at: 325000)
         let spool = TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true))
         _ = try spool.initialize()
-        let original = spool.stagingDirectoryURL.appendingPathComponent(id.uuidString)
-        try FileManager.default.createDirectory(at: original, withIntermediateDirectories: true)
-        let old = try XCTUnwrap(draft.freeze(spool: spool).first)
-        for (key, file) in old.1 { try FileManager.default.moveItem(at: file, to: original.appendingPathComponent(key)) }
-        try FileManager.default.moveItem(at: original, to: spool.queuedDirectoryURL.appendingPathComponent(id.uuidString))
+        // Pre-rotation v1 bytes, independent of the current serializer. At
+        // this crash point the producer no longer has either payload file.
+        let bytes = [
+            "part-0.json": Data(#"{"id":"12345678-1234-4123-8123-123456789abc","index":0,"items":[{"at_ms":1000,"data":"AQ==","kind":"front"},{"at_ms":301000,"data":"Ag==","kind":"front"}],"source":"glow","v":1}"#.utf8),
+            "finish.json": Data(#"{"duration_ms":325000,"id":"12345678-1234-4123-8123-123456789abc","opened_at":"1970-01-01T00:00:00.000+00:00","owner":true,"parts":1,"parts_sha256":"31e9fe3699da42a5f9e1264e62bb810b87af7abcb66bd9684adb26a2287e75d2","source":"glow","v":1}"#.utf8)
+        ]
+        let parts = ["part-0.json", "finish.json"].map { name in
+            let data = bytes[name]!
+            return TransferPayloadPartDescriptor(
+                partID: name, kind: .file, relativePath: name, filename: name, contentType: "application/json",
+                byteCount: data.count, contentHash: GlowWire.digest(data)
+            )
+        }
+        let prior = TransferManifest(
+            itemID: id, source: "glow", createdAt: opened,
+            priority: TransferPriorityInputs(sourceKey: "glow"), payloadParts: parts,
+            endpoint: TransferEndpointDescriptor(destinationKind: .glow, path: GlowWire.root)
+        )
+        _ = try spool.stage(manifest: prior, payloads: bytes)
+        _ = try spool.commitStagedItem(itemID: id)
+        let engine = TransferEngine(
+            spool: spool, transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("held"))
+        )
         let recovered = try GlowDraft(recovering: root.appendingPathComponent(id.uuidString))
         let sends = try recovered.freeze(spool: spool)
         XCTAssertEqual(sends.map { $0.0.itemID }, [id])
-        for (key, file) in sends[0].1 {
-            let adopted = spool.queuedDirectoryURL.appendingPathComponent(id.uuidString).appendingPathComponent(key)
-            XCTAssertEqual(try Data(contentsOf: file), try Data(contentsOf: adopted))
+        try await engine.initialize()
+        let outcome = try await engine.enqueueIfAbsent(manifest: sends[0].0, payloadFileURLs: sends[0].1)
+        XCTAssertEqual(outcome, .alreadyPresent)
+        XCTAssertEqual(try spool.initialize().queued.map { $0.manifest.itemID }, [id])
+        for (name, expected) in bytes {
+            XCTAssertEqual(try Data(contentsOf: XCTUnwrap(sends[0].1[name])), expected)
         }
     }
 
