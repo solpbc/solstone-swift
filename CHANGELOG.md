@@ -17,6 +17,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- away from home, your iphone or ipad could run out of time trying to connect to your journal.
 - on iphone and ipad, images shared from some apps could fail to come through or arrive unreadable when those apps pass them in a packaged format instead of as plain image files. the solstone app now unpacks them so they go into your journal as readable images.
 - on iphone and ipad, tapping anywhere on a scene in glow settings switches to it, not only the name underneath.
 - longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.
