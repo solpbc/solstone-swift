@@ -405,6 +405,18 @@ final class ObserverAudioTransferEnqueuer {
         )
     }
 
+    nonisolated static func mapGarminCommitError(_ error: Error) -> GarminCommitOutcome {
+        if case TransferEnqueueIfAbsentError.unverifiedOwnership(.conflict(let reason)) = error {
+            switch reason {
+            case .payloadMismatch, .manifestMismatch:
+                return .conflict
+            case .ownerConflict, .manifestUndecodable, .payloadUnreadable:
+                break
+            }
+        }
+        return .failed(String(describing: error))
+    }
+
     @discardableResult
     func enqueueGarminWatchSegment(
         _ segment: GarminCommittedSegment

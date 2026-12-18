@@ -25,6 +25,9 @@ nonisolated enum GarminSlv3Protocol {
     static let flagMorePending: UInt8 = 8
     static let flagBgOrigin: UInt8 = 16
     static let flagSegPartial: UInt8 = 32
+    static let volatileFlagsMask: UInt8 = flagAckReq | flagMorePending | flagBgOrigin
+    static let canonicalFlagsKeepMask: UInt8 = ~volatileFlagsMask
+    static let ringCapacitySlabs: Int = 960
 
     static let endNone: Int = 0
     static let endUserStop: Int = 1
@@ -350,9 +353,64 @@ nonisolated enum GarminSlv3Protocol {
         )
     }
 
-    /// Deterministic UUIDv5-style identifier for a watch segment so re-commits after a crash remain idempotent.
-    static func deterministicSegmentID(deviceKey: String, segEpochSec: Int64, segId: Int) -> UUID {
-        let input = "garmin:\(deviceKey.lowercased()):\(segEpochSec):\(segId)"
+    /// Compares two raw SLV3 slabs canonically, ignoring only the volatile header flag bits (`0x1C`)
+    /// that the watch may OR in memory on retransmission (`flagAckReq`, `flagMorePending`, `flagBgOrigin`).
+    static func slabsCanonicallyEqual(_ lhs: Data, _ rhs: Data) -> Bool {
+        guard lhs.count == rhs.count, lhs.count >= self.headerSize else { return false }
+        return lhs.withUnsafeBytes { lBuf in
+            rhs.withUnsafeBytes { rBuf in
+                guard let lp = lBuf.baseAddress?.assumingMemoryBound(to: UInt8.self),
+                      let rp = rBuf.baseAddress?.assumingMemoryBound(to: UInt8.self)
+                else {
+                    return false
+                }
+                if memcmp(lp, rp, 5) != 0 { return false }
+                if (lp[5] & self.canonicalFlagsKeepMask) != (rp[5] & self.canonicalFlagsKeepMask) { return false }
+                return memcmp(lp + 6, rp + 6, lhs.count - 6) == 0
+            }
+        }
+    }
+
+    /// Computes a lowercase 64-hex SHA-256 over canonical SLV3 slab bytes (header byte 5 masked with `0xE3`).
+    static func canonicalSlabSha256(_ raw: Data) -> String {
+        guard raw.count >= self.headerSize else {
+            return self.dataSha256Hex(raw)
+        }
+        var hasher = SHA256()
+        raw.withUnsafeBytes { buf in
+            guard let base = buf.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
+            hasher.update(bufferPointer: UnsafeRawBufferPointer(start: base, count: 5))
+            var masked = base[5] & self.canonicalFlagsKeepMask
+            withUnsafeBytes(of: &masked) { hasher.update(bufferPointer: $0) }
+            hasher.update(bufferPointer: UnsafeRawBufferPointer(start: base + 6, count: buf.count - 6))
+        }
+        return self.hexDigest(hasher.finalize())
+    }
+
+    /// Computes a lowercase 64-hex SHA-256 over raw bytes.
+    static func dataSha256Hex(_ data: Data) -> String {
+        self.hexDigest(SHA256.hash(data: data))
+    }
+
+    private static func hexDigest(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Deterministic UUIDv5-style (SHA-256-truncated) identifier for a watch segment so re-commits after
+    /// a crash remain idempotent. Pass `contentSha256` only when disambiguating a reused-ID payload conflict.
+    static func deterministicSegmentID(
+        deviceKey: String,
+        segEpochSec: Int64,
+        segId: Int,
+        contentSha256: String? = nil
+    ) -> UUID {
+        let base = "garmin:\(deviceKey.lowercased()):\(segEpochSec):\(segId)"
+        let input: String
+        if let contentSha256 {
+            input = "\(base):sha:\(contentSha256.lowercased())"
+        } else {
+            input = base
+        }
         let digest = Array(SHA256.hash(data: Data(input.utf8)))
         var bytes = Array(digest.prefix(16))
         bytes[6] = (bytes[6] & 0x0F) | 0x50

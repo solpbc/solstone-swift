@@ -50,6 +50,7 @@ final class GarminWatchManager {
     var pendingOpenWatchPage: Bool = false
 
     @ObservationIgnored private var ackInFlight: Bool = false
+    @ObservationIgnored private var inFlightSlabCount: Int = 0
     @ObservationIgnored private var sawDisconnectWhileStalled: Bool = false
     @ObservationIgnored private var ackGeneration: UInt64 = 0
     @ObservationIgnored private var lastSentAckSeq: Int64 = -1
@@ -233,7 +234,7 @@ final class GarminWatchManager {
             self.sawDisconnectWhileStalled = true
         }
         self.queuedAck = (device: device, ackSeq: self.lastSentAckSeq, isBgOrigin: false)
-        if self.connectionStatus == .ready {
+        if self.connectionStatus == .ready && self.inFlightSlabCount == 0 {
             self.flushQueuedAckIfPossible()
         } else {
             let watchdogDelay = self.ackWatchdogSeconds
@@ -258,14 +259,38 @@ final class GarminWatchManager {
     /// Processes an incoming binary payload from the watch (`SLV3` audio slab or `SLVS` status frame)
     /// strictly in FIFO arrival order.
     func handleIncomingPayload(device: GarminDeviceDescriptor, rawData: Data) {
+        let isSlv3 = GarminSlv3Protocol.isSlv3(rawData)
+        if isSlv3 {
+            self.inFlightSlabCount += 1
+        }
         let previous = self.pendingRxTask
         self.pendingRxTask = Task { @MainActor [weak self] in
             await previous?.value
-            await self?.processIncomingPayload(device: device, rawData: rawData)
+            await self?.processIncomingPayload(device: device, rawData: rawData, alreadyCountedSlab: isSlv3)
         }
     }
 
     func processIncomingPayload(device: GarminDeviceDescriptor, rawData: Data) async {
+        await self.processIncomingPayload(device: device, rawData: rawData, alreadyCountedSlab: false)
+    }
+
+    private func processIncomingPayload(
+        device: GarminDeviceDescriptor,
+        rawData: Data,
+        alreadyCountedSlab: Bool
+    ) async {
+        var holdingSlabSlot = alreadyCountedSlab
+        var invokedEnqueueAck = false
+        defer {
+            if holdingSlabSlot {
+                self.inFlightSlabCount = max(0, self.inFlightSlabCount - 1)
+                holdingSlabSlot = false
+            }
+            if !invokedEnqueueAck, !self.isAgeGateClosed(), self.inFlightSlabCount == 0, self.doorbellTask == nil, self.queuedAck != nil {
+                self.flushQueuedAckIfPossible()
+            }
+        }
+
         guard !self.isAgeGateClosed() else { return }
 
         let bgTaskID = self.beginBoundedBackgroundTask(named: "solstone.garmin.rx")
@@ -291,6 +316,7 @@ final class GarminWatchManager {
             self.promoteReadyOnLiveInboundMessage()
             if status.pendingSlabs == 0 {
                 // Idle channel hello: confirms version and supplies sun-arc tzdb coordinates.
+                invokedEnqueueAck = true
                 self.enqueueAck(device: device, ackSeq: -1, isBgOrigin: false, bgTaskID: bgTaskID)
             } else {
                 self.finishBackgroundTask(bgTaskID)
@@ -303,7 +329,39 @@ final class GarminWatchManager {
             return
         }
 
+        if !holdingSlabSlot {
+            self.inFlightSlabCount += 1
+            holdingSlabSlot = true
+        }
         let action = await self.spool.onSlab(deviceKey: device.uuid, rawSlab: rawData)
+        self.inFlightSlabCount = max(0, self.inFlightSlabCount - 1)
+        holdingSlabSlot = false
+
+        let isMalformedFrame = action.rejectedReason == "not_slv3"
+            || action.rejectedReason == "tag_mismatch"
+            || action.rejectedReason == "version_mismatch"
+        if !isMalformedFrame {
+            self.lastSentAckSeq = min(self.lastSentAckSeq, action.ackSeq)
+            if let queued = self.queuedAck, queued.ackSeq > action.ackSeq {
+                self.doorbellTask?.cancel()
+                self.doorbellTask = nil
+                self.queuedAck = nil
+                if self.isRetryingStalledLink && !self.ackInFlight {
+                    self.ackWatchdogTask?.cancel()
+                    self.ackWatchdogTask = nil
+                    self.isRetryingStalledLink = false
+                }
+            }
+        }
+
+        if action.segmentsCommitted > 0 {
+            garminLog.notice("garmin committed segments=\(action.segmentsCommitted) ackSeq=\(action.ackSeq)")
+            let kick = self.kickTransferEngine
+            Task {
+                await kick()
+            }
+        }
+
         if action.rejectedReason == "version_mismatch", action.watchProtoVer >= 0 {
             self.contact = self.contactStore.update { record in
                 record.isActivated = true
@@ -334,17 +392,10 @@ final class GarminWatchManager {
             }
         }
 
-        if action.segmentsCommitted > 0 {
-            garminLog.notice("garmin committed segments=\(action.segmentsCommitted) ackSeq=\(action.ackSeq)")
-            let kick = self.kickTransferEngine
-            Task {
-                await kick()
-            }
-        }
-
         self.promoteReadyOnLiveInboundMessage()
 
         if action.shouldAck, action.ackSeq >= 0 {
+            invokedEnqueueAck = true
             self.enqueueAck(device: device, ackSeq: action.ackSeq, isBgOrigin: action.isBgOrigin, bgTaskID: bgTaskID)
         } else {
             self.finishBackgroundTask(bgTaskID)
@@ -424,7 +475,7 @@ final class GarminWatchManager {
         }
 
         if let existing = self.queuedAck {
-            let mergedSeq = max(existing.ackSeq, ackSeq)
+            let mergedSeq = ackSeq >= 0 ? ackSeq : existing.ackSeq
             let mergedBg = existing.isBgOrigin && isBgOrigin
             self.queuedAck = (device, mergedSeq, mergedBg)
         } else {
@@ -462,6 +513,10 @@ final class GarminWatchManager {
             return
         }
         guard !self.ackInFlight else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        guard self.inFlightSlabCount == 0 else {
             self.finishBackgroundTask(bgTaskID)
             return
         }

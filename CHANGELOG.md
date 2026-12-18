@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone, if a Garmin watch re-sent audio from the start after missing a reply, only the earlier part could be queued for your journal while the solstone app still told the watch the rest arrived. it now checks each re-sent piece first, and both recordings are queued for your journal if two different ones have the same ID.
 - on iphone and ipad, the app could time out waiting for screen sharing if you paused briefly on the system sheet right before starting, or skip screen frames whose timestamp was slightly ahead of the device clock. it now checks right away and waits a little longer when the system turns screen sharing on, and the diagnostic snapshot now includes more screen-sharing startup and skipped-frame detail.
 
 ## [2.0.39 (195)] - 2026-12-18

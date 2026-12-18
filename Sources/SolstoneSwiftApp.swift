@@ -1484,7 +1484,7 @@ struct SolstoneSwiftApp: App {
                     return .duplicate
                 }
             } catch {
-                return .failed(String(describing: error))
+                return ObserverAudioTransferEnqueuer.mapGarminCommitError(error)
             }
         }
         let garminWatchManager = GarminWatchManager(
