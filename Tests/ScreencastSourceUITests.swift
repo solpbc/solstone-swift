@@ -59,10 +59,6 @@ nonisolated final class ScreencastSourceUITests: XCTestCase {
             screencastSourcePresentation(managerState: .needsAttention(.finalizeFailed), isJournalPaired: true, enrolled: true).state,
             .needsAttention
         )
-        XCTAssertEqual(
-            screencastSourcePresentation(managerState: .unavailable(.extensionUnavailable), isJournalPaired: true, enrolled: true).state,
-            .needsAttention
-        )
     }
 
     func testScreencastBacklogNeverDrivesNeedsAttention() {
@@ -145,7 +141,6 @@ nonisolated final class ScreencastSourceUITests: XCTestCase {
 
         let unavailableReasons: [ScreencastUnavailableReason] = [
             .appGroupUnavailable,
-            .extensionUnavailable,
         ]
 
         for reason in unavailableReasons {

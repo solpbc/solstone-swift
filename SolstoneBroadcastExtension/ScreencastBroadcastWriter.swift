@@ -71,18 +71,25 @@ nonisolated final class ScreencastBroadcastWriter: ScreencastBroadcastWriting, @
         try self.writeLiveness(now: now, force: true)
     }
 
-    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) throws {
+    func wouldAcceptVideo(_ sampleBuffer: CMSampleBuffer) -> Bool {
         guard CMSampleBufferIsValid(sampleBuffer),
               CMSampleBufferDataIsReady(sampleBuffer),
+              CMSampleBufferGetImageBuffer(sampleBuffer) != nil
+        else { return false }
+        let ptsSeconds = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
+        return MobileSegmentScreencastFramePolicy.acceptsVideoFrame(
+            ptsSeconds: ptsSeconds,
+            lastAcceptedPTSSeconds: self.lastAcceptedPTSSeconds
+        )
+    }
+
+    func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) throws {
+        guard self.wouldAcceptVideo(sampleBuffer),
               let sourceBuffer = CMSampleBufferGetImageBuffer(sampleBuffer)
         else { return }
 
         let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
         let ptsSeconds = pts.seconds
-        guard MobileSegmentScreencastFramePolicy.acceptsVideoFrame(
-            ptsSeconds: ptsSeconds,
-            lastAcceptedPTSSeconds: self.lastAcceptedPTSSeconds
-        ) else { return }
 
         if self.writer == nil {
             let orientation = Self.orientation(from: sampleBuffer)
@@ -237,7 +244,7 @@ private extension ScreencastBroadcastWriter {
             throw NSError(domain: "ScreencastBroadcastWriter", code: 1, userInfo: [NSLocalizedDescriptionKey: "missing_part_url"])
         }
         let writer = try AVAssetWriter(outputURL: partURL, fileType: .mp4)
-        writer.shouldOptimizeForNetworkUse = true
+        writer.shouldOptimizeForNetworkUse = false
         writer.movieFragmentInterval = CMTime(
             seconds: MobileSegmentScreencastWriterConfiguration.movieFragmentIntervalSeconds,
             preferredTimescale: 600

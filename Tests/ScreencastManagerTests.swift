@@ -26,7 +26,8 @@ final class ScreencastManagerTests: XCTestCase {
         for (manager, clock) in self.managers {
             manager.stopObservingDarwin()
             manager.receiveScenePhase(.inactive)
-            manager.cancelStarting()
+            manager.clearStarting()
+            manager.state = .off
             // This mock resumes canceled sleeps only when its time advances.
             clock.advance(by: ScreencastManager.startingTimeoutSeconds)
         }
@@ -52,16 +53,6 @@ final class ScreencastManagerTests: XCTestCase {
             .starting(startedAt: ScreencastFixtures.start, deadline: ScreencastFixtures.start.addingTimeInterval(20))
         )
         XCTAssertEqual(log.entries, [])
-    }
-
-    @MainActor
-    func testPickerCancelLeavesNoActiveState() {
-        let manager = self.makeManager()
-
-        manager.beginStarting()
-        manager.cancelStarting()
-
-        XCTAssertEqual(manager.state, .off)
     }
 
     @MainActor
@@ -470,7 +461,8 @@ final class ScreencastManagerTests: XCTestCase {
         guard case .starting = manager.state else {
             return XCTFail("dismissAttention must be a no-op during .starting")
         }
-        manager.cancelStarting()
+        manager.clearStarting()
+        manager.state = .off
 
         // Negative twin 2: live non-terminal broadcast in .needsAttention(.noVideo) is NOT
         // blacklisted in priorTerminal — late frames still adopt and transition to .active,

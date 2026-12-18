@@ -1595,6 +1595,17 @@ struct SolstoneSwiftApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .background {
+                    ScreencastCaptureStateObserver {
+                        guard self.ageSignal.allowsActivity else { return }
+                        let captured = Self.screenIsCaptured() == true
+                        Task {
+                            await self.screencastManager.receiveCaptureStateChanged(captured)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
                 .environment(self.appConfig)
                 .environment(self.appGroupMirror)
                 .environment(self.onboardingFlow)

@@ -61,6 +61,10 @@ nonisolated enum MobileSegmentScreencastPaths {
         "\(Self.mobileSegmentDirectoryName)/screencast/runtime/heartbeat.json"
     }
 
+    static func launchRelativePath() -> String {
+        "\(Self.mobileSegmentDirectoryName)/screencast/runtime/launch.json"
+    }
+
     static func runtimeDiagnosticRelativePath(sessionID: UUID) -> String {
         "\(Self.mobileSegmentDirectoryName)/screencast/runtime/diagnostics/\(sessionID.uuidString).failed.json"
     }
@@ -377,6 +381,8 @@ nonisolated struct MobileSegmentScreencastRuntimeRecord: Codable, Equatable, Sen
     var scheduleAnchorMs: Int64?
     var launchedAt: Date?
     var sessionHasVideo: Bool?
+    var hiddenFrameCount: Int?
+    var lastHiddenReason: String?
     let acceptedFrameCount: Int
     let droppedFrameCount: Int
 
@@ -411,6 +417,28 @@ nonisolated enum MobileSegmentScreencastRuntimeState: String, Codable, Sendable 
     case finishing
     case finalized
     case failed
+}
+
+/// Written fail-soft when the broadcast upload handler initializes, so diagnostics
+/// can distinguish an extension process that never instantiated from one that exited
+/// before writing a runtime record.
+nonisolated struct MobileSegmentScreencastLaunchRecord: Codable, Equatable, Sendable {
+    let schemaVersion: Int
+    let initializedAt: Date
+    let pid: Int32?
+    let bundleVersion: String?
+
+    init(
+        schemaVersion: Int = 1,
+        initializedAt: Date,
+        pid: Int32? = nil,
+        bundleVersion: String? = nil
+    ) {
+        self.schemaVersion = schemaVersion
+        self.initializedAt = initializedAt
+        self.pid = pid
+        self.bundleVersion = bundleVersion
+    }
 }
 
 /// The extension's own pulse, one per broadcast session, written from launch on and kept beside

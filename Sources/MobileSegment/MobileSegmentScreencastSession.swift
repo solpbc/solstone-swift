@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import CoreMedia
+import Darwin
 import Foundation
 import os
 
@@ -12,6 +13,7 @@ nonisolated protocol ScreencastBroadcastWriting: AnyObject, Sendable {
     var droppedFrameCount: Int { get }
     func open(rootURL: URL, handoff: MobileSegmentScreencastHandoffRecord, now: Date) throws
     func checkStatus() throws
+    func wouldAcceptVideo(_ sampleBuffer: CMSampleBuffer) -> Bool
     func appendVideo(_ sampleBuffer: CMSampleBuffer, now: Date) throws
     func finish(now: Date) -> ScreencastBroadcastWriterOutcome
     func writeLiveness(now: Date, force: Bool) throws
@@ -19,6 +21,7 @@ nonisolated protocol ScreencastBroadcastWriting: AnyObject, Sendable {
 
 extension ScreencastBroadcastWriting {
     nonisolated func checkStatus() throws {}
+    nonisolated func wouldAcceptVideo(_ sampleBuffer: CMSampleBuffer) -> Bool { true }
 }
 
 nonisolated protocol ScreencastBroadcastAudioWriting: AnyObject, Sendable {
@@ -28,9 +31,16 @@ nonisolated protocol ScreencastBroadcastAudioWriting: AnyObject, Sendable {
 }
 
 nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
+    private struct HandoffStatKey: Equatable {
+        let inode: UInt64
+        let size: Int64
+        let mtimeSec: Int
+        let mtimeNsec: Int
+    }
+
     private let clock: @Sendable () -> Date
     private let rootURL: URL
-    private let hidesSample: @Sendable (CMSampleBuffer) -> Bool
+    private let sampleExclusion: @Sendable (CMSampleBuffer) -> GlowIsolation.SampleExclusionReason?
     private let writer: any ScreencastBroadcastWriting
     private let audioWriter: any ScreencastBroadcastAudioWriting
     private let postChangedHook: @Sendable () -> Void
@@ -51,9 +61,15 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private var lastHeartbeatAt: Date?
     private var lastPollAt: Date?
     private var sessionHasVideo = false
+    private(set) var hiddenFrameCount: Int = 0
+    private(set) var lastHiddenReason: String?
+    private var reportedHiddenFrameCount: Int = 0
+    private(set) var handoffDecodeCount: Int = 0
+    private var cachedHandoffStat: HandoffStatKey?
+    private var cachedHandoff: MobileSegmentScreencastHandoffRecord?
 
     init(
-        hidesSample: @escaping @Sendable (CMSampleBuffer) -> Bool = { GlowIsolation.hidesSample($0) },
+        sampleExclusion: @escaping @Sendable (CMSampleBuffer) -> GlowIsolation.SampleExclusionReason? = { GlowIsolation.sampleExclusion($0) },
         rootURL: URL,
         writer: any ScreencastBroadcastWriting,
         audioWriter: any ScreencastBroadcastAudioWriting = ScreencastBroadcastAudioWriter(),
@@ -61,7 +77,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         postChanged: @escaping @Sendable () -> Void = {},
         finishWithError: @escaping @Sendable (NSError) -> Void = { _ in }
     ) {
-        self.hidesSample = hidesSample
+        self.sampleExclusion = sampleExclusion
         self.rootURL = rootURL
         self.writer = writer
         self.audioWriter = audioWriter
@@ -73,6 +89,11 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     func broadcastStarted(sessionID: UUID) {
         self.sessionID = sessionID
         self.sessionHasVideo = false
+        self.hiddenFrameCount = 0
+        self.lastHiddenReason = nil
+        self.reportedHiddenFrameCount = 0
+        self.cachedHandoffStat = nil
+        self.cachedHandoff = nil
         self.lastPollAt = nil
         self.lastHeartbeatAt = nil
         self.shouldDropSamples = false
@@ -118,7 +139,26 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             schedulePeriodSeconds: self.schedulePeriodSeconds
         )
         if elapsed < 0 || elapsed >= 0.1 || window > self.currentWindowIndex { self.tick() }
-        guard !self.shouldDropSamples, !self.hidesSample(sampleBuffer) else { return }
+        guard !self.shouldDropSamples else { return }
+        if kind == .audioApp || kind == .unknown { return }
+        if kind == .video, !self.writer.wouldAcceptVideo(sampleBuffer) { return }
+        if let reason = self.sampleExclusion(sampleBuffer) {
+            if kind == .video {
+                self.hiddenFrameCount += 1
+                self.lastHiddenReason = reason.rawValue
+                if self.hiddenFrameCount == 1, self.writer.acceptedFrameCount == 0 {
+                    self.writeRuntime(
+                        state: self.currentHandoff != nil ? .writerOpen : .broadcastStarted,
+                        sessionID: sessionID,
+                        segmentID: self.currentHandoff?.segmentID,
+                        revision: self.currentHandoff?.revision,
+                        now: now
+                    )
+                    self.postChangedHook()
+                }
+            }
+            return
+        }
 
         switch kind {
         case .video:
@@ -178,7 +218,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         let now = self.clock()
         self.lastPollAt = now
         let nowMs = MobileSegmentScreencastIdentity.nowMs(from: now)
-        self.writeHeartbeat(now: now)
+        let heartbeatWrote = self.writeHeartbeat(now: now)
 
         if self.isWaitingForHandoff {
             if let stored = self.readHandoff(), stored.sessionID == sessionID {
@@ -215,6 +255,16 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
                 now: now
             )
             return
+        }
+
+        if heartbeatWrote, self.hiddenFrameCount != self.reportedHiddenFrameCount {
+            self.writeRuntime(
+                state: self.currentHandoff != nil ? .writerOpen : .broadcastStarted,
+                sessionID: sessionID,
+                segmentID: self.currentHandoff?.segmentID,
+                revision: self.currentHandoff?.revision,
+                now: now
+            )
         }
 
         // 2. Check for newer start record for this session
@@ -477,20 +527,46 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         )
     }
 
-    private func readHandoff() -> MobileSegmentScreencastHandoffRecord? {
+    func readHandoff() -> MobileSegmentScreencastHandoffRecord? {
         let url = MobileSegmentScreencastPaths.url(
             root: self.rootURL,
             relativePath: MobileSegmentScreencastPaths.handoffRelativePath()
         )
-        return try? MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastHandoffRecord.self, from: url)
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else {
+            self.cachedHandoffStat = nil
+            self.cachedHandoff = nil
+            return nil
+        }
+        let key = HandoffStatKey(
+            inode: UInt64(info.st_ino),
+            size: Int64(info.st_size),
+            mtimeSec: Int(info.st_mtimespec.tv_sec),
+            mtimeNsec: Int(info.st_mtimespec.tv_nsec)
+        )
+        if self.cachedHandoffStat == key, let cached = self.cachedHandoff {
+            return cached
+        }
+        self.handoffDecodeCount += 1
+        do {
+            let record = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastHandoffRecord.self, from: url)
+            self.cachedHandoffStat = key
+            self.cachedHandoff = record
+            return record
+        } catch {
+            self.cachedHandoffStat = nil
+            self.cachedHandoff = nil
+            return nil
+        }
     }
 
     /// At most once per liveness interval; the timer's tick keeps it going while no window is open.
-    private func writeHeartbeat(now: Date) {
-        guard let sessionID = self.sessionID, let launchedAt = self.broadcastStartedAt else { return }
+    @discardableResult
+    private func writeHeartbeat(now: Date) -> Bool {
+        guard let sessionID = self.sessionID, let launchedAt = self.broadcastStartedAt else { return false }
         if let last = self.lastHeartbeatAt,
            now.timeIntervalSince(last) < MobileSegmentScreencastLivenessPolicy.livenessRefreshIntervalSeconds {
-            return
+            return false
         }
         self.lastHeartbeatAt = now
         let heartbeat = MobileSegmentScreencastHeartbeat(
@@ -502,6 +578,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         )
         let url = MobileSegmentScreencastPaths.url(root: self.rootURL, relativePath: MobileSegmentScreencastPaths.heartbeatRelativePath())
         try? MobileSegmentScreencastJSONStore.write(heartbeat, to: url)
+        return true
     }
 
     private func writeRuntime(
@@ -525,12 +602,17 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         record.scheduleAnchorMs = self.currentHandoff?.scheduleAnchorMs
         record.launchedAt = self.broadcastStartedAt
         record.sessionHasVideo = self.sessionHasVideo
+        if self.hiddenFrameCount > 0 {
+            record.hiddenFrameCount = self.hiddenFrameCount
+            record.lastHiddenReason = self.lastHiddenReason
+        }
         let url = MobileSegmentScreencastPaths.url(
             root: self.rootURL,
             relativePath: MobileSegmentScreencastPaths.runtimeRelativePath()
         )
         do {
             try MobileSegmentScreencastJSONStore.write(record, to: url)
+            self.reportedHiddenFrameCount = self.hiddenFrameCount
         } catch {
             screencastSessionLog.error("screen state write failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
         }

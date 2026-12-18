@@ -3,6 +3,7 @@
 
 import CoreMedia
 import CoreVideo
+import os
 @testable import solstone_swift
 import XCTest
 
@@ -26,9 +27,13 @@ private final class TestBroadcastWriter: ScreencastBroadcastWriting, @unchecked 
     var writtenLivenessCount: Int = 0
     var shouldFailLiveness: Bool = false
     var livenessError: NSError?
+    var shouldAcceptVideo: Bool = true
     var statusError: NSError?
     func checkStatus() throws {
         if let statusError { throw statusError }
+    }
+    func wouldAcceptVideo(_ sampleBuffer: CMSampleBuffer) -> Bool {
+        self.shouldAcceptVideo
     }
     var appendError: NSError?
     var openError: NSError?
@@ -159,7 +164,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let writer = TestBroadcastWriter()
         let state = TestSessionState()
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir, writer: writer, finishWithError: { state.finishedError = $0 }
         )
         session.broadcastStarted(sessionID: UUID())
@@ -177,7 +182,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         writer.appendError = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
         let state = TestSessionState()
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir, writer: writer, finishWithError: { state.finishedError = $0 }
         )
         session.broadcastStarted(sessionID: UUID())
@@ -197,7 +202,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let writer = TestBroadcastWriter()
         let state = TestSessionState()
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir, writer: writer, clock: { clock.now() }, finishWithError: { state.finishedError = $0 }
         )
         let id = UUID()
@@ -221,7 +226,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let start = ScreencastFixtures.start
         let clock = TestSessionClock(initialDate: start)
         let writer = TestBroadcastWriter()
-        let session = ScreencastBroadcastSession(hidesSample: { _ in false }, rootURL: root, writer: writer, clock: { clock.now() })
+        let session = ScreencastBroadcastSession(sampleExclusion: { _ in nil }, rootURL: root, writer: writer, clock: { clock.now() })
         let id = UUID()
         session.broadcastStarted(sessionID: id)
         let hostClock = MockObserverClock(now: start.addingTimeInterval(0.5))
@@ -250,7 +255,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let root = try XCTUnwrap(self.tempDir)
         let clock = TestSessionClock(initialDate: ScreencastFixtures.start.addingTimeInterval(0.731))
         let writer = TestBroadcastWriter()
-        let session = ScreencastBroadcastSession(hidesSample: { _ in false }, rootURL: root, writer: writer, clock: { clock.now() })
+        let session = ScreencastBroadcastSession(sampleExclusion: { _ in nil }, rootURL: root, writer: writer, clock: { clock.now() })
         let id = UUID()
         session.broadcastStarted(sessionID: id)
         session.processSampleBuffer(Self.makeDummySampleBuffer(), kind: .video)
@@ -1295,7 +1300,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1360,7 +1365,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
             writer.onFinish = { tracker.record("video") }
 
             let session = ScreencastBroadcastSession(
-                hidesSample: { _ in false },
+                sampleExclusion: { _ in nil },
                 rootURL: self.tempDir,
                 writer: writer,
                 audioWriter: audioWriter,
@@ -1436,7 +1441,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1474,7 +1479,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1517,7 +1522,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1554,7 +1559,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1586,7 +1591,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         writer2.shouldFailLiveness = true
         let audioWriter2 = TestBroadcastAudioWriter()
         let session2 = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer2,
             audioWriter: audioWriter2,
@@ -1612,7 +1617,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: realAudioWriter,
@@ -1653,7 +1658,7 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: audioWriter,
@@ -1719,12 +1724,12 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         XCTAssertEqual(ScreencastBroadcastAudioWriter.finishTimeoutSeconds, 1)
         let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
         let writer = TestBroadcastWriter()
-        let realAudioWriter = ScreencastBroadcastAudioWriter()
+        let realAudioWriter = ScreencastBroadcastAudioWriter(finishWriting: { _ in })
         let state = TestSessionState()
         let sessionID = UUID()
 
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDir,
             writer: writer,
             audioWriter: realAudioWriter,
@@ -1753,9 +1758,6 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
 
         let sample = self.makePCMSampleBuffer(pts: CMTime(value: 0, timescale: 16000))
         session.processSampleBuffer(sample, kind: .audioMic)
-
-        // Inject simulated hanging finish
-        realAudioWriter.testFinishWritingNeverSignals = true
 
         session.broadcastFinished()
 
@@ -1807,11 +1809,11 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: partURL.path))
         let fileSize = (try? FileManager.default.attributesOfItem(atPath: partURL.path)[.size] as? NSNumber)?.intValue ?? 0
 
-        // Finding: AVAssetWriter AAC does not flush any bytes to screen-audio.m4a.part until finishWriting,
-        // even with movieFragmentInterval 1s. Lock-kill (SIGKILL, no broadcastFinished) therefore leaves an empty .part.
-        XCTAssertEqual(fileSize, 0, "AVAssetWriter leaves unfinalized AAC .part at 0 bytes")
+        // With shouldOptimizeForNetworkUse = false and movieFragmentInterval = 1s, AVAssetWriter
+        // flushes completed AAC fragments before finishWriting so a lock-kill leaves a probeable .part.
+        XCTAssertGreaterThan(fileSize, 0, "expected fragmented AAC .part bytes before finishWriting")
         let probed = await MobileSegmentDuration.probeContainerDuration(at: partURL)
-        XCTAssertNil(probed, "empty .part cannot be probed for duration")
+        XCTAssertGreaterThan(probed ?? 0, 0, "expected unfinalized fragmented AAC .part to be probeable")
     }
 
     func testProbeContainerDurationReadsM4aPartSymlink() async throws {
@@ -1822,6 +1824,140 @@ nonisolated final class ScreencastBroadcastSessionTests: XCTestCase {
         if let probed {
             XCTAssertGreaterThan(probed, 0)
         }
+    }
+
+    func testSkipsSampleExclusionWhenWriterDeclinesVideoAndTracksHiddenCount() throws {
+        let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
+        let writer = TestBroadcastWriter()
+        writer.shouldAcceptVideo = false
+        let exclusionCalls = OSAllocatedUnfairLock(initialState: 0)
+        let currentReason = OSAllocatedUnfairLock<GlowIsolation.SampleExclusionReason?>(initialState: .futurePTS)
+        let session = ScreencastBroadcastSession(
+            sampleExclusion: { _ in
+                exclusionCalls.withLock { $0 += 1 }
+                return currentReason.withLock { $0 }
+            },
+            rootURL: self.tempDir,
+            writer: writer,
+            clock: { clock.now() }
+        )
+        let sessionID = UUID()
+        session.broadcastStarted(sessionID: sessionID)
+        let sample = Self.makeDummySampleBuffer()
+
+        // Declined video frame skips sampleExclusion completely.
+        session.processSampleBuffer(sample, kind: .video)
+        XCTAssertEqual(exclusionCalls.withLock { $0 }, 0)
+        XCTAssertEqual(session.hiddenFrameCount, 0)
+        XCTAssertNil(session.lastHiddenReason)
+
+        // When hiddenFrameCount == 0, runtime JSON omits both keys.
+        let runtimeURL = MobileSegmentScreencastPaths.url(
+            root: self.tempDir,
+            relativePath: MobileSegmentScreencastPaths.runtimeRelativePath()
+        )
+        let initialJSON = try String(contentsOf: runtimeURL, encoding: .utf8)
+        XCTAssertFalse(initialJSON.contains("hiddenFrameCount"), initialJSON)
+        XCTAssertFalse(initialJSON.contains("lastHiddenReason"), initialJSON)
+
+        // Accepting video triggers sampleExclusion and records first hidden frame immediately while acceptedFrameCount == 0.
+        writer.shouldAcceptVideo = true
+        session.processSampleBuffer(sample, kind: .video)
+        XCTAssertEqual(exclusionCalls.withLock { $0 }, 1)
+        XCTAssertEqual(session.hiddenFrameCount, 1)
+        XCTAssertEqual(session.lastHiddenReason, "futurePTS")
+        let afterFirst = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastRuntimeRecord.self, from: runtimeURL)
+        XCTAssertEqual(afterFirst.hiddenFrameCount, 1)
+        XCTAssertEqual(afterFirst.lastHiddenReason, "futurePTS")
+
+        // Second hidden frame accumulates and flushes on heartbeat tick.
+        currentReason.withLock { $0 = .activeOrPastGlow }
+        session.processSampleBuffer(sample, kind: .video)
+        XCTAssertEqual(session.hiddenFrameCount, 2)
+        XCTAssertEqual(session.lastHiddenReason, "activeOrPastGlow")
+        clock.advance(by: 2.1)
+        session.tick()
+        let afterTick = try MobileSegmentScreencastJSONStore.read(MobileSegmentScreencastRuntimeRecord.self, from: runtimeURL)
+        XCTAssertEqual(afterTick.hiddenFrameCount, 2)
+        XCTAssertEqual(afterTick.lastHiddenReason, "activeOrPastGlow")
+
+        // Hidden count survives window rollover and resets on a new broadcastStarted.
+        clock.advance(by: 300)
+        session.tick()
+        XCTAssertEqual(session.hiddenFrameCount, 2)
+        session.broadcastStarted(sessionID: UUID())
+        XCTAssertEqual(session.hiddenFrameCount, 0)
+        XCTAssertNil(session.lastHiddenReason)
+
+        // Literal pre-change runtime JSON without hiddenFrameCount/lastHiddenReason decodes as nil.
+        let legacyJSON = """
+        {"acceptedFrameCount":0,"currentHandoffRevision":null,"currentSegmentID":null,"droppedFrameCount":0,"lastSeenAt":"2026-12-17T00:00:00Z","revision":1,"schemaVersion":1,"sessionID":"\(sessionID.uuidString)","startedAt":"2026-12-17T00:00:00Z","state":"broadcastStarted"}
+        """
+        let decoded = try MobileSegmentScreencastJSONStore.decoder().decode(
+            MobileSegmentScreencastRuntimeRecord.self,
+            from: Data(legacyJSON.utf8)
+        )
+        XCTAssertNil(decoded.hiddenFrameCount)
+        XCTAssertNil(decoded.lastHiddenReason)
+    }
+
+    func testReadHandoffCachesStatAndDoesNotCacheInvalidJSON() throws {
+        let clock = TestSessionClock(initialDate: Date(timeIntervalSince1970: 1_700_000_000))
+        let session = ScreencastBroadcastSession(
+            sampleExclusion: { _ in nil },
+            rootURL: self.tempDir,
+            writer: TestBroadcastWriter(),
+            clock: { clock.now() }
+        )
+        let handoffURL = MobileSegmentScreencastPaths.url(
+            root: self.tempDir,
+            relativePath: MobileSegmentScreencastPaths.handoffRelativePath()
+        )
+        let sessionID = UUID()
+        func makeHandoff(revision: Int64) -> MobileSegmentScreencastHandoffRecord {
+            let seg = UUID()
+            return MobileSegmentScreencastHandoffRecord(
+                revision: revision,
+                eventID: UUID(),
+                sessionID: sessionID,
+                segmentID: seg,
+                sourceSetVersion: 1,
+                sourceSet: [.screencast],
+                startedAt: clock.now(),
+                segmentDirectoryRelativePath: MobileSegmentScreencastPaths.activeSegmentRelativeDirectory(segmentID: seg),
+                screenPartRelativePath: MobileSegmentScreencastPaths.screenPartRelativePath(segmentID: seg),
+                screenFinalRelativePath: MobileSegmentScreencastPaths.screenRelativePath(segmentID: seg),
+                desiredState: .writing,
+                scheduleAnchorMs: 1_700_000_000_000,
+                schedulePeriodSeconds: 300,
+                lastHostUpdateAt: clock.now()
+            )
+        }
+
+        // Unchanged file read twice decodes once.
+        try MobileSegmentScreencastJSONStore.write(makeHandoff(revision: 1), to: handoffURL)
+        XCTAssertEqual(session.readHandoff()?.revision, 1)
+        XCTAssertEqual(session.readHandoff()?.revision, 1)
+        XCTAssertEqual(session.handoffDecodeCount, 1)
+
+        // Atomic replacement updates immediately and increments decode count.
+        try MobileSegmentScreencastJSONStore.write(makeHandoff(revision: 2), to: handoffURL)
+        XCTAssertEqual(session.readHandoff()?.revision, 2)
+        XCTAssertEqual(session.handoffDecodeCount, 2)
+
+        // Invalid JSON returns nil without caching nil or stale record across a subsequent read or valid write.
+        try Data("not-json".utf8).write(to: handoffURL)
+        XCTAssertNil(session.readHandoff())
+        XCTAssertEqual(session.handoffDecodeCount, 3)
+        XCTAssertNil(session.readHandoff())
+        XCTAssertEqual(session.handoffDecodeCount, 4)
+        try MobileSegmentScreencastJSONStore.write(makeHandoff(revision: 3), to: handoffURL)
+        XCTAssertEqual(session.readHandoff()?.revision, 3)
+        XCTAssertEqual(session.handoffDecodeCount, 5)
+
+        // Deletion returns nil.
+        try FileManager.default.removeItem(at: handoffURL)
+        XCTAssertNil(session.readHandoff())
     }
 
     func testAudioWriterFinishWithZeroAcceptedSamplesDoesNotPublishFinalFile() throws {

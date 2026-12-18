@@ -629,6 +629,177 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         try self.write(self.runtime(sessionID: UUID(), state: .broadcastStarted, startedAt: self.clock.now(), lastSeenAt: self.clock.now()))
         let runtimeLine = manager.diagnosticLines(captured: nil).last ?? ""
         XCTAssertTrue(runtimeLine.contains("heartbeat=none"), runtimeLine)
+        XCTAssertFalse(runtimeLine.contains("hidden="), runtimeLine)
+    }
+
+    func testLaunchRecordDecodeExportAndTimeoutDetail() async throws {
+        // Literal JSON with and without optional fields.
+        let minimal = Data(#"{"initializedAt":"2026-12-17T10:00:00Z","schemaVersion":1}"#.utf8)
+        let decodedMinimal = try MobileSegmentScreencastJSONStore.decoder().decode(MobileSegmentScreencastLaunchRecord.self, from: minimal)
+        XCTAssertEqual(decodedMinimal.schemaVersion, 1)
+        XCTAssertNil(decodedMinimal.pid)
+        XCTAssertNil(decodedMinimal.bundleVersion)
+
+        let full = Data(#"{"bundleVersion":"194","initializedAt":"2026-12-17T10:00:00Z","pid":4242,"schemaVersion":1}"#.utf8)
+        let decodedFull = try MobileSegmentScreencastJSONStore.decoder().decode(MobileSegmentScreencastLaunchRecord.self, from: full)
+        XCTAssertEqual(decodedFull.pid, 4242)
+        XCTAssertEqual(decodedFull.bundleVersion, "194")
+
+        // Absent launch and runtime while off/unenrolled returns [].
+        let (_, manager) = self.makeHarness()
+        XCTAssertEqual(manager.diagnosticLines(captured: false), [])
+
+        // Start timeout without launch.json omits launch=.
+        manager.beginStarting()
+        self.clock.advance(by: ScreencastManager.startingTimeoutSeconds)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        let withoutLaunch = await self.eventSection(containing: "screencast start_timed_out")
+        XCTAssertFalse(withoutLaunch.contains("launch="), withoutLaunch)
+
+        // Write launch.json with no runtime -> header line only, both unenrolled and enrolled.
+        let launchURL = MobileSegmentScreencastPaths.url(
+            root: self.tempDirectory,
+            relativePath: MobileSegmentScreencastPaths.launchRelativePath()
+        )
+        try MobileSegmentScreencastJSONStore.write(
+            MobileSegmentScreencastLaunchRecord(initializedAt: self.clock.now().addingTimeInterval(-12), pid: 77, bundleVersion: "194"),
+            to: launchURL
+        )
+        let unenrolledLines = manager.diagnosticLines(captured: false)
+        XCTAssertEqual(unenrolledLines.count, 1, "\(unenrolledLines)")
+        XCTAssertTrue(unenrolledLines[0].contains("launch=12s ago"), unenrolledLines[0])
+        XCTAssertFalse(unenrolledLines[0].contains("screen runtime:"), unenrolledLines[0])
+
+        self.defaults.set(true, forKey: "screencast.enrolled")
+        let enrolledLines = manager.diagnosticLines(captured: true)
+        XCTAssertEqual(enrolledLines.count, 1, "\(enrolledLines)")
+        XCTAssertTrue(enrolledLines[0].contains("launch=12s ago"), enrolledLines[0])
+
+        // Start timeout with launch.json includes launch=.
+        manager.beginStarting()
+        self.clock.advance(by: ScreencastManager.startingTimeoutSeconds)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        let withLaunch = await self.eventSection(containing: "launch=32s ago")
+        XCTAssertTrue(withLaunch.contains("launch=32s ago"), withLaunch)
+    }
+
+    func testHiddenFrameCountSurfacesInExportAndNoVideoDetail() async throws {
+        let (_, manager) = self.makeHarness()
+        let sessionID = UUID()
+        let segmentID = UUID()
+        manager.beginStarting()
+        var rec = self.runtime(
+            sessionID: sessionID,
+            state: .writerOpen,
+            startedAt: self.clock.now(),
+            lastSeenAt: self.clock.now().addingTimeInterval(19),
+            segmentID: segmentID
+        )
+        rec.launchedAt = self.clock.now()
+        rec.hiddenFrameCount = 5
+        rec.lastHiddenReason = "futurePTS"
+        try self.write(rec)
+        try self.write(MobileSegmentScreencastHeartbeat(
+            sessionID: sessionID,
+            launchedAt: self.clock.now(),
+            lastSeenAt: self.clock.now().addingTimeInterval(19),
+            footprintBytes: nil,
+            availableBytes: nil
+        ))
+
+        self.clock.advance(by: ScreencastManager.startingTimeoutSeconds)
+        let lines = manager.diagnosticLines(captured: true)
+        XCTAssertTrue(lines.last?.contains("hidden=5(futurePTS)") == true, "\(lines)")
+
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        let section = await self.eventSection(containing: "hidden=5(futurePTS)")
+        XCTAssertTrue(section.contains("hidden=5(futurePTS)"), section)
+        XCTAssertEqual(self.defaults.string(forKey: "screencast.lastAttentionReason"), "noVideo")
+        XCTAssertNotNil(self.defaults.object(forKey: "screencast.lastAttentionAt"))
+    }
+
+    func testCaptureStateGraceExtensionAssertionReleaseAndAttentionPersistence() async throws {
+        let assertion = StartAssertion()
+        let (_, manager) = self.makeHarness(assertion: assertion)
+        let startedAt = self.clock.now()
+        manager.beginStarting()
+        let initialDeadline = startedAt.addingTimeInterval(ScreencastManager.startingTimeoutSeconds)
+
+        // With >= 8s remaining, capture state change does not shorten deadline.
+        self.clock.advance(by: 5)
+        await manager.receiveCaptureStateChanged(true)
+        XCTAssertEqual(manager.state, .starting(startedAt: startedAt, deadline: initialDeadline))
+
+        // With < 8s remaining, capture state false does NOT extend deadline.
+        self.clock.advance(by: 12) // 17s elapsed, 3s remaining
+        await manager.receiveCaptureStateChanged(false)
+        XCTAssertEqual(manager.state, .starting(startedAt: startedAt, deadline: initialDeadline))
+
+        // With < 8s remaining, capture state true extends deadline to now + 8s preserving startedAt.
+        let extendedNow = self.clock.now()
+        let expectedExtended = extendedNow.addingTimeInterval(ScreencastManager.startingCaptureGraceSeconds)
+        await manager.receiveCaptureStateChanged(true)
+        XCTAssertEqual(manager.state, .starting(startedAt: startedAt, deadline: expectedExtended))
+        XCTAssertEqual(self.defaults.object(forKey: "screencast.startingDeadline") as? Date, expectedExtended)
+
+        // Backgrounding acquires assertion; returning to .active releases it.
+        manager.receiveScenePhase(.background)
+        XCTAssertEqual(assertion.ends, 0)
+        manager.receiveScenePhase(.active)
+        XCTAssertEqual(assertion.ends, 1)
+
+        // Finalized with sessionHasVideo == false persists noVideo attention.
+        let sessionA = UUID()
+        var noVideoRuntime = self.runtime(sessionID: sessionA, state: .finalized, startedAt: extendedNow, lastSeenAt: extendedNow)
+        noVideoRuntime.launchedAt = extendedNow
+        noVideoRuntime.sessionHasVideo = false
+        try self.write(noVideoRuntime)
+        await manager.reconcileScreencast(reason: .darwinNotification)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        XCTAssertEqual(self.defaults.string(forKey: "screencast.lastAttentionReason"), "noVideo")
+        XCTAssertNotNil(self.defaults.object(forKey: "screencast.lastAttentionAt"))
+
+        // receiveCaptureStateChanged reconciles when awaited, and confirmVideo clears persisted attention.
+        let sessionB = UUID()
+        let segmentB = UUID()
+        var activeRuntime = MobileSegmentScreencastRuntimeRecord(
+            revision: 2,
+            sessionID: sessionB,
+            state: .writerOpen,
+            startedAt: extendedNow,
+            lastSeenAt: extendedNow,
+            currentSegmentID: segmentB,
+            currentHandoffRevision: 1,
+            acceptedFrameCount: 1,
+            droppedFrameCount: 0
+        )
+        activeRuntime.launchedAt = extendedNow
+        activeRuntime.sessionHasVideo = true
+        try self.write(activeRuntime)
+        await manager.receiveCaptureStateChanged(true)
+        XCTAssertEqual(manager.state, .active(sessionID: sessionB, segmentID: segmentB, startedAt: extendedNow))
+        XCTAssertNil(self.defaults.string(forKey: "screencast.lastAttentionReason"))
+        XCTAssertNil(self.defaults.object(forKey: "screencast.lastAttentionAt"))
+
+        // Negative twin: finalized with sessionHasVideo == nil (e.g. early age-signal exit)
+        // settles to .off without clearing previously persisted attention.
+        manager.persistAttention(.noVideo)
+        let sessionNil = UUID()
+        let nilDone = self.runtime(sessionID: sessionNil, state: .finalized, startedAt: extendedNow, lastSeenAt: extendedNow, revision: 1)
+        try self.write(nilDone)
+        await manager.reconcileScreencast(reason: .darwinNotification)
+        XCTAssertEqual(manager.state, .off)
+        XCTAssertEqual(self.defaults.string(forKey: "screencast.lastAttentionReason"), "noVideo")
+        XCTAssertNotNil(self.defaults.object(forKey: "screencast.lastAttentionAt"))
+
+        // Clean finalized with sessionHasVideo == true clears persisted attention.
+        var cleanDone = self.runtime(sessionID: sessionB, state: .finalized, startedAt: extendedNow, lastSeenAt: extendedNow, segmentID: segmentB, revision: 3)
+        cleanDone.sessionHasVideo = true
+        try self.write(cleanDone)
+        await manager.reconcileScreencast(reason: .darwinNotification)
+        XCTAssertEqual(manager.state, .off)
+        XCTAssertNil(self.defaults.string(forKey: "screencast.lastAttentionReason"))
+        XCTAssertNil(self.defaults.object(forKey: "screencast.lastAttentionAt"))
     }
 }
 

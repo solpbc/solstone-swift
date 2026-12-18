@@ -62,17 +62,15 @@ private extension ScreencastSourceDetailView {
                     .foregroundStyle(.secondary)
             }
 
-            if case .unavailable(let reason) = self.screencastManager.state {
-                if reason == .appGroupUnavailable {
-                    Button(AppStrings.ios_migration_offline_action()) {
-                        Task {
-                            await self.screencastManager.reconcileScreencast(reason: .manualRetry)
-                        }
+            if case .unavailable = self.screencastManager.state {
+                Button(AppStrings.ios_migration_offline_action()) {
+                    Task {
+                        await self.screencastManager.reconcileScreencast(reason: .manualRetry)
                     }
-                    .buttonStyle(BrandProminentButtonStyle())
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("source.screencast.tryAgain")
                 }
+                .buttonStyle(BrandProminentButtonStyle())
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("source.screencast.tryAgain")
             } else {
                 Button(buttonTitle) {
                     self.screencastStartRequest += 1

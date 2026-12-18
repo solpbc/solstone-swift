@@ -132,6 +132,54 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertFalse(try reader.excludes(.distantPast, sample: 32 ... 33))
     }
 
+    func testSampleExclusionReasonsAndFuturePTSTolerance() throws {
+        let root = try self.scratch()
+        let isolation = GlowIsolation(root: root)
+        let now = Date(timeIntervalSince1970: 10_000)
+        let baseline = GlowIsolation.Broadcast(firstWindow: 0, started: 100.0)
+        let hostTime = 105.0
+
+        func makeVideo(ptsSeconds: Double) throws -> CMSampleBuffer {
+            var image: CVPixelBuffer?
+            XCTAssertEqual(CVPixelBufferCreate(nil, 16, 16, kCVPixelFormatType_32BGRA, nil, &image), kCVReturnSuccess)
+            let frame = try XCTUnwrap(image)
+            let format = try CMVideoFormatDescription(imageBuffer: frame)
+            let pts = ptsSeconds.isFinite ? CMTime(seconds: ptsSeconds, preferredTimescale: 1_000_000) : .invalid
+            let timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: pts, decodeTimeStamp: .invalid)
+            return try CMSampleBuffer(imageBuffer: frame, formatDescription: format, sampleTiming: timing)
+        }
+
+        // Valid sample up to 0.25s ahead of hostTime is accepted.
+        let atTolerance = try makeVideo(ptsSeconds: hostTime + 0.25)
+        XCTAssertNil(GlowIsolation.sampleExclusion(atTolerance, baseline: baseline, hostTime: hostTime, now: now, rootURL: { root }))
+
+        // Beyond 0.25s ahead is rejected as .futurePTS.
+        let beyondTolerance = try makeVideo(ptsSeconds: hostTime + 0.30)
+        XCTAssertEqual(GlowIsolation.sampleExclusion(beyondTolerance, baseline: baseline, hostTime: hostTime, now: now, rootURL: { root }), .futurePTS)
+
+        // Before baseline.started is rejected as .preStart.
+        let preStart = try makeVideo(ptsSeconds: 99.9)
+        XCTAssertEqual(GlowIsolation.sampleExclusion(preStart, baseline: baseline, hostTime: hostTime, now: now, rootURL: { root }), .preStart)
+
+        // Nil baseline is rejected as .noBaseline.
+        let normal = try makeVideo(ptsSeconds: hostTime)
+        XCTAssertEqual(GlowIsolation.sampleExclusion(normal, baseline: nil, hostTime: hostTime, now: now, rootURL: { root }), .noBaseline)
+
+        // Open Glow window returns .activeOrPastGlow.
+        let fd = try isolation.begin(now: now, host: hostTime)
+        XCTAssertEqual(GlowIsolation.sampleExclusion(normal, baseline: baseline, hostTime: hostTime, now: now, rootURL: { root }), .activeOrPastGlow)
+        // Closed overlapping Glow window also returns .activeOrPastGlow.
+        try isolation.end(fd, now: now, host: hostTime)
+        XCTAssertEqual(GlowIsolation.sampleExclusion(normal, baseline: baseline, hostTime: hostTime + 2, now: now.addingTimeInterval(2), rootURL: { root }), .activeOrPastGlow)
+
+        // Corrupt windows plist with no held lease fails closed with .error.
+        let corruptRoot = try self.scratch()
+        let glowDir = corruptRoot.appendingPathComponent("GlowIsolation", isDirectory: true)
+        try FileManager.default.createDirectory(at: glowDir, withIntermediateDirectories: true)
+        try Data([0xDE, 0xAD, 0xBE, 0xEF]).write(to: glowDir.appendingPathComponent("windows"))
+        XCTAssertEqual(GlowIsolation.sampleExclusion(normal, baseline: baseline, hostTime: hostTime, now: now, rootURL: { corruptRoot }), .error)
+    }
+
     @MainActor
     func testFirstOpenAndCameraChoice() {
         XCTAssertEqual(GlowPreferences().cameras, .front)

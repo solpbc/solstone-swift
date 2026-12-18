@@ -21,10 +21,14 @@ nonisolated final class ScreencastBroadcastAudioWriter: ScreencastBroadcastAudio
     private var sessionStarted = false
     private(set) var isOpen = false
     private(set) var acceptedSampleCount = 0
-    var testFinishWritingNeverSignals = false
+    private let customFinishWriting: (@Sendable (@escaping @Sendable () -> Void) -> Void)?
 
-    init(fileManager: FileManager = .default) {
+    init(
+        fileManager: FileManager = .default,
+        finishWriting: (@Sendable (@escaping @Sendable () -> Void) -> Void)? = nil
+    ) {
         self.fileManager = fileManager
+        self.customFinishWriting = finishWriting
     }
 
     func open(
@@ -86,12 +90,6 @@ nonisolated final class ScreencastBroadcastAudioWriter: ScreencastBroadcastAudio
             self.sessionStarted = true
         }
 
-        var attempts = 0
-        while writer.status == .writing, !audioInput.isReadyForMoreMediaData, attempts < 40 {
-            Thread.sleep(forTimeInterval: 0.005)
-            attempts += 1
-        }
-
         guard writer.status == .writing, audioInput.isReadyForMoreMediaData else { return }
 
         if !audioInput.append(sampleBuffer) {
@@ -147,9 +145,10 @@ nonisolated final class ScreencastBroadcastAudioWriter: ScreencastBroadcastAudio
         audioInput.markAsFinished()
         let semaphore = DispatchSemaphore(value: 0)
 
-        if self.testFinishWritingNeverSignals {
-            self.testFinishWritingNeverSignals = false
-            // Intentionally don't call finishWriting / don't signal semaphore to exercise 1s timeout
+        if let customFinishWriting = self.customFinishWriting {
+            customFinishWriting {
+                semaphore.signal()
+            }
         } else {
             writer.finishWriting {
                 semaphore.signal()
@@ -197,7 +196,7 @@ nonisolated final class ScreencastBroadcastAudioWriter: ScreencastBroadcastAudio
         }
 
         let writer = try AVAssetWriter(outputURL: partURL, fileType: .m4a)
-        writer.shouldOptimizeForNetworkUse = true
+        writer.shouldOptimizeForNetworkUse = false
         writer.movieFragmentInterval = CMTime(
             seconds: MobileSegmentScreencastWriterConfiguration.movieFragmentIntervalSeconds,
             preferredTimescale: 600

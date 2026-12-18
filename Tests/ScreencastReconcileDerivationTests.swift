@@ -271,13 +271,127 @@ nonisolated final class ScreencastReconcileDerivationTests: XCTestCase {
             switch action {
             case .recordFinalized(let segmentID),
                  .recordNoArtifact(let segmentID, _),
-                 .recordFailed(let segmentID, _),
-                 .finalizeSegment(let segmentID, _):
+                 .recordFailed(let segmentID, _):
                 return segmentID == leftoverSegmentID
             default:
                 return false
             }
         })
+    }
+
+    func testFreshLiveWriterOpenAdoptsInsideDerivationAndRespectsNegatives() {
+        let sessionID = UUID()
+        let segmentID = UUID()
+        let startedAt = ScreencastFixtures.start
+        let now = startedAt.addingTimeInterval(15)
+        let liveFS = ScreencastFilesystemState(
+            segmentID: segmentID,
+            screenExists: false,
+            partExists: true,
+            hasFreshLiveness: true,
+            terminalDiagnostic: nil
+        )
+        var writerOpen = MobileSegmentScreencastRuntimeRecord(
+            revision: 1,
+            sessionID: sessionID,
+            state: .writerOpen,
+            startedAt: startedAt,
+            lastSeenAt: startedAt.addingTimeInterval(14),
+            currentSegmentID: segmentID,
+            currentHandoffRevision: 1,
+            acceptedFrameCount: 1,
+            droppedFrameCount: 0
+        )
+        writerOpen.scheduleAnchorMs = 1_700_000_000_000
+
+        // Not held in engine -> startBoundary.
+        XCTAssertEqual(
+            deriveScreencastReconcileActions(input: self.input(
+                runtime: writerOpen,
+                filesystem: liveFS,
+                engineSources: [],
+                now: now
+            )),
+            [.startBoundary(startedAt: startedAt, sessionID: sessionID)]
+        )
+
+        // Held in engine with lastSessionID == nil -> stopBoundary(endedAt: input.now) + startBoundary.
+        // Construct ScreencastReconcileInput directly because self.input() defaults nil to runtime.sessionID.
+        XCTAssertEqual(
+            deriveScreencastReconcileActions(input: ScreencastReconcileInput(
+                runtime: writerOpen,
+                handoff: nil,
+                filesystem: liveFS,
+                engineSources: [.screencast],
+                manifestResolution: nil,
+                lastProcessedRuntimeRevision: 0,
+                lastProcessedHandoffRevision: 0,
+                lastSessionID: nil,
+                now: now
+            )),
+            [.stopBoundary(endedAt: now), .startBoundary(startedAt: startedAt, sessionID: sessionID)]
+        )
+
+        // Same-session resurrection with revision <= lastProcessedRuntimeRevision when not held -> startBoundary.
+        XCTAssertEqual(
+            deriveScreencastReconcileActions(input: self.input(
+                runtime: writerOpen,
+                filesystem: liveFS,
+                engineSources: [],
+                lastProcessedRuntimeRevision: 5,
+                lastSessionID: sessionID,
+                now: now
+            )),
+            [.startBoundary(startedAt: startedAt, sessionID: sessionID)]
+        )
+
+        // Negative twin 1: scheduleAnchorMs == nil -> keepLivePart.
+        var noAnchor = writerOpen
+        noAnchor.scheduleAnchorMs = nil
+        XCTAssertEqual(
+            deriveScreencastReconcileActions(input: self.input(
+                runtime: noAnchor,
+                filesystem: liveFS,
+                engineSources: [],
+                now: now
+            )),
+            [.keepLivePart(segmentID: segmentID)]
+        )
+
+        // Negative twin 2: finishing -> keepLivePart.
+        var finishing = MobileSegmentScreencastRuntimeRecord(
+            revision: 2,
+            sessionID: sessionID,
+            state: .finishing,
+            startedAt: startedAt,
+            lastSeenAt: startedAt.addingTimeInterval(14),
+            currentSegmentID: segmentID,
+            currentHandoffRevision: 1,
+            acceptedFrameCount: 1,
+            droppedFrameCount: 0
+        )
+        finishing.scheduleAnchorMs = writerOpen.scheduleAnchorMs
+        XCTAssertEqual(
+            deriveScreencastReconcileActions(input: self.input(
+                runtime: finishing,
+                filesystem: liveFS,
+                engineSources: [],
+                now: now
+            )),
+            [.keepLivePart(segmentID: segmentID)]
+        )
+
+        // Negative twin 3: same session already held -> keepLivePart.
+        XCTAssertEqual(
+            deriveScreencastReconcileActions(input: self.input(
+                runtime: writerOpen,
+                filesystem: liveFS,
+                engineSources: [.screencast],
+                lastSessionID: sessionID,
+                now: now
+            )),
+            [.keepLivePart(segmentID: segmentID)]
+        )
     }
 }
 

@@ -3,6 +3,7 @@
 
 import ReplayKit
 import SwiftUI
+import UIKit
 
 struct ScreencastPickerView: UIViewRepresentable {
     nonisolated static let preferredExtension = "app.solstone.swift.broadcast"
@@ -29,7 +30,9 @@ struct ScreencastPickerView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: RPSystemBroadcastPickerView, context: Context) {
-        uiView.preferredExtension = Self.preferredExtension
+        if uiView.preferredExtension != Self.preferredExtension {
+            uiView.preferredExtension = Self.preferredExtension
+        }
         context.coordinator.attach(to: uiView)
         context.coordinator.openIfRequested(self.openRequest, picker: uiView)
     }
@@ -77,6 +80,60 @@ struct ScreencastPickerView: UIViewRepresentable {
                 }
             }
             return nil
+        }
+    }
+}
+
+/// Observes `UITraitSceneCaptureState` transitions on its enclosing scene without firing on initial mount.
+struct ScreencastCaptureStateObserver: UIViewRepresentable {
+    let onChange: @MainActor () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onChange: self.onChange)
+    }
+
+    func makeUIView(context: Context) -> ObserverView {
+        let view = ObserverView()
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        view.onChange = { [weak coordinator = context.coordinator] in
+            coordinator?.onChange()
+        }
+        return view
+    }
+
+    func updateUIView(_ uiView: ObserverView, context: Context) {
+        context.coordinator.onChange = self.onChange
+    }
+
+    @MainActor
+    final class Coordinator {
+        var onChange: @MainActor () -> Void
+
+        init(onChange: @escaping @MainActor () -> Void) {
+            self.onChange = onChange
+        }
+    }
+
+    @MainActor
+    final class ObserverView: UIView {
+        var onChange: (@MainActor () -> Void)?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            self.registerForTraitChanges([UITraitSceneCaptureState.self]) { (view: Self, previous: UITraitCollection) in
+                guard previous.sceneCaptureState != .unspecified,
+                      view.traitCollection.sceneCaptureState != .unspecified,
+                      previous.sceneCaptureState != view.traitCollection.sceneCaptureState
+                else { return }
+                view.onChange?()
+            }
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
         }
     }
 }

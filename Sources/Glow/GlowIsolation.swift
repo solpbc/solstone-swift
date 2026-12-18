@@ -171,21 +171,57 @@ nonisolated final class GlowIsolation: Sendable {
         catch { return true }
     }
 
+    nonisolated enum SampleExclusionReason: String, Equatable, Sendable {
+        case noBaseline
+        case invalidPTS
+        case preStart
+        case futurePTS
+        case invalidSpan
+        case activeOrPastGlow
+        case error
+    }
+
+    static let futurePTSToleranceSeconds: Double = 0.25
+
     static func hidesSample(_ sample: CMSampleBuffer) -> Bool {
-        guard GlowFeature.enabled else { return false }
+        self.sampleExclusion(sample) != nil
+    }
+
+    static func sampleExclusion(_ sample: CMSampleBuffer) -> SampleExclusionReason? {
+        self.sampleExclusion(
+            sample,
+            baseline: self.broadcast.withLock { $0 },
+            hostTime: Self.hostTime,
+            now: Date(),
+            rootURL: { try AppGroupContainer.rootURL() }
+        )
+    }
+
+    static func sampleExclusion(
+        _ sample: CMSampleBuffer,
+        baseline: Broadcast?,
+        hostTime: Double,
+        now: Date,
+        rootURL: () throws -> URL
+    ) -> SampleExclusionReason? {
+        guard GlowFeature.enabled else { return nil }
+        guard let baseline else { return .noBaseline }
         let pts = sample.presentationTimeStamp.seconds
-        let age = Self.hostTime - pts
         let duration = sample.duration.seconds
-        let now = Date()
-        guard let baseline = self.broadcast.withLock({ $0 }),
-              pts.isFinite, pts >= baseline.started, age.isFinite, age >= 0 else { return true }
+        guard pts.isFinite else { return .invalidPTS }
+        guard pts >= baseline.started else { return .preStart }
+        let rawAge = hostTime - pts
+        guard rawAge.isFinite else { return .invalidPTS }
+        guard rawAge >= -Self.futurePTSToleranceSeconds else { return .futurePTS }
+        let age = max(0, rawAge)
         let span = sample.imageBuffer == nil ? duration : 0
-        guard span.isFinite, span >= 0, span > 0 || sample.imageBuffer != nil else { return true }
+        guard span.isFinite, span >= 0, span > 0 || sample.imageBuffer != nil else { return .invalidSpan }
         let start = now.addingTimeInterval(-age)
         do {
-            return try GlowIsolation(root: AppGroupContainer.rootURL()).excludes(
+            let excluded = try GlowIsolation(root: rootURL()).excludes(
                 start, until: start.addingTimeInterval(span), now: now, sample: pts ... (pts + span), firstWindow: baseline.firstWindow
             )
-        } catch { return true }
+            return excluded ? .activeOrPastGlow : nil
+        } catch { return .error }
     }
 }

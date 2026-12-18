@@ -18,6 +18,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, the app could time out waiting for screen sharing if you paused briefly on the system sheet right before starting, or skip screen frames whose timestamp was slightly ahead of the device clock. it now checks right away and waits a little longer when the system turns screen sharing on, and the diagnostic snapshot now includes more screen-sharing startup and skipped-frame detail.
 - away from home, your iphone or ipad could run out of time trying to connect to your journal.
 - on iphone and ipad, images shared from some apps could fail to come through or arrive unreadable when those apps pass them in a packaged format instead of as plain image files. the solstone app now unpacks them so they go into your journal as readable images.
 - on iphone and ipad, tapping anywhere on a scene in glow settings switches to it, not only the name underneath.

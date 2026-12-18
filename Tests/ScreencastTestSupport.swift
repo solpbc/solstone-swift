@@ -126,10 +126,6 @@ final class FakeScreencastUploader: ScreencastFacetResolving {
         self.resolutions[segmentID]
     }
 
-    func finalizeActiveSegment(segmentID: UUID, endedAt: Date) async {
-        self.callLog.append("finalizeSegment")
-    }
-
     func reconcileActiveSegments() async throws {
         self.callLog.append("reconcileActiveSegments")
     }

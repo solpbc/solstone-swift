@@ -351,7 +351,7 @@ final class MobileSegmentScreencastAudioPromotionTests: XCTestCase {
         XCTAssertEqual(Set(snapshot.manifest.payloadParts.map(\.partID)), ["audio", "screencast"])
     }
 
-    func testAC7LockKillUnfinalizedAudioPartDiscardedScreenOnlyEnqueues() async throws {
+    func testAC7LockKillUnfinalizedAudioPartRecoversAndEnqueues() async throws {
         let harness = self.makeHarness()
         try await harness.engine.start()
 
@@ -399,11 +399,37 @@ final class MobileSegmentScreencastAudioPromotionTests: XCTestCase {
             try realAudioWriter.appendAudio(sample, now: startedAt.addingTimeInterval(Double(i) * 0.1))
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
-        // Do NOT finish writing, leaves empty 0-byte .part on disk
+        // Do NOT finish writing; with shouldOptimizeForNetworkUse = false and movieFragmentInterval = 1s,
+        // AVAssetWriter flushes completed AAC fragments on disk so the partial audio stays recoverable.
         let partURL = harness.store.screenAudioPartURL(in: activeDir)
         XCTAssertTrue(harness.store.fileExists(partURL))
         let fileSize = (try? FileManager.default.attributesOfItem(atPath: partURL.path)[.size] as? NSNumber)?.intValue ?? 0
-        XCTAssertEqual(fileSize, 0, "unfinalized AVAssetWriter .part is 0 bytes")
+        XCTAssertGreaterThan(fileSize, 0, "expected fragmented unfinalized AAC .part to flush bytes")
+
+        await harness.uploader.finalizeActiveSegment(segmentID: segmentID, endedAt: endedAt)
+
+        let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+        let snapshot = try XCTUnwrap(snapshots.first { $0.manifest.observerIngest?.segmentID == segmentID })
+        XCTAssertEqual(Set(snapshot.manifest.payloadParts.map(\.partID)), ["audio", "screencast"])
+    }
+
+    func testAC7EmptyUnfinalizedAudioPartDiscardedScreenOnlyEnqueues() async throws {
+        let harness = self.makeHarness()
+        try await harness.engine.start()
+
+        let segmentID = UUID()
+        let startedAt = self.clock.now()
+        let endedAt = startedAt.addingTimeInterval(60)
+
+        let manifest = MobileSegmentManifest(
+            segmentID: segmentID,
+            startedAt: startedAt,
+            openedWithSources: [.screencast],
+            activeSourceSetVersion: 1
+        )
+        let activeDir = try harness.store.createActive(manifest: manifest)
+        try Data(repeating: 0xAA, count: 1024).write(to: harness.store.screenURL(in: activeDir))
+        try Data().write(to: harness.store.screenAudioPartURL(in: activeDir))
 
         await harness.uploader.finalizeActiveSegment(segmentID: segmentID, endedAt: endedAt)
 
@@ -953,7 +979,7 @@ final class MobileSegmentScreencastAudioPromotionTests: XCTestCase {
         let sessionClock = TestSessionClock(initialDate: self.clock.now())
         let sessionID = UUID()
         let session = ScreencastBroadcastSession(
-            hidesSample: { _ in false },
+            sampleExclusion: { _ in nil },
             rootURL: self.tempDirectory,
             writer: TestBroadcastWriter(),
             audioWriter: ScreencastBroadcastAudioWriter(),
