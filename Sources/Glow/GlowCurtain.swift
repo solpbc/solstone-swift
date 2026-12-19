@@ -989,15 +989,20 @@ final class GlowUnderlayView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         self.isUserInteractionEnabled = false
+        self.isAccessibilityElement = false
         self.accessibilityElementsHidden = true
         self.backgroundColor = GlowGroundColor.day
 
         self.fallbackView.isUserInteractionEnabled = false
+        self.fallbackView.isAccessibilityElement = false
+        self.fallbackView.accessibilityElementsHidden = true
         self.fallbackView.backgroundColor = GlowGroundColor.day
         self.fallbackView.alpha = 1
         self.addSubview(self.fallbackView)
 
         self.peekPill.isUserInteractionEnabled = false
+        self.peekPill.isAccessibilityElement = false
+        self.peekPill.accessibilityElementsHidden = true
         self.peekPill.clipsToBounds = true
         self.peekPill.backgroundColor = UIColor(white: 0.05, alpha: 1)
         self.peekPill.layer.borderColor = UIColor.white.withAlphaComponent(0.8).cgColor
@@ -1005,6 +1010,7 @@ final class GlowUnderlayView: UIView {
         self.peekPillIcon.tintColor = .systemGray
         self.peekPillIcon.contentMode = .center
         self.peekPillIcon.isUserInteractionEnabled = false
+        self.peekPillIcon.isAccessibilityElement = false
         self.peekPill.addSubview(self.peekPillIcon)
         self.addSubview(self.peekPill)
     }
@@ -1024,6 +1030,8 @@ final class GlowUnderlayView: UIView {
             self.stage?.removeFromSuperview()
             self.stage = stage
             stage.isUserInteractionEnabled = false
+            stage.isAccessibilityElement = false
+            stage.accessibilityElementsHidden = true
             stage.isHidden = false
             stage.alpha = 1
             stage.frame = self.bounds

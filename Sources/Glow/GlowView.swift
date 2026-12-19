@@ -474,7 +474,9 @@ struct GlowCoverHost: ViewModifier {
                 .offset(y: crossFade ? 0 : curtain.offset)
                 .opacity(crossFade && curtain.isOpen ? 0 : 1)
                 .allowsHitTesting(curtain.allowsHomeHitTesting)
-                .accessibilityHidden(curtain.isFullyOpen)
+                // Do not attach `.accessibilityHidden(curtain.isFullyOpen)` here: passing `false`
+                // on an ancestor overrides child `.accessibilityHidden(true)` on the shell scrim.
+                // `RootShellView` hides shell columns directly and `GlowController` is AX-modal.
         }
         .background {
             GlowWindow(anchor: self.anchor).allowsHitTesting(false)

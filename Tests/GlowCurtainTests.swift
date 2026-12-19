@@ -252,6 +252,21 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         return (window, priorKeyWindow)
     }
 
+    @MainActor
+    private func hostInFreshWindow(_ controller: UIViewController) async -> @MainActor () -> Void {
+        let (window, priorKeyWindow) = self.makeKeyWindow()
+        if let scene = window.windowScene {
+            await self.waitUntil("window scene foreground active") { scene.activationState == .foregroundActive }
+        }
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        return {
+            window.isHidden = true
+            window.rootViewController = nil
+            priorKeyWindow?.makeKeyAndVisible()
+        }
+    }
+
     // MARK: - AC1: Curtain math & thresholds
 
     func testCurtainMathDeadzoneThresholdsAndEdgeCases() {
@@ -1280,8 +1295,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             isCurtainCleared: true,
             keyboardHideFallback: .milliseconds(50)
         )
-        window.rootViewController = hiddenCtrl
-        window.makeKeyAndVisible()
+        var teardownHiddenWindow: (() -> Void)? = await self.hostInFreshWindow(hiddenCtrl)
+        defer { teardownHiddenWindow?() }
         await self.waitUntil("hiddenCtrl acquired session") { GlowController.current === hiddenCtrl }
         NotificationCenter.default.post(
             name: UIResponder.keyboardWillShowNotification,
@@ -1306,6 +1321,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertTrue(ok)
         hiddenSession.finish(reacquired, capture: nil)
         await hiddenSession.waitForFinish()
+        teardownHiddenWindow?()
+        teardownHiddenWindow = nil
 
         // 5. Guide gate when !library.guideSeen: viewDidAppear sets GlowController.current and presents guide without starting capture.
         let (guideSession, guideObserver) = try self.makeSessionAndObserver(root: root.appendingPathComponent("s5", isDirectory: true))
@@ -1339,8 +1356,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             draftRoot: root.appendingPathComponent("guide-d", isDirectory: true),
             dismissWithReason: { reason, _ in bgReason = reason }
         )
-        window.rootViewController = guideCtrl
-        window.makeKeyAndVisible()
+        var teardownGuideWindow: (() -> Void)? = await self.hostInFreshWindow(guideCtrl)
+        defer { teardownGuideWindow?() }
         await self.waitUntil("guide presented after acquire + verify") { guideCtrl.isShowingGuide }
         XCTAssertTrue(GlowController.current === guideCtrl)
         XCTAssertFalse(guideCtrl.started)
@@ -1351,6 +1368,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertEqual(bgReason, .backgrounded)
         XCTAssertNil(GlowController.current)
         await guideSession.waitForFinish()
+        teardownGuideWindow?()
+        teardownGuideWindow = nil
 
         // 6. Reduce Motion alone enables cross-fade even when prefersCrossFade is false.
         XCTAssertTrue(GlowCoverHost.shouldUseCrossFade(reduceMotion: true, prefersCrossFade: false))
@@ -1700,7 +1719,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         let probe = UIView()
         scrollView.addSubview(probe)
-        host.view.addSubview(scrollView)
+        window.addSubview(scrollView)
+        defer { scrollView.removeFromSuperview() }
         let bridge = GlowPullDownBridge.Coordinator(curtain: curtain)
         bridge.attachIfNeeded(from: probe)
         defer { bridge.detach() }
@@ -1846,12 +1866,6 @@ nonisolated final class GlowCurtainTests: XCTestCase {
     @MainActor
     func testControllerStageFailureDuringDismissIgnoredAndDeactivateUpgradesMidDismiss() async throws {
         let root = try self.makeScratch()
-        let (window, priorKeyWindow) = self.makeKeyWindow()
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-            priorKeyWindow?.makeKeyAndVisible()
-        }
 
         // Part A: stage failure / cover / visible during clean dismiss must not set session.issue or fire callbacks.
         let (sessionA, observerA) = try self.makeSessionAndObserver(root: root.appendingPathComponent("a", isDirectory: true))
@@ -1931,8 +1945,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             }
         )
         ctrlARef = ctrlA
-        window.rootViewController = ctrlA
-        window.makeKeyAndVisible()
+        var teardownWindowA: (() -> Void)? = await self.hostInFreshWindow(ctrlA)
+        defer { teardownWindowA?() }
         await self.waitUntil("ctrlA active with guide") { ctrlA.isShowingGuide }
 
         endedA = true
@@ -1951,6 +1965,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertEqual(visibleEventsAfterEnd, 0)
         coordinatorA.teardown()
         await sessionA.waitForFinish()
+        teardownWindowA?()
+        teardownWindowA = nil
 
         // Part B: .deactivated arriving mid-dismiss upgrades synchronously to .closed without waitForCommit;
         // repeated .backgrounded after already .closed is a harmless no-op.
@@ -2029,8 +2045,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             }
         )
         ctrlBRef = ctrlB
-        window.rootViewController = ctrlB
-        window.makeKeyAndVisible()
+        let teardownWindowB = await self.hostInFreshWindow(ctrlB)
+        defer { teardownWindowB() }
         await self.waitUntil("ctrlB active with guide") { ctrlB.isShowingGuide }
 
         ctrlB.end(reason: .interactive, velocity: -100)
