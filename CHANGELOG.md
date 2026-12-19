@@ -6,14 +6,22 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.40 (196)] - 2026-12-19
+
+### Changed
+
+- on iphone and ipad, the glow guide is now an animated grid that shows how glow works, and it follows light and dark.
+- on iphone and ipad, pulling down on home now moves home with your finger and shows glow underneath, and swiping up on glow slides back to home. glow opened by pulling down, or with ⌘G, now starts in the mode you used last, voice or typing.
+
 ### Fixed
 
-- on iphone and ipad, removing or updating a tile while it is open now closes it on the next status check instead of waiting until the tile next reads your journal.
+- on iphone, if a Garmin watch re-sent audio from the start after missing a reply, only the earlier part could be queued for your journal while the solstone app still told the watch the rest arrived. it now checks each re-sent piece first, and two different recordings are no longer mistaken for one.
+- on iphone and ipad, a note you delete in Obsidian could still go into your journal. when it is missing on two checks in a row before a five-minute segment closes, the solstone app now drops all waiting changes for it. a note not yet in a closed segment stays out of your journal; for one already in a closed segment, only removal notices for the names and folders it was included under go into your journal instead.
+- on iphone and ipad, opening glow in voice mode no longer flashes the dark typing screen first.
+- on iphone and ipad, removing or updating a tile in your journal while it is open now closes it shortly after.
 - on iphone and ipad, returning to the tiles view from an open tile now refreshes the list so a removed tile no longer stays on screen.
-- on iphone and ipad, after a fresh install, pairing with your journal on the same network could show that local network access was off while the system permission prompt was still on screen. the app now waits for your choice and continues pairing on its own when you tap Allow, so you don't have to try again.
-- on iphone, if a Garmin watch re-sent audio from the start after missing a reply, only the earlier part could be queued for your journal while the solstone app still told the watch the rest arrived. it now checks each re-sent piece first, and both recordings are queued for your journal if two different ones have the same ID.
-- on iphone and ipad, when a deleted Obsidian note is missing on two checks in a row before a five-minute segment closes, the solstone app now drops all waiting changes for it from any still-open segment (before, changes waiting in an earlier open one could still go into your journal). a note not yet in a closed segment stays out of your journal; for one already in a closed segment, only a removal notice for its last included name and folder goes into your journal instead, and earlier memories stay. segments already closed and waiting to sync are unchanged.
-- on iphone and ipad, the app could time out waiting for screen sharing if you paused briefly on the system sheet right before starting, or skip screen frames whose timestamp was slightly ahead of the device clock. it now checks right away and waits a little longer when the system turns screen sharing on, and the diagnostic snapshot now includes more screen-sharing startup and skipped-frame detail.
+- on iphone and ipad, after a fresh install, pairing with your journal on the same network could show that local network access was off while the system permission prompt was still on screen. the app now waits a short while for your choice and continues pairing on its own when you tap Allow, so you don't have to try again.
+- on iphone and ipad, the app could time out waiting for screen sharing if you paused briefly on the system sheet right before starting, or skip a few screen frames. it now waits a little longer for screen sharing to start, and the diagnostic snapshot now includes more screen-sharing startup and skipped-frame detail.
 
 ## [2.0.39 (195)] - 2026-12-18
 
