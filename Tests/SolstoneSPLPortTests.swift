@@ -872,41 +872,63 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         let defaultRelay = URL(string: "https://link.solstone.app")!
 
         // 1. Precedence: pairingWindowClosed > lanCAFingerprintMismatch > localNetworkDenied
+        // Include a matching local "io" outcome so localProbeCandidate is eligible and would fire
+        // if precedence were reordered ahead of pairingWindowClosed or sawCAMismatch.
+        let localDeniedURL = try PairURL.parse(URL(string: "https://go.solstone.app/p#0G0W1A0158DSX8DJRFAEBXG7308J4CT4ANK7F26YNPZEZJQYQAZ028T5CY4TQKFF")!)
+        let eligibleLocalIO: [SPLFFIError.CandidateOutcome] = [
+            .init(
+                ordinal: 0,
+                host: "192.168.1.42",
+                port: 7070,
+                succeeded: false,
+                errorCode: "io",
+                alertCode: nil,
+                unknownJournalJID: nil
+            )
+        ]
+        let precedenceProbeCalls = OSAllocatedUnfairLock(initialState: 0)
         let windowClosedClient = PairClient(
             clientInfo: SPLRuntime.clientInfo,
             startHandler: { _ in
-                throw SPLFFIError(code: "unknown_journal", windowClosed: true)
+                throw SPLFFIError(code: "unknown_journal", windowClosed: true, outcomes: eligibleLocalIO)
             },
-            localNetworkCheck: { _, _ in true }
+            localNetworkCheck: { _, _ in
+                precedenceProbeCalls.withLock { $0 += 1 }
+                return .denied
+            }
         )
         do {
-            _ = try await windowClosedClient.pair(pairURL: directURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            _ = try await windowClosedClient.pair(pairURL: localDeniedURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
             XCTFail("expected pairingWindowClosed")
         } catch let error as PairError {
             XCTAssertEqual(error, .pairingWindowClosed)
         }
+        XCTAssertEqual(precedenceProbeCalls.withLock { $0 }, 0)
 
         let caMismatchClient = PairClient(
             clientInfo: SPLRuntime.clientInfo,
             startHandler: { _ in
-                throw SPLFFIError(code: "unknown_journal", windowClosed: false)
+                throw SPLFFIError(code: "unknown_journal", windowClosed: false, outcomes: eligibleLocalIO)
             },
-            localNetworkCheck: { _, _ in true }
+            localNetworkCheck: { _, _ in
+                precedenceProbeCalls.withLock { $0 += 1 }
+                return .denied
+            }
         )
         do {
-            _ = try await caMismatchClient.pair(pairURL: directURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            _ = try await caMismatchClient.pair(pairURL: localDeniedURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
             XCTFail("expected lanCAFingerprintMismatch")
         } catch let error as PairError {
             XCTAssertEqual(error, .lanCAFingerprintMismatch)
         }
+        XCTAssertEqual(precedenceProbeCalls.withLock { $0 }, 0)
 
-        let localDeniedURL = try PairURL.parse(URL(string: "https://go.solstone.app/p#0G0W1A0158DSX8DJRFAEBXG7308J4CT4ANK7F26YNPZEZJQYQAZ028T5CY4TQKFF")!)
         let localDeniedClient = PairClient(
             clientInfo: SPLRuntime.clientInfo,
             startHandler: { _ in
                 throw SPLFFIError(code: "io", windowClosed: false)
             },
-            localNetworkCheck: { _, _ in true }
+            localNetworkCheck: { _, _ in .denied }
         )
         do {
             _ = try await localDeniedClient.pair(pairURL: localDeniedURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
@@ -2254,6 +2276,688 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         XCTAssertThrowsError(try KeyedConnection.withMoveReservation { 1 })
         XCTAssertFalse(KeyedConnection.dispose(0))
         XCTAssertEqual(try KeyedConnection.withMoveReservation { 1 }, 1)
+    }
+
+    // MARK: - Local Network Prompt Wait & Retry
+
+    func testLocalNetworkProbeMachineFreshAllowDenyRaceAndCeiling() {
+        // Fresh active -> localNetworkDenied -> ignores stale initialProbe -> pathSatisfied -> grantedAfterWait
+        var allow = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = allow.attachLifecycle(initiallyInactive: false)
+        let s0 = allow.start()
+        XCTAssertEqual(s0.armTimer?.kind, .initialProbe)
+        let initialGen = s0.armTimer!.generation
+
+        let s1 = allow.apply(.localNetworkDenied)
+        XCTAssertTrue(s1.cancelTimer)
+        XCTAssertEqual(s1.armTimer?.kind, .promptCeiling)
+        XCTAssertNil(s1.settle)
+        let ceilingGen = s1.armTimer!.generation
+
+        // Stale timer and repeated localNetworkDenied are ignored without resetting ceiling.
+        XCTAssertEqual(allow.apply(.timerFired(initialGen)), .init())
+        XCTAssertEqual(allow.apply(.localNetworkDenied), .init())
+        // Unpaired didBecomeActive while active does not cancel promptCeiling.
+        XCTAssertEqual(allow.apply(.didBecomeActive), .init())
+        XCTAssertEqual(allow.activeTimer?.generation, ceilingGen)
+
+        let s2 = allow.apply(.pathSatisfied)
+        XCTAssertTrue(s2.cancelTimer)
+        XCTAssertEqual(s2.settle, .init(outcome: .grantedAfterWait, markPrompted: true))
+
+        // Fresh active -> localNetworkDenied -> willResignActive -> didBecomeActive -> postActiveSettle -> denied
+        var deny = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = deny.attachLifecycle(initiallyInactive: false)
+        _ = deny.start()
+        let d1 = deny.apply(.localNetworkDenied)
+        XCTAssertEqual(d1.armTimer?.kind, .promptCeiling)
+        let d2 = deny.apply(.willResignActive)
+        XCTAssertTrue(d2.cancelTimer)
+        XCTAssertEqual(d2.armTimer?.kind, .inactiveCeiling)
+        // Repeated willResignActive while already inactive does not re-arm.
+        XCTAssertEqual(deny.apply(.willResignActive), .init())
+        let d3 = deny.apply(.didBecomeActive)
+        XCTAssertTrue(d3.cancelTimer)
+        XCTAssertEqual(d3.armTimer?.kind, .postActiveSettle)
+        XCTAssertNil(d3.settle)
+        let d4 = deny.apply(.timerFired(d3.armTimer!.generation))
+        XCTAssertEqual(d4.settle, .init(outcome: .denied, markPrompted: true))
+
+        // Dismissal race: pathSatisfied arrives inside postActiveSettle -> grantedAfterWait
+        var race = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = race.attachLifecycle(initiallyInactive: false)
+        _ = race.start()
+        _ = race.apply(.localNetworkDenied)
+        _ = race.apply(.willResignActive)
+        let r3 = race.apply(.didBecomeActive)
+        XCTAssertEqual(r3.armTimer?.kind, .postActiveSettle)
+        let r4 = race.apply(.pathSatisfied)
+        XCTAssertTrue(r4.cancelTimer)
+        XCTAssertEqual(r4.settle, .init(outcome: .grantedAfterWait, markPrompted: true))
+
+        // Fresh ceiling expires -> denied and marks prompted
+        var ceiling = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = ceiling.attachLifecycle(initiallyInactive: false)
+        _ = ceiling.start()
+        let c1 = ceiling.apply(.localNetworkDenied)
+        let c2 = ceiling.apply(.timerFired(c1.armTimer!.generation))
+        XCTAssertEqual(c2.settle, .init(outcome: .denied, markPrompted: true))
+    }
+
+    func testLocalNetworkProbeMachinePromptedInactiveAndColdLaunch() {
+        // Already prompted, active -> deactivationGrace (not promptCeiling) -> denied
+        var prompted = LocalNetworkProbeMachine(hasPrompted: true)
+        _ = prompted.attachLifecycle(initiallyInactive: false)
+        _ = prompted.start()
+        let p1 = prompted.apply(.localNetworkDenied)
+        XCTAssertEqual(p1.armTimer?.kind, .deactivationGrace)
+        let p2 = prompted.apply(.timerFired(p1.armTimer!.generation))
+        XCTAssertEqual(p2.settle, .init(outcome: .denied, markPrompted: true))
+
+        // Already prompted, willResignActive arrives inside deactivationGrace (iOS/iPadOS 26)
+        var promptedInactive = LocalNetworkProbeMachine(hasPrompted: true)
+        _ = promptedInactive.attachLifecycle(initiallyInactive: false)
+        _ = promptedInactive.start()
+        let pi1 = promptedInactive.apply(.localNetworkDenied)
+        XCTAssertEqual(pi1.armTimer?.kind, .deactivationGrace)
+        let pi2 = promptedInactive.apply(.willResignActive)
+        XCTAssertTrue(pi2.cancelTimer)
+        XCTAssertEqual(pi2.armTimer?.kind, .inactiveCeiling)
+        let pi3 = promptedInactive.apply(.didBecomeActive)
+        XCTAssertEqual(pi3.armTimer?.kind, .postActiveSettle)
+        XCTAssertEqual(
+            promptedInactive.apply(.timerFired(pi3.armTimer!.generation)).settle,
+            .init(outcome: .denied, markPrompted: true)
+        )
+
+        // Inactive ceiling expires without returning -> denied without marking prompted
+        var bg = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = bg.attachLifecycle(initiallyInactive: false)
+        _ = bg.start()
+        _ = bg.apply(.localNetworkDenied)
+        let bg1 = bg.apply(.willResignActive)
+        XCTAssertEqual(bg1.armTimer?.kind, .inactiveCeiling)
+        XCTAssertEqual(
+            bg.apply(.timerFired(bg1.armTimer!.generation)).settle,
+            .init(outcome: .denied, markPrompted: false)
+        )
+
+        // Negative twin: willResignActive BEFORE sawDenied keeps initialProbe armed -> notDenied
+        var preDenialBg = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = preDenialBg.attachLifecycle(initiallyInactive: false)
+        let pre0 = preDenialBg.start()
+        XCTAssertEqual(preDenialBg.apply(.willResignActive), .init())
+        XCTAssertEqual(preDenialBg.activeTimer?.kind, .initialProbe)
+        XCTAssertEqual(
+            preDenialBg.apply(.timerFired(pre0.armTimer!.generation)).settle,
+            .init(outcome: .notDenied, markPrompted: false)
+        )
+
+        // Cold launch (initiallyInactive == true, no willResignActive):
+        // (a) didBecomeActive before localNetworkDenied -> arms promptCeiling
+        var coldA = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = coldA.attachLifecycle(initiallyInactive: true)
+        _ = coldA.start()
+        _ = coldA.apply(.didBecomeActive)
+        XCTAssertFalse(coldA.sawPromptDismissalPulse)
+        XCTAssertEqual(coldA.apply(.localNetworkDenied).armTimer?.kind, .promptCeiling)
+
+        // (b) didBecomeActive after localNetworkDenied -> arms promptCeiling (not postActiveSettle)
+        var coldB = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = coldB.attachLifecycle(initiallyInactive: true)
+        _ = coldB.start()
+        XCTAssertEqual(coldB.apply(.localNetworkDenied).armTimer?.kind, .inactiveCeiling)
+        XCTAssertEqual(coldB.apply(.didBecomeActive).armTimer?.kind, .promptCeiling)
+
+        // Contrast: paired willResignActive -> didBecomeActive before localNetworkDenied -> postActiveSettle
+        var fastDismiss = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = fastDismiss.attachLifecycle(initiallyInactive: false)
+        _ = fastDismiss.start()
+        _ = fastDismiss.apply(.willResignActive)
+        _ = fastDismiss.apply(.didBecomeActive)
+        XCTAssertTrue(fastDismiss.sawPromptDismissalPulse)
+        XCTAssertEqual(fastDismiss.apply(.localNetworkDenied).armTimer?.kind, .postActiveSettle)
+
+        // Initial pathSatisfied / terminalFailure do NOT mark prompted; post-denial terminalFailure does NOT mark prompted
+        var preSat = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = preSat.attachLifecycle(initiallyInactive: false)
+        _ = preSat.start()
+        XCTAssertEqual(preSat.apply(.pathSatisfied).settle, .init(outcome: .notDenied, markPrompted: false))
+
+        var preFail = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = preFail.attachLifecycle(initiallyInactive: false)
+        _ = preFail.start()
+        XCTAssertEqual(preFail.apply(.terminalFailure).settle, .init(outcome: .notDenied, markPrompted: false))
+
+        var postFail = LocalNetworkProbeMachine(hasPrompted: false)
+        _ = postFail.attachLifecycle(initiallyInactive: false)
+        _ = postFail.start()
+        _ = postFail.apply(.localNetworkDenied)
+        XCTAssertEqual(postFail.apply(.terminalFailure).settle, .init(outcome: .denied, markPrompted: false))
+    }
+
+    func testLocalNetworkProbePathAndStateMappers() {
+        XCTAssertEqual(
+            LocalNetworkDeniedProbe.mapPath(status: .satisfied, unsatisfiedReason: .notAvailable),
+            .pathSatisfied
+        )
+        XCTAssertEqual(
+            LocalNetworkDeniedProbe.mapPath(status: .unsatisfied, unsatisfiedReason: .localNetworkDenied),
+            .localNetworkDenied
+        )
+        XCTAssertNil(
+            LocalNetworkDeniedProbe.mapPath(status: .unsatisfied, unsatisfiedReason: .notAvailable)
+        )
+        XCTAssertNil(
+            LocalNetworkDeniedProbe.mapPath(status: .unsatisfied, unsatisfiedReason: .wifiDenied)
+        )
+
+        XCTAssertEqual(LocalNetworkDeniedProbe.mapState(.ready, currentPath: nil), .pathSatisfied)
+        XCTAssertEqual(
+            LocalNetworkDeniedProbe.mapState(
+                .waiting(.posix(.ENETDOWN)),
+                currentPath: (.unsatisfied, .localNetworkDenied)
+            ),
+            .localNetworkDenied
+        )
+        XCTAssertEqual(
+            LocalNetworkDeniedProbe.mapState(.waiting(.dns(-65570)), currentPath: nil),
+            .localNetworkDenied
+        )
+        XCTAssertNil(
+            LocalNetworkDeniedProbe.mapState(
+                .waiting(.posix(.ECONNREFUSED)),
+                currentPath: (.unsatisfied, .notAvailable)
+            )
+        )
+        XCTAssertEqual(
+            LocalNetworkDeniedProbe.mapState(.failed(.posix(.ECONNRESET)), currentPath: nil),
+            .terminalFailure
+        )
+        XCTAssertEqual(LocalNetworkDeniedProbe.mapState(.cancelled, currentPath: nil), .terminalFailure)
+    }
+
+    func testLocalNetworkProbeControllerLifecycleAndCancellation() async {
+        // (a) Pre-cancelled before attachLifecycle and start
+        let schedulerA = FakeProbeScheduler()
+        let marksA = OSAllocatedUnfairLock(initialState: 0)
+        let observerRemovedA = OSAllocatedUnfairLock(initialState: 0)
+        let transportStartedA = OSAllocatedUnfairLock(initialState: 0)
+        let controllerA = LocalNetworkProbeController(
+            hasPrompted: false,
+            scheduleAfter: schedulerA.schedule,
+            markPrompted: { marksA.withLock { $0 += 1 } }
+        )
+        controllerA.cancel()
+        let outcomeA = await LocalNetworkDeniedProbe.run(
+            controller: controllerA,
+            attachLifecycle: { c in
+                c.attachLifecycle(initiallyInactive: false) { observerRemovedA.withLock { $0 += 1 } }
+            },
+            startTransport: { _ in transportStartedA.withLock { $0 += 1 } }
+        )
+        XCTAssertEqual(outcomeA, .cancelled)
+        XCTAssertEqual(observerRemovedA.withLock { $0 }, 1)
+        XCTAssertEqual(transportStartedA.withLock { $0 }, 0)
+        XCTAssertEqual(marksA.withLock { $0 }, 0)
+        XCTAssertEqual(schedulerA.scheduledDurations.count, 0)
+
+        // (b) Cancelled between attachLifecycle and start (also verify marks == 0 and
+        //     post-settlement registerCleanup returns false and runs its closure immediately).
+        let schedulerB = FakeProbeScheduler()
+        let marksB = OSAllocatedUnfairLock(initialState: 0)
+        let observerRemovedB = OSAllocatedUnfairLock(initialState: 0)
+        let transportStartedB = OSAllocatedUnfairLock(initialState: 0)
+        let controllerB = LocalNetworkProbeController(
+            hasPrompted: false,
+            scheduleAfter: schedulerB.schedule,
+            markPrompted: { marksB.withLock { $0 += 1 } }
+        )
+        let outcomeB = await LocalNetworkDeniedProbe.run(
+            controller: controllerB,
+            attachLifecycle: { c in
+                c.attachLifecycle(initiallyInactive: false) { observerRemovedB.withLock { $0 += 1 } }
+                c.cancel()
+            },
+            startTransport: { _ in transportStartedB.withLock { $0 += 1 } }
+        )
+        XCTAssertEqual(outcomeB, .cancelled)
+        XCTAssertEqual(observerRemovedB.withLock { $0 }, 1)
+        XCTAssertEqual(transportStartedB.withLock { $0 }, 0)
+        XCTAssertEqual(marksB.withLock { $0 }, 0)
+        let lateCleanupRan = OSAllocatedUnfairLock(initialState: 0)
+        let lateRegistered = controllerB.registerCleanup { lateCleanupRan.withLock { $0 += 1 } }
+        XCTAssertFalse(lateRegistered)
+        XCTAssertEqual(lateCleanupRan.withLock { $0 }, 1)
+
+        // (c) Real Task cancellation while suspended awaiting promptCeiling exercises
+        //     withTaskCancellationHandler's onCancel -> cancels timer, observer, transport; does not mark.
+        let timeouts = LocalNetworkProbeTimeouts(
+            initialProbe: .milliseconds(111),
+            deactivationGrace: .milliseconds(222),
+            promptCeiling: .seconds(33),
+            postActiveSettle: .milliseconds(444),
+            inactiveCeiling: .seconds(555)
+        )
+        let schedulerC = FakeProbeScheduler()
+        let marksC = OSAllocatedUnfairLock(initialState: 0)
+        let cleanupsC = OSAllocatedUnfairLock(initialState: 0)
+        let controllerC = LocalNetworkProbeController(
+            hasPrompted: false,
+            timeouts: timeouts,
+            scheduleAfter: schedulerC.schedule,
+            markPrompted: { marksC.withLock { $0 += 1 } }
+        )
+        let readySignal = OnceSignal()
+        let probeTask = Task {
+            await LocalNetworkDeniedProbe.run(
+                controller: controllerC,
+                attachLifecycle: { c in
+                    c.attachLifecycle(initiallyInactive: false) { cleanupsC.withLock { $0 += 1 } }
+                },
+                startTransport: { c in
+                    let registered = c.registerCleanup { cleanupsC.withLock { $0 += 1 } }
+                    XCTAssertTrue(registered)
+                    c.send(.localNetworkDenied)
+                    readySignal.signal()
+                }
+            )
+        }
+        await readySignal.wait()
+        probeTask.cancel()
+        let outcomeC = await probeTask.value
+        XCTAssertEqual(outcomeC, .cancelled)
+        XCTAssertEqual(cleanupsC.withLock { $0 }, 2)
+        XCTAssertEqual(marksC.withLock { $0 }, 0)
+        XCTAssertEqual(schedulerC.scheduledDurations, [.milliseconds(111), .seconds(33)])
+        XCTAssertEqual(schedulerC.cancelledCount, 2)
+
+        // (d) willResignActive delivered between attachLifecycle and start is preserved;
+        //     also verifies deactivationGrace duration for hasPrompted == true.
+        let schedulerD = FakeProbeScheduler()
+        let marksD = OSAllocatedUnfairLock(initialState: 0)
+        let controllerD = LocalNetworkProbeController(
+            hasPrompted: false,
+            timeouts: timeouts,
+            scheduleAfter: schedulerD.schedule,
+            markPrompted: { marksD.withLock { $0 += 1 } }
+        )
+        let outcomeD = await LocalNetworkDeniedProbe.run(
+            controller: controllerD,
+            attachLifecycle: { c in
+                c.attachLifecycle(initiallyInactive: false) {}
+                c.send(.willResignActive)
+            },
+            startTransport: { c in
+                c.send(.localNetworkDenied)
+                c.send(.didBecomeActive)
+                schedulerD.fireLast()
+            }
+        )
+        XCTAssertEqual(outcomeD, .denied)
+        XCTAssertEqual(marksD.withLock { $0 }, 1)
+        XCTAssertEqual(schedulerD.scheduledDurations, [.milliseconds(111), .seconds(555), .milliseconds(444)])
+
+        let schedulerE = FakeProbeScheduler()
+        let controllerE = LocalNetworkProbeController(
+            hasPrompted: true,
+            timeouts: timeouts,
+            scheduleAfter: schedulerE.schedule,
+            markPrompted: {}
+        )
+        let outcomeE = await LocalNetworkDeniedProbe.run(
+            controller: controllerE,
+            attachLifecycle: { $0.attachLifecycle(initiallyInactive: false) {} },
+            startTransport: { c in
+                c.send(.localNetworkDenied)
+                schedulerE.fireLast()
+            }
+        )
+        XCTAssertEqual(outcomeE, .denied)
+        XCTAssertEqual(schedulerE.scheduledDurations, [.milliseconds(111), .milliseconds(222)])
+    }
+
+    func testPairClientLocalNetworkRetryAllowlistPortZeroAndCancellation() async throws {
+        let localURL = try PairURL.parse(URL(string: "https://go.solstone.app/p#0G0W1A0158DSX8DJRFAEBXG7308J4CT4ANK7F26YNPZEZJQYQAZ028T5CY4TQKFF")!)
+        let defaultRelay = URL(string: "https://link.solstone.app")!
+        let jid = try CertChain.journalID(ofCAChainPEM: CertlessTrustFixtures.caPEM)
+        let makeResponse: @Sendable (UInt64) -> PairStartResponse = { opID in
+            PairStartResponse(
+                opID: opID,
+                kind: "direct",
+                credential: RustCredential(
+                    clientKeyPEM: "k",
+                    clientCertPEM: CertlessTrustFixtures.leafPEM,
+                    caChainPEM: [CertlessTrustFixtures.caPEM],
+                    caFPPrefix: [],
+                    instanceID: jid,
+                    homeLabel: "h",
+                    endpoints: [],
+                    homeAttestation: nil,
+                    localEndpoints: nil,
+                    relayOrigin: nil,
+                    deviceToken: nil,
+                    deviceTokenExpiresAt: nil
+                ),
+                winningEndpoint: RustEndpointAddr(host: "192.168.1.42", port: 7070),
+                pairStatus: 200,
+                relayAccessRejected: nil,
+                enrollStatus: nil,
+                enrollError: nil
+            )
+        }
+
+        // 1. Retries once with a fresh opID when probe returns .grantedAfterWait.
+        let retryOpIDs = OSAllocatedUnfairLock(initialState: [UInt64]())
+        let retryClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { req in
+                let count = retryOpIDs.withLock { ids -> Int in
+                    ids.append(req.opID)
+                    return ids.count
+                }
+                if count == 1 {
+                    throw SPLFFIError(code: "io")
+                }
+                return makeResponse(req.opID)
+            },
+            localNetworkCheck: { _, _ in .grantedAfterWait }
+        )
+        let stored = try await retryClient.pair(pairURL: localURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+        XCTAssertEqual(stored.instanceID, jid)
+        let recordedIDs = retryOpIDs.withLock { $0 }
+        XCTAssertEqual(recordedIDs.count, 2)
+        XCTAssertNotEqual(recordedIDs[0], recordedIDs[1])
+
+        // 2. Does not retry a second time if attempt 2 also fails with .grantedAfterWait.
+        let doubleGrantCalls = OSAllocatedUnfairLock(initialState: 0)
+        let doubleGrantClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                doubleGrantCalls.withLock { $0 += 1 }
+                throw SPLFFIError(code: "io")
+            },
+            localNetworkCheck: { _, _ in .grantedAfterWait }
+        )
+        do {
+            _ = try await doubleGrantClient.pair(pairURL: localURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            XCTFail("expected lanRequestFailed")
+        } catch PairError.lanRequestFailed {
+        }
+        XCTAssertEqual(doubleGrantCalls.withLock { $0 }, 2)
+
+        // 3. If attempt 2 fails and probe returns .denied, throws .localNetworkDenied without a 3rd try.
+        let grantThenDenyCalls = OSAllocatedUnfairLock(initialState: 0)
+        let probeIdx = OSAllocatedUnfairLock(initialState: 0)
+        let grantThenDenyClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                grantThenDenyCalls.withLock { $0 += 1 }
+                throw SPLFFIError(code: "io")
+            },
+            localNetworkCheck: { _, _ in
+                let i = probeIdx.withLock { n -> Int in n += 1; return n }
+                return i == 1 ? .grantedAfterWait : .denied
+            }
+        )
+        do {
+            _ = try await grantThenDenyClient.pair(pairURL: localURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            XCTFail("expected localNetworkDenied")
+        } catch let error as PairError {
+            XCTAssertEqual(error, .localNetworkDenied)
+        }
+        XCTAssertEqual(grantThenDenyCalls.withLock { $0 }, 2)
+
+        // 4. Probe returning .cancelled throws CancellationError without retrying.
+        let cancelCalls = OSAllocatedUnfairLock(initialState: 0)
+        let cancelClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                cancelCalls.withLock { $0 += 1 }
+                throw SPLFFIError(code: "io")
+            },
+            localNetworkCheck: { _, _ in .cancelled }
+        )
+        do {
+            _ = try await cancelClient.pair(pairURL: localURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            XCTFail("expected CancellationError")
+        } catch is CancellationError {
+        }
+        XCTAssertEqual(cancelCalls.withLock { $0 }, 1)
+
+        // 5. Allowlist: non-io, empty outcomes, and post-connect succeeded outcomes never probe or retry.
+        let blockedErrors: [SPLFFIError] = [
+            SPLFFIError(code: "http"),
+            SPLFFIError(code: "json"),
+            SPLFFIError(code: "mux"),
+            SPLFFIError(code: "decode_response"),
+            SPLFFIError(code: "empty_response"),
+            SPLFFIError(code: "invalid_envelope"),
+            SPLFFIError(code: "invalid_input"),
+            SPLFFIError(code: "internal_panic"),
+            SPLFFIError(code: "encode_request"),
+            SPLFFIError(code: "tls"),
+            SPLFFIError(code: "tls_refused"),
+            SPLFFIError(code: "tls_access_denied"),
+            SPLFFIError(code: "tls_certificate_unknown"),
+            SPLFFIError(code: "io", outcomes: []),
+            SPLFFIError(
+                code: "io",
+                outcomes: [
+                    .init(
+                        ordinal: 0,
+                        host: "192.168.1.42",
+                        port: 7070,
+                        succeeded: true,
+                        errorCode: nil,
+                        alertCode: nil,
+                        unknownJournalJID: nil
+                    )
+                ]
+            ),
+        ]
+        for err in blockedErrors {
+            let calls = OSAllocatedUnfairLock(initialState: 0)
+            let probes = OSAllocatedUnfairLock(initialState: 0)
+            let client = PairClient(
+                clientInfo: SPLRuntime.clientInfo,
+                startHandler: { _ in
+                    calls.withLock { $0 += 1 }
+                    throw err
+                },
+                localNetworkCheck: { _, _ in
+                    probes.withLock { $0 += 1 }
+                    return .grantedAfterWait
+                }
+            )
+            do {
+                _ = try await client.pair(pairURL: localURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+                XCTFail("expected error for \(err.code)")
+            } catch {
+            }
+            XCTAssertEqual(probes.withLock { $0 }, 0, "must not probe for \(err.code) outcomes=\(String(describing: err.outcomes))")
+            XCTAssertEqual(calls.withLock { $0 }, 1, "must not retry for \(err.code)")
+        }
+
+        // 6. Multi-candidate v05 [public: tls_refused, local: io] with no succeeded -> probes local candidate.
+        // v05 layout: 0x05 0x01 count port(2,BE) ip(4)*count nonce(16) ca_fp(16)
+        var multiBlob: [UInt8] = [0x05, 0x01, 0x02, 0x1B, 0x9E, 192, 0, 2, 42, 192, 168, 1, 10]
+        multiBlob.append(contentsOf: Array(repeating: 0x33, count: 16))
+        multiBlob.append(contentsOf: Array(repeating: 0x44, count: 16))
+        let multiURL = try PairURL.parse(URL(string: "https://go.solstone.app/p#\(Self.crockfordEncode(multiBlob))")!)
+        let probedTarget = OSAllocatedUnfairLock(initialState: "")
+        let multiClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                throw SPLFFIError(
+                    code: "tls_refused",
+                    outcomes: [
+                        .init(ordinal: 0, host: "192.0.2.42", port: 7070, succeeded: false, errorCode: "tls_refused", alertCode: nil, unknownJournalJID: nil),
+                        .init(ordinal: 1, host: "192.168.1.10", port: 7070, succeeded: false, errorCode: "io", alertCode: nil, unknownJournalJID: nil),
+                    ]
+                )
+            },
+            localNetworkCheck: { host, port in
+                probedTarget.withLock { $0 = "\(host):\(port)" }
+                return .denied
+            }
+        )
+        do {
+            _ = try await multiClient.pair(pairURL: multiURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            XCTFail("expected localNetworkDenied")
+        } catch let error as PairError {
+            XCTAssertEqual(error, .localNetworkDenied)
+        }
+        XCTAssertEqual(probedTarget.withLock { $0 }, "192.168.1.10:7070")
+
+        // Multi-candidate [public: succeeded, local: io] -> must NOT probe or retry (post-TLS failure).
+        let mixedSucceededCalls = OSAllocatedUnfairLock(initialState: 0)
+        let mixedSucceededProbes = OSAllocatedUnfairLock(initialState: 0)
+        let mixedSucceededClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                mixedSucceededCalls.withLock { $0 += 1 }
+                throw SPLFFIError(
+                    code: "io",
+                    outcomes: [
+                        .init(ordinal: 0, host: "192.0.2.42", port: 7070, succeeded: true, errorCode: nil, alertCode: nil, unknownJournalJID: nil),
+                        .init(ordinal: 1, host: "192.168.1.10", port: 7070, succeeded: false, errorCode: "io", alertCode: nil, unknownJournalJID: nil),
+                    ]
+                )
+            },
+            localNetworkCheck: { _, _ in
+                mixedSucceededProbes.withLock { $0 += 1 }
+                return .grantedAfterWait
+            }
+        )
+        do {
+            _ = try await mixedSucceededClient.pair(pairURL: multiURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            XCTFail("expected error")
+        } catch {
+        }
+        XCTAssertEqual(mixedSucceededProbes.withLock { $0 }, 0)
+        XCTAssertEqual(mixedSucceededCalls.withLock { $0 }, 1)
+
+        // Multi-candidate double-grant stops after 2 attempts and throws lanCandidatesExhausted.
+        let multiGrantCalls = OSAllocatedUnfairLock(initialState: 0)
+        let multiGrantClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                multiGrantCalls.withLock { $0 += 1 }
+                throw SPLFFIError(code: "io")
+            },
+            localNetworkCheck: { _, _ in .grantedAfterWait }
+        )
+        do {
+            _ = try await multiGrantClient.pair(pairURL: multiURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            XCTFail("expected lanCandidatesExhausted")
+        } catch let error as PairError {
+            XCTAssertEqual(error, .lanCandidatesExhausted(sawCAFingerprintMismatch: false))
+        }
+        XCTAssertEqual(multiGrantCalls.withLock { $0 }, 2)
+
+        // 7. port == 0 normalizes to 7657 when probing and matches outcome with port 0.
+        var portZeroBlob: [UInt8] = [0x04, 0x01, 192, 168, 1, 10, 0x00, 0x00]
+        portZeroBlob.append(contentsOf: Array(repeating: 0x33, count: 16))
+        portZeroBlob.append(contentsOf: Array(repeating: 0x44, count: 16))
+        let portZeroURL = try PairURL.parse(URL(string: "https://go.solstone.app/p#\(Self.crockfordEncode(portZeroBlob))")!)
+        let portZeroTarget = OSAllocatedUnfairLock(initialState: "")
+        let portZeroClient = PairClient(
+            clientInfo: SPLRuntime.clientInfo,
+            startHandler: { _ in
+                throw SPLFFIError(
+                    code: "io",
+                    outcomes: [
+                        .init(ordinal: 0, host: "192.168.1.10", port: 0, succeeded: false, errorCode: "io", alertCode: nil, unknownJournalJID: nil),
+                    ]
+                )
+            },
+            localNetworkCheck: { host, port in
+                portZeroTarget.withLock { $0 = "\(host):\(port)" }
+                return .denied
+            }
+        )
+        do {
+            _ = try await portZeroClient.pair(pairURL: portZeroURL, deviceLabel: "iPhone", relayEndpoint: defaultRelay)
+            XCTFail("expected localNetworkDenied")
+        } catch let error as PairError {
+            XCTAssertEqual(error, .localNetworkDenied)
+        }
+        XCTAssertEqual(portZeroTarget.withLock { $0 }, "192.168.1.10:7657")
+    }
+}
+
+private nonisolated final class FakeProbeScheduler: @unchecked Sendable {
+    private struct Entry {
+        let duration: Duration
+        let fire: @Sendable () -> Void
+        var cancelled = false
+    }
+
+    private let entries = OSAllocatedUnfairLock(initialState: [Entry]())
+
+    var scheduledDurations: [Duration] {
+        entries.withLock { $0.map(\.duration) }
+    }
+
+    var cancelledCount: Int {
+        entries.withLock { $0.filter(\.cancelled).count }
+    }
+
+    func schedule(_ duration: Duration, _ fire: @escaping @Sendable () -> Void) -> @Sendable () -> Void {
+        let index = entries.withLock { list -> Int in
+            let idx = list.count
+            list.append(Entry(duration: duration, fire: fire))
+            return idx
+        }
+        return { [weak self] in
+            self?.entries.withLock { list in
+                if index < list.count {
+                    list[index].cancelled = true
+                }
+            }
+        }
+    }
+
+    func fireLast() {
+        let callback = entries.withLock { list -> (@Sendable () -> Void)? in
+            guard let last = list.last, !last.cancelled else { return nil }
+            return last.fire
+        }
+        callback?()
+    }
+}
+
+private nonisolated final class OnceSignal: @unchecked Sendable {
+    private struct State {
+        var signalled = false
+        var continuation: CheckedContinuation<Void, Never>?
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func signal() {
+        let cont = state.withLock { s -> CheckedContinuation<Void, Never>? in
+            guard !s.signalled else { return nil }
+            s.signalled = true
+            let c = s.continuation
+            s.continuation = nil
+            return c
+        }
+        cont?.resume()
+    }
+
+    func wait() async {
+        await withCheckedContinuation { continuation in
+            let already = state.withLock { s -> Bool in
+                if s.signalled { return true }
+                s.continuation = continuation
+                return false
+            }
+            if already {
+                continuation.resume()
+            }
+        }
     }
 }
 
