@@ -329,7 +329,7 @@ struct GlowCoverHost: ViewModifier {
     let dismissBlockingPresentations: () -> Void
     let dismissShelfIfOpen: () -> Void
     var dismissDelay: Duration = .milliseconds(450)
-    var curtain: GlowCurtainCoordinator? = nil
+    let curtain: GlowCurtainCoordinator
     var isShelfOpen: Bool = false
     var isPullAllowedInShell: Bool = true
     var prefersCrossFade: Bool = false
@@ -340,7 +340,6 @@ struct GlowCoverHost: ViewModifier {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var anchor = UIView()
-    @State private var ownedCurtain = GlowCurtainCoordinator()
     @State private var controllerBox = GlowHostControllerBox()
     @State private var containerSize: CGSize = .zero
     @State private var deferredDismissTask: Task<Void, Never>?
@@ -353,12 +352,17 @@ struct GlowCoverHost: ViewModifier {
 
     private static let maxUnmanagedRetries = 4
 
-    private var activeCurtain: GlowCurtainCoordinator {
-        self.curtain ?? self.ownedCurtain
-    }
-
     static func shouldUseCrossFade(reduceMotion: Bool, prefersCrossFade: Bool) -> Bool {
         reduceMotion || prefersCrossFade
+    }
+
+    static func shouldShowCurtainEdge(curtain: GlowCurtainCoordinator, usesCrossFade: Bool) -> Bool {
+        !usesCrossFade && (
+            curtain.phase == .peeking
+                || curtain.isDismissing
+                || curtain.isCancellingPeek
+                || (curtain.isOpen && (!curtain.isCurtainCleared || curtain.isInteractiveSlide))
+        )
     }
 
     private var usesCrossFade: Bool {
@@ -366,11 +370,11 @@ struct GlowCoverHost: ViewModifier {
     }
 
     private var shouldShowCurtainEdge: Bool {
-        !self.usesCrossFade && self.activeCurtain.offset > 0 && !self.activeCurtain.isFullyOpen
+        Self.shouldShowCurtainEdge(curtain: self.curtain, usesCrossFade: self.usesCrossFade)
     }
 
     func body(content: Content) -> some View {
-        let curtain = self.activeCurtain
+        let curtain = self.curtain
         let crossFade = self.usesCrossFade
         ZStack {
             GlowUnderlayRepresentable(curtain: curtain, usesCrossFade: crossFade)
@@ -467,11 +471,11 @@ struct GlowCoverHost: ViewModifier {
         }
         .onDisappear {
             self.cancelPendingTimers()
-            self.activeCurtain.teardown()
+            self.curtain.teardown()
             self.controllerBox.current = nil
         }
         .onReceive(NotificationCenter.default.publisher(for: GlowPreferences.didChangeNotification)) { _ in
-            self.activeCurtain.handlePreferencesChanged()
+            self.curtain.handlePreferencesChanged()
         }
         .onChange(of: self.pendingGlowOpen.request) { _, request in
             if request == nil {
@@ -544,8 +548,9 @@ struct GlowCoverHost: ViewModifier {
     }
 
     private func syncCurtain(sizeOverride: CGSize? = nil) {
-        let curtain = self.activeCurtain
+        let curtain = self.curtain
         let box = self.controllerBox
+        let pendingGlowOpen = self.pendingGlowOpen
         curtain.onPullDownCommit = { mode, velocity in
             box.pendingPullCommit = (mode, velocity)
             self.pullCommitTick &+= 1
@@ -553,7 +558,9 @@ struct GlowCoverHost: ViewModifier {
         curtain.onForceEnd = { reason in
             box.current?.end(reason: reason)
         }
-        let rootPresented = self.anchor.window?.rootViewController?.presentedViewController != nil
+        curtain.onClearPresentation = { clearedID in
+            pendingGlowOpen.clearCoverPresented(matching: clearedID)
+        }
         curtain.isPullBlocked = self.pairingBlocked
             || self.hasBlockingPresentation
             || !self.isGlowReady
@@ -561,10 +568,7 @@ struct GlowCoverHost: ViewModifier {
             || self.phase != .active
             || self.isShelfOpen
             || !self.isPullAllowedInShell
-            || rootPresented
             || self.pendingGlowOpen.isCoverPresented
-            || curtain.isDismissing
-            || GlowController.current != nil
         let isForegroundActive = self.phase == .active
             && (self.anchor.window?.windowScene?.activationState ?? .foregroundActive) == .foregroundActive
         curtain.syncEnvironment(GlowCurtainEnvironment(
@@ -582,7 +586,7 @@ struct GlowCoverHost: ViewModifier {
     }
 
     private func dismissForCoveringPresentation() {
-        let curtain = self.activeCurtain
+        let curtain = self.curtain
         if curtain.phase == .peeking {
             curtain.cancelPeek(usesCrossFade: self.usesCrossFade)
         } else if curtain.isOpen {
@@ -594,7 +598,7 @@ struct GlowCoverHost: ViewModifier {
     }
 
     private func handleDismiss(id: UUID, reason: GlowDismissReason, velocity: CGFloat) {
-        let curtain = self.activeCurtain
+        let curtain = self.curtain
         let box = self.controllerBox
         let controller = box.current
         let pendingGlowOpen = self.pendingGlowOpen
@@ -622,7 +626,7 @@ struct GlowCoverHost: ViewModifier {
     }
 
     private func commitFromPullDown(mode: GlowStartMode, velocity: CGFloat) {
-        let curtain = self.activeCurtain
+        let curtain = self.curtain
         let isActive = self.phase == .active
         let hasActiveController = GlowController.current != nil
         let isCoverPresented = curtain.isOpen || self.pendingGlowOpen.isCoverPresented
@@ -671,7 +675,7 @@ struct GlowCoverHost: ViewModifier {
 
     private func drain() {
         guard let request = self.pendingGlowOpen.request else { return }
-        let curtain = self.activeCurtain
+        let curtain = self.curtain
         let isActive = self.phase == .active
         let hasActiveController = GlowController.current != nil
         let isCoverPresented = curtain.isOpen || self.pendingGlowOpen.isCoverPresented

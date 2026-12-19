@@ -316,13 +316,15 @@ final class GlowStage: UIView {
         self.verifying = Task { [weak self] in
             do {
                 guard let self else { return }
-                while self.delivery != nil, self.token == id {
-                    try await Task.sleep(for: .milliseconds(5))
-                }
                 for _ in 0..<40 {
-                    guard self.token == id else { return }
-                    if try await host.isRendered(dark: self.dark) {
-                        guard self.token == id else { return }
+                    while self.delivery != nil, self.token == id {
+                        try await Task.sleep(for: .milliseconds(5))
+                    }
+                    guard self.token == id, !Task.isCancelled else { return }
+                    let expectedDark = self.dark
+                    let rendered = try await host.isRendered(dark: expectedDark)
+                    guard self.token == id, !Task.isCancelled else { return }
+                    if rendered && self.dark == expectedDark && self.delivery == nil {
                         self.deadline?.cancel()
                         self.deadline = nil
                         self.verifying = nil
@@ -330,8 +332,12 @@ final class GlowStage: UIView {
                         self.onVisible?()
                         return
                     }
+                    if self.dark != expectedDark || self.delivery != nil {
+                        continue
+                    }
                     try await Task.sleep(for: pollInterval)
                 }
+                guard !Task.isCancelled else { return }
                 self.failed(id)
             } catch {
                 guard !Task.isCancelled else { return }
@@ -352,8 +358,10 @@ final class GlowStage: UIView {
     }
 
     func send(_ signal: GlowSignal) {
+        var darkChanged = false
         switch signal {
         case .state(let typing, _, _, _, _, _, _):
+            darkChanged = (self.dark != typing)
             self.dark = typing
             self.state = signal
             self.stateVersion &+= 1
@@ -365,6 +373,9 @@ final class GlowStage: UIView {
         guard self.ready, self.loading == nil else { return }
         self.enqueue(.signal(signal))
         self.drain()
+        if darkChanged, self.verifying != nil, let host = self.host {
+            self.startVerification(id: self.token, host: host)
+        }
     }
 
     private func enqueue(_ item: Outgoing) {

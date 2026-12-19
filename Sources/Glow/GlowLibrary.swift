@@ -31,14 +31,14 @@ final class GlowLibrary {
 #if DEBUG
     @ObservationIgnored private var debugLocked = false
 
-    func seedUITest() {
+    func seedUITest(bundle: GlowBundle? = nil) {
         self.debugLocked = true
         self.refresh?.cancel()
         self.refresh = nil
         self.generation = UUID()
         self.supported = true
         do {
-            self.bundle = try GlowBundle()
+            self.bundle = try bundle ?? GlowBundle()
         } catch {
             preconditionFailure("Failed to load bundled Glow scenes for UI test: \(error)")
         }
