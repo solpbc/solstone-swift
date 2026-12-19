@@ -26,6 +26,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
     private(set) var origin: String?
     /// Bumped whenever something new is shown, so the shell brings the tile view forward.
     private(set) var shown = 0
+    /// Bumped when a previously shown tile is dismissed, so an underlying tiles view refreshes.
+    private(set) var dismissCount = 0
     /// Shown as a full-screen cover (iPhone, or the iPad shell at phone width), and from which
     /// presentation anchor. Nil while the iPad detail column shows it.
     var coverAnchor: UUID?
@@ -305,6 +307,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     }
 
     func dismissTile() {
+        let wasShowing = isShowing
         // The tile's unlock lasts only as long as the tile: the next one asks again.
         // The flow only dismisses the ticket that still owns this presentation.
         // Remove its pane synchronously, before a same-id successor can take it.
@@ -317,6 +320,10 @@ final class WebTileOpener: WebTileOpenEnvironment {
         tileId = nil
         record = nil
         coverAnchor = nil
+        if wasShowing {
+            dismissCount &+= 1
+            config?.tilePins.check()
+        }
     }
 
     func openRecord(_ record: WebTileRecordPath) {

@@ -41,6 +41,8 @@ struct JournalWebView: UIViewRepresentable {
     var needsTilesRecheck: Bool = false
     var tilesAvailableProvider: (@MainActor () -> Bool)? = nil
     var onTilesRouteVisit: (@MainActor () -> Void)? = nil
+    var tileDismissCount: Int = 0
+    var canRefreshTilesOnDismiss: Bool = true
 
     /// Stable identity keyed on origin + journal instance so navigating between paths on the
     /// same journal (e.g. `/app/import/` -> `/app/import/<id>`) reuses the existing `WKWebView`
@@ -114,6 +116,7 @@ struct JournalWebView: UIViewRepresentable {
         context.coordinator.lastTilesAvailable = self.tilesAvailable
         context.coordinator.needsTilesRecheck = self.needsTilesRecheck
         context.coordinator.onTilesRouteVisit = self.onTilesRouteVisit
+        context.coordinator.lastTileDismissCount = self.tileDismissCount
         context.coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
@@ -148,11 +151,20 @@ struct JournalWebView: UIViewRepresentable {
             context.coordinator.lastTilesAvailable = self.tilesAvailable
             context.coordinator.importHost?.syncTilesAvailability()
         }
+        let currentURL = uiView.backForwardList.currentItem?.url ?? uiView.url
+        let dismissedTiles = context.coordinator.noteTileDismissIfNeeded(
+            count: self.tileDismissCount,
+            canRefresh: self.canRefreshTilesOnDismiss && context.coordinator.existingSessionIsLoaded,
+            entryURL: self.url,
+            navigationToken: self.navigationToken,
+            currentURL: currentURL
+        )
         context.coordinator.requestLoad(
             url: self.url,
-            reloadToken: self.reloadToken,
+            reloadToken: self.reloadToken &+ context.coordinator.tileDismissReloadOffset,
             navigationToken: self.navigationToken,
-            webView: uiView
+            webView: uiView,
+            resumeURL: dismissedTiles ? currentURL : nil
         )
         context.coordinator.publishNotice(in: uiView, force: false)
     }
@@ -201,6 +213,36 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor var lastTilesAvailable = false
         @MainActor var needsTilesRecheck = false
         @MainActor var onTilesRouteVisit: (() -> Void)?
+        @MainActor var lastTileDismissCount: Int?
+        @MainActor private(set) var tileDismissReloadOffset = 0
+
+        @MainActor
+        @discardableResult
+        func noteTileDismissIfNeeded(
+            count: Int,
+            canRefresh: Bool,
+            entryURL: URL,
+            navigationToken: Int = 0,
+            currentURL: URL?
+        ) -> Bool {
+            let previous = self.lastTileDismissCount
+            self.lastTileDismissCount = count
+            guard !self.isTornDown,
+                  let previous,
+                  count != previous,
+                  canRefresh,
+                  self.latestLoad?.url == entryURL,
+                  self.latestLoad?.navigationToken == navigationToken,
+                  let currentURL,
+                  currentURL.user == nil,
+                  currentURL.password == nil,
+                  Self.isTilesRoutePath(currentURL.path),
+                  let entryOrigin = JournalWebNavigationPolicy.authority(for: entryURL),
+                  JournalWebNavigationPolicy.authority(for: currentURL) == entryOrigin
+            else { return false }
+            self.tileDismissReloadOffset &+= 1
+            return true
+        }
 
         nonisolated static func isTilesRoutePath(_ path: String) -> Bool {
             path == "/app/tiles" || path.hasPrefix("/app/tiles/")
@@ -442,6 +484,11 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor
         private var existingSession: JournalWebNavigationSession? {
             self.session
+        }
+
+        @MainActor
+        var existingSessionIsLoaded: Bool {
+            self.session?.isLoaded == true
         }
 
         nonisolated func webView(
@@ -1365,7 +1412,9 @@ struct InAppJournalView: View {
                             },
                             onTilesRouteVisit: { [weak tilePins = self.appConfig.tilePins] in
                                 tilePins?.check()
-                            }
+                            },
+                            tileDismissCount: WebTileOpener.shared.dismissCount,
+                            canRefreshTilesOnDismiss: !self.dashboard.covered && self.tunnelManager.activeConnection != nil
                         )
                         .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
                             if !id.isEmpty {

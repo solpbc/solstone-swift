@@ -685,10 +685,11 @@ final class TilePinsStore {
         self.answered = true
         let opener = WebTileOpener.shared
         if opener.config?.tilePins === self {
-            switch reading.availability {
-            case .off, .unknown: opener.flow.tilesOff()
-            case .on, .unreadable: opener.flow.lockRevisionChanged(to: reading.dashboardLockRevision)
-            }
+            Self.notifyFlow(
+                availability: reading.availability,
+                lockRevision: reading.dashboardLockRevision,
+                flow: opener.flow
+            )
         }
         switch reading.availability {
         case .off, .unknown:
@@ -703,6 +704,22 @@ final class TilePinsStore {
             self.seenTilesOn = true
             self.availability = .on(rev)
             await self.syncPins(link, revision: rev, generation: gen)
+        }
+    }
+
+    static func notifyFlow(
+        availability: TilesAvailability,
+        lockRevision: String?,
+        flow: WebTileOpenFlow
+    ) {
+        switch availability {
+        case .off, .unknown:
+            flow.tilesOff()
+        case .on:
+            flow.lockRevisionChanged(to: lockRevision)
+            flow.verifyOpenTile()
+        case .unreadable:
+            flow.lockRevisionChanged(to: lockRevision)
         }
     }
 

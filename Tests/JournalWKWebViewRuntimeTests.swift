@@ -1104,7 +1104,12 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
             contentWorld: .page
         ) as? String
         XCTAssertEqual(openedReply, #"{"id":"live-1","status":"opened","type":"tile.result"}"#)
+        fixture.clearDocumentReport()
         opener.ownerClosed()
+        let reloadedAfterClose1 = try await self.waitForDocumentReport(from: fixture)
+        XCTAssertEqual(reloadedAfterClose1.address, "/app/tiles/")
+        XCTAssertEqual(webView.url?.path(percentEncoded: false), "/app/tiles/")
+        XCTAssertGreaterThan(reloadedAfterClose1.timeOrigin, initialReport.timeOrigin)
 
         // Journal goes offline (.unknown after .on): types keeps tile.open and open returns journal_offline.
         modeLock.withLock { $0 = .offline }
@@ -1127,7 +1132,12 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
             contentWorld: .page
         ) as? String
         XCTAssertEqual(recoveredReply, #"{"id":"live-3","status":"opened","type":"tile.result"}"#)
+        fixture.clearDocumentReport()
         opener.ownerClosed()
+        let reloadedAfterClose2 = try await self.waitForDocumentReport(from: fixture)
+        XCTAssertEqual(reloadedAfterClose2.address, "/app/tiles/")
+        XCTAssertEqual(webView.url?.path(percentEncoded: false), "/app/tiles/")
+        XCTAssertGreaterThan(reloadedAfterClose2.timeOrigin, reloadedAfterClose1.timeOrigin)
 
         // Flip back OFF: tile.open disappears automatically and send() returns unsupported.
         modeLock.withLock { $0 = .off }
@@ -1197,6 +1207,10 @@ private final class LoopbackJournalFixture: @unchecked Sendable {
 
     var documentReport: DocumentReport? {
         self.report.withLock { $0 }
+    }
+
+    func clearDocumentReport() {
+        self.report.withLock { $0 = nil }
     }
 
     var requestedPaths: [String] {
@@ -1373,6 +1387,12 @@ private final class LoopbackJournalFixture: @unchecked Sendable {
                 status: "200 OK",
                 headers: ["Content-Type: text/html; charset=utf-8"],
                 body: "<!doctype html><html><head><title>journal-recovered</title></head><body>recovered<script>\(reportScript)</script></body></html>"
+            )
+        case "/app/tiles/":
+            return Self.httpResponse(
+                status: "200 OK",
+                headers: ["Content-Type: text/html; charset=utf-8"],
+                body: "<!doctype html><html><head><title>journal-tiles</title></head><body>tiles<script>\(reportScript)</script></body></html>"
             )
         case "/app/home/":
             return Self.httpResponse(
