@@ -38,6 +38,7 @@ struct SourceDetailView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var manifestResult: ObserverManifestResult?
     @State private var manifestPort: Int?
+    @State private var hasOlderAudio = false
     @State private var isPulsing = false
     @ScaledMetric(relativeTo: .headline) private var listenButtonSize: CGFloat = 120
 
@@ -49,6 +50,7 @@ struct SourceDetailView: View {
                 } else {
                     AudioEnrollmentContent()
                 }
+                HeldAudioCopyView(holder: self.mobileSegmentTransferHolder, available: self.hasOlderAudio)
                 SourceIntakeFacts(source: .audio)
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
@@ -58,6 +60,10 @@ struct SourceDetailView: View {
         .background(Color.deckGround.ignoresSafeArea())
         .navigationTitle(AppStrings.ios_app_audio())
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: self.mobileSegmentTransferHolder.mirror.applyCount) {
+            let available = await self.mobileSegmentTransferHolder.transferEngine.hasHeldPhoneAudio()
+            if !Task.isCancelled { self.hasOlderAudio = available }
+        }
         .task(id: self.recentKey) {
             await self.loadManifest()
         }
@@ -105,8 +111,10 @@ private extension SourceDetailView {
             self.recentBlock
         }
 
-        SourceDetailBlock(title: AppStrings.ios_app_screencastdeliverytitle()) {
-            self.deliveryBlock
+        if !self.hasOlderAudio || self.mobileSegmentTransferHolder.primaryPendingCount(for: .audio) > 0 {
+            SourceDetailBlock(title: AppStrings.ios_app_screencastdeliverytitle()) {
+                self.deliveryBlock
+            }
         }
 
     }

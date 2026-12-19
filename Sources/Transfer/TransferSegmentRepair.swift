@@ -178,6 +178,18 @@ nonisolated enum TransferSegmentRepair {
         case unreadableAudio = "audio could not be read"
         case invalidDuration = "duration invalid"
         case durationMismatch = "audio and stored durations disagree"
+        case format
+        case floor
+        case rate48
+        case rate44
+        case rate24
+        case rate8
+        case rounding
+        case shorter
+        case mixed
+        case stored
+        case empty
+        case frames
         case writeFailure = "repair could not be saved"
     }
 
@@ -369,6 +381,18 @@ nonisolated extension TransferSegmentRepair.AudioIssue {
         case .unreadableAudio: AppStrings.ios_display_transfersegmentrepairaudioissue_unreadableaudio()
         case .invalidDuration: AppStrings.ios_display_transfersegmentrepairaudioissue_invalidduration()
         case .durationMismatch: AppStrings.ios_display_transfersegmentrepairaudioissue_durationmismatch()
+        case .format: AppStrings.ios_heldaudio_format()
+        case .floor: AppStrings.ios_heldaudio_floor()
+        case .rate48: AppStrings.ios_heldaudio_rate48()
+        case .rate44: AppStrings.ios_heldaudio_rate44()
+        case .rate24: AppStrings.ios_heldaudio_rate24()
+        case .rate8: AppStrings.ios_heldaudio_rate8()
+        case .rounding: AppStrings.ios_heldaudio_rounding()
+        case .shorter: AppStrings.ios_heldaudio_shorter()
+        case .mixed: AppStrings.ios_heldaudio_mixed()
+        case .stored: AppStrings.ios_heldaudio_stored()
+        case .empty: AppStrings.ios_heldaudio_empty()
+        case .frames: AppStrings.ios_heldaudio_frames()
         case .writeFailure: AppStrings.ios_display_transfersegmentrepairaudioissue_writefailure()
         }
     }

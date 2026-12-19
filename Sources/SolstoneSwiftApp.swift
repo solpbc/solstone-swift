@@ -297,6 +297,7 @@ struct SolstoneSwiftApp: App {
             Thread.sleep(forTimeInterval: 3)
         }
 #endif
+        HeldAudioCopy.sweep()
         SPLLogging.configure(subsystem: "app.solstone.swift")
         ShellFont.applyNavigationBarAppearance()
         Self.scheduleLegacyKeychainPurgeIfNeeded()

@@ -67193,6 +67193,1414 @@
         }
       }
     },
+    "m696f732e68656c64617564696f2e61626f7574": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone."
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e62757379": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing a copy…"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e656d707479": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, no audio frames"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e6661696c6564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't make a copy. try again."
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e666c6f6f72": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length at the 1 s floor"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e666f726d6174": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not 16 kHz mono AAC"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e6672616d6573": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file reports no length, has audio frames"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e6c696d6974": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's too much audio for one zip file. copying left the originals alone."
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e6d69786564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no single input rate"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e6e6f6e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there's no older audio waiting here now."
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e7061727469616c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · %1$@ of %2$@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio files in this copy · ⁨%1$@⁩ of ⁨%2$@⁩"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e726174653234": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 24 kHz input"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e726174653434": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with a 44.1 kHz input"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e726174653438": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches a 48 kHz input"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e7261746538": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consistent with an 8 kHz input"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e726f756e64696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "×1, rounding only"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e73617665": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save a copy"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e73686172656661696c6564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't share the copy. choose another destination."
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e73686f72746572": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio shorter than stored"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e7370616365": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there isn't enough space for the copy. free up space on this device first."
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e73746f726564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored length invalid"
+          }
+        }
+      }
+    },
+    "m696f732e68656c64617564696f2e7469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "older audio"
+          }
+        }
+      }
+    },
     "m696f732e686f6d652e616c776179737072696d6572636f6e74696e7565": {
       "localizations": {
         "de": {

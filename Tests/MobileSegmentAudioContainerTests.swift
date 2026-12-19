@@ -104,7 +104,7 @@ final class MobileSegmentAudioContainerTests: XCTestCase {
         let prefixAudioFile = try AVAudioFile(forReading: prefixURL)
         XCTAssertEqual(Double(prefixAudioFile.length) / prefixAudioFile.processingFormat.sampleRate, 9.916, accuracy: 1.0 / 16000)
         let prefixInspect = await inspector.inspect(prefixURL)
-        if case .duration(let dur) = prefixInspect {
+        if case .duration(let dur, _) = prefixInspect {
             XCTAssertEqual(dur, 9.916, accuracy: 1.0 / 16000)
         } else {
             XCTFail("Expected inspect .duration, got \(prefixInspect)")
@@ -122,7 +122,7 @@ final class MobileSegmentAudioContainerTests: XCTestCase {
         let moofAudioFile = try AVAudioFile(forReading: moofURL)
         XCTAssertEqual(Double(moofAudioFile.length) / moofAudioFile.processingFormat.sampleRate, 9.916, accuracy: 1.0 / 16000)
         let moofInspect = await inspector.inspect(moofURL)
-        if case .duration(let dur) = moofInspect {
+        if case .duration(let dur, _) = moofInspect {
             XCTAssertEqual(dur, 9.916, accuracy: 1.0 / 16000)
         } else {
             XCTFail("Expected inspect .duration, got \(moofInspect)")
@@ -140,7 +140,7 @@ final class MobileSegmentAudioContainerTests: XCTestCase {
         let mdatAudioFile = try AVAudioFile(forReading: mdatURL)
         XCTAssertEqual(Double(mdatAudioFile.length) / mdatAudioFile.processingFormat.sampleRate, 10.876, accuracy: 1.0 / 16000)
         let mdatInspect = await inspector.inspect(mdatURL)
-        if case .duration(let dur) = mdatInspect {
+        if case .duration(let dur, _) = mdatInspect {
             XCTAssertEqual(dur, 10.876, accuracy: 1.0 / 16000)
         } else {
             XCTFail("Expected inspect .duration, got \(mdatInspect)")

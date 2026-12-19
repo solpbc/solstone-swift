@@ -4277,3 +4277,47 @@ ios.pairing.approval.pending = your progress is on this device. try again to fin
 ios.pairing.approval.ended = this pairing has ended
 
 ios.pairing.forgetfirst = this device is already paired. forget your current journal first to pair a new one. your current pairing hasn't changed.
+
+ios.heldaudio.save = save a copy
+
+ios.heldaudio.about = choose where to save a zip file of older audio that hasn't reached your journal. copying leaves the originals alone.
+
+ios.heldaudio.busy = preparing a copy…
+
+ios.heldaudio.partial = audio files in this copy · { $ready } of { $total }
+
+ios.heldaudio.failed = couldn't make a copy. try again.
+
+ios.heldaudio.sharefailed = couldn't share the copy. choose another destination.
+
+ios.heldaudio.format = not 16 kHz mono AAC
+
+ios.heldaudio.floor = stored length at the 1 s floor
+
+ios.heldaudio.rate48 = matches a 48 kHz input
+
+ios.heldaudio.rate44 = consistent with a 44.1 kHz input
+
+ios.heldaudio.rate24 = consistent with a 24 kHz input
+
+ios.heldaudio.rate8 = consistent with an 8 kHz input
+
+ios.heldaudio.rounding = ×1, rounding only
+
+ios.heldaudio.shorter = audio shorter than stored
+
+ios.heldaudio.mixed = no single input rate
+
+ios.heldaudio.stored = stored length invalid
+
+ios.heldaudio.empty = file reports no length, no audio frames
+
+ios.heldaudio.frames = file reports no length, has audio frames
+
+ios.heldaudio.title = older audio
+
+ios.heldaudio.none = there's no older audio waiting here now.
+
+ios.heldaudio.space = there isn't enough space for the copy. free up space on this device first.
+
+ios.heldaudio.limit = there's too much audio for one zip file. copying left the originals alone.

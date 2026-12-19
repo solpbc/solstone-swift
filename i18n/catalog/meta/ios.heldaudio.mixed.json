@@ -1,0 +1,16 @@
+{
+  "description": "Count of older audio files in diagnostics, class mixed",
+  "context": "Older audio still on the device. Technical reason in an exported report. Keep audio units and rates exact.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "c097de0bb5d901dc6fb0d57d4e70b89df26ad82fcda8905bbf437651cff2ce3c",
+  "risk": "routine",
+  "auto_merge": true
+}

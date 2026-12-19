@@ -1,0 +1,16 @@
+{
+  "description": "Audio source, save a copy: about",
+  "context": "Older audio still on the device. The owner chooses a destination in the system share sheet. Ready and total are file counts.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "624ae25804c2ec9ec22f5f1c18def6651014029db2e98426140e4d7fdf87e35d",
+  "risk": "routine",
+  "auto_merge": true
+}

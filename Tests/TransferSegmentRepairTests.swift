@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import AVFoundation
 import Foundation
 import os
 import XCTest
@@ -117,12 +118,138 @@ nonisolated final class TransferSegmentRepairTests: XCTestCase {
         }
     }
 
+    /// Feed tap-shaped buffers to the original fixed-format writer, including
+    /// a route change and the stereo tap whose writes the encoder refused.
+    private func legacyAudio(_ parts: [(Double, Int)], channels: AVAudioChannelCount = 1,
+                             fileRate: Double = 16_000) throws -> Data {
+        let url = tempDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: fileRate,
+            AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 32_000,
+        ])
+        for (rate, frames) in parts {
+            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: channels))
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_800))
+            for offset in stride(from: 0, to: frames, by: 4_800) {
+                buffer.frameLength = AVAudioFrameCount(min(4_800, frames - offset))
+                for channel in 0..<Int(channels) {
+                    for frame in 0..<Int(buffer.frameLength) {
+                        buffer.floatChannelData![channel][frame] = Float(0.1 * sin(Double(frame + offset) * 440 * 2 * .pi / rate))
+                    }
+                }
+                if channels == 1 {
+                    try file.write(from: buffer)
+                } else {
+                    XCTAssertThrowsError(try file.write(from: buffer))
+                }
+            }
+        }
+        file.close()
+        return try Data(contentsOf: url)
+    }
+
+    func testHeldAudioClassesReadOriginalFilesWithoutChangingThem() async throws {
+        let spool = TransferSpool(rootURL: tempDirectory.appendingPathComponent("classes"))
+        let fixtures: [(TransferSegmentRepair.AudioIssue, Double, Data)] = [
+            (.format, 2, try legacyAudio([(24_000, 96_000)], fileRate: 24_000)),
+            (.floor, 1, try legacyAudio([(48_000, 24_000)])),
+            (.rate48, 2, try legacyAudio([(48_000, 96_000)])),
+            (.rate44, 2, try legacyAudio([(44_100, 88_200)])),
+            (.rate24, 4, try legacyAudio([(48_000, 48_000), (16_000, 48_000)])),
+            (.rate8, 4, try legacyAudio([(8_000, 32_000)])),
+            (.rounding, 2.49, try legacyAudio([(16_000, 40_320)])),
+            (.shorter, 5, try legacyAudio([(16_000, 32_000)])),
+            (.mixed, 2, try legacyAudio([(48_000, 48_000), (16_000, 16_000)])),
+            (.empty, 1, try legacyAudio([(48_000, 4_800)], channels: 2)),
+            (.stored, 0, try legacyAudio([(16_000, 32_000)])),
+        ]
+        var items: [TransferStoredItem] = []
+        for (i, fixture) in fixtures.enumerated() {
+            var manifest = Self.manifest(itemID: Self.uuid(1_100 + i), segment: Self.day + "-085000")
+            manifest.observerIngest?.durationS = fixture.1
+            items.append(try Self.seedQueued(spool: spool, manifest: manifest, payloads: ["audio": fixture.2]))
+        }
+        let before = try items.map { try Self.byteMap(of: $0.directoryURL) }
+        let engine = makeEngine(spool: spool)
+        pauseAtTeardown(engine)
+        try await engine.initialize()
+        await engine.pause()
+        await engine.enableDispatch()
+        let counts = await engine.unrepairedSegmentNameCounts(sourceKey: "alpha")
+        XCTAssertEqual(counts.legacyAudioIssues, Dictionary(uniqueKeysWithValues: fixtures.map { ($0.0, 1) }))
+        let lines = SegmentRepairExport(unrepaired: counts).lines(now: Self.launch)
+        XCTAssertEqual(lines.count, fixtures.count + 1)
+        for line in lines {
+            XCTAssertFalse(line.contains(Self.day) || line.contains("085000") || line.contains("audio.m4a"))
+            XCTAssertFalse(items.contains { line.contains($0.manifest.itemID.uuidString) })
+        }
+        XCTAssertEqual(try items.map { try Self.byteMap(of: $0.directoryURL) }, before)
+    }
+
+    func testHeldAudioArchivePreservesClockCollisionsAndReportsLostMember() async throws {
+        let spool = TransferSpool(rootURL: tempDirectory.appendingPathComponent("copies"))
+        let root = tempDirectory.appendingPathComponent("exports", isDirectory: true)
+        let source = ObserverAudioTransferSource.mobileSegment
+        let first = try legacyAudio([(48_000, 96_000)])
+        let second = try legacyAudio([(24_000, 48_000)])
+        for (i, bytes) in [first, second, first].enumerated() {
+            let manifest = Self.manifest(itemID: Self.uuid(1_200 + i), source: source, segment: Self.day + "-085000")
+            let item = try Self.seedQueued(spool: spool, manifest: manifest, payloads: ["audio": bytes])
+            if i == 1 {
+                _ = try spool.moveQueuedItemToAttention(item, reason: TransferAttentionReason.httpClientErrorCode,
+                    detail: "reason_code=segment_invalid", journalReasonCode: "segment_invalid", now: Self.launch)
+            }
+        }
+        _ = try Self.seedQueued(spool: spool, manifest: Self.manifest(
+            itemID: Self.uuid(1_204), source: source, segment: "085000_13"))
+        _ = try Self.seedQueued(spool: spool, manifest: Self.manifest(
+            itemID: Self.uuid(1_205), source: ObserverAudioTransferSource.watch, segment: Self.day + "-085000"))
+        let engine = makeEngine(spool: spool)
+        pauseAtTeardown(engine)
+        try await engine.initialize()
+        await engine.pause()
+        let items = await engine.heldPhoneAudio()
+        XCTAssertEqual(items.count, 3)
+        let original = try items.map { try Self.byteMap(of: $0.directoryURL) }
+        let full = try await HeldAudioCopy.prepare(engine: engine, items: items, root: root)
+        XCTAssertEqual(full.ready, 3)
+        XCTAssertEqual(try items.map { try Self.byteMap(of: $0.directoryURL) }, original)
+        full.remove()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: full.directory.path))
+        do {
+            _ = try await HeldAudioCopy.prepare(engine: engine, items: items, root: root) { _ in 0 }
+            XCTFail("No space for even one member")
+        } catch {
+            XCTAssertTrue(HeldAudioCopy.outOfSpace(error))
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
+        let limited = try await HeldAudioCopy.prepare(engine: engine, items: items, root: root) { dir in
+            let archive = dir.appendingPathComponent("audio.zip")
+            return (try archive.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) == 0 ? 1_000_000 : 0
+        }
+        XCTAssertEqual(limited.ready, 1)
+        XCTAssertEqual(limited.total, 3)
+        XCTAssertEqual(try BoundedZipReader(url: limited.archive).entries.count, 1)
+        limited.remove()
+        XCTAssertEqual(try items.map { try Self.byteMap(of: $0.directoryURL) }, original)
+        await engine.drop(itemID: Self.uuid(1_202))
+        let partial = try await HeldAudioCopy.prepare(engine: engine, items: items, root: root)
+        XCTAssertEqual(partial.total, 3)
+        XCTAssertEqual(partial.ready, 2)
+        let reader = try BoundedZipReader(url: partial.archive)
+        XCTAssertEqual(reader.entries.map(\.name), ["\(Self.day)-085000-1.m4a", "\(Self.day)-085000-2.m4a"])
+        XCTAssertEqual(try reader.entries.map { try reader.readEntry($0, maxBytes: 1_000_000) }, [first, second])
+        HeldAudioCopy.sweep(root: root)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+        XCTAssertEqual(try items.prefix(2).map { try Self.byteMap(of: $0.directoryURL) }, Array(original.prefix(2)))
+    }
+
     func testLegacyInspectionFailuresAreVisibleForQueuedItemsAndDisappearOnDrop() async throws {
         let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("issues"))
         let cases: [(id: Int, stored: Double, expected: TransferSegmentRepair.AudioIssue)] = [
             (910, 13, .durationMismatch), (911, 13, .unreadableAudio),
-            (912, 0, .invalidDuration), (913, Double.greatestFiniteMagnitude, .invalidDuration),
-            (914, 13, .missingAudio), (915, 13, .invalidDuration), (916, 13, .invalidDuration),
+            (912, 0, .stored), (913, Double.greatestFiniteMagnitude, .stored),
+            (914, 13, .missingAudio), (915, 13, .frames), (916, 13, .invalidDuration),
         ]
         for entry in cases {
             var manifest = Self.manifest(itemID: Self.uuid(entry.id), segment: Self.day + "-085000")
@@ -136,7 +263,7 @@ nonisolated final class TransferSegmentRepairTests: XCTestCase {
             switch url.deletingLastPathComponent().lastPathComponent {
             case Self.uuid(910).uuidString: return .duration(12)
             case Self.uuid(911).uuidString: return .transient(domain: "test", code: 1)
-            case Self.uuid(915).uuidString: return .missingDuration
+            case Self.uuid(915).uuidString: return .missingDuration(frames: 42)
             case Self.uuid(916).uuidString: return .duration(.nan)
             default: return .duration(0.1) // Huge finite stored duration must not match fallback one.
             }
@@ -209,32 +336,52 @@ nonisolated final class TransferSegmentRepairTests: XCTestCase {
     func testLegacyInspectionIssueSurvivesOrdinaryRefusalAndManualRetry() async throws {
         let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("issue-retry"))
         let id = Self.uuid(923)
-        _ = try Self.seedQueued(spool: spool, manifest: Self.manifest(itemID: id, segment: Self.day + "-085000"))
+        let source = ObserverAudioTransferSource.mobileSegment
+        let bytes = try legacyAudio([(48_000, 96_000)])
+        let manifest = Self.manifest(itemID: id, source: source, segment: Self.day + "-085000")
+        _ = try Self.seedQueued(spool: spool, manifest: manifest, payloads: ["audio": bytes])
         TransferURLProtocol.handler = Self.faithfulJournal()
-        let engine = self.makeEngine(spool: spool, audioInspector: PhoneAudioInspector { _ in .duration(12) })
+        let clock = FakeTransferClock(wall: Self.launch.addingTimeInterval(0.375))
+        let engine = self.makeEngine(spool: spool, clock: clock, audioInspector: PhoneAudioInspector { _ in .duration(12) })
         self.pauseAtTeardown(engine)
         try await engine.initialize()
         await engine.pause()
         await engine.enableDispatch()
-        var counts = await engine.unrepairedSegmentNameCounts(sourceKey: "alpha")
+        var counts = await engine.unrepairedSegmentNameCounts(sourceKey: source)
         XCTAssertEqual(counts.legacyAudioIssues[.durationMismatch], 1)
         await engine.resume()
         try await self.waitFor("unrepaired legacy refusal") { (await engine.snapshot()).counters.attentionCount == 1 }
-        counts = await engine.unrepairedSegmentNameCounts(sourceKey: "alpha")
+        counts = await engine.unrepairedSegmentNameCounts(sourceKey: source)
         XCTAssertEqual(counts.legacyAudioIssues[.durationMismatch], 1)
         XCTAssertNil(counts.legacyAudioIssues[.needsVerification])
         await engine.pause()
         _ = try await engine.retryAttention(itemID: id)
-        counts = await engine.unrepairedSegmentNameCounts(sourceKey: "alpha")
+        let queued = await engine.heldPhoneAudio()
+        XCTAssertEqual(queued.first?.manifest.diskState, .queued)
+        counts = await engine.unrepairedSegmentNameCounts(sourceKey: source)
         XCTAssertEqual(counts.legacyAudioIssues[.durationMismatch], 1)
         await engine.resume()
         try await self.waitFor("unrepaired legacy refusal after retry") { (await engine.snapshot()).counters.attentionCount == 1 }
-        counts = await engine.unrepairedSegmentNameCounts(sourceKey: "alpha")
+        counts = await engine.unrepairedSegmentNameCounts(sourceKey: source)
         XCTAssertEqual(counts.legacyAudioIssues[.durationMismatch], 1)
         XCTAssertEqual(TransferURLProtocol.bodies.count, 2)
         let retained = await engine.itemSnapshot(itemID: id)
         XCTAssertEqual(retained?.manifest.observerIngest?.segment, Self.day + "-085000")
         XCTAssertEqual(spool.segmentRepairTally(), .empty)
+
+        // Both a snapshot taken before the move and a fresh one after refusal
+        // must work without relaunching to round the live retry timestamps.
+        let refused = await engine.heldPhoneAudio()
+        let item = try XCTUnwrap(refused.first)
+        XCTAssertNotEqual(try spool.readManifest(in: item.directoryURL), item.manifest)
+        let original = try Self.byteMap(of: item.directoryURL)
+        for snapshot in [queued, refused] {
+            let copy = try await HeldAudioCopy.prepare(engine: engine, items: snapshot, root: tempDirectory)
+            defer { copy.remove() }
+            let reader = try BoundedZipReader(url: copy.archive)
+            XCTAssertEqual(try reader.entries.map { try reader.readEntry($0, maxBytes: 1_000_000) }, [bytes])
+            XCTAssertEqual(try Self.byteMap(of: item.directoryURL), original)
+        }
     }
 
     func testNewLegacyAdmissionClearsPriorInspectionEvidence() async throws {
@@ -359,7 +506,7 @@ nonisolated final class TransferSegmentRepairTests: XCTestCase {
         await engine.enableDispatch()
         XCTAssertEqual(try items.map { try Self.byteMap(of: $0.directoryURL) }, before)
         let issues = await engine.unrepairedSegmentNameCounts(sourceKey: "alpha")
-        XCTAssertEqual(issues.legacyAudioIssues[.durationMismatch], 1)
+        XCTAssertEqual(issues.legacyAudioIssues[.shorter], 1)
         XCTAssertEqual(issues.legacyAudioIssues[.unreadableAudio], 1)
         XCTAssertEqual(spool.segmentRepairTally(), .empty)
     }

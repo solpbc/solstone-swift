@@ -1,0 +1,16 @@
+{
+  "description": "Count of older audio files in diagnostics, class rate24",
+  "context": "Older audio still on the device. Technical reason in an exported report. Keep audio units and rates exact.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "cfa558622932471e02f1a60555572dc84654ebdb98f4cb61dcce9c5783699f6c",
+  "risk": "routine",
+  "auto_merge": true
+}

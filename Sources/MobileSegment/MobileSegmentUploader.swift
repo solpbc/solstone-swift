@@ -11,8 +11,8 @@ private let mobileSegmentUploadLog = Logger(subsystem: "app.solstone.swift", cat
 private let mobileSegmentTransferTempRootName = "MobileSegmentTransferEnqueue"
 
 nonisolated enum PhoneAudioInspectionResult: Sendable, Equatable {
-    case duration(TimeInterval)
-    case missingDuration
+    case duration(TimeInterval, PhoneAudioFormat? = nil)
+    case missingDuration(frames: Int64?)
     case permanent(domain: String, code: Int)
     case transient(domain: String, code: Int)
 }
@@ -29,7 +29,7 @@ nonisolated struct PhoneAudioInspector: Sendable {
             return .transient(domain: domain, code: code)
         case .decodable(let duration):
             guard let duration, duration.isFinite, duration > 0 else {
-                return .missingDuration
+                return .missingDuration(frames: try? AVAudioFile(forReading: url).length)
             }
             do {
                 let file = try AVAudioFile(forReading: url)
@@ -51,7 +51,7 @@ nonisolated struct PhoneAudioInspector: Sendable {
                     }
                     remaining -= Int64(buffer.frameLength)
                 }
-                return .duration(duration)
+                return .duration(duration, PhoneAudioFormat(frames: length, format: file.fileFormat))
             } catch {
                 let nsError = error as NSError
                 if nsError.domain == AVFoundationErrorDomain, nsError.code == -11829 {
@@ -1370,7 +1370,7 @@ final class MobileSegmentUploader {
         switch receiptResult {
         case .absent:
             switch inspection {
-            case .duration(let dur) where dur.isFinite && dur > 0:
+            case .duration(let dur, _) where dur.isFinite && dur > 0:
                 return try self.publishAudioArtifact(appleDuration: dur, audioURL: audioURL, directory: directory, manifest: &manifest, now: now)
             case .missingDuration, .duration:
                 return .retryableUnresolved
@@ -1387,7 +1387,7 @@ final class MobileSegmentUploader {
             switch receipt.phase {
             case .writing:
                 switch inspection {
-                case .duration(let dur) where dur.isFinite && dur > 0:
+                case .duration(let dur, _) where dur.isFinite && dur > 0:
                     self.recordDiagnostic(
                         segmentID: manifest.segmentID,
                         source: .audio,
@@ -1405,7 +1405,7 @@ final class MobileSegmentUploader {
             case .faulted:
                 let faultReason = receipt.reason ?? "audio_writer_failed"
                 switch inspection {
-                case .duration(let dur) where dur.isFinite && dur > 0:
+                case .duration(let dur, _) where dur.isFinite && dur > 0:
                     self.recordDiagnostic(
                         segmentID: manifest.segmentID,
                         source: .audio,
@@ -1425,7 +1425,7 @@ final class MobileSegmentUploader {
                     return .retryableUnresolved
                 }
                 switch inspection {
-                case .duration(let dur) where dur.isFinite && dur > 0:
+                case .duration(let dur, _) where dur.isFinite && dur > 0:
                     let appleDuration = dur
                     let frameDuration = Double(receipt.acceptedFrames) / Double(receipt.sampleRate)
                     let tolerance = 1.0 / Double(receipt.sampleRate)

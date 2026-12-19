@@ -226,7 +226,7 @@ final class MobileSegmentFinalizeResolverTests: XCTestCase {
         let killedFixtureURL = try self.audioRecoveryFixtureURL(named: "killed12.m4a")
 
         let nonDecodableCases: [PhoneAudioInspectionResult] = [
-            .missingDuration,
+            .missingDuration(frames: nil),
             .duration(0),
             .duration(.nan),
             .duration(.infinity)

@@ -1707,6 +1707,49 @@ nonisolated enum AppStrings {
     static func ios_glow_state_savefailed_storagefull_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c") }
     static func ios_glow_state_sendconflict() -> String { render("m696f732e676c6f772e73746174652e73656e64636f6e666c696374", []) }
     static func ios_glow_state_sendconflict_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e73656e64636f6e666c696374") }
+    static func ios_heldaudio_about() -> String { render("m696f732e68656c64617564696f2e61626f7574", []) }
+    static func ios_heldaudio_about_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e61626f7574") }
+    static func ios_heldaudio_busy() -> String { render("m696f732e68656c64617564696f2e62757379", []) }
+    static func ios_heldaudio_busy_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e62757379") }
+    static func ios_heldaudio_empty() -> String { render("m696f732e68656c64617564696f2e656d707479", []) }
+    static func ios_heldaudio_empty_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e656d707479") }
+    static func ios_heldaudio_failed() -> String { render("m696f732e68656c64617564696f2e6661696c6564", []) }
+    static func ios_heldaudio_failed_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e6661696c6564") }
+    static func ios_heldaudio_floor() -> String { render("m696f732e68656c64617564696f2e666c6f6f72", []) }
+    static func ios_heldaudio_floor_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e666c6f6f72") }
+    static func ios_heldaudio_format() -> String { render("m696f732e68656c64617564696f2e666f726d6174", []) }
+    static func ios_heldaudio_format_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e666f726d6174") }
+    static func ios_heldaudio_frames() -> String { render("m696f732e68656c64617564696f2e6672616d6573", []) }
+    static func ios_heldaudio_frames_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e6672616d6573") }
+    static func ios_heldaudio_limit() -> String { render("m696f732e68656c64617564696f2e6c696d6974", []) }
+    static func ios_heldaudio_limit_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e6c696d6974") }
+    static func ios_heldaudio_mixed() -> String { render("m696f732e68656c64617564696f2e6d69786564", []) }
+    static func ios_heldaudio_mixed_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e6d69786564") }
+    static func ios_heldaudio_none() -> String { render("m696f732e68656c64617564696f2e6e6f6e65", []) }
+    static func ios_heldaudio_none_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e6e6f6e65") }
+    static func ios_heldaudio_partial(_ ready: String, _ total: String) -> String { render("m696f732e68656c64617564696f2e7061727469616c", [ready, total]) }
+    static func ios_heldaudio_rate24() -> String { render("m696f732e68656c64617564696f2e726174653234", []) }
+    static func ios_heldaudio_rate24_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e726174653234") }
+    static func ios_heldaudio_rate44() -> String { render("m696f732e68656c64617564696f2e726174653434", []) }
+    static func ios_heldaudio_rate44_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e726174653434") }
+    static func ios_heldaudio_rate48() -> String { render("m696f732e68656c64617564696f2e726174653438", []) }
+    static func ios_heldaudio_rate48_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e726174653438") }
+    static func ios_heldaudio_rate8() -> String { render("m696f732e68656c64617564696f2e7261746538", []) }
+    static func ios_heldaudio_rate8_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e7261746538") }
+    static func ios_heldaudio_rounding() -> String { render("m696f732e68656c64617564696f2e726f756e64696e67", []) }
+    static func ios_heldaudio_rounding_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e726f756e64696e67") }
+    static func ios_heldaudio_save() -> String { render("m696f732e68656c64617564696f2e73617665", []) }
+    static func ios_heldaudio_save_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e73617665") }
+    static func ios_heldaudio_sharefailed() -> String { render("m696f732e68656c64617564696f2e73686172656661696c6564", []) }
+    static func ios_heldaudio_sharefailed_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e73686172656661696c6564") }
+    static func ios_heldaudio_shorter() -> String { render("m696f732e68656c64617564696f2e73686f72746572", []) }
+    static func ios_heldaudio_shorter_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e73686f72746572") }
+    static func ios_heldaudio_space() -> String { render("m696f732e68656c64617564696f2e7370616365", []) }
+    static func ios_heldaudio_space_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e7370616365") }
+    static func ios_heldaudio_stored() -> String { render("m696f732e68656c64617564696f2e73746f726564", []) }
+    static func ios_heldaudio_stored_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e73746f726564") }
+    static func ios_heldaudio_title() -> String { render("m696f732e68656c64617564696f2e7469746c65", []) }
+    static func ios_heldaudio_title_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e7469746c65") }
     static func ios_home_alwaysprimercontinue() -> String { render("m696f732e686f6d652e616c776179737072696d6572636f6e74696e7565", []) }
     static func ios_home_alwaysprimercontinue_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e616c776179737072696d6572636f6e74696e7565") }
     static func ios_home_body() -> String { render("m696f732e686f6d652e626f6479", []) }

@@ -602,11 +602,55 @@ actor TransferEngine {
         return self.queuedItems[itemID] ?? self.attentionItems[itemID]
     }
 
+    /// Keep destinations independent of payload names. The verdict checks the day and clock.
+    private func heldAudioName(_ manifest: TransferManifest) -> String? {
+        guard manifest.sourceKey == ObserverAudioTransferSource.mobileSegment,
+              !conflictedItemIDs.contains(manifest.itemID), !droppedItemIDs.contains(manifest.itemID),
+              let ingest = manifest.observerIngest,
+              case .needsAudioInspection(let clock) = TransferSegmentRepair.verdict(for: ingest),
+              manifest.payloadParts.contains(where: { $0.kind == .audio })
+        else { return nil }
+        return "\(ingest.day)-\(clock)"
+    }
+
+    func hasHeldPhoneAudio() -> Bool {
+        queuedItems.values.contains { heldAudioName($0.manifest) != nil }
+            || attentionItems.values.contains { heldAudioName($0.manifest) != nil }
+    }
+
+    func heldPhoneAudio() -> [TransferStoredItem] {
+        (Array(queuedItems.values) + Array(attentionItems.values))
+            .filter { heldAudioName($0.manifest) != nil }
+            .sorted { $0.manifest.itemID.uuidString < $1.manifest.itemID.uuidString }
+    }
+
+    /// One clone per actor turn. Delivery can proceed while the ZIP writer reads the clone.
+    func stageHeldAudio(_ snapshot: TransferStoredItem, order: Int, in directory: URL) throws -> URL {
+        // A retry can move the same recording between directories. Disk also
+        // rounds retry timestamps to seconds. Fence on the recording's identity.
+        let manifest = snapshot.manifest
+        let identity = Self.legacyInspectionIdentity(manifest)
+        let audio = manifest.payloadParts.filter { $0.kind == .audio }
+        guard let name = heldAudioName(manifest),
+              let item = queuedItems[manifest.itemID] ?? attentionItems[manifest.itemID],
+              Self.legacyInspectionIdentity(item.manifest) == identity,
+              try Self.legacyInspectionIdentity(spool.readManifest(in: item.directoryURL)) == identity,
+              audio.count == 1,
+              let source = try spool.existingPayloadURL(for: audio[0], in: item),
+              source.resolvingSymlinksInPath() == item.directoryURL.resolvingSymlinksInPath()
+                  .appendingPathComponent(audio[0].relativePath, isDirectory: false),
+              try source.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+        else { throw CocoaError(.fileReadNoSuchFile) }
+        let clone = directory.appendingPathComponent("\(name)-\(order).m4a")
+        try FileManager.default.copyItem(at: source, to: clone)
+        return clone
+    }
+
     private func inspectAndRepairDatePrefixedItem(_ item: TransferStoredItem) async -> TransferSegmentRepair.AudioIssue? {
         guard let ingest = item.manifest.observerIngest,
               case .needsAudioInspection(let clock) = TransferSegmentRepair.verdict(for: ingest)
         else { return nil }
-        guard let storedLength = TransferSegmentRepair.verifiedDurationSuffix(ingest.durationS) else { return .invalidDuration }
+        guard let storedLength = TransferSegmentRepair.verifiedDurationSuffix(ingest.durationS) else { return .stored }
         let audio = item.manifest.payloadParts.filter { $0.kind == .audio }
         guard audio.count == 1,
               let url = try? self.spool.existingPayloadURL(for: audio[0], in: item)
@@ -615,10 +659,15 @@ actor TransferEngine {
         guard self.currentLegacyItem(item.manifest.itemID) == item,
               (try? self.spool.readManifest(in: item.directoryURL)) == item.manifest
         else { return nil }
-        if case .missingDuration = result { return .invalidDuration }
-        guard case .duration(let seconds) = result else { return .unreadableAudio }
+        if case .missingDuration(let frames) = result {
+            guard let frames, frames >= 0 else { return .invalidDuration }
+            return frames == 0 ? .empty : .frames
+        }
+        guard case .duration(let seconds, let format) = result else { return .unreadableAudio }
         guard let measuredLength = TransferSegmentRepair.verifiedDurationSuffix(seconds) else { return .invalidDuration }
-        guard measuredLength == storedLength else { return .durationMismatch }
+        guard measuredLength == storedLength else {
+            return format?.mismatch(stored: ingest.durationS) ?? .durationMismatch
+        }
         guard let repaired = self.spool.rewriteSegmentName(
             of: item, to: "\(clock)_\(measuredLength)", form: "date-prefixed", now: self.clock.wallNow()
         ) else { return .writeFailure }
