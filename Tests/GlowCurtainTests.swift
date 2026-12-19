@@ -2053,4 +2053,158 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertEqual(commitCalledB, 0)
         await sessionB.waitForFinish()
     }
+
+    @MainActor
+    func testStaleControllerSynchronousDismissDoesNotAffectReplacementSessionOrRefireComplete() async throws {
+        let root = try self.makeScratch()
+        let (session1, observer1) = try self.makeSessionAndObserver(root: root.appendingPathComponent("s1", isDirectory: true))
+        let (session2, observer2) = try self.makeSessionAndObserver(root: root.appendingPathComponent("s2", isDirectory: true))
+        let library = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("cache", isDirectory: true)))
+        let bundle = try self.makeBundle()
+        library.seedUITest(bundle: bundle)
+        let guideKey = library.guideKey
+        defer { UserDefaults.standard.removeObject(forKey: guideKey) }
+        library.guideSeen = false
+
+        let stage = GlowStage(
+            frame: CGRect(x: 0, y: 0, width: 390, height: 844),
+            makeTransport: { _, scope, _, read in
+                let t = FakeGlowStageTransport(scope: scope, read: read)
+                t.autoReadyScene = .stars
+                return t
+            },
+            readyPollInterval: .milliseconds(2),
+            snapshotPollInterval: .milliseconds(2),
+            deliveryInterval: .zero
+        )
+        let coordinator = GlowCurtainCoordinator(
+            stage: stage,
+            loadPreferences: { GlowPreferences() },
+            sceneRewarmDebounce: .zero,
+            dismissFallbackDelay: .milliseconds(40),
+            waitForCommit: {}
+        )
+        let env = GlowCurtainEnvironment(
+            isGlowReady: true,
+            isSceneActive: true,
+            isBackground: false,
+            isKeyScene: true,
+            isShelfOpen: false,
+            hasBlockingPresentation: false,
+            bundle: bundle,
+            revision: library.revision,
+            containerSize: CGSize(width: 390, height: 844),
+            isForegroundActiveForCommit: true
+        )
+        coordinator.syncEnvironment(env)
+
+        let box = GlowHostControllerBox()
+        let pending = PendingGlowOpenState()
+        var completeCount1 = 0
+        var completeCount2 = 0
+
+        let id1 = UUID()
+        pending.markCoverPresented(id1)
+        coordinator.commitOpen(id: id1, mode: .voice, isShortcut: false, velocity: 0, usesCrossFade: false)
+        let ctrl1 = GlowController(
+            session: session1,
+            library: library,
+            observer: observer1,
+            initialTyping: true,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: root.appendingPathComponent("p1.json"),
+            draftRoot: root.appendingPathComponent("d1", isDirectory: true),
+            dismissWithReason: { reason, velocity in
+                GlowCoverHost.dispatchDismiss(
+                    id: id1,
+                    reason: reason,
+                    velocity: velocity,
+                    curtain: coordinator,
+                    box: box,
+                    pendingGlowOpen: pending,
+                    usesCrossFade: false,
+                    onComplete: { completeCount1 += 1 }
+                )
+            }
+        )
+        box.set(ctrl1, id: id1)
+
+        // Close id1 synchronously; a subsequent .dismantle when already .closed must not re-fire onComplete(id1).
+        ctrl1.end(reason: .backgrounded)
+        XCTAssertEqual(coordinator.phase, .closed)
+        XCTAssertEqual(completeCount1, 1)
+        XCTAssertNil(box.current)
+        XCTAssertNil(box.currentID)
+        XCTAssertFalse(pending.isCoverPresented)
+
+        ctrl1.end(reason: .dismantle)
+        XCTAssertEqual(completeCount1, 1, "stale .dismantle after close must not re-fire onComplete")
+
+        // Open replacement session id2 while ctrl1 is still retained with its id1 dismiss callback.
+        let id2 = UUID()
+        pending.markCoverPresented(id2)
+        coordinator.commitOpen(id: id2, mode: .voice, isShortcut: false, velocity: 0, usesCrossFade: false)
+        let ctrl2 = GlowController(
+            session: session2,
+            library: library,
+            observer: observer2,
+            initialTyping: true,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: stage,
+            preferencesFile: root.appendingPathComponent("p2.json"),
+            draftRoot: root.appendingPathComponent("d2", isDirectory: true),
+            dismissWithReason: { reason, velocity in
+                GlowCoverHost.dispatchDismiss(
+                    id: id2,
+                    reason: reason,
+                    velocity: velocity,
+                    curtain: coordinator,
+                    box: box,
+                    pendingGlowOpen: pending,
+                    usesCrossFade: false,
+                    onComplete: { completeCount2 += 1 }
+                )
+            }
+        )
+        box.set(ctrl2, id: id2)
+
+        var hidden2Resolved = false
+        let waiter2 = Task { @MainActor in
+            await ctrl2.waitUntilHidden()
+            hidden2Resolved = true
+        }
+        await Task.yield()
+        XCTAssertFalse(ctrl2.isHidden)
+        XCTAssertFalse(hidden2Resolved)
+
+        // Finished ctrl1 receives late .dismantle and .backgrounded while ctrl2 is live.
+        ctrl1.end(reason: .dismantle)
+        ctrl1.end(reason: .backgrounded)
+        await Task.yield()
+
+        XCTAssertTrue(box.current === ctrl2, "stale id1 dismiss must not clear ctrl2 from box")
+        XCTAssertEqual(box.currentID, id2)
+        XCTAssertFalse(ctrl2.isHidden, "stale id1 dismiss must not mark ctrl2 covered/hidden")
+        XCTAssertFalse(hidden2Resolved, "stale id1 dismiss must not resolve ctrl2 waitUntilHidden")
+        XCTAssertEqual(completeCount1, 1, "stale id1 dismiss must not re-fire onComplete")
+        XCTAssertEqual(completeCount2, 0)
+        XCTAssertTrue(pending.isCoverPresented, "stale id1 clear must not clear id2 isCoverPresented")
+        XCTAssertEqual(coordinator.phase, .open(id2))
+
+        // Clean up ctrl2 cleanly so waiter2 completes without leaking its continuation.
+        ctrl2.end(reason: .dismantle)
+        await waiter2.value
+        XCTAssertTrue(hidden2Resolved)
+        XCTAssertEqual(completeCount2, 1)
+        XCTAssertNil(box.current)
+        XCTAssertNil(box.currentID)
+        XCTAssertFalse(pending.isCoverPresented)
+        await session1.waitForFinish()
+        await session2.waitForFinish()
+    }
 }

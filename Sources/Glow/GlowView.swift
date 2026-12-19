@@ -309,6 +309,7 @@ struct GlowScreen: UIViewControllerRepresentable {
 
     static func dismantleUIViewController(_ controller: GlowController, coordinator: Coordinator) {
         controller.end(reason: .dismantle)
+        coordinator.onDismiss = nil
         controller.markHidden()
         let dismantle = coordinator.onDismantle
         coordinator.onDismantle = nil
@@ -317,9 +318,31 @@ struct GlowScreen: UIViewControllerRepresentable {
 }
 
 @MainActor
-private final class GlowHostControllerBox {
-    weak var current: GlowController?
+final class GlowHostControllerBox {
+    private(set) weak var current: GlowController?
+    private(set) var currentID: UUID?
     var pendingPullCommit: (mode: GlowStartMode, velocity: CGFloat)?
+
+    func set(_ controller: GlowController, id: UUID) {
+        self.current = controller
+        self.currentID = id
+    }
+
+    func controller(for id: UUID) -> GlowController? {
+        guard self.currentID == id else { return nil }
+        return self.current
+    }
+
+    func clear(matching id: UUID) {
+        guard self.currentID == id else { return }
+        self.current = nil
+        self.currentID = nil
+    }
+
+    func clearAll() {
+        self.current = nil
+        self.currentID = nil
+    }
 }
 
 struct GlowCoverHost: ViewModifier {
@@ -396,7 +419,9 @@ struct GlowCoverHost: ViewModifier {
                         revision: library.revision,
                         onReady: { self.drainTick &+= 1 },
                         onControllerReady: { controller in
-                            self.controllerBox.current = controller
+                            if curtain.activePresentation?.id == item.id {
+                                self.controllerBox.set(controller, id: item.id)
+                            }
                         },
                         onSlide: { progress in
                             curtain.updateDismissSlide(progress: progress, usesCrossFade: self.usesCrossFade)
@@ -471,7 +496,7 @@ struct GlowCoverHost: ViewModifier {
         .onDisappear {
             self.cancelPendingTimers()
             self.curtain.teardown()
-            self.controllerBox.current = nil
+            self.controllerBox.clearAll()
         }
         .onReceive(NotificationCenter.default.publisher(for: GlowPreferences.didChangeNotification)) { _ in
             self.curtain.handlePreferencesChanged()
@@ -558,6 +583,7 @@ struct GlowCoverHost: ViewModifier {
             box.current?.end(reason: reason)
         }
         curtain.onClearPresentation = { clearedID in
+            box.clear(matching: clearedID)
             pendingGlowOpen.clearCoverPresented(matching: clearedID)
         }
         curtain.isPullBlocked = self.pairingBlocked
@@ -596,16 +622,22 @@ struct GlowCoverHost: ViewModifier {
         }
     }
 
-    private func handleDismiss(id: UUID, reason: GlowDismissReason, velocity: CGFloat) {
-        let curtain = self.curtain
-        let box = self.controllerBox
-        let controller = box.current
-        let pendingGlowOpen = self.pendingGlowOpen
+    static func dispatchDismiss(
+        id: UUID,
+        reason: GlowDismissReason,
+        velocity: CGFloat,
+        curtain: GlowCurtainCoordinator,
+        box: GlowHostControllerBox,
+        pendingGlowOpen: PendingGlowOpenState,
+        usesCrossFade: Bool,
+        onComplete: @escaping () -> Void
+    ) {
+        let controller = box.controller(for: id)
         curtain.beginDismiss(
             id: id,
             reason: reason,
             velocity: velocity,
-            usesCrossFade: self.usesCrossFade,
+            usesCrossFade: usesCrossFade,
             markCovered: { [weak controller] in
                 controller?.markCovered()
             },
@@ -615,12 +647,23 @@ struct GlowCoverHost: ViewModifier {
             onClearPresentation: { clearedID in
                 pendingGlowOpen.clearCoverPresented(matching: clearedID)
             },
-            onComplete: { [weak controller] _ in
-                if controller == nil || box.current === controller {
-                    box.current = nil
-                }
-                self.drainTick &+= 1
+            onComplete: { completedID in
+                box.clear(matching: completedID)
+                onComplete()
             }
+        )
+    }
+
+    private func handleDismiss(id: UUID, reason: GlowDismissReason, velocity: CGFloat) {
+        Self.dispatchDismiss(
+            id: id,
+            reason: reason,
+            velocity: velocity,
+            curtain: self.curtain,
+            box: self.controllerBox,
+            pendingGlowOpen: self.pendingGlowOpen,
+            usesCrossFade: self.usesCrossFade,
+            onComplete: { self.drainTick &+= 1 }
         )
     }
 

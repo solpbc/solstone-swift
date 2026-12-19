@@ -646,9 +646,7 @@ final class GlowCurtainCoordinator {
             return
         }
         guard self.activePresentation?.id == id || self.phase == .open(id) else {
-            markCovered()
             onClearPresentation(id)
-            onComplete(id)
             return
         }
 
