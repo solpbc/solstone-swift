@@ -192,7 +192,7 @@ final class GlowCurtainCoordinator {
     private(set) var containerSize: CGSize = .zero
     private(set) var isCurtainCleared = false
     private(set) var isInteractiveSlide = false
-    private(set) var isCancellingPeek = false
+    @ObservationIgnored private(set) var isCancellingPeek = false
     private(set) var stageVisible = false
     private(set) var isControllerBubbleVisible = false
     private(set) var isShowingGuide = false
@@ -207,7 +207,6 @@ final class GlowCurtainCoordinator {
     @ObservationIgnored var onPullDownCommit: ((GlowStartMode, CGFloat) -> Void)?
     @ObservationIgnored var onForceEnd: ((GlowDismissReason) -> Void)?
     @ObservationIgnored var onClearPresentation: ((UUID) -> Void)?
-    @ObservationIgnored var onStageVisible: (() -> Void)?
 
     @ObservationIgnored private let recordPermission: @MainActor () -> AVAudioApplication.recordPermission
     @ObservationIgnored private let cameraAuthorizationStatus: @MainActor () -> AVAuthorizationStatus
@@ -318,23 +317,8 @@ final class GlowCurtainCoordinator {
         }
     }
 
-    func updateContainerSize(_ size: CGSize) {
-        guard size.width.isFinite, size.height.isFinite, size != self.containerSize else { return }
-        self.containerSize = size
-        if self.isOpen, !self.isInteractiveSlide, size.height > 0 {
-            self.withoutAnimation {
-                self.offset = size.height
-            }
-        }
-        if var env = self.lastEnvironment {
-            env.containerSize = size
-            self.syncEnvironment(env)
-        }
-    }
-
     func setStageVisible(_ visible: Bool) {
         self.stageVisible = visible
-        if visible { self.onStageVisible?() }
     }
 
     func setControllerBubbleVisible(_ visible: Bool) {
@@ -467,7 +451,7 @@ final class GlowCurtainCoordinator {
         }
     }
 
-    func beginPeek(mode: GlowStartMode) {
+    func beginPeek(mode: GlowStartMode? = nil) {
         guard self.phase == .closed || self.phase == .peeking else { return }
         self.transitionGeneration &+= 1
         self.openFallbackTask?.cancel()
@@ -477,7 +461,7 @@ final class GlowCurtainCoordinator {
         self.cancelWarmTimers()
         self.failedIdleKey = nil
         self.peekPreferences = self.loadPreferences()
-        self.targetMode = mode
+        self.targetMode = mode ?? self.peekPreferences.preferredMode
         self.phase = .peeking
         self.isCancellingPeek = false
         self.isCurtainCleared = false
@@ -775,7 +759,6 @@ final class GlowCurtainCoordinator {
         self.stage.onVisible = { [weak self] in
             guard let self else { return }
             self.stageVisible = true
-            self.onStageVisible?()
         }
         self.stage.onCover = { [weak self] in
             guard let self else { return }
@@ -1344,7 +1327,6 @@ struct GlowPullDownBridge: UIViewRepresentable {
             case .began:
                 self.isPeeking = false
                 self.didFireHaptic = false
-                self.peekMode = GlowPreferences.load().preferredMode
                 let pull = GlowCurtainMath.peekOffset(translationY: translationY, containerHeight: height)
                 if pull > 0 {
                     self.startPeek(scrollView: scrollView, topOffset: topOffset, pull: pull)
@@ -1414,7 +1396,8 @@ struct GlowPullDownBridge: UIViewRepresentable {
                 scrollView.panGestureRecognizer.isEnabled = true
             }
             self.pinScrollView(scrollView, topOffset: topOffset)
-            self.curtain.beginPeek(mode: self.peekMode)
+            self.curtain.beginPeek()
+            self.peekMode = self.curtain.targetMode
             self.curtain.updatePeek(offset: pull)
             self.fireThresholdHapticIfNeeded(pull: pull)
         }

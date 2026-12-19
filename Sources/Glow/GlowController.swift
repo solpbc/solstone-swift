@@ -235,11 +235,12 @@ final class GlowController: UIViewController, UITextViewDelegate {
             self.cover.isHidden = true
         }
         self.stage.onFailure = { [weak self] in
-            self?.session.issue = AppStrings.ios_glow_state_openfailed()
-            self?.end(reason: .failure)
+            guard let self, !self.finished else { return }
+            self.session.issue = AppStrings.ios_glow_state_openfailed()
+            self.end(reason: .failure)
         }
         self.stage.onCover = { [weak self] in
-            guard let self else { return }
+            guard let self, !self.finished else { return }
             if self.ownsStage {
                 if self.started {
                     self.view.insertSubview(self.cover, aboveSubview: self.stage)
@@ -274,7 +275,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardDidHide),
                                                name: UIResponder.keyboardDidHideNotification, object: nil)
         self.stage.onVisible = { [weak self] in
-            guard let self else { return }
+            guard let self, !self.finished else { return }
             self.onStageVisible?()
             self.reveal()
         }
@@ -649,7 +650,14 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     func end(reason: GlowDismissReason, velocity: CGFloat = 0) {
-        guard !self.finished else { return }
+        if self.finished {
+            if reason.isSynchronousExit {
+                self.covered = true
+                self.markHidden()
+                self.dismissWithReason?(reason, velocity)
+            }
+            return
+        }
         self.finished = true
         self.pendingPermissionAction = nil
         self.pendingKeyboardFocus = false

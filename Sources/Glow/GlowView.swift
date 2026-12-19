@@ -360,7 +360,6 @@ struct GlowCoverHost: ViewModifier {
         !usesCrossFade && (
             curtain.phase == .peeking
                 || curtain.isDismissing
-                || curtain.isCancellingPeek
                 || (curtain.isOpen && (!curtain.isCurtainCleared || curtain.isInteractiveSlide))
         )
     }
