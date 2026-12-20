@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "Audio in ${applicationName} starten oder stoppen"
           }
         },
         "en-US": {
@@ -19,49 +19,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "iniciar o detener audio en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "démarrer ou arrêter l’audio dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "${applicationName} में ऑडियो शुरू करें या रोकें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "avvia o ferma l'audio in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "${applicationName} တွင် အသံ စတင် သို့မဟုတ် ရပ်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "${applicationName} లో ఆడియో స్టార్ట్ చేయండి లేదా ఆపండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "เริ่มหรือหยุดรับเสียงใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "start or stop audio in ${applicationName}"
+            "value": "在 ${applicationName} 中启动或停止音频"
           }
         }
       }
@@ -71,7 +71,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "Audio in ${applicationName} umschalten"
           }
         },
         "en-US": {
@@ -83,49 +83,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "alternar audio en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "basculer l’audio dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "${applicationName} में ऑडियो चालू या बंद करें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "attiva o disattiva l'audio in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "${applicationName} တွင် အသံ အဖွင့်အပိတ် ပြောင်း"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "${applicationName} లో ఆడియో ఆన్/ఆఫ్ మార్చండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "สลับการรับเสียงใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "toggle audio in ${applicationName}"
+            "value": "在 ${applicationName} 中切换音频"
           }
         }
       }
@@ -327,7 +327,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "Audio in ${applicationName} stoppen"
           }
         },
         "en-US": {
@@ -339,49 +339,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "detener audio en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "arrêter l’audio dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "${applicationName} में ऑडियो रोकें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "ferma l'audio in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "${applicationName} တွင် အသံ ရပ်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "${applicationName} లో ఆడియో ఆపండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "หยุดรับเสียงใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "stop audio in ${applicationName}"
+            "value": "在 ${applicationName} 中停止音频"
           }
         }
       }
@@ -391,7 +391,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "Audio in ${applicationName} ausschalten"
           }
         },
         "en-US": {
@@ -403,49 +403,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "desactivar audio en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "désactiver l’audio dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "${applicationName} में ऑडियो बंद करें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "disattiva l'audio in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "${applicationName} တွင် အသံ ပိတ်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "${applicationName} లో ఆడియో ఆఫ్ చేయండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "ปิดการรับเสียงใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "turn off audio in ${applicationName}"
+            "value": "在 ${applicationName} 中关闭音频"
           }
         }
       }
@@ -455,7 +455,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "${applicationName} Audio aus"
           }
         },
         "en-US": {
@@ -467,49 +467,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "${applicationName} audio desactivado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "audio ${applicationName} désactivé"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "${applicationName} का ऑडियो बंद"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "${applicationName} audio disattivo"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "${applicationName} အသံ ပိတ်ထားသည်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "${applicationName} ఆడియో ఆఫ్"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "ปิดการรับเสียงของ ${applicationName} แล้ว"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio off"
+            "value": "${applicationName} 音频已关闭"
           }
         }
       }
@@ -519,7 +519,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "dein Journal in ${applicationName} öffnen"
           }
         },
         "en-US": {
@@ -531,49 +531,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "abrir tu diario en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "ouvrir ton journal dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "${applicationName} में अपना जर्नल खोलें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "apri il tuo diario in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "${applicationName} တွင် သင့်ဂျာနယ် ဖွင့်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "${applicationName} లో మీ జర్నల్ తెరవండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "เปิด journal ของคุณใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "open your journal in ${applicationName}"
+            "value": "在 ${applicationName} 中打开你的 journal"
           }
         }
       }
@@ -583,7 +583,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "${applicationName}-Journal öffnen"
           }
         },
         "en-US": {
@@ -595,49 +595,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "abrir diario de ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "ouvrir le journal ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "${applicationName} जर्नल खोलें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "apri il diario ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "${applicationName} ဂျာနယ် ဖွင့်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "${applicationName} జర్నల్ తెరవండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "เปิด journal ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "open ${applicationName} journal"
+            "value": "打开 ${applicationName} 的 journal"
           }
         }
       }
@@ -647,7 +647,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "Glow in ${applicationName} öffnen"
           }
         },
         "en-US": {
@@ -659,49 +659,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "abrir un glow en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "ouvrir une lueur dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "${applicationName} में ग्लो खोलें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "apri un glow in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "${applicationName} တွင် glow ဖွင့်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "${applicationName} లో గ్లో తెరవండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "เปิด glow ใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow in ${applicationName}"
+            "value": "在 ${applicationName} 中打开 glow"
           }
         }
       }
@@ -711,7 +711,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "Glow in ${applicationName} starten"
           }
         },
         "en-US": {
@@ -723,49 +723,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "iniciar un glow en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "démarrer une lueur dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "${applicationName} में ग्लो शुरू करें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "avvia un glow in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "${applicationName} တွင် glow စတင်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "${applicationName} లో గ్లో స్టార్ట్ చేయండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "เริ่ม glow ใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "start a glow in ${applicationName}"
+            "value": "在 ${applicationName} 中开始 glow"
           }
         }
       }
@@ -775,7 +775,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "Glow in ${applicationName} tippen"
           }
         },
         "en-US": {
@@ -787,49 +787,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "escribir un glow en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "écrire une lueur dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "${applicationName} में ग्लो टाइप करें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "scrivi un glow in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "${applicationName} တွင် glow စာရိုက်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "${applicationName} లో గ్లో టైప్ చేయండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "พิมพ์ glow ใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "type a glow in ${applicationName}"
+            "value": "在 ${applicationName} 中打字输入 glow"
           }
         }
       }
@@ -839,7 +839,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "Glow mit Tastatur in ${applicationName} öffnen"
           }
         },
         "en-US": {
@@ -851,49 +851,49 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "abrir un glow con teclado en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "ouvrir une lueur au clavier dans ${applicationName}"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "${applicationName} में कीबोर्ड के साथ ग्लो खोलें"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "apri un glow con tastiera in ${applicationName}"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "${applicationName} တွင် ကီးဘုတ်ဖြင့် glow ဖွင့်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "${applicationName} లో కీబోర్డ్‌తో గ్లో తెరవండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "เปิด glow ด้วยแป้นพิมพ์ใน ${applicationName}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "open a glow with keyboard in ${applicationName}"
+            "value": "在 ${applicationName} 中用键盘打开 glow"
           }
         }
       }
