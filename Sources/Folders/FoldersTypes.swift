@@ -283,6 +283,11 @@ nonisolated struct FolderBackfillEstimate: Codable, Equatable, Sendable {
 
 /// Preview counts and date range shown before confirmation.
 nonisolated struct FolderPreviewSummary: Codable, Equatable, Sendable {
+    func confirmationRange(for selection: FolderBackfillRange) -> FolderBackfillRange? {
+        guard !self.failed, self.range == selection else { return nil }
+        return self.totalItems == 0 ? .fromToday : selection
+    }
+
     var range: FolderBackfillRange
     var totalItems: Int = 0
     var contentItems: Int = 0

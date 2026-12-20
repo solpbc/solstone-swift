@@ -14014,6 +14014,13 @@
       ]
     },
     {
+      "id": "ios.app.localsaving",
+      "source": "d1d834e2cdcdf7d679a2faee5d1864899f94335586bd399526f27a5ffb31df5f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.app.magicmomentpendingbody",
       "source": "a4e76c7702ed768a4ec90684bb3b23a9dc8fc77ece857ddf9c337e10289fb180",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

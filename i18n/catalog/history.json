@@ -3914,6 +3914,18 @@
       "selector": null
     },
     {
+      "id": "ios.app.localsaving",
+      "resource": "m696f732e6170702e6c6f63616c736176696e67",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.magicmomentpendingbody",
       "resource": "m696f732e6170702e6d616769636d6f6d656e7470656e64696e67626f6479",
       "namespace": "ios.app",

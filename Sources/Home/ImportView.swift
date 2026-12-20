@@ -1161,7 +1161,7 @@ struct ImportView: View {
             EmptyView()
         case .working:
             ProgressView()
-                .accessibilityLabel(SourceVocabulary.shareSendingProgress)
+                .accessibilityLabel(AppStrings.ios_app_localsaving())
                 .accessibilityIdentifier("import.intake.working")
         case .finished(let text):
             Text(text)

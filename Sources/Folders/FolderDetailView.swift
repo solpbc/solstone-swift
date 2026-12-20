@@ -72,6 +72,7 @@ nonisolated struct FolderPhotoDetailPresentation: Equatable, Sendable {
         photoStatus: FolderPhotoStatusSummary?
     ) {
         let isSetup = folder.mode == .settingUp
+        let previewRange = canSetUp && (isSetup || self.showingOlderChooser) ? self.selectedRange : nil
         let policy = FolderPhotoControlsPolicy(
             folderID: folder.id,
             folderPhotosCapabilityListed: folderPhotosCapabilityListed,
@@ -202,9 +203,6 @@ struct FolderDetailView: View {
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
             if !confirmed { self.showingOlderChooser = false }
         }
-        .task(id: self.folderID) {
-            await engine.refreshJournalMetadata()
-        }
         .task {
             await refreshNowPeriodically { self.now = Date() }
         }
@@ -237,11 +235,8 @@ struct FolderDetailView: View {
                         self.photoSelectionBlock(folder: folder, engine: engine, presentation: photoPresentation)
                     }
                     self.facetBlock(folder: folder, engine: engine, isSetup: isSetup)
-                    if canSetUp && (isSetup || self.showingOlderChooser) {
+                    if previewRange != nil {
                         self.rangeAndPreviewBlock(folder: folder, engine: engine)
-                            .task(id: folder.id) {
-                                await engine.computePreview(folderID: folder.id, range: self.selectedRange)
-                            }
                     }
                     if self.showsCloudBlock(folder: folder, engine: engine) {
                         self.cloudBlock(folder: folder, engine: engine)
@@ -255,6 +250,13 @@ struct FolderDetailView: View {
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
             .padding()
             .frame(maxWidth: .infinity)
+        }
+        .task(id: [folder.id, previewRange?.rawValue]) {
+            if let previewRange {
+                await engine.preparePreview(folderID: folder.id, range: previewRange)
+            } else if canSetUp {
+                await engine.refreshJournalMetadata()
+            }
         }
         .navigationTitle(folder.name)
         .accessibilityIdentifier("folders.detail.\(folder.id)")
@@ -931,7 +933,8 @@ struct FolderDetailView: View {
     // MARK: - Range & Preview Block
 
     private func rangeAndPreviewBlock(folder: FolderRecord, engine: FoldersEngine) -> some View {
-        let preview = engine.previewsByFolderID[folder.id]
+        let stored = engine.previewsByFolderID[folder.id]
+        let preview = stored?.range == self.selectedRange ? stored : nil
         let isScanning = engine.previewLoadingFolderID == folder.id
 
         return SourceDetailBlock(title: FoldersVocabulary.rangeHeading) {
@@ -940,9 +943,6 @@ struct FolderDetailView: View {
                     ForEach(FolderBackfillRange.allCases) { option in
                         Button {
                             self.selectedRange = option
-                            Task {
-                                await engine.computePreview(folderID: folder.id, range: option)
-                            }
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: self.selectedRange == option ? "largecircle.fill.circle" : "circle")
@@ -982,8 +982,8 @@ struct FolderDetailView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
-                    } else if let preview {
-                        if preview.failed {
+                    } else {
+                        if preview?.failed != false {
                             Text(FoldersVocabulary.previewFailed)
                                 .font(.subheadline)
                                 .foregroundStyle(.primary)
@@ -994,7 +994,7 @@ struct FolderDetailView: View {
                             }
                             .buttonStyle(BrandQuietButtonStyle())
                             .frame(minHeight: 44)
-                        } else {
+                        } else if let preview {
                             let startText = preview.oldestMs.map { FoldersVocabulary.shortDate($0, now: self.now) }
                             let endText = preview.newestMs.map { FoldersVocabulary.shortDate($0, now: self.now) }
                             Text(FoldersVocabulary.previewHeader(count: preview.totalItems, start: startText, end: endText))
@@ -1078,11 +1078,13 @@ struct FolderDetailView: View {
                 }
 
                 let totalItems = preview?.totalItems ?? 0
-                let confirmDisabled = !folder.kinds.anySelected || isScanning || self.isConfirming || (preview?.failed == true)
+                let range = preview?.confirmationRange(for: self.selectedRange)
+                let confirmDisabled = !folder.kinds.anySelected || isScanning || self.isConfirming || range == nil
                 Button(FoldersVocabulary.confirmButton(range: self.selectedRange, totalItems: totalItems)) {
+                    guard let range, self.appConfig.journalSendConfirmed else { return }
                     self.isConfirming = true
                     Task {
-                        let ok = await engine.confirmFolder(folderID: folder.id, range: self.selectedRange)
+                        let ok = await engine.confirmFolder(folderID: folder.id, range: range)
                         self.isConfirming = false
                         if ok {
                             self.showingOlderChooser = false

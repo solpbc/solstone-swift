@@ -1,0 +1,16 @@
+{
+  "description": "saving on this device\u2026",
+  "context": "First open, local Home and journal setup. Manual import in progress on this device, before sync.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 22,
+  "source_revision": "d1d834e2cdcdf7d679a2faee5d1864899f94335586bd399526f27a5ffb31df5f",
+  "risk": "routine",
+  "auto_merge": true
+}

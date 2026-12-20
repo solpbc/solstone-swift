@@ -946,6 +946,24 @@ final class FoldersEngine {
         }
     }
 
+    /// A new supported list invalidates an in-flight walk, even when only its origin changed.
+    @discardableResult
+    func preparePreview(folderID: String, range: FolderBackfillRange) async -> FolderPreviewSummary? {
+        let needsMetadata = self.previewsByFolderID[folderID] == nil || self.capabilityListed == nil
+        self.previewsByFolderID[folderID] = nil
+        self.previewLoadingFolderID = folderID
+        self.bump()
+        if needsMetadata { await self.refreshJournalMetadata() }
+        guard !Task.isCancelled else {
+            if self.previewLoadingFolderID == folderID {
+                self.previewLoadingFolderID = nil
+                self.bump()
+            }
+            return nil
+        }
+        return await self.computePreview(folderID: folderID, range: range)
+    }
+
     /// Scan a folder off-main-actor and compute preview counts and optional journal estimate
     /// without queuing or sending anything.
     @discardableResult
@@ -1148,6 +1166,7 @@ final class FoldersEngine {
             }
         }
 
+        guard !Task.isCancelled, self.folder(id: folderID)?.kinds == kinds else { return nil }
         self.previewsByFolderID[folderID] = summary
         self.bump()
         return summary

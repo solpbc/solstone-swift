@@ -56,8 +56,11 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
         self.lock.withLock { self.facets }
     }
 
+    var delaySupported = false
+
     func fetchSupported() async -> FolderSupportedList? {
-        self.lock.withLock { self.supported }
+        if self.delaySupported { try? await Task.sleep(for: .milliseconds(25)) }
+        return self.lock.withLock { self.supported }
     }
 
     func fetchEstimate(folderID: String, items: [FolderEstimateItem]) async -> FolderBackfillEstimate? {
@@ -782,8 +785,17 @@ final class FoldersTests: XCTestCase {
 
         let pickedID = await engine.handlePickedFolder(url: folderDir)
         let id = try XCTUnwrap(pickedID)
-        let rawPreview = await engine.computePreview(folderID: id, range: .last30Days)
+        transport.supported?.fromJournal = true
+        transport.delaySupported = true
+        let rawPreview = await engine.preparePreview(folderID: id, range: .last30Days)
         let preview = try XCTUnwrap(rawPreview)
+        XCTAssertTrue(engine.supported.fromJournal)
+        XCTAssertEqual(preview.confirmationRange(for: .last30Days), .last30Days)
+        XCTAssertNil(preview.confirmationRange(for: .fromToday))
+        var empty = FolderPreviewSummary(range: .last30Days)
+        XCTAssertEqual(empty.confirmationRange(for: .last30Days), .fromToday)
+        empty.failed = true
+        XCTAssertNil(empty.confirmationRange(for: .last30Days))
         XCTAssertEqual(preview.totalItems, 3)
         XCTAssertEqual(preview.notes, 1)
         XCTAssertEqual(preview.documents, 1)

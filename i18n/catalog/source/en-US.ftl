@@ -485,6 +485,8 @@ ios.app.settingstitle = settings
 
 ios.app.sharedeliveredprogress = saved to your journal
 
+ios.app.localsaving = saving on this device…
+
 ios.app.sharesendingprogress = sending to your journal…
 
 ios.app.shelfdismisslabel = close settings

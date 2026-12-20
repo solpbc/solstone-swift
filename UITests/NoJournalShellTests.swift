@@ -77,7 +77,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         for (source, seed, unavailable) in [
             ("calendar", ["--ui-test-calendar=beforeOn"], ["calendar.turnOn", "calendar.confirm"]),
             ("calendar", ["--ui-test-calendar=confirm"], ["calendar.turnOn", "calendar.confirm"]),
-            ("safari", ["--ui-test-safari=setUp"], ["safari.page.step1", "safari.page.openSettings"]),
+            ("safari", ["--ui-test-safari=setUp"], ["safari.page.step1", "safari.openSettings", "safari.page.openSettings"]),
             ("screenshots", [], ["screenshots.turnOn", "screenshots.confirm", "screenshots.openSettings"]),
         ] {
             let app = XCUIApplication()

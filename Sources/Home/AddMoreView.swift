@@ -513,7 +513,7 @@ struct AddMoreView: View {
         case .working:
             HStack(spacing: 8) {
                 ProgressView()
-                Text(SourceVocabulary.shareSendingProgress)
+                Text(AppStrings.ios_app_localsaving())
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

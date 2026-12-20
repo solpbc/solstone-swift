@@ -437,6 +437,8 @@ nonisolated enum AppStrings {
     static func ios_app_lastsyncedlabel_resource() -> LocalizedStringResource { resource("m696f732e6170702e6c61737473796e6365646c6162656c") }
     static func ios_app_loadfailuremessage() -> String { render("m696f732e6170702e6c6f61646661696c7572656d657373616765", []) }
     static func ios_app_loadfailuremessage_resource() -> LocalizedStringResource { resource("m696f732e6170702e6c6f61646661696c7572656d657373616765") }
+    static func ios_app_localsaving() -> String { render("m696f732e6170702e6c6f63616c736176696e67", []) }
+    static func ios_app_localsaving_resource() -> LocalizedStringResource { resource("m696f732e6170702e6c6f63616c736176696e67") }
     static func ios_app_magicmomentpendingbody() -> String { render("m696f732e6170702e6d616769636d6f6d656e7470656e64696e67626f6479", []) }
     static func ios_app_magicmomentpendingbody_resource() -> LocalizedStringResource { resource("m696f732e6170702e6d616769636d6f6d656e7470656e64696e67626f6479") }
     static func ios_app_magicmomentpendingheadline() -> String { render("m696f732e6170702e6d616769636d6f6d656e7470656e64696e67686561646c696e65", []) }
