@@ -1628,6 +1628,12 @@ ios.onboarding.body5 = the solstone app takes in what you share with it, and all
 
 ios.onboarding.replay = replay animation
 
+ios.onboarding.demonetwork = network
+
+ios.onboarding.demodevices = devices
+
+ios.onboarding.demopair = pair a device
+
 ios.onboarding.body7 = welcome to solstone.
 
 ios.onboarding.journallivespromise = your journal is always private, only yours.

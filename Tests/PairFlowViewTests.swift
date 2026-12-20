@@ -270,12 +270,11 @@ nonisolated final class PairFlowViewTests: XCTestCase {
         XCTAssertNotEqual(PairFlowView.scannedLinkNotRecognizedMessage, "enter a valid pairing link.")
     }
 
-    func testPairFlowSubtitlesMatchLockedExactCopy() throws {
+    func testPairFlowShowsBothDashboardRoutesAndCreation() throws {
         let text = try Self.contents("Sources/Pairing/PairFlowView.swift")
-        let scanSubtitle = "on your computer, open your journal's dashboard, go to the network app, and choose \\\"pair a device\\\"."
-        let pasteSubtitle = "on your computer, open your journal's dashboard, go to the network app, choose \\\"pair a device\\\", then copy the link."
-        XCTAssertTrue(text.contains(scanSubtitle), "scan subtitle missing or modified in PairFlowView.swift")
-        XCTAssertTrue(text.contains(pasteSubtitle), "paste subtitle missing or modified in PairFlowView.swift")
+        XCTAssertTrue(text.contains("on the computer where it runs or on any device already paired with it."))
+        XCTAssertTrue(text.contains("scroll to devices and choose pair a device."))
+        XCTAssertTrue(text.contains("pairFlow.createJournal"))
     }
 
     func testCameraUnavailableMessageNamesADenialAsTheOwnersSetting() {

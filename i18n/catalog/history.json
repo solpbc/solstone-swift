@@ -24363,6 +24363,42 @@
       "selector": null
     },
     {
+      "id": "ios.onboarding.demodevices",
+      "resource": "m696f732e6f6e626f617264696e672e64656d6f64657669636573",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.demonetwork",
+      "resource": "m696f732e6f6e626f617264696e672e64656d6f6e6574776f726b",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.demopair",
+      "resource": "m696f732e6f6e626f617264696e672e64656d6f70616972",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.onboarding.dependency",
       "resource": "m696f732e6f6e626f617264696e672e646570656e64656e6379",
       "namespace": "ios.onboarding",

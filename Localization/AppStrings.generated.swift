@@ -2440,6 +2440,12 @@ nonisolated enum AppStrings {
     static func ios_onboarding_computer_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e636f6d7075746572") }
     static func ios_onboarding_dashboard() -> String { render("m696f732e6f6e626f617264696e672e64617368626f617264", []) }
     static func ios_onboarding_dashboard_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e64617368626f617264") }
+    static func ios_onboarding_demodevices() -> String { render("m696f732e6f6e626f617264696e672e64656d6f64657669636573", []) }
+    static func ios_onboarding_demodevices_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e64656d6f64657669636573") }
+    static func ios_onboarding_demonetwork() -> String { render("m696f732e6f6e626f617264696e672e64656d6f6e6574776f726b", []) }
+    static func ios_onboarding_demonetwork_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e64656d6f6e6574776f726b") }
+    static func ios_onboarding_demopair() -> String { render("m696f732e6f6e626f617264696e672e64656d6f70616972", []) }
+    static func ios_onboarding_demopair_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e64656d6f70616972") }
     static func ios_onboarding_dependency() -> String { render("m696f732e6f6e626f617264696e672e646570656e64656e6379", []) }
     static func ios_onboarding_dependency_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e646570656e64656e6379") }
     static func ios_onboarding_devices() -> String { render("m696f732e6f6e626f617264696e672e64657669636573", []) }

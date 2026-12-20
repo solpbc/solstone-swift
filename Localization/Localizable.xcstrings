@@ -95205,6 +95205,198 @@
         }
       }
     },
+    "m696f732e6f6e626f617264696e672e64656d6f64657669636573": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devices"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e64656d6f6e6574776f726b": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e64656d6f70616972": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pair a device"
+          }
+        }
+      }
+    },
     "m696f732e6f6e626f617264696e672e646570656e64656e6379": {
       "localizations": {
         "de": {

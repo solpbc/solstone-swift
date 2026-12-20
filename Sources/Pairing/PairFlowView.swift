@@ -449,10 +449,9 @@ struct PairFlowView: View {
         VStack(alignment: .leading, spacing: 16) {
             DisclosureGroup(AppStrings.ios_onboarding_help()) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(AppStrings.ios_onboarding_dashboard())
+                    PairingDashboard()
                     Text(AppStrings.ios_onboarding_more())
                     Text(AppStrings.ios_onboarding_devices())
-                    CreateJournalButton(identifier: "pairFlow.createJournal").frame(minHeight: 44)
                 }
                 .font(.callout)
                 .padding(.vertical, 8)
@@ -532,11 +531,14 @@ struct PairFlowView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
 
+            CreateJournalButton(identifier: "pairFlow.createJournal")
+                .buttonStyle(JournalSetupSecondaryButtonStyle())
             Button(AppStrings.ios_pairing_back()) {
                 self.cancelFlowTask()
                 self.fallbackTimer.cancel()
                 self.goBack()
             }
+            .accessibilityIdentifier("pairFlow.return")
             .frame(minWidth: 44, minHeight: 44)
         }
     }
@@ -706,7 +708,7 @@ struct PairFlowView: View {
     private var scaffoldSubtitle: String {
         switch self.displayedPhase {
         case .pairing:
-            return self.subtitleForMode
+            return AppStrings.ios_onboarding_dashboard()
         case .connecting:
             return Self.connectingSubtitle(stillTrying: self.stillTryingTimer.showsStillTrying)
         case .confirm:
@@ -911,15 +913,6 @@ struct PairFlowView: View {
             await self.handle(pairURL)
         case .routeFailure(let error):
             self.errorMessage = PairFlowCoordinator.message(for: error, targetAddress: nil, interfaces: [])
-        }
-    }
-
-    private var subtitleForMode: String {
-        switch self.entryMode {
-        case .scan:
-            return AppStrings.ios_pairing_subtitleformode()
-        case .paste:
-            return AppStrings.ios_pairing_subtitleformode2()
         }
     }
 
