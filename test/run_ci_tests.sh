@@ -36,12 +36,13 @@
 # Ephemeral CI simulator model
 # ----------------------------
 # Each run creates its own uniquely-named simulator and self-deletes it on every
-# in-process exit path via a top-level EXIT/INT/TERM trap. Cleanup fires only from
-# the top-level shell; the watchdog subshell never deletes the simulator. A
-# simulator-create failure is treated as a host-side flake: it is retried within
-# CI_MAX_ATTEMPTS and exits 3 only after exhaustion, with no half-created simulator
-# left behind. A SIGKILL or host reboot can still orphan a simulator mid-run; that
-# residual crash gap is swept by the external monthly prune, not this runner.
+# in-process exit path via a top-level EXIT/INT/TERM/HUP trap (with INT/TERM/HUP
+# shielded once cleanup starts so duplicate signals cannot interrupt simctl delete).
+# Cleanup fires only from the top-level shell; the watchdog subshell never deletes
+# the simulator. A simulator-create failure is treated as a host-side flake: it is
+# retried within CI_MAX_ATTEMPTS and exits 3 only after exhaustion, with no
+# half-created simulator left behind. A SIGKILL or host reboot can still orphan a
+# simulator mid-run; that residual crash gap is swept externally, not this runner.
 #
 # Usage:
 #   bash test/run_ci_tests.sh            # the make ci gate
@@ -255,7 +256,7 @@ run_attempt() {
     # Watchdog: if the run is still alive at the deadline, it is wedged — kill the
     # whole tree and mark the attempt as timed out so it classifies as a flake.
     (
-        trap - EXIT INT TERM
+        trap - EXIT INT TERM HUP
         local waited=0
         while [ "$waited" -lt "$CI_ATTEMPT_TIMEOUT" ]; do
             kill -0 "$xb_pid" 2>/dev/null || exit 0
@@ -317,6 +318,132 @@ selftest() {
     check "ios skips visual shots by default"  "9" "$(skip_testing_args_for_lane "ios" "0" | wc -l | tr -d ' ')"
     check "watch skips nothing"                "0" "$(skip_testing_args_for_lane "watch" "0" | wc -l | tr -d ' ')"
     check "opt-in visual shots skips nothing"  "0" "$(skip_testing_args_for_lane "ios" "1" | wc -l | tr -d ' ')"
+
+    # Teardown signal-safety checks (fake xcrun + xcodebuild, no real simulator).
+    local script_abs
+    script_abs="$(cd -- "$(dirname -- "$0")" && pwd)/$(basename -- "$0")"
+    run_teardown_case() {
+        local sig1="$1" sig2="$2" expected_rc="$3" delete_mode="$4" xb_mode="$5" trigger_stage="$6"
+        local td
+        td="$(mktemp -d)"
+        mkdir -p "$td/bin" "$td/build"
+        cat >"$td/bin/xcrun" <<EOF
+#!/usr/bin/env bash
+if [ "\$1" = "simctl" ] && [ "\$2" = "create" ]; then
+    if [ "$trigger_stage" = "create_sim" ]; then
+        touch "$td/stage.ready"
+        sleep 0.3
+    fi
+    echo "SELFTEST-UDID"
+    exit 0
+fi
+if [ "\$1" = "simctl" ] && [ "\$2" = "shutdown" ]; then
+    if [ -f "$td/xb.pid" ] && kill -0 "\$(cat "$td/xb.pid")" 2>/dev/null; then
+        echo "xb-alive-at-shutdown:\$3" >>"$td/simctl.log"
+    fi
+    echo "shutdown:\$3" >>"$td/simctl.log"
+    exit 0
+fi
+if [ "\$1" = "simctl" ] && [ "\$2" = "delete" ]; then
+    if [ "$delete_mode" = "always_fail" ]; then
+        touch "$td/deleting"
+        echo "fake delete failure" >&2
+        echo "delete-fail:\$3" >>"$td/simctl.log"
+        exit 1
+    fi
+    if [ "$delete_mode" = "retry_ok" ] && [ ! -f "$td/delete_attempted" ]; then
+        touch "$td/delete_attempted"
+        echo "delete-fail:\$3" >>"$td/simctl.log"
+        exit 1
+    fi
+    touch "$td/deleting"
+    sleep 0.3
+    echo "deleted:\$3" >>"$td/simctl.log"
+    exit 0
+fi
+exit 0
+EOF
+        if [ "$xb_mode" = "ignore_term" ]; then
+            cat >"$td/bin/xcodebuild" <<EOF
+#!/usr/bin/env bash
+echo "\$\$" >"$td/xb.pid"
+touch "$td/stage.ready"
+exec python3 -c 'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)'
+EOF
+        else
+            cat >"$td/bin/xcodebuild" <<EOF
+#!/usr/bin/env bash
+echo "\$\$" >"$td/xb.pid"
+touch "$td/stage.ready"
+exec sleep 30
+EOF
+        fi
+        chmod +x "$td/bin/xcrun" "$td/bin/xcodebuild"
+        ( cd "$td" && PATH="$td/bin:$PATH" CI_UDID="AMBIENT-DO-NOT-DELETE" \
+            CI_MAX_ATTEMPTS=1 CI_ATTEMPT_TIMEOUT=30 \
+            exec bash "$script_abs" ) >"$td/runner.out" 2>&1 &
+        local rpid=$!
+        local w=0
+        while [ ! -f "$td/stage.ready" ] && [ "$w" -lt 50 ]; do
+            sleep 0.1; w=$((w + 1))
+        done
+        if [ ! -f "$td/stage.ready" ]; then
+            kill -9 "$rpid" 2>/dev/null || true
+            wait "$rpid" 2>/dev/null || true
+            rm -rf "$td"
+            printf 'fail-not-ready'
+            return 0
+        fi
+        kill "-$sig1" "$rpid" 2>/dev/null || true
+        if [ -n "$sig2" ]; then
+            local dw=0
+            while [ ! -f "$td/deleting" ] && [ "$dw" -lt 100 ]; do
+                sleep 0.05; dw=$((dw + 1))
+            done
+            if [ ! -f "$td/deleting" ]; then
+                kill -9 "$rpid" 2>/dev/null || true
+                wait "$rpid" 2>/dev/null || true
+                if [ -f "$td/xb.pid" ]; then
+                    kill -9 "$(cat "$td/xb.pid")" 2>/dev/null || true
+                fi
+                rm -rf "$td"
+                printf 'fail-never-entered-delete'
+                return 0
+            fi
+            kill "-$sig2" "$rpid" 2>/dev/null || true
+        fi
+        local rc=0
+        wait "$rpid" 2>/dev/null || rc=$?
+        local result="ok"
+        if [ "$rc" -ne "$expected_rc" ]; then
+            result="fail-rc:${rc}-expected:${expected_rc}"
+        elif [ -f "$td/xb.pid" ] && kill -0 "$(cat "$td/xb.pid")" 2>/dev/null; then
+            kill -9 "$(cat "$td/xb.pid")" 2>/dev/null || true
+            result="fail-xb-alive"
+        elif grep -q "^xb-alive-at-shutdown:" "$td/simctl.log" 2>/dev/null; then
+            result="fail-xb-alive-at-shutdown"
+        elif grep -q "AMBIENT-DO-NOT-DELETE" "$td/simctl.log" 2>/dev/null; then
+            result="fail-ambient-udid-touched"
+        elif [ "$delete_mode" = "always_fail" ]; then
+            if ! grep -q "warning: failed to delete ephemeral CI sim SELFTEST-UDID: fake delete failure" "$td/runner.out" 2>/dev/null; then
+                result="fail-missing-delete-warning"
+            fi
+        else
+            if ! grep -qx "deleted:SELFTEST-UDID" "$td/simctl.log" 2>/dev/null; then
+                result="fail-not-deleted"
+            elif [ "$delete_mode" = "retry_ok" ] && ! grep -qx "delete-fail:SELFTEST-UDID" "$td/simctl.log" 2>/dev/null; then
+                result="fail-no-retry"
+            fi
+        fi
+        rm -rf "$td"
+        printf '%s' "$result"
+    }
+    check "teardown on HUP + mid-cleanup TERM + delete retry"  "ok" "$(run_teardown_case HUP  TERM 129 retry_ok    normal      xcodebuild)"
+    check "teardown on TERM + mid-cleanup HUP (shielded)"      "ok" "$(run_teardown_case TERM HUP  143 ok          normal      xcodebuild)"
+    check "teardown escalates SIGTERM-ignoring xcodebuild"     "ok" "$(run_teardown_case TERM ""   143 ok          ignore_term xcodebuild)"
+    check "teardown on TERM during create_ci_sim exits 143"    "ok" "$(run_teardown_case TERM ""   143 ok          normal      create_sim)"
+    check "teardown logs warning when delete retry fails"      "ok" "$(run_teardown_case TERM ""   143 always_fail normal      xcodebuild)"
+
     echo
     if [ "$fails" -eq 0 ]; then
         echo "[ci-test] selftest: all checks passed"; return 0
@@ -326,12 +453,39 @@ selftest() {
 
 cleanup() {
     local status=$?
-    trap - EXIT INT TERM
+    if [ "$#" -gt 0 ]; then
+        status="$1"
+    fi
+    trap - EXIT
+    trap '' INT TERM HUP
+    if [ "${_CLEANUP_DONE:-0}" = "1" ]; then
+        exit "$status"
+    fi
+    _CLEANUP_DONE=1
     [ -n "${LAST_KILLER_PID:-}" ] && kill "$LAST_KILLER_PID" 2>/dev/null || true
-    [ -n "${LAST_XB_PID:-}" ] && kill -TERM "$LAST_XB_PID" 2>/dev/null || true
+    if [ -n "${LAST_XB_PID:-}" ]; then
+        kill -TERM "$LAST_XB_PID" 2>/dev/null || true
+        local xb_wait=0
+        while [ "$xb_wait" -lt 15 ]; do
+            kill -0 "$LAST_XB_PID" 2>/dev/null || break
+            sleep 0.2
+            xb_wait=$((xb_wait + 1))
+        done
+        if kill -0 "$LAST_XB_PID" 2>/dev/null; then
+            kill -9 "$LAST_XB_PID" 2>/dev/null || true
+        fi
+        wait "$LAST_XB_PID" 2>/dev/null || true
+    fi
     if [ -n "${CI_UDID:-}" ]; then
         xcrun simctl shutdown "$CI_UDID" >/dev/null 2>&1 || true
-        xcrun simctl delete "$CI_UDID" >/dev/null 2>&1 || true
+        if ! xcrun simctl delete "$CI_UDID" >/dev/null 2>&1; then
+            sleep 1
+            xcrun simctl shutdown "$CI_UDID" >/dev/null 2>&1 || true
+            local del_err
+            if ! del_err="$(xcrun simctl delete "$CI_UDID" 2>&1)"; then
+                log "warning: failed to delete ephemeral CI sim $CI_UDID: $del_err"
+            fi
+        fi
     fi
     exit "$status"
 }
@@ -342,6 +496,14 @@ if [ "${1:-}" = "--selftest" ]; then
     selftest; exit $?
 fi
 
+CI_UDID=""
+LAST_XB_PID=""
+LAST_KILLER_PID=""
+_CLEANUP_DONE=0
+trap cleanup EXIT
+trap 'cleanup 129' HUP
+trap 'cleanup 130' INT
+trap 'cleanup 143' TERM
 attempt=1
 while [ "$attempt" -le "$CI_MAX_ATTEMPTS" ]; do
     if [ -z "${CI_UDID:-}" ]; then
@@ -354,7 +516,6 @@ while [ "$attempt" -le "$CI_MAX_ATTEMPTS" ]; do
             attempt=$((attempt + 1))
             continue
         fi
-        trap cleanup EXIT INT TERM
     fi
 
     prepare_sim "$attempt"
