@@ -36,7 +36,55 @@ final class ShellNavModel {
     /// the system sidebar toggle writes through it.
     var columnVisibility: NavigationSplitViewVisibility = .all
 
+    /// Latched while the unpaired shell rests at its default pane (`paneRoot == nil`,
+    /// `paneStack.isEmpty`, no active pairing flow) once local memories are waiting.
+    private(set) var unpairedDefaultedToStatus: Bool = false
+
+    /// Count of active unpaired setup modals (such as `JournalComputerPicker`) whose host view
+    /// must not be unmounted underneath them by an automatic default-pane switch.
+    private(set) var setupModalCount: Int = 0
+
+    var hasActiveSetupModal: Bool {
+        self.setupModalCount > 0
+    }
+
     init() {}
+
+    func beginSetupModal() {
+        self.setupModalCount += 1
+    }
+
+    func endSetupModal() {
+        self.setupModalCount = max(0, self.setupModalCount - 1)
+    }
+
+    /// When the shell widens from the compact phone stack into the two-column split while
+    /// Connect (`.pairFlow`) was opened as `paneRoot`, promote it onto `paneStack` above the
+    /// resting default pane so the detail `NavigationStack` always has a native `< Back`
+    /// button and `dismiss()` pops cleanly.
+    func promotePairFlowRootForSplit() {
+        guard self.paneRoot == .pairFlow else { return }
+        let tail = self.paneStack
+        self.paneRoot = nil
+        self.paneStack = [.pairFlow] + tail
+    }
+
+    /// Clears `.pairFlow` when it sits directly at `paneRoot` (with no pushed stack above it),
+    /// where SwiftUI's `dismiss()` inside a split detail root would be a no-op.
+    func dismissPairFlowRootIfNeeded() {
+        guard self.paneRoot == .pairFlow, self.paneStack.isEmpty else { return }
+        self.selectFromDeck(nil)
+    }
+
+    /// Retires an active `.pairFlow` root only once pairing AND journal-mark confirmation have
+    /// completed — never on `isPaired` alone, because `reflectCommittedPairing` sets `isPaired`
+    /// before `PairFlowView` asks `"is this your journal?"`.
+    func retirePairFlowOnPairing(isPaired: Bool, journalSendConfirmed: Bool) {
+        guard isPaired, journalSendConfirmed else { return }
+        if self.paneRoot == .pairFlow {
+            self.selectFromDeck(nil)
+        }
+    }
 
     /// Replace the pane root from the deck, discarding anything pushed above it.
     ///
@@ -99,7 +147,29 @@ final class ShellNavModel {
     /// The collapsed stack only renders a root, so this pins the default and leaves the push.
     func adoptDefaultRoot(isPaired: Bool) {
         guard self.paneRoot == nil, !self.paneStack.isEmpty else { return }
-        self.paneRoot = Self.defaultPane(isPaired: isPaired)
+        self.paneRoot = Self.defaultPane(isPaired: isPaired, hasWaitingMemories: self.unpairedDefaultedToStatus)
+    }
+
+    /// Updates the unpaired resting default pane between `.journalSetup` (0 waiting) and
+    /// `.status` (> 0 waiting), guarded so active navigation, pairing, or setup modals are
+    /// never interrupted.
+    func updateUnpairedWaitingDefault(
+        isPaired: Bool,
+        hasWaitingMemories: Bool,
+        pairFlowPresent: Bool
+    ) {
+        guard !isPaired else {
+            self.unpairedDefaultedToStatus = false
+            return
+        }
+        guard self.paneRoot == nil,
+              self.paneStack.isEmpty,
+              !pairFlowPresent,
+              !self.hasActiveSetupModal
+        else {
+            return
+        }
+        self.unpairedDefaultedToStatus = hasWaitingMemories
     }
 
     /// Swap between the full split and its detail column without disturbing
@@ -114,11 +184,14 @@ final class ShellNavModel {
 
     /// What the pane shows before the owner has chosen anything.
     ///
-    /// Journal setup when there is no journal to show yet, status once there is.
-    /// Never the journal itself: the pane is a resting state, not a destination
-    /// the owner asked for.
-    nonisolated static func defaultPane(isPaired: Bool) -> ShellDestination {
-        isPaired ? .status : .journalSetup
+    /// Journal setup when there is no journal yet and nothing waiting; status once
+    /// paired or once local memories are waiting. Never the journal itself: the pane
+    /// is a resting state, not a destination the owner asked for.
+    nonisolated static func defaultPane(
+        isPaired: Bool,
+        hasWaitingMemories: Bool = false
+    ) -> ShellDestination {
+        (isPaired || hasWaitingMemories) ? .status : .journalSetup
     }
 
     /// The pane root to render: the deck's selection when there is one, otherwise
@@ -126,7 +199,13 @@ final class ShellNavModel {
     ///
     /// Computed rather than stored so that pairing completing inside the
     /// journal-setup pane moves the default on its own, with no second writer.
-    func resolvedPaneRoot(isPaired: Bool) -> ShellDestination {
-        self.paneRoot ?? Self.defaultPane(isPaired: isPaired)
+    func resolvedPaneRoot(
+        isPaired: Bool,
+        hasWaitingMemories: Bool = false
+    ) -> ShellDestination {
+        self.paneRoot ?? Self.defaultPane(
+            isPaired: isPaired,
+            hasWaitingMemories: hasWaitingMemories || self.unpairedDefaultedToStatus
+        )
     }
 }

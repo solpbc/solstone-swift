@@ -44,7 +44,6 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                 handoff.stagedDraft = "https://go.solstone.app/p#\(UniversalLinkRouterTests.canonicalBlob)"
             }
             var scannerMounts = 0
-            let mounted = XCTestExpectation(description: "the scanner mounted after selecting Scan")
             let pairCalls = PairCallCounter()
             let presence = PairFlowPresence()
             let view = PairFlowView(
@@ -54,8 +53,8 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                 },
                 onScanPhaseMounted: {
                     scannerMounts += 1
-                    mounted.fulfill()
-                }, onBack: {}
+                },
+                onBack: {}
             )
             .environment(config)
             .environment(release)
@@ -98,14 +97,8 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                 ))
             } else {
                 XCTAssertEqual(scannerMounts, 0, "opening Connect is not consent to scan")
-                let picker = try XCTUnwrap(Self.modePicker(in: host.view))
-                XCTAssertEqual(picker.numberOfSegments, 2)
-                XCTAssertEqual(picker.selectedSegmentIndex, 1)
-                picker.selectedSegmentIndex = 0
-                picker.sendActions(for: .valueChanged)
-                let result = await XCTWaiter.fulfillment(of: [mounted], timeout: 5)
-                XCTAssertEqual(result, .completed)
-                XCTAssertGreaterThan(scannerMounts, 0)
+                XCTAssertNil(Self.modePicker(in: host.view), "segmented mode switcher was removed")
+                XCTAssertEqual(presence.count, 1)
             }
         }
     }

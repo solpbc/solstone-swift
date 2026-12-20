@@ -33,7 +33,7 @@ final class PairFlowAnswerUITests: XCTestCase {
     @MainActor
     func testNotChangedOffersAWayOut() {
         let app = self.launch(["--ui-test-mark-not-changed"])
-        XCTAssertTrue(app.buttons["pairFlow.notChanged.back"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["pairFlow.cancel"].waitForExistence(timeout: 10))
         self.attach(app, "not-changed")
     }
 

@@ -75,12 +75,12 @@ nonisolated enum DeckMetrics {
     static let columnIdeal: CGFloat = 412
     static let columnMaximum: CGFloat = 420
 
-    /// The narrowest detail pane the split may leave beside the deck column: the
-    /// content width of the narrowest iPhone. Below it the shell is the phone stack
-    /// at full width. Size class alone is not enough: a foldable phone's inner
-    /// display is regular width at 669 pt, which left a ~257 pt detail pane. The
-    /// narrowest full-screen iPad (mini, 744 pt portrait) keeps its split.
-    static let splitDetailMinimum: CGFloat = 320
+    /// The narrowest detail pane the split may leave beside the deck column (`412 + 388 = 800 pt`).
+    /// Below 800 pt (including foldable portrait at 669 pt and iPad mini portrait at 744–756 pt)
+    /// the shell collapses to the single-column phone stack so UIKit never covers half the detail
+    /// pane with a dimmed sidebar overlay. iPad A16 portrait (820 pt), unfolded Duo landscape
+    /// (951 pt), and all wider iPads keep the two-column split.
+    static let splitDetailMinimum: CGFloat = 388
 }
 
 /// How the deck lays out at one width and text size.
@@ -262,6 +262,7 @@ struct DayHomeView: View {
     @Environment(GlowCurtainCoordinator.self) private var glowCurtain: GlowCurtainCoordinator?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var journalPillFocused: Bool
@@ -307,10 +308,10 @@ struct DayHomeView: View {
                 if self.dynamicTypeSize.isAccessibilitySize {
                     self.statusPill
                 }
-                if !self.appConfig.isPaired {
+                if !self.appConfig.isPaired && self.backlogCount.knownCount > 0 && self.safariSource?.waitingIsKnown != false {
                     Button(action: self.onOpenStatus) {
                         Label(
-                            LocalWaiting.title(self.backlogCount.knownCount, known: self.safariSource?.waitingIsKnown != false),
+                            LocalWaiting.title(self.backlogCount.knownCount, known: true),
                             systemImage: "tray.full"
                         )
                         .foregroundStyle(.primary)
@@ -329,12 +330,35 @@ struct DayHomeView: View {
                     self.quietFoldCard(rows: partition.quietFoldRows)
                 }
                 if !self.appConfig.isPaired && !self.inSplitSidebar {
-                    CreateJournalButton(identifier: "dayHome.createJournal")
-                        .buttonStyle(JournalSetupPrimaryButtonStyle())
+                    VStack(spacing: 12) {
+                        CreateJournalButton(identifier: "dayHome.createJournal")
+                            .buttonStyle(JournalSetupPrimaryButtonStyle())
+                        Button {
+                            if let nav = self.nav {
+                                nav.selectFromDeck(.pairFlow)
+                            } else {
+                                self.onOpenJournalSetup()
+                            }
+                        } label: {
+                            ZStack {
+                                Color.clear
+                                Text(AppStrings.ios_onboarding_havejournal())
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(self.colorScheme == .dark ? Color.solOrange : Color.textOrangeAA)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityIdentifier("dayHome.journalSetup")
+                    }
+                    .padding(.top, 8)
                 }
             }
             .padding(ShellMetrics.screenMargin)
-            .padding(.bottom, 8)
+            .padding(.bottom, 24)
             // The deck is the container its tiles are concentric within. Without this
             // `ConcentricRectangle` has no container to derive from and every tile
             // renders as a hard-cornered rectangle, which is what shipped.
@@ -361,17 +385,19 @@ struct DayHomeView: View {
         } action: { self.deckSpansFold = $0 }
         .accessibilityIdentifier("dayHome.surface")
         .safeAreaBar(edge: .bottom) {
-            if homeHiddenOffscreen {
-                Color.clear
-                    .frame(maxWidth: DeckMetrics.columnIdeal, minHeight: 58)
-                    .frame(maxWidth: .infinity)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            } else {
-                self.journalPill(hidden: hideHoistedChrome)
-                    .frame(maxWidth: DeckMetrics.columnIdeal)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityHidden(hideHoistedChrome)
+            if self.appConfig.isPaired {
+                if homeHiddenOffscreen {
+                    Color.clear
+                        .frame(maxWidth: DeckMetrics.columnIdeal, minHeight: 58)
+                        .frame(maxWidth: .infinity)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                } else {
+                    self.journalPill(hidden: hideHoistedChrome)
+                        .frame(maxWidth: DeckMetrics.columnIdeal)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityHidden(hideHoistedChrome)
+                }
             }
         }
         .navigationTitle(self.usesInContentGreeting ? "" : self.greetingText)
@@ -1180,6 +1206,9 @@ private extension DayHomeView {
     }
 
     var statusPillAccessibilityValue: String {
+        if self.statusPillState == .notPaired {
+            return LocalWaiting.title(self.backlogCount.knownCount, known: self.safariSource?.waitingIsKnown != false)
+        }
         if self.safariSource?.waitingIsKnown == false { return self.statusPillState.label }
         if self.statusPillState == .stalled {
             return self.statusPillState.label(hasBacklog: self.backlogCount.knownCount > 0)

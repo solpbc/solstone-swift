@@ -1,0 +1,16 @@
+{
+  "description": "scan a code",
+  "context": "Secondary button on the Connect screen to switch from pasting a link to scanning a QR code.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "6b2b52a4792e41bc0a39bb6179fb1d8fbb23fc38379f3e5290bf6b9ee42285b0",
+  "risk": "routine",
+  "auto_merge": true
+}

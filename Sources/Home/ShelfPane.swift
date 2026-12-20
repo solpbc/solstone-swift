@@ -60,6 +60,9 @@ struct ShelfPane: View {
                     )
                 }
         }
+        .environment(\.pushShellDestination, { destination in
+            self.path.append(destination)
+        })
     }
 
     /// The dismiss affordance follows the presentation.

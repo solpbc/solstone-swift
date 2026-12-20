@@ -1,0 +1,16 @@
+{
+  "description": "where you go",
+  "context": "Short sub-line under the state word on a turned-off location tile on Home explaining what location takes in.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "ca889b047b96da373ee1cb3248e49dd67d6bd0653cdfd793736c77bf126fa5bc",
+  "risk": "routine",
+  "auto_merge": true
+}

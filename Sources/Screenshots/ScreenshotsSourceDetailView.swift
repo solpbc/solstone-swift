@@ -64,6 +64,7 @@ private struct ScreenshotsPage: View {
             .padding()
             .frame(maxWidth: .infinity)
         }
+        .background(Color.deckGround.ignoresSafeArea())
         .accessibilityIdentifier("screenshots.page")
         .navigationTitle(ScreenshotsVocabulary.label)
         .navigationBarTitleDisplayMode(.inline)

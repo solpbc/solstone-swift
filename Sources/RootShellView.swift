@@ -65,6 +65,15 @@ struct RootShellView: View {
     @Environment(ShellNavModel.self) private var nav
     @Environment(ShellStatusContext.self) private var shellStatusContext
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
+    @Environment(WatchUploaderHolder.self) private var watchUploaderHolder: WatchUploaderHolder?
+    @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
+    @Environment(ObsidianTransferHolder.self) private var obsidianTransferHolder: ObsidianTransferHolder?
+    @Environment(ScreenshotsSourceHandle.self) private var screenshotsSourceHandle: ScreenshotsSourceHandle?
+    #if SOLSTONE_PHOTOS_LIBRARY
+    @Environment(PhotosLibrarySourceHandle.self) private var photosSourceHandle: PhotosLibrarySourceHandle?
+    #endif
+    @Environment(FoldersSourceHandle.self) private var foldersSourceHandle: FoldersSourceHandle?
+    @Environment(SafariSourceModel.self) private var safariSource: SafariSourceModel?
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(\.scenePhase) private var scenePhase
     @Namespace private var homeChrome
@@ -282,6 +291,21 @@ struct RootShellView: View {
             install: { self.installWebTileHooks() },
             shown: { self.showWebTile() }
         ))
+        .modifier(UnpairedDefaultPaneObserver(
+            isPaired: self.appConfig.isPaired,
+            hasWaitingMemories: self.unpairedHasWaitingMemories,
+            paneRootIsNil: self.nav.paneRoot == nil,
+            paneStackIsEmpty: self.nav.paneStack.isEmpty,
+            pairFlowPresent: self.journalOpenBlockedByPairing,
+            hasActiveSetupModal: self.nav.hasActiveSetupModal,
+            onUpdate: { isPaired, hasWaiting, pairFlowPresent in
+                self.nav.updateUnpairedWaitingDefault(
+                    isPaired: isPaired,
+                    hasWaitingMemories: hasWaiting,
+                    pairFlowPresent: pairFlowPresent
+                )
+            }
+        ))
         .environment(self.observerSourcePauseState)
         .environment(self.journalGapVisit)
         .environment(\.openJournalSetupAction, { self.openJournalSetup() })
@@ -370,6 +394,12 @@ struct RootShellView: View {
         }
         .onChange(of: self.appConfig.isPaired) { _, _ in
             self.dropNoticeIfPairingChanged()
+        }
+        .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
+            self.nav.retirePairFlowOnPairing(
+                isPaired: self.appConfig.isPaired,
+                journalSendConfirmed: confirmed
+            )
         }
         .onChange(of: self.appConfig.journalIdentityEpoch) { _, _ in
             self.dropNoticeIfPairingChanged()
@@ -587,6 +617,7 @@ struct RootShellView: View {
     }
 
     private func handoffPhonePresentationToSplit() {
+        self.nav.promotePairFlowRootForSplit()
         guard let destination = Self.phonePresentationToSplitRoot(
             presentedPane: self.presentedPane,
             showingSources: self.showingSources,
@@ -1448,6 +1479,7 @@ struct RootShellView: View {
         })
         .presentationDetents([.medium, .large], selection: self.$statusDetent)
         .presentationDragIndicator(.visible)
+        .presentationBackground(Color.deckGround)
         .containerShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
@@ -1590,6 +1622,26 @@ struct RootShellView: View {
             }
         }
 #endif
+    }
+
+    private var unpairedHasWaitingMemories: Bool {
+        guard !self.appConfig.isPaired else { return false }
+        #if SOLSTONE_PHOTOS_LIBRARY
+        let photoCount = self.photosSourceHandle?.source.outboxWaitingCount ?? 0
+        #else
+        let photoCount = 0
+        #endif
+        let total = self.mobileSegmentTransferHolder.pendingCount
+            + (self.watchUploaderHolder?.pendingCount ?? 0)
+            + (self.shareTransferHolder?.pendingCount ?? 0)
+            + (self.calendarTransferHolder?.pendingCount ?? 0)
+            + (self.safariSource?.waitingCount ?? 0)
+            + (self.obsidianTransferHolder?.pendingCount ?? 0)
+            + (self.screenshotsSourceHandle?.source.waitingCount ?? 0)
+            + photoCount
+            + (self.foldersSourceHandle?.source.waitingCount ?? 0)
+            + (self.appConfig.glowSession?.pendingCount ?? 0)
+        return total > 0
     }
 
     private var sourcesBadgeVisible: Bool {
@@ -1954,5 +2006,40 @@ private struct WebTileShellHooks: ViewModifier {
                 if WebTileOpener.shared.isShowing { shown() }
             }
             .onChange(of: WebTileOpener.shared.shown) { _, _ in shown() }
+    }
+}
+
+private struct UnpairedDefaultPaneObserver: ViewModifier {
+    private struct Inputs: Equatable {
+        let isPaired: Bool
+        let hasWaitingMemories: Bool
+        let paneRootIsNil: Bool
+        let paneStackIsEmpty: Bool
+        let pairFlowPresent: Bool
+        let hasActiveSetupModal: Bool
+    }
+
+    let isPaired: Bool
+    let hasWaitingMemories: Bool
+    let paneRootIsNil: Bool
+    let paneStackIsEmpty: Bool
+    let pairFlowPresent: Bool
+    let hasActiveSetupModal: Bool
+    let onUpdate: @MainActor (Bool, Bool, Bool) -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(
+            of: Inputs(
+                isPaired: self.isPaired,
+                hasWaitingMemories: self.hasWaitingMemories,
+                paneRootIsNil: self.paneRootIsNil,
+                paneStackIsEmpty: self.paneStackIsEmpty,
+                pairFlowPresent: self.pairFlowPresent,
+                hasActiveSetupModal: self.hasActiveSetupModal
+            ),
+            initial: true
+        ) { _, next in
+            self.onUpdate(next.isPaired, next.hasWaitingMemories, next.pairFlowPresent)
+        }
     }
 }

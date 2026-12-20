@@ -534,6 +534,7 @@ struct StatusPane: View {
                 .accessibilityIdentifier("shell.pane.status.journalGap")
             }
         }
+        .listRowBackground(Color.deckSurface)
     }
 
     private var connectionLead: some View {
@@ -644,6 +645,7 @@ struct StatusPane: View {
                 Text(SourceVocabulary.whatIsWaitingSection)
                     .foregroundStyle(Color(uiColor: .label))
             }
+            .listRowBackground(Color.deckSurface)
         }
     }
 
@@ -695,10 +697,18 @@ struct StatusPane: View {
         )
     }
 
+    nonisolated static func visibleIntakeRows(
+        _ rows: [SourceIntakeStatusRow],
+        isPaired: Bool
+    ) -> [SourceIntakeStatusRow] {
+        guard !isPaired else { return rows }
+        return rows.filter { $0.last != nil }
+    }
+
     @ViewBuilder
     private var intakeSection: some View {
         if let model = self.sourceIntake,
-           let rows = model.statusRows(
+           let allRows = model.statusRows(
                includeSafari: SafariSourceModel.isBundled,
                includeWatch: watchSourceModel(
                    from: self.watchPipelineInputs.assembly(now: model.now).lane,
@@ -707,36 +717,40 @@ struct StatusPane: View {
                locale: .current,
                calendar: .current
            ) {
-            let widest = StatusPaneIntakeColumns.widestName(rows.map(\.name))
-            Section {
-                ForEach(rows) { row in
-                    NavigationLink(value: row.destination) {
-                        self.intakeRow(row, widest: widest)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(row.name)
-                            .accessibilityValue(row.last.map { AppStrings.ios_frame_statuspane_n565("\(row.soFar)", "\($0)") } ?? row.soFar)
+            let rows = Self.visibleIntakeRows(allRows, isPaired: self.appConfig.isPaired)
+            if !rows.isEmpty {
+                let widest = StatusPaneIntakeColumns.widestName(rows.map(\.name))
+                Section {
+                    ForEach(rows) { row in
+                        NavigationLink(value: row.destination) {
+                            self.intakeRow(row, widest: widest)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(row.name)
+                                .accessibilityValue(row.last.map { AppStrings.ios_frame_statuspane_n565("\(row.soFar)", "\($0)") } ?? row.soFar)
+                        }
+                        .accessibilityIdentifier("intake.status.\(row.id)")
                     }
-                    .accessibilityIdentifier("intake.status.\(row.id)")
-                }
-            } header: {
-                if !self.stacksIntakeRows {
-                    // The headings sit over the columns they name: the source names' width first,
-                    // and the row's disclosure chevron's width last.
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(widest)
-                            .font(ShellFont.tileName)
-                            .fixedSize()
-                            .hidden()
-                        Text(SourceIntakePhrases.soFar)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(SourceIntakePhrases.lastTakenIn)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                } header: {
+                    if !self.stacksIntakeRows {
+                        // The headings sit over the columns they name: the source names' width first,
+                        // and the row's disclosure chevron's width last.
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(widest)
+                                .font(ShellFont.tileName)
+                                .fixedSize()
+                                .hidden()
+                            Text(SourceIntakePhrases.soFar)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(SourceIntakePhrases.lastTakenIn)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.trailing, Self.intakeChevronAllowance)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
                     }
-                    .padding(.trailing, Self.intakeChevronAllowance)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textCase(nil)
                 }
+                .listRowBackground(Color.deckSurface)
             }
         }
     }
@@ -1006,7 +1020,6 @@ struct StatusPane: View {
             self.leadSection
             self.backgroundSyncSection
             self.whatIsWaitingSection
-            self.intakeSection
             if !self.appConfig.isPaired {
                 Section {
                     JournalSetupRoute(createIdentifier: "status.createJournal") {
@@ -1029,6 +1042,8 @@ struct StatusPane: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             }
+            self.intakeSection
+            if self.appConfig.isPaired {
             Section {
                 if self.pillState == .stalled {
                     let stalledRows = StatusPaneStallJournal.rows(
@@ -1100,6 +1115,8 @@ struct StatusPane: View {
                         self.copySnapshot()
                     }
                     .accessibilityHint(AppStrings.ios_home_panecontent2())
+            }
+            .listRowBackground(Color.deckSurface)
             }
 
             Section {
@@ -1182,7 +1199,10 @@ struct StatusPane: View {
                 Text(AppStrings.ios_home_watchdiagnosticsblocktitle())
                     .foregroundStyle(Color(uiColor: .label))
             }
+            .listRowBackground(Color.deckSurface)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.deckGround.ignoresSafeArea())
         .navigationTitle(self.headingString)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

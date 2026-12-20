@@ -74,16 +74,18 @@ nonisolated enum SourceState: Codable, Equatable, Sendable {
     /// below would hand it the source's *running* line — `ready to set up` over `on`.
     /// A source with something of its own to say here supplies a `subtextOverride`.
     func subtext(activeSubtext: String, isJournalPaired: Bool) -> String? {
-        if case .readyToSetUp = self {
-            return nil
+        switch self {
+        case .off:
+            SourceVocabulary.offSubtext(isJournalPaired: isJournalPaired)
+        case .enrolling:
+            SourceVocabulary.enrollingSubtext(isJournalPaired: isJournalPaired)
+        case .paused:
+            SourceVocabulary.pausedSubtext
+        case .readyToSetUp, .checking, .needsAttention:
+            nil
+        case .active:
+            self.saysMoreThanTheStateWord(activeSubtext) ? activeSubtext : nil
         }
-        if case .needsAttention = self {
-            return nil
-        }
-        if let universal = self.universalSubtext(isJournalPaired: isJournalPaired) {
-            return universal
-        }
-        return self.saysMoreThanTheStateWord(activeSubtext) ? activeSubtext : nil
     }
 
     /// A sub-line never repeats the state word: audio's running line is "on", under "on".
@@ -123,7 +125,11 @@ nonisolated enum SourceState: Codable, Equatable, Sendable {
     func voiceOverText(activeSubtext: String, isJournalPaired: Bool) -> String {
         switch self {
         case .off:
-            AppStrings.ios_app_voiceovertext("\(SourceVocabulary.offSubtext(isJournalPaired: isJournalPaired))")
+            if let off = SourceVocabulary.offSubtext(isJournalPaired: isJournalPaired) {
+                AppStrings.ios_app_voiceovertext("\(off)")
+            } else {
+                AppStrings.ios_app_off()
+            }
         case .enrolling:
             AppStrings.ios_app_voiceovertext3("\(SourceVocabulary.enrollingSubtext(isJournalPaired: isJournalPaired))")
         case .readyToSetUp:
@@ -145,7 +151,6 @@ nonisolated enum SourceState: Codable, Equatable, Sendable {
 }
 
 nonisolated enum SourceVocabulary {
-    private static let offSubtextUnpaired = AppStrings.ios_app_turnitonanytime()
     private static let offSubtextPaired = AppStrings.ios_app_offsubtextpaired()
     // The tile-sized half of the sub-lines above. Each is the tail of its long form.
     static let enrollingSubtextCompact = AppStrings.ios_app_gettingready()
@@ -542,7 +547,7 @@ nonisolated enum SourceVocabulary {
     static let greetingMorning = AppStrings.ios_app_greetingmorning()
     static let greetingAfternoon = AppStrings.ios_app_greetingafternoon()
     static let greetingEvening = AppStrings.ios_app_greetingevening()
-    static let dayLocalityNoJournal = AppStrings.ios_app_notpaired()
+    static let dayLocalityNoJournal = AppStrings.ios_onboarding_ondevice()
     static let notPaired = AppStrings.ios_app_notpaired()
     static let journalConnected = AppStrings.ios_app_journalconnected()
     static let journalOffline = AppStrings.ios_app_journaloffline()
@@ -693,8 +698,8 @@ nonisolated enum SourceVocabulary {
     static let pause = AppStrings.ios_photolibrary_pause()
     static let resume = AppStrings.ios_photolibrary_resume()
 
-    static func offSubtext(isJournalPaired: Bool) -> String {
-        isJournalPaired ? Self.offSubtextPaired : Self.offSubtextUnpaired
+    static func offSubtext(isJournalPaired: Bool) -> String? {
+        isJournalPaired ? Self.offSubtextPaired : nil
     }
 
     static func enrollingSubtext(isJournalPaired: Bool) -> String {

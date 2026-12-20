@@ -21,20 +21,20 @@ struct WelcomeScreen: View {
     }
 
     var body: some View {
-        WelcomeLayout(
+        WelcomeLayoutView(
             title: AppStrings.ios_onboarding_body7(),
             subtitle: AppStrings.ios_onboarding_localintro()
-        ) {
-            VStack(spacing: 12) {
+        ) { compactHeight in
+            VStack(spacing: compactHeight ? 8 : 12) {
                 Button(AppStrings.ios_onboarding_startlocal()) {
                     WelcomeSetup.notNow(onboarding: self.onboardingFlow)
                 }
-                .buttonStyle(WelcomeButtonStyle(primary: true))
+                .buttonStyle(WelcomeButtonStyle(primary: true, compactHeight: compactHeight))
                 .accessibilityIdentifier("welcome.notNow")
                 .accessibilityHint(AppStrings.ios_onboarding_starthint())
 
                 CreateJournalButton()
-                    .buttonStyle(WelcomeButtonStyle(primary: false))
+                    .buttonStyle(WelcomeButtonStyle(primary: false, compactHeight: compactHeight))
 
                 #if SOLSTONE_SPL2
                 if self.appConfig.pendingKeyedMark {
@@ -86,48 +86,68 @@ struct WelcomeScreen: View {
     }
 }
 
-private struct WelcomeLayout<Actions: View>: View {
+nonisolated enum WelcomeLayout {
+    static func isWide(size: CGSize, isAccessibilitySize: Bool) -> Bool {
+        size.width > size.height && size.width >= 540 && !isAccessibilitySize
+    }
+
+    static func isCompactHeight(size: CGSize) -> Bool {
+        size.height < 450
+    }
+}
+
+private struct WelcomeLayoutView<Actions: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let subtitle: String
-    @ViewBuilder var actions: Actions
+    @ViewBuilder var actions: (_ compactHeight: Bool) -> Actions
 
     var body: some View {
         GeometryReader { window in
-            let wide = window.size.width >= 760 && !self.typeSize.isAccessibilitySize
+            let wide = WelcomeLayout.isWide(
+                size: window.size,
+                isAccessibilitySize: self.typeSize.isAccessibilitySize
+            )
+            let compactHeight = wide && WelcomeLayout.isCompactHeight(size: window.size)
             ScrollView {
-                VStack(spacing: 0) {
-                    if !wide {
-                        Image("WelcomeLockup")
-                            .resizable().scaledToFit().frame(width: 145)
-                            .accessibilityHidden(true)
-                            .padding(.bottom, 22)
-                    }
-                    let layout = wide ? AnyLayout(HStackLayout(spacing: 44)) : AnyLayout(VStackLayout(spacing: 28))
+                VStack(alignment: wide ? .leading : .center, spacing: 0) {
+                    Image("WelcomeLockup")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: compactHeight ? 115 : 145)
+                        .accessibilityHidden(true)
+                        .padding(.bottom, compactHeight ? 8 : 22)
+
+                    let layout = wide
+                        ? AnyLayout(HStackLayout(spacing: compactHeight ? 24 : 44))
+                        : AnyLayout(VStackLayout(spacing: 28))
                     layout {
                         WelcomeIllustration()
-                        VStack(alignment: wide ? .leading : .center, spacing: 14) {
+                        VStack(alignment: wide ? .leading : .center, spacing: compactHeight ? 6 : 14) {
                             Text(self.title)
-                                .font(ShellFont.display(wide ? 34 : 29, relativeTo: .largeTitle))
+                                .font(ShellFont.display(compactHeight ? 24 : (wide ? 34 : 29), relativeTo: .largeTitle))
                                 .tracking(-0.8)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
                             Text(self.subtitle)
                                 .font(.body)
-                                .lineSpacing(3)
+                                .lineSpacing(compactHeight ? 1 : 3)
                                 .foregroundStyle(Color.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: wide ? 414 : 345, alignment: wide ? .leading : .center)
-                            self.actions
+                            self.actions(compactHeight)
                                 .frame(maxWidth: 372)
-                                .padding(.top, 14)
+                                .padding(.top, compactHeight ? 6 : 14)
                         }
                         .multilineTextAlignment(wide ? .leading : .center)
                         .frame(maxWidth: 420)
                     }
                     .frame(maxWidth: wide ? 980 : 420, maxHeight: .infinity)
                 }
+                .frame(maxWidth: wide ? 980 : 420, alignment: wide ? .leading : .center)
                 .padding(.horizontal, 24)
-                .padding(.top, 18)
-                .padding(.bottom, 26)
+                .padding(.top, compactHeight ? 10 : 18)
+                .padding(.bottom, compactHeight ? 12 : 26)
                 .frame(maxWidth: .infinity, minHeight: window.size.height)
             }
         }
@@ -139,6 +159,7 @@ private struct WelcomeLayout<Actions: View>: View {
 private struct WelcomeButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var scheme
     let primary: Bool
+    var compactHeight: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: 15)
@@ -148,8 +169,8 @@ private struct WelcomeButtonStyle: ButtonStyle {
             .foregroundStyle(self.primary ? Color.inkOnBrand : Color.primary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .padding(.vertical, self.compactHeight ? 8 : 10)
+            .frame(maxWidth: .infinity, minHeight: self.compactHeight ? 44 : 50)
             .background(self.primary ? Color.solOrange : raised, in: shape)
             .overlay(shape.stroke(self.primary ? .clear : Color.deckHairline))
             .contentShape(shape)

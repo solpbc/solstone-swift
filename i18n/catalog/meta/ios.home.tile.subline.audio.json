@@ -1,0 +1,16 @@
+{
+  "description": "sound from your microphone",
+  "context": "Short sub-line under the state word on a turned-off audio tile on Home explaining what audio takes in.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "52a6f6e6aaadec7de57ffcfc92dfbe1fadf09c58afc0a06470f20d6c17f9b5a1",
+  "risk": "routine",
+  "auto_merge": true
+}

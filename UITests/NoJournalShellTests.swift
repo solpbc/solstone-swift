@@ -66,6 +66,10 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertTrue(help.waitForExistence(timeout: 5))
         let directions = app.staticTexts["open your journal's dashboard on the computer where it runs or on any device already paired with it."]
         XCTAssertTrue(directions.isHittable)
+        XCTAssertTrue(app.buttons["pairFlow.connect"].exists)
+        XCTAssertTrue(app.buttons["pairFlow.scanCode"].exists)
+        XCTAssertEqual(app.segmentedControls.count, 0)
+        XCTAssertFalse(app.buttons["pairFlow.return"].exists)
         XCTAssertTrue(app.buttons["pairFlow.createJournal"].isHittable)
         self.attachShot(of: app, named: "local-connect")
         help.tap()
@@ -74,7 +78,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["in the network view, scroll to devices and choose pair a device."].isHittable)
         self.attachShot(of: app, named: "local-guide")
         help.tap()
-        app.buttons["pairFlow.return"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(create.waitForExistence(timeout: 5))
         create.tap()
         self.checkComputerPicker(in: app)
@@ -199,7 +203,8 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the pairing link field never appeared")
         field.tap()
         field.typeText("https://go.solstone.app/p#0M0G86WY18004AGA0012P2G008P0M0025PGV5GYMWQV0E60H48SM8NB6EY4DXBDYXZ5FXENY04HMASW9NF6YY")
-        app.buttons["pair this device"].tap()
+        let connectButton = app.buttons["pairFlow.connect"]
+        connectButton.tap()
 
         let title = app.staticTexts["pairFlow.title"]
         let connecting = XCTNSPredicateExpectation(
@@ -208,18 +213,18 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         )
         XCTAssertEqual(XCTWaiter().wait(for: [connecting], timeout: 5), .completed, "the request went out and the screen never read connecting")
         self.attachShot(of: app, named: "1-paste-connecting")
-        XCTAssertFalse(app.buttons["pair this device"].exists, "the pasted-link controls stayed up while the request was out")
-        XCTAssertFalse(app.segmentedControls.buttons["paste"].exists, "the scan/paste chooser stayed up while the request was out")
+        XCTAssertFalse(connectButton.exists, "the pasted-link controls stayed up while the request was out")
+        XCTAssertEqual(app.segmentedControls.count, 0)
         XCTAssertFalse(field.exists, "the paste field stayed up while the request was out")
         XCTAssertFalse(app.staticTexts["pairing..."].exists)
         XCTAssertFalse(app.buttons["pairing..."].exists)
 
         XCTAssertTrue(field.waitForExistence(timeout: 15), "a silent link's wait never ended on paste")
         XCTAssertNotEqual(title.label, "connecting…", "the screen still read connecting after the attempt failed")
-        XCTAssertTrue(app.buttons["pair this device"].exists, "the paste controls did not come back after the attempt failed")
+        XCTAssertTrue(connectButton.exists, "the paste controls did not come back after the attempt failed")
         self.attachShot(of: app, named: "2-paste-silent-link-failed")
 
-        app.buttons["back"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
     }
 
     @MainActor
@@ -240,18 +245,19 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["chat.surface"].exists)
         let status = app.buttons["dayHome.statusPill"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
-        XCTAssertTrue(status.label.contains("not paired"), status.label)
+        XCTAssertFalse(status.label.contains("not paired"), status.label)
+        XCTAssertTrue(status.label.contains("on this device") || status.label.contains("waiting"), status.label)
         XCTAssertFalse(app.navigationBars["on this device"].exists)
     }
 
     @MainActor
     func testJournalLivesSheetShowsTheDoorsAndDismisses() throws {
-        let app = self.launchNoJournalApp(extraArguments: ["--ui-test-seed-on-this-phone"])
+        let app = self.launchNoJournalApp(extraArguments: [
+            "--ui-test-seed-on-this-phone",
+            "--ui-test-open-pane=journalSetup",
+        ])
         try XCTSkipIf(self.isPadShapedWindow(app), "the phone shell's presentation; iPad routes this opener to the pane root")
 
-        let journalSetup = app.buttons["dayHome.journalSetup"]
-        XCTAssertTrue(journalSetup.waitForExistence(timeout: 5))
-        journalSetup.tap()
         XCTAssertTrue(app.descendants(matching: .any)["journalLives.sheet"].waitForExistence(timeout: 5))
 
         // The doors, the data line once, and nothing about a future device or a second promise.
@@ -275,11 +281,17 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         try XCTSkipIf(self.isPadShapedWindow(app), "the phone shell's presentation; iPad routes this opener to the pane root")
 
         let journalSetup = app.buttons["dayHome.journalSetup"]
+        let deckSurface = app.scrollViews["dayHome.surface"]
+        let safeBottomY = app.windows.firstMatch.frame.maxY - 60
+        for _ in 0..<6 where !(journalSetup.exists && journalSetup.isHittable && journalSetup.frame.maxY < safeBottomY) {
+            deckSurface.swipeUp()
+        }
         XCTAssertTrue(journalSetup.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(journalSetup.frame.height, 44)
         journalSetup.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["journalLives.sheet"].waitForExistence(timeout: 5))
-        app.buttons["journalLives.ownJournal"].tap()
 
+        // On compact phones, "i already have a journal" opens Connect directly with no two-door loop.
+        XCTAssertFalse(app.descendants(matching: .any)["journalLives.sheet"].exists)
         self.assertSinglePairFlowMarker(in: app)
     }
 
@@ -382,6 +394,40 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 5), rowID)
         XCTAssertTrue(app.staticTexts["dropped \"1m 15s of audio\"."].waitForExistence(timeout: 5), rowID)
         XCTAssertTrue(exactRow.waitForNonExistence(timeout: 2), rowID)
+    }
+
+    @MainActor
+    func testItemDetailConnectReturnsToItemDetailOnBack() {
+        let app = self.launchNoJournalApp(extraArguments: ["--ui-test-seed-on-this-phone"])
+        self.openStandaloneOnThisPhoneBrowse(in: app)
+        let row = self.seedAudioRow(in: app)
+        let surface = app.descendants(matching: .any)["onThisPhone.surface"]
+        self.scrollToElement(row, in: surface)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "seed mobile audio row")
+        row.tap()
+
+        let dropButton = app.buttons["onThisPhone.drop.button"]
+        XCTAssertTrue(dropButton.waitForExistence(timeout: 5))
+        let connectButton = app.buttons["journalSetup.prerequisite.connectJournal"]
+        for _ in 0..<4 where !(connectButton.exists && connectButton.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(connectButton.waitForExistence(timeout: 5))
+        connectButton.tap()
+
+        let pasteField = app.descendants(matching: .any)["pairFlow.pasteField"].firstMatch
+        XCTAssertTrue(pasteField.waitForExistence(timeout: 10))
+        let backButton = app.navigationBars.buttons["BackButton"]
+        if backButton.waitForExistence(timeout: 2) {
+            backButton.tap()
+        } else {
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+
+        XCTAssertTrue(
+            dropButton.waitForExistence(timeout: 5),
+            "Back from Connect opened inside item detail must return to item detail"
+        )
     }
 
     @MainActor

@@ -140,7 +140,7 @@ private extension OnThisPhoneItemDetailView {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if !self.appConfig.isPaired {
-                    JournalPrerequisite()
+                    JournalPrerequisite(style: .embedded, usesInlineNavigationLink: true)
                 } else {
                     Button(SourceVocabulary.openJournalLink) {
                         self.showingJournal = true

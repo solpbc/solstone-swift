@@ -43,6 +43,7 @@ private struct CalendarSourcePageView: View {
             .padding()
             .frame(maxWidth: .infinity)
         }
+        .background(Color.deckGround.ignoresSafeArea())
         .accessibilityIdentifier("calendar.page")
 #if DEBUG
         .overlay(alignment: .topLeading) {

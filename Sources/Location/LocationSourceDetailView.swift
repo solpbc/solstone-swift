@@ -238,7 +238,7 @@ private extension LocationSourceDetailView {
     @ViewBuilder
     var openJournalBlock: some View {
         if !self.appConfig.isPaired {
-            JournalPrerequisite()
+            JournalPrerequisite(style: .embedded)
         } else {
             self.journalControls
         }

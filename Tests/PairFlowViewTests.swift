@@ -28,43 +28,6 @@ nonisolated final class PairFlowViewTests: XCTestCase {
     }
 
     @MainActor
-    func testFallbackTimerSurfacesPasteAffordanceAfterDelay() async {
-        let timer = PairFlowFallbackTimer(delay: .milliseconds(20))
-
-        timer.start()
-        try? await Task.sleep(for: .milliseconds(60))
-
-        XCTAssertTrue(timer.shouldShowPasteFallback)
-    }
-
-    @MainActor
-    func testFallbackTimerCancelPreventsAffordance() async {
-        let timer = PairFlowFallbackTimer(delay: .milliseconds(40))
-
-        timer.start()
-        timer.cancel()
-        try? await Task.sleep(for: .milliseconds(80))
-
-        XCTAssertFalse(timer.shouldShowPasteFallback)
-    }
-
-    @MainActor
-    func testFallbackTimerResetAllowsRestart() async {
-        let timer = PairFlowFallbackTimer(delay: .milliseconds(20))
-
-        timer.start()
-        try? await Task.sleep(for: .milliseconds(60))
-        XCTAssertTrue(timer.shouldShowPasteFallback)
-
-        timer.reset()
-        XCTAssertFalse(timer.shouldShowPasteFallback)
-        timer.start()
-        try? await Task.sleep(for: .milliseconds(60))
-
-        XCTAssertTrue(timer.shouldShowPasteFallback)
-    }
-
-    @MainActor
     func testStillTryingTimerSurfacesAfterDelay() async {
         let timer = PairFlowStillTryingTimer(delay: .milliseconds(20))
 
@@ -119,7 +82,19 @@ nonisolated final class PairFlowViewTests: XCTestCase {
     @MainActor
     func testTitleNamesTheTabTheOwnerIsOn() {
         XCTAssertEqual(PairFlowView.pairingTitle(for: .scan), "scan your pairing code")
-        XCTAssertEqual(PairFlowView.pairingTitle(for: .paste), "paste your pairing link")
+        XCTAssertEqual(PairFlowView.pairingTitle(for: .paste), "connect your journal")
+    }
+
+    func testConnectScreenUsesUnifiedControlsAndSingleScanEntry() throws {
+        let text = try Self.contents("Sources/Pairing/PairFlowView.swift")
+        XCTAssertFalse(text.contains("Picker("))
+        XCTAssertFalse(text.contains(".pickerStyle(.segmented)"))
+        XCTAssertFalse(text.contains("PairFlowFallbackTimer"))
+        XCTAssertFalse(text.contains("pairFlow.return"))
+        XCTAssertFalse(text.contains("pairFlow.notChanged.back"))
+        XCTAssertTrue(text.contains("pairFlow.connect"))
+        XCTAssertTrue(text.contains("pairFlow.scanCode"))
+        XCTAssertTrue(text.contains("pairFlow.pasteInstead"))
     }
 
     @MainActor

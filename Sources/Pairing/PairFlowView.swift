@@ -19,48 +19,6 @@ final class PairingHandoffState {
     var pairingInProgress = false
 }
 
-@MainActor
-@Observable
-final class PairFlowFallbackTimer {
-    var shouldShowPasteFallback = false
-
-    private let delay: Duration
-    @ObservationIgnored
-    private var task: Task<Void, Never>?
-
-    init(delay: Duration = .seconds(5)) {
-        self.delay = delay
-    }
-
-    func start() {
-        guard task == nil, !shouldShowPasteFallback else {
-            return
-        }
-        task = Task { @MainActor in
-            do {
-                try await Task.sleep(for: delay)
-            } catch {
-                return
-            }
-            guard !Task.isCancelled else {
-                return
-            }
-            shouldShowPasteFallback = true
-            task = nil
-        }
-    }
-
-    func cancel() {
-        task?.cancel()
-        task = nil
-    }
-
-    func reset() {
-        cancel()
-        shouldShowPasteFallback = false
-    }
-}
-
 /// Flips `showsStillTrying` once a connect has run long enough that a bare spinner reads as
 /// silence. It only ever adds a line to the screen. It never bounds the attempt: pairing is
 /// committed the moment its request is written, and abandoning one the journal already accepted
@@ -194,7 +152,6 @@ struct PairFlowView: View {
     @Environment(PairFlowPresence.self) private var presence
     @Environment(PairingHandoffState.self) private var handoff
     @Environment(TunnelManager.self) private var tunnelManager
-    @Environment(\.scenePhase) private var scenePhase
 
     var startMode: PairFlowStart = .ceremony
     let onBack: @MainActor () -> Void
@@ -203,7 +160,6 @@ struct PairFlowView: View {
     private let onScanPhaseMounted: (() -> Void)?
 
     @State private var coordinator: PairFlowCoordinator
-    @State private var fallbackTimer = PairFlowFallbackTimer()
     @State private var stillTryingTimer = PairFlowStillTryingTimer()
     @State private var completionGate = PairFlowCompletionGate()
     @State private var phase: PairFlowPhase
@@ -214,7 +170,6 @@ struct PairFlowView: View {
     @State private var errorMessage: String?
     @State private var cameraDenied = false
     @State private var linkAttemptInFlight = false
-    @State private var isDismissing = false
     @State private var teardown = PairFlowTeardownState.idle
     @State private var answerNotSaved = false
     #if SOLSTONE_SPL2
@@ -270,8 +225,6 @@ struct PairFlowView: View {
             #if SOLSTONE_SPL2
             if self.showingForgetFirst {
                 Text(AppStrings.ios_pairing_forgetfirst())
-                Button(AppStrings.ios_pairing_back()) { self.goBack() }
-                    .frame(minWidth: 44, minHeight: 44)
             } else {
                 self.phaseContent
             }
@@ -279,13 +232,13 @@ struct PairFlowView: View {
             self.phaseContent
             #endif
         }
+        .toolbar(.visible, for: .navigationBar)
         .onAppear {
             self.presence.increment()
             self.updateHandoffFlags()
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("--ui-test-mark-confirm") {
                 self.cancelFlowTask()
-                self.fallbackTimer.cancel()
                 self.coordinator.hasAutoPaired = true
                 self.phase = Self.uiTestMarkPhase(arguments: ProcessInfo.processInfo.arguments)
                 return
@@ -304,26 +257,22 @@ struct PairFlowView: View {
             #endif
             guard !self.coordinator.hasAutoPaired else { return }
             if let pairURLError = self.handoff.pairURLError {
-                self.fallbackTimer.cancel()
                 self.errorMessage = PairFlowCoordinator.message(for: pairURLError, targetAddress: nil, interfaces: [])
                 self.mode = .paste
                 self.handoff.pairURLError = nil
             } else if let pairURL = self.handoff.pairURL {
-                self.fallbackTimer.cancel()
                 self.coordinator.hasAutoPaired = true
                 self.linkAttemptInFlight = true
                 self.handoff.pairURL = nil
                 self.startPairing(pairURL)
             } else {
                 self.prefillStagedDraftIfNeeded()
-                self.startFallbackTimerIfNeeded()
             }
         }
         .onDisappear {
             self.presence.decrement()
             self.cancelFlowTask()
             self.coordinator.dropHeldReplacement()
-            self.fallbackTimer.cancel()
             self.stillTryingTimer.reset()
             self.clearHandoffFlags()
         }
@@ -354,35 +303,16 @@ struct PairFlowView: View {
             }
         }
         .onChange(of: self.handoff.pairURL) { _, pairURL in
-            guard !self.isDismissing, let pairURL else { return }
-            self.fallbackTimer.cancel()
+            guard let pairURL else { return }
             self.linkAttemptInFlight = true
             self.handoff.pairURL = nil
             self.startPairing(pairURL)
         }
         .onChange(of: self.handoff.pairURLError) { _, pairURLError in
-            guard !self.isDismissing, let pairURLError else { return }
-            self.fallbackTimer.cancel()
+            guard let pairURLError else { return }
             self.mode = .paste
             self.errorMessage = PairFlowCoordinator.message(for: pairURLError, targetAddress: nil, interfaces: [])
             self.handoff.pairURLError = nil
-        }
-        .onChange(of: self.mode) { _, mode in
-            if mode == .scan {
-                self.startFallbackTimerIfNeeded()
-            } else {
-                self.fallbackTimer.cancel()
-            }
-        }
-        .onChange(of: self.scenePhase) { _, phase in
-            switch phase {
-            case .active:
-                self.startFallbackTimerIfNeeded()
-            case .background, .inactive:
-                self.fallbackTimer.cancel()
-            @unknown default:
-                break
-            }
         }
     }
 
@@ -458,18 +388,6 @@ struct PairFlowView: View {
             }
             .accessibilityIdentifier("pairFlow.help")
 
-            Picker(
-                AppStrings.ios_pairing_pairingcontent4(),
-                selection: Binding(
-                    get: { self.entryMode },
-                    set: { self.selectMode($0) }
-                )
-            ) {
-                Text(AppStrings.ios_pairing_pairingcontent7()).tag(EntryMode.scan)
-                Text(AppStrings.ios_pairing_pairingcontent5()).tag(EntryMode.paste)
-            }
-            .pickerStyle(.segmented)
-
             switch self.entryMode {
             case .scan:
                 QRScannerView(
@@ -480,40 +398,42 @@ struct PairFlowView: View {
                         let status = AVCaptureDevice.authorizationStatus(for: .video)
                         self.errorMessage = Self.cameraUnavailableMessage(for: status)
                         self.cameraDenied = status == .denied
-                        self.fallbackTimer.cancel()
                         self.mode = .paste
                     }
                 )
                 .frame(minHeight: 320)
                 .onAppear { self.onScanPhaseMounted?() }
-            case .paste:
-                TextField("https://go.solstone.app/p#...", text: self.$pastedURL,
-                          prompt: Text(verbatim: "https://go.solstone.app/p#...").foregroundColor(.inkSoft), axis: .vertical)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .padding(12)
-                    .background(Color.deckSurface, in: ShellMetrics.cardShape)
-                    .accessibilityIdentifier("pairFlow.pasteField")
-                Button(AppStrings.ios_pairing_pairingcontent3()) {
-                    self.startPastedURL()
-                }
-                .buttonStyle(BrandProminentButtonStyle())
-                .disabled(self.pastedURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                Button(AppStrings.ios_pairing_pairingcontent8()) {
-                    self.selectMode(.scan)
-                }
-                .buttonStyle(BrandQuietButtonStyle())
-                .frame(maxWidth: .infinity, minHeight: 44)
-            }
 
-            if self.fallbackTimer.shouldShowPasteFallback, self.mode != .paste {
                 Button(AppStrings.ios_pairing_pairingcontent6()) {
-                    self.fallbackTimer.cancel()
                     self.selectMode(.paste)
                 }
-                .buttonStyle(BrandProminentButtonStyle())
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(JournalSetupSecondaryButtonStyle())
+                .accessibilityIdentifier("pairFlow.pasteInstead")
+            case .paste:
+                TextField(
+                    AppStrings.ios_pairing_pasteplaceholder(),
+                    text: self.$pastedURL,
+                    prompt: Text(AppStrings.ios_pairing_pasteplaceholder()).foregroundColor(.inkSoft),
+                    axis: .vertical
+                )
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(12)
+                .background(Color.deckSurface, in: ShellMetrics.cardShape)
+                .accessibilityIdentifier("pairFlow.pasteField")
+
+                Button(AppStrings.ios_app_journallivesconnectaction()) {
+                    self.startPastedURL()
+                }
+                .buttonStyle(JournalSetupPrimaryButtonStyle())
+                .disabled(self.pastedURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("pairFlow.connect")
+
+                Button(AppStrings.ios_pairing_scancode()) {
+                    self.selectMode(.scan)
+                }
+                .buttonStyle(JournalSetupSecondaryButtonStyle())
+                .accessibilityIdentifier("pairFlow.scanCode")
             }
 
             if let errorMessage {
@@ -528,19 +448,11 @@ struct PairFlowView: View {
                 Button(AppStrings.ios_home_opensettings()) {
                     UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
                 }
-                .buttonStyle(BrandQuietButtonStyle())
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(JournalSetupSecondaryButtonStyle())
             }
 
             CreateJournalButton(identifier: "pairFlow.createJournal")
                 .buttonStyle(JournalSetupSecondaryButtonStyle())
-            Button(AppStrings.ios_pairing_back()) {
-                self.cancelFlowTask()
-                self.fallbackTimer.cancel()
-                self.goBack()
-            }
-            .accessibilityIdentifier("pairFlow.return")
-            .frame(minWidth: 44, minHeight: 44)
         }
     }
 
@@ -548,12 +460,6 @@ struct PairFlowView: View {
     private var connectingContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             ProgressView()
-            Button(AppStrings.ios_pairing_back()) {
-                self.cancelFlowTask()
-                self.fallbackTimer.cancel()
-                self.goBack()
-            }
-            .frame(minWidth: 44, minHeight: 44)
         }
     }
 
@@ -658,11 +564,6 @@ struct PairFlowView: View {
     private var notChangedContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             self.mismatchContent
-            Button(AppStrings.ios_pairing_back()) {
-                self.goBack()
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .accessibilityIdentifier("pairFlow.notChanged.back")
         }
     }
 
@@ -674,13 +575,13 @@ struct PairFlowView: View {
     static let teardownErrorAccessibilityIdentifier = "pairFlow.teardown.error"
     static let answerNotSavedAccessibilityIdentifier = "pairFlow.answer.notSaved"
 
-    /// The title names the tab the owner is on, in the same order as the subtitle under it.
+    /// The title names the mode the owner is on.
     static func pairingTitle(for mode: EntryMode) -> String {
         switch mode {
         case .scan:
             return AppStrings.ios_pairing_pairingtitle2()
         case .paste:
-            return AppStrings.ios_pairing_pairingtitle()
+            return AppStrings.ios_pairing_connecttitle()
         }
     }
 
@@ -768,8 +669,7 @@ struct PairFlowView: View {
     }
 
     private func prefillStagedDraftIfNeeded() {
-        guard !self.isDismissing,
-              !self.linkAttemptInFlight,
+        guard !self.linkAttemptInFlight,
               !self.isHeldMarkPhase,
               !self.coordinator.state.isPairingInputInProgress,
               self.flowTask == nil,
@@ -784,7 +684,6 @@ struct PairFlowView: View {
         self.pastedURL = draft
         self.mode = .paste
         self.errorMessage = nil
-        self.fallbackTimer.cancel()
         self.handoff.stagedDraft = nil
     }
 
@@ -868,13 +767,6 @@ struct PairFlowView: View {
         self.teardown = .idle
     }
 
-    private func goBack() {
-        self.isDismissing = true
-        self.handoff.stagedDraft = nil
-        self.handoff.pairURLError = nil
-        self.onBack()
-    }
-
     private var entryMode: EntryMode {
         self.handoff.stagedDraft != nil || self.handoff.pairURLError != nil ? .paste : self.mode
     }
@@ -901,7 +793,6 @@ struct PairFlowView: View {
 
     private func handlePastedURL() async {
         self.errorMessage = nil
-        self.fallbackTimer.cancel()
         #if SOLSTONE_SPL2
         if self.routeKeyedInvitation(self.pastedURL) { return }
         #endif
@@ -919,7 +810,6 @@ struct PairFlowView: View {
 
     private func handle(_ url: URL) async {
         self.errorMessage = nil
-        self.fallbackTimer.cancel()
         #if SOLSTONE_SPL2
         if self.routeKeyedInvitation(url.absoluteString) { return }
         #endif
@@ -942,7 +832,6 @@ struct PairFlowView: View {
     private func blockReplacementIfNeeded(incomingKeyed: Bool) -> Bool {
         guard Self.requiresForgetFirst(existing: self.appConfig.store.snapshot().pairing,
                                        incomingKeyed: incomingKeyed) else { return false }
-        self.fallbackTimer.cancel()
         self.pastedURL = ""
         self.endAttempt()
         self.showingForgetFirst = true
@@ -978,7 +867,6 @@ struct PairFlowView: View {
         #endif
         let arrivedByLink = self.linkAttemptInFlight
         self.errorMessage = nil
-        self.fallbackTimer.cancel()
         if pairURL.candidates.first.map({ isLoopbackHost($0.address) }) ?? false {
             self.errorMessage = PairFailureReason.loopbackAddress.message
             if arrivedByLink {
@@ -1018,7 +906,6 @@ struct PairFlowView: View {
                 self.errorMessage = PairFlowCoordinator.message(for: error, targetAddress: nil, interfaces: [])
             }
             self.endAttempt()
-            self.startFallbackTimerIfNeeded()
         }
     }
 
@@ -1106,16 +993,6 @@ struct PairFlowView: View {
         guard !Task.isCancelled else { return }
         self.linkAttemptInFlight = false
         self.mode = .paste
-    }
-
-    private func startFallbackTimerIfNeeded() {
-        guard self.mode == .scan,
-              self.coordinator.canStartPairingInput,
-              !self.coordinator.hasAutoPaired,
-              self.handoff.pairURL == nil,
-              self.handoff.pairURLError == nil
-        else { return }
-        self.fallbackTimer.start()
     }
 }
 

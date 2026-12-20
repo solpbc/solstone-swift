@@ -76,6 +76,7 @@ struct SafariSourceDetailView: View {
                 }
             }
         }
+        .background(Color.deckGround.ignoresSafeArea())
         .accessibilityIdentifier("safari.page")
 #if DEBUG
         .overlay(alignment: .topLeading) {

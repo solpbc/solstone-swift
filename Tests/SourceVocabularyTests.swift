@@ -495,7 +495,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
     }
 
     func testLockedSourceSubtexts() {
-        XCTAssertEqual(SourceVocabulary.offSubtext(isJournalPaired: false), "turn it on any time.")
+        XCTAssertNil(SourceVocabulary.offSubtext(isJournalPaired: false))
         XCTAssertEqual(SourceVocabulary.offSubtext(isJournalPaired: true), "intake is off. turn it on any time.")
         XCTAssertEqual(SourceVocabulary.enrollingSubtext(isJournalPaired: false), "getting ready…")
         XCTAssertEqual(SourceVocabulary.enrollingSubtext(isJournalPaired: true), "getting ready. connecting to your journal.")
@@ -503,13 +503,12 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
     }
 
     func testSourceStateSubtextsUseJournalPairingForVisibleAndVoiceOverText() {
-        XCTAssertEqual(
-            SourceState.off.subtext(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: false),
-            "turn it on any time."
+        XCTAssertNil(
+            SourceState.off.subtext(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: false)
         )
         XCTAssertEqual(
             SourceState.off.voiceOverText(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: false),
-            "off. turn it on any time."
+            "off"
         )
         XCTAssertEqual(
             SourceState.off.subtext(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: true),
@@ -586,6 +585,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             "nothing is on right now",
             "install sol on your watch",
             "open the Watch app to install it",
+            "turn it on any time.",
         ]
 
         for retired in retiredExactStrings {
@@ -814,7 +814,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.onThisPhoneEmpty,
             SourceVocabulary.onThisPhoneTruthLine,
             SourceVocabulary.onThisPhoneConnectJournalButton,
-            SourceVocabulary.offSubtext(isJournalPaired: false),
             SourceVocabulary.enrollingSubtext(isJournalPaired: false),
             SourceVocabulary.watchSetupHeader,
             SourceVocabulary.watchSetupValueLine,
@@ -870,8 +869,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.probeReachable,
             SourceVocabulary.probeChecked(alive: true, milliseconds: 42, relative: "just now"),
             SourceVocabulary.probeChecked(alive: false, milliseconds: 0, relative: "just now"),
-            SourceVocabulary.offSubtext(isJournalPaired: false),
-            SourceVocabulary.offSubtext(isJournalPaired: true),
+            SourceVocabulary.offSubtext(isJournalPaired: true)!,
             SourceVocabulary.enrollingSubtext(isJournalPaired: false),
             SourceVocabulary.enrollingSubtext(isJournalPaired: true),
             SourceVocabulary.standingSyncFootnote,
@@ -926,8 +924,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceState.active.label,
             SourceState.paused.label,
             SourceState.needsAttention.label,
-            SourceVocabulary.offSubtext(isJournalPaired: false),
-            SourceVocabulary.offSubtext(isJournalPaired: true),
+            SourceVocabulary.offSubtext(isJournalPaired: true)!,
             SourceVocabulary.enrollingSubtext(isJournalPaired: false),
             SourceVocabulary.enrollingSubtext(isJournalPaired: true),
             SourceVocabulary.pausedSubtext,

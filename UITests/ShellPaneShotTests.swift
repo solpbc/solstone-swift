@@ -67,9 +67,15 @@ final class ShellPaneShotTests: XCTestCase {
             app.swipeDown(velocity: .fast)
         }
 
-        // journal setup — unpaired, so the pill is the setup door rather than the journal
+        // journal connect — unpaired compact home renders inline footer links below the deck
         let journalDoor = app.buttons["dayHome.journalSetup"]
-        if journalDoor.waitForExistence(timeout: 5) {
+        let deckSurface = app.scrollViews["dayHome.surface"]
+        if deckSurface.exists {
+            for _ in 0..<6 where !(journalDoor.exists && journalDoor.isHittable) {
+                deckSurface.swipeUp()
+            }
+        }
+        if journalDoor.waitForExistence(timeout: 5) && journalDoor.isHittable {
             journalDoor.tap()
             attach(app, "03-journal-setup")
         }
@@ -507,8 +513,7 @@ private extension ShellPaneShotTests {
         // both the navigation bar and the bottom journal bar before tapping.
         if surface.exists {
             for _ in 0..<8 {
-                let footer = app.buttons["dayHome.journalSetup"].exists
-                    ? app.buttons["dayHome.journalSetup"] : app.buttons["dayHome.openInJournal"]
+                let footer = app.buttons["dayHome.openInJournal"]
                 let bottom = footer.exists ? footer.frame.minY : app.frame.maxY - 34
                 let nav = app.navigationBars.firstMatch
                 let top = nav.exists ? nav.frame.maxY : app.frame.minY

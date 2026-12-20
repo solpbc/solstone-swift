@@ -4370,3 +4370,17 @@ ios.heldaudio.none = there's no older audio waiting here now.
 ios.heldaudio.space = there isn't enough space for the copy. free up space on this device first.
 
 ios.heldaudio.limit = there's too much audio for one zip file. copying left the originals alone.
+
+ios.home.tile.subline.audio = sound from your microphone
+
+ios.home.tile.subline.screen = what's on your screen
+
+ios.home.tile.subline.location = where you go
+
+ios.pairing.connecttitle = connect your journal
+
+ios.pairing.pasteplaceholder = paste pairing link
+
+ios.pairing.scancode = scan a code
+
+ios.addmore.needsjournal = needs a journal

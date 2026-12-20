@@ -251,6 +251,7 @@ struct FolderDetailView: View {
             .padding()
             .frame(maxWidth: .infinity)
         }
+        .background(Color.deckGround.ignoresSafeArea())
         .task(id: [folder.id, previewRange?.rawValue]) {
             if let previewRange {
                 await engine.computePreview(folderID: folder.id, range: previewRange)

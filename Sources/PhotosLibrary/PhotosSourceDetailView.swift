@@ -63,6 +63,7 @@ private struct PhotosLibraryPage: View {
             .padding()
             .frame(maxWidth: .infinity)
         }
+        .background(Color.deckGround.ignoresSafeArea())
         .accessibilityIdentifier("photos.page")
         .navigationTitle(PhotosVocabulary.label)
         .navigationBarTitleDisplayMode(.inline)

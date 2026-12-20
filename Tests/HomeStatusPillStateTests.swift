@@ -206,6 +206,19 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertEqual(lingering, .syncing)
     }
 
+    @MainActor
+    func testNotPairedPillUsesOnThisDeviceAndNeverDuplicatesWaitingDigit() {
+        XCTAssertEqual(HomeStatusPillState.notPaired.label(hasBacklog: false), "on this device")
+        XCTAssertEqual(HomeStatusPillState.notPaired.label(hasBacklog: true), "on this device")
+        XCTAssertEqual(SourceVocabulary.journalMarkMismatchTitle, "not paired")
+
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(0), countIsKnown: true), "on this device")
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(1), countIsKnown: true), "1 memory waiting")
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(3), countIsKnown: true), "3 memories waiting")
+        XCTAssertFalse(HomeStatusPillLabel.notPairedText(backlog: .known(3), countIsKnown: true).hasPrefix("3 3"))
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(3), countIsKnown: false), "on this device")
+    }
+
     func testHomeAndStatusPaneResolvePillStateFromSharedConnectionInputs() throws {
         let root = StringLiteralGrepSupport.worktreeRoot()
         let dayHome = try String(

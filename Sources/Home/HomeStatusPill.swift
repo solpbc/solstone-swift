@@ -201,6 +201,11 @@ struct HomeStatusPillLabel: View {
     var countIsKnown: Bool = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    @MainActor
+    static func notPairedText(backlog: WatchAwareBacklog, countIsKnown: Bool) -> String {
+        LocalWaiting.title(backlog.knownCount, known: countIsKnown)
+    }
+
     var body: some View {
         // Centre-aligned, not baseline-aligned: a baseline guide on a circle drifts
         // away from its label as the text scales, and at accessibility sizes the dot
@@ -209,6 +214,12 @@ struct HomeStatusPillLabel: View {
             HomeStatusDot(state: self.state)
             if self.state == .awaitingMarkConfirmation {
                 Text(self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if self.state == .notPaired {
+                Text(Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)

@@ -28,6 +28,7 @@ struct AddMoreView: View {
     @Environment(ForegroundDrainGate.self) private var foregroundDrainGate: ForegroundDrainGate?
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
+    @Environment(\.pushShellDestination) private var pushShellDestination
     @Environment(\.openJournalSetupAction) private var openJournalSetupAction
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -284,7 +285,11 @@ struct AddMoreView: View {
                     let count = row.source.offersRemoteSourceCard && !choosing
                         ? self.appConfig.sharedSources.others(row.source.id).count
                         : 0
-                    SourceRowView(source: row.source, otherDeviceCount: count) {
+                    SourceRowView(
+                        source: row.source,
+                        otherDeviceCount: count,
+                        isJournalPairedOverride: self.appConfig.isPaired
+                    ) {
                         self.onSelect(row.route)
                     }
                 }
@@ -741,15 +746,18 @@ struct AddMoreView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let openSetup = self.openJournalSetupAction {
-                    CreateJournalButton(identifier: "addMore.createJournal").buttonStyle(JournalSetupPrimaryButtonStyle())
+                    CreateJournalButton(identifier: "addMore.createJournal")
+                        .buttonStyle(JournalSetupPrimaryButtonStyle())
                     Button {
-                        openSetup()
+                        if let push = self.pushShellDestination {
+                            push(.pairFlow)
+                        } else {
+                            openSetup()
+                        }
                     } label: {
                         Text(AppStrings.ios_addmore_fallback_unpaired_action())
-                            .frame(maxWidth: self.dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(JournalSetupSecondaryButtonStyle())
                     .accessibilityIdentifier("addMore.fallback.connectJournal")
                 }
             }

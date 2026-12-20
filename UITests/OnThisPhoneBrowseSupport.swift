@@ -36,8 +36,7 @@ extension XCTestCase {
         // report itself hittable while its center is under the journal bar.
         for _ in 0..<12 {
             if entry.exists {
-                let footer = app.buttons["dayHome.journalSetup"].exists
-                    ? app.buttons["dayHome.journalSetup"] : app.buttons["dayHome.openInJournal"]
+                let footer = app.buttons["dayHome.openInJournal"]
                 let bottom = footer.exists ? footer.frame.minY : app.frame.maxY - 34
                 let nav = app.navigationBars.firstMatch
                 let top = nav.exists ? nav.frame.maxY : app.frame.minY
@@ -60,8 +59,7 @@ extension XCTestCase {
         // is underneath the journal bar. Scroll it into the actual content area
         // before tapping, including when the deck grows or type is enlarged.
         for _ in 0..<12 {
-            let footer = app.buttons["dayHome.journalSetup"].exists
-                ? app.buttons["dayHome.journalSetup"] : app.buttons["dayHome.openInJournal"]
+            let footer = app.buttons["dayHome.openInJournal"]
             let bottom = footer.exists ? footer.frame.minY : app.frame.maxY - 34
             let nav = app.navigationBars.firstMatch
             let top = nav.exists ? nav.frame.maxY : app.frame.minY

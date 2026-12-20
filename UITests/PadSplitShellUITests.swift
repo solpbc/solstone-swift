@@ -215,15 +215,16 @@ final class PadSplitShellUITests: XCTestCase {
         XCTAssertTrue(self.deck(in: app).exists)
     }
 
-    /// The unpaired branch. It reaches journal setup as the pane root rather than
-    /// the phone shell's sheet.
+    /// The unpaired split branch opens directly with journal setup in the detail pane
+    /// and suppresses duplicate bottom journal controls in the sidebar deck.
     @MainActor
     func testUnpairedJournalOpenerSelectsJournalSetup() throws {
-        let app = try self.launchPad(["--ui-test-no-journal"])
-        self.tapDeck("dayHome.journalSetup", in: app)
+        let app = try self.launchPad(["--ui-test-no-journal", "--ui-test-reset-on-this-phone"])
         XCTAssertTrue(
             app.descendants(matching: .any)["shell.pane.journalSetup.heading"].waitForExistence(timeout: 10)
         )
+        XCTAssertFalse(app.buttons["dayHome.journalSetup"].exists)
+        XCTAssertFalse(app.buttons["dayHome.createJournal"].exists)
         XCTAssertTrue(self.deck(in: app).exists)
     }
 
@@ -281,8 +282,10 @@ final class PadSplitShellUITests: XCTestCase {
 
     @MainActor
     func testJournalSetupOwnJournalPushesPairFlow() throws {
-        let app = try self.launchPad(["--ui-test-no-journal"])
-        self.tapDeck("dayHome.journalSetup", in: app)
+        let app = try self.launchPad(["--ui-test-no-journal", "--ui-test-reset-on-this-phone"])
+        XCTAssertTrue(
+            app.descendants(matching: .any)["shell.pane.journalSetup.heading"].waitForExistence(timeout: 10)
+        )
         let ownJournal = app.buttons["journalLives.ownJournal"]
         XCTAssertTrue(ownJournal.waitForExistence(timeout: 10))
         ownJournal.tap()
@@ -322,8 +325,7 @@ final class PadSplitShellUITests: XCTestCase {
         self.attach(journal, "l33-ipad-journal-root")
         journal.terminate()
 
-        let setup = try self.launchPad(["--ui-test-no-journal"])
-        self.tapDeck("dayHome.journalSetup", in: setup)
+        let setup = try self.launchPad(["--ui-test-no-journal", "--ui-test-reset-on-this-phone"])
         XCTAssertTrue(setup.descendants(matching: .any)["shell.pane.journalSetup.heading"].waitForExistence(timeout: 10))
         self.attach(setup, "l33-ipad-journal-setup")
         setup.buttons["journalLives.ownJournal"].tap()
@@ -472,8 +474,10 @@ final class PadSplitShellUITests: XCTestCase {
 
     @MainActor
     func testJournalSetupDeckAffordanceIdentifierResolvesWhenUnpaired() throws {
-        let app = try self.launchPad(["--ui-test-no-journal"])
-        XCTAssertTrue(app.buttons["dayHome.journalSetup"].waitForExistence(timeout: 10))
+        let app = try self.launchPad(["--ui-test-no-journal", "--ui-test-reset-on-this-phone"])
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.journalSetup.heading"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["dayHome.journalSetup"].exists)
+        XCTAssertFalse(app.buttons["dayHome.createJournal"].exists)
     }
 
     // MARK: - AC8: the collapsed shell is the phone shell

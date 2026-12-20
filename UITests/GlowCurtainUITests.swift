@@ -230,7 +230,7 @@ nonisolated final class GlowCurtainUITests: XCTestCase {
         let scrollStart = CGPoint(x: appFrame.midX, y: appFrame.maxY - 180)
         let scrollEnd = CGPoint(x: appFrame.midX, y: appFrame.minY + 220)
         let quietToggle = app.buttons["dayHome.quietFold.toggle"].firstMatch
-        if !quietToggle.exists || !quietToggle.isHittable {
+        for _ in 0..<3 where !quietToggle.exists || !quietToggle.isHittable || quietToggle.frame.maxY > appFrame.maxY - 165 {
             self.drag(in: app, from: scrollStart, to: scrollEnd, velocity: .slow)
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         }

@@ -65,6 +65,8 @@ nonisolated enum AppStrings {
     static func ios_addmore_import_choosefiles_hint() -> String { render("m696f732e6164646d6f72652e696d706f72742e63686f6f736566696c65732e68696e74", []) }
     static func ios_addmore_import_choosefiles_hint_resource() -> LocalizedStringResource { resource("m696f732e6164646d6f72652e696d706f72742e63686f6f736566696c65732e68696e74") }
     static func ios_addmore_importer_hint(_ name: String) -> String { render("m696f732e6164646d6f72652e696d706f727465722e68696e74", [name]) }
+    static func ios_addmore_needsjournal() -> String { render("m696f732e6164646d6f72652e6e656564736a6f75726e616c", []) }
+    static func ios_addmore_needsjournal_resource() -> LocalizedStringResource { resource("m696f732e6164646d6f72652e6e656564736a6f75726e616c") }
     static func ios_addmore_otherdevices_unavailable() -> String { render("m696f732e6164646d6f72652e6f74686572646576696365732e756e617661696c61626c65", []) }
     static func ios_addmore_otherdevices_unavailable_resource() -> LocalizedStringResource { resource("m696f732e6164646d6f72652e6f74686572646576696365732e756e617661696c61626c65") }
     static func ios_addmore_otherdevices_usedon(_ devices: String) -> String { render("m696f732e6164646d6f72652e6f74686572646576696365732e757365646f6e", [devices]) }
@@ -1955,6 +1957,12 @@ nonisolated enum AppStrings {
     static func ios_home_tile_origin_record(_ handle: String) -> String { render("m696f732e686f6d652e74696c652e6f726967696e2e7265636f7264", [handle]) }
     static func ios_home_tile_origin_record_nohandle() -> String { render("m696f732e686f6d652e74696c652e6f726967696e2e7265636f72642e6e6f68616e646c65", []) }
     static func ios_home_tile_origin_record_nohandle_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e74696c652e6f726967696e2e7265636f72642e6e6f68616e646c65") }
+    static func ios_home_tile_subline_audio() -> String { render("m696f732e686f6d652e74696c652e7375626c696e652e617564696f", []) }
+    static func ios_home_tile_subline_audio_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e74696c652e7375626c696e652e617564696f") }
+    static func ios_home_tile_subline_location() -> String { render("m696f732e686f6d652e74696c652e7375626c696e652e6c6f636174696f6e", []) }
+    static func ios_home_tile_subline_location_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e74696c652e7375626c696e652e6c6f636174696f6e") }
+    static func ios_home_tile_subline_screen() -> String { render("m696f732e686f6d652e74696c652e7375626c696e652e73637265656e", []) }
+    static func ios_home_tile_subline_screen_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e74696c652e7375626c696e652e73637265656e") }
     static func ios_home_unpairthisdevice() -> String { render("m696f732e686f6d652e756e7061697274686973646576696365", []) }
     static func ios_home_unpairthisdevice_resource() -> LocalizedStringResource { resource("m696f732e686f6d652e756e7061697274686973646576696365") }
     static func ios_home_watchdiagnosticsblocktitle() -> String { render("m696f732e686f6d652e7761746368646961676e6f7374696373626c6f636b7469746c65", []) }
@@ -2514,6 +2522,8 @@ nonisolated enum AppStrings {
     static func ios_pairing_cameraunavailablemessage3_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e63616d657261756e617661696c61626c656d65737361676533") }
     static func ios_pairing_confirmed_generic() -> String { render("m696f732e70616972696e672e636f6e6669726d65642e67656e65726963", []) }
     static func ios_pairing_confirmed_generic_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e636f6e6669726d65642e67656e65726963") }
+    static func ios_pairing_connecttitle() -> String { render("m696f732e70616972696e672e636f6e6e6563747469746c65", []) }
+    static func ios_pairing_connecttitle_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e636f6e6e6563747469746c65") }
     static func ios_pairing_errormessage() -> String { render("m696f732e70616972696e672e6572726f726d657373616765", []) }
     static func ios_pairing_errormessage_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6572726f726d657373616765") }
     static func ios_pairing_forgetfirst() -> String { render("m696f732e70616972696e672e666f726765746669727374", []) }
@@ -2574,6 +2584,10 @@ nonisolated enum AppStrings {
     static func ios_pairing_pairingtitle_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e70616972696e677469746c65") }
     static func ios_pairing_pairingtitle2() -> String { render("m696f732e70616972696e672e70616972696e677469746c6532", []) }
     static func ios_pairing_pairingtitle2_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e70616972696e677469746c6532") }
+    static func ios_pairing_pasteplaceholder() -> String { render("m696f732e70616972696e672e7061737465706c616365686f6c646572", []) }
+    static func ios_pairing_pasteplaceholder_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e7061737465706c616365686f6c646572") }
+    static func ios_pairing_scancode() -> String { render("m696f732e70616972696e672e7363616e636f6465", []) }
+    static func ios_pairing_scancode_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e7363616e636f6465") }
     static func ios_pairing_scannedlinknotrecognizedmessage() -> String { render("m696f732e70616972696e672e7363616e6e65646c696e6b6e6f747265636f676e697a65646d657373616765", []) }
     static func ios_pairing_scannedlinknotrecognizedmessage_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e7363616e6e65646c696e6b6e6f747265636f676e697a65646d657373616765") }
     static func ios_pairing_subtitleformode() -> String { render("m696f732e70616972696e672e7375627469746c65666f726d6f6465", []) }

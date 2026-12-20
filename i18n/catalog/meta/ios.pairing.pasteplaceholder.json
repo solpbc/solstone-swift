@@ -1,0 +1,16 @@
+{
+  "description": "paste pairing link",
+  "context": "Placeholder text inside the field where the owner pastes a pairing link from their journal.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "81ced632adf7e1a4fec26568d693f816c707b1fee2a6c4756e3fdc07ed3a2916",
+  "risk": "routine",
+  "auto_merge": true
+}

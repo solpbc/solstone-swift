@@ -191,7 +191,7 @@ struct NotificationsPane: View {
                 Toggle(AppStrings.ios_home_localtoggle(), isOn: self.ownerSwitch)
                     .accessibilityIdentifier("shell.notifications.journalToggle")
             } else {
-                JournalPrerequisite()
+                JournalPrerequisite(style: .embedded)
             }
             Text(NoticeCopy.localStatus(
                 historyLead: self.historyLead,

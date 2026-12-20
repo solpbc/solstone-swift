@@ -190,6 +190,14 @@ struct ContentView: View {
                         self.dismissPairing()
                     }
                 )
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(AppStrings.ios_migration_picker_cancel()) {
+                            self.dismissPairing()
+                        }
+                        .accessibilityIdentifier("pairFlow.cancel")
+                    }
+                }
             }
         }
         .environment(self.pairFlowRouter)

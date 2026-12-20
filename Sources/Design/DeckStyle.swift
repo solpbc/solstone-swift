@@ -74,6 +74,21 @@ extension Color {
             ? UIColor(red: 0.816, green: 0.776, blue: 0.722, alpha: 1)   // #D0C6B8
             : UIColor(red: 0.357, green: 0.322, blue: 0.275, alpha: 1)   // #5B5246
     })
+
+    /// Unselected platform icon badge in the computer chooser: subtle warm parchment by day,
+    /// warm charcoal by night.
+    static let platformBadgeSurface = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.204, green: 0.176, blue: 0.149, alpha: 1)   // #342D26
+            : UIColor(red: 0.961, green: 0.922, blue: 0.863, alpha: 1)   // #F5EBDC
+    })
+
+    /// Unselected monochrome platform icon stroke/fill inside `platformBadgeSurface`.
+    static let platformBadgeInk = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.910, green: 0.867, blue: 0.816, alpha: 1)   // #E8DDD0
+            : UIColor(red: 0.290, green: 0.239, blue: 0.192, alpha: 1)   // #4A3D31
+    })
 }
 
 /// The app's filled button: ink on sol orange, 7.08:1 in either appearance. The system's

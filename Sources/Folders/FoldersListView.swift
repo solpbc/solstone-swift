@@ -50,6 +50,7 @@ struct FoldersListView: View {
             .padding()
             .frame(maxWidth: .infinity)
         }
+        .background(Color.deckGround.ignoresSafeArea())
         .accessibilityIdentifier("folders.page")
         .navigationTitle(FoldersVocabulary.label)
         .navigationBarTitleDisplayMode(.inline)

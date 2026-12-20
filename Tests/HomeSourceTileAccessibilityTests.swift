@@ -103,6 +103,77 @@ nonisolated final class HomeSourceTileAccessibilityTests: XCTestCase {
         )
     }
 
+    func testStarterTilesShowHelpfulSublinesWhenOffOrReadyToSetUp() {
+        for state in [SourceState.off, SourceState.readyToSetUp] {
+            let audio = makeAudioSource(state: state, attention: nil, isJournalPaired: false, subtextOverride: nil)
+            XCTAssertEqual(HomeSourceTile.tileSubtext(for: audio), "sound from your microphone")
+
+            let screen = Source(
+                id: "screencast",
+                displayName: SourceVocabulary.screencastDisplayName,
+                kind: .screencast,
+                state: state,
+                isJournalPaired: false,
+                activeSubtext: SourceVocabulary.screencastActiveSubtext,
+                subtextOverride: state == .off ? SourceVocabulary.screencastOffSubtext : nil,
+                attention: nil,
+                pendingStatus: .nonePending
+            )
+            XCTAssertEqual(HomeSourceTile.tileSubtext(for: screen), "what's on your screen")
+
+            let location = makeLocationSource(state: state, attention: nil, isJournalPaired: false, subtextOverride: nil)
+            XCTAssertEqual(HomeSourceTile.tileSubtext(for: location), "where you go")
+        }
+
+        // Interruption / attention overrides still win over starter sub-lines.
+        let endedScreen = screencastSourcePresentation(
+            managerState: .off,
+            isJournalPaired: false,
+            enrolled: true,
+            systemEndedAt: Date(),
+            now: Date()
+        )
+        XCTAssertEqual(HomeSourceTile.tileSubtext(for: endedScreen), SourceVocabulary.screencastSystemEndedSubtext)
+
+        let calendar = Source(
+            id: "calendar",
+            displayName: CalendarVocabulary.label,
+            kind: .calendar,
+            state: .readyToSetUp,
+            isJournalPaired: false,
+            activeSubtext: CalendarVocabulary.activeSubtext(isJournalPaired: false),
+            subtextOverride: nil,
+            attention: nil,
+            pendingStatus: .nonePending
+        )
+        XCTAssertNil(HomeSourceTile.tileSubtext(for: calendar))
+    }
+
+    func testAddMoreJournalGatedSourcesShowNeedsJournalCueWhenUnpaired() {
+        for kind in [SourceKind.screenshots, .photos, .calendar, .safari, .folders] {
+            let unpairedReady = Source(
+                id: "test", displayName: "test", kind: kind, state: .readyToSetUp,
+                isJournalPaired: false, activeSubtext: "on", attention: nil, pendingStatus: .nonePending
+            )
+            XCTAssertTrue(SourceRowView.showsNeedsJournalCue(for: unpairedReady), "\(kind)")
+            XCTAssertFalse(SourceRowView.showsNeedsJournalCue(for: unpairedReady, isJournalPaired: true), "\(kind)")
+
+            let unpairedActive = Source(
+                id: "test", displayName: "test", kind: kind, state: .active,
+                isJournalPaired: false, activeSubtext: "on", attention: nil, pendingStatus: .nonePending
+            )
+            XCTAssertFalse(SourceRowView.showsNeedsJournalCue(for: unpairedActive), "\(kind)")
+        }
+
+        for localKind in [SourceKind.observer, .location, .screencast, .watch, .obsidian] {
+            let source = Source(
+                id: "test", displayName: "test", kind: localKind, state: .readyToSetUp,
+                isJournalPaired: false, activeSubtext: "on", attention: nil, pendingStatus: .nonePending
+            )
+            XCTAssertFalse(SourceRowView.showsNeedsJournalCue(for: source), "\(localKind)")
+        }
+    }
+
     func testLocationActiveAndOffTilesSpeakTheStateWordAlone() {
         let activeLocation = makeLocationSource(state: .active, attention: nil, isJournalPaired: true, subtextOverride: nil)
         XCTAssertEqual(HomeSourceTile.accessibilityValue(for: activeLocation), SourceState.active.label)

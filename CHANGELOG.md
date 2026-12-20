@@ -9,6 +9,15 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Changed
 
 - on iphone and ipad, the line under "i already have one" now says "paste a pairing link or scan a code" to match the screen it opens.
+- before you connect a journal, the top status button now reads "on this device", and turned-off sources on home describe what each source takes in for your journal.
+- the connect screen now uses a single back button, a single "scan a code" option, a "paste pairing link" field, and a "connect" button.
+- choosing which computer your journal will live on now shows mac, windows, and linux icons.
+
+### Fixed
+
+- the welcome screen no longer cuts off buttons on iphone in landscape or cuts off its subtitle on iphone duo's cover display.
+- the ipad mini portrait sidebar no longer covers half of the journal setup pane, and bottom buttons no longer overlap sources on iphone in landscape or on iphone duo.
+- before you connect a journal, the status sheet now shows journal setup actions at the top on a solid background, ipad no longer shows a duplicate background graphic, and the screenshots screen now includes journal setup buttons.
 
 ## [2.0.41 (197)] - 2026-12-20
 

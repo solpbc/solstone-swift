@@ -302,6 +302,18 @@
       "selector": null
     },
     {
+      "id": "ios.addmore.needsjournal",
+      "resource": "m696f732e6164646d6f72652e6e656564736a6f75726e616c",
+      "namespace": "ios.addmore",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.addmore.otherdevices.unavailable",
       "resource": "m696f732e6164646d6f72652e6f74686572646576696365732e756e617661696c61626c65",
       "namespace": "ios.addmore.otherdevices",
@@ -19339,6 +19351,42 @@
       "selector": null
     },
     {
+      "id": "ios.home.tile.subline.audio",
+      "resource": "m696f732e686f6d652e74696c652e7375626c696e652e617564696f",
+      "namespace": "ios.home.tile.subline",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.home.tile.subline.location",
+      "resource": "m696f732e686f6d652e74696c652e7375626c696e652e6c6f636174696f6e",
+      "namespace": "ios.home.tile.subline",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.home.tile.subline.screen",
+      "resource": "m696f732e686f6d652e74696c652e7375626c696e652e73637265656e",
+      "namespace": "ios.home.tile.subline",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.home.unpairthisdevice",
       "resource": "m696f732e686f6d652e756e7061697274686973646576696365",
       "namespace": "ios.home",
@@ -25070,6 +25118,18 @@
       "selector": null
     },
     {
+      "id": "ios.pairing.connecttitle",
+      "resource": "m696f732e70616972696e672e636f6e6e6563747469746c65",
+      "namespace": "ios.pairing",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.pairing.errormessage",
       "resource": "m696f732e70616972696e672e6572726f726d657373616765",
       "namespace": "ios.pairing",
@@ -25638,6 +25698,30 @@
     {
       "id": "ios.pairing.pairingtitle2",
       "resource": "m696f732e70616972696e672e70616972696e677469746c6532",
+      "namespace": "ios.pairing",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.pairing.pasteplaceholder",
+      "resource": "m696f732e70616972696e672e7061737465706c616365686f6c646572",
+      "namespace": "ios.pairing",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.pairing.scancode",
+      "resource": "m696f732e70616972696e672e7363616e636f6465",
       "namespace": "ios.pairing",
       "owner": "ios",
       "tombstone": false,

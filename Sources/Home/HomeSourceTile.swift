@@ -149,12 +149,38 @@ struct HomeSourceTile: View {
     /// An override only earns the sub-line if it says something the state word did
     /// not. `screen` supplies `off` as its own override, which under the state word
     /// `off` renders the tile as "off / off"; a sub-line that restates the line above
-    /// it is noise, so it falls through to the state's own compact text.
-    private var subtext: String? {
-        if let override = self.source.subtextOverride, override != self.source.state.label {
+    /// it is noise, so it falls through to the state's own compact text or the starter
+    /// tile's plain description of what it takes in.
+    nonisolated static func tileSubtext(for source: Source) -> String? {
+        if let override = source.subtextOverride, override != source.state.label {
             return override
         }
-        return self.source.state.compactSubtext(activeSubtext: self.source.activeSubtext)
+        if let compact = source.state.compactSubtext(activeSubtext: source.activeSubtext) {
+            return compact
+        }
+        switch source.state {
+        case .off, .readyToSetUp:
+            return Self.starterSubline(for: source.kind)
+        case .enrolling, .checking, .active, .paused, .needsAttention:
+            return nil
+        }
+    }
+
+    nonisolated static func starterSubline(for kind: SourceKind) -> String? {
+        switch kind {
+        case .observer:
+            AppStrings.ios_home_tile_subline_audio()
+        case .screencast:
+            AppStrings.ios_home_tile_subline_screen()
+        case .location:
+            AppStrings.ios_home_tile_subline_location()
+        case .watch, .calendar, .safari, .obsidian, .screenshots, .photos, .folders:
+            nil
+        }
+    }
+
+    private var subtext: String? {
+        Self.tileSubtext(for: self.source)
     }
 
     @ViewBuilder

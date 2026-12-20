@@ -661,11 +661,13 @@ final class SourceIntakeTests: XCTestCase {
         XCTAssertFalse(collector.contains("SourceIntake"))
         let pane = try String(contentsOf: root.appendingPathComponent("Sources/Home/StatusPane.swift"), encoding: .utf8)
         let content = pane.split(separator: "private var paneContent", maxSplits: 1).last.map(String.init) ?? ""
+        let lead = try XCTUnwrap(content.range(of: "self.leadSection"))
+        let door = try XCTUnwrap(content.range(of: "if !self.appConfig.isPaired"))
         let waiting = try XCTUnwrap(content.range(of: "self.whatIsWaitingSection"))
         let intake = try XCTUnwrap(content.range(of: "self.intakeSection"))
-        let door = try XCTUnwrap(content.range(of: "if !self.appConfig.isPaired"))
-        XCTAssertLessThan(waiting.lowerBound, intake.lowerBound)
-        XCTAssertLessThan(intake.lowerBound, door.lowerBound)
+        XCTAssertLessThan(lead.lowerBound, waiting.lowerBound)
+        XCTAssertLessThan(waiting.lowerBound, door.lowerBound)
+        XCTAssertLessThan(door.lowerBound, intake.lowerBound)
         XCTAssertTrue(pane.contains("A row carries no number"))
     }
 

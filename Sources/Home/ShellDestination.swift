@@ -235,9 +235,13 @@ struct ShellDestinationView: View {
             WebTilePane()
         case .pairFlow:
             PairFlowView(
-                onBack: { self.dismiss() },
+                onBack: {
+                    self.nav.dismissPairFlowRootIfNeeded()
+                    self.dismiss()
+                },
                 onComplete: {
                     OwnerPairingCompletion.completeOwnerPairing(tunnelManager: self.tunnelManager)
+                    self.nav.dismissPairFlowRootIfNeeded()
                     self.dismiss()
                 }
             )

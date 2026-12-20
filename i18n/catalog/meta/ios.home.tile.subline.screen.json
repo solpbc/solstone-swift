@@ -1,0 +1,16 @@
+{
+  "description": "what's on your screen",
+  "context": "Short sub-line under the state word on a turned-off screen tile on Home explaining what screen takes in.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "a3abc9fa3d4928e36b5087d21f3ffd1d5e0057d7c519304bbf959e22852f9b34",
+  "risk": "routine",
+  "auto_merge": true
+}

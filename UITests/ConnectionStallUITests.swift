@@ -117,7 +117,10 @@ nonisolated final class ConnectionStallUITests: XCTestCase {
         let title = app.staticTexts["pairFlow.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
 
-        app.buttons["back"].tap()
+        let backButton = app.navigationBars.buttons["BackButton"].exists
+            ? app.navigationBars.buttons["BackButton"]
+            : app.navigationBars.buttons.firstMatch
+        backButton.tap()
         XCTAssertFalse(title.exists)
 
         XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.heading"].exists)

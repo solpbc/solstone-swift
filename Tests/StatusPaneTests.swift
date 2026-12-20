@@ -338,6 +338,36 @@ nonisolated final class StatusPaneTests: XCTestCase {
         XCTAssertTrue(text.contains("leadModel.showsStandingSyncFootnote"))
     }
 
+    func testVisibleIntakeRowsFiltersEmptyRowsStructurallyWhenUnpaired() {
+        let emptyRows = [
+            SourceIntakeStatusRow(id: "audio", name: "audio", soFar: "localized-empty", last: nil, destination: .source(.audio)),
+            SourceIntakeStatusRow(id: "location", name: "location", soFar: "localized-empty", last: nil, destination: .source(.location)),
+        ]
+        let mixedRows = [
+            SourceIntakeStatusRow(id: "audio", name: "audio", soFar: "5 minutes", last: "just now", destination: .source(.audio)),
+            SourceIntakeStatusRow(id: "location", name: "location", soFar: "nothing yet", last: nil, destination: .source(.location)),
+        ]
+
+        XCTAssertTrue(StatusPane.visibleIntakeRows(emptyRows, isPaired: false).isEmpty)
+        XCTAssertEqual(StatusPane.visibleIntakeRows(mixedRows, isPaired: false).map(\.id), ["audio"])
+        XCTAssertEqual(StatusPane.visibleIntakeRows(emptyRows, isPaired: true).map(\.id), ["audio", "location"])
+        XCTAssertEqual(StatusPane.visibleIntakeRows(mixedRows, isPaired: true).map(\.id), ["audio", "location"])
+    }
+
+    func testUnpairedStatusLeadUsesOnThisDeviceWhileMismatchKeepsNotPaired() {
+        let lead = StatusPaneLead.resolve(
+            pillState: .notPaired,
+            waitingTotal: 0,
+            showsConnectionDetails: false
+        )
+        XCTAssertEqual(lead.lead, .headline("on this device"))
+        XCTAssertEqual(
+            lead.region,
+            .status(title: "on this device", identifier: "shell.pane.status.degraded", accessibilityValue: "on this device")
+        )
+        XCTAssertEqual(SourceVocabulary.journalMarkMismatchTitle, "not paired")
+    }
+
     func testImportStatusRowSublineSeparatesLiveReviewsFromExpiredHolds() {
         let expiredOnly = StatusPane.resolveImportStatusRowSubline(
             failedCount: 0,

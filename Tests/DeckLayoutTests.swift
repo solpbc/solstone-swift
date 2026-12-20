@@ -235,9 +235,23 @@ final class ShellShapeTests: XCTestCase {
         XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .compact, dynamicTypeSize: .large, shellWidth: 382))
     }
 
-    /// Every full-screen iPad keeps its split, the smallest (mini, portrait) included.
+    /// Narrow portrait tablets (iPad mini at 744–756 pt) collapse to the clean single-column
+    /// stack rather than letting UIKit overlay a dimmed sidebar over half the detail pane.
+    func testNarrowIPadMiniPortraitCollapsesToStack() {
+        XCTAssertEqual(DeckMetrics.columnIdeal + DeckMetrics.splitDetailMinimum, 800)
+        for width: CGFloat in [744, 756, 799] {
+            XCTAssertFalse(splitFits(shellWidth: width), "\(width)")
+            XCTAssertTrue(
+                RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: width),
+                "\(width)"
+            )
+        }
+    }
+
+    /// Full-screen iPads at >= 800 pt (including iPad A16 portrait at 820 pt and iPad mini
+    /// landscape at 1133 pt) keep the two-column split.
     func testFullScreenIPadsKeepTheSplit() {
-        for width: CGFloat in [744, 820, 834, 1024, 1032, 1133, 1180, 1194, 1366, 1376] {
+        for width: CGFloat in [800, 820, 834, 1024, 1032, 1133, 1180, 1194, 1366, 1376] {
             XCTAssertFalse(
                 RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: width),
                 "\(width)"
