@@ -741,7 +741,7 @@ struct AddMoreView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let openSetup = self.openJournalSetupAction {
-                    CreateJournalButton().buttonStyle(JournalSetupPrimaryButtonStyle())
+                    CreateJournalButton(identifier: "addMore.createJournal").buttonStyle(JournalSetupPrimaryButtonStyle())
                     Button {
                         openSetup()
                     } label: {

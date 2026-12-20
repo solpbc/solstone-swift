@@ -310,6 +310,7 @@ struct DayHomeView: View {
                             LocalWaiting.title(self.backlogCount.knownCount, known: self.safariSource?.waitingIsKnown != false),
                             systemImage: "tray.full"
                         )
+                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                     }
@@ -321,7 +322,7 @@ struct DayHomeView: View {
                     self.quietFoldCard(rows: partition.quietFoldRows)
                 }
                 if !self.appConfig.isPaired && !self.inSplitSidebar {
-                    CreateJournalButton()
+                    CreateJournalButton(identifier: "dayHome.createJournal")
                         .buttonStyle(JournalSetupPrimaryButtonStyle())
                 }
             }
@@ -1205,7 +1206,9 @@ private extension DayHomeView {
         // Same side margin as the deck's own tiles — a full-bleed glass bar read as
         // a rendering defect against everything else that keeps this inset.
         .padding(.horizontal, ShellMetrics.screenMargin)
-        .accessibilityLabel(self.journalIdentity.spokenValue)
+        .accessibilityLabel(self.journalState.opensJournal
+            ? self.journalIdentity.spokenValue
+            : AppStrings.ios_onboarding_havejournal())
         .accessibilityFocused(self.$journalPillFocused)
         .accessibilityIdentifier(
             self.journalState.opensJournal ? "dayHome.openInJournal" : "dayHome.journalSetup"

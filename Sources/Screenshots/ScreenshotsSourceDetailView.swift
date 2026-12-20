@@ -15,7 +15,8 @@ struct ScreenshotsSourceDetailView: View {
 private struct ScreenshotsPage: View {
     @Environment(AppConfig.self) private var config
     private var needsJournal: Bool {
-        !self.config.journalSendConfirmed && !self.source.snapshot.everOn
+        let snapshot = self.source.snapshot
+        return !self.config.journalSendConfirmed && (!snapshot.everOn || !snapshot.enabled || snapshot.view.showChooser)
     }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -175,6 +176,7 @@ private struct ScreenshotsPage: View {
         ))
         .tint(.solOrange)
         .frame(minHeight: 44)
+        .disabled(!snapshot.enabled && !self.config.journalSendConfirmed)
         .accessibilityIdentifier("screenshots.toggle")
     }
 
@@ -198,7 +200,6 @@ private struct ScreenshotsPage: View {
                 if snapshot.everOn {
                     self.toggle(snapshot)
                 }
-
 
                 if snapshot.view.showProgress {
                     Text(ScreenshotsVocabulary.progress(done: snapshot.progressDone, total: snapshot.progressTotal, onPage: true))

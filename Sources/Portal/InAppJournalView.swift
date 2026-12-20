@@ -1287,7 +1287,7 @@ struct InAppJournalView: View {
         if !self.appConfig.isPaired {
             ScrollView {
                 // The pane's title is already the mark, so the doors don't draw it again.
-                JournalSetupRoute(showsMark: false) {
+                JournalSetupRoute(showsMark: false, createIdentifier: "journal.createJournal") {
                     Button {
                         if self.presentation.isPhoneModal {
                             let spaceRef = self.activeExplicitJoinSpaceRef

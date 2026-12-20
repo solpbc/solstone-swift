@@ -89,7 +89,7 @@ final class SafariSourceShotTests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments += [
                 "--ui-test",
-                "--ui-test-no-journal",
+                "--ui-test-journal-mark",
                 "--ui-test-safari=\(state.mode)",
                 "--ui-test-open-pane=source:safari",
             ]

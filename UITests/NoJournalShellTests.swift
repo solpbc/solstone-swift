@@ -73,6 +73,42 @@ nonisolated final class NoJournalShellTests: XCTestCase {
     }
 
     @MainActor
+    func testJournalDependentSourcesExplainSetupBeforeActivation() {
+        for (source, seed, unavailable) in [
+            ("calendar", ["--ui-test-calendar=beforeOn"], ["calendar.turnOn", "calendar.confirm"]),
+            ("calendar", ["--ui-test-calendar=confirm"], ["calendar.turnOn", "calendar.confirm"]),
+            ("safari", ["--ui-test-safari=setUp"], ["safari.page.step1", "safari.page.openSettings"]),
+            ("screenshots", [], ["screenshots.turnOn", "screenshots.confirm", "screenshots.openSettings"]),
+        ] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-test", "--ui-test-no-journal", "--ui-test-open-pane=source:\(source)"] + seed
+            app.launch()
+            let elements = app.descendants(matching: .any)
+            XCTAssertTrue(elements["\(source).page"].waitForExistence(timeout: 15), source)
+            XCTAssertTrue(elements["journalSetup.prerequisite"].waitForExistence(timeout: 5), source)
+            for control in unavailable {
+                XCTAssertFalse(elements[control].exists, control)
+            }
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testWaitingSafariSummaryOpensSafariDirectly() {
+        let app = self.launchNoJournalApp(extraArguments: ["--ui-test-reset-on-this-phone", "--ui-test-safari=waiting"])
+        app.buttons["dayHome.localWaiting"].tap()
+        let elements = app.descendants(matching: .any)
+        let local = elements["status.localWaiting"]
+        XCTAssertTrue(local.waitForExistence(timeout: 10))
+        local.tap()
+        let safari = elements["onThisPhone.waiting.safari"]
+        XCTAssertTrue(safari.waitForExistence(timeout: 10))
+        XCTAssertFalse(elements["onThisPhone.turnOnSource"].exists)
+        safari.tap()
+        XCTAssertTrue(elements["safari.page.waiting"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testAudioEnrollmentAvailableAtZeroJournal() {
         let app = self.launchNoJournalApp()
 
@@ -112,7 +148,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["connectJournal.sheet"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["journalSetup.newDoor"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["journalSetup.haveOneDoor"].exists)
-        XCTAssertTrue(app.buttons["journalSetup.setOneUp"].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "journalSetup.setOneUp").count, 1)
         app.buttons["journalSetup.setOneUp"].tap()
         self.checkComputerPicker(in: app)
 
@@ -122,8 +158,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
 
     /// A pasted code's wait is the connecting screen a link's is, not a disabled button under a
     /// how-to line that no longer applies, and a silent link's wait ends on paste promptly. The
-    /// simulator has no camera, so its scan tab hands over to paste on its own and paste is the
-    /// entry it can drive; a scanned code takes the same path once its request is out. The link
+    /// flow opens on paste. A scanned code takes the same path once its request is out. The link
     /// names four unreachable private addresses. Their dials start 0.5 s apart, each bounded at
     /// 5 s, so the attempt fails in about 6.5 s, before the eight seconds the "still trying"
     /// caption waits for: no silent link holds the wait that long any more (historically the
@@ -138,7 +173,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         self.assertSinglePairFlowMarker(in: app)
 
         let field = app.descendants(matching: .any)["pairFlow.pasteField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "the scan tab never handed over to paste")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the pairing link field never appeared")
         field.tap()
         field.typeText("https://go.solstone.app/p#0M0G86WY18004AGA0012P2G008P0M0025PGV5GYMWQV0E60H48SM8NB6EY4DXBDYXZ5FXENY04HMASW9NF6YY")
         app.buttons["pair this device"].tap()

@@ -142,20 +142,20 @@ private extension OnThisPhoneItemDetailView {
                 if !self.appConfig.isPaired {
                     JournalPrerequisite()
                 } else {
-                Button(SourceVocabulary.openJournalLink) {
-                    self.showingJournal = true
-                }
-                .buttonStyle(BrandQuietButtonStyle())
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .disabled(!availability.enabled)
-                .accessibilityLabel(SourceVocabulary.openJournalLink)
-                .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
-                .sheet(isPresented: self.$showingJournal) {
-                    InAppJournalView(
-                        mark: RootShellView.storedJournalMark(),
-                        path: OnThisPhoneItemDetailPresentation.journalPath(for: self.item)
-                    )
-                }
+                    Button(SourceVocabulary.openJournalLink) {
+                        self.showingJournal = true
+                    }
+                    .buttonStyle(BrandQuietButtonStyle())
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .disabled(!availability.enabled)
+                    .accessibilityLabel(SourceVocabulary.openJournalLink)
+                    .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
+                    .sheet(isPresented: self.$showingJournal) {
+                        InAppJournalView(
+                            mark: RootShellView.storedJournalMark(),
+                            path: OnThisPhoneItemDetailPresentation.journalPath(for: self.item)
+                        )
+                    }
                 }
             }
         }

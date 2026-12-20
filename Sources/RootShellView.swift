@@ -83,7 +83,7 @@ struct RootShellView: View {
     /// before any tunnel exists. See `JournalMarkStore` for why this is an absolute.
     @State private var journalMark: JournalMark? = RootShellView.storedJournalMark()
     @ObservationIgnored private let journalMarkStore = JournalMarkStore()
-    @State private var statusPath = NavigationPath()
+    @State private var statusPath: [ShellDestination] = []
     @State private var statusDetent: PresentationDetent = .medium
     /// Owned here so rotation does not drop the visit. It ends when the content hides or the scene leaves active.
     @State private var journalGapVisit = JournalGapVisit()
@@ -465,7 +465,7 @@ struct RootShellView: View {
                 self.reconcileImportsAfterJournalClose()
             }
             if pane != .status {
-                self.statusPath = NavigationPath()
+                self.statusPath = []
                 self.statusDetent = .medium
                 if !self.journalGapSurfaceVisible {
                     self.journalGapVisit.end()
@@ -1361,7 +1361,10 @@ struct RootShellView: View {
     }
 
     private var onThisDeviceVisible: Bool {
-        self.nav.paneStack.contains(.onThisDevice)
+        if self.isPhoneShell && self.presentedPane == .status {
+            return self.statusPath.last == .onThisDevice
+        }
+        return self.nav.paneStack.contains(.onThisDevice)
     }
 
     /// Starts a visit when none is underway. A visit already showing does not mark a later loss.

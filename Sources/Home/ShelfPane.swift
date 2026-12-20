@@ -322,7 +322,7 @@ struct JournalSettingsPane: View {
             if self.appConfig.isPaired {
                 self.management
             } else {
-                JournalSetupRoute {
+                JournalSetupRoute(createIdentifier: "shelf.journal.createJournal") {
                     Button(AppStrings.ios_onboarding_havejournal()) { self.showingPairFlow = true }
                 }
                 .listRowBackground(Color.clear)
@@ -385,79 +385,79 @@ struct JournalSettingsPane: View {
 
     @ViewBuilder
     private var management: some View {
-            Section {
-                let identity = JournalIdentity.select(
-                    isPaired: self.appConfig.isPaired,
-                    sendConfirmed: self.appConfig.journalSendConfirmed,
-                    mark: self.journalMark
-                )
-                JournalMarkView(identity: identity)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+        Section {
+            let identity = JournalIdentity.select(
+                isPaired: self.appConfig.isPaired,
+                sendConfirmed: self.appConfig.journalSendConfirmed,
+                mark: self.journalMark
+            )
+            JournalMarkView(identity: identity)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+
+        Section {
+            Button(SourceVocabulary.openJournalLink) {
+                self.onOpenJournal()
             }
+            .disabled(self.conveyURL == nil)
+            .hoverEffect(.highlight)
+            .accessibilityLabel(SourceVocabulary.openJournalLink)
+            .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
 
-            Section {
-                Button(SourceVocabulary.openJournalLink) {
-                    self.onOpenJournal()
-                }
-                .disabled(self.conveyURL == nil)
-                .hoverEffect(.highlight)
-                .accessibilityLabel(SourceVocabulary.openJournalLink)
-                .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
-
-                if self.conveyURL == nil {
-                    Text(SourceVocabulary.notConnectedRowAffordance(isJournalPaired: self.appConfig.isPaired))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+            if self.conveyURL == nil {
+                Text(SourceVocabulary.notConnectedRowAffordance(isJournalPaired: self.appConfig.isPaired))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
+        }
 
-            Section {
-                LabeledContent(AppStrings.ios_home_body54(), value: self.pairedAtText)
+        Section {
+            LabeledContent(AppStrings.ios_home_body54(), value: self.pairedAtText)
 
-                DisclosureGroup(AppStrings.ios_migration_storageunavailable_action()) {
-                    LabeledContent(SourceVocabulary.journalShelfDeviceCertificateLabel, value: self.shortFingerprint)
-                    if self.appConfig.isPaired {
-                        let paired = self.tunnelManager.pairedJournalAddresses()
-                        if !paired.endpoints.isEmpty {
-                            LabeledContent(AppStrings.ios_home_body4()) {
-                                Text(verbatim: paired.endpoints
-                                    .map { JournalAddress.display(host: $0.host, port: $0.port) }
-                                    .joined(separator: "\n"))
-                                    .multilineTextAlignment(.trailing)
-                            }
-                        }
-                        LabeledContent(AppStrings.ios_home_route(), value: paired.relayHost.map { AppStrings.ios_home_body51("\($0)") } ?? AppStrings.ios_app_off())
-                        if self.tunnelManager.state.isConnected, let connectedAddress = self.tunnelManager.connectedAddress {
-                            LabeledContent(AppStrings.ios_home_body6(), value: connectedAddress)
+            DisclosureGroup(AppStrings.ios_migration_storageunavailable_action()) {
+                LabeledContent(SourceVocabulary.journalShelfDeviceCertificateLabel, value: self.shortFingerprint)
+                if self.appConfig.isPaired {
+                    let paired = self.tunnelManager.pairedJournalAddresses()
+                    if !paired.endpoints.isEmpty {
+                        LabeledContent(AppStrings.ios_home_body4()) {
+                            Text(verbatim: paired.endpoints
+                                .map { JournalAddress.display(host: $0.host, port: $0.port) }
+                                .joined(separator: "\n"))
+                                .multilineTextAlignment(.trailing)
                         }
                     }
+                    LabeledContent(AppStrings.ios_home_route(), value: paired.relayHost.map { AppStrings.ios_home_body51("\($0)") } ?? AppStrings.ios_app_off())
+                    if self.tunnelManager.state.isConnected, let connectedAddress = self.tunnelManager.connectedAddress {
+                        LabeledContent(AppStrings.ios_home_body6(), value: connectedAddress)
+                    }
                 }
+            }
 
-                Button(AppStrings.ios_home_reinstallnoticeforget(), role: .destructive) {
-                    self.showingForgetConfirm = true
-                }
-                .disabled(!self.appConfig.isPaired)
+            Button(AppStrings.ios_home_reinstallnoticeforget(), role: .destructive) {
+                self.showingForgetConfirm = true
+            }
+            .disabled(!self.appConfig.isPaired)
 
 #if SOLSTONE_SPL2
-                if self.showingForgetFirst && self.appConfig.isPaired {
-                    Text(AppStrings.ios_pairing_forgetfirst())
-                }
+            if self.showingForgetFirst && self.appConfig.isPaired {
+                Text(AppStrings.ios_pairing_forgetfirst())
+            }
 #endif
-                Button(AppStrings.ios_home_body52()) {
-                    if self.appConfig.isPaired {
+            Button(AppStrings.ios_home_body52()) {
+                if self.appConfig.isPaired {
 #if SOLSTONE_SPL2
-                        self.showingForgetFirst = true
+                    self.showingForgetFirst = true
 #else
-                        self.showingPairNewConfirm = true
+                    self.showingPairNewConfirm = true
 #endif
-                    } else {
-                        self.showingJournalLives = true
-                    }
+                } else {
+                    self.showingJournalLives = true
                 }
             }
+        }
     }
 
     private var shortFingerprint: String {

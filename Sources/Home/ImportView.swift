@@ -786,6 +786,10 @@ struct ImportView: View {
                 }
 
                 if let pairAction, let router = self.pairFlowRouter {
+                    if pairAction == .connectJournal {
+                        CreateJournalButton(identifier: "import.onDevice.createJournal")
+                            .buttonStyle(JournalSetupPrimaryButtonStyle())
+                    }
                     Button {
                         router.present(.ceremony)
                     } label: {

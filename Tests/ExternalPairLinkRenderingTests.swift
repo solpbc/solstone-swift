@@ -4,6 +4,7 @@
 @testable import solstone_swift
 import SolstoneSPL
 import SwiftUI
+import UIKit
 import XCTest
 
 nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
@@ -11,6 +12,15 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
         private(set) var count = 0
         func increment() { self.count += 1 }
     }
+    @MainActor
+    private static func modePicker(in view: UIView) -> UISegmentedControl? {
+        if let control = view as? UISegmentedControl { return control }
+        for child in view.subviews {
+            if let control = self.modePicker(in: child) { return control }
+        }
+        return nil
+    }
+
     @MainActor
     func testStagedAndOrdinaryEntryWaitForExplicitScan() async throws {
         let handoff = PairingHandoffState()
@@ -34,6 +44,7 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                 handoff.stagedDraft = "https://go.solstone.app/p#\(UniversalLinkRouterTests.canonicalBlob)"
             }
             var scannerMounts = 0
+            let mounted = XCTestExpectation(description: "the scanner mounted after selecting Scan")
             let pairCalls = PairCallCounter()
             let presence = PairFlowPresence()
             let view = PairFlowView(
@@ -41,7 +52,10 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                     await pairCalls.increment()
                     throw PairError.pairingWindowClosed
                 },
-                onScanPhaseMounted: { scannerMounts += 1 }, onBack: {}
+                onScanPhaseMounted: {
+                    scannerMounts += 1
+                    mounted.fulfill()
+                }, onBack: {}
             )
             .environment(config)
             .environment(release)
@@ -56,6 +70,10 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
             window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
             window.rootViewController = host
             window.makeKeyAndVisible()
+            defer {
+                window.isHidden = true
+                window.rootViewController = nil
+            }
             host.loadViewIfNeeded()
             host.view.frame = window.bounds
             window.layoutIfNeeded()
@@ -80,9 +98,15 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                 ))
             } else {
                 XCTAssertEqual(scannerMounts, 0, "opening Connect is not consent to scan")
+                let picker = try XCTUnwrap(Self.modePicker(in: host.view))
+                XCTAssertEqual(picker.numberOfSegments, 2)
+                XCTAssertEqual(picker.selectedSegmentIndex, 1)
+                picker.selectedSegmentIndex = 0
+                picker.sendActions(for: .valueChanged)
+                let result = await XCTWaiter.fulfillment(of: [mounted], timeout: 5)
+                XCTAssertEqual(result, .completed)
+                XCTAssertGreaterThan(scannerMounts, 0)
             }
-            window.isHidden = true
-            window.rootViewController = nil
         }
     }
 }

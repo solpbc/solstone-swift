@@ -46,6 +46,16 @@ final class PairFlowAnswerUITests: XCTestCase {
     }
 
     @MainActor
+    func testCancelUnverifiedPairingReturnsToPasteWithoutCameraFallback() {
+        let app = self.launch(["--ui-test-mark-could-not-verify"])
+        let cancel = app.buttons["pairFlow.answer.cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["pairFlow.pasteField"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["pairFlow.entry.error"].exists)
+    }
+
+    @MainActor
     func testConfirmDrawsTheMark() {
         let app = self.launch([])
         XCTAssertTrue(app.descendants(matching: .any)["journalMark"].waitForExistence(timeout: 10))

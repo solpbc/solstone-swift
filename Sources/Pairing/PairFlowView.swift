@@ -452,7 +452,7 @@ struct PairFlowView: View {
                     Text(AppStrings.ios_onboarding_dashboard())
                     Text(AppStrings.ios_onboarding_more())
                     Text(AppStrings.ios_onboarding_devices())
-                    CreateJournalButton().frame(minHeight: 44)
+                    CreateJournalButton(identifier: "pairFlow.createJournal").frame(minHeight: 44)
                 }
                 .font(.callout)
                 .padding(.vertical, 8)
@@ -521,6 +521,7 @@ struct PairFlowView: View {
                     .font(.body)
                     .foregroundStyle(.red)
                     .accessibilityLabel(AppStrings.ios_pairing_pairingcontent("\(errorMessage)"))
+                    .accessibilityIdentifier("pairFlow.entry.error")
             }
 
             if self.cameraDenied {
@@ -803,7 +804,7 @@ struct PairFlowView: View {
 
     private func startCouldNotVerifyCancel() {
         if self.declineHeldReplacement() { return }
-        self.startTeardown { self.restoreScanUI() }
+        self.startTeardown { self.restoreScanUI(mode: .paste) }
     }
 
     /// A held replacement has nothing to tear down. `false` when the question is about the stored
@@ -883,10 +884,10 @@ struct PairFlowView: View {
 
     private func resetForScan() {
         self.cancelFlowTask()
-        self.restoreScanUI()
+        self.restoreScanUI(mode: .scan)
     }
 
-    private func restoreScanUI(mode: EntryMode = .scan) {
+    private func restoreScanUI(mode: EntryMode) {
         self.errorMessage = nil
         self.pastedURL = ""
         self.coordinator.hasAutoPaired = false

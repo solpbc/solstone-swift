@@ -47,7 +47,7 @@ final class CalendarSourceShotTests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments += [
                 "--ui-test",
-                "--ui-test-no-journal",
+                "--ui-test-journal-mark",
                 "--ui-test-calendar=\(state.mode)",
                 "--ui-test-open-pane=source:calendar",
             ]

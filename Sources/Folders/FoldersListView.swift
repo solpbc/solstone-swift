@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 /// On iPhone, sits inside the single navigation stack; on iPad, sits inside the split detail column
 /// beside the pinned 412pt Home deck and pushes `FolderDetailView` on top.
 struct FoldersListView: View {
+    @Environment(AppConfig.self) private var appConfig
     @Environment(FoldersSourceHandle.self) private var handle
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -27,17 +28,21 @@ struct FoldersListView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if let notice = engine.pickerNotice {
-                    self.pickerNoticeCard(notice, engine: engine)
-                }
-
-                if folders.isEmpty {
-                    self.emptyCard
+                if self.appConfig.journalSendConfirmed {
+                    if let notice = engine.pickerNotice {
+                        self.pickerNoticeCard(notice, engine: engine)
+                    }
+                    if folders.isEmpty {
+                        self.emptyCard
+                    } else {
+                        self.addFolderButton
+                    }
                 } else {
-                    self.populatedList(folders: folders)
+                    JournalPrerequisite(history: true)
                 }
 
                 if !folders.isEmpty {
+                    self.populatedList(folders: folders)
                     SourceIntakeFacts(source: .folders)
                 }
             }
@@ -55,7 +60,7 @@ struct FoldersListView: View {
         ) { result in
             switch result {
             case .success(let urls):
-                guard let url = urls.first else { return }
+                guard self.appConfig.journalSendConfirmed, let url = urls.first else { return }
                 Task {
                     if let folderID = await engine.handlePickedFolder(url: url) {
                         self.openFolder(id: folderID)
@@ -107,20 +112,22 @@ struct FoldersListView: View {
         }
     }
 
+    private var addFolderButton: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Spacer(minLength: 0)
+            Button(FoldersVocabulary.addFolderPlus) {
+                self.handle.source.clearPickerNotice()
+                self.showingPicker = true
+            }
+            .buttonStyle(BrandProminentButtonStyle())
+            .controlSize(.large)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("folders.addFolder")
+        }
+    }
+
     private func populatedList(folders: [FolderRecord]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                Spacer(minLength: 0)
-                Button(FoldersVocabulary.addFolderPlus) {
-                    self.handle.source.clearPickerNotice()
-                    self.showingPicker = true
-                }
-                .buttonStyle(BrandProminentButtonStyle())
-                .controlSize(.large)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("folders.addFolder")
-            }
-
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(folders) { folder in
                     Button {
@@ -133,11 +140,13 @@ struct FoldersListView: View {
                 }
             }
 
-            Text(FoldersVocabulary.pickerHelper(isPad: self.isPad))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("folders.pickerHelper")
+            if self.appConfig.journalSendConfirmed {
+                Text(FoldersVocabulary.pickerHelper(isPad: self.isPad))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("folders.pickerHelper")
+            }
         }
     }
 

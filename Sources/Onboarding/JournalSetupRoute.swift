@@ -23,12 +23,17 @@ nonisolated enum JournalComputer: String, CaseIterable {
 
 struct CreateJournalButton: View {
     @State private var showingPicker = false
+    private let identifier: String
+
+    init(identifier: String = "journalSetup.setOneUp") {
+        self.identifier = identifier
+    }
 
     var body: some View {
         Button(AppStrings.ios_onboarding_newjournal()) {
             self.showingPicker = true
         }
-        .accessibilityIdentifier("journalSetup.setOneUp")
+        .accessibilityIdentifier(self.identifier)
         .sheet(isPresented: self.$showingPicker) {
             JournalComputerPicker()
         }
@@ -109,6 +114,7 @@ struct JournalSetupRoute<PairControl: View>: View {
     /// Whether to lead with the generic mark. Off where the surface's own title already is the
     /// mark (the journal pane), so the mark never appears twice.
     var showsMark: Bool = true
+    var createIdentifier = "journalSetup.setOneUp"
     @ViewBuilder var pairControl: () -> PairControl
 
     var body: some View {
@@ -151,7 +157,7 @@ struct JournalSetupRoute<PairControl: View>: View {
             subline: nil,
             identifier: "journalSetup.newDoor"
         ) {
-            CreateJournalButton()
+            CreateJournalButton(identifier: self.createIdentifier)
                 .buttonStyle(JournalSetupPrimaryButtonStyle())
         }
     }

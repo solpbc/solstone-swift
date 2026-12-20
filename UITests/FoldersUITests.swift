@@ -58,6 +58,42 @@ final class FoldersUITests: XCTestCase {
         XCTAssertTrue(app.buttons["folders.detail.pause"].waitForExistence(timeout: 5))
     }
 
+    @MainActor
+    func testUnpairedFoldersKeepExistingControlsWithoutOfferingNewSetup() {
+        let app = self.launch(["--ui-test-no-journal", "--ui-test-folders-state", "populated"])
+        self.tapDeckTile("dayHome.tile.folders", in: app)
+        let elements = app.descendants(matching: .any)
+        XCTAssertTrue(elements["journalSetup.prerequisite"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["folders.addFolder"].exists)
+        let row = app.buttons["folders.row.reading-pdfs-11111111"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let pause = app.buttons["folders.detail.pause"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["folders.detail.bringInOlder"].exists)
+        pause.tap()
+        XCTAssertTrue(app.buttons["folders.detail.resume"].waitForExistence(timeout: 5))
+        let toggle = app.switches["folders.detail.toggle"]
+        XCTAssertTrue(toggle.isEnabled)
+        toggle.tap()
+        XCTAssertTrue(elements["folders.detail.offReason"].waitForExistence(timeout: 5))
+        XCTAssertFalse(toggle.isEnabled)
+        XCTAssertFalse(app.buttons["folders.detail.confirm"].exists)
+    }
+
+    @MainActor
+    func testUnpairedUnfinishedFolderCanStillBeRemoved() {
+        let app = self.launch(["--ui-test-no-journal", "--ui-test-folders-state", "photos-setup"])
+        self.tapDeckTile("dayHome.tile.folders", in: app)
+        let row = app.buttons["folders.row.trip-photos-setup"]
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        row.tap()
+        XCTAssertTrue(app.buttons["folders.detail.remove"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["journalSetup.prerequisite"].exists)
+        XCTAssertFalse(app.buttons["folders.detail.confirm"].exists)
+        XCTAssertFalse(app.buttons["folders.detail.photos.interpretation.mixed"].exists)
+    }
+
     func testFoldersAttentionStateShowsRechooseControl() {
         let app = self.launch(["--ui-test-folders-state", "attention"])
 

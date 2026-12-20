@@ -108,6 +108,9 @@ struct OnThisPhoneMomentsView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(CalendarTransferHolder.self) private var calendar: CalendarTransferHolder?
     @Environment(ObsidianTransferHolder.self) private var obsidian: ObsidianTransferHolder?
+    #if SOLSTONE_PHOTOS_LIBRARY
+    @Environment(PhotosLibrarySourceHandle.self) private var photos: PhotosLibrarySourceHandle?
+    #endif
     @Environment(ScreenshotsSourceHandle.self) private var screenshots: ScreenshotsSourceHandle?
     @Environment(FoldersSourceHandle.self) private var folders: FoldersSourceHandle?
     @Environment(SafariSourceModel.self) private var safari: SafariSourceModel?
@@ -191,8 +194,17 @@ struct OnThisPhoneMomentsView: View {
                 }
 
                 if let displayAggregate = displayAggregate {
+                    let otherSources = self.otherWaitingSources
+                    let glowCount = self.appConfig.glowSession?.pendingCount ?? 0
+                    let hasOtherSources = !otherSources.isEmpty || glowCount > 0
+                    if self.displayedJournalGap.isShowing,
+                       !self.appConfig.isPaired || !migration.isEmpty || hasOtherSources {
+                        self.journalGapNotice
+                            .accessibilityIdentifier("onThisPhone.journalGap")
+                    }
                     if !displayAggregate.items.isEmpty,
-                       self.appConfig.isPaired {
+                       self.appConfig.isPaired,
+                       !migration.isEmpty || !hasOtherSources {
                         self.statusBlock(
                             migration: migration
                         )
@@ -203,7 +215,8 @@ struct OnThisPhoneMomentsView: View {
                         self.agedBacklogNudge(count: displayAggregate.items.count)
                     }
                     self.finishSyncingCard
-                    self.content(snapshot: displayAggregate)
+                    self.otherWaitingLinks(rows: otherSources, glowCount: glowCount)
+                    self.content(snapshot: displayAggregate, hasOtherSources: hasOtherSources)
                 }
             }
             .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
@@ -661,19 +674,60 @@ private extension OnThisPhoneMomentsView {
         }
     }
 
+    /// These sources contribute to the transfer total but have no item rows in the snapshot.
+    var otherWaitingSources: [StatusPaneWaitingRow] {
+        var rows = [
+            StatusPaneWaitingRow(source: .screenshots, count: self.screenshots?.source.waitingCount ?? 0),
+            StatusPaneWaitingRow(source: .folders, count: self.folders?.source.waitingCount ?? 0),
+            StatusPaneWaitingRow(source: .safari, count: self.safari?.waitingCount ?? 0),
+        ]
+        #if SOLSTONE_PHOTOS_LIBRARY
+        rows.append(StatusPaneWaitingRow(source: .photos, count: self.photos?.source.outboxWaitingCount ?? 0))
+        #endif
+        return rows.filter { $0.count > 0 || ($0.source == .safari && self.safari?.waitingIsKnown == false) }
+    }
+
     @ViewBuilder
-    func content(snapshot: OnThisPhoneAggregateSnapshot) -> some View {
-        let hasOtherSources = (self.screenshots?.source.waitingCount ?? 0) > 0
-            || (self.folders?.source.waitingCount ?? 0) > 0
-            || (self.safari?.waitingCount ?? 0) > 0
-            || self.safari?.waitingIsKnown == false
-            || (self.appConfig.glowSession?.pendingCount ?? 0) > 0
-        if hasOtherSources {
-            NavigationLink(value: ShellDestination.status) {
-                Text(SourceVocabulary.whatIsWaitingSection)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+    func otherWaitingLinks(rows: [StatusPaneWaitingRow], glowCount: Int) -> some View {
+        ForEach(rows, id: \.id) { row in
+            NavigationLink(value: row.destination) {
+                self.waitingLabel(
+                    row.name,
+                    detail: row.source == .safari && self.safari?.waitingIsKnown == false
+                        ? SafariVocabulary.unreadableCompact
+                        : LocalWaiting.title(row.count, known: true)
+                )
             }
+            .accessibilityIdentifier("onThisPhone.waiting.\(row.id)")
         }
+        if glowCount > 0 {
+            NavigationLink {
+                GlowSettings()
+            } label: {
+                self.waitingLabel(AppStrings.ios_glow_settings_title(), detail: LocalWaiting.title(glowCount, known: true))
+            }
+            .accessibilityIdentifier("onThisPhone.waiting.glow")
+        }
+    }
+
+    func waitingLabel(_ source: String, detail: String) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(source).font(ShellFont.tileName)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .foregroundStyle(.primary)
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    func content(snapshot: OnThisPhoneAggregateSnapshot, hasOtherSources: Bool) -> some View {
         if snapshot.items.isEmpty && !hasOtherSources {
             switch onThisPhoneEmptyInviteBranch(
                 isJournalPaired: self.appConfig.isPaired,
@@ -709,13 +763,13 @@ private extension OnThisPhoneMomentsView {
                 ForEach(LocalMemoryGroup.group(snapshot.items)) { group in
                     VStack(spacing: 2) {
                         ForEach(group.facets) { item in
-                    SwipeToDropRow(
-                        item: item,
-                        openRowID: self.$openRowID,
-                        onRequestRetry: { item in await self.requestRetry(item) },
-                        onRequestDrop: { item in self.requestDrop(item) },
-                        onDrop: { item in self.pendingDropItem = item }
-                    )
+                            SwipeToDropRow(
+                                item: item,
+                                openRowID: self.$openRowID,
+                                onRequestRetry: { item in await self.requestRetry(item) },
+                                onRequestDrop: { item in self.requestDrop(item) },
+                                onDrop: { item in self.pendingDropItem = item }
+                            )
                         }
                     }
                 }
@@ -745,7 +799,7 @@ private extension OnThisPhoneMomentsView {
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("onThisPhone.truthLine")
 
-                CreateJournalButton().buttonStyle(JournalSetupPrimaryButtonStyle())
+                CreateJournalButton(identifier: "onThisPhone.createJournal").buttonStyle(JournalSetupPrimaryButtonStyle())
                 Button {
                     self.showingConnectJournal = true
                 } label: {

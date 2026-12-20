@@ -9,6 +9,19 @@ final class JournalGapShotTests: XCTestCase {
     private let dayLine = "some of what you shared today didn't reach it."
 
     @MainActor
+    func testUnpairedWaitingLinkKeepsTheLossVisibleDuringTheVisit() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-no-journal", "--ui-test-seed-journal-loss",
+                               "--ui-test-seed-waiting-import", "--ui-test-open-pane=status"]
+        app.launch()
+        let waiting = app.descendants(matching: .any)["status.localWaiting"]
+        XCTAssertTrue(waiting.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.journalGap"].waitForExistence(timeout: 10))
+        waiting.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.journalGap"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testCaptureTheGapAndTheCaughtUpHome() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test", "--ui-test-seed-journal-loss"]

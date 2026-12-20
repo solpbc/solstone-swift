@@ -165,6 +165,7 @@ nonisolated struct FolderPhotoDetailPresentation: Equatable, Sendable {
 struct FolderDetailView: View {
     let folderID: String
 
+    @Environment(AppConfig.self) private var appConfig
     @Environment(FoldersSourceHandle.self) private var handle
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -196,12 +197,13 @@ struct FolderDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: self.folderID) { _, _ in
             self.rechooseRefusal = nil
+            self.showingOlderChooser = false
+        }
+        .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
+            if !confirmed { self.showingOlderChooser = false }
         }
         .task(id: self.folderID) {
             await engine.refreshJournalMetadata()
-            if let folder = engine.folder(id: self.folderID), folder.mode == .settingUp {
-                await engine.computePreview(folderID: self.folderID, range: self.selectedRange)
-            }
         }
         .task {
             await refreshNowPeriodically { self.now = Date() }
@@ -210,11 +212,12 @@ struct FolderDetailView: View {
 
     private func content(folder: FolderRecord, engine: FoldersEngine) -> some View {
         let state = FoldersEngine.stateForFolder(folder)
-        let showsChooser = folder.mode == .settingUp || self.showingOlderChooser
+        let canSetUp = self.appConfig.journalSendConfirmed
+        let isSetup = folder.mode == .settingUp
         let photoPresentation = FolderPhotoDetailPresentation(
             folder: folder,
             folderPhotosCapabilityListed: engine.folderPhotosCapabilityListed,
-            isPaired: engine.isPaired,
+            isPaired: canSetUp,
             hasHeldOutPhotoHistory: engine.hasHeldOutPhotoHistory(for: folder.id),
             olderPhotoHistoryScanned: engine.olderPhotoHistoryScanned(for: folder.id),
             recognizedExport: engine.recognizedExport(for: folder.id),
@@ -225,23 +228,24 @@ struct FolderDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 self.stateBlock(folder: folder, state: state, engine: engine)
 
-                if showsChooser {
-                    self.kindsBlock(folder: folder, engine: engine, isSetup: folder.mode == .settingUp)
-                    if photoPresentation.isVisible {
-                        self.photoSelectionBlock(folder: folder, engine: engine, presentation: photoPresentation)
-                    }
-                    self.facetBlock(folder: folder, engine: engine, isSetup: folder.mode == .settingUp)
-                    self.rangeAndPreviewBlock(folder: folder, engine: engine)
-                } else {
-                    self.kindsBlock(folder: folder, engine: engine, isSetup: false)
-                    if photoPresentation.isVisible {
-                        self.photoSelectionBlock(folder: folder, engine: engine, presentation: photoPresentation)
-                    }
-                    self.facetBlock(folder: folder, engine: engine, isSetup: false)
+                if !canSetUp {
+                    JournalPrerequisite(history: true)
                 }
-
-                if self.showsCloudBlock(folder: folder, engine: engine) {
-                    self.cloudBlock(folder: folder, engine: engine)
+                if canSetUp || !isSetup {
+                    self.kindsBlock(folder: folder, engine: engine, isSetup: isSetup)
+                    if photoPresentation.isVisible {
+                        self.photoSelectionBlock(folder: folder, engine: engine, presentation: photoPresentation)
+                    }
+                    self.facetBlock(folder: folder, engine: engine, isSetup: isSetup)
+                    if canSetUp && (isSetup || self.showingOlderChooser) {
+                        self.rangeAndPreviewBlock(folder: folder, engine: engine)
+                            .task(id: folder.id) {
+                                await engine.computePreview(folderID: folder.id, range: self.selectedRange)
+                            }
+                    }
+                    if self.showsCloudBlock(folder: folder, engine: engine) {
+                        self.cloudBlock(folder: folder, engine: engine)
+                    }
                 }
 
                 self.factsBlock(folder: folder)
@@ -320,9 +324,6 @@ struct FolderDetailView: View {
                             if enabled {
                                 engine.turnOn(folderID: folder.id)
                                 self.showingOlderChooser = false
-                                Task {
-                                    await engine.computePreview(folderID: folder.id, range: self.selectedRange)
-                                }
                             } else {
                                 self.showingOlderChooser = false
                                 engine.turnOff(folderID: folder.id)
@@ -331,6 +332,7 @@ struct FolderDetailView: View {
                     ))
                     .tint(.solOrange)
                     .frame(minHeight: 44)
+                    .disabled(folder.mode == .off && !self.appConfig.journalSendConfirmed)
                     .accessibilityIdentifier("folders.detail.toggle")
                 }
 
@@ -428,12 +430,9 @@ struct FolderDetailView: View {
                             .accessibilityIdentifier("folders.detail.checkNow")
                         }
 
-                        if !self.showingOlderChooser {
+                        if self.appConfig.journalSendConfirmed && !self.showingOlderChooser {
                             Button(FoldersVocabulary.bringInOlder) {
                                 self.showingOlderChooser = true
-                                Task {
-                                    await engine.computePreview(folderID: folder.id, range: self.selectedRange)
-                                }
                             }
                             .buttonStyle(.plain)
                             .font(.subheadline.weight(.medium))
@@ -605,6 +604,7 @@ struct FolderDetailView: View {
                         ))
                         .tint(.solOrange)
                         .frame(minHeight: 44)
+                        .disabled(!folder.photoPathOptedIn && !self.appConfig.journalSendConfirmed)
                         .accessibilityIdentifier("folders.detail.photos.optIn")
 
                         Text(self.photoOptInCaption(folder: folder, engine: engine))
@@ -687,7 +687,7 @@ struct FolderDetailView: View {
                         .accessibilityIdentifier("folders.detail.photos.exportNotice")
                 }
 
-                if presentation.showsScanOlderAction {
+                if self.appConfig.journalSendConfirmed && presentation.showsScanOlderAction {
                     Button {
                         engine.scanOlderPhotoHistory(id: folder.id)
                     } label: {

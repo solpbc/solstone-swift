@@ -150,6 +150,8 @@ struct NotificationsPane: View {
     @ViewBuilder private var historyActions: some View {
         switch NoticeRecovery.historyControl(self.historyLead) {
         case .pair:
+            CreateJournalButton(identifier: "shell.notifications.createJournal")
+                .buttonStyle(JournalSetupPrimaryButtonStyle())
             NavigationLink(value: ShellDestination.pairFlow) {
                 Text(AppStrings.ios_home_historypair())
             }

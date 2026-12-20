@@ -15,7 +15,7 @@ final class SafariSetUpChoiceUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += [
             "--ui-test",
-            "--ui-test-no-journal",
+            "--ui-test-journal-mark",
             "--ui-test-safari=\(mode)",
             "--ui-test-open-pane=source:safari",
         ]

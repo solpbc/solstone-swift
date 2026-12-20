@@ -509,56 +509,16 @@ struct StatusPane: View {
     /// up", and rendering `0` where a count goes invites reading it as a failure.
     @ViewBuilder
     private var leadSection: some View {
-        if !self.appConfig.isPaired && self.waitingTotal > 0 {
-            NavigationLink(value: ShellDestination.onThisDevice) {
-                Text(LocalWaiting.title(self.waitingTotal, known: self.safariSource?.waitingIsKnown != false))
-                    .font(.headline)
-            }
-            .accessibilityIdentifier("status.localWaiting")
-        } else {
-            self.connectionLead
-        }
-    }
-
-    private var connectionLead: some View {
         Section {
-            VStack(alignment: .leading, spacing: 2) {
-                switch self.leadModel.lead {
-                case .count(let count, let caption, let statusLine):
-                    Text("\(count)")
-                        .font(.system(size: self.heroCountSize, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.primary)
-                    if let caption {
-                        Text(caption)
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-                    }
-                    HStack(spacing: 6) {
-                        HomeStatusDot(state: self.pillState)
-                        Text(statusLine)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(self.leadStatusColor)
-                    }
-                    .padding(.top, caption == nil ? 4 : 8)
-                case .headline(let headline):
-                    HStack(spacing: 8) {
-                        HomeStatusDot(state: self.pillState)
-                        Text(headline)
-                            .font(ShellFont.display(26, relativeTo: .title))
-                            .foregroundStyle(.primary)
-                    }
+            if !self.appConfig.isPaired && self.waitingTotal > 0 {
+                NavigationLink(value: ShellDestination.onThisDevice) {
+                    Text(LocalWaiting.title(self.waitingTotal, known: self.safariSource?.waitingIsKnown != false))
+                        .font(.headline)
                 }
-                if let subline = self.leadModel.subline {
-                    Text(subline)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 4)
-                }
+                .accessibilityIdentifier("status.localWaiting")
+            } else {
+                self.connectionLead
             }
-            .padding(.vertical, 6)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("shell.pane.status.lead")
 
             if self.leadModel.showsJournalGapNotice {
                 VStack(alignment: .leading, spacing: 2) {
@@ -574,6 +534,46 @@ struct StatusPane: View {
                 .accessibilityIdentifier("shell.pane.status.journalGap")
             }
         }
+    }
+
+    private var connectionLead: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            switch self.leadModel.lead {
+            case .count(let count, let caption, let statusLine):
+                Text("\(count)")
+                    .font(.system(size: self.heroCountSize, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                if let caption {
+                    Text(caption)
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 6) {
+                    HomeStatusDot(state: self.pillState)
+                    Text(statusLine)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(self.leadStatusColor)
+                }
+                .padding(.top, caption == nil ? 4 : 8)
+            case .headline(let headline):
+                HStack(spacing: 8) {
+                    HomeStatusDot(state: self.pillState)
+                    Text(headline)
+                        .font(ShellFont.display(26, relativeTo: .title))
+                        .foregroundStyle(.primary)
+                }
+            }
+            if let subline = self.leadModel.subline {
+                Text(subline)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("shell.pane.status.lead")
     }
 
     /// Every waiting row opens that source, so the breakdown is a way in rather than
@@ -1009,7 +1009,7 @@ struct StatusPane: View {
             self.intakeSection
             if !self.appConfig.isPaired {
                 Section {
-                    JournalSetupRoute {
+                    JournalSetupRoute(createIdentifier: "status.createJournal") {
                         Button {
                             if self.presentation.isPhoneModal {
                                 let router = self.pairFlowRouter
