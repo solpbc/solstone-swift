@@ -304,10 +304,25 @@ struct DayHomeView: View {
                 if self.dynamicTypeSize.isAccessibilitySize {
                     self.statusPill
                 }
+                if !self.appConfig.isPaired {
+                    Button(action: self.onOpenStatus) {
+                        Label(
+                            LocalWaiting.title(self.backlogCount.knownCount, known: self.safariSource?.waitingIsKnown != false),
+                            systemImage: "tray.full"
+                        )
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("dayHome.localWaiting")
+                }
                 let partition = self.deckPartition
                 self.deckGrid(cards: self.deckCards(primaryTiles: partition.primaryTiles))
                 if !partition.quietFoldRows.isEmpty {
                     self.quietFoldCard(rows: partition.quietFoldRows)
+                }
+                if !self.appConfig.isPaired && !self.inSplitSidebar {
+                    CreateJournalButton()
+                        .buttonStyle(JournalSetupPrimaryButtonStyle())
                 }
             }
             .padding(ShellMetrics.screenMargin)
@@ -512,6 +527,9 @@ private extension DayHomeView {
             HomeDeckItem(route: .location, source: self.bundle.location),
             HomeDeckItem(route: .screencast, source: self.bundle.screencast),
         ]
+        if !self.appConfig.isPaired {
+            items.swapAt(1, 2)
+        }
         if let handle = self.calendarSourceHandle {
             items.append(HomeDeckItem(
                 route: .calendar,
@@ -567,7 +585,7 @@ private extension DayHomeView {
     }
 
     var deckPartition: HomeDeckPartition {
-        HomeDeckPartition.partition(self.deckItems)
+        HomeDeckPartition.partition(self.deckItems, localStart: !self.appConfig.isPaired)
     }
 
     /// The pairing this device's order belongs to. Unpaired is its own scope.
@@ -1168,9 +1186,14 @@ private extension DayHomeView {
             }
         } label: {
             HStack(spacing: 8) {
-                JournalMarkCompactChips(identity: self.journalIdentity)
-                JournalMarkInlineWords(words: self.journalIdentity.words)
-                    .font(.subheadline.weight(.medium))
+                if self.journalState.opensJournal {
+                    JournalMarkCompactChips(identity: self.journalIdentity)
+                    JournalMarkInlineWords(words: self.journalIdentity.words)
+                        .font(.subheadline.weight(.medium))
+                } else {
+                    Text(AppStrings.ios_onboarding_havejournal())
+                        .font(.subheadline)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44)
         }

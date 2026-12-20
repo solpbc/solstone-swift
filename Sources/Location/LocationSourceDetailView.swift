@@ -235,7 +235,16 @@ private extension LocationSourceDetailView {
             .foregroundStyle(.secondary)
     }
 
+    @ViewBuilder
     var openJournalBlock: some View {
+        if !self.appConfig.isPaired {
+            JournalPrerequisite()
+        } else {
+            self.journalControls
+        }
+    }
+
+    private var journalControls: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(SourceVocabulary.openJournalLink) {
                 self.showingJournal = true

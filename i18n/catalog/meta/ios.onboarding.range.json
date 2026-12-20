@@ -1,0 +1,16 @@
+{
+  "description": "connect your journal first so you only have to choose how far back to go once.",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 78,
+  "source_revision": "66ba241505fdb4e7fc0a06a6628b9623429b5fb536945bac300e23db04a04cac",
+  "risk": "consent",
+  "auto_merge": false
+}

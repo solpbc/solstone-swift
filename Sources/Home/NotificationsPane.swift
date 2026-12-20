@@ -185,8 +185,12 @@ struct NotificationsPane: View {
             }
             .hoverEffect(.highlight)
         case .on, .off:
-            Toggle(AppStrings.ios_home_localtoggle(), isOn: self.ownerSwitch)
-                .accessibilityIdentifier("shell.notifications.journalToggle")
+            if self.appConfig.journalSendConfirmed || self.pushManager.ownerEnabled {
+                Toggle(AppStrings.ios_home_localtoggle(), isOn: self.ownerSwitch)
+                    .accessibilityIdentifier("shell.notifications.journalToggle")
+            } else {
+                JournalPrerequisite()
+            }
             Text(NoticeCopy.localStatus(
                 historyLead: self.historyLead,
                 ownerEnabled: self.pushManager.ownerEnabled,

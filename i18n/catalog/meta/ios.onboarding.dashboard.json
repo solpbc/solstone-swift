@@ -1,0 +1,16 @@
+{
+  "description": "open your journal's dashboard on the computer where it runs or on any device already paired with it.",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "f57dfef9c8a9b6b0972af6721c11bec2c6cb23c6c8e6d18fa77617905c4a9d9a",
+  "risk": "routine",
+  "auto_merge": true
+}

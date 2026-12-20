@@ -139,6 +139,9 @@ private extension OnThisPhoneItemDetailView {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
+                if !self.appConfig.isPaired {
+                    JournalPrerequisite()
+                } else {
                 Button(SourceVocabulary.openJournalLink) {
                     self.showingJournal = true
                 }
@@ -152,6 +155,7 @@ private extension OnThisPhoneItemDetailView {
                         mark: RootShellView.storedJournalMark(),
                         path: OnThisPhoneItemDetailPresentation.journalPath(for: self.item)
                     )
+                }
                 }
             }
         }

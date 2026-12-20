@@ -295,6 +295,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
         // Nothing is open any more: the next tile asks for the unlock again.
         admission.revoke()
         self.notice = switch notice {
+        case .offline where config?.isPaired == false: AppStrings.ios_onboarding_dependency()
         case .offline: AppStrings.ios_webtile_offline()
         case .closed: AppStrings.ios_webtile_closed()
         case .busy: AppStrings.ios_webtile_busy()

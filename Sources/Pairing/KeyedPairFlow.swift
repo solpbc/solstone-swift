@@ -161,6 +161,7 @@ struct KeyedPairFlow: View {
                     .multilineTextAlignment(.center)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("pairing.fullMark")
+                ConfirmationWaiting()
                 VStack {
                     Button { self.answer(false, choice.id) } label: {
                         Text(SourceVocabulary.journalMarkMismatchButton).frame(maxWidth: .infinity, minHeight: 44)

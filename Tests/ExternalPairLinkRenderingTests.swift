@@ -12,7 +12,7 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
         func increment() { self.count += 1 }
     }
     @MainActor
-    func testStagedPasteNeverMountsScannerAndOrdinaryScanDoes() async throws {
+    func testStagedAndOrdinaryEntryWaitForExplicitScan() async throws {
         let handoff = PairingHandoffState()
         for staged in [true, false] {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -79,7 +79,7 @@ nonisolated final class ExternalPairLinkRenderingTests: XCTestCase {
                     stagedDraft: handoff.stagedDraft, presenceCount: presence.count
                 ))
             } else {
-                XCTAssertGreaterThan(scannerMounts, 0, "the hook must observe an actual scanner mount")
+                XCTAssertEqual(scannerMounts, 0, "opening Connect is not consent to scan")
             }
             window.isHidden = true
             window.rootViewController = nil

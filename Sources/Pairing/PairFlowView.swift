@@ -209,7 +209,7 @@ struct PairFlowView: View {
     @State private var phase: PairFlowPhase
     @State private var flowTask: Task<Void, Never>?
     @State private var flowGeneration = 0
-    @State private var mode: EntryMode = .scan
+    @State private var mode: EntryMode = .paste
     @State private var pastedURL = ""
     @State private var errorMessage: String?
     @State private var cameraDenied = false
@@ -249,7 +249,7 @@ struct PairFlowView: View {
             KeyedPairFlow(invitation: self.keyedInvitation, onBack: self.onBack, onComplete: self.onComplete) {
                 self.keyedInvitation = nil
                 self.resumeKeyed = false
-                self.restoreScanUI()
+                self.restoreScanUI(mode: .paste)
             }
         } else {
             self.entryFlow
@@ -295,6 +295,13 @@ struct PairFlowView: View {
                 self.startConfirmHeldJournal()
                 return
             }
+            #if SOLSTONE_SPL2
+            if self.startMode == .ceremony, self.appConfig.pendingKeyedMark,
+               self.handoff.stagedDraft == nil, self.handoff.pairURL == nil, self.handoff.pairURLError == nil {
+                self.resumeKeyed = true
+                return
+            }
+            #endif
             guard !self.coordinator.hasAutoPaired else { return }
             if let pairURLError = self.handoff.pairURLError {
                 self.fallbackTimer.cancel()
@@ -440,6 +447,18 @@ struct PairFlowView: View {
     @ViewBuilder
     private var pairingContent: some View {
         VStack(alignment: .leading, spacing: 16) {
+            DisclosureGroup(AppStrings.ios_onboarding_help()) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(AppStrings.ios_onboarding_dashboard())
+                    Text(AppStrings.ios_onboarding_more())
+                    Text(AppStrings.ios_onboarding_devices())
+                    CreateJournalButton().frame(minHeight: 44)
+                }
+                .font(.callout)
+                .padding(.vertical, 8)
+            }
+            .accessibilityIdentifier("pairFlow.help")
+
             Picker(
                 AppStrings.ios_pairing_pairingcontent4(),
                 selection: Binding(
@@ -540,6 +559,7 @@ struct PairFlowView: View {
             JournalMarkView(identity: .mark(mark))
                 .frame(maxWidth: .infinity, alignment: .center)
 
+            ConfirmationWaiting()
             self.answerFeedback
 
             Button(SourceVocabulary.journalMarkConfirmButton) {
@@ -590,6 +610,7 @@ struct PairFlowView: View {
             JournalMarkView(identity: .unavailable)
                 .frame(maxWidth: .infinity, alignment: .center)
 
+            ConfirmationWaiting()
             self.answerFeedback
 
             Button(SourceVocabulary.journalMarkCouldNotVerifyContinue) {
@@ -865,13 +886,13 @@ struct PairFlowView: View {
         self.restoreScanUI()
     }
 
-    private func restoreScanUI() {
+    private func restoreScanUI(mode: EntryMode = .scan) {
         self.errorMessage = nil
         self.pastedURL = ""
         self.coordinator.hasAutoPaired = false
         self.linkAttemptInFlight = false
         self.phase = .pairing
-        self.selectMode(.scan)
+        self.selectMode(mode)
     }
 
     private func handlePastedURL() async {

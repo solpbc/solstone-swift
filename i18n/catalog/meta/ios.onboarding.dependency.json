@@ -1,0 +1,16 @@
+{
+  "description": "connect your journal to set this up. you can keep gathering memories on this device in the meantime.",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "67843f9334fe77cbecf02baea72dfa762d89df9a6b591fcca76a911f8f04b29d",
+  "risk": "consent",
+  "auto_merge": false
+}

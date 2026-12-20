@@ -106,6 +106,11 @@ nonisolated func magicMomentShownCandidate(
 
 struct OnThisPhoneMomentsView: View {
     @Environment(AppConfig.self) private var appConfig
+    @Environment(CalendarTransferHolder.self) private var calendar: CalendarTransferHolder?
+    @Environment(ObsidianTransferHolder.self) private var obsidian: ObsidianTransferHolder?
+    @Environment(ScreenshotsSourceHandle.self) private var screenshots: ScreenshotsSourceHandle?
+    @Environment(FoldersSourceHandle.self) private var folders: FoldersSourceHandle?
+    @Environment(SafariSourceModel.self) private var safari: SafariSourceModel?
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
     @Environment(ObserverManager.self) private var observerManager
     @Environment(MobileSegmentUploader.self) private var mobileSegmentUploader
@@ -241,6 +246,12 @@ struct OnThisPhoneMomentsView: View {
             }
             .onChange(of: self.watchUploaderHolder.failedCount) { _, _ in
                 self.coalescer.schedule { await self.loadSnapshot(trigger: .watchCounts) }
+            }
+            .onChange(of: self.calendar?.pendingCount) { _, _ in
+                self.coalescer.schedule { await self.loadSnapshot(trigger: .observerCounts) }
+            }
+            .onChange(of: self.obsidian?.pendingCount) { _, _ in
+                self.coalescer.schedule { await self.loadSnapshot(trigger: .observerCounts) }
             }
             .onChange(of: self.shareTransferHolder.pendingCount) { _, _ in
                 self.coalescer.schedule { await self.loadSnapshot(trigger: .importCounts) }
@@ -652,7 +663,18 @@ private extension OnThisPhoneMomentsView {
 
     @ViewBuilder
     func content(snapshot: OnThisPhoneAggregateSnapshot) -> some View {
-        if snapshot.items.isEmpty {
+        let hasOtherSources = (self.screenshots?.source.waitingCount ?? 0) > 0
+            || (self.folders?.source.waitingCount ?? 0) > 0
+            || (self.safari?.waitingCount ?? 0) > 0
+            || self.safari?.waitingIsKnown == false
+            || (self.appConfig.glowSession?.pendingCount ?? 0) > 0
+        if hasOtherSources {
+            NavigationLink(value: ShellDestination.status) {
+                Text(SourceVocabulary.whatIsWaitingSection)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        if snapshot.items.isEmpty && !hasOtherSources {
             switch onThisPhoneEmptyInviteBranch(
                 isJournalPaired: self.appConfig.isPaired,
                 hasWelcomeFraming: self.welcomeFraming != nil,
@@ -684,7 +706,9 @@ private extension OnThisPhoneMomentsView {
             }
         } else {
             LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(snapshot.items) { item in
+                ForEach(LocalMemoryGroup.group(snapshot.items)) { group in
+                    VStack(spacing: 2) {
+                        ForEach(group.facets) { item in
                     SwipeToDropRow(
                         item: item,
                         openRowID: self.$openRowID,
@@ -692,6 +716,8 @@ private extension OnThisPhoneMomentsView {
                         onRequestDrop: { item in self.requestDrop(item) },
                         onDrop: { item in self.pendingDropItem = item }
                     )
+                        }
+                    }
                 }
             }
         }
@@ -719,14 +745,15 @@ private extension OnThisPhoneMomentsView {
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("onThisPhone.truthLine")
 
+                CreateJournalButton().buttonStyle(JournalSetupPrimaryButtonStyle())
                 Button {
                     self.showingConnectJournal = true
                 } label: {
                     Text(SourceVocabulary.onThisPhoneConnectJournalButton)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(BrandProminentButtonStyle())
-                .controlSize(.regular)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
                 .accessibilityIdentifier("onThisPhone.connectJournalButton")
             }
         }
@@ -979,6 +1006,9 @@ private struct OnThisPhoneRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
+            if let size = OnThisPhoneItemDetailPresentation.sizeText(bytes: self.item.bytes) {
+                Text(size).font(.caption).foregroundStyle(.secondary)
+            }
             if shouldShowChip(self.item.sendState) {
                 SendStateChip(state: self.item.sendState)
             }
@@ -988,6 +1018,28 @@ private struct OnThisPhoneRow: View {
         .background(Color.deckSurface, in: ShellMetrics.cardShape)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(self.item.voiceOverText)
+        .accessibilityValue(OnThisPhoneItemDetailPresentation.sizeText(bytes: self.item.bytes) ?? "")
         .accessibilityIdentifier("onThisPhone.row.\(self.item.id)")
+    }
+}
+
+/// Keep an interval's facets together while preserving each preview and the existing group drop.
+nonisolated struct LocalMemoryGroup: Identifiable {
+    let id: String
+    var facets: [OnThisPhoneItem]
+
+    static func group(_ items: [OnThisPhoneItem]) -> [Self] {
+        var groups: [Self] = []
+        var indices: [String: Int] = [:]
+        for item in items {
+            let key = item.dropGroupID ?? item.id
+            if let index = indices[key] {
+                groups[index].facets.append(item)
+            } else {
+                indices[key] = groups.count
+                groups.append(Self(id: key, facets: [item]))
+            }
+        }
+        return groups
     }
 }

@@ -1,0 +1,16 @@
+{
+  "description": "when you confirm, your waiting memories will go to this journal.",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "6354b4e6d9ae4ce1eb0c950e19b3839ecd3f8204c0bc6c112afe0698934d1a62",
+  "risk": "consent",
+  "auto_merge": false
+}

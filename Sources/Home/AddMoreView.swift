@@ -741,13 +741,15 @@ struct AddMoreView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let openSetup = self.openJournalSetupAction {
+                    CreateJournalButton().buttonStyle(JournalSetupPrimaryButtonStyle())
                     Button {
                         openSetup()
                     } label: {
                         Text(AppStrings.ios_addmore_fallback_unpaired_action())
                             .frame(maxWidth: self.dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
                     }
-                    .buttonStyle(BrandProminentButtonStyle())
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
                     .accessibilityIdentifier("addMore.fallback.connectJournal")
                 }
             }

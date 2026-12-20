@@ -13,6 +13,11 @@ struct ScreenshotsSourceDetailView: View {
 }
 
 private struct ScreenshotsPage: View {
+    @Environment(AppConfig.self) private var config
+    private var needsJournal: Bool {
+        !self.config.journalSendConfirmed && !self.source.snapshot.everOn
+    }
+
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .subheadline) private var markWidth: CGFloat = 24
@@ -35,7 +40,9 @@ private struct ScreenshotsPage: View {
                     .background(Color.deckSurface, in: ShellMetrics.cardShape)
                     .accessibilityIdentifier("screenshots.page.valueLine")
 
-                if view.showChooser {
+                if self.needsJournal {
+                    JournalPrerequisite(history: true)
+                } else if view.showChooser {
                     self.chooser(snapshot)
                 } else if view.showTurnOn {
                     self.turnOnButton
@@ -59,9 +66,11 @@ private struct ScreenshotsPage: View {
         .accessibilityIdentifier("screenshots.page")
         .navigationTitle(ScreenshotsVocabulary.label)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await self.source.foreground() }
+        .task(id: self.needsJournal) {
+            if !self.needsJournal { await self.source.foreground() }
+        }
         .onChange(of: self.scenePhase) { _, phase in
-            guard phase == .active else { return }
+            guard phase == .active, !self.needsJournal else { return }
             Task { await self.source.foreground() }
         }
     }
@@ -184,7 +193,7 @@ private struct ScreenshotsPage: View {
                 if let reason = snapshot.view.pageReason {
                     SourceDetailReasonLine(message: reason)
                         .accessibilityIdentifier("screenshots.page.reason")
-                    if snapshot.view.opensSettings { self.settingsButton }
+                    if snapshot.view.opensSettings && !self.needsJournal { self.settingsButton }
                 }
                 if snapshot.everOn {
                     self.toggle(snapshot)

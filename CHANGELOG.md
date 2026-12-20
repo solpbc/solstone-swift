@@ -10,6 +10,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - if older audio couldn't reach your journal, you can now save a copy from the audio screen. diagnostics also show how many files have each kind of timing problem.
 
+### Changed
+
+- you can start using the solstone app before you connect a journal. choose what to remember and see what’s waiting on this device.
+
 ## [2.0.40 (196)] - 2026-12-19
 
 ### Changed

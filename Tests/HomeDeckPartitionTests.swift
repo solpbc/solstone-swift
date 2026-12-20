@@ -48,6 +48,9 @@ nonisolated final class HomeDeckPartitionTests: XCTestCase {
         let result = HomeDeckPartition.partition(items)
         XCTAssertEqual(result.primaryTiles.map(\.route), [.audio, .screencast])
         XCTAssertTrue(result.quietFoldRows.isEmpty)
+        let local = HomeDeckPartition.partition(items, localStart: true)
+        XCTAssertEqual(local.primaryTiles.map(\.route), [.audio, .location, .screencast])
+        XCTAssertTrue(local.quietFoldRows.isEmpty)
     }
 
     func testQuietFoldTruthTableAndFaultPromotion() {

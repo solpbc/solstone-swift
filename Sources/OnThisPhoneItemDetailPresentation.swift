@@ -41,6 +41,13 @@ nonisolated struct OnThisPhoneDetailRow: Identifiable, Equatable, Sendable {
 }
 
 nonisolated enum OnThisPhoneItemDetailPresentation {
+    nonisolated static func sizeText(bytes: Int64?) -> String? {
+        guard let bytes else {
+            return nil
+        }
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
     static func journalPath(for item: OnThisPhoneItem) -> String {
         if item.sourceKind == .share, let path = ShareImportID.detailPath(for: item.importID) {
             return path
@@ -391,13 +398,6 @@ private extension OnThisPhoneItemDetailPresentation {
         default:
             return false
         }
-    }
-
-    nonisolated static func sizeText(bytes: Int64?) -> String? {
-        guard let bytes else {
-            return nil
-        }
-        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 
     nonisolated static func nonEmpty(_ value: String?) -> String? {

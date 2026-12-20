@@ -56,7 +56,8 @@ struct WelcomeScreen: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
-                .buttonStyle(BrandQuietButtonStyle())
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
                 .controlSize(.large)
                 .accessibilityIdentifier("welcome.alreadyHaveOne")
             }

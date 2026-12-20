@@ -1,0 +1,16 @@
+{
+  "description": "in the network view, scroll to devices and choose pair a device.",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "bc7abeba21a1747b25230e6eb68c390ba11b04bef513bde2ed8e49f69afa1113",
+  "risk": "routine",
+  "auto_merge": true
+}

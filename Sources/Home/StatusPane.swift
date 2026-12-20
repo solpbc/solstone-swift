@@ -509,6 +509,18 @@ struct StatusPane: View {
     /// up", and rendering `0` where a count goes invites reading it as a failure.
     @ViewBuilder
     private var leadSection: some View {
+        if !self.appConfig.isPaired && self.waitingTotal > 0 {
+            NavigationLink(value: ShellDestination.onThisDevice) {
+                Text(LocalWaiting.title(self.waitingTotal, known: self.safariSource?.waitingIsKnown != false))
+                    .font(.headline)
+            }
+            .accessibilityIdentifier("status.localWaiting")
+        } else {
+            self.connectionLead
+        }
+    }
+
+    private var connectionLead: some View {
         Section {
             VStack(alignment: .leading, spacing: 2) {
                 switch self.leadModel.lead {

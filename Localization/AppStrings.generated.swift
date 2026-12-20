@@ -2436,22 +2436,39 @@ nonisolated enum AppStrings {
     static func ios_onboarding_body7_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e626f647937") }
     static func ios_onboarding_computer() -> String { render("m696f732e6f6e626f617264696e672e636f6d7075746572", []) }
     static func ios_onboarding_computer_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e636f6d7075746572") }
+    static func ios_onboarding_dashboard() -> String { render("m696f732e6f6e626f617264696e672e64617368626f617264", []) }
+    static func ios_onboarding_dashboard_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e64617368626f617264") }
+    static func ios_onboarding_dependency() -> String { render("m696f732e6f6e626f617264696e672e646570656e64656e6379", []) }
+    static func ios_onboarding_dependency_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e646570656e64656e6379") }
+    static func ios_onboarding_devices() -> String { render("m696f732e6f6e626f617264696e672e64657669636573", []) }
+    static func ios_onboarding_devices_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e64657669636573") }
     static func ios_onboarding_havejournal() -> String { render("m696f732e6f6e626f617264696e672e686176656a6f75726e616c", []) }
     static func ios_onboarding_havejournal_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e686176656a6f75726e616c") }
+    static func ios_onboarding_help() -> String { render("m696f732e6f6e626f617264696e672e68656c70", []) }
+    static func ios_onboarding_help_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e68656c70") }
     static func ios_onboarding_journallivespromise() -> String { render("m696f732e6f6e626f617264696e672e6a6f75726e616c6c6976657370726f6d697365", []) }
     static func ios_onboarding_journallivespromise_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6a6f75726e616c6c6976657370726f6d697365") }
     static func ios_onboarding_linux() -> String { render("m696f732e6f6e626f617264696e672e6c696e7578", []) }
     static func ios_onboarding_linux_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6c696e7578") }
     static func ios_onboarding_localintro() -> String { render("m696f732e6f6e626f617264696e672e6c6f63616c696e74726f", []) }
     static func ios_onboarding_localintro_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6c6f63616c696e74726f") }
+    static func ios_onboarding_localwaiting(_ count: Int, _ value0: String) -> String { render("m696f732e6f6e626f617264696e672e6c6f63616c77616974696e67", [Int64(count), value0, String(count)]) }
     static func ios_onboarding_mac() -> String { render("m696f732e6f6e626f617264696e672e6d6163", []) }
     static func ios_onboarding_mac_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6d6163") }
+    static func ios_onboarding_more() -> String { render("m696f732e6f6e626f617264696e672e6d6f7265", []) }
+    static func ios_onboarding_more_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6d6f7265") }
     static func ios_onboarding_newjournal() -> String { render("m696f732e6f6e626f617264696e672e6e65776a6f75726e616c", []) }
     static func ios_onboarding_newjournal_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6e65776a6f75726e616c") }
+    static func ios_onboarding_ondevice() -> String { render("m696f732e6f6e626f617264696e672e6f6e646576696365", []) }
+    static func ios_onboarding_ondevice_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6f6e646576696365") }
+    static func ios_onboarding_range() -> String { render("m696f732e6f6e626f617264696e672e72616e6765", []) }
+    static func ios_onboarding_range_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e72616e6765") }
     static func ios_onboarding_starthint() -> String { render("m696f732e6f6e626f617264696e672e737461727468696e74", []) }
     static func ios_onboarding_starthint_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e737461727468696e74") }
     static func ios_onboarding_startlocal() -> String { render("m696f732e6f6e626f617264696e672e73746172746c6f63616c", []) }
     static func ios_onboarding_startlocal_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e73746172746c6f63616c") }
+    static func ios_onboarding_syncmark() -> String { render("m696f732e6f6e626f617264696e672e73796e636d61726b", []) }
+    static func ios_onboarding_syncmark_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e73796e636d61726b") }
     static func ios_onboarding_windows() -> String { render("m696f732e6f6e626f617264696e672e77696e646f7773", []) }
     static func ios_onboarding_windows_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e77696e646f7773") }
     static func ios_pairing_approval_checking() -> String { render("m696f732e70616972696e672e617070726f76616c2e636865636b696e67", []) }

@@ -75,7 +75,7 @@ nonisolated func shellMenuCommandIsEnabled(
 
     return switch target {
     case .journal:
-        journalState.opensJournal
+        true
     case .journalSetup:
         journalState != .linkedOnline
     case .deckToggle, .status, .import, .addMore, .shelf:
@@ -133,7 +133,7 @@ struct ShellMenuCommands: Commands {
 
     private func perform(_ target: ShellMenuTarget) {
         if let destination = target.destination {
-            self.nav.selectFromDeck(destination)
+            self.nav.selectFromDeck(target == .journal && self.journalState == .noJournal ? .journalSetup : destination)
             return
         }
 

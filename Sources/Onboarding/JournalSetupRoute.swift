@@ -54,6 +54,7 @@ private struct JournalComputerPicker: View {
                         } label: {
                             HStack {
                                 Text(computer.label)
+                                    .frame(minWidth: 44, minHeight: 44)
                                 if self.selection == computer {
                                     Image(systemName: "checkmark").accessibilityHidden(true)
                                 }
@@ -97,25 +98,6 @@ private struct JournalComputerPicker: View {
     }
 }
 
-/// Layout policy for the two setup doors.
-nonisolated enum JournalSetupLayout {
-    /// Narrowest container width at which the two doors sit side by side without
-    /// wrapping their primary action labels. Below this they stack vertically even
-    /// in a regular horizontal size class (for example, a narrow split detail pane).
-    static let sideBySideMinimumWidth: CGFloat = 540
-
-    static func laysOutSideBySide(
-        horizontalSizeClass: UserInterfaceSizeClass?,
-        dynamicTypeSize: DynamicTypeSize,
-        containerWidth: CGFloat
-    ) -> Bool {
-        guard horizontalSizeClass == .regular, !dynamicTypeSize.isAccessibilitySize else {
-            return false
-        }
-        return containerWidth == 0 || containerWidth >= Self.sideBySideMinimumWidth
-    }
-}
-
 /// The one way to get from no journal to a journal, drawn the same everywhere it appears:
 /// the setup pane, the journal pane and status.
 ///
@@ -128,10 +110,6 @@ struct JournalSetupRoute<PairControl: View>: View {
     /// mark (the journal pane), so the mark never appears twice.
     var showsMark: Bool = true
     @ViewBuilder var pairControl: () -> PairControl
-
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var containerWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 20) {
@@ -157,30 +135,12 @@ struct JournalSetupRoute<PairControl: View>: View {
                 .accessibilityIdentifier("journalSetup.dataLine")
         }
         .frame(maxWidth: 560)
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { self.containerWidth = $0 }
     }
 
-    /// Side by side where there is room for both; stacked on a phone, in narrow split
-    /// detail panes, and at accessibility sizes.
-    @ViewBuilder
     private var doors: some View {
-        if JournalSetupLayout.laysOutSideBySide(
-            horizontalSizeClass: self.horizontalSizeClass,
-            dynamicTypeSize: self.dynamicTypeSize,
-            containerWidth: self.containerWidth
-        ) {
-            HStack(alignment: .top, spacing: ShellMetrics.gutter) {
-                self.newJournalDoor
-                self.haveOneDoor
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            VStack(spacing: ShellMetrics.gutter) {
-                self.newJournalDoor
-                self.haveOneDoor
-            }
+        VStack(spacing: ShellMetrics.gutter) {
+            self.newJournalDoor
+            self.haveOneDoor
         }
     }
 
@@ -293,5 +253,82 @@ struct JournalSetupSecondaryButtonStyle: ButtonStyle {
 struct JournalSetupPairLabel: View {
     var body: some View {
         Text(SourceVocabulary.journalLivesConnectAction)
+    }
+}
+
+@MainActor
+enum LocalWaiting {
+    static func title(_ count: Int, known: Bool) -> String {
+        guard count > 0, known else { return AppStrings.ios_onboarding_ondevice() }
+        return AppStrings.ios_onboarding_localwaiting(count, "\(count)")
+    }
+}
+
+struct JournalPrerequisite: View {
+    @Environment(\.openJournalSetupAction) private var openSetup
+    var history = false
+
+    var body: some View {
+        Label(
+            self.history ? AppStrings.ios_onboarding_range() : AppStrings.ios_onboarding_dependency(),
+            systemImage: "book.closed"
+        )
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityIdentifier("journalSetup.prerequisite")
+        if let openSetup {
+            Button(action: openSetup) {
+                Text(SourceVocabulary.journalLivesTitle)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Read the same transfer totals as Home, including held and paused memories.
+/// Optional holders let standalone recovery flows omit an unavailable total.
+struct ConfirmationWaiting: View {
+    @Environment(AppConfig.self) private var config
+    @Environment(MobileSegmentTransferHolder.self) private var mobile: MobileSegmentTransferHolder?
+    @Environment(WatchUploaderHolder.self) private var watch: WatchUploaderHolder?
+    @Environment(ShareTransferHolder.self) private var share: ShareTransferHolder?
+    @Environment(CalendarTransferHolder.self) private var calendar: CalendarTransferHolder?
+    @Environment(ObsidianTransferHolder.self) private var obsidian: ObsidianTransferHolder?
+    @Environment(SafariSourceModel.self) private var safari: SafariSourceModel?
+    @Environment(ScreenshotsSourceHandle.self) private var screenshots: ScreenshotsSourceHandle?
+    @Environment(FoldersSourceHandle.self) private var folders: FoldersSourceHandle?
+    #if SOLSTONE_PHOTOS_LIBRARY
+    @Environment(PhotosLibrarySourceHandle.self) private var photos: PhotosLibrarySourceHandle?
+    #endif
+
+    private var pending: Int? {
+        guard let mobile, let watch, let share, self.safari?.waitingIsKnown != false else { return nil }
+        #if SOLSTONE_PHOTOS_LIBRARY
+        let photoCount = self.photos?.source.outboxWaitingCount ?? 0
+        #else
+        let photoCount = 0
+        #endif
+        return uploadTotals(
+            mobileSegment: mobile, watch: watch, share: share, calendar: self.calendar,
+            safari: self.safari, obsidian: self.obsidian,
+            screenshotsPending: self.screenshots?.source.waitingCount ?? 0,
+            photosPending: photoCount, foldersPending: self.folders?.source.waitingCount ?? 0,
+            glowPending: self.config.glowSession?.pendingCount ?? 0
+        ).pending
+    }
+
+    var body: some View {
+        if self.pending != 0 {
+            VStack(alignment: .leading, spacing: 4) {
+                if let pending {
+                    Text(LocalWaiting.title(pending, known: true)).font(.headline)
+                }
+                Text(AppStrings.ios_onboarding_syncmark()).font(.callout)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("pairFlow.waiting")
+        }
     }
 }

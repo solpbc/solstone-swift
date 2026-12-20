@@ -1,0 +1,16 @@
+{
+  "description": "on a phone, start with more.",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 28,
+  "source_revision": "fbe0b5c46c2ceda32a2f35fd2b0ad01a2dc247aeb45945491453c6bf13f83ea4",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -59,11 +59,7 @@ struct OnboardingScaffold<Content: View>: View {
         ScrollView {
             VStack(alignment: self.alignment, spacing: 24) {
                 if self.showsBrandMark {
-                    Image("SolWordmark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 104, height: 104)
-                        .accessibilityHidden(true)
+                    WelcomeIllustration()
                 }
 
                 VStack(alignment: self.alignment, spacing: 12) {
@@ -77,6 +73,7 @@ struct OnboardingScaffold<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: self.frameAlignment)
             .padding(24)
         }
+        .defaultScrollAnchor(self.showsBrandMark ? .center : .top, for: .alignment)
         .background(self.ground.ignoresSafeArea())
     }
 
@@ -124,6 +121,43 @@ struct OnboardingScaffold<Content: View>: View {
             Text(self.subtitle)
                 .font(.body)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct WelcomeIllustration: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone")
+                .rotationEffect(.degrees(-9))
+            self.trail
+            Image("SolWordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 96, height: 96)
+                .scaleEffect(self.appeared || self.reduceMotion ? 1 : 0.85)
+            self.trail
+            Image(systemName: "book.closed")
+                .rotationEffect(.degrees(9))
+        }
+        .font(.system(size: 42, weight: .light))
+        .foregroundStyle(Color.inkSoft)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(self.reduceMotion ? nil : .easeOut(duration: 0.55)) {
+                self.appeared = true
+            }
+        }
+    }
+
+    private var trail: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3) { _ in
+                Circle().frame(width: 3, height: 3)
+            }
         }
     }
 }

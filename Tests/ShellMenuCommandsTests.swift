@@ -63,7 +63,7 @@ final class ShellMenuCommandsTests: XCTestCase {
                 journalState: .linkedOffline
             )
         )
-        XCTAssertFalse(
+        XCTAssertTrue(
             shellMenuCommandIsEnabled(
                 .journal,
                 onboardingIsCompleted: true,

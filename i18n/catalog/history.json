@@ -24339,8 +24339,56 @@
       "selector": null
     },
     {
+      "id": "ios.onboarding.dashboard",
+      "resource": "m696f732e6f6e626f617264696e672e64617368626f617264",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.dependency",
+      "resource": "m696f732e6f6e626f617264696e672e646570656e64656e6379",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.devices",
+      "resource": "m696f732e6f6e626f617264696e672e64657669636573",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.onboarding.havejournal",
       "resource": "m696f732e6f6e626f617264696e672e686176656a6f75726e616c",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.help",
+      "resource": "m696f732e6f6e626f617264696e672e68656c70",
       "namespace": "ios.onboarding",
       "owner": "ios",
       "tombstone": false,
@@ -24387,6 +24435,38 @@
       "selector": null
     },
     {
+      "id": "ios.onboarding.localwaiting",
+      "resource": "m696f732e6f6e626f617264696e672e6c6f63616c77616974696e67",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "value0",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "ios.onboarding.mac",
       "resource": "m696f732e6f6e626f617264696e672e6d6163",
       "namespace": "ios.onboarding",
@@ -24399,8 +24479,44 @@
       "selector": null
     },
     {
+      "id": "ios.onboarding.more",
+      "resource": "m696f732e6f6e626f617264696e672e6d6f7265",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.onboarding.newjournal",
       "resource": "m696f732e6f6e626f617264696e672e6e65776a6f75726e616c",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.ondevice",
+      "resource": "m696f732e6f6e626f617264696e672e6f6e646576696365",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.range",
+      "resource": "m696f732e6f6e626f617264696e672e72616e6765",
       "namespace": "ios.onboarding",
       "owner": "ios",
       "tombstone": false,
@@ -24425,6 +24541,18 @@
     {
       "id": "ios.onboarding.startlocal",
       "resource": "m696f732e6f6e626f617264696e672e73746172746c6f63616c",
+      "namespace": "ios.onboarding",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.onboarding.syncmark",
+      "resource": "m696f732e6f6e626f617264696e672e73796e636d61726b",
       "namespace": "ios.onboarding",
       "owner": "ios",
       "tombstone": false,

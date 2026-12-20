@@ -42,7 +42,11 @@ struct SafariSourceDetailView: View {
                         .background(Color.deckSurface, in: ShellMetrics.cardShape)
                         .accessibilityIdentifier("safari.page.valueLine")
                     if SafariSetUpStep.isShown(snapshot: self.model.snapshot, everSetUp: self.model.everSetUp) {
-                        self.setUpSteps(status)
+                        if !self.appConfig.isPaired {
+                            JournalPrerequisite()
+                        } else {
+                            self.setUpSteps(status)
+                        }
                     } else {
                         if self.model.snapshot?.lastAccepted != nil, !self.sawWorking {
                             self.workingBlock

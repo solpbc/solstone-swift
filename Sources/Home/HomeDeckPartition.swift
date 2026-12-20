@@ -49,14 +49,19 @@ nonisolated struct HomeDeckPartition: Equatable, Sendable {
     ///   and its green status dot are strictly truthful (never folded, never duplicated into a top banner).
     /// - Actively running steady background feeders (`.active`) tuck into `quietFoldRows` if and only if:
     ///   `runningBackground.count >= 2 && (runningBackground.count > 2 || totalActiveSources >= 5)`.
-    static func partition(_ items: [HomeDeckItem]) -> HomeDeckPartition {
+    static func partition(_ items: [HomeDeckItem], localStart: Bool = false) -> HomeDeckPartition {
+        func primary(_ item: HomeDeckItem) -> Bool {
+            Self.isHighTouch(item.route)
+                || (localStart && item.route == .location && !Self.isActiveOnDevice(item.source.state))
+        }
+
         var highTouch: [HomeDeckItem] = []
         var activeHighTouchCount = 0
         var promotedBackground: [HomeDeckItem] = []
         var runningBackground: [HomeDeckItem] = []
 
         for item in items {
-            if Self.isHighTouch(item.route) {
+            if primary(item) {
                 highTouch.append(item)
                 if Self.isActiveOnDevice(item.source.state) {
                     activeHighTouchCount += 1
@@ -87,7 +92,7 @@ nonisolated struct HomeDeckPartition: Equatable, Sendable {
         // Preserve canonical ordering on the primary grid when unfolded (high-touch + visible background).
         var unfoldedPrimary: [HomeDeckItem] = []
         for item in items {
-            if Self.isHighTouch(item.route) || Self.isActiveOnDevice(item.source.state) {
+            if primary(item) || Self.isActiveOnDevice(item.source.state) {
                 unfoldedPrimary.append(item)
             }
         }

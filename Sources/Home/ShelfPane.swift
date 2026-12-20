@@ -319,6 +319,72 @@ struct JournalSettingsPane: View {
 
     var body: some View {
         List {
+            if self.appConfig.isPaired {
+                self.management
+            } else {
+                JournalSetupRoute {
+                    Button(AppStrings.ios_onboarding_havejournal()) { self.showingPairFlow = true }
+                }
+                .listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle(ShellDestination.shelfJournal.shelfTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(ShellDestination.shelfJournal.shelfTitle)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("shell.pane.shelfJournal.heading")
+                    .accessibilityFocused(self.$headingFocused)
+            }
+        }
+        .onAppear { self.headingFocused = true }
+        .alert(AppStrings.ios_home_headingfocused(), isPresented: self.$showingForgetConfirm) {
+            Button(AppStrings.ios_migration_picker_cancel(), role: .cancel) {}
+            Button(AppStrings.ios_home_body12(), role: .destructive) {
+                Task {
+                    await self.clearPairingAndReturnToOnboarding()
+                }
+            }
+        } message: {
+            Text(SourceVocabulary.waitingGoesToNextJournal)
+        }
+        .alert(AppStrings.ios_home_body53(), isPresented: self.$showingPairNewConfirm) {
+            Button(AppStrings.ios_migration_picker_cancel(), role: .cancel) {}
+            Button(AppStrings.ios_home_alwaysprimercontinue(), role: .destructive) {
+                Task {
+                    await self.clearPairingForNewPair()
+                }
+            }
+        } message: {
+            Text(AppStrings.ios_home_body60())
+        }
+        .sheet(isPresented: self.$showingJournalLives) {
+            JournalLivesSheet(isPresented: self.$showingJournalLives)
+        }
+        .sheet(isPresented: self.$showingPairFlow) {
+            NavigationStack {
+                PairFlowView(
+                    onBack: {
+                        self.showingPairFlow = false
+                    },
+                    onComplete: {
+                        self.showingPairFlow = false
+                    }
+                )
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(AppStrings.ios_migration_picker_cancel()) {
+                            self.showingPairFlow = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var management: some View {
             Section {
                 let identity = JournalIdentity.select(
                     isPaired: self.appConfig.isPaired,
@@ -392,60 +458,6 @@ struct JournalSettingsPane: View {
                     }
                 }
             }
-        }
-        .navigationTitle(ShellDestination.shelfJournal.shelfTitle)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text(ShellDestination.shelfJournal.shelfTitle)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("shell.pane.shelfJournal.heading")
-                    .accessibilityFocused(self.$headingFocused)
-            }
-        }
-        .onAppear { self.headingFocused = true }
-        .alert(AppStrings.ios_home_headingfocused(), isPresented: self.$showingForgetConfirm) {
-            Button(AppStrings.ios_migration_picker_cancel(), role: .cancel) {}
-            Button(AppStrings.ios_home_body12(), role: .destructive) {
-                Task {
-                    await self.clearPairingAndReturnToOnboarding()
-                }
-            }
-        } message: {
-            Text(SourceVocabulary.waitingGoesToNextJournal)
-        }
-        .alert(AppStrings.ios_home_body53(), isPresented: self.$showingPairNewConfirm) {
-            Button(AppStrings.ios_migration_picker_cancel(), role: .cancel) {}
-            Button(AppStrings.ios_home_alwaysprimercontinue(), role: .destructive) {
-                Task {
-                    await self.clearPairingForNewPair()
-                }
-            }
-        } message: {
-            Text(AppStrings.ios_home_body60())
-        }
-        .sheet(isPresented: self.$showingJournalLives) {
-            JournalLivesSheet(isPresented: self.$showingJournalLives)
-        }
-        .sheet(isPresented: self.$showingPairFlow) {
-            NavigationStack {
-                PairFlowView(
-                    onBack: {
-                        self.showingPairFlow = false
-                    },
-                    onComplete: {
-                        self.showingPairFlow = false
-                    }
-                )
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(AppStrings.ios_migration_picker_cancel()) {
-                            self.showingPairFlow = false
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private var shortFingerprint: String {

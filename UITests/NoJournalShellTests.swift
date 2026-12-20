@@ -62,9 +62,14 @@ nonisolated final class NoJournalShellTests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["shell.pane.journalSetup.heading"].waitForExistence(timeout: 10))
         }
         XCTAssertTrue(app.buttons["dayHome.sourcesEntry"].waitForExistence(timeout: 10))
-        self.attachShot(of: app, named: "local-home")
-
         XCTAssertTrue(app.descendants(matching: .any)["dayHome.surface"].waitForExistence(timeout: 10))
+        self.attachShot(of: app, named: "local-home")
+        let location = app.buttons["dayHome.tile.location"]
+        XCTAssertTrue(location.waitForExistence(timeout: 5))
+        location.tap()
+        XCTAssertTrue(app.buttons["location.enrollment.turnOn"].waitForExistence(timeout: 10))
+        self.attachShot(of: app, named: "local-location")
+
     }
 
     @MainActor

@@ -32,6 +32,8 @@ private struct CalendarSourcePageView: View {
                 SharedSourceDetails(source: source)
                 if self.model.state.everOn {
                     self.onContent
+                } else if !self.appConfig.journalSendConfirmed {
+                    JournalPrerequisite(history: true)
                 } else {
                     self.enrolContent
                 }
@@ -49,14 +51,15 @@ private struct CalendarSourcePageView: View {
 #endif
         .navigationTitle(CalendarVocabulary.label)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
+        .task(id: self.appConfig.journalSendConfirmed) {
+            guard self.model.state.everOn || self.appConfig.journalSendConfirmed else { return }
             if makeCalendarSource(model.source, isJournalPaired: appConfig.isPaired).offersRemoteSourceCard {
                 appConfig.sharedSources.refresh(detail: true)
             }
             await self.model.enter()
         }
         .onChange(of: self.scenePhase) { _, phase in
-            guard phase == .active else { return }
+            guard phase == .active, self.model.state.everOn || self.appConfig.journalSendConfirmed else { return }
             Task { await self.model.returnedToForeground() }
         }
     }

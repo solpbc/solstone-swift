@@ -95077,6 +95077,198 @@
         }
       }
     },
+    "m696f732e6f6e626f617264696e672e64617368626f617264": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open your journal's dashboard on the computer where it runs or on any device already paired with it."
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e646570656e64656e6379": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal to set this up. you can keep gathering memories on this device in the meantime."
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e64657669636573": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the network view, scroll to devices and choose pair a device."
+          }
+        }
+      }
+    },
     "m696f732e6f6e626f617264696e672e686176656a6f75726e616c": {
       "localizations": {
         "de": {
@@ -95137,6 +95329,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "i already have a journal"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e68656c70": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "show me where"
           }
         }
       }
@@ -95333,6 +95589,290 @@
         }
       }
     },
+    "m696f732e6f6e626f617264696e672e6c6f63616c77616974696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 memory waiting"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ memories waiting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "m696f732e6f6e626f617264696e672e6d6163": {
       "localizations": {
         "de": {
@@ -95397,6 +95937,70 @@
         }
       }
     },
+    "m696f732e6f6e626f617264696e672e6d6f7265": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on a phone, start with more."
+          }
+        }
+      }
+    },
     "m696f732e6f6e626f617264696e672e6e65776a6f75726e616c": {
       "localizations": {
         "de": {
@@ -95457,6 +96061,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "create your journal"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e6f6e646576696365": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on this device"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e72616e6765": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect your journal first so you only have to choose how far back to go once."
           }
         }
       }
@@ -95585,6 +96317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "let's start remembering"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e73796e636d61726b": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when you confirm, your waiting memories will go to this journal."
           }
         }
       }

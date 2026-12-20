@@ -1,0 +1,16 @@
+{
+  "description": "show me where",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 13,
+  "source_revision": "4d9c46f3b5a59a4232e150d65438f5c86bcab7bab4ee170018f522954fefd91e",
+  "risk": "routine",
+  "auto_merge": true
+}

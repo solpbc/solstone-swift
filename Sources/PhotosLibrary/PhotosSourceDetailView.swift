@@ -15,6 +15,7 @@ struct PhotosSourceDetailView: View {
 }
 
 private struct PhotosLibraryPage: View {
+    @Environment(AppConfig.self) private var config
     private static let journalPhotosPath = "/app/sources/photos"
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -160,6 +161,10 @@ private struct PhotosLibraryPage: View {
         switch view.primaryAction {
         case .none:
             EmptyView()
+        case .turnOn where !self.config.journalSendConfirmed,
+             .scanLibrary where !self.config.journalSendConfirmed,
+             .chooseInJournal where !self.config.journalSendConfirmed:
+            JournalPrerequisite()
         case .turnOn:
             Button(PhotosVocabulary.turnOn) {
                 Task { _ = await self.source.enableAndScan() }

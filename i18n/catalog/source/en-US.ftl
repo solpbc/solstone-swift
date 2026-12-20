@@ -1646,6 +1646,27 @@ ios.onboarding.windows = windows
 
 ios.onboarding.linux = linux
 
+ios.onboarding.localwaiting = { $count ->
+    [one] 1 memory waiting
+   *[other] { $value0 } memories waiting
+}
+
+ios.onboarding.ondevice = on this device
+
+ios.onboarding.syncmark = when you confirm, your waiting memories will go to this journal.
+
+ios.onboarding.dependency = connect your journal to set this up. you can keep gathering memories on this device in the meantime.
+
+ios.onboarding.range = connect your journal first so you only have to choose how far back to go once.
+
+ios.onboarding.help = show me where
+
+ios.onboarding.dashboard = open your journal's dashboard on the computer where it runs or on any device already paired with it.
+
+ios.onboarding.more = on a phone, start with more.
+
+ios.onboarding.devices = in the network view, scroll to devices and choose pair a device.
+
 ios.pairing.back = back
 
 ios.pairing.body3 = point your phone at the code
