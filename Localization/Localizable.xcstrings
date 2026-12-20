@@ -95432,7 +95432,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "connetti il tuo diario per configurarlo. nel frattempo puoi continuare a salvare ricordi su questo dispositivo."
+            "value": "connetti il tuo diario per configurarlo. nel frattempo puoi continuare a raccogliere ricordi su questo dispositivo."
           }
         },
         "my": {
@@ -96222,7 +96222,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फ़ोन पर ज़्यादा विकल्पों के साथ शुरू करें।"
+            "value": "फ़ोन पर \"और\" से शुरू करें।"
           }
         },
         "it": {

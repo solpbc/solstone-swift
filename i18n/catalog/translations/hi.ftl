@@ -4183,7 +4183,7 @@ ios.onboarding.localwaiting = { $count ->
    *[other] { $value0 } यादें प्रतीक्षा में
 }
 ios.onboarding.mac = Mac
-ios.onboarding.more = फ़ोन पर ज़्यादा विकल्पों के साथ शुरू करें।
+ios.onboarding.more = फ़ोन पर "और" से शुरू करें।
 ios.onboarding.newjournal = अपना जर्नल बनाएँ
 ios.onboarding.ondevice = इस डिवाइस पर
 ios.onboarding.range = पहले अपना जर्नल कनेक्ट करें, ताकि कितना पीछे तक जाना है यह सिर्फ़ एक बार चुनना पड़े।
