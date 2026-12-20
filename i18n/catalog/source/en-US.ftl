@@ -1406,7 +1406,7 @@ ios.lookup.migration.preparing.body = anything waiting to send stays on this dev
 
 ios.lookup.migration.preparing.title = getting this device ready
 
-ios.lookup.migration.replace.confirm.body = this device continues its name and history. the selected device will lose access to your journal.
+ios.lookup.migration.replace.confirm.body = this device takes over the selected device's name and history in your journal. the selected device will lose access to your journal.
 
 ios.lookup.migration.replace.confirm.cancel = cancel
 
