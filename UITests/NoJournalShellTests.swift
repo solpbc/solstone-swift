@@ -52,6 +52,14 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         let connect = app.buttons["welcome.alreadyHaveOne"]
         XCTAssertLessThan(start.frame.minY, create.frame.minY)
         XCTAssertLessThan(create.frame.minY, connect.frame.minY)
+        // Capture the final frame of all three staggered paths.
+        let replay = app.buttons["welcome.replay"]
+        if replay.exists {
+            XCTAssertTrue(replay.isHittable)
+            Thread.sleep(forTimeInterval: 4.3)
+        }
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(connect.isHittable)
         self.attachShot(of: app, named: "welcome-before-start")
         create.tap()
         self.checkComputerPicker(in: app)

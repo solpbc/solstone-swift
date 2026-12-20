@@ -1626,6 +1626,8 @@ ios.onboarding.body2 = opens your day without connecting a journal
 
 ios.onboarding.body5 = the solstone app takes in what you share with it, and all of it goes into your journal.
 
+ios.onboarding.replay = replay animation
+
 ios.onboarding.body7 = welcome to solstone.
 
 ios.onboarding.journallivespromise = your journal is always private, only yours.

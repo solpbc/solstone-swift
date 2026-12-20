@@ -74055,6 +74055,13 @@
       "locales": []
     },
     {
+      "id": "ios.onboarding.replay",
+      "source": "bfa34ceec36a5b1dfe4d0c26788aabac8d32ce47cb9863dbc21e742176ba9a48",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.onboarding.starthint",
       "source": "6f31045e05dd4b4e81a2405a3639e7679704830ea9f06d38e801556fa49c3536",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

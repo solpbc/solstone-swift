@@ -96257,6 +96257,70 @@
         }
       }
     },
+    "m696f732e6f6e626f617264696e672e7265706c6179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replay animation"
+          }
+        }
+      }
+    },
     "m696f732e6f6e626f617264696e672e737461727468696e74": {
       "localizations": {
         "de": {

@@ -2465,6 +2465,8 @@ nonisolated enum AppStrings {
     static func ios_onboarding_ondevice_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e6f6e646576696365") }
     static func ios_onboarding_range() -> String { render("m696f732e6f6e626f617264696e672e72616e6765", []) }
     static func ios_onboarding_range_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e72616e6765") }
+    static func ios_onboarding_replay() -> String { render("m696f732e6f6e626f617264696e672e7265706c6179", []) }
+    static func ios_onboarding_replay_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e7265706c6179") }
     static func ios_onboarding_starthint() -> String { render("m696f732e6f6e626f617264696e672e737461727468696e74", []) }
     static func ios_onboarding_starthint_resource() -> LocalizedStringResource { resource("m696f732e6f6e626f617264696e672e737461727468696e74") }
     static func ios_onboarding_startlocal() -> String { render("m696f732e6f6e626f617264696e672e73746172746c6f63616c", []) }
