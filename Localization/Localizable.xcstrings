@@ -127142,61 +127142,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "seinen Kopplungscode scannen"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "scan its pairing code"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "escanear su código de vinculación"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "scanner son code d’association"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "उसका जोड़ी बनाने का कोड स्कैन करें"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "scansiona il suo codice di abbinamento"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "တွဲချိတ်ကုဒ်ကို စကင်ဖတ်"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "దాని పెయిరింగ్ కోడ్‌ను స్కాన్ చేయండి"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "สแกนรหัสจับคู่ของ journal"
+            "value": "paste a pairing link or scan a code"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "扫描 journal 的配对码"
+            "value": "paste a pairing link or scan a code"
           }
         }
       }

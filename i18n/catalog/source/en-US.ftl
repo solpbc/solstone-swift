@@ -2082,7 +2082,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = nothing this device has kep
 
 ios.sourcevocabularyswift.openthesetuppage = open the setup page
 
-ios.sourcevocabularyswift.scanitspairingcode = scan its pairing code
+ios.sourcevocabularyswift.scanitspairingcode = paste a pairing link or scan a code
 
 ios.sourcevocabularyswift.sendyourselfthelink = send yourself the link
 

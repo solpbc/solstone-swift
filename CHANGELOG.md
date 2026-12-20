@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on iphone and ipad, the line under "i already have one" now says "paste a pairing link or scan a code" to match the screen it opens.
+
 ## [2.0.41 (197)] - 2026-12-20
 
 ### Added
