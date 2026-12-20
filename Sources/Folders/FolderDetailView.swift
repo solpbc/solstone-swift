@@ -253,7 +253,7 @@ struct FolderDetailView: View {
         }
         .task(id: [folder.id, previewRange?.rawValue]) {
             if let previewRange {
-                await engine.preparePreview(folderID: folder.id, range: previewRange)
+                await engine.computePreview(folderID: folder.id, range: previewRange)
             } else if canSetUp {
                 await engine.refreshJournalMetadata()
             }

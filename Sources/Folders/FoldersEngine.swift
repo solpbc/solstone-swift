@@ -55,6 +55,7 @@ final class FoldersEngine {
     /// `nil` = unknown (not yet fetched / offline), `true` = listed, `false` = journal lacks `"folder_photos"` capability.
     private(set) var folderPhotosCapabilityListed: Bool? = nil
     private(set) var isChecking: Bool = false
+    private var previewRequest: UUID?
     private(set) var previewLoadingFolderID: String? = nil
     private(set) var previewsByFolderID: [String: FolderPreviewSummary] = [:]
     private(set) var pickerNotice: FoldersPickerNotice? = nil
@@ -946,38 +947,28 @@ final class FoldersEngine {
         }
     }
 
-    /// A new supported list invalidates an in-flight walk, even when only its origin changed.
+    /// Only the most recent range or source change can publish a preview or finish loading.
     @discardableResult
-    func preparePreview(folderID: String, range: FolderBackfillRange) async -> FolderPreviewSummary? {
+    func computePreview(folderID: String, range: FolderBackfillRange) async -> FolderPreviewSummary? {
+        guard !Task.isCancelled, self.folder(id: folderID) != nil else { return nil }
+        let request = UUID()
+        self.previewRequest = request
+        let generation = self.pairingGeneration
         let needsMetadata = self.previewsByFolderID[folderID] == nil || self.capabilityListed == nil
         self.previewsByFolderID[folderID] = nil
         self.previewLoadingFolderID = folderID
         self.bump()
-        if needsMetadata { await self.refreshJournalMetadata() }
-        guard !Task.isCancelled else {
-            if self.previewLoadingFolderID == folderID {
-                self.previewLoadingFolderID = nil
-                self.bump()
-            }
-            return nil
-        }
-        return await self.computePreview(folderID: folderID, range: range)
-    }
-
-    /// Scan a folder off-main-actor and compute preview counts and optional journal estimate
-    /// without queuing or sending anything.
-    @discardableResult
-    func computePreview(folderID: String, range: FolderBackfillRange) async -> FolderPreviewSummary? {
-        guard let folder = self.store.ledger.folders.first(where: { $0.id == folderID }) else { return nil }
-        self.previewLoadingFolderID = folderID
-        self.bump()
         defer {
-            if self.previewLoadingFolderID == folderID {
+            if self.previewRequest == request {
+                self.previewRequest = nil
                 self.previewLoadingFolderID = nil
                 self.bump()
             }
         }
 
+        if needsMetadata && self.isPaired { await self.refreshJournalMetadata() }
+        guard !Task.isCancelled, self.previewRequest == request, self.pairingGeneration == generation,
+              let folder = self.folder(id: folderID) else { return nil }
         let bookmark = folder.bookmarkData
         let fallbackPath = folder.canonicalPath
         let isCloud = folder.isCloudProvider
@@ -1145,7 +1136,8 @@ final class FoldersEngine {
             return (summary, estimateItems, walk.refreshedBookmark)
         }
 
-        guard !Task.isCancelled, self.folder(id: folderID)?.kinds == kinds, self.supported == supported else { return nil }
+        guard !Task.isCancelled, self.previewRequest == request, self.pairingGeneration == generation,
+              self.folder(id: folderID)?.kinds == kinds, self.supported == supported else { return nil }
         var summary = computed.0
         let estimateItems = computed.1
         if let refreshed = computed.2,
@@ -1156,9 +1148,6 @@ final class FoldersEngine {
         }
 
         if !summary.failed && self.isPaired {
-            if self.capabilityListed == nil {
-                await self.refreshJournalMetadata()
-            }
             if self.capabilityListed == true,
                let remoteEstimate = await self.transport.fetchEstimate(folderID: folderID, items: estimateItems)
             {
@@ -1166,7 +1155,9 @@ final class FoldersEngine {
             }
         }
 
-        guard !Task.isCancelled, self.folder(id: folderID)?.kinds == kinds else { return nil }
+        guard !Task.isCancelled, self.previewRequest == request, self.pairingGeneration == generation,
+              self.folder(id: folderID)?.kinds == kinds,
+              self.folder(id: folderID)?.downloadsFromCloudOn == downloadsFromCloud else { return nil }
         self.previewsByFolderID[folderID] = summary
         self.bump()
         return summary

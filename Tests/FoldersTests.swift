@@ -63,8 +63,11 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
         return self.lock.withLock { self.supported }
     }
 
+    var onEstimate: (@Sendable () async -> Void)?
+
     func fetchEstimate(folderID: String, items: [FolderEstimateItem]) async -> FolderBackfillEstimate? {
-        self.lock.withLock {
+        await self.onEstimate?()
+        return self.lock.withLock {
             self.estimateCalls.append((folderID, items))
             return self.estimate
         }
@@ -761,6 +764,43 @@ final class FoldersTests: XCTestCase {
     // MARK: - End-to-End Engine Scenarios (Real Temp Directories)
 
     @MainActor
+    func testOlderEstimateCannotReplaceANewerPreview() async throws {
+        let root = try self.makeTempDir()
+        let dir = root.appendingPathComponent("Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let transport = StubFoldersTransport()
+        let engine = FoldersEngine(
+            store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+            fileSystem: ThreadCheckingFileSystem(), transport: transport,
+            clock: StubFolderClock(ms: 1_795_689_600_000),
+            intake: SourceIntakeStore(directoryURL: root.appendingPathComponent("intake", isDirectory: true))
+        )
+        engine.isPairedProvider = { true }
+        let picked = await engine.handlePickedFolder(url: dir)
+        let id = try XCTUnwrap(picked)
+        let (entered, signal) = AsyncStream<Void>.makeStream()
+        let (resume, release) = AsyncStream<Void>.makeStream()
+        transport.onEstimate = {
+            signal.yield(())
+            for await _ in resume { break }
+        }
+        let older = Task {
+            defer { signal.finish() }
+            return await engine.computePreview(folderID: id, range: .last30Days)
+        }
+        defer { release.finish() }
+        for await _ in entered { break }
+        transport.onEstimate = nil
+        let newer = await engine.computePreview(folderID: id, range: .fromToday)
+        release.finish()
+        let stale = await older.value
+        XCTAssertNil(stale)
+        XCTAssertNotNil(newer)
+        XCTAssertEqual(engine.previewsByFolderID[id]?.range, .fromToday)
+        XCTAssertNil(engine.previewLoadingFolderID)
+    }
+
+    @MainActor
     func testPreviewSendsNothingConfirmDeliversAndSkipsPartialsJunkAndICloudStubs() async throws {
         let root = try self.makeTempDir()
         let folderDir = root.appendingPathComponent("Downloads", isDirectory: true)
@@ -786,8 +826,9 @@ final class FoldersTests: XCTestCase {
         let pickedID = await engine.handlePickedFolder(url: folderDir)
         let id = try XCTUnwrap(pickedID)
         transport.supported?.fromJournal = true
+        transport.supported?.documentExtensions.insert("docx")
         transport.delaySupported = true
-        let rawPreview = await engine.preparePreview(folderID: id, range: .last30Days)
+        let rawPreview = await engine.computePreview(folderID: id, range: .last30Days)
         let preview = try XCTUnwrap(rawPreview)
         XCTAssertTrue(engine.supported.fromJournal)
         XCTAssertEqual(preview.confirmationRange(for: .last30Days), .last30Days)
@@ -798,10 +839,10 @@ final class FoldersTests: XCTestCase {
         XCTAssertNil(empty.confirmationRange(for: .last30Days))
         XCTAssertEqual(preview.totalItems, 3)
         XCTAssertEqual(preview.notes, 1)
-        XCTAssertEqual(preview.documents, 1)
-        XCTAssertEqual(preview.other, 1)
-        XCTAssertEqual(preview.contentItems, 2)
-        XCTAssertEqual(preview.metadataOnlyItems, 1)
+        XCTAssertEqual(preview.documents, 2)
+        XCTAssertEqual(preview.other, 0)
+        XCTAssertEqual(preview.contentItems, 3)
+        XCTAssertEqual(preview.metadataOnlyItems, 0)
         XCTAssertEqual(preview.placeholdersSkipped, 1)
         // Nothing sent before confirm.
         XCTAssertTrue(transport.recordedUploads().isEmpty)
@@ -812,7 +853,7 @@ final class FoldersTests: XCTestCase {
         let uploads = transport.recordedUploads()
         XCTAssertEqual(uploads.count, 1)
         XCTAssertEqual(uploads[0].events.count, 3)
-        XCTAssertEqual(uploads[0].contentFiles.count, 2)
+        XCTAssertEqual(uploads[0].contentFiles.count, 3)
         XCTAssertEqual(uploads[0].window.segment, "104000_300")
         XCTAssertEqual(engine.folder(id: id)?.itemsTakenIn, 3)
 
