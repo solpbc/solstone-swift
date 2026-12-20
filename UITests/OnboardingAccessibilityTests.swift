@@ -28,7 +28,7 @@ private extension OnboardingAccessibilityTests {
         app.launchArguments = ["--ui-test", "--ui-test-onboarding-step=welcome"]
         app.launch()
 
-        let notNow = app.buttons["not now"]
+        let notNow = app.buttons["welcome.notNow"]
         self.assertMetadata(for: notNow, in: app)
     }
 

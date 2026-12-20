@@ -3,8 +3,98 @@
 
 import SwiftUI
 
-enum JournalSetupLink {
-    static let installURL = URL(string: "https://solstone.app/install#start")!
+nonisolated enum JournalComputer: String, CaseIterable {
+    case mac = "macos"
+    case windows
+    case linux
+
+    var installURL: URL {
+        URL(string: "https://solstone.app/install#\(self.rawValue)")!
+    }
+
+    @MainActor var label: String {
+        switch self {
+        case .mac: AppStrings.ios_onboarding_mac()
+        case .windows: AppStrings.ios_onboarding_windows()
+        case .linux: AppStrings.ios_onboarding_linux()
+        }
+    }
+}
+
+struct CreateJournalButton: View {
+    @State private var showingPicker = false
+
+    var body: some View {
+        Button(AppStrings.ios_onboarding_newjournal()) {
+            self.showingPicker = true
+        }
+        .accessibilityIdentifier("journalSetup.setOneUp")
+        .sheet(isPresented: self.$showingPicker) {
+            JournalComputerPicker()
+        }
+    }
+}
+
+private struct JournalComputerPicker: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var selection: JournalComputer?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    Text(AppStrings.ios_onboarding_computer())
+                        .font(.title2.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(JournalComputer.allCases, id: \.self) { computer in
+                        Button {
+                            self.selection = computer
+                        } label: {
+                            HStack {
+                                Text(computer.label)
+                                if self.selection == computer {
+                                    Image(systemName: "checkmark").accessibilityHidden(true)
+                                }
+                            }
+                        }
+                        .buttonStyle(JournalSetupSecondaryButtonStyle())
+                        .accessibilityAddTraits(self.selection == computer ? .isSelected : [])
+                        .accessibilityIdentifier("journalSetup.computer.\(computer.rawValue)")
+                    }
+                    if let computer = self.selection {
+                        let url = computer.installURL
+                        Text(url.absoluteString)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                        ShareLink(item: url) {
+                            Label(SourceVocabulary.journalSetupShareLink, systemImage: "square.and.arrow.up")
+                        }
+                        .id(computer)
+                        .buttonStyle(JournalSetupPrimaryButtonStyle())
+                        .accessibilityIdentifier("journalSetup.shareLink")
+                        Button(SourceVocabulary.journalSetupOpenPage) {
+                            self.openURL(url)
+                        }
+                        .buttonStyle(JournalSetupSecondaryButtonStyle())
+                        .accessibilityIdentifier("journalSetup.openPage")
+                    }
+                }
+                .frame(maxWidth: 480)
+                .padding(24)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Color.deckGround.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(AppStrings.ios_home_done()) { self.dismiss() }
+                        .accessibilityIdentifier("journalSetup.dismiss")
+                }
+            }
+        }
+    }
 }
 
 /// Layout policy for the two setup doors.
@@ -27,9 +117,9 @@ nonisolated enum JournalSetupLayout {
 }
 
 /// The one way to get from no journal to a journal, drawn the same everywhere it appears:
-/// the setup pane, the journal pane, status, and welcome.
+/// the setup pane, the journal pane and status.
 ///
-/// Two doors of equal weight, in the deck's own tile language: set one up, or connect the
+/// Creation first, then connection, in the deck's own tile language: set one up, or connect the
 /// one you have. Then the data line, said once. The caller supplies the connect control,
 /// because where pairing opens differs by surface (a pushed screen, the pair-flow router);
 /// this view gives it the door's button style.
@@ -39,7 +129,6 @@ struct JournalSetupRoute<PairControl: View>: View {
     var showsMark: Bool = true
     @ViewBuilder var pairControl: () -> PairControl
 
-    @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var containerWidth: CGFloat = 0
@@ -102,25 +191,8 @@ struct JournalSetupRoute<PairControl: View>: View {
             subline: nil,
             identifier: "journalSetup.newDoor"
         ) {
-            Button {
-                self.openURL(JournalSetupLink.installURL)
-            } label: {
-                Text(SourceVocabulary.journalSetupOpenPage)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(JournalSetupPrimaryButtonStyle())
-            .accessibilityIdentifier("journalSetup.setOneUp")
-
-            ShareLink(item: JournalSetupLink.installURL) {
-                Label {
-                    Text(SourceVocabulary.journalSetupShareLink)
-                } icon: {
-                    Image(systemName: "square.and.arrow.up")
-                        .foregroundStyle(Color.solOrangeAdaptive)
-                }
-            }
-            .buttonStyle(JournalSetupSecondaryButtonStyle())
-            .accessibilityIdentifier("journalSetup.shareLink")
+            CreateJournalButton()
+                .buttonStyle(JournalSetupPrimaryButtonStyle())
         }
     }
 

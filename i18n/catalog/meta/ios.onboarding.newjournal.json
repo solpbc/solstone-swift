@@ -1,0 +1,16 @@
+{
+  "description": "create your journal",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 19,
+  "source_revision": "ba493eff97e313925090a9ac0a4c993519f80315c33388e68708bf464afb0f23",
+  "risk": "routine",
+  "auto_merge": true
+}

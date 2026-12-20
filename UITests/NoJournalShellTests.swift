@@ -46,8 +46,23 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         app.launchArguments = ["--ui-test", "--ui-test-no-journal", "--ui-test-onboarding-step=welcome"]
         app.launch()
 
-        XCTAssertTrue(app.buttons["not now"].waitForExistence(timeout: 10))
-        app.buttons["not now"].tap()
+        XCTAssertTrue(app.buttons["welcome.notNow"].waitForExistence(timeout: 10))
+        let start = app.buttons["welcome.notNow"]
+        let create = app.buttons["journalSetup.setOneUp"]
+        let connect = app.buttons["welcome.alreadyHaveOne"]
+        XCTAssertLessThan(start.frame.minY, create.frame.minY)
+        XCTAssertLessThan(create.frame.minY, connect.frame.minY)
+        self.attachShot(of: app, named: "welcome-before-start")
+        create.tap()
+        self.checkComputerPicker(in: app)
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(start.waitForNonExistence(timeout: 5))
+        if self.isPadShapedWindow(app) {
+            XCTAssertTrue(app.descendants(matching: .any)["shell.pane.journalSetup.heading"].waitForExistence(timeout: 10))
+        }
+        XCTAssertTrue(app.buttons["dayHome.sourcesEntry"].waitForExistence(timeout: 10))
+        self.attachShot(of: app, named: "local-home")
 
         XCTAssertTrue(app.descendants(matching: .any)["dayHome.surface"].waitForExistence(timeout: 10))
     }
@@ -93,7 +108,8 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["journalSetup.newDoor"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["journalSetup.haveOneDoor"].exists)
         XCTAssertTrue(app.buttons["journalSetup.setOneUp"].exists)
-        XCTAssertTrue(app.buttons["journalSetup.shareLink"].exists)
+        app.buttons["journalSetup.setOneUp"].tap()
+        self.checkComputerPicker(in: app)
 
         app.buttons["journalLives.ownJournal"].tap()
         self.assertSinglePairFlowMarker(in: app)
@@ -446,6 +462,22 @@ private extension NoJournalShellTests {
         shot.name = name
         shot.lifetime = .keepAlways
         self.add(shot)
+    }
+
+    func checkComputerPicker(in app: XCUIApplication) {
+        let share = app.buttons["journalSetup.shareLink"]
+        XCTAssertTrue(app.buttons["journalSetup.computer.macos"].waitForExistence(timeout: 5))
+        XCTAssertFalse(share.exists)
+        XCTAssertFalse(app.buttons["journalSetup.openPage"].exists)
+        for fragment in ["macos", "windows", "linux"] {
+            app.buttons["journalSetup.computer." + fragment].tap()
+            XCTAssertTrue(app.staticTexts["https://solstone.app/install#" + fragment].waitForExistence(timeout: 5))
+            XCTAssertTrue(share.exists)
+            XCTAssertTrue(app.buttons["journalSetup.openPage"].exists)
+        }
+        self.attachShot(of: app, named: "computer-selected")
+        app.buttons["journalSetup.dismiss"].tap()
+        XCTAssertTrue(share.waitForNonExistence(timeout: 5))
     }
 
     func assertSinglePairFlowMarker(

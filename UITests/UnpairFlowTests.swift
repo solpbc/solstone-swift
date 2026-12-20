@@ -40,7 +40,9 @@ nonisolated final class UnpairFlowTests: XCTestCase {
         XCTAssertTrue(confirmButton.waitForExistence(timeout: 5))
         confirmButton.tap()
 
-        XCTAssertTrue(app.buttons["not now"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["welcome.notNow"].waitForExistence(timeout: 10))
+        app.buttons["welcome.alreadyHaveOne"].tap()
+        XCTAssertTrue(app.staticTexts["pairFlow.title"].waitForExistence(timeout: 5))
     }
 }
 

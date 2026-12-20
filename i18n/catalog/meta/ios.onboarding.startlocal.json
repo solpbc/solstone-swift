@@ -1,0 +1,16 @@
+{
+  "description": "let's start remembering",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 23,
+  "source_revision": "efb8af7a7826c248968960aabe8f81d0f77bc6bf6343962047b8ac24284cfd14",
+  "risk": "routine",
+  "auto_merge": true
+}

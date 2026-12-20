@@ -73888,6 +73888,20 @@
       ]
     },
     {
+      "id": "ios.onboarding.computer",
+      "source": "f3cd1a962119fc69344fae600d4f8e1ba5d7b3e4a6c1b583c0fa6d8b0e57916a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.onboarding.havejournal",
+      "source": "7beff308ebbee30337cdf2f4e65c5b2a26d91555284a96c15c7ee28d65c0c01c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.onboarding.journallivespromise",
       "source": "4bf0c70d1505e1f0f130b95842c3cab7b27d1db88f3fbb1d29a641728b4a1b0c",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -73948,6 +73962,55 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.onboarding.linux",
+      "source": "bfe7a0405925106755851b85630f904745c616066793d37e9626f84a0443dfa6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.onboarding.localintro",
+      "source": "41ba5036eb2a4838cc1b638a59338637f248cdeaefb64ddb06384d408161288b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.onboarding.mac",
+      "source": "233663ab63d0e307cb805685a082b785c398474dfcea53eaffd9fff1a39073ac",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.onboarding.newjournal",
+      "source": "ba493eff97e313925090a9ac0a4c993519f80315c33388e68708bf464afb0f23",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.onboarding.starthint",
+      "source": "6f31045e05dd4b4e81a2405a3639e7679704830ea9f06d38e801556fa49c3536",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.onboarding.startlocal",
+      "source": "efb8af7a7826c248968960aabe8f81d0f77bc6bf6343962047b8ac24284cfd14",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.onboarding.windows",
+      "source": "859d55271c0b4e9b22c4eef74c91a0801e9ece0e2ab30a55cd218819f2e20560",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.pairing.approval.checking",

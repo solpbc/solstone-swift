@@ -95013,6 +95013,134 @@
         }
       }
     },
+    "m696f732e6f6e626f617264696e672e636f6d7075746572": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which computer will your journal live on?"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e686176656a6f75726e616c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i already have a journal"
+          }
+        }
+      }
+    },
     "m696f732e6f6e626f617264696e672e6a6f75726e616c6c6976657370726f6d697365": {
       "localizations": {
         "de": {
@@ -95073,6 +95201,454 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的 journal 始终是私密的，而且只属于你。"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e6c696e7578": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linux"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e6c6f63616c696e74726f": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you can start now. your memories wait on this device until you connect your journal."
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e6d6163": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e6e65776a6f75726e616c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "create your journal"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e737461727468696e74": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens home without connecting a journal"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e73746172746c6f63616c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "let's start remembering"
+          }
+        }
+      }
+    },
+    "m696f732e6f6e626f617264696e672e77696e646f7773": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "windows"
           }
         }
       }

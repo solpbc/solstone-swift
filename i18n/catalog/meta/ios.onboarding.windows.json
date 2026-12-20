@@ -1,0 +1,16 @@
+{
+  "description": "windows",
+  "context": "First open, local Home and journal setup. Computer platform name in the installer picker.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 7,
+  "source_revision": "859d55271c0b4e9b22c4eef74c91a0801e9ece0e2ab30a55cd218819f2e20560",
+  "risk": "routine",
+  "auto_merge": true
+}

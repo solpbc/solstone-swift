@@ -22,16 +22,21 @@ struct WelcomeScreen: View {
     var body: some View {
         OnboardingScaffold(
             title: AppStrings.ios_onboarding_body7(),
-            subtitle: AppStrings.ios_onboarding_body5(),
+            subtitle: AppStrings.ios_onboarding_localintro(),
             showsBrandMark: true,
             ground: .deckGround,
             alignment: .center
         ) {
             VStack(alignment: .center, spacing: 16) {
-                Text(AppStrings.ios_onboarding_journallivespromise())
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                Button(AppStrings.ios_onboarding_startlocal()) {
+                    WelcomeSetup.notNow(onboarding: self.onboardingFlow)
+                }
+                .buttonStyle(JournalSetupPrimaryButtonStyle())
+                .accessibilityIdentifier("welcome.notNow")
+                .accessibilityHint(AppStrings.ios_onboarding_starthint())
+
+                CreateJournalButton()
+                    .buttonStyle(JournalSetupSecondaryButtonStyle())
 
                 #if SOLSTONE_SPL2
                 if self.appConfig.pendingKeyedMark {
@@ -40,28 +45,20 @@ struct WelcomeScreen: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 #endif
-                JournalSetupRoute(showsMark: false) {
-                    Button {
-                        self.isShowingPairFlow = true
-                    } label: {
-                        if self.pairStart == .ceremony {
-                            JournalSetupPairLabel()
-                        } else {
-                            Text(AppStrings.ios_home_taprecoveryretry())
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
+                Button {
+                    self.isShowingPairFlow = true
+                } label: {
+                    if self.pairStart == .ceremony {
+                        Text(AppStrings.ios_onboarding_havejournal())
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    } else {
+                        Text(AppStrings.ios_home_taprecoveryretry())
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .accessibilityIdentifier("welcome.alreadyHaveOne")
-                }
-
-                Button(AppStrings.ios_migration_choice_defer()) {
-                    WelcomeSetup.notNow(onboarding: self.onboardingFlow)
                 }
                 .buttonStyle(BrandQuietButtonStyle())
                 .controlSize(.large)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .accessibilityIdentifier("welcome.notNow")
-                .accessibilityHint(AppStrings.ios_onboarding_body2())
+                .accessibilityIdentifier("welcome.alreadyHaveOne")
             }
         }
         .navigationDestination(isPresented: self.$isShowingPairFlow) {

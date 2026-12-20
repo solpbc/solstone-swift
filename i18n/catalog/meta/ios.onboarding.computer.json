@@ -1,0 +1,16 @@
+{
+  "description": "which computer will your journal live on?",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 41,
+  "source_revision": "f3cd1a962119fc69344fae600d4f8e1ba5d7b3e4a6c1b583c0fa6d8b0e57916a",
+  "risk": "routine",
+  "auto_merge": true
+}

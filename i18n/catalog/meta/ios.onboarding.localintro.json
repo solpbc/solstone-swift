@@ -1,0 +1,16 @@
+{
+  "description": "you can start now. your memories wait on this device until you connect your journal.",
+  "context": "First open, local Home and journal setup. The owner can use local sources before connecting.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 84,
+  "source_revision": "41ba5036eb2a4838cc1b638a59338637f248cdeaefb64ddb06384d408161288b",
+  "risk": "consent",
+  "auto_merge": false
+}

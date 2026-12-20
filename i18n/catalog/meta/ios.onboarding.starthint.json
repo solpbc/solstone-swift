@@ -1,0 +1,16 @@
+{
+  "description": "opens home without connecting a journal",
+  "context": "First open, local Home and journal setup. Spoken accessibility hint for the primary action.",
+  "surfaces": [
+    "onboarding"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 39,
+  "source_revision": "6f31045e05dd4b4e81a2405a3639e7679704830ea9f06d38e801556fa49c3536",
+  "risk": "routine",
+  "auto_merge": true
+}

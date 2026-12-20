@@ -1628,6 +1628,24 @@ ios.onboarding.body7 = welcome to solstone.
 
 ios.onboarding.journallivespromise = your journal is always private, only yours.
 
+ios.onboarding.localintro = you can start now. your memories wait on this device until you connect your journal.
+
+ios.onboarding.startlocal = let's start remembering
+
+ios.onboarding.starthint = opens home without connecting a journal
+
+ios.onboarding.newjournal = create your journal
+
+ios.onboarding.havejournal = i already have a journal
+
+ios.onboarding.computer = which computer will your journal live on?
+
+ios.onboarding.mac = mac
+
+ios.onboarding.windows = windows
+
+ios.onboarding.linux = linux
+
 ios.pairing.back = back
 
 ios.pairing.body3 = point your phone at the code
