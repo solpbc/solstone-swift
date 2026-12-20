@@ -12,7 +12,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
-- you can start using the solstone app before you connect a journal. choose what to remember and see what’s waiting on this device.
+- you can start using the solstone app before you connect a journal. choose what to remember and see what's waiting on this device.
 
 ## [2.0.40 (196)] - 2026-12-19
 
