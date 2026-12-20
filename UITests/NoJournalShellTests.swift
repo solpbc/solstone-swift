@@ -64,9 +64,14 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         connect.tap()
         let help = app.descendants(matching: .any)["pairFlow.help"].firstMatch
         XCTAssertTrue(help.waitForExistence(timeout: 5))
+        let directions = app.staticTexts["open your journal's dashboard on the computer where it runs or on any device already paired with it."]
+        XCTAssertTrue(directions.isHittable)
+        XCTAssertTrue(app.buttons["pairFlow.createJournal"].isHittable)
         self.attachShot(of: app, named: "local-connect")
         help.tap()
         Thread.sleep(forTimeInterval: 3.8)
+        XCTAssertTrue(app.staticTexts["on a phone, start with more."].isHittable)
+        XCTAssertTrue(app.staticTexts["in the network view, scroll to devices and choose pair a device."].isHittable)
         self.attachShot(of: app, named: "local-guide")
         help.tap()
         app.buttons["pairFlow.return"].tap()
