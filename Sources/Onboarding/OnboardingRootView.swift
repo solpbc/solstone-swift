@@ -62,8 +62,8 @@ struct OnboardingScaffold<Content: View>: View {
 
                 self.content
             }
-            .frame(maxWidth: self.isCentered ? 600 : .infinity, alignment: self.frameAlignment)
-            .frame(maxWidth: .infinity, alignment: self.frameAlignment)
+            .frame(maxWidth: 600, alignment: self.frameAlignment)
+            .frame(maxWidth: .infinity)
             .padding(24)
         }
         .defaultScrollAnchor(.top, for: .alignment)
@@ -108,12 +108,12 @@ struct OnboardingScaffold<Content: View>: View {
         if self.isCentered {
             Text(self.subtitle)
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.inkSoft)
                 .multilineTextAlignment(.center)
         } else {
             Text(self.subtitle)
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.inkSoft)
         }
     }
 }

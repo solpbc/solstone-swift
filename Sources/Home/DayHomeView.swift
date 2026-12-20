@@ -311,9 +311,13 @@ struct DayHomeView: View {
                             systemImage: "tray.full"
                         )
                         .foregroundStyle(.primary)
+                        .font(.body.weight(.medium))
+                        .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(Color.deckSurface, in: RoundedRectangle(cornerRadius: 14))
                         .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("dayHome.localWaiting")
                 }
                 let partition = self.deckPartition

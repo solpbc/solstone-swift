@@ -36,7 +36,7 @@ struct PairingDashboard: View {
             }
             .padding(12)
             .fixedSize(horizontal: false, vertical: true)
-            .offset(y: self.stage == 0 ? 0 : -104)
+            .offset(y: self.stage == 0 ? 0 : -52)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .clipped()
         }

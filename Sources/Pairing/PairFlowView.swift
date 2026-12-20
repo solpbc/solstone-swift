@@ -487,7 +487,8 @@ struct PairFlowView: View {
                 .frame(minHeight: 320)
                 .onAppear { self.onScanPhaseMounted?() }
             case .paste:
-                TextField("https://go.solstone.app/p#...", text: self.$pastedURL, axis: .vertical)
+                TextField("https://go.solstone.app/p#...", text: self.$pastedURL,
+                          prompt: Text(verbatim: "https://go.solstone.app/p#...").foregroundColor(.inkSoft), axis: .vertical)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .padding(12)
