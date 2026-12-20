@@ -72,7 +72,6 @@ nonisolated struct FolderPhotoDetailPresentation: Equatable, Sendable {
         photoStatus: FolderPhotoStatusSummary?
     ) {
         let isSetup = folder.mode == .settingUp
-        let previewRange = canSetUp && (isSetup || self.showingOlderChooser) ? self.selectedRange : nil
         let policy = FolderPhotoControlsPolicy(
             folderID: folder.id,
             folderPhotosCapabilityListed: folderPhotosCapabilityListed,
@@ -212,6 +211,7 @@ struct FolderDetailView: View {
         let state = FoldersEngine.stateForFolder(folder)
         let canSetUp = self.appConfig.journalSendConfirmed
         let isSetup = folder.mode == .settingUp
+        let previewRange = canSetUp && (isSetup || self.showingOlderChooser) ? self.selectedRange : nil
         let photoPresentation = FolderPhotoDetailPresentation(
             folder: folder,
             folderPhotosCapabilityListed: engine.folderPhotosCapabilityListed,
