@@ -935,7 +935,7 @@ struct FolderDetailView: View {
     private func rangeAndPreviewBlock(folder: FolderRecord, engine: FoldersEngine) -> some View {
         let stored = engine.previewsByFolderID[folder.id]
         let preview = stored?.range == self.selectedRange ? stored : nil
-        let isScanning = engine.previewLoadingFolderID == folder.id
+        let isScanning = engine.isLoadingPreview(for: folder.id)
 
         return SourceDetailBlock(title: FoldersVocabulary.rangeHeading) {
             VStack(alignment: .leading, spacing: 12) {

@@ -55,8 +55,12 @@ final class FoldersEngine {
     /// `nil` = unknown (not yet fetched / offline), `true` = listed, `false` = journal lacks `"folder_photos"` capability.
     private(set) var folderPhotosCapabilityListed: Bool? = nil
     private(set) var isChecking: Bool = false
-    private var previewRequest: UUID?
-    private(set) var previewLoadingFolderID: String? = nil
+    private var previewRequests: [String: UUID] = [:]
+
+    func isLoadingPreview(for folderID: String) -> Bool {
+        self.previewRequests[folderID] != nil
+    }
+
     private(set) var previewsByFolderID: [String: FolderPreviewSummary] = [:]
     private(set) var pickerNotice: FoldersPickerNotice? = nil
     private(set) var inFlightCount: Int = 0
@@ -949,25 +953,23 @@ final class FoldersEngine {
 
     /// Only the most recent range or source change can publish a preview or finish loading.
     @discardableResult
-    func computePreview(folderID: String, range: FolderBackfillRange) async -> FolderPreviewSummary? {
+    func computePreview(folderID: String, range: FolderBackfillRange, retryMetadata: Bool = true) async -> FolderPreviewSummary? {
         guard !Task.isCancelled, self.folder(id: folderID) != nil else { return nil }
         let request = UUID()
-        self.previewRequest = request
+        self.previewRequests[folderID] = request
         let generation = self.pairingGeneration
         let needsMetadata = self.previewsByFolderID[folderID] == nil || self.capabilityListed == nil
         self.previewsByFolderID[folderID] = nil
-        self.previewLoadingFolderID = folderID
         self.bump()
         defer {
-            if self.previewRequest == request {
-                self.previewRequest = nil
-                self.previewLoadingFolderID = nil
+            if self.previewRequests[folderID] == request {
+                self.previewRequests[folderID] = nil
                 self.bump()
             }
         }
 
-        if needsMetadata && self.isPaired { await self.refreshJournalMetadata() }
-        guard !Task.isCancelled, self.previewRequest == request, self.pairingGeneration == generation,
+        if retryMetadata && needsMetadata && self.isPaired { await self.refreshJournalMetadata() }
+        guard !Task.isCancelled, self.previewRequests[folderID] == request, self.pairingGeneration == generation,
               let folder = self.folder(id: folderID) else { return nil }
         let bookmark = folder.bookmarkData
         let fallbackPath = folder.canonicalPath
@@ -1136,8 +1138,12 @@ final class FoldersEngine {
             return (summary, estimateItems, walk.refreshedBookmark)
         }
 
-        guard !Task.isCancelled, self.previewRequest == request, self.pairingGeneration == generation,
-              self.folder(id: folderID)?.kinds == kinds, self.supported == supported else { return nil }
+        guard !Task.isCancelled, self.previewRequests[folderID] == request, self.pairingGeneration == generation,
+              self.folder(id: folderID)?.kinds == kinds else { return nil }
+        if self.supported != supported {
+            guard retryMetadata else { return nil }
+            return await self.computePreview(folderID: folderID, range: range, retryMetadata: false)
+        }
         var summary = computed.0
         let estimateItems = computed.1
         if let refreshed = computed.2,
@@ -1155,9 +1161,13 @@ final class FoldersEngine {
             }
         }
 
-        guard !Task.isCancelled, self.previewRequest == request, self.pairingGeneration == generation,
+        guard !Task.isCancelled, self.previewRequests[folderID] == request, self.pairingGeneration == generation,
               self.folder(id: folderID)?.kinds == kinds,
               self.folder(id: folderID)?.downloadsFromCloudOn == downloadsFromCloud else { return nil }
+        if self.supported != supported {
+            guard retryMetadata else { return nil }
+            return await self.computePreview(folderID: folderID, range: range, retryMetadata: false)
+        }
         self.previewsByFolderID[folderID] = summary
         self.bump()
         return summary

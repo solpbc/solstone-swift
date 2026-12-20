@@ -765,6 +765,16 @@ final class FoldersTests: XCTestCase {
 
     @MainActor
     func testOlderEstimateCannotReplaceANewerPreview() async throws {
+        try await self.overlapPreviews(sameFolder: true)
+    }
+
+    @MainActor
+    func testSeparateFoldersKeepBothPreviewsAcrossMetadataChanges() async throws {
+        try await self.overlapPreviews(sameFolder: false)
+    }
+
+    @MainActor
+    private func overlapPreviews(sameFolder: Bool) async throws {
         let root = try self.makeTempDir()
         let dir = root.appendingPathComponent("Downloads", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -778,6 +788,17 @@ final class FoldersTests: XCTestCase {
         engine.isPairedProvider = { true }
         let picked = await engine.handlePickedFolder(url: dir)
         let id = try XCTUnwrap(picked)
+        let secondID: String
+        if sameFolder {
+            secondID = id
+        } else {
+            try self.writeFile(dir.appendingPathComponent("file.docx"), data: Data("fixture".utf8), mtimeMs: 1_795_689_599_000)
+            let other = root.appendingPathComponent("Work", isDirectory: true)
+            try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+            let second = await engine.handlePickedFolder(url: other)
+            secondID = try XCTUnwrap(second)
+            XCTAssertNotEqual(id, secondID)
+        }
         let (entered, signal) = AsyncStream<Void>.makeStream()
         let (resume, release) = AsyncStream<Void>.makeStream()
         transport.onEstimate = {
@@ -791,13 +812,21 @@ final class FoldersTests: XCTestCase {
         defer { release.finish() }
         for await _ in entered { break }
         transport.onEstimate = nil
-        let newer = await engine.computePreview(folderID: id, range: .fromToday)
+        if !sameFolder { transport.supported?.documentExtensions.insert("docx") }
+        let newer = await engine.computePreview(folderID: secondID, range: .fromToday)
+        XCTAssertEqual(engine.isLoadingPreview(for: id), !sameFolder)
         release.finish()
-        let stale = await older.value
-        XCTAssertNil(stale)
+        let first = await older.value
+        if sameFolder {
+            XCTAssertNil(first)
+        } else {
+            XCTAssertEqual(first?.documents, 1)
+            XCTAssertEqual(engine.previewsByFolderID[id]?.range, .last30Days)
+        }
         XCTAssertNotNil(newer)
-        XCTAssertEqual(engine.previewsByFolderID[id]?.range, .fromToday)
-        XCTAssertNil(engine.previewLoadingFolderID)
+        XCTAssertEqual(engine.previewsByFolderID[secondID]?.range, .fromToday)
+        XCTAssertFalse(engine.isLoadingPreview(for: id))
+        XCTAssertFalse(engine.isLoadingPreview(for: secondID))
     }
 
     @MainActor
