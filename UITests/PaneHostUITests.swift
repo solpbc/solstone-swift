@@ -148,7 +148,7 @@ nonisolated final class PaneHostUITests: XCTestCase {
             let pill = app.buttons["dayHome.statusPill"]
             XCTAssertTrue(pill.waitForExistence(timeout: 10))
             pill.tap()
-            let lead = app.descendants(matching: .any)["shell.pane.status.lead"]
+            let lead = app.descendants(matching: .any)["status.localWaiting"]
             XCTAssertTrue(lead.waitForExistence(timeout: 10))
             let primaryElement = app.descendants(matching: .any)["shell.pane.status.waiting.\(expectedRow)"]
             XCTAssertTrue(
@@ -166,7 +166,7 @@ nonisolated final class PaneHostUITests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
 
-            XCTAssertNotNil(lead.label.range(of: #"^1\D"#, options: .regularExpression), "lead reads \(lead.label) for \(seed)")
+            XCTAssertEqual(lead.label, "1 memory waiting", seed)
             let value = primaryElement.value as? String ?? ""
             XCTAssertTrue(value.contains("waiting to sync"), "\(expectedRow) row for \(seed) reads \(value)")
             XCTAssertNil(value.range(of: #"\d"#, options: .regularExpression), "\(expectedRow) row for \(seed) reads \(value)")
