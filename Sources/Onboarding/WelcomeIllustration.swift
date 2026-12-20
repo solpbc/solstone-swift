@@ -25,7 +25,7 @@ struct WelcomeIllustration: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 19, weight: .semibold))
-                            .frame(width: 44, height: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -73,7 +73,7 @@ struct WelcomeIllustration: View {
                         .opacity(wait)
                         .offset(y: (wait - 1) * 8 * unit)
                     Circle()
-                        .fill(index == 2 ? Color(red: 0.306, green: 0.525, blue: 0.42) : Color.solOrange)
+                        .fill(index == 2 ? Color.solSavedGreen : Color.solOrange)
                         .frame(width: unit * 10, height: unit * 10)
                         .position(x: unit * (78 + flight * 132), y: unit * (111 - 34 * sin(.pi * flight)))
                         .opacity(Self.fraction(local, 1.57, 1.72) - Self.fraction(local, 2.77, 2.92))
