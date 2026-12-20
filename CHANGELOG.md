@@ -6,13 +6,25 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.41 (197)] - 2026-12-20
+
 ### Added
 
-- if older audio couldn't reach your journal, you can now save a copy from the audio screen. diagnostics also show how many files have each kind of timing problem.
+- if older audio from this device couldn't reach your journal, you can now save a copy from the audio screen to a place you choose.
+- on iphone and ipad, the welcome screen now shows a short animation of your memories moving from this device into your journal, with a replay button. it stays still if Reduce Motion is on.
 
 ### Changed
 
-- you can start using the solstone app before you connect a journal. choose what to remember and see what's waiting on this device.
+- on iphone and ipad, the welcome screen now leads with "let's start remembering", which starts you on this device before you connect a journal. until you do, home shows how many memories are waiting on this device and opens a list of them by source.
+- on iphone and ipad, when you confirm a journal, you see how many memories are waiting and that they will go to that journal.
+- on iphone and ipad, setting up calendar, photos, Safari, screenshots and new folders now waits until you connect a journal, and the screen says so.
+- on iphone and ipad, "create your journal" now asks which computer your journal will live on (mac, windows or linux) before you share or open the install page.
+- on iphone and ipad, connecting a journal now opens with a place to paste a pairing link, and the camera starts only when you choose scan. "show me where" walks you through finding "pair a device" in your journal's dashboard.
+
+### Fixed
+
+- on iphone and ipad, when you set up a folder, the file counts and the confirm button now match how far back you picked. when nothing falls in that range, the button says "start from today" and now starts from today.
+- on iphone and ipad, if you start pulling down while home is scrolled partway, the pull now continues into glow when home reaches the top, and dragging a switch or slider no longer pulls glow open. VoiceOver no longer reads home's buttons while glow is open.
 
 ## [2.0.40 (196)] - 2026-12-19
 
