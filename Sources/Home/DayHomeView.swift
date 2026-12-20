@@ -259,6 +259,7 @@ struct DayHomeView: View {
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
+    @Environment(GlowCurtainCoordinator.self) private var glowCurtain: GlowCurtainCoordinator?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.calendar) private var calendar
@@ -292,6 +293,8 @@ struct DayHomeView: View {
     }
 
     var body: some View {
+        let hideHoistedChrome = self.hidesHoistedChromeFromAccessibility
+        let homeHiddenOffscreen = self.glowCurtain?.isHomeHiddenOffscreen == true
         ScrollView {
             VStack(alignment: .leading, spacing: ShellMetrics.gutter) {
                 if self.usesInContentGreeting {
@@ -358,21 +361,30 @@ struct DayHomeView: View {
         } action: { self.deckSpansFold = $0 }
         .accessibilityIdentifier("dayHome.surface")
         .safeAreaBar(edge: .bottom) {
-            self.journalPill
-                .frame(maxWidth: DeckMetrics.columnIdeal)
-                .frame(maxWidth: .infinity)
+            if homeHiddenOffscreen {
+                Color.clear
+                    .frame(maxWidth: DeckMetrics.columnIdeal, minHeight: 58)
+                    .frame(maxWidth: .infinity)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            } else {
+                self.journalPill(hidden: hideHoistedChrome)
+                    .frame(maxWidth: DeckMetrics.columnIdeal)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(hideHoistedChrome)
+            }
         }
         .navigationTitle(self.usesInContentGreeting ? "" : self.greetingText)
         .navigationBarTitleDisplayMode(self.usesInContentGreeting ? .inline : .large)
         .toolbar {
             if !self.shelfOpen {
                 ToolbarItem(placement: .topBarLeading) {
-                    self.shelfButton
+                    self.shelfButton(hidden: hideHoistedChrome)
                 }
             }
             if !self.dynamicTypeSize.isAccessibilitySize {
                 ToolbarItem(placement: .topBarTrailing) {
-                    self.statusPill
+                    self.statusPill(hidden: hideHoistedChrome)
                 }
             }
         }
@@ -1145,15 +1157,26 @@ private extension DayHomeView {
         }
     }
 
+    private var hidesHoistedChromeFromAccessibility: Bool {
+        self.shelfOpen || self.glowCurtain?.isFullyOpen == true
+    }
+
     var statusPill: some View {
+        self.statusPill(hidden: self.hidesHoistedChromeFromAccessibility)
+    }
+
+    func statusPill(hidden: Bool) -> some View {
+        Group {
 #if DEBUG
-        ZStack(alignment: .topLeading) {
-            self.statusPillButton
-            UITestStateProbe(identifier: "dayHome.statusPill.state.\(self.statusPillState.uiTestStateName)")
-        }
+            ZStack(alignment: .topLeading) {
+                self.statusPillButton
+                UITestStateProbe(identifier: "dayHome.statusPill.state.\(self.statusPillState.uiTestStateName)")
+            }
 #else
-        self.statusPillButton
+            self.statusPillButton
 #endif
+        }
+        .accessibilityHidden(hidden)
     }
 
     var statusPillAccessibilityValue: String {
@@ -1182,7 +1205,7 @@ private extension DayHomeView {
         }
     }
 
-    var journalPill: some View {
+    func journalPill(hidden: Bool) -> some View {
         Button {
             if self.journalState.opensJournal {
                 self.onOpenJournal()
@@ -1207,9 +1230,6 @@ private extension DayHomeView {
         .controlSize(.regular)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityShowsLargeContentViewer()
-        // Same side margin as the deck's own tiles — a full-bleed glass bar read as
-        // a rendering defect against everything else that keeps this inset.
-        .padding(.horizontal, ShellMetrics.screenMargin)
         .accessibilityLabel(self.journalState.opensJournal
             ? self.journalIdentity.spokenValue
             : AppStrings.ios_onboarding_havejournal())
@@ -1217,6 +1237,10 @@ private extension DayHomeView {
         .accessibilityIdentifier(
             self.journalState.opensJournal ? "dayHome.openInJournal" : "dayHome.journalSetup"
         )
+        .accessibilityHidden(hidden)
+        // Same side margin as the deck's own tiles — a full-bleed glass bar read as
+        // a rendering defect against everything else that keeps this inset.
+        .padding(.horizontal, ShellMetrics.screenMargin)
     }
 
     /// The shelf control.
@@ -1226,7 +1250,7 @@ private extension DayHomeView {
     /// places. Three lines is the one glyph every owner already reads as "a panel of
     /// navigation lives behind this", and it is what the reference apps use. The
     /// contract deliberately leaves this glyph an open slot.
-    var shelfButton: some View {
+    func shelfButton(hidden: Bool) -> some View {
         Button {
             self.onOpenYourSolstone()
         } label: {
@@ -1236,5 +1260,6 @@ private extension DayHomeView {
         .frame(minWidth: 44, minHeight: 44)
         .accessibilityLabel(SourceVocabulary.settingsTitle)
         .accessibilityIdentifier("dayHome.yourSolstoneEntry")
+        .accessibilityHidden(hidden)
     }
 }

@@ -195,6 +195,8 @@ struct SunArcBackgroundHost<Content: View>: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.sunArcVerticalOffset) private var verticalOffset
+    @Environment(\.sunArcCurtainBleedTop) private var curtainBleedTop
+    @Environment(\.sunArcCurtainBleedBottom) private var curtainBleedBottom
     private let palette: SunArcGroundPalette
     private let presentationCoordinate: SunArcCoordinate?
     private let fixedAppearance: SunArcAppearance?
@@ -264,6 +266,12 @@ struct SunArcBackgroundHost<Content: View>: View {
                     moment: moment,
                     blackGround: self.blackGround, nightCache: self.nightCache, exposure: self.exposure, ownsClock: false
                 )
+                .padding(EdgeInsets(
+                    top: self.blackGround ? 0 : -self.curtainBleedTop,
+                    leading: 0,
+                    bottom: self.blackGround ? 0 : -self.curtainBleedBottom,
+                    trailing: 0
+                ))
                 .environment(\.sunArcCovered, self.rootCovered)
                 if !self.blackGround && self.debugScene == nil {
                     let size=self.viewportFrame.size
@@ -593,6 +601,8 @@ extension Color {
 }
 private struct SunArcCoveredKey: EnvironmentKey { static let defaultValue = false }
 private struct SunArcVerticalOffsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+private struct SunArcCurtainBleedTopKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+private struct SunArcCurtainBleedBottomKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 extension EnvironmentValues {
     var sunArcCovered: Bool {
         get { self[SunArcCoveredKey.self] }
@@ -602,5 +612,15 @@ extension EnvironmentValues {
     var sunArcVerticalOffset: CGFloat {
         get { self[SunArcVerticalOffsetKey.self] }
         set { self[SunArcVerticalOffsetKey.self] = newValue }
+    }
+
+    var sunArcCurtainBleedTop: CGFloat {
+        get { self[SunArcCurtainBleedTopKey.self] }
+        set { self[SunArcCurtainBleedTopKey.self] = newValue }
+    }
+
+    var sunArcCurtainBleedBottom: CGFloat {
+        get { self[SunArcCurtainBleedBottomKey.self] }
+        set { self[SunArcCurtainBleedBottomKey.self] = newValue }
     }
 }

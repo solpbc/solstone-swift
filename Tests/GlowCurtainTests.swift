@@ -279,8 +279,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertEqual(GlowCurtainMath.peekOffset(translationY: 50, containerHeight: 0), 0)
 
         XCTAssertTrue(GlowCurtainMath.isAtTop(contentOffsetY: -112, adjustedTopInset: 112))
-        XCTAssertTrue(GlowCurtainMath.isAtTop(contentOffsetY: -111.5, adjustedTopInset: 112))
-        XCTAssertFalse(GlowCurtainMath.isAtTop(contentOffsetY: -111.4, adjustedTopInset: 112))
+        XCTAssertTrue(GlowCurtainMath.isAtTop(contentOffsetY: -110.0, adjustedTopInset: 112))
+        XCTAssertFalse(GlowCurtainMath.isAtTop(contentOffsetY: -109.9, adjustedTopInset: 112))
         XCTAssertEqual(GlowCurtainMath.pinnedContentOffsetY(adjustedTopInset: 112), -112)
 
         XCTAssertFalse(GlowCurtainMath.shouldCommitOpen(offset: 75.9, velocity: 419.9))
@@ -611,7 +611,7 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             hasBlockingPresentation: false,
             bundle: bundle,
             revision: rev1,
-            containerSize: CGSize(width: 390, height: 844),
+            containerMetrics: GlowContainerMetrics(width: 390, height: 844),
             isForegroundActiveForCommit: true
         )
 
@@ -622,7 +622,7 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertTrue(transports.isEmpty)
 
         blocked = baseEnv
-        blocked.containerSize = .zero
+        blocked.containerMetrics = .zero
         coordinator.syncEnvironment(blocked)
         XCTAssertTrue(transports.isEmpty)
 
@@ -1488,7 +1488,7 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             hasBlockingPresentation: false,
             bundle: bundle,
             revision: UUID(),
-            containerSize: CGSize(width: 390, height: 844),
+            containerMetrics: GlowContainerMetrics(width: 390, height: 844),
             isForegroundActiveForCommit: true
         )
         coordinator.syncEnvironment(activeEnv)
@@ -1905,7 +1905,7 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             hasBlockingPresentation: false,
             bundle: bundleA,
             revision: libraryA.revision,
-            containerSize: CGSize(width: 390, height: 844),
+            containerMetrics: GlowContainerMetrics(width: 390, height: 844),
             isForegroundActiveForCommit: true
         )
         coordinatorA.syncEnvironment(envA)
@@ -2008,7 +2008,7 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             hasBlockingPresentation: false,
             bundle: bundleB,
             revision: libraryB.revision,
-            containerSize: CGSize(width: 390, height: 844),
+            containerMetrics: GlowContainerMetrics(width: 390, height: 844),
             isForegroundActiveForCommit: true
         )
         coordinatorB.syncEnvironment(envB)
@@ -2109,7 +2109,7 @@ nonisolated final class GlowCurtainTests: XCTestCase {
             hasBlockingPresentation: false,
             bundle: bundle,
             revision: library.revision,
-            containerSize: CGSize(width: 390, height: 844),
+            containerMetrics: GlowContainerMetrics(width: 390, height: 844),
             isForegroundActiveForCommit: true
         )
         coordinator.syncEnvironment(env)
@@ -2222,5 +2222,1087 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertFalse(pending.isCoverPresented)
         await session1.waitForFinish()
         await session2.waitForFinish()
+    }
+
+    // MARK: - Refactor AC1: Coherent vector intent, container metrics & startedAtTop thresholds
+
+    func testVectorIntentContainerMetricsEffectiveSafeAreaAndStartedAtTopThresholds() {
+        // Reproduced mixed-unit first sample: small vertical translation alongside horizontal velocity.
+        XCTAssertTrue(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 0, y: 2.67),
+            velocity: CGPoint(x: -46, y: 173)
+        ))
+        XCTAssertTrue(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 0, y: 40),
+            velocity: .zero
+        ))
+        XCTAssertTrue(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: -60, y: 218),
+            velocity: CGPoint(x: -120, y: 500)
+        ))
+        XCTAssertTrue(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 40, y: 60),
+            velocity: .zero
+        ))
+        XCTAssertTrue(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 40, y: 40),
+            velocity: .zero
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 60, y: 45),
+            velocity: CGPoint(x: 100, y: 90)
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 100, y: 70),
+            velocity: .zero
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 50, y: 0),
+            velocity: CGPoint(x: 200, y: 0)
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 0, y: -40),
+            velocity: CGPoint(x: 0, y: -200)
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(translation: .zero, velocity: .zero))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: CGFloat.nan, y: 40),
+            velocity: CGPoint(x: 0, y: 200)
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 0, y: CGFloat.infinity),
+            velocity: .zero
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 0, y: 40),
+            velocity: CGPoint(x: CGFloat.nan, y: 100)
+        ))
+        // Velocity-fallback boundary: hypot(0.4, 0.4) < 1 uses velocity as a whole vector.
+        XCTAssertTrue(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 0.4, y: 0.4),
+            velocity: CGPoint(x: 0, y: 200)
+        ))
+        XCTAssertFalse(GlowCurtainMath.isDownwardPullIntent(
+            translation: CGPoint(x: 0.4, y: 0.4),
+            velocity: CGPoint(x: 200, y: 100)
+        ))
+
+        // Symmetric upward dismiss intent.
+        XCTAssertTrue(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 0, y: -2.67),
+            velocity: CGPoint(x: 46, y: -173)
+        ))
+        XCTAssertTrue(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: -60, y: -218),
+            velocity: .zero
+        ))
+        XCTAssertTrue(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 40, y: -60),
+            velocity: .zero
+        ))
+        XCTAssertFalse(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 60, y: -45),
+            velocity: .zero
+        ))
+        XCTAssertFalse(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 100, y: -70),
+            velocity: .zero
+        ))
+        XCTAssertFalse(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 0, y: 40),
+            velocity: CGPoint(x: 0, y: 200)
+        ))
+        XCTAssertTrue(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 0.4, y: -0.4),
+            velocity: CGPoint(x: 0, y: -200)
+        ))
+        XCTAssertFalse(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 0.4, y: -0.4),
+            velocity: CGPoint(x: -200, y: -100)
+        ))
+        XCTAssertFalse(GlowCurtainMath.isUpwardDismissIntent(translation: .zero, velocity: .zero))
+        XCTAssertFalse(GlowCurtainMath.isUpwardDismissIntent(
+            translation: CGPoint(x: 0, y: -CGFloat.infinity),
+            velocity: .zero
+        ))
+
+        // Container metrics reconstruct full-bleed window bounds and remain invariant on status-bar toggle.
+        let full = GlowCurtainMath.containerMetrics(
+            safeAreaSize: CGSize(width: 402, height: 778),
+            safeAreaInsets: EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0)
+        )
+        XCTAssertEqual(full.size, CGSize(width: 402, height: 874))
+        XCTAssertEqual(full.safeArea, UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0))
+
+        let statusBarHidden = GlowCurtainMath.containerMetrics(
+            safeAreaSize: CGSize(width: 402, height: 840),
+            safeAreaInsets: EdgeInsets(top: 0, leading: 0, bottom: 34, trailing: 0)
+        )
+        XCTAssertEqual(statusBarHidden.size, CGSize(width: 402, height: 874))
+
+        let rtl = GlowCurtainMath.containerMetrics(
+            safeAreaSize: CGSize(width: 750, height: 390),
+            safeAreaInsets: EdgeInsets(top: 0, leading: 62, bottom: 21, trailing: 34),
+            layoutDirection: .rightToLeft
+        )
+        XCTAssertEqual(rtl.size, CGSize(width: 846, height: 411))
+        XCTAssertEqual(rtl.safeArea, UIEdgeInsets(top: 0, left: 34, bottom: 21, right: 62))
+
+        let sanitized = GlowCurtainMath.containerMetrics(
+            safeAreaSize: CGSize(width: CGFloat.nan, height: -10),
+            safeAreaInsets: EdgeInsets(top: CGFloat.infinity, leading: -5, bottom: 20, trailing: CGFloat.nan)
+        )
+        XCTAssertEqual(sanitized.size, CGSize(width: 0, height: 20))
+        XCTAssertEqual(sanitized.safeArea, UIEdgeInsets(top: 0, left: 0, bottom: 20, right: 0))
+
+        // Effective safe area insets fallback.
+        let windowInsets = UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0)
+        let windowBounds = CGRect(x: 0, y: 0, width: 402, height: 874)
+        XCTAssertEqual(
+            GlowCurtainMath.effectiveSafeAreaInsets(
+                local: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+                window: windowInsets,
+                frameInWindow: windowBounds,
+                windowBounds: windowBounds
+            ),
+            UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0)
+        )
+        XCTAssertEqual(
+            GlowCurtainMath.effectiveSafeAreaInsets(
+                local: .zero,
+                window: windowInsets,
+                frameInWindow: windowBounds,
+                windowBounds: windowBounds
+            ),
+            windowInsets
+        )
+        // Floating / inset iPad window does not inherit edges it does not touch.
+        XCTAssertEqual(
+            GlowCurtainMath.effectiveSafeAreaInsets(
+                local: .zero,
+                window: UIEdgeInsets(top: 24, left: 16, bottom: 20, right: 16),
+                frameInWindow: CGRect(x: 40, y: 80, width: 600, height: 700),
+                windowBounds: CGRect(x: 0, y: 0, width: 1024, height: 1366)
+            ),
+            .zero
+        )
+        // Detached / zero-sized view falls back to local.
+        XCTAssertEqual(
+            GlowCurtainMath.effectiveSafeAreaInsets(
+                local: .zero,
+                window: windowInsets,
+                frameInWindow: .zero,
+                windowBounds: windowBounds
+            ),
+            .zero
+        )
+
+        // startedAtTop commit threshold rules.
+        XCTAssertTrue(GlowCurtainMath.shouldCommitOpen(offset: 20, velocity: 500, startedAtTop: true))
+        XCTAssertFalse(GlowCurtainMath.shouldCommitOpen(offset: 20, velocity: 500, startedAtTop: false))
+        XCTAssertFalse(GlowCurtainMath.shouldCommitOpen(offset: 75.9, velocity: 900, startedAtTop: false))
+        XCTAssertTrue(GlowCurtainMath.shouldCommitOpen(offset: 76, velocity: 0, startedAtTop: false))
+
+        // isAtTop 2.0 pt default tolerance.
+        XCTAssertTrue(GlowCurtainMath.isAtTop(contentOffsetY: -166.0, adjustedTopInset: 168))
+        XCTAssertFalse(GlowCurtainMath.isAtTop(contentOffsetY: -165.9, adjustedTopInset: 168))
+    }
+
+    // MARK: - Refactor AC2: Scroll handoff, reversal reset, control exclusions & re-grab
+
+    @MainActor
+    func testPullDownScrollHandoffReversalResetExclusionsAndRegrab() async throws {
+        final class StubPanRecognizer: UIPanGestureRecognizer {
+            var stubTranslation = CGPoint.zero
+            var stubVelocity = CGPoint.zero
+            override func translation(in view: UIView?) -> CGPoint { self.stubTranslation }
+            override func velocity(in view: UIView?) -> CGPoint { self.stubVelocity }
+        }
+        final class StubTouch: UITouch {
+            private weak var targetView: UIView?
+            init(view: UIView?) {
+                self.targetView = view
+                super.init()
+            }
+            override var view: UIView? { self.targetView }
+        }
+
+        let stage = GlowStage(
+            makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) },
+            readyPollInterval: .milliseconds(1),
+            snapshotPollInterval: .milliseconds(1),
+            deliveryInterval: .zero
+        )
+        let curtain = GlowCurtainCoordinator(
+            stage: stage,
+            loadPreferences: { GlowPreferences() },
+            sceneRewarmDebounce: .zero,
+            openFallbackDelay: .milliseconds(40),
+            dismissFallbackDelay: .milliseconds(40),
+            waitForCommit: {}
+        )
+        curtain.isPullBlocked = false
+        let metrics = GlowContainerMetrics(width: 402, height: 874, safeTop: 62, safeBottom: 34)
+        curtain.syncEnvironment(GlowCurtainEnvironment(
+            isGlowReady: false,
+            isSceneActive: true,
+            isBackground: false,
+            isKeyScene: true,
+            isShelfOpen: false,
+            hasBlockingPresentation: false,
+            bundle: nil,
+            revision: nil,
+            containerMetrics: metrics,
+            isForegroundActiveForCommit: true
+        ))
+
+        let (window, priorKeyWindow) = self.makeKeyWindow()
+        window.rootViewController = UIViewController()
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            priorKeyWindow?.makeKeyAndVisible()
+        }
+
+        let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        scrollView.contentInsetAdjustmentBehavior = .never
+        scrollView.contentInset = UIEdgeInsets(top: 168, left: 0, bottom: 0, right: 0)
+        scrollView.contentSize = CGSize(width: 402, height: 1400)
+        scrollView.contentOffset = CGPoint(x: 0, y: 40) // scrolled down 208 pt past top
+        let probe = UIView()
+        let toggle = UISwitch()
+        let slider = UISlider()
+        let tileButton = UIButton()
+        scrollView.addSubview(probe)
+        scrollView.addSubview(toggle)
+        scrollView.addSubview(slider)
+        scrollView.addSubview(tileButton)
+        window.addSubview(scrollView)
+        defer { scrollView.removeFromSuperview() }
+
+        let bridge = GlowPullDownBridge.Coordinator(curtain: curtain)
+        bridge.attachIfNeeded(from: probe)
+        defer { bridge.detach() }
+
+        let attachedPan = try XCTUnwrap(
+            scrollView.gestureRecognizers?.compactMap { $0 as? UIPanGestureRecognizer }.first { $0 !== scrollView.panGestureRecognizer }
+        )
+        XCTAssertTrue(attachedPan.cancelsTouchesInView, "pull-down pan must cancel tile touches once dragging begins")
+
+        // shouldReceive excludes UISwitch and UISlider but accepts normal buttons/views.
+        XCTAssertFalse(bridge.gestureRecognizer(attachedPan, shouldReceive: StubTouch(view: toggle)))
+        if let switchChild = toggle.subviews.first {
+            XCTAssertFalse(bridge.gestureRecognizer(attachedPan, shouldReceive: StubTouch(view: switchChild)))
+        }
+        XCTAssertFalse(bridge.gestureRecognizer(attachedPan, shouldReceive: StubTouch(view: slider)))
+        XCTAssertTrue(bridge.gestureRecognizer(attachedPan, shouldReceive: StubTouch(view: tileButton)))
+        XCTAssertTrue(bridge.gestureRecognizer(attachedPan, shouldReceive: StubTouch(view: probe)))
+
+        // shouldRecognizeSimultaneouslyWith: excludes UILongPress, includes scrollView pan + scrollView DelayedTouchesBegan.
+        let longPress = UILongPressGestureRecognizer()
+        scrollView.addGestureRecognizer(longPress)
+        defer { scrollView.removeGestureRecognizer(longPress) }
+        XCTAssertFalse(bridge.gestureRecognizer(attachedPan, shouldRecognizeSimultaneouslyWith: longPress))
+        XCTAssertTrue(bridge.gestureRecognizer(attachedPan, shouldRecognizeSimultaneouslyWith: scrollView.panGestureRecognizer))
+        let delayed = try XCTUnwrap(
+            scrollView.gestureRecognizers?.first(where: { NSStringFromClass(type(of: $0)).contains("DelayedTouchesBegan") }),
+            "expected UIScrollView DelayedTouchesBegan recognizer"
+        )
+        XCTAssertTrue(bridge.gestureRecognizer(attachedPan, shouldRecognizeSimultaneouslyWith: delayed))
+        let foreignScroll = UIScrollView()
+        XCTAssertFalse(bridge.gestureRecognizer(attachedPan, shouldRecognizeSimultaneouslyWith: foreignScroll.panGestureRecognizer))
+        let foreignDelayed = try XCTUnwrap(
+            foreignScroll.gestureRecognizers?.first(where: { NSStringFromClass(type(of: $0)).contains("DelayedTouchesBegan") }),
+            "expected foreign UIScrollView DelayedTouchesBegan recognizer"
+        )
+        XCTAssertFalse(bridge.gestureRecognizer(attachedPan, shouldRecognizeSimultaneouslyWith: foreignDelayed))
+
+        // gestureRecognizerShouldBegin succeeds while scrolled down and for the mixed-unit first sample.
+        let fakePan = StubPanRecognizer()
+        fakePan.stubTranslation = CGPoint(x: 0, y: 2.67)
+        fakePan.stubVelocity = CGPoint(x: -46, y: 173)
+        XCTAssertTrue(bridge.gestureRecognizerShouldBegin(fakePan))
+        fakePan.stubTranslation = CGPoint(x: 60, y: 45)
+        fakePan.stubVelocity = CGPoint(x: 200, y: 100)
+        XCTAssertFalse(bridge.gestureRecognizerShouldBegin(fakePan))
+
+        var commitCalls = 0
+        curtain.onPullDownCommit = { _, _ in commitCalls += 1 }
+
+        // Scrolled-down drag stopping before top does not peek.
+        bridge.handlePanState(.began, translationY: 12, velocityY: 150)
+        scrollView.contentOffset = CGPoint(x: 0, y: -100) // still 68 pt below top (-168)
+        bridge.handlePanState(.changed, translationY: 140, velocityY: 200)
+        bridge.handlePanState(.ended, translationY: 140, velocityY: 200)
+        XCTAssertEqual(curtain.phase, .closed)
+        XCTAssertEqual(commitCalls, 0)
+
+        // Scrolled-down continuous handoff: reaches top at translationY=200, pulls 20 pt past top -> offset == 14 (not 214), cancels even with high velocity.
+        scrollView.contentOffset = CGPoint(x: 0, y: 40)
+        bridge.handlePanState(.began, translationY: 10, velocityY: 200)
+        scrollView.contentOffset = CGPoint(x: 0, y: -168)
+        bridge.handlePanState(.changed, translationY: 200, velocityY: 200)
+        XCTAssertEqual(curtain.phase, .closed, "anchor frame at top has 0 delta")
+        bridge.handlePanState(.changed, translationY: 220, velocityY: 600)
+        XCTAssertEqual(curtain.phase, .peeking)
+        XCTAssertEqual(curtain.offset, 14, accuracy: 0.01, "must subtract peekAnchorY=200 (20 - 6 deadzone = 14, not 214)")
+        bridge.handlePanState(.ended, translationY: 220, velocityY: 600)
+        XCTAssertEqual(commitCalls, 0, "scrolled-down handoff must not commit on velocity when pull < 76 pt")
+        await self.waitUntil("short handoff peek settles") { curtain.phase == .closed }
+
+        // Scrolled-down continuous handoff pulling >= 76 pt past top commits even at zero velocity.
+        scrollView.contentOffset = CGPoint(x: 0, y: 40)
+        bridge.handlePanState(.began, translationY: 10, velocityY: 200)
+        scrollView.contentOffset = CGPoint(x: 0, y: -168)
+        bridge.handlePanState(.changed, translationY: 200, velocityY: 200)
+        bridge.handlePanState(.changed, translationY: 282, velocityY: 0) // delta = 82, pull = 76
+        XCTAssertEqual(curtain.offset, 76, accuracy: 0.01)
+        bridge.handlePanState(.ended, translationY: 282, velocityY: 0)
+        XCTAssertEqual(commitCalls, 1)
+        curtain.cancelPeek(usesCrossFade: true)
+
+        // Scroll reversal reset: starts at top inside deadzone (startedAtTop=true), scrolls away (!atTop), returns at translationY=100 -> resets both peekAnchorY and startedAtTop.
+        scrollView.contentOffset = CGPoint(x: 0, y: -168)
+        bridge.handlePanState(.began, translationY: 3, velocityY: 20)
+        scrollView.contentOffset = CGPoint(x: 0, y: -100)
+        bridge.handlePanState(.changed, translationY: 30, velocityY: -50)
+        scrollView.contentOffset = CGPoint(x: 0, y: -168)
+        bridge.handlePanState(.changed, translationY: 100, velocityY: 150)
+        XCTAssertEqual(curtain.phase, .closed, "reversal must re-anchor at 100 with zero jump")
+        bridge.handlePanState(.changed, translationY: 120, velocityY: 600)
+        XCTAssertEqual(curtain.phase, .peeking)
+        XCTAssertEqual(curtain.offset, 14, accuracy: 0.01)
+        bridge.handlePanState(.ended, translationY: 120, velocityY: 600)
+        XCTAssertEqual(commitCalls, 1, "reversal must reset startedAtTop so < 76 pt high-velocity release does not commit")
+        await self.waitUntil("reversal peek settles") { curtain.phase == .closed }
+
+        // Fresh .began interrupts an in-flight cancelPeek and resumes peeking; externally cancelled active gesture still bails out across repeated .changed events.
+        scrollView.contentOffset = CGPoint(x: 0, y: -168)
+        bridge.handlePanState(.began, translationY: 30, velocityY: 50)
+        XCTAssertEqual(curtain.phase, .peeking)
+        curtain.cancelPeek(usesCrossFade: false)
+        XCTAssertTrue(curtain.isCancellingPeek)
+        // Active gesture sees external cancel and aborts across repeated .changed + .ended.
+        bridge.handlePanState(.changed, translationY: 110, velocityY: 600)
+        bridge.handlePanState(.changed, translationY: 140, velocityY: 600)
+        bridge.handlePanState(.ended, translationY: 140, velocityY: 600)
+        XCTAssertEqual(commitCalls, 1)
+        // Now start a fresh peek, cancel it, and immediately interrupt with a fresh .began.
+        await self.waitUntil("prior cancel settles") { curtain.phase == .closed }
+        bridge.handlePanState(.began, translationY: 30, velocityY: 50)
+        curtain.cancelPeek(usesCrossFade: false)
+        XCTAssertTrue(curtain.isCancellingPeek)
+        XCTAssertTrue(bridge.canBeginPull(in: scrollView))
+        bridge.handlePanState(.began, translationY: 26, velocityY: 80)
+        XCTAssertEqual(curtain.phase, .peeking)
+        XCTAssertFalse(curtain.isCancellingPeek)
+        XCTAssertEqual(curtain.offset, 20, accuracy: 0.01)
+        curtain.cancelPeek(usesCrossFade: true)
+    }
+
+    // MARK: - Refactor AC3: Visibility/bleed, cancel-dismiss lifecycle, resize & hosted metrics
+
+    @MainActor
+    func testCurtainVisibilityBleedCancelDismissResizeAndHostedMetrics() async throws {
+        let stage = GlowStage(
+            makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) },
+            readyPollInterval: .milliseconds(1),
+            snapshotPollInterval: .milliseconds(1),
+            deliveryInterval: .zero
+        )
+        let curtain = GlowCurtainCoordinator(
+            stage: stage,
+            loadPreferences: { GlowPreferences() },
+            sceneRewarmDebounce: .zero,
+            openFallbackDelay: .milliseconds(60),
+            dismissFallbackDelay: .milliseconds(60),
+            waitForCommit: {}
+        )
+        let metrics = GlowContainerMetrics(width: 402, height: 874, safeTop: 62, safeBottom: 34)
+        let bundle = try self.makeBundle()
+        let env = GlowCurtainEnvironment(
+            isGlowReady: true,
+            isSceneActive: true,
+            isBackground: false,
+            isKeyScene: true,
+            isShelfOpen: false,
+            hasBlockingPresentation: false,
+            bundle: bundle,
+            revision: UUID(),
+            containerMetrics: metrics,
+            isForegroundActiveForCommit: true
+        )
+        curtain.syncEnvironment(env)
+
+        // At rest: not translated, not hidden, no edge.
+        XCTAssertFalse(curtain.isCurtainTranslated(usesCrossFade: false))
+        XCTAssertFalse(curtain.isCurtainTranslated(usesCrossFade: true))
+        XCTAssertFalse(curtain.isHomeHiddenOffscreen)
+        XCTAssertFalse(GlowCoverHost.shouldShowCurtainEdge(curtain: curtain, usesCrossFade: false))
+
+        // Peek + cancelPeek keep isCurtainTranslated true until settled.
+        curtain.beginPeek()
+        curtain.updatePeek(offset: 40)
+        XCTAssertTrue(curtain.isCurtainTranslated(usesCrossFade: false))
+        XCTAssertFalse(curtain.isCurtainTranslated(usesCrossFade: true))
+        curtain.cancelPeek(usesCrossFade: false)
+        XCTAssertTrue(curtain.isCurtainTranslated(usesCrossFade: false))
+        await self.waitUntil("cancelPeek settles") { curtain.phase == .closed }
+        XCTAssertFalse(curtain.isCurtainTranslated(usesCrossFade: false))
+
+        // commitOpen: frame 0 has isHomeHiddenOffscreen == false while !isCurtainCleared;
+        // mid-open resize does not snap offset immediately and reconciles on markCleared().
+        let id = UUID()
+        curtain.commitOpen(id: id, mode: .voice, isShortcut: false, velocity: 0, usesCrossFade: false)
+        XCTAssertFalse(curtain.isCurtainCleared)
+        XCTAssertFalse(curtain.isHomeHiddenOffscreen, "must never blink Home invisible on frame 0 before isCurtainCleared")
+        XCTAssertTrue(curtain.isCurtainTranslated(usesCrossFade: false))
+
+        var resizedEnv = env
+        resizedEnv.containerMetrics = GlowContainerMetrics(width: 874, height: 402, safeTop: 0, safeBottom: 21)
+        curtain.syncEnvironment(resizedEnv)
+        XCTAssertEqual(curtain.offset, 874, "mid-open resize must not abort open spring before markCleared")
+        await self.waitUntil("open clears and reconciles resize") { curtain.isCurtainCleared }
+        XCTAssertEqual(curtain.offset, 402, accuracy: 0.5, "markCleared must reconcile mid-open resize")
+        XCTAssertTrue(curtain.isHomeHiddenOffscreen)
+
+        // Restore portrait metrics while settled open -> snaps immediately.
+        curtain.syncEnvironment(env)
+        XCTAssertEqual(curtain.offset, 874, accuracy: 0.5)
+
+        // cancelDismissSlide fast-paths when usesCrossFade == true or offset == containerHeight.
+        curtain.cancelDismissSlide(velocity: 0, usesCrossFade: true)
+        XCTAssertFalse(curtain.isCancellingDismissSlide)
+        curtain.cancelDismissSlide(velocity: 0, usesCrossFade: false)
+        XCTAssertFalse(curtain.isCancellingDismissSlide)
+
+        // Interactive slide restores Home visibility; cancelDismissSlide keeps Home visible & edge on until settled.
+        curtain.updateDismissSlide(progress: 0.80, usesCrossFade: false)
+        XCTAssertFalse(curtain.isHomeHiddenOffscreen)
+        XCTAssertTrue(GlowCoverHost.shouldShowCurtainEdge(curtain: curtain, usesCrossFade: false))
+        curtain.cancelDismissSlide(velocity: 100, usesCrossFade: false)
+        XCTAssertTrue(curtain.isCancellingDismissSlide)
+        XCTAssertFalse(curtain.isHomeHiddenOffscreen)
+        XCTAssertTrue(GlowCoverHost.shouldShowCurtainEdge(curtain: curtain, usesCrossFade: false))
+        XCTAssertTrue(curtain.isCurtainTranslated(usesCrossFade: false))
+
+        // Resize during isCancellingDismissSlide does not snap offset before settle.
+        curtain.syncEnvironment(resizedEnv)
+        XCTAssertNotEqual(curtain.offset, 402, "resize while cancelling dismiss slide must not snap offset mid-spring")
+        await self.waitUntil("cancelDismissSlide settles") { !curtain.isCancellingDismissSlide }
+        XCTAssertEqual(curtain.offset, 402, accuracy: 0.5)
+        XCTAssertTrue(curtain.isHomeHiddenOffscreen)
+        XCTAssertFalse(GlowCoverHost.shouldShowCurtainEdge(curtain: curtain, usesCrossFade: false))
+
+        // Fresh updateDismissSlide interrupts in-flight cancelDismissSlide cleanly.
+        curtain.syncEnvironment(env)
+        curtain.updateDismissSlide(progress: 0.80, usesCrossFade: false)
+        curtain.cancelDismissSlide(velocity: 0, usesCrossFade: false)
+        XCTAssertTrue(curtain.isCancellingDismissSlide)
+        curtain.updateDismissSlide(progress: 0.70, usesCrossFade: false)
+        XCTAssertFalse(curtain.isCancellingDismissSlide)
+        XCTAssertTrue(curtain.isInteractiveSlide)
+        try? await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(curtain.isInteractiveSlide, "stale cancelDismissSlide completion must not clear active slide")
+
+        // beginDismiss clears isCancellingDismissSlide and keeps isCurtainTranslated true until .closed.
+        curtain.cancelDismissSlide(velocity: 0, usesCrossFade: false)
+        XCTAssertTrue(curtain.isCancellingDismissSlide)
+        curtain.beginDismiss(
+            id: id,
+            reason: .interactive,
+            velocity: -500,
+            usesCrossFade: false,
+            markCovered: {},
+            waitForHidden: {},
+            onClearPresentation: { _ in },
+            onComplete: { _ in }
+        )
+        XCTAssertFalse(curtain.isCancellingDismissSlide)
+        XCTAssertTrue(curtain.isCurtainTranslated(usesCrossFade: false))
+        await self.waitUntil("dismiss completes") { curtain.phase == .closed }
+        XCTAssertFalse(curtain.isCurtainTranslated(usesCrossFade: false))
+
+        // Cold .zero -> non-zero size arrival during active open updates offset.
+        var zeroEnv = env
+        zeroEnv.containerMetrics = .zero
+        curtain.syncEnvironment(zeroEnv)
+        let coldID = UUID()
+        curtain.commitOpen(id: coldID, mode: .voice, isShortcut: false, velocity: 0, usesCrossFade: false)
+        XCTAssertEqual(curtain.offset, 0)
+        curtain.syncEnvironment(env)
+        XCTAssertEqual(curtain.offset, 874, accuracy: 0.5)
+        curtain.completeDismissSynchronously(id: coldID)
+
+        // Hosted GlowCoverHost inside a real UIWindow measures full-bleed window bounds (not safe-area-inset)
+        // and flows safeAreaInsets to GlowUnderlayView.
+        let root = try self.makeScratch()
+        let (session, observer) = try self.makeSessionAndObserver(root: root)
+        let confStore = JournalSendConfirmationStore.memory(initialRecord: nil, initialMarker: false)
+        let store = PairingCredentialStore(confirmationStore: confStore, loadPairing: { nil }, savePairing: { _ in }, deletePairing: {})
+        let config = AppConfig(confirmationStore: confStore, store: store)
+        config.glowSession = session
+        let pending = PendingGlowOpenState()
+        let hostedCurtain = GlowCurtainCoordinator(
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            loadPreferences: { GlowPreferences() },
+            sceneRewarmDebounce: .zero,
+            waitForCommit: {}
+        )
+        let model = GlowPullDownHostModel()
+        let host = UIHostingController(
+            rootView: GlowPullDownHostView(model: model, curtain: hostedCurtain)
+                .environment(config)
+                .environment(observer)
+                .environment(pending)
+                .environment(\.scenePhase, .active)
+        )
+        let teardown = await self.hostInFreshWindow(host)
+        defer { teardown() }
+        let windowBounds = try XCTUnwrap(host.view.window?.bounds)
+        await self.waitUntil("hosted GlowCoverHost measures full window bounds") {
+            abs(hostedCurtain.containerSize.width - windowBounds.width) < 1
+                && abs(hostedCurtain.containerSize.height - windowBounds.height) < 1
+        }
+        XCTAssertEqual(hostedCurtain.containerSize.width, windowBounds.width, accuracy: 1)
+        XCTAssertEqual(hostedCurtain.containerSize.height, windowBounds.height, accuracy: 1)
+
+        // GlowUnderlayView applies coordinator safeAreaInsets so peekPill clears the top safe area.
+        let underlay = GlowUnderlayView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        var reportedSafeArea: UIEdgeInsets?
+        var reportedPillFrame: CGRect?
+        underlay.onMetricsChanged = { safe, pill in
+            reportedSafeArea = safe
+            reportedPillFrame = pill
+        }
+        underlay.configure(
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            stageVisible: false,
+            showsNightGround: false,
+            showsPeekPill: true,
+            showsMutedPill: false,
+            preferences: GlowPreferences(),
+            safeAreaInsets: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0),
+            animateReveal: false
+        )
+        underlay.layoutSubviews()
+        XCTAssertEqual(reportedSafeArea, UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0))
+        let pillFrame = try XCTUnwrap(reportedPillFrame)
+        XCTAssertGreaterThanOrEqual(pillFrame.minY, 62 + 12 - 0.5, "peekPill must sit below top safe area")
+    }
+
+    @MainActor
+    func testEarlyDismissDuringAcquireAndVerifyAndTouchSurfacePreGlowingDismiss() async throws {
+        let root = try self.makeScratch()
+        let isolationRoot = root.appendingPathComponent("iso", isDirectory: true)
+        try FileManager.default.createDirectory(at: isolationRoot, withIntermediateDirectories: true)
+        let draftRoot = root.appendingPathComponent("drafts", isDirectory: true)
+        let dummyDraft = draftRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dummyDraft, withIntermediateDirectories: true)
+
+        final class Gate: @unchecked Sendable {
+            private let lock = NSLock()
+            private var started = false
+            private var continuation: CheckedContinuation<Void, Never>?
+            private var released = false
+            var isStarted: Bool {
+                self.lock.lock()
+                defer { self.lock.unlock() }
+                return self.started
+            }
+            func wait() async {
+                await withCheckedContinuation { cont in
+                    self.lock.lock()
+                    self.started = true
+                    if self.released {
+                        self.lock.unlock()
+                        cont.resume()
+                    } else {
+                        self.continuation = cont
+                        self.lock.unlock()
+                    }
+                }
+            }
+            func release() {
+                self.lock.lock()
+                self.released = true
+                let cont = self.continuation
+                self.continuation = nil
+                self.lock.unlock()
+                cont?.resume()
+            }
+        }
+
+        let recoveryGate = Gate()
+        let suiteName = "glow-early-dismiss-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        self.addTeardownBlock { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let clock = MockObserverClock()
+        let uploader = MobileSegmentUploader(
+            store: MobileSegmentStore(rootURL: root.appendingPathComponent("obs", isDirectory: true)),
+            clock: clock
+        )
+        let observer = ObserverManager(
+            recorder: MockObserverRecorder(),
+            mobileSegmentEngine: MobileSegmentEngine(uploader: uploader, clock: clock),
+            journalEvents: uploader.journalEvents,
+            clock: clock,
+            liveActivity: MockObserverLiveActivity(),
+            defaults: defaults
+        )
+        let mirror = TransferStatusMirror()
+        let engine = TransferEngine(
+            spool: TransferSpool(rootURL: root.appendingPathComponent("spool", isDirectory: true)),
+            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("offline")),
+            statusMirror: mirror,
+            maxConcurrent: 1,
+            glowCapability: { _ in false }
+        )
+        let session = GlowSession(
+            engine: engine,
+            mirror: mirror,
+            draftRoot: draftRoot,
+            isolationRoot: isolationRoot,
+            isEnabled: { true },
+            enqueueDraft: { _, _ in
+                await recoveryGate.wait()
+            }
+        )
+        let library = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("cache", isDirectory: true)))
+        let bundle = try self.makeBundle()
+        library.seedUITest(bundle: bundle)
+        let guideKey = library.guideKey
+        defer { UserDefaults.standard.removeObject(forKey: guideKey) }
+        library.guideSeen = true
+
+        // Suspend recovery so session.acquire() holds owner and waits inside recover().
+        session.recover()
+        await self.waitUntil("recovery gate entered") { recoveryGate.isStarted }
+
+        var dismissReasons: [GlowDismissReason] = []
+        let ctrl1 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            preferencesFile: root.appendingPathComponent("p1.json"),
+            draftRoot: root.appendingPathComponent("d1", isDirectory: true),
+            isCurtainCleared: true,
+            dismissWithReason: { reason, _ in dismissReasons.append(reason) }
+        )
+        let teardown1 = await self.hostInFreshWindow(ctrl1)
+        defer { teardown1() }
+        // Yield so ctrl1.viewDidAppear's Task enters session.acquire() and claims owner.
+        try? await Task.sleep(for: .milliseconds(30))
+
+        // Early interactive dismiss while acquire() is still suspended.
+        ctrl1.end(reason: .interactive, velocity: -500)
+        XCTAssertEqual(dismissReasons, [.interactive])
+        XCTAssertFalse(ctrl1.isHidden)
+
+        // Immediate concurrent second acquire must wait cleanly instead of failing immediately.
+        let secondID = UUID()
+        var secondAcquired: Bool?
+        let secondTask = Task { @MainActor in
+            secondAcquired = await session.acquire(secondID, observer: observer)
+        }
+        try? await Task.sleep(for: .milliseconds(25))
+        XCTAssertNil(secondAcquired, "second acquire must wait for retiring early-dismissed owner")
+
+        // Let first acquire finish: GlowIsolation stays active until markHidden() and reason is NOT upgraded to .deactivated.
+        recoveryGate.release()
+        let isolation = try GlowIsolation(root: isolationRoot)
+        await self.waitUntil("isolation active after suspended acquire completes") {
+            (try? isolation.excludes(Date())) == true
+        }
+        try? await Task.sleep(for: .milliseconds(25))
+        XCTAssertEqual(dismissReasons, [.interactive], "must not upgrade early dismiss to synchronous .deactivated")
+        XCTAssertNil(secondAcquired, "second acquire must still wait until first owner is hidden")
+        XCTAssertEqual(try isolation.excludes(Date()), true, "GlowIsolation must remain active until markHidden()")
+
+        // Now mark ctrl1 covered -> markHidden() -> isolation ends -> second acquire succeeds cleanly.
+        ctrl1.markCovered()
+        await secondTask.value
+        XCTAssertEqual(secondAcquired, true, "second pull-down must succeed once retiring owner finishes")
+        session.finish(secondID, capture: nil)
+        await session.waitForFinish()
+        teardown1()
+
+        // Part B: Early dismiss during suspended verifyForOpen() releases cleanly without double-ending or openfailed issue.
+        var verifyContinuation: CheckedContinuation<Bool, Never>?
+        var verifyDismissReasons: [GlowDismissReason] = []
+        let ctrlVerify = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            verifyForOpenOverride: {
+                await withCheckedContinuation { verifyContinuation = $0 }
+            },
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            preferencesFile: root.appendingPathComponent("pv.json"),
+            draftRoot: root.appendingPathComponent("dv", isDirectory: true),
+            isCurtainCleared: true,
+            dismissWithReason: { reason, _ in verifyDismissReasons.append(reason) }
+        )
+        let teardownV = await self.hostInFreshWindow(ctrlVerify)
+        defer { teardownV() }
+        await self.waitUntil("verifyForOpen entered") { verifyContinuation != nil }
+        ctrlVerify.end(reason: .interactive, velocity: -400)
+        verifyContinuation?.resume(returning: false)
+        verifyContinuation = nil
+        ctrlVerify.markCovered()
+        await session.waitForFinish()
+        XCTAssertEqual(verifyDismissReasons, [.interactive], "must not double-end after verifyForOpen")
+        XCTAssertNil(session.issue, "early dismiss during verifyForOpen must not record openfailed")
+        teardownV()
+
+        // Part C: GlowTouchSurface pre-glowing swipe-up gating (curtain cleared + hidden bubble + no scene/pill leaks).
+        var transports: [FakeGlowStageTransport] = []
+        let touchStage = GlowStage(
+            frame: CGRect(x: 0, y: 0, width: 402, height: 874),
+            makeTransport: { _, scope, _, read in
+                let t = FakeGlowStageTransport(scope: scope, read: read)
+                t.autoReadyScene = .stars
+                transports.append(t)
+                return t
+            },
+            readyPollInterval: .milliseconds(2),
+            snapshotPollInterval: .milliseconds(2),
+            deliveryInterval: .zero
+        )
+        var slides: [CGFloat] = []
+        var touchDismissReasons: [GlowDismissReason] = []
+        let touchCtrl = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: touchStage,
+            preferencesFile: root.appendingPathComponent("pt.json"),
+            draftRoot: root.appendingPathComponent("dt", isDirectory: true),
+            isCurtainCleared: false,
+            onSlide: { slides.append($0) },
+            dismissWithReason: { reason, _ in touchDismissReasons.append(reason) }
+        )
+        touchCtrl.loadViewIfNeeded()
+        touchCtrl.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        touchCtrl.gestures.frame = touchCtrl.view.bounds
+        touchCtrl.bubble.frame = CGRect(x: 250, y: 80, width: 120, height: 120)
+        touchCtrl.bubble.isHidden = true
+        XCTAssertFalse(touchCtrl.glowing)
+        XCTAssertFalse(touchCtrl.isCurtainClearedForInteraction)
+
+        // Before curtain clears, upward pan must NOT call onSlide.
+        touchCtrl.gestures.handlePan(
+            state: .began,
+            touchDown: CGPoint(x: 200, y: 400),
+            location: CGPoint(x: 200, y: 360),
+            translation: CGPoint(x: 0, y: -40),
+            velocity: CGPoint(x: 0, y: -500)
+        )
+        touchCtrl.gestures.handlePan(
+            state: .ended,
+            touchDown: CGPoint(x: 200, y: 400),
+            location: CGPoint(x: 200, y: 200),
+            translation: CGPoint(x: 0, y: -200),
+            velocity: CGPoint(x: 0, y: -600)
+        )
+        XCTAssertTrue(slides.isEmpty, "must not start dismiss slide mid-open-spring before curtain clears")
+        XCTAssertTrue(touchDismissReasons.isEmpty)
+
+        // Once curtain clears (still !glowing), horizontal pan stays inactive (no scene pointer),
+        // and upward pan even starting inside invisible bubble.frame initiates .sheet dismiss.
+        touchCtrl.notifyCurtainCleared()
+        let savedLocationBefore = touchCtrl.settings.location
+        touchCtrl.gestures.handlePan(
+            state: .began,
+            touchDown: CGPoint(x: 280, y: 120),
+            location: CGPoint(x: 340, y: 120),
+            translation: CGPoint(x: 60, y: 0),
+            velocity: CGPoint(x: 200, y: 0)
+        )
+        touchCtrl.gestures.handlePan(
+            state: .ended,
+            touchDown: CGPoint(x: 280, y: 120),
+            location: CGPoint(x: 340, y: 120),
+            translation: CGPoint(x: 60, y: 0),
+            velocity: CGPoint(x: 200, y: 0)
+        )
+        XCTAssertTrue(slides.isEmpty)
+        XCTAssertEqual(touchCtrl.settings.location, savedLocationBefore)
+
+        touchCtrl.gestures.handlePan(
+            state: .began,
+            touchDown: CGPoint(x: 280, y: 120), // inside invisible bubble.frame
+            location: CGPoint(x: 280, y: 100),
+            translation: CGPoint(x: 0, y: -20),
+            velocity: CGPoint(x: 0, y: -500)
+        )
+        touchCtrl.gestures.handlePan(
+            state: .changed,
+            touchDown: CGPoint(x: 280, y: 120),
+            location: CGPoint(x: 280, y: -40),
+            translation: CGPoint(x: 0, y: -160),
+            velocity: CGPoint(x: 0, y: -500)
+        )
+        touchCtrl.gestures.handlePan(
+            state: .ended,
+            touchDown: CGPoint(x: 280, y: 120),
+            location: CGPoint(x: 280, y: -120),
+            translation: CGPoint(x: 0, y: -240),
+            velocity: CGPoint(x: 0, y: -600)
+        )
+        XCTAssertFalse(slides.isEmpty, "upward pan inside invisible bubble must initiate .sheet dismiss")
+        XCTAssertEqual(touchDismissReasons, [.interactive])
+        XCTAssertEqual(touchCtrl.settings.location, savedLocationBefore, "invisible bubble must not drag pill")
+    }
+
+    @MainActor
+    func testPostPermissionSettleAbsorbsTransientDeactivateBlipWithoutWeakeningRealDeactivateOrBackground() async throws {
+        let root = try self.makeScratch()
+        let (session, observer) = try self.makeSessionAndObserver(root: root)
+        let library = GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("cache", isDirectory: true)))
+        let bundle = try self.makeBundle()
+        library.seedUITest(bundle: bundle)
+        let guideKey = library.guideKey
+        defer { UserDefaults.standard.removeObject(forKey: guideKey) }
+        library.guideSeen = true
+
+        // 1. Two-prompt first-use where prompt 1 delivers a normal willDeactivate during requesting,
+        // then prompt 2 returns before iOS 26's delayed willDeactivate -> didActivate blip.
+        // The blip must keep Glow open; a subsequent deactivation after didActivate ends synchronously.
+        var micStatus: AVAudioApplication.recordPermission = .undetermined
+        var camStatus: AVAuthorizationStatus = .notDetermined
+        var sceneActive = true
+        var dismissReasons1: [GlowDismissReason] = []
+        weak var ctrl1Ref: GlowController?
+        let ctrl1 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { micStatus },
+            requestMicPermission: {
+                // Prompt 1 triggers a normal deactivation while requesting.
+                sceneActive = false
+                ctrl1Ref?.handleSceneWillDeactivate()
+                micStatus = .granted
+                sceneActive = true
+                ctrl1Ref?.handleSceneDidActivate()
+                return true
+            },
+            cameraAuthorizationStatus: { camStatus },
+            requestCameraPermission: {
+                // Prompt 2 returns while sceneActive is still true (delayed blip arrives after request ends).
+                camStatus = .denied
+                return false
+            },
+            sceneActiveOverride: { sceneActive },
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            preferencesFile: root.appendingPathComponent("pp1.json"),
+            draftRoot: root.appendingPathComponent("ppd1", isDirectory: true),
+            dismissWithReason: { reason, _ in dismissReasons1.append(reason) }
+        )
+        ctrl1Ref = ctrl1
+        let teardown1 = await self.hostInFreshWindow(ctrl1)
+        defer { teardown1() }
+        await self.waitUntil("ctrl1 starts active after two-prompt flow") { ctrl1.glowing }
+        XCTAssertFalse(ctrl1.isFinished)
+
+        // Delayed TCC alert dismissal blip on prompt 2: willDeactivate followed 50 ms later by didActivate.
+        sceneActive = false
+        ctrl1.handleSceneWillDeactivate()
+        XCTAssertFalse(ctrl1.isFinished, "prompt-1 deactivate must not suppress prompt-2 post-permission settle guard")
+        try? await Task.sleep(for: .milliseconds(50))
+        sceneActive = true
+        ctrl1.handleSceneDidActivate()
+        try? await Task.sleep(for: .milliseconds(400))
+        XCTAssertFalse(ctrl1.isFinished, "reactivation within settle window must keep Glow alive")
+        XCTAssertTrue(dismissReasons1.isEmpty)
+
+        // Subsequent real deactivation once settled ends synchronously.
+        sceneActive = false
+        ctrl1.handleSceneWillDeactivate()
+        XCTAssertTrue(ctrl1.isFinished)
+        XCTAssertEqual(dismissReasons1, [.deactivated])
+        ctrl1.markCovered()
+        await session.waitForFinish()
+        teardown1()
+
+        // 2. If the scene remains inactive after a post-permission willDeactivate, Glow ends with .deactivated.
+        micStatus = .undetermined
+        camStatus = .denied
+        sceneActive = true
+        var dismissReasons2: [GlowDismissReason] = []
+        let ctrl2 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { micStatus },
+            requestMicPermission: {
+                micStatus = .granted
+                return true
+            },
+            cameraAuthorizationStatus: { camStatus },
+            sceneActiveOverride: { sceneActive },
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            preferencesFile: root.appendingPathComponent("pp2.json"),
+            draftRoot: root.appendingPathComponent("ppd2", isDirectory: true),
+            dismissWithReason: { reason, _ in dismissReasons2.append(reason) }
+        )
+        let teardown2 = await self.hostInFreshWindow(ctrl2)
+        defer { teardown2() }
+        await self.waitUntil("ctrl2 starts active") { ctrl2.glowing }
+
+        sceneActive = false
+        ctrl2.handleSceneWillDeactivate()
+        XCTAssertFalse(ctrl2.isFinished)
+        await self.waitUntil("persistent inactivity ends Glow") { ctrl2.isFinished }
+        XCTAssertEqual(dismissReasons2, [.deactivated])
+        ctrl2.markCovered()
+        await session.waitForFinish()
+        teardown2()
+
+        // 3. Backgrounding during the post-permission settle window still ends synchronously with .backgrounded.
+        micStatus = .undetermined
+        camStatus = .denied
+        sceneActive = true
+        var dismissReasons3: [GlowDismissReason] = []
+        let ctrl3 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { micStatus },
+            requestMicPermission: {
+                micStatus = .granted
+                return true
+            },
+            cameraAuthorizationStatus: { camStatus },
+            sceneActiveOverride: { sceneActive },
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            preferencesFile: root.appendingPathComponent("pp3.json"),
+            draftRoot: root.appendingPathComponent("ppd3", isDirectory: true),
+            dismissWithReason: { reason, _ in dismissReasons3.append(reason) }
+        )
+        let teardown3 = await self.hostInFreshWindow(ctrl3)
+        defer { teardown3() }
+        await self.waitUntil("ctrl3 starts active") { ctrl3.glowing }
+        let scene3 = try XCTUnwrap(ctrl3.view.window?.windowScene)
+        sceneActive = false
+        ctrl3.handleSceneWillDeactivate()
+        XCTAssertFalse(ctrl3.isFinished)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene3)
+        XCTAssertTrue(ctrl3.isFinished, "didEnterBackground must end synchronously even inside settle window")
+        XCTAssertEqual(dismissReasons3, [.backgrounded])
+        await session.waitForFinish()
+        teardown3()
+
+        // 4. Sibling mid-session prompts in type(false) and reopenCamera() arm the same settle guard.
+        micStatus = .undetermined
+        camStatus = .notDetermined
+        sceneActive = true
+        var dismissReasons4: [GlowDismissReason] = []
+        let ctrl4 = GlowController(
+            session: session,
+            library: library,
+            observer: observer,
+            initialTyping: true,
+            recordPermission: { micStatus },
+            requestMicPermission: {
+                micStatus = .granted
+                return true
+            },
+            cameraAuthorizationStatus: { camStatus },
+            requestCameraPermission: {
+                camStatus = .denied
+                return false
+            },
+            sceneActiveOverride: { sceneActive },
+            stage: GlowStage(makeTransport: { _, scope, _, read in GlowTestNoOpStageTransport(scope: scope, read: read) }),
+            preferencesFile: root.appendingPathComponent("pp4.json"),
+            draftRoot: root.appendingPathComponent("ppd4", isDirectory: true),
+            dismissWithReason: { reason, _ in dismissReasons4.append(reason) }
+        )
+        ctrl4.settings.bubbleMuted = true
+        let teardown4 = await self.hostInFreshWindow(ctrl4)
+        defer { teardown4() }
+        await self.waitUntil("ctrl4 starts active typing") { ctrl4.glowing && ctrl4.typing }
+
+        ctrl4.type(false)
+        await self.waitUntil("ctrl4 switched to voice") { !ctrl4.typing && !ctrl4.isRequestingPermission }
+        sceneActive = false
+        ctrl4.handleSceneWillDeactivate()
+        XCTAssertFalse(ctrl4.isFinished, "type(false) prompt must arm post-permission settle guard")
+        sceneActive = true
+        ctrl4.handleSceneDidActivate()
+
+        ctrl4.reopenCamera()
+        await self.waitUntil("ctrl4 reopenCamera prompt finished") { camStatus == .denied && !ctrl4.isRequestingPermission }
+        sceneActive = false
+        ctrl4.handleSceneWillDeactivate()
+        XCTAssertFalse(ctrl4.isFinished, "reopenCamera() prompt must arm post-permission settle guard")
+        sceneActive = true
+        ctrl4.handleSceneDidActivate()
+        XCTAssertTrue(dismissReasons4.isEmpty)
+
+        ctrl4.end(reason: .dismantle)
+        await session.waitForFinish()
+        teardown4()
+
+        // 5. Early dismiss while a second acquire() is waiting on a prior session's finishing task
+        // cancels the pending acquire before claiming owner so a third pull-down succeeds cleanly.
+        let id0 = UUID()
+        let acquired0 = await session.acquire(id0, observer: observer)
+        XCTAssertTrue(acquired0)
+        var hidden0Continuation: CheckedContinuation<Void, Never>?
+        let hidden0Task = Task { @MainActor in
+            await withCheckedContinuation { hidden0Continuation = $0 }
+        }
+        session.finish(id0, capture: nil, hidden: hidden0Task)
+        await self.waitUntil("id0 finish entered hidden wait") { hidden0Continuation != nil }
+
+        let id1 = UUID()
+        var acquired1: Bool?
+        let task1 = Task { @MainActor in
+            acquired1 = await session.acquire(id1, observer: observer)
+        }
+        try? await Task.sleep(for: .milliseconds(20))
+        XCTAssertNil(acquired1, "id1 must be waiting on id0.finishing")
+
+        // Early dismiss id1 while it is still waiting on id0.finishing.
+        session.noteEarlyDismiss(id1)
+
+        // Third pull-down id2 arrives behind cancelled id1.
+        let id2 = UUID()
+        var acquired2: Bool?
+        let task2 = Task { @MainActor in
+            acquired2 = await session.acquire(id2, observer: observer)
+        }
+        try? await Task.sleep(for: .milliseconds(20))
+
+        // Release id0's hidden task: id1 must abort cleanly (false) without claiming owner, and id2 must succeed (true).
+        hidden0Continuation?.resume()
+        hidden0Continuation = nil
+        await task1.value
+        await task2.value
+        XCTAssertEqual(acquired1, false, "early-dismissed pending acquire must abort instead of claiming owner")
+        XCTAssertEqual(acquired2, true, "following pull-down must claim session cleanly once prior finish completes")
+        session.finish(id2, capture: nil)
+        await session.waitForFinish()
     }
 }

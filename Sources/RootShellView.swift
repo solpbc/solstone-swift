@@ -146,7 +146,7 @@ struct RootShellView: View {
 
         return ZStack(alignment: .leading) {
             self.shellBehindShelf
-                .environment(\.sunArcCovered, (isOpen && fillsWindow) || self.glowCurtain.isFullyOpen)
+                .environment(\.sunArcCovered, (isOpen && fillsWindow) || self.glowCurtain.isHomeHiddenOffscreen)
                 // The scrim rides ON the shell, so it translates with it.
                 .overlay {
                     Color.black
@@ -234,7 +234,7 @@ struct RootShellView: View {
             palette: DeckSunArcPalette.value,
             presentationCoordinate: self.locationManager.sunArcPresentationCoordinate,
             debugOverride: self.sunArcDebugOverride,
-            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isFullyOpen
+            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isHomeHiddenOffscreen
         ) {
             self.shellWithSheets
         }
@@ -242,7 +242,7 @@ struct RootShellView: View {
         SunArcBackgroundHost(
             palette: DeckSunArcPalette.value,
             presentationCoordinate: self.locationManager.sunArcPresentationCoordinate,
-            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isFullyOpen
+            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isHomeHiddenOffscreen
         ) {
             self.shellWithSheets
         }

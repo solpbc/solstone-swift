@@ -42,6 +42,11 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private var disappeared: CheckedContinuation<Void, Never>?
     private var hiddenObservers: [CheckedContinuation<Void, Never>] = []
     private var keyboardFallbackTask: Task<Void, Never>?
+    private var pendingHiddenTask: Task<Void, Never>?
+    private var observedDeactivateDuringRequest = false
+    private var awaitingPostPermissionSettle = false
+    private var postPermissionSettleTask: Task<Void, Never>?
+    private var deferredDeactivateTask: Task<Void, Never>?
     private var hidden = false
     private var revision: UUID?
     private var capture: GlowCapture?
@@ -69,6 +74,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private let cameraAuthorizationStatus: @MainActor () -> AVAuthorizationStatus
     private let requestCameraPermission: @MainActor () async -> Bool
     private let sceneActiveOverride: (@MainActor () -> Bool)?
+    private let verifyForOpenOverride: (@MainActor () async -> Bool)?
     private enum PendingPermissionAction: Equatable {
         case switchToVoice
         case showMicDenied
@@ -83,6 +89,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     var isFinished: Bool { self.finished }
     var isRequestingPermission: Bool { self.requesting }
     var isShowingGuide: Bool { self.guide != nil }
+    var isCurtainClearedForInteraction: Bool { self.isCurtainCleared }
     var isHidden: Bool { self.hidden }
     var hasMountedCover: Bool { self.cover.superview != nil }
     private var isSceneActive: Bool {
@@ -112,6 +119,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
         cameraAuthorizationStatus: @escaping @MainActor () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .video) },
         requestCameraPermission: @escaping @MainActor () async -> Bool = { await AVCaptureDevice.requestAccess(for: .video) },
         sceneActiveOverride: (@MainActor () -> Bool)? = nil,
+        verifyForOpenOverride: (@MainActor () async -> Bool)? = nil,
         onReady: (() -> Void)? = nil,
         stage: GlowStage? = nil,
         stagedRevision: UUID? = nil,
@@ -147,6 +155,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
         self.cameraAuthorizationStatus = cameraAuthorizationStatus
         self.requestCameraPermission = requestCameraPermission
         self.sceneActiveOverride = sceneActiveOverride
+        self.verifyForOpenOverride = verifyForOpenOverride
         self.onReady = onReady
         self.onSlide = onSlide
         self.onCancelSlide = onCancelSlide
@@ -300,22 +309,36 @@ final class GlowController: UIViewController, UITextViewDelegate {
         center.addObserver(self, selector: #selector(handleDidEnterBackground), name: UIScene.didEnterBackgroundNotification, object: scene)
         center.addObserver(self, selector: #selector(sceneDidActivate), name: UIScene.didActivateNotification, object: scene)
         Task {
+            guard !self.finished else { return }
             guard await self.session.acquire(self.id, observer: self.observer) else {
                 if !self.finished, self.isShortcutLaunch, self.session.issue == nil {
                     self.session.issue = AppStrings.ios_glow_state_openfailed()
                 }
-                self.end(reason: .acquireFailed)
+                if !self.finished {
+                    self.end(reason: .acquireFailed)
+                }
                 return
             }
-            guard !self.finished, scene.activationState == .foregroundActive else {
-                self.session.finish(self.id, capture: nil)
+            guard !self.finished else {
+                self.session.finish(self.id, capture: nil, hidden: self.pendingHiddenTask)
+                return
+            }
+            guard scene.activationState == .foregroundActive else {
+                self.session.finish(self.id, capture: nil, hidden: self.pendingHiddenTask)
                 self.end(reason: .deactivated)
                 return
             }
-            guard await self.library.verifyForOpen(), !self.finished else {
-                if !self.finished {
-                    self.session.issue = AppStrings.ios_glow_state_openfailed()
-                }
+            let verified: Bool = if let verifyForOpenOverride = self.verifyForOpenOverride {
+                await verifyForOpenOverride()
+            } else {
+                await self.library.verifyForOpen()
+            }
+            guard !self.finished else {
+                self.session.finish(self.id, capture: nil, hidden: self.pendingHiddenTask)
+                return
+            }
+            guard verified else {
+                self.session.issue = AppStrings.ios_glow_state_openfailed()
                 self.end(reason: .acquireFailed)
                 return
             }
@@ -469,21 +492,53 @@ final class GlowController: UIViewController, UITextViewDelegate {
         self.requesting = true
         Task {
             defer { self.requesting = false }
+            var prompted = false
             if !self.initialTyping && self.recordPermission() == .undetermined {
+                prompted = true
+                self.observedDeactivateDuringRequest = false
                 _ = await self.requestMicPermission()
             }
             guard !self.finished else { return }
             if !self.settings.bubbleMuted && self.cameraAuthorizationStatus() == .notDetermined {
+                prompted = true
+                self.observedDeactivateDuringRequest = false
                 _ = await self.requestCameraPermission()
             }
             guard !self.finished else { return }
             if !self.initialTyping && self.recordPermission() == .undetermined {
+                prompted = true
+                self.observedDeactivateDuringRequest = false
                 _ = await self.requestMicPermission()
             }
             guard !self.finished else { return }
             self.requesting = false
+            self.armPostPermissionSettleIfNeeded(prompted: prompted)
             self.active()
         }
+    }
+
+    private func armPostPermissionSettleIfNeeded(prompted: Bool) {
+        guard prompted && !self.observedDeactivateDuringRequest && self.isSceneActive else { return }
+        self.armPostPermissionSettle()
+    }
+
+    private func armPostPermissionSettle() {
+        self.awaitingPostPermissionSettle = true
+        self.postPermissionSettleTask?.cancel()
+        self.postPermissionSettleTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, let self else { return }
+            self.awaitingPostPermissionSettle = false
+            self.postPermissionSettleTask = nil
+        }
+    }
+
+    private func clearPostPermissionSettle() {
+        self.awaitingPostPermissionSettle = false
+        self.postPermissionSettleTask?.cancel()
+        self.postPermissionSettleTask = nil
+        self.deferredDeactivateTask?.cancel()
+        self.deferredDeactivateTask = nil
     }
 
     @objc private func sceneDidActivate() {
@@ -491,6 +546,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     func handleSceneDidActivate() {
+        self.clearPostPermissionSettle()
         guard !self.finished, !self.requesting, self.isSceneActive else { return }
         if self.started {
             if let action = self.pendingPermissionAction {
@@ -638,7 +694,29 @@ final class GlowController: UIViewController, UITextViewDelegate {
     func handleSceneWillDeactivate() {
         // `requesting` is strictly scoped to OS permission sheets; backgrounding and
         // audio interruptions still call `end()` unconditionally.
-        if !self.requesting { self.end(reason: .deactivated) }
+        if self.requesting {
+            self.observedDeactivateDuringRequest = true
+            return
+        }
+        // iOS 26 can deliver a brief (~150 ms) willDeactivate -> didActivate cycle
+        // ~400 ms after an OS TCC permission request returns while the system alert
+        // finishes dismissing. Confirm deactivation only if the scene stays inactive.
+        if self.awaitingPostPermissionSettle {
+            self.awaitingPostPermissionSettle = false
+            self.postPermissionSettleTask?.cancel()
+            self.postPermissionSettleTask = nil
+            self.deferredDeactivateTask?.cancel()
+            self.deferredDeactivateTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled, let self, !self.finished else { return }
+                self.deferredDeactivateTask = nil
+                if !self.isSceneActive {
+                    self.end(reason: .deactivated)
+                }
+            }
+            return
+        }
+        self.end(reason: .deactivated)
     }
 
     @objc private func endFromCommand() {
@@ -659,6 +737,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
             return
         }
         self.finished = true
+        self.clearPostPermissionSettle()
         self.pendingPermissionAction = nil
         self.pendingKeyboardFocus = false
         self.revealed = false
@@ -672,6 +751,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 self.save(reportError: reason != .backgrounded && reason != .deactivated)
             }
         }
+        let wasAcquired = self.acquired
         self.acquired = false
         self.glowing = false
         self.capture?.stopAccepting()
@@ -709,6 +789,10 @@ final class GlowController: UIViewController, UITextViewDelegate {
             if !self.hidden {
                 await withCheckedContinuation { self.disappeared = $0 }
             }
+        }
+        self.pendingHiddenTask = hidden
+        if !wasAcquired {
+            self.session.noteEarlyDismiss(self.id)
         }
         self.session.finish(self.id, capture: self.capture, hidden: hidden)
         self.capture = nil
@@ -906,6 +990,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
             if permission == .undetermined {
                 guard !self.requesting else { return }
                 self.requesting = true
+                self.observedDeactivateDuringRequest = false
                 Task {
                     defer { self.requesting = false }
                     let granted = await self.requestMicPermission()
@@ -915,6 +1000,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
                         self.pendingPermissionAction = granted ? .switchToVoice : .showMicDenied
                         return
                     }
+                    self.armPostPermissionSettleIfNeeded(prompted: true)
                     if granted {
                         self.type(false)
                     } else {
@@ -1006,6 +1092,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
         if self.cameraAuthorizationStatus() == .notDetermined {
             guard !self.requesting else { return }
             self.requesting = true
+            self.observedDeactivateDuringRequest = false
             Task {
                 defer { self.requesting = false }
                 let granted = await self.requestCameraPermission()
@@ -1015,6 +1102,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
                     self.pendingPermissionAction = granted ? .reopenCamera : .showCameraDenied
                     return
                 }
+                self.armPostPermissionSettleIfNeeded(prompted: true)
                 if granted { self.reopenCamera() }
                 else { self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet()) }
             }

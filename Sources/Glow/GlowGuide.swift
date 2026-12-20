@@ -460,6 +460,7 @@ struct GlowGuide: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("glow.guide")
         .onAppear { self.isVisible = true }
         .onDisappear {

@@ -34,13 +34,149 @@ nonisolated enum GlowDismissReason: Equatable, Sendable {
     }
 }
 
+nonisolated struct GlowContainerMetrics: Equatable, Sendable {
+    var width: CGFloat
+    var height: CGFloat
+    var safeTop: CGFloat
+    var safeLeft: CGFloat
+    var safeBottom: CGFloat
+    var safeRight: CGFloat
+
+    static let zero = GlowContainerMetrics(
+        width: 0,
+        height: 0,
+        safeTop: 0,
+        safeLeft: 0,
+        safeBottom: 0,
+        safeRight: 0
+    )
+
+    init(
+        width: CGFloat,
+        height: CGFloat,
+        safeTop: CGFloat = 0,
+        safeLeft: CGFloat = 0,
+        safeBottom: CGFloat = 0,
+        safeRight: CGFloat = 0
+    ) {
+        self.width = width.isFinite ? max(0, width) : 0
+        self.height = height.isFinite ? max(0, height) : 0
+        self.safeTop = safeTop.isFinite ? max(0, safeTop) : 0
+        self.safeLeft = safeLeft.isFinite ? max(0, safeLeft) : 0
+        self.safeBottom = safeBottom.isFinite ? max(0, safeBottom) : 0
+        self.safeRight = safeRight.isFinite ? max(0, safeRight) : 0
+    }
+
+    init(size: CGSize, safeArea: UIEdgeInsets = .zero) {
+        self.init(
+            width: size.width,
+            height: size.height,
+            safeTop: safeArea.top,
+            safeLeft: safeArea.left,
+            safeBottom: safeArea.bottom,
+            safeRight: safeArea.right
+        )
+    }
+
+    var size: CGSize { CGSize(width: self.width, height: self.height) }
+
+    var safeArea: UIEdgeInsets {
+        UIEdgeInsets(
+            top: self.safeTop,
+            left: self.safeLeft,
+            bottom: self.safeBottom,
+            right: self.safeRight
+        )
+    }
+}
+
+struct GlowCurtainTranslationEffect: GeometryEffect {
+    var offsetY: CGFloat
+
+    var animatableData: CGFloat {
+        get { self.offsetY }
+        set { self.offsetY = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 0, y: self.offsetY))
+    }
+}
+
 nonisolated enum GlowCurtainMath: Sendable {
     static let openThreshold: CGFloat = 76
     static let openVelocityThreshold: CGFloat = 420
     static let pullDeadzone: CGFloat = 6
+    static let topTolerance: CGFloat = 2.0
     static let dismissProgressThreshold: CGFloat = 0.75
     static let dismissVelocityThreshold: CGFloat = -420
     static let maxSpringInitialVelocity: CGFloat = 15
+
+    static func containerMetrics(
+        safeAreaSize: CGSize,
+        safeAreaInsets: EdgeInsets,
+        layoutDirection: LayoutDirection = .leftToRight
+    ) -> GlowContainerMetrics {
+        let width = safeAreaSize.width.isFinite ? max(0, safeAreaSize.width) : 0
+        let height = safeAreaSize.height.isFinite ? max(0, safeAreaSize.height) : 0
+        let top = safeAreaInsets.top.isFinite ? max(0, safeAreaInsets.top) : 0
+        let bottom = safeAreaInsets.bottom.isFinite ? max(0, safeAreaInsets.bottom) : 0
+        let leading = safeAreaInsets.leading.isFinite ? max(0, safeAreaInsets.leading) : 0
+        let trailing = safeAreaInsets.trailing.isFinite ? max(0, safeAreaInsets.trailing) : 0
+        let safeLeft = layoutDirection == .rightToLeft ? trailing : leading
+        let safeRight = layoutDirection == .rightToLeft ? leading : trailing
+        return GlowContainerMetrics(
+            width: width + safeLeft + safeRight,
+            height: height + top + bottom,
+            safeTop: top,
+            safeLeft: safeLeft,
+            safeBottom: bottom,
+            safeRight: safeRight
+        )
+    }
+
+    static func effectiveSafeAreaInsets(
+        local: UIEdgeInsets,
+        window: UIEdgeInsets,
+        frameInWindow: CGRect,
+        windowBounds: CGRect
+    ) -> UIEdgeInsets {
+        if local.top > 0 || local.left > 0 || local.bottom > 0 || local.right > 0 {
+            return local
+        }
+        guard frameInWindow.width > 0, frameInWindow.height > 0,
+              windowBounds.width > 0, windowBounds.height > 0 else {
+            return local
+        }
+        let edgeTolerance: CGFloat = 1
+        let top = abs(frameInWindow.minY - windowBounds.minY) <= edgeTolerance ? max(0, window.top) : 0
+        let left = abs(frameInWindow.minX - windowBounds.minX) <= edgeTolerance ? max(0, window.left) : 0
+        let bottom = abs(frameInWindow.maxY - windowBounds.maxY) <= edgeTolerance ? max(0, window.bottom) : 0
+        let right = abs(frameInWindow.maxX - windowBounds.maxX) <= edgeTolerance ? max(0, window.right) : 0
+        return UIEdgeInsets(top: top, left: left, bottom: bottom, right: right)
+    }
+
+    private static func intentVector(translation: CGPoint, velocity: CGPoint) -> CGPoint? {
+        guard translation.x.isFinite, translation.y.isFinite,
+              velocity.x.isFinite, velocity.y.isFinite else { return nil }
+        if hypot(translation.x, translation.y) >= 1 {
+            return translation
+        }
+        if hypot(velocity.x, velocity.y) > 0 {
+            return velocity
+        }
+        return nil
+    }
+
+    static func isDownwardPullIntent(translation: CGPoint, velocity: CGPoint) -> Bool {
+        guard let vector = self.intentVector(translation: translation, velocity: velocity) else { return false }
+        return vector.y > 0 && vector.y >= abs(vector.x)
+    }
+
+    static func isUpwardDismissIntent(translation: CGPoint, velocity: CGPoint) -> Bool {
+        guard let vector = self.intentVector(translation: translation, velocity: velocity) else { return false }
+        return vector.y < 0 && abs(vector.y) >= abs(vector.x)
+    }
 
     static func peekOffset(
         translationY: CGFloat,
@@ -56,7 +192,7 @@ nonisolated enum GlowCurtainMath: Sendable {
     static func isAtTop(
         contentOffsetY: CGFloat,
         adjustedTopInset: CGFloat,
-        tolerance: CGFloat = 0.5
+        tolerance: CGFloat = topTolerance
     ) -> Bool {
         contentOffsetY <= -adjustedTopInset + tolerance
     }
@@ -65,8 +201,12 @@ nonisolated enum GlowCurtainMath: Sendable {
         -adjustedTopInset
     }
 
-    static func shouldCommitOpen(offset: CGFloat, velocity: CGFloat) -> Bool {
-        offset >= self.openThreshold || velocity >= self.openVelocityThreshold
+    static func shouldCommitOpen(offset: CGFloat, velocity: CGFloat, startedAtTop: Bool = true) -> Bool {
+        guard offset.isFinite, velocity.isFinite else { return false }
+        if startedAtTop {
+            return offset >= self.openThreshold || velocity >= self.openVelocityThreshold
+        }
+        return offset >= self.openThreshold
     }
 
     static func shouldCommitDismiss(progress: CGFloat, velocity: CGFloat, cancelled: Bool) -> Bool {
@@ -118,7 +258,7 @@ struct GlowCurtainEnvironment {
     var hasBlockingPresentation: Bool
     var bundle: GlowBundle?
     var revision: UUID?
-    var containerSize: CGSize
+    var containerMetrics: GlowContainerMetrics
     var isForegroundActiveForCommit: Bool = true
 }
 
@@ -189,9 +329,10 @@ final class GlowCurtainCoordinator {
     let stage: GlowStage
     private(set) var phase: Phase = .closed
     private(set) var offset: CGFloat = 0
-    private(set) var containerSize: CGSize = .zero
+    private(set) var containerMetrics: GlowContainerMetrics = .zero
     private(set) var isCurtainCleared = false
     private(set) var isInteractiveSlide = false
+    private(set) var isCancellingDismissSlide = false
     @ObservationIgnored private(set) var isCancellingPeek = false
     private(set) var stageVisible = false
     private(set) var isControllerBubbleVisible = false
@@ -223,15 +364,19 @@ final class GlowCurtainCoordinator {
     @ObservationIgnored private var lastEnvironment: GlowCurtainEnvironment?
     @ObservationIgnored private var failedIdleKey: WarmKey?
     @ObservationIgnored private var transitionGeneration: UInt64 = 0
+    @ObservationIgnored private var cancelSlideGeneration: UInt64 = 0
     @ObservationIgnored private var openFallbackTask: Task<Void, Never>?
     @ObservationIgnored private var dismissFallbackTask: Task<Void, Never>?
+    @ObservationIgnored private var cancelSlideFallbackTask: Task<Void, Never>?
     @ObservationIgnored private var dismissFinalizeTask: Task<Void, Never>?
     @ObservationIgnored private var sceneRewarmTask: Task<Void, Never>?
     @ObservationIgnored private var pendingDebounceScene: GlowScene?
     @ObservationIgnored private var recycleTask: Task<Void, Never>?
     @ObservationIgnored private var pendingDismiss: PendingDismiss?
 
-    var containerHeight: CGFloat { self.containerSize.height }
+    var containerSize: CGSize { self.containerMetrics.size }
+    var containerHeight: CGFloat { self.containerMetrics.height }
+    var safeAreaInsets: UIEdgeInsets { self.containerMetrics.safeArea }
     var isActive: Bool {
         if case .closed = self.phase { return false }
         return true
@@ -248,6 +393,17 @@ final class GlowCurtainCoordinator {
         guard self.isOpen else { return false }
         if self.isCurtainCleared { return true }
         return self.containerHeight > 0 && self.offset >= self.containerHeight - 0.5
+    }
+    var isHomeHiddenOffscreen: Bool {
+        self.isOpen && self.isCurtainCleared && !self.isInteractiveSlide && !self.isCancellingDismissSlide
+    }
+    func isCurtainTranslated(usesCrossFade: Bool) -> Bool {
+        !usesCrossFade && (
+            self.phase == .peeking
+                || self.isDismissing
+                || self.isCancellingDismissSlide
+                || self.isOpen
+        )
     }
     var hidesStatusBar: Bool { self.isOpen }
     var allowsHomeHitTesting: Bool {
@@ -347,10 +503,15 @@ final class GlowCurtainCoordinator {
 
     func syncEnvironment(_ env: GlowCurtainEnvironment) {
         self.lastEnvironment = env
-        if env.containerSize.width.isFinite, env.containerSize.height.isFinite, env.containerSize != self.containerSize {
-            self.containerSize = env.containerSize
-            if self.isOpen, !self.isInteractiveSlide, env.containerSize.height > 0 {
-                self.withoutAnimation { self.offset = env.containerSize.height }
+        let priorHeight = self.containerMetrics.height
+        if env.containerMetrics != self.containerMetrics {
+            self.containerMetrics = env.containerMetrics
+            if self.isOpen,
+               !self.isInteractiveSlide,
+               !self.isCancellingDismissSlide,
+               (self.isCurtainCleared || priorHeight <= 0),
+               env.containerMetrics.height > 0 {
+                self.withoutAnimation { self.offset = env.containerMetrics.height }
             }
         }
 
@@ -405,7 +566,7 @@ final class GlowCurtainCoordinator {
         }
 
         guard let bundle = env.bundle, let revision = env.revision,
-              env.containerSize.width > 0, env.containerSize.height > 0 else {
+              env.containerMetrics.width > 0, env.containerMetrics.height > 0 else {
             return
         }
 
@@ -458,6 +619,7 @@ final class GlowCurtainCoordinator {
         self.openFallbackTask = nil
         self.dismissFallbackTask?.cancel()
         self.dismissFallbackTask = nil
+        self.clearCancelDismissSlide()
         self.cancelWarmTimers()
         self.failedIdleKey = nil
         self.peekPreferences = self.loadPreferences()
@@ -507,11 +669,13 @@ final class GlowCurtainCoordinator {
             return
         }
         self.isCancellingPeek = true
-        withAnimation(.interpolatingSpring(duration: 0.30, bounce: 0), completionCriteria: .removed) {
+        withAnimation(.interpolatingSpring(duration: 0.24, bounce: 0), completionCriteria: .logicallyComplete) {
             self.offset = 0
         } completion: { [weak self] in
             Task { @MainActor in
                 guard let self, self.transitionGeneration == generation, self.phase == .peeking else { return }
+                self.dismissFallbackTask?.cancel()
+                self.dismissFallbackTask = nil
                 self.isCancellingPeek = false
                 self.phase = .closed
             }
@@ -544,6 +708,7 @@ final class GlowCurtainCoordinator {
         self.openFallbackTask = nil
         self.dismissFallbackTask?.cancel()
         self.dismissFallbackTask = nil
+        self.clearCancelDismissSlide()
         self.failedIdleKey = nil
         self.peekPreferences = self.loadPreferences()
         self.targetMode = mode
@@ -573,6 +738,10 @@ final class GlowCurtainCoordinator {
             guard let self, self.transitionGeneration == generation, self.phase == .open(id) else { return }
             self.openFallbackTask?.cancel()
             self.openFallbackTask = nil
+            if self.containerHeight > 0, !self.isInteractiveSlide, !self.isCancellingDismissSlide,
+               abs(self.offset - self.containerHeight) > 0.5 {
+                self.withoutAnimation { self.offset = self.containerHeight }
+            }
             self.isCurtainCleared = true
         }
 
@@ -609,6 +778,9 @@ final class GlowCurtainCoordinator {
 
     func updateDismissSlide(progress: CGFloat, usesCrossFade: Bool) {
         guard self.isOpen else { return }
+        if self.isCancellingDismissSlide {
+            self.clearCancelDismissSlide()
+        }
         self.isInteractiveSlide = true
         guard !usesCrossFade, self.containerHeight > 0 else { return }
         let clamped = min(1, max(0, progress))
@@ -620,12 +792,41 @@ final class GlowCurtainCoordinator {
     func cancelDismissSlide(velocity: CGFloat, usesCrossFade: Bool) {
         guard self.isOpen else { return }
         self.isInteractiveSlide = false
-        guard !usesCrossFade else { return }
+        self.cancelSlideGeneration &+= 1
+        self.cancelSlideFallbackTask?.cancel()
+        self.cancelSlideFallbackTask = nil
         let targetHeight = max(0, self.containerHeight)
+        guard !usesCrossFade, targetHeight > 0, self.offset < targetHeight - 0.5 else {
+            self.isCancellingDismissSlide = false
+            if !usesCrossFade, targetHeight > 0, self.offset != targetHeight {
+                self.withoutAnimation { self.offset = targetHeight }
+            }
+            return
+        }
+        let slideGeneration = self.cancelSlideGeneration
+        self.isCancellingDismissSlide = true
         let remaining = max(0, targetHeight - self.offset)
         let initialVelocity = GlowCurtainMath.springInitialVelocity(pointsPerSecond: velocity, distance: remaining)
-        withAnimation(.interpolatingSpring(duration: 0.26, bounce: 0, initialVelocity: initialVelocity)) {
+        let settle = { [weak self] in
+            guard let self, self.cancelSlideGeneration == slideGeneration,
+                  self.isOpen, !self.isInteractiveSlide, self.isCancellingDismissSlide else { return }
+            self.cancelSlideFallbackTask?.cancel()
+            self.cancelSlideFallbackTask = nil
+            self.isCancellingDismissSlide = false
+            if self.containerHeight > 0, abs(self.offset - self.containerHeight) > 0.5 {
+                self.withoutAnimation { self.offset = self.containerHeight }
+            }
+        }
+        withAnimation(.interpolatingSpring(duration: 0.24, bounce: 0, initialVelocity: initialVelocity), completionCriteria: .logicallyComplete) {
             self.offset = targetHeight
+        } completion: {
+            Task { @MainActor in settle() }
+        }
+        let fallback = self.openFallbackDelay
+        self.cancelSlideFallbackTask = Task { @MainActor in
+            try? await Task.sleep(for: fallback)
+            guard !Task.isCancelled else { return }
+            settle()
         }
     }
 
@@ -658,6 +859,7 @@ final class GlowCurtainCoordinator {
         self.dismissFallbackTask = nil
         self.dismissFinalizeTask?.cancel()
         self.dismissFinalizeTask = nil
+        self.clearCancelDismissSlide()
         self.cancelWarmTimers()
         self.isInteractiveSlide = false
         self.isCancellingPeek = false
@@ -688,7 +890,7 @@ final class GlowCurtainCoordinator {
         let distance = self.offset
         let initialVelocity = GlowCurtainMath.springInitialVelocity(pointsPerSecond: -velocity, distance: distance)
         self.phase = .dismissing(id)
-        withAnimation(.interpolatingSpring(duration: 0.30, bounce: 0, initialVelocity: initialVelocity), completionCriteria: .removed) {
+        withAnimation(.interpolatingSpring(duration: 0.24, bounce: 0, initialVelocity: initialVelocity), completionCriteria: .removed) {
             self.offset = 0
         } completion: { [weak self] in
             Task { @MainActor in
@@ -712,6 +914,7 @@ final class GlowCurtainCoordinator {
         self.dismissFallbackTask = nil
         self.dismissFinalizeTask?.cancel()
         self.dismissFinalizeTask = nil
+        self.clearCancelDismissSlide()
         self.cancelWarmTimers()
 
         let pending = self.pendingDismiss
@@ -747,6 +950,7 @@ final class GlowCurtainCoordinator {
             }
         case .peeking, .closed:
             self.transitionGeneration &+= 1
+            self.clearCancelDismissSlide()
             self.cancelWarmTimers()
             self.resetIdleOffset()
             self.retireStage()
@@ -801,6 +1005,7 @@ final class GlowCurtainCoordinator {
                 self.phase = .closed
                 self.isCurtainCleared = false
                 self.isInteractiveSlide = false
+                self.isCancellingDismissSlide = false
                 self.isCancellingPeek = false
                 self.isControllerBubbleVisible = false
                 self.isShowingGuide = false
@@ -893,12 +1098,20 @@ final class GlowCurtainCoordinator {
         self.lastIdleState = nil
     }
 
+    private func clearCancelDismissSlide() {
+        self.cancelSlideGeneration &+= 1
+        self.cancelSlideFallbackTask?.cancel()
+        self.cancelSlideFallbackTask = nil
+        self.isCancellingDismissSlide = false
+    }
+
     private func resetIdleOffset() {
         self.transitionGeneration &+= 1
         self.dismissFallbackTask?.cancel()
         self.dismissFallbackTask = nil
         self.openFallbackTask?.cancel()
         self.openFallbackTask = nil
+        self.clearCancelDismissSlide()
         self.withoutAnimation {
             self.offset = 0
             self.phase = .closed
@@ -984,6 +1197,7 @@ final class GlowUnderlayView: UIView {
     private var lastStageVisible = false
     private var preferences = GlowPreferences()
     private var showsMutedPill = false
+    private var containerSafeArea: UIEdgeInsets = .zero
     var onMetricsChanged: ((UIEdgeInsets, CGRect?) -> Void)?
 
     override init(frame: CGRect) {
@@ -1024,6 +1238,7 @@ final class GlowUnderlayView: UIView {
         showsPeekPill: Bool,
         showsMutedPill: Bool,
         preferences: GlowPreferences,
+        safeAreaInsets: UIEdgeInsets = .zero,
         animateReveal: Bool
     ) {
         if self.stage !== stage {
@@ -1061,9 +1276,11 @@ final class GlowUnderlayView: UIView {
 
         let needsPillLayout = self.preferences != preferences
             || self.showsMutedPill != showsMutedPill
+            || self.containerSafeArea != safeAreaInsets
             || self.peekPill.isHidden != !showsPeekPill
         self.preferences = preferences
         self.showsMutedPill = showsMutedPill
+        self.containerSafeArea = safeAreaInsets
         self.peekPill.isHidden = !showsPeekPill
         if needsPillLayout {
             self.setNeedsLayout()
@@ -1079,7 +1296,22 @@ final class GlowUnderlayView: UIView {
         super.layoutSubviews()
         self.stage?.frame = self.bounds
         self.fallbackView.frame = self.bounds
-        let area = self.safeAreaLayoutGuide.layoutFrame.insetBy(dx: 12, dy: 12)
+        let fallbackSafeArea: UIEdgeInsets = if let window = self.window {
+            GlowCurtainMath.effectiveSafeAreaInsets(
+                local: self.safeAreaInsets,
+                window: window.safeAreaInsets,
+                frameInWindow: self.convert(self.bounds, to: window),
+                windowBounds: window.bounds
+            )
+        } else {
+            self.safeAreaInsets
+        }
+        let hasContainerSafeArea = self.containerSafeArea.top > 0
+            || self.containerSafeArea.left > 0
+            || self.containerSafeArea.bottom > 0
+            || self.containerSafeArea.right > 0
+        let effectiveSafeArea = hasContainerSafeArea ? self.containerSafeArea : fallbackSafeArea
+        let area = self.bounds.inset(by: effectiveSafeArea).insetBy(dx: 12, dy: 12)
         if area.width > 0, area.height > 0 {
             let frame = PillGeometry(area: area).frame(
                 width: self.preferences.bubbleWidth,
@@ -1091,9 +1323,9 @@ final class GlowUnderlayView: UIView {
             self.peekPill.layer.borderWidth = self.showsMutedPill ? 0 : 2.5
             self.peekPillIcon.frame = self.peekPill.bounds
             self.peekPillIcon.isHidden = !self.showsMutedPill
-            self.onMetricsChanged?(self.safeAreaInsets, frame)
+            self.onMetricsChanged?(effectiveSafeArea, frame)
         } else {
-            self.onMetricsChanged?(self.safeAreaInsets, nil)
+            self.onMetricsChanged?(effectiveSafeArea, nil)
         }
     }
 }
@@ -1123,6 +1355,7 @@ struct GlowUnderlayRepresentable: UIViewRepresentable {
             showsPeekPill: curtain.showsPeekPill,
             showsMutedPill: curtain.showsMutedPeekPill,
             preferences: curtain.peekPreferences,
+            safeAreaInsets: curtain.safeAreaInsets,
             animateReveal: curtain.offset > 0 && !self.usesCrossFade
         )
     }
@@ -1155,11 +1388,9 @@ struct GlowCurtainEdge: View {
 struct GlowPullDownAnchor: View {
     @Environment(AppConfig.self) private var config
     @Environment(GlowCurtainCoordinator.self) private var curtain: GlowCurtainCoordinator?
-    @Environment(\.scenePhase) private var phase
 
     private var isEnabled: Bool {
         GlowFeature.enabled
-            && self.phase == .active
             && self.config.journalSendConfirmed
             && self.config.glowSession != nil
             && self.config.glow.bundle != nil
@@ -1216,6 +1447,9 @@ struct GlowPullDownBridge: UIViewRepresentable {
         private var pan: UIPanGestureRecognizer?
         private var isPeeking = false
         private var didFireHaptic = false
+        private var peekAnchorY: CGFloat?
+        private var startedAtTop = false
+        private var gestureAborted = false
         private var peekMode: GlowStartMode = .voice
 
         init(curtain: GlowCurtainCoordinator) {
@@ -1229,7 +1463,7 @@ struct GlowPullDownBridge: UIViewRepresentable {
             guard let found else { return }
             let recognizer = UIPanGestureRecognizer(target: self, action: #selector(self.handlePan(_:)))
             recognizer.maximumNumberOfTouches = 1
-            recognizer.cancelsTouchesInView = false
+            recognizer.cancelsTouchesInView = true
             recognizer.delegate = self
             found.addGestureRecognizer(recognizer)
             self.scrollView = found
@@ -1246,6 +1480,9 @@ struct GlowPullDownBridge: UIViewRepresentable {
             }
             self.pan = nil
             self.scrollView = nil
+            self.peekAnchorY = nil
+            self.startedAtTop = false
+            self.gestureAborted = false
             if self.isPeeking {
                 self.isPeeking = false
                 self.didFireHaptic = false
@@ -1270,8 +1507,22 @@ struct GlowPullDownBridge: UIViewRepresentable {
                   window.rootViewController?.presentedViewController == nil,
                   GlowController.current == nil,
                   !self.curtain.isPullBlocked,
-                  self.curtain.phase == .closed else {
+                  self.curtain.phase == .closed || (self.curtain.phase == .peeking && self.curtain.isCancellingPeek) else {
                 return false
+            }
+            return true
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            var current = touch.view
+            while let view = current {
+                if view is UISwitch || view is UISlider {
+                    return false
+                }
+                if view === self.scrollView {
+                    break
+                }
+                current = view.superview
             }
             return true
         }
@@ -1283,28 +1534,34 @@ struct GlowPullDownBridge: UIViewRepresentable {
                   self.canBeginPull(in: scrollView) else {
                 return false
             }
-            guard GlowCurtainMath.isAtTop(
-                contentOffsetY: scrollView.contentOffset.y,
-                adjustedTopInset: scrollView.adjustedContentInset.top
-            ) else {
-                return false
-            }
             let translation = pan.translation(in: window)
             let velocity = pan.velocity(in: window)
-            let dy = translation.y != 0 ? translation.y : velocity.y
-            let dx = translation.x != 0 ? translation.x : velocity.x
-            return dy > 0 && dy > abs(dx)
+            return GlowCurtainMath.isDownwardPullIntent(translation: translation, velocity: velocity)
         }
 
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
-            otherGestureRecognizer === self.scrollView?.panGestureRecognizer
+            if otherGestureRecognizer is UILongPressGestureRecognizer {
+                return false
+            }
+            guard let scrollView = self.scrollView else { return false }
+            if otherGestureRecognizer === scrollView.panGestureRecognizer {
+                return true
+            }
+            if otherGestureRecognizer.view === scrollView,
+               NSStringFromClass(type(of: otherGestureRecognizer)).contains("DelayedTouchesBegan") {
+                return true
+            }
+            return false
         }
 
         @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
             guard let window = self.scrollView?.window else {
+                self.peekAnchorY = nil
+                self.startedAtTop = false
+                self.gestureAborted = false
                 if self.isPeeking {
                     self.isPeeking = false
                     self.didFireHaptic = false
@@ -1319,6 +1576,9 @@ struct GlowPullDownBridge: UIViewRepresentable {
 
         func handlePanState(_ state: UIGestureRecognizer.State, translationY: CGFloat, velocityY: CGFloat) {
             guard let scrollView = self.scrollView, let window = scrollView.window else {
+                self.peekAnchorY = nil
+                self.startedAtTop = false
+                self.gestureAborted = false
                 if self.isPeeking {
                     self.isPeeking = false
                     self.didFireHaptic = false
@@ -1328,46 +1588,84 @@ struct GlowPullDownBridge: UIViewRepresentable {
             }
             let topOffset = GlowCurtainMath.pinnedContentOffsetY(adjustedTopInset: scrollView.adjustedContentInset.top)
             let height = self.curtain.containerHeight > 0 ? self.curtain.containerHeight : window.bounds.height
+            let atTop = GlowCurtainMath.isAtTop(
+                contentOffsetY: scrollView.contentOffset.y,
+                adjustedTopInset: scrollView.adjustedContentInset.top
+            )
 
             switch state {
             case .began:
                 self.isPeeking = false
                 self.didFireHaptic = false
-                let pull = GlowCurtainMath.peekOffset(translationY: translationY, containerHeight: height)
-                if pull > 0 {
-                    self.startPeek(scrollView: scrollView, topOffset: topOffset, pull: pull)
+                self.peekAnchorY = nil
+                self.startedAtTop = false
+                self.gestureAborted = false
+                let interruptingCancel = self.curtain.phase == .peeking && self.curtain.isCancellingPeek
+                if interruptingCancel || atTop {
+                    self.startedAtTop = true
+                    self.peekAnchorY = 0
+                    let pull = GlowCurtainMath.peekOffset(translationY: translationY, containerHeight: height)
+                    if pull > 0 {
+                        self.startPeek(scrollView: scrollView, topOffset: topOffset, pull: pull)
+                    }
                 }
             case .changed:
-                let pull = GlowCurtainMath.peekOffset(translationY: translationY, containerHeight: height)
+                guard !self.gestureAborted else { return }
                 if !self.isPeeking {
+                    guard atTop else {
+                        self.peekAnchorY = nil
+                        self.startedAtTop = false
+                        return
+                    }
+                    if self.peekAnchorY == nil {
+                        guard velocityY >= 0 else { return }
+                        self.peekAnchorY = translationY
+                    }
+                    let delta = translationY - (self.peekAnchorY ?? 0)
+                    let pull = GlowCurtainMath.peekOffset(translationY: delta, containerHeight: height)
                     guard pull > 0 else { return }
                     self.startPeek(scrollView: scrollView, topOffset: topOffset, pull: pull)
                 } else {
                     guard self.curtain.phase == .peeking, !self.curtain.isCancellingPeek else {
                         self.isPeeking = false
                         self.didFireHaptic = false
+                        self.peekAnchorY = nil
+                        self.startedAtTop = false
+                        self.gestureAborted = true
                         return
                     }
+                    let delta = translationY - (self.peekAnchorY ?? 0)
+                    let pull = GlowCurtainMath.peekOffset(translationY: delta, containerHeight: height)
                     self.pinScrollView(scrollView, topOffset: topOffset)
                     self.curtain.updatePeek(offset: pull)
                     self.fireThresholdHapticIfNeeded(pull: pull)
                 }
             case .ended, .cancelled, .failed:
-                guard self.isPeeking else {
+                let aborted = self.gestureAborted
+                self.gestureAborted = false
+                guard !aborted, self.isPeeking else {
                     self.didFireHaptic = false
+                    self.peekAnchorY = nil
+                    self.startedAtTop = false
                     return
                 }
                 guard self.curtain.phase == .peeking, !self.curtain.isCancellingPeek else {
                     self.isPeeking = false
                     self.didFireHaptic = false
+                    self.peekAnchorY = nil
+                    self.startedAtTop = false
                     return
                 }
                 let wasEnded = state == .ended
-                let pull = GlowCurtainMath.peekOffset(translationY: translationY, containerHeight: height)
+                let anchor = self.peekAnchorY ?? 0
+                let wasStartedAtTop = self.startedAtTop
+                let pull = GlowCurtainMath.peekOffset(translationY: translationY - anchor, containerHeight: height)
                 let mode = self.peekMode
                 self.isPeeking = false
+                self.peekAnchorY = nil
+                self.startedAtTop = false
                 self.pinScrollView(scrollView, topOffset: topOffset)
-                if wasEnded, GlowCurtainMath.shouldCommitOpen(offset: pull, velocity: velocityY) {
+                if wasEnded, GlowCurtainMath.shouldCommitOpen(offset: pull, velocity: velocityY, startedAtTop: wasStartedAtTop) {
                     if !self.didFireHaptic {
                         self.didFireHaptic = true
                         if UserSettings.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() }

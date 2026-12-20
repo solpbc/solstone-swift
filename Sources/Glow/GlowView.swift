@@ -362,9 +362,10 @@ struct GlowCoverHost: ViewModifier {
     @Environment(PendingGlowOpenState.self) private var pendingGlowOpen
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var anchor = UIView()
     @State private var controllerBox = GlowHostControllerBox()
-    @State private var containerSize: CGSize = .zero
+    @State private var containerMetrics: GlowContainerMetrics = .zero
     @State private var deferredDismissTask: Task<Void, Never>?
     @State private var unmanagedRetryTask: Task<Void, Never>?
     @State private var unmanagedRetryCount = 0
@@ -383,6 +384,7 @@ struct GlowCoverHost: ViewModifier {
         !usesCrossFade && (
             curtain.phase == .peeking
                 || curtain.isDismissing
+                || curtain.isCancellingDismissSlide
                 || (curtain.isOpen && (!curtain.isCurtainCleared || curtain.isInteractiveSlide))
         )
     }
@@ -398,6 +400,9 @@ struct GlowCoverHost: ViewModifier {
     func body(content: Content) -> some View {
         let curtain = self.curtain
         let crossFade = self.usesCrossFade
+        let isTranslated = curtain.isCurtainTranslated(usesCrossFade: crossFade)
+        let bleedTop = isTranslated ? self.containerMetrics.safeTop : 0
+        let bleedBottom = isTranslated ? self.containerMetrics.safeBottom : 0
         ZStack {
             GlowUnderlayRepresentable(curtain: curtain, usesCrossFade: crossFade)
                 .ignoresSafeArea(.all)
@@ -463,16 +468,22 @@ struct GlowCoverHost: ViewModifier {
 
             content
                 .environment(curtain)
-                .background(Color.deckGround.ignoresSafeArea())
+                .background {
+                    Color.deckGround
+                        .padding(EdgeInsets(top: -bleedTop, leading: 0, bottom: -bleedBottom, trailing: 0))
+                        .ignoresSafeArea()
+                }
                 .overlay(alignment: .top) {
                     if self.shouldShowCurtainEdge {
                         GlowCurtainEdge()
-                            .ignoresSafeArea(edges: .top)
+                            .offset(y: -self.containerMetrics.safeTop)
                     }
                 }
                 .environment(\.sunArcVerticalOffset, crossFade ? 0 : curtain.offset)
-                .offset(y: crossFade ? 0 : curtain.offset)
-                .opacity(crossFade && curtain.isOpen ? 0 : 1)
+                .environment(\.sunArcCurtainBleedTop, bleedTop)
+                .environment(\.sunArcCurtainBleedBottom, bleedBottom)
+                .modifier(GlowCurtainTranslationEffect(offsetY: crossFade ? 0 : curtain.offset))
+                .opacity(crossFade ? (curtain.isOpen ? 0 : 1) : (curtain.isHomeHiddenOffscreen ? 0 : 1))
                 .allowsHitTesting(curtain.allowsHomeHitTesting)
                 // Do not attach `.accessibilityHidden(curtain.isFullyOpen)` here: passing `false`
                 // on an ancestor overrides child `.accessibilityHidden(true)` on the shell scrim.
@@ -481,13 +492,17 @@ struct GlowCoverHost: ViewModifier {
         .background {
             GlowWindow(anchor: self.anchor).allowsHitTesting(false)
             Color.clear
-                .ignoresSafeArea(.all)
-                .onGeometryChange(for: CGSize.self) { proxy in
-                    proxy.size
-                } action: { size in
-                    self.containerSize = size
-                    self.syncCurtain(sizeOverride: size)
+                .onGeometryChange(for: GlowContainerMetrics.self) { proxy in
+                    GlowCurtainMath.containerMetrics(
+                        safeAreaSize: proxy.size,
+                        safeAreaInsets: proxy.safeAreaInsets,
+                        layoutDirection: self.layoutDirection
+                    )
+                } action: { metrics in
+                    self.containerMetrics = metrics
+                    self.syncCurtain(metricsOverride: metrics)
                 }
+                .ignoresSafeArea(.keyboard)
         }
         .statusBarHidden(curtain.hidesStatusBar)
         .persistentSystemOverlays(curtain.isFullyOpen && !curtain.isTyping ? .hidden : .automatic)
@@ -573,7 +588,7 @@ struct GlowCoverHost: ViewModifier {
             && self.config.glow.bundle != nil
     }
 
-    private func syncCurtain(sizeOverride: CGSize? = nil) {
+    private func syncCurtain(metricsOverride: GlowContainerMetrics? = nil) {
         let curtain = self.curtain
         let box = self.controllerBox
         let pendingGlowOpen = self.pendingGlowOpen
@@ -607,7 +622,7 @@ struct GlowCoverHost: ViewModifier {
             hasBlockingPresentation: self.hasBlockingPresentation,
             bundle: self.config.glow.bundle,
             revision: self.config.glow.revision,
-            containerSize: sizeOverride ?? self.containerSize,
+            containerMetrics: metricsOverride ?? self.containerMetrics,
             isForegroundActiveForCommit: isForegroundActive
         ))
     }

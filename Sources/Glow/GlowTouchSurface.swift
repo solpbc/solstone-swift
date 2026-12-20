@@ -39,7 +39,7 @@ final class GlowTouchSurface: UIView {
     }
     override func point(inside p: CGPoint, with event: UIEvent?) -> Bool {
         guard let owner, bounds.contains(p), !owner.hitsNotice(p) else { return false }
-        return owner.bubble.frame.contains(p) || edge(p) || !owner.typing || !owner.editor.frame.contains(p)
+        return (!owner.bubble.isHidden && owner.bubble.frame.contains(p)) || edge(p) || !owner.typing || !owner.editor.frame.contains(p)
     }
     override init(frame: CGRect) {
         super.init(frame:frame)
@@ -66,40 +66,73 @@ final class GlowTouchSurface: UIView {
         }
     }
     @objc private func panned(_ g: PillPan) {
-        guard let owner, owner.glowing else { return }
-        let t = g.translation(in:self), velocity = g.velocity(in:self)
-        if g.state == .began {
-            if owner.bubble.frame.contains(g.touchDown) {
+        self.handlePan(
+            state: g.state,
+            touchDown: g.touchDown,
+            location: g.location(in: self),
+            translation: g.translation(in: self),
+            velocity: g.velocity(in: self)
+        )
+    }
+
+    func handlePan(
+        state: UIGestureRecognizer.State,
+        touchDown: CGPoint,
+        location: CGPoint,
+        translation t: CGPoint,
+        velocity: CGPoint
+    ) {
+        guard let owner else { return }
+        if state == .began {
+            if owner.glowing && !owner.bubble.isHidden && owner.bubble.frame.contains(touchDown) {
                 drag = .pill; startingCenter = owner.bubble.center
             } else {
-                owner.clearHover()
-                drag = abs(velocity.y) > abs(velocity.x) && velocity.y < 0 ? .sheet : .scene
-                if drag == .scene { owner.pointer(g.touchDown,active:true) }
+                if owner.glowing { owner.clearHover() }
+                if !owner.isFinished && !owner.isShowingGuide && owner.isCurtainClearedForInteraction
+                    && GlowCurtainMath.isUpwardDismissIntent(translation: t, velocity: velocity) {
+                    drag = .sheet
+                } else if owner.glowing {
+                    drag = .scene
+                    owner.pointer(touchDown, active: true)
+                } else {
+                    drag = .none
+                }
             }
         }
-        if [.began,.changed,.ended].contains(g.state) {
+        if [.began, .changed, .ended].contains(state) {
             switch drag {
-            case .sheet: owner.slide(to:1 + t.y / max(1,bounds.height))
+            case .sheet:
+                if !owner.isFinished {
+                    owner.slide(to: 1 + t.y / max(1, bounds.height))
+                }
             case .pill:
-                let finger = g.location(in:self)
-                let center = CGPoint(x:startingCenter.x+finger.x-g.touchDown.x,
-                                     y:startingCenter.y+finger.y-g.touchDown.y)
-                owner.settings.location = owner.pill.location(center:center,size:owner.bubble.bounds.size)
-                owner.layoutFeeds()
-            case .scene: owner.pointer(g.location(in:self),active:true)
+                if owner.glowing {
+                    let center = CGPoint(x: startingCenter.x + location.x - touchDown.x,
+                                         y: startingCenter.y + location.y - touchDown.y)
+                    owner.settings.location = owner.pill.location(center: center, size: owner.bubble.bounds.size)
+                    owner.layoutFeeds()
+                }
+            case .scene:
+                if owner.glowing {
+                    owner.pointer(location, active: true)
+                }
             case .none: break
             }
         }
-        if [.ended,.cancelled,.failed].contains(g.state) {
-            let completed = g.state == .ended
+        if [.ended, .cancelled, .failed].contains(state) {
+            let completed = state == .ended
             let endedDrag = drag
             switch endedDrag {
-            case .scene: owner.pointer(g.location(in:self),active:false)
-            case .sheet: owner.finishSlide(entering:false,velocity:velocity.y,cancelled:!completed)
+            case .scene:
+                if owner.glowing { owner.pointer(location, active: false) }
+            case .sheet:
+                if !owner.isFinished {
+                    owner.finishSlide(entering: false, velocity: velocity.y, cancelled: !completed)
+                }
             default: break
             }
             drag = .none
-            if endedDrag == .pill { owner.save() }
+            if endedDrag == .pill && owner.glowing { owner.save() }
         }
     }
     @objc private func pinched(_ g: UIPinchGestureRecognizer) {

@@ -18,6 +18,10 @@ final class GlowSession {
     private let enqueueDraft: @Sendable (URL, TransferEngine) async throws -> Void
     private var lease: (GlowIsolation, Int32)?
     private var owner: UUID?
+    private var retiringOwner: UUID?
+    private var pendingAcquires: Set<UUID> = []
+    private var cancelledPendingAcquires: Set<UUID> = []
+    private var ownerReleaseWaiters: [CheckedContinuation<Void, Never>] = []
     private var observer: ObserverManager?
     private var recovering: Task<Void, Never>?
     private var finishing: (id: UUID, task: Task<Void, Never>)?
@@ -116,16 +120,64 @@ final class GlowSession {
         await self.recovering?.value
     }
 
-    func acquire(_ id: UUID, observer: ObserverManager) async -> Bool {
-        while let current = self.finishing, self.lease == nil {
-            await current.task.value
-            if self.finishing?.id == current.id { break }
+    func noteEarlyDismiss(_ id: UUID) {
+        if self.owner == id {
+            self.retiringOwner = id
+        } else if self.pendingAcquires.contains(id) {
+            self.cancelledPendingAcquires.insert(id)
         }
-        guard GlowFeature.enabled, self.owner == nil else { return false }
+    }
+
+    private func clearOwner(_ id: UUID) {
+        guard self.owner == id else { return }
+        self.owner = nil
+        if self.retiringOwner == id {
+            self.retiringOwner = nil
+        }
+        if !self.ownerReleaseWaiters.isEmpty {
+            let waiters = self.ownerReleaseWaiters
+            self.ownerReleaseWaiters.removeAll()
+            for waiter in waiters {
+                waiter.resume()
+            }
+        }
+    }
+
+    func acquire(_ id: UUID, observer: ObserverManager) async -> Bool {
+        self.pendingAcquires.insert(id)
+        defer {
+            self.pendingAcquires.remove(id)
+            self.cancelledPendingAcquires.remove(id)
+        }
+        while true {
+            if self.cancelledPendingAcquires.contains(id) {
+                return false
+            }
+            if let current = self.finishing, self.lease == nil {
+                await current.task.value
+                if self.cancelledPendingAcquires.contains(id) {
+                    return false
+                }
+                if self.finishing?.id == current.id { break }
+                continue
+            }
+            if let retiring = self.retiringOwner, self.owner == retiring {
+                await withCheckedContinuation { continuation in
+                    self.ownerReleaseWaiters.append(continuation)
+                }
+                if self.cancelledPendingAcquires.contains(id) {
+                    return false
+                }
+                continue
+            }
+            break
+        }
+        guard !self.cancelledPendingAcquires.contains(id), GlowFeature.enabled, self.owner == nil else { return false }
+        self.pendingAcquires.remove(id)
         self.owner = id
         await self.recovering?.value
         guard await observer.holdForGlow() else {
-            self.owner = nil
+            self.clearOwner(id)
             return false
         }
         let isolationRoot = self.isolationRoot
@@ -139,7 +191,7 @@ final class GlowSession {
             return true
         } catch {
             await observer.releaseGlow()
-            self.owner = nil
+            self.clearOwner(id)
             self.issue = AppStrings.ios_glow_state_openfailed()
             return false
         }
@@ -168,9 +220,7 @@ final class GlowSession {
                 if self.finishing?.id == token {
                     self.finishing = nil
                 }
-                if self.owner == id {
-                    self.owner = nil
-                }
+                self.clearOwner(id)
                 if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
             }
             var draft: GlowDraft?
