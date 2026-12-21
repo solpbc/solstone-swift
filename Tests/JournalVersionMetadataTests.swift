@@ -335,17 +335,6 @@ final class JournalVersionMetadataTests: XCTestCase {
         XCTAssertNotEqual(keyA, idA)
     }
 
-    func testJournalInstanceIDsMatch() {
-        XCTAssertTrue(journalInstanceIDsMatch("ABC", "abc"))
-        XCTAssertTrue(journalInstanceIDsMatch("  ABC  ", "abc"))
-        XCTAssertTrue(journalInstanceIDsMatch("instance-1", "INSTANCE-1"))
-        XCTAssertFalse(journalInstanceIDsMatch("instance-1", "instance-2"))
-        XCTAssertFalse(journalInstanceIDsMatch("", ""))
-        XCTAssertFalse(journalInstanceIDsMatch("   ", ""))
-        XCTAssertFalse(journalInstanceIDsMatch(nil, "abc"))
-        XCTAssertFalse(journalInstanceIDsMatch("abc", nil))
-        XCTAssertFalse(journalInstanceIDsMatch(nil, nil))
-    }
 }
 
 @MainActor

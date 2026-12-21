@@ -236,6 +236,7 @@ struct DayHomeView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(AppGroupMirror.self) private var appGroupMirror
     @Environment(ConnectionStallMonitor.self) private var connectionStallMonitor
+    @Environment(TunnelManager.self) private var tunnelManager
     @Environment(ConnectionSyncModel.self) private var connectionSyncModel
     @Environment(ObserverManager.self) private var observerManager
     @Environment(ObserverSourcePauseState.self) private var observerSourcePauseState
@@ -1148,6 +1149,7 @@ private extension DayHomeView {
             hasBacklog: self.backlogCount.knownCount > 0,
             syncingLingers: self.connectionSyncModel.syncingLingers,
             isStalled: self.connectionStallMonitor.isStalled,
+            asksToPairAgain: self.tunnelManager.state.asksToPairAgain,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             hasJournalGap: self.mobileSegmentTransferHolder.journalGapNotice.isShowing,
             importReadyToReviewCount: self.importSummary.statusPillReviewCount,
@@ -1172,7 +1174,7 @@ private extension DayHomeView {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)
                 .accessibilityValue(self.statusPillAccessibilityValue)
-        } else if self.statusPillState == .awaitingMarkConfirmation {
+        } else if self.statusPillState.leadsWithAction {
             button
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(self.statusPillState.accessibilityLabel(backlog: self.safariSource?.waitingIsKnown == false ? .known(0) : self.backlogCount))

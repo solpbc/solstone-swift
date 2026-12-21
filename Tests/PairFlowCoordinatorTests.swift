@@ -194,9 +194,6 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.state, .connected)
         XCTAssertEqual(restarts.withLock { $0 }, 1)
 
-        // The same journal and certificate again commits nothing.
-        try await coordinator.handlePairURL(link)
-        XCTAssertEqual(coordinator.state, .alreadyConnected)
         // A relaunch reads the pairing back.
         _ = try store.reloadPairingFromKeychain()
         XCTAssertEqual(restarts.withLock { $0 }, 1)
@@ -218,32 +215,6 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
         // A pairing applied outside the pair flow, as a migration or a test seed does, is not one.
         try store.applyPairing(Self.pairing(instanceID: "instance-123", fingerprint: Self.fingerprint("3")))
         XCTAssertEqual(restarts.withLock { $0 }, 3)
-    }
-
-    @MainActor
-    func testRelayAlreadyConnectedRunsPairingAndPreservesSameFingerprintPairing() async throws {
-        let store = Self.makeStore()
-        try store.clearPairing()
-        defer { try? store.clearPairing() }
-        let prior = Self.pairing(instanceID: "12345678-1234-5678-1234-567812345678", homeLabel: "prior")
-        try store.applyPairing(prior)
-        let returned = Self.pairing(instanceID: "12345678-1234-5678-1234-567812345678", homeLabel: "returned")
-        let pairCalls = OSAllocatedUnfairLock(initialState: 0)
-        let coordinator = PairFlowCoordinator(
-            store: store,
-            endpointCache: EndpointCache(fileURL: Self.tempFileURL()),
-            networkReader: CoordinatorStubNetworkReader(value: []),
-            pairOperation: { _, _, _, _ in
-                pairCalls.withLock { $0 += 1 }
-                return returned
-            }
-        )
-
-        try await coordinator.handlePairURL(try PairURL.parse(Self.canonicalRelayURL()))
-
-        XCTAssertEqual(coordinator.state, .alreadyConnected)
-        XCTAssertEqual(pairCalls.withLock { $0 }, 1)
-        XCTAssertEqual(try store.load(), prior)
     }
 
     @MainActor
@@ -411,7 +382,7 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
     }
 
     @MainActor
-    func testDirectAlreadyConnectedDoesNotOverwriteExistingPairing() async throws {
+    func testAReturnedCertificateAlreadyStoredIsHeldForTheOwnersAnswer() async throws {
         let store = Self.makeStore()
         try store.clearPairing()
         defer { try? store.clearPairing() }
@@ -427,8 +398,10 @@ nonisolated final class PairFlowCoordinatorTests: XCTestCase {
 
         try await coordinator.handlePairURL(try PairURL.parse(Self.canonicalDirectURL()))
 
-        XCTAssertEqual(coordinator.state, .alreadyConnected)
+        XCTAssertEqual(coordinator.state, .heldForAnswer)
         XCTAssertEqual(try store.load(), prior)
+        _ = try await coordinator.commitHeldReplacement()
+        XCTAssertEqual(try store.load(), returned)
     }
 
     private static func fingerprint(_ digit: Character) -> String {

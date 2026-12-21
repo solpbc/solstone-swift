@@ -36,14 +36,13 @@ enum PairFlowState: Equatable, Sendable {
     case heldForAnswer
     case failed(error: String)
     case connected
-    case alreadyConnected
     case reconnected
 
     var isPairingInputInProgress: Bool {
         switch self {
         case .pairing, .reconnecting, .heldForAnswer:
             return true
-        case .idle, .scanning, .failed, .connected, .alreadyConnected, .reconnected:
+        case .idle, .scanning, .failed, .connected, .reconnected:
             return false
         }
     }
@@ -60,7 +59,7 @@ final class PairFlowCoordinator {
         switch state {
         case .idle, .failed:
             true
-        case .scanning, .pairing, .reconnecting, .heldForAnswer, .connected, .alreadyConnected, .reconnected:
+        case .scanning, .pairing, .reconnecting, .heldForAnswer, .connected, .reconnected:
             false
         }
     }
@@ -118,13 +117,6 @@ final class PairFlowCoordinator {
                   shouldCommit(),
                   (try? self.store.migrationStore.ownsPairingFlowLease(lease)) == true else {
                 throw CancellationError()
-            }
-            if let priorPairing,
-               journalInstanceIDsMatch(priorPairing.instanceID, pairing.instanceID),
-               priorPairing.fingerprint == pairing.fingerprint {
-                state = .alreadyConnected
-                pairFlowLog.info("pairing completed against existing journal")
-                return true
             }
             // why: applying here would replace a pairing that may be healthy before the owner has
             // seen the new mark, and an owner who answers no would have lost it.

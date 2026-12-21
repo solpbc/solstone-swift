@@ -130,6 +130,35 @@ nonisolated final class ConnectionStallUITests: XCTestCase {
     }
 
     @MainActor
+    func testARefusedPairingSaysSoAndOffersPairAgain() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-test",
+            "--ui-test-stall=refused",
+            "--ui-test-open-pane=status",
+            "--ui-test-seed-screen-backlog",
+        ]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.refused"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.leadState.refused"].waitForExistence(timeout: 10))
+        let pairAgain = app.descendants(matching: .any)["shell.pane.status.pairAgain"].firstMatch
+        self.scrollToElement(pairAgain, in: app, requireHittable: true)
+        for stallRow in ["reason", "tryAgain", "pairAgain"] {
+            XCTAssertFalse(app.descendants(matching: .any)["shell.pane.status.stall.\(stallRow)"].exists)
+        }
+
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "status-refused"
+        shot.lifetime = .keepAlways
+        self.add(shot)
+
+        pairAgain.tap()
+        XCTAssertTrue(app.staticTexts["pairFlow.title"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testPersistenceAcrossRelaunch() throws {
         let app = XCUIApplication()
         app.launchArguments = [

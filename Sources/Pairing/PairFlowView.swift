@@ -771,12 +771,6 @@ struct PairFlowView: View {
         self.handoff.stagedDraft != nil || self.handoff.pairURLError != nil ? .paste : self.mode
     }
 
-    private func completeOnce() {
-        self.completionGate.completeOnce {
-            self.onComplete()
-        }
-    }
-
     private func resetForScan() {
         self.cancelFlowTask()
         self.restoreScanUI(mode: .scan)
@@ -882,13 +876,6 @@ struct PairFlowView: View {
                 await self.askAboutMark(caChainPEM: held.pairing.caChainPEM, keepingMark: false)
                 guard !Task.isCancelled else { return }
                 self.linkAttemptInFlight = false
-                return
-            }
-            // The same certificate came back, so the owner's answer still stands. Asking again would
-            // offer "that doesn't match" against a pairing nothing has touched.
-            if self.coordinator.state == .alreadyConnected, self.appConfig.journalSendConfirmed {
-                self.linkAttemptInFlight = false
-                self.completeOnce()
                 return
             }
             let pairing = try SPLRuntime.keychainStore.load()

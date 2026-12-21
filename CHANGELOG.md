@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, when your journal has stopped accepting this device, home's status button now says "pair again" instead of "connecting…". the status screen says your journal asked this device to reconnect and offers "pair again", instead of saying "connecting…" or "can't reach your journal".
 - when your device can't reach your journal, status now suggests checking that your journal is running and not blocked by a firewall, instead of suggesting that its addresses may have changed. if you connect directly, it also asks you to check that your journal is on the same network as your device.
 
 ## [2.0.42 (198)] - 2026-12-21

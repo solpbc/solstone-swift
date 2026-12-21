@@ -709,6 +709,14 @@ private extension ContentView {
                 stallClockSeededAt: threeDaysAgo,
                 carriedStall: true
             )
+        case "refused":
+            self.tunnelManager.forceDisconnectedForUITest()
+            self.tunnelManager.state = .error(.refusalsExhausted)
+            self.connectionStallMonitor.seedUITestStall(
+                lastHeardAt: threeDaysAgo,
+                stallClockSeededAt: threeDaysAgo,
+                carriedStall: true
+            )
         case "stalled-connected":
             self.tunnelManager.forceConnected(port: port, via: .lan)
             self.tunnelManager.reconnectCountdown = nil

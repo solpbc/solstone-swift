@@ -232,6 +232,24 @@ nonisolated final class StatusPaneTests: XCTestCase {
         XCTAssertFalse(lead3.showsStandingSyncFootnote)
     }
 
+    func testStatusPaneLeadForARefusedPairingOffersOnlyPairAgain() {
+        for waiting in [0, 3] {
+            let lead = StatusPaneLead.resolve(
+                pillState: .refused,
+                waitingTotal: waiting,
+                showsConnectionDetails: true
+            )
+            XCTAssertEqual(
+                lead.lead,
+                waiting == 0
+                    ? .headline(SourceVocabulary.rePairLine)
+                    : .count(count: 3, caption: SourceVocabulary.waitingToSync, statusLine: SourceVocabulary.rePairLine)
+            )
+            XCTAssertEqual(lead.region, .pairAgain)
+            XCTAssertFalse(lead.showsStandingSyncFootnote)
+        }
+    }
+
     func testStatusPaneLeadResolveNonAwaitingStates() {
         let statuses: [ConnectionSyncStatus] = [
             .offline,

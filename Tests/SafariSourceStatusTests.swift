@@ -67,7 +67,7 @@ final class SafariSourceStatusTests: XCTestCase {
 
     func testUnreadableSafariWithholdsPartialTotalInEveryConnectionState() {
         let states: [HomeStatusPillState] = [.caughtUp, .journalGap, .syncing, .waiting, .connecting,
-            .offline, .notPaired, .stalled, .awaitingMarkConfirmation]
+            .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation]
         for state in states {
             for knownWaiting in [0, 2] {
                 let presentation = StatusPaneLead.resolve(pillState: state, waitingTotal: knownWaiting,

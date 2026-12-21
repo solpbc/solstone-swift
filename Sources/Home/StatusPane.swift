@@ -184,6 +184,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         case status(title: String, identifier: String, accessibilityValue: String)
         case stalled
         case confirmMark(title: String, identifier: String)
+        case pairAgain
 
         var accessibilityIdentifier: String {
             switch self {
@@ -193,6 +194,8 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
                 "shell.pane.status.degraded"
             case .confirmMark(_, let identifier):
                 identifier
+            case .pairAgain:
+                "shell.pane.status.pairAgain"
             }
         }
     }
@@ -310,6 +313,21 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             )
         }
 
+        if pillState == .refused {
+            return StatusPaneLead(
+                lead: waitingTotal > 0
+                    ? .count(
+                        count: waitingTotal,
+                        caption: SourceVocabulary.waitingToSync,
+                        statusLine: SourceVocabulary.rePairLine
+                    )
+                    : .headline(SourceVocabulary.rePairLine),
+                subline: nil,
+                region: .pairAgain,
+                showsStandingSyncFootnote: false
+            )
+        }
+
         let showsStandingSyncFootnote = showsConnectionDetails && pillState != .stalled
         let subline: String? = nil
         let region: Region
@@ -339,6 +357,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             case .offline: SourceVocabulary.heldOnThisDevice
             case .notPaired: SourceVocabulary.dayLocalityNoJournal
             case .stalled: SourceVocabulary.stallCantReachYourJournal
+            case .refused: SourceVocabulary.rePairLine
             case .awaitingMarkConfirmation: SourceVocabulary.awaitingMarkConfirmationLine
             }
             let caption: String? = pillState == .syncing ? nil : SourceVocabulary.waitingToSync
@@ -359,6 +378,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             case .importsNeedAttention: AppStrings.ios_app_importstatusleadattention()
             case .journalGap: SourceVocabulary.journalGapHeadline
             case .stalled: SourceVocabulary.stallCantReachYourJournal
+            case .refused: SourceVocabulary.rePairLine
             case .awaitingMarkConfirmation: SourceVocabulary.awaitingMarkConfirmationLine
             }
             lead = .headline(headline)
@@ -817,6 +837,7 @@ struct StatusPane: View {
             hasBacklog: self.waitingTotal > 0,
             syncingLingers: self.connectionSyncModel.syncingLingers,
             isStalled: self.connectionStallMonitor.isStalled,
+            asksToPairAgain: self.tunnelManager.state.asksToPairAgain,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             hasJournalGap: self.displayedJournalGap.isShowing,
             importReadyToReviewCount: self.importSummary.statusPillReviewCount,
@@ -1071,6 +1092,12 @@ struct StatusPane: View {
                             .font(.body.weight(.semibold))
                             .accessibilityIdentifier(identifier)
                             .accessibilityValue(accessibilityValue)
+                    case .pairAgain:
+                        NavigationLink(value: ShellDestination.pairFlow) {
+                            Text(SourceVocabulary.stallPairAgainLabel)
+                                .font(.body.weight(.semibold))
+                        }
+                        .accessibilityIdentifier(self.leadModel.region.accessibilityIdentifier)
                     case .stalled:
                         EmptyView()
                     }
@@ -1100,7 +1127,7 @@ struct StatusPane: View {
                                 .foregroundStyle(.secondary)
                                 .accessibilityIdentifier("shell.pane.status.syncFootnote")
                         }
-                    } else if let tried = self.triedAddresses {
+                    } else if self.pillState != .refused, let tried = self.triedAddresses {
                         self.renderTriedAddresses(tried)
                     }
                 }

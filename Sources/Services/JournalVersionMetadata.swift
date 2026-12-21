@@ -296,14 +296,6 @@ nonisolated func pairingIsBoundToItsCA(_ pairing: StoredPairing) -> Bool {
     (try? CertChain.journalID(ofCAChainPEM: pairing.caChainPEM)) == pairing.instanceID
 }
 
-nonisolated func journalInstanceIDsMatch(_ lhs: String?, _ rhs: String?) -> Bool {
-    guard let lhs = lhs?.trimmingCharacters(in: .whitespacesAndNewlines), !lhs.isEmpty,
-          let rhs = rhs?.trimmingCharacters(in: .whitespacesAndNewlines), !rhs.isEmpty else {
-        return false
-    }
-    return lhs.caseInsensitiveCompare(rhs) == .orderedSame
-}
-
 nonisolated private func clientCertFingerprint(for pem: String) -> String? {
     guard let certificate = try? CertChain.certificates(fromPEM: pem).first else {
         return nil

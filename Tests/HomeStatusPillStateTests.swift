@@ -123,6 +123,44 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertEqual(unpairedState, .notPaired)
     }
 
+    func testARefusedPairingWinsOverEveryConnectionStateWhilePaired() {
+        let statuses: [ConnectionSyncStatus] = [
+            .offline,
+            .connecting,
+            .waitingForHome,
+            .reconnecting,
+            .unreachable,
+            .connectedIdle,
+            .connectedWaiting,
+            .connectedTransferring,
+        ]
+        for status in statuses {
+            for isStalled in [false, true] {
+                for isPaired in [false, true] {
+                    XCTAssertEqual(
+                        HomeStatusPillState.resolve(
+                            isPaired: isPaired,
+                            status: status,
+                            hasBacklog: true,
+                            isStalled: isStalled,
+                            asksToPairAgain: true,
+                            awaitingMarkConfirmation: true
+                        ),
+                        isPaired ? .refused : .notPaired,
+                        "isPaired=\(isPaired) isStalled=\(isStalled) status=\(status)"
+                    )
+                }
+            }
+        }
+    }
+
+    func testRefusedPillNamesTheActionThenTheCount() {
+        let state = HomeStatusPillState.refused
+        XCTAssertEqual(state.composedText(backlog: .known(0)), SourceVocabulary.stallPairAgainLabel)
+        XCTAssertEqual(state.accessibilityLabel(backlog: .known(3)), "\(SourceVocabulary.stallPairAgainLabel) · 3 waiting")
+        XCTAssertEqual(state.accessibilityValue, SourceVocabulary.rePairLine)
+    }
+
     func testAwaitingMarkConfirmationAccessibilityAndComposedText() {
         let state = HomeStatusPillState.awaitingMarkConfirmation
 
@@ -157,6 +195,7 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
             .offline,
             .notPaired,
             .stalled,
+            .refused,
             .awaitingMarkConfirmation,
         ]
 

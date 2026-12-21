@@ -198,6 +198,7 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
             )
             .environment(appConfig)
             .environment(connectionStallMonitor)
+            .environment(tunnelManager)
             .environment(appGroupMirror)
             .environment(observerManager)
             .environment(ObserverSourcePauseState())

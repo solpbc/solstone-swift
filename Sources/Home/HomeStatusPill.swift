@@ -30,6 +30,8 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
     case notPaired
     /// No response from the journal within stall window.
     case stalled
+    /// The journal stopped accepting this device, so only a new pairing helps.
+    case refused
     /// Paired and connected, but awaiting owner confirmation of the journal mark.
     case awaitingMarkConfirmation
 
@@ -39,12 +41,15 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         hasBacklog: Bool,
         syncingLingers: Bool = false,
         isStalled: Bool,
+        asksToPairAgain: Bool = false,
         awaitingMarkConfirmation: Bool,
         hasJournalGap: Bool = false,
         importReadyToReviewCount: Int = 0,
         importNeedsAttentionCount: Int = 0
     ) -> HomeStatusPillState {
         guard isPaired else { return .notPaired }
+        // The journal answered and refused, so "connecting" and "can't reach" would both be untrue.
+        if asksToPairAgain { return .refused }
         if isStalled { return .stalled }
         switch status {
         case .connecting, .waitingForHome, .reconnecting, .unreachable:
@@ -68,12 +73,17 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         }
     }
 
+    /// The pill names the one thing the owner can do, then the count.
+    var leadsWithAction: Bool {
+        self == .awaitingMarkConfirmation || self == .refused
+    }
+
     func composedText(backlog: WatchAwareBacklog) -> String {
         let count = backlog.knownCount
         if count > 0 {
-            return AppStrings.ios_home_composedtext_native("\(SourceVocabulary.confirmTheMarkAction)", "\(count)")
+            return AppStrings.ios_home_composedtext_native("\(self.label)", "\(count)")
         } else {
-            return SourceVocabulary.confirmTheMarkAction
+            return self.label
         }
     }
 
@@ -82,7 +92,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
     }
 
     var accessibilityValue: String {
-        SourceVocabulary.awaitingMarkConfirmationLine
+        self == .refused ? SourceVocabulary.rePairLine : SourceVocabulary.awaitingMarkConfirmationLine
     }
 
     func label(hasBacklog: Bool) -> String {
@@ -97,6 +107,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         case .offline: SourceVocabulary.statusOfflineLabel
         case .notPaired: SourceVocabulary.dayLocalityNoJournal
         case .stalled: hasBacklog ? SourceVocabulary.stallWaitingLabel : SourceVocabulary.stallNotConnectedLabel
+        case .refused: SourceVocabulary.stallPairAgainLabel
         case .awaitingMarkConfirmation: SourceVocabulary.confirmTheMarkAction
         }
     }
@@ -121,6 +132,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         case .offline: "offline"
         case .notPaired: "notPaired"
         case .stalled: "stalled"
+        case .refused: "refused"
         case .awaitingMarkConfirmation: "awaitingMarkConfirmation"
         }
     }
@@ -183,7 +195,7 @@ struct HomeStatusDot: View {
         switch self.state {
         case .caughtUp: .solSavedGreen
         case .syncing, .importsReadyToReview: .solOrange
-        case .waiting, .importsNeedAttention, .journalGap, .connecting, .offline, .notPaired, .stalled, .awaitingMarkConfirmation: .secondary
+        case .waiting, .importsNeedAttention, .journalGap, .connecting, .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation: .secondary
         }
     }
 }
@@ -212,7 +224,7 @@ struct HomeStatusPillLabel: View {
         // ended up detached below the word it belongs to.
         HStack(alignment: .center, spacing: 6) {
             HomeStatusDot(state: self.state)
-            if self.state == .awaitingMarkConfirmation {
+            if self.state.leadsWithAction {
                 Text(self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
