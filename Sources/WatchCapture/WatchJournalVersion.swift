@@ -17,6 +17,39 @@ nonisolated struct WatchJournalVersionPayload: Codable {
     let journalOSVersion: String?
     let journalArch: String?
     let journalBuild: String?
+    let glowSupported: Bool?
+    let watchGlowSupported: Bool?
+    let glowCapabilitiesLive: Bool?
+
+    init(
+        revision: Int,
+        identity: String?,
+        version: String?,
+        current: Bool,
+        nonce: String?,
+        versionObservedAt: TimeInterval?,
+        journalOS: String?,
+        journalOSVersion: String?,
+        journalArch: String?,
+        journalBuild: String?,
+        glowSupported: Bool? = nil,
+        watchGlowSupported: Bool? = nil,
+        glowCapabilitiesLive: Bool? = nil
+    ) {
+        self.revision = revision
+        self.identity = identity
+        self.version = version
+        self.current = current
+        self.nonce = nonce
+        self.versionObservedAt = versionObservedAt
+        self.journalOS = journalOS
+        self.journalOSVersion = journalOSVersion
+        self.journalArch = journalArch
+        self.journalBuild = journalBuild
+        self.glowSupported = glowSupported
+        self.watchGlowSupported = watchGlowSupported
+        self.glowCapabilitiesLive = glowCapabilitiesLive
+    }
 }
 
 /// Context replays and disk restores carry a value, but only a response to this
@@ -31,6 +64,11 @@ final class WatchJournalVersionState {
     private(set) var journalOSVersion: String?
     private(set) var journalArch: String?
     private(set) var journalBuild: String?
+    private(set) var glowSupported = false
+    private(set) var watchGlowSupported = false
+    private(set) var pairingIdentity: String?
+    @ObservationIgnored var onPairingIdentityChanged: (@MainActor (_ previous: String?, _ current: String?) -> Void)?
+    @ObservationIgnored var onGlowSupportWithdrawn: (@MainActor () -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var identity: String?
@@ -66,20 +104,73 @@ final class WatchJournalVersionState {
               payload.revision > 0, payload.revision >= revision,
               payload.version == nil || sanitizedJournalVersion(payload.version!) != nil else { return }
         if payload.revision > revision {
+            let previousIdentity = self.identity
+            let identityChanged = payload.identity != previousIdentity
+            let nextGlowSupported: Bool
+            let nextWatchGlowSupported: Bool
+            if payload.identity == nil {
+                nextGlowSupported = false
+                nextWatchGlowSupported = false
+            } else if identityChanged {
+                nextGlowSupported = payload.glowSupported ?? false
+                nextWatchGlowSupported = nextGlowSupported && (payload.watchGlowSupported ?? false)
+            } else {
+                nextGlowSupported = payload.glowSupported ?? self.glowSupported
+                nextWatchGlowSupported = nextGlowSupported
+                    ? (payload.watchGlowSupported ?? self.watchGlowSupported)
+                    : false
+            }
             revision = payload.revision
             identity = payload.identity
+            pairingIdentity = payload.identity
             version = payload.identity == nil ? nil : payload.version
             versionObservedAt = payload.versionObservedAt
             journalOS = payload.identity == nil ? nil : payload.journalOS
             journalOSVersion = payload.identity == nil ? nil : payload.journalOSVersion
             journalArch = payload.identity == nil ? nil : payload.journalArch
             journalBuild = payload.identity == nil ? nil : payload.journalBuild
+            glowSupported = nextGlowSupported
+            watchGlowSupported = nextWatchGlowSupported
             isCurrent = false
-            defaults.set(data, forKey: Self.storageKey)
+            // Persist merged glow capability values so a later payload omitting nil fields
+            // never drops cached Watch Glow availability across a Watch relaunch.
+            let persisted = WatchJournalVersionPayload(
+                revision: payload.revision,
+                identity: payload.identity,
+                version: payload.version,
+                current: payload.current,
+                nonce: payload.nonce,
+                versionObservedAt: payload.versionObservedAt,
+                journalOS: payload.journalOS,
+                journalOSVersion: payload.journalOSVersion,
+                journalArch: payload.journalArch,
+                journalBuild: payload.journalBuild,
+                glowSupported: payload.identity == nil ? nil : nextGlowSupported,
+                watchGlowSupported: payload.identity == nil ? nil : nextWatchGlowSupported,
+                glowCapabilitiesLive: nil
+            )
+            let bytesToStore = (try? JSONEncoder().encode(persisted)) ?? data
+            defaults.set(bytesToStore, forKey: Self.storageKey)
+            if identityChanged {
+                self.onPairingIdentityChanged?(previousIdentity, payload.identity)
+            }
+            if payload.identity != nil,
+               payload.glowCapabilitiesLive == true,
+               payload.glowSupported == false {
+                self.onGlowSupportWithdrawn?()
+            }
         }
         if live, let nonce, payload.nonce == nonce,
            payload.identity == identity, payload.version == version {
             isCurrent = payload.current && version != nil
+            if payload.revision == revision,
+               payload.identity != nil,
+               payload.glowCapabilitiesLive == true,
+               payload.glowSupported == false {
+                self.glowSupported = false
+                self.watchGlowSupported = false
+                self.onGlowSupportWithdrawn?()
+            }
         }
     }
 }

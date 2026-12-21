@@ -100,7 +100,8 @@ final class MockWatchConnectivitySession: WatchConnectivitySession {
                 segmentID: id,
                 idState: completion.segmentIDState,
                 isTransferring: true,
-                progress: Self.defaultProgress()
+                progress: Self.defaultProgress(),
+                kind: completion.kind
             ),
             metadata: metadata,
             fileURL: url
@@ -167,11 +168,12 @@ final class MockWatchConnectivitySession: WatchConnectivitySession {
         generation: Int? = nil,
         attemptID: UUID? = UUID(),
         attemptIDState: WatchRelayTransferIDState? = nil,
-        attemptStartedAt: Date? = Date(timeIntervalSince1970: 0)
+        attemptStartedAt: Date? = Date(timeIntervalSince1970: 0),
+        kind: String? = nil
     ) {
         let state = idState ?? (id == nil ? .missing : .parseable)
         let resolvedAttemptState = attemptIDState ?? (attemptID == nil ? .missing : .parseable)
-        let metadata = Self.metadata(
+        var metadata = Self.metadata(
             id: id,
             idState: state,
             generation: generation,
@@ -179,13 +181,17 @@ final class MockWatchConnectivitySession: WatchConnectivitySession {
             attemptIDState: resolvedAttemptState,
             attemptStartedAt: attemptStartedAt
         )
+        if let kind {
+            metadata["kind"] = kind
+        }
         self.appendOutstandingTransfer(
             snapshot: WatchConnectivityFileTransferSnapshot(
                 asOf: Date(timeIntervalSince1970: 0),
                 segmentID: id,
                 idState: state,
                 isTransferring: isTransferring,
-                progress: progress ?? Self.defaultProgress()
+                progress: progress ?? Self.defaultProgress(),
+                kind: kind
             ),
             metadata: metadata,
             fileURL: URL(fileURLWithPath: "/mock/\(UUID().uuidString).watchrelay")
@@ -222,6 +228,15 @@ final class MockWatchConnectivitySession: WatchConnectivitySession {
                 failure: failure
             )
         }
+        self.onSessionEvent?()
+    }
+
+    func finishTransfer(kind: String, failure: WatchConnectivityTransferFailureSnapshot?) {
+        guard let index = self.outstandingRecords.firstIndex(where: { $0.snapshot.kind == kind }) else {
+            return
+        }
+        let record = self.outstandingRecords.remove(at: index)
+        self.finish(record: record, failure: failure)
         self.onSessionEvent?()
     }
 
@@ -340,7 +355,8 @@ extension MockWatchConnectivitySession {
             attemptStartedAt: completion.attemptStartedAt,
             attemptStartedAtState: completion.attemptStartedAtState,
             fileURL: completion.fileURL,
-            failure: failure
+            failure: failure,
+            kind: completion.kind
         ))
     }
 
@@ -374,7 +390,8 @@ extension MockWatchConnectivitySession {
                 segmentID: current.snapshot.segmentID,
                 idState: current.snapshot.idState,
                 isTransferring: current.snapshot.isTransferring,
-                progress: newProgress
+                progress: newProgress,
+                kind: current.snapshot.kind
             ),
             metadata: current.metadata,
             fileURL: current.fileURL
@@ -402,7 +419,8 @@ extension MockWatchConnectivitySession {
             segmentID: current.snapshot.segmentID,
             idState: current.snapshot.idState,
             isTransferring: current.snapshot.isTransferring,
-            progress: cancelledProgress
+            progress: cancelledProgress,
+            kind: current.snapshot.kind
         )
         self.outstandingRecords[index] = OutstandingRecord(
             token: current.token,

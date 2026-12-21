@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, tap mode root category tile: moment.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowtappanelswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 30,
+  "source_revision": "9da60f003db59cc47c2c4177c75c6cb613600671f022ecca88e148021618391c",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+[package]
+name = "solstone-watch-smile"
+version = "0.1.0"
+publish = false
+edition = "2024"
+license = "AGPL-3.0-only"
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+smile = { package = "smile-player", git = "https://github.com/solpbc/SMILe", rev = "03a8aedd57b6953a02affa22576a1314f4d5ed50" }

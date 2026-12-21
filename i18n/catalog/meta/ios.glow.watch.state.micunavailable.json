@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, quiet inline pill when microphone cannot start.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowtappanelswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 70,
+  "source_revision": "6535bcad29e597ecf05e657f9d72365c947b8f9d3f199f218390c733a840b843",
+  "risk": "routine",
+  "auto_merge": true
+}

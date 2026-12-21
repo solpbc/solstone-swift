@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, helper text shown when tapping the mic-off pill.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowtappanelswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "49057f90752169b1bda9b014f2dc77e5032d9d7f5b80b3dcea181f599473249f",
+  "risk": "routine",
+  "auto_merge": true
+}

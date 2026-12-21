@@ -342,7 +342,7 @@ final class WatchRelaySender {
                     }
                 }
                 : nil
-            let observations = self.session.outstandingFileTransfers
+            let observations = self.session.outstandingFileTransfers.filter { $0.snapshot.kind == nil }
             let outstanding = self.groupedOutstandingFileTransfers(observations)
             if !(await self.recordQueueReconciliation(entries: refreshedEntries, observations: observations)) {
                 accounting.failureCount += 1
@@ -596,6 +596,7 @@ private extension WatchRelaySender {
     }
 
     func handleFileTransferFinished(_ completion: WatchConnectivityFileTransferCompletion) async {
+        guard completion.kind == nil else { return }
         do {
             guard let id = completion.segmentID else { return }
             if let attemptID = completion.attemptID {

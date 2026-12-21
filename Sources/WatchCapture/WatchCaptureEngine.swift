@@ -135,6 +135,14 @@ final class WatchCaptureEngine {
     /// This start asked for a system permission prompt, which can take the app out of the
     /// foreground; leaving then is not the owner leaving.
     private var ownerStartPresentedSystemPrompt = false
+    private(set) var isGlowHolding = false
+
+    func setGlowHolding(_ holding: Bool) {
+        self.isGlowHolding = holding
+        if holding {
+            self.cancelAudioResumeRetry()
+        }
+    }
 
     init(
         audioRecorder: any WatchAudioRecording,
@@ -305,7 +313,7 @@ final class WatchCaptureEngine {
     }
 
     func resumeInterruptedAudioIfNeeded() {
-        guard let interruptedAudioSource else { return }
+        guard !self.isGlowHolding, let interruptedAudioSource else { return }
         self.lifecycleSerializer.submit(.resumeInterruptedAudio(interruptedAudioSource))
     }
 
@@ -472,6 +480,7 @@ final class WatchCaptureEngine {
     }
 
     private func startInner(generation: Int) async {
+        guard !self.isGlowHolding else { return }
         self.startStorageWait = WatchStartStorageWait(now: self.monotonicSeconds)
         defer { self.startStorageWait = nil }
         self.clearTransientStateForStart()
@@ -658,7 +667,7 @@ final class WatchCaptureEngine {
 
         case .start:
             self.admittedStartPending = false
-            guard case .idle = self.lifecycleState else { return }
+            guard !self.isGlowHolding, case .idle = self.lifecycleState else { return }
             self.lifecycleState = .starting
             self.markStartStep(\.executorBeganMs)
             guard !self.captureSafetyReadinessFailed else {
@@ -719,7 +728,8 @@ final class WatchCaptureEngine {
             await self.beginAudioInterruption(source: source)
 
         case let .resumeInterruptedAudio(source):
-            guard case let .running(sessionID) = self.lifecycleState,
+            guard !self.isGlowHolding,
+                  case let .running(sessionID) = self.lifecycleState,
                   source.sessionID == sessionID,
                   self.interruptedAudioSource?.sessionID == sessionID
             else { return }
@@ -1868,6 +1878,7 @@ extension WatchCaptureEngine {
         case .began:
             self.lifecycleSerializer.submit(.audioInterruptionBegan(source))
         case .ended:
+            guard !self.isGlowHolding else { return }
             self.lifecycleSerializer.submit(.resumeInterruptedAudio(source))
         @unknown default:
             break
@@ -1876,6 +1887,7 @@ extension WatchCaptureEngine {
 
     func handleRouteChange(source: WatchCaptureSourceToken) {
         if self.interruptedAudioSource != nil, self.audioSession.hasSuitableInput {
+            guard !self.isGlowHolding else { return }
             self.lifecycleSerializer.submit(.resumeInterruptedAudio(source))
             return
         }
@@ -2007,7 +2019,7 @@ extension WatchCaptureEngine {
     }
 
     func scheduleAudioResumeRetry(source: WatchCaptureSourceToken) {
-        guard self.interruptedAudioSource?.sessionID == source.sessionID else { return }
+        guard !self.isGlowHolding, self.interruptedAudioSource?.sessionID == source.sessionID else { return }
         let attempt = self.audioResumeAttempt
         self.audioResumeAttempt += 1
         let delay = Self.audioResumeRetryDelay(attempt: attempt)

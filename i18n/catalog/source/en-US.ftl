@@ -1500,7 +1500,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = the solstone app takes in where you are, as part of what you share with it during a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = the solstone app takes in the audio from a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -4273,7 +4273,23 @@ ios.glow.state.notready.retry = try again
 ios.glow.state.openfailed = glow couldn't open right now. try again in a moment.
 ios.glow.state.savefailed.generic = a glow couldn't be saved on this device. try again in a moment.
 ios.glow.state.savefailed.storagefull = a glow couldn't be saved because storage is full. free up space on this device and try again.
+ios.glow.guide.watch.body = your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice.
+ios.glow.guide.watch.finish = lower your wrist or swipe up from the bottom to finish.
+ios.glow.guide.watch.open.apple = to open a glow, pull down or turn the Digital Crown up in the solstone app.
+ios.glow.guide.watch.tap = tap the middle to turn off the microphone and pick notes instead.
 ios.glow.state.sendconflict = a glow couldn't be added to your journal and stayed on this device.
+ios.glow.watch.mode.tap.a11y = switch to tapping
+ios.glow.watch.state.micdenied = microphone is off · tapping only
+ios.glow.watch.state.micdenied.help = allow microphone access in your watch's settings to use your voice in a glow.
+ios.glow.watch.state.miclost = microphone stopped · switched to tapping
+ios.glow.watch.state.micunavailable = microphone isn't available · tapping only
+ios.glow.watch.tap.back.a11y = back
+ios.glow.watch.tap.body = body
+ios.glow.watch.tap.feel = feel
+ios.glow.watch.tap.mind = mind
+ios.glow.watch.tap.moment = moment
+ios.glow.watch.tap.recent = recent
+ios.glow.watch.tap.voice = return to voice
 
 ios.app.backgroundsynccardbody = syncing can keep going after you switch away, for as long as the system allows.
 

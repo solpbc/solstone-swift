@@ -54,6 +54,7 @@ struct SolstoneSwiftApp: App {
     @State private var calendarTransferHolder: CalendarTransferHolder
     @State private var calendarBackgroundRefresh: CalendarBackgroundRefresh
     @State private var watchSegmentDrain: WatchSegmentDrain?
+    @State private var watchGlowComposer: WatchGlowSegmentComposer?
     @State private var watchRelayReceiver: WatchRelayReceiver?
     @State private var watchSegmentLedger: WatchSegmentLedger
     @State private var phoneSessionHistoryStore: WatchPhoneSessionHistoryStore
@@ -144,9 +145,11 @@ struct SolstoneSwiftApp: App {
         calendarGate: CalendarCapabilityGate? = nil,
         obsidianGate: ObsidianCapabilityGate? = nil,
         screenshotsGate: SourceCapabilityGate? = nil,
-        photosGate: SourceCapabilityGate? = nil
+        photosGate: SourceCapabilityGate? = nil,
+        watchGlowGate: SourceCapabilityGate? = nil,
+        glow: GlowLibrary? = nil
     ) {
-        watchLink.journalVersionProvider = { [metadata] in
+        watchLink.journalVersionProvider = { [metadata, weak glow] in
             (
                 identity: metadata.identity,
                 version: metadata.version,
@@ -155,8 +158,23 @@ struct SolstoneSwiftApp: App {
                 journalOS: metadata.journalOS,
                 journalOSVersion: metadata.journalOSVersion,
                 journalArch: metadata.journalArch,
-                journalBuild: metadata.journalBuild
+                journalBuild: metadata.journalBuild,
+                glowSupported: glow.flatMap { $0.hasObservedSupport ? $0.supported : nil },
+                watchGlowSupported: glow.flatMap { $0.hasObservedSupport ? $0.watchGlowSupported : nil },
+                glowCapabilitiesLive: glow?.glowCapabilitiesLive
             )
+        }
+        watchLink.typedWordsProvider = { [weak glow] in
+            glow?.typedWords
+        }
+        glow?.onSupportChanged = { [weak watchLink] in
+            watchLink?.publishJournalVersion()
+        }
+        glow?.onTypedWordsChanged = { [weak watchLink] payload in
+            watchLink?.pushGlowTypedWords(payload)
+        }
+        glow?.onTypedWordsCleared = { [weak watchLink] in
+            watchLink?.pushGlowTypedWordsClear()
         }
         metadata.onChange = { [weak watchLink, weak metadata] in
             watchLink?.publishJournalVersion()
@@ -169,6 +187,7 @@ struct SolstoneSwiftApp: App {
                 await obsidianGate?.journalChanged(identity: identity, version: version)
                 await screenshotsGate?.journalChanged(identity: identity, version: version)
                 await photosGate?.journalChanged(identity: identity, version: version)
+                await watchGlowGate?.journalChanged(identity: identity, version: version)
             }
         }
     }
@@ -429,6 +448,19 @@ struct SolstoneSwiftApp: App {
 #else
         let photosIngestGate: SourceCapabilityGate? = nil
 #endif
+        let watchGlowGate: SourceCapabilityGate? = GlowFeature.enabled
+            ? SourceCapabilityGate(
+                sourceKey: "glow",
+                capability: "glow_watch",
+                read: { endpoint in
+                    guard let port = endpoint.port else { return .failed }
+                    return await homeClient.fetchStatusReport(localPort: port, strictGlow: true)
+                },
+                isCurrent: { endpoint in
+                    await transferEndpointResolver.isCurrent(endpoint)
+                }
+            )
+            : nil
         let transferStatusMirror = TransferStatusMirror()
         let transferConditionsSource = TransferConditionsSource()
         let transferSpool: TransferSpool
@@ -471,7 +503,8 @@ struct SolstoneSwiftApp: App {
                 calendar: calendarGate,
                 obsidian: obsidianGate,
                 screenshots: screenshotsGate,
-                photos: photosIngestGate
+                photos: photosIngestGate,
+                watchGlow: watchGlowGate
             ),
             resumableImportProbe: resumableImportProbe,
             deviceNoun: JournalImportQueueIntake.currentDeviceNoun(),
@@ -483,6 +516,18 @@ struct SolstoneSwiftApp: App {
             }
         )
         if GlowFeature.enabled { appConfig.glowSession = GlowSession(engine: transferEngine, mirror: transferStatusMirror) }
+        if let watchGlowGate {
+            Task {
+                await watchGlowGate.connect(
+                    wake: { await transferEngine.kick() },
+                    publish: { capability in
+                        Task { @MainActor in
+                            appConfig.glowSession?.noteWatchGlowCapability(capability)
+                        }
+                    }
+                )
+            }
+        }
         let transferEnqueuer = ObserverAudioTransferEnqueuer(engine: transferEngine)
         let calendarTransferHolder = CalendarTransferHolder(transferEngine: transferEngine, mirror: transferStatusMirror)
         Task {
@@ -683,6 +728,7 @@ struct SolstoneSwiftApp: App {
         )
         let watchUploaderHolder = watchPipeline.watchUploaderHolder
         let watchSegmentDrain = watchPipeline.watchSegmentDrain
+        let watchGlowComposer = watchPipeline.watchGlowComposer
         let watchRelayReceiver = watchPipeline.watchRelayReceiver
         watchRelayReceiver?.intake = sourceIntakeStore
         let watchSegmentLedger = watchPipeline.watchSegmentLedger
@@ -695,7 +741,9 @@ struct SolstoneSwiftApp: App {
             calendarGate: calendarGate,
             obsidianGate: obsidianGate,
             screenshotsGate: screenshotsGate,
-            photosGate: photosIngestGate
+            photosGate: photosIngestGate,
+            watchGlowGate: watchGlowGate,
+            glow: appConfig.glow
         )
         let shareImportStore = ShareImportStore(
             ledgerDropSink: { droppedCount in
@@ -1111,6 +1159,7 @@ struct SolstoneSwiftApp: App {
         }
         let driveAllSourcesOnce: @MainActor () async -> Void = {
             await appConfig.glowSession?.recoverAndWait()
+            await watchGlowComposer?.composeAllPending()
             await driveUploadDrain(
                 mobileSegment: mobileSegmentUploader,
                 transferEngine: transferEngine,
@@ -1354,6 +1403,7 @@ struct SolstoneSwiftApp: App {
                     screenshotsSource: screenshotsSource,
                     photosLibraryEngine: photosOutboxSource,
                     foldersEngine: foldersEngine,
+                    watchGlowComposer: watchGlowComposer,
                     diagnosticLog: log,
                     isAppActive: isAppActive
                 )
@@ -1427,6 +1477,7 @@ struct SolstoneSwiftApp: App {
             bootstrap: { [weak observerBackgroundTunnelCoordinator] in
                 await observerBackgroundTunnelCoordinator?.bootstrapTransferIfNeeded()
                 await appConfig.glowSession?.recoverAndWait()
+                await watchGlowComposer?.composeAllPending()
                 await transferEngine.flushStatusUpdate()
                 if SafariSourceModel.isBundled {
                     await safariSource?.refreshAsync()
@@ -1539,6 +1590,7 @@ struct SolstoneSwiftApp: App {
         self._calendarTransferHolder = State(initialValue: calendarTransferHolder)
         self._calendarBackgroundRefresh = State(initialValue: calendarBackgroundRefresh)
         self._watchSegmentDrain = State(initialValue: watchSegmentDrain)
+        self._watchGlowComposer = State(initialValue: watchGlowComposer)
         self._watchRelayReceiver = State(initialValue: watchRelayReceiver)
         self._watchSegmentLedger = State(initialValue: watchSegmentLedger)
         self._phoneSessionHistoryStore = State(initialValue: phoneSessionHistoryStore)
@@ -1996,6 +2048,11 @@ struct SolstoneSwiftApp: App {
                     await self.launchMaintenanceCoordinator.runForegroundMaintenance()
                 }
             }
+            if let watchGlowComposer = self.watchGlowComposer {
+                Task {
+                    await watchGlowComposer.composeAllPending()
+                }
+            }
             Task {
                 await self.screencastManager.reconcileScreencast(reason: .foreground)
             }
@@ -2106,6 +2163,7 @@ struct SolstoneSwiftApp: App {
         screenshotsSource: ScreenshotsSourceEngine,
         photosLibraryEngine: PhotosLibraryEngine?,
         foldersEngine: FoldersEngine,
+        watchGlowComposer: WatchGlowSegmentComposer?,
         diagnosticLog: DiagnosticLog,
         isAppActive: Bool
     ) async {
@@ -2222,6 +2280,8 @@ struct SolstoneSwiftApp: App {
             reconcile: {
                 await mobileSegmentUploader.resumeFromDisk()
                 shareImportStore.refreshFromDisk()
+                await watchGlowComposer?.sweepAbandonedStaging()
+                await watchGlowComposer?.composeAllPending()
                 // The photo-library import is retired. An album import that was in progress does not continue.
                 // The calendar source finishes a step a kill interrupted before anything is sent.
                 // It reads nothing unless the owner has set it up.

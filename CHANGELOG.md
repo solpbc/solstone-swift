@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- once your journal is updated, you can open a glow on apple watch by pulling down or turning the Digital Crown up in the solstone app to speak or tap notes. what you share stays on your watch until it can go to your iphone, and from there into your journal.
+
 ### Changed
 
 - on iphone and ipad, the line under "i already have one" now says "paste a pairing link or scan a code" to match the screen it opens.

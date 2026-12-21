@@ -64697,6 +64697,262 @@
         }
       }
     },
+    "m696f732e676c6f772e67756964652e77617463682e626f6479": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your microphone is on in voice mode. what you share goes into your journal. glows also teach your journal your own voice."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e77617463682e66696e697368": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lower your wrist or swipe up from the bottom to finish."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e77617463682e6f70656e2e6170706c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to open a glow, pull down or turn the Digital Crown up in the solstone app."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e77617463682e746170": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap the middle to turn off the microphone and pick notes instead."
+          }
+        }
+      }
+    },
     "m696f732e676c6f772e686f6d652e616374696f6e2e61313179": {
       "localizations": {
         "de": {
@@ -67317,6 +67573,774 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法将 glow 添加到你的 journal，已留在这台设备上。"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e6d6f64652e7461702e61313179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "switch to tapping"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e73746174652e6d696364656e696564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone is off · tapping only"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e73746174652e6d696364656e6965642e68656c70": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allow microphone access in your watch's settings to use your voice in a glow."
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e73746174652e6d69636c6f7374": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone stopped · switched to tapping"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e73746174652e6d6963756e617661696c61626c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone isn't available · tapping only"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e7461702e6261636b2e61313179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e7461702e626f6479": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "body"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e7461702e6665656c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feel"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e7461702e6d696e64": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mind"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e7461702e6d6f6d656e74": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moment"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e7461702e726563656e74": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recent"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e77617463682e7461702e766f696365": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "return to voice"
           }
         }
       }
@@ -91242,61 +92266,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt das Audio aus einem Moment entgegen, den du auf deiner Uhr startest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app takes in the audio from a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la app de solstone recibe el audio de un momento que inicias en tu reloj. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone reçoit l’audio d’un moment que tu démarres sur ta montre. ce que tu partages reste sur la montre jusqu’au transfert vers ton iphone, puis de là dans ton journal."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करें। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।"
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende l'audio di un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အက်ပ်က လက်ပတ်နာရီတွင် ကိုယ်တိုင် စတင်သည့် အခိုက်အတန့်မှ အသံကို လက်ခံသည်။ မျှဝေသည်များကို iphone သို့ ပို့ပြီး ထိုမှ သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီတွင် သိမ်းထားသည်။"
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกา สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ"
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会收下你在手表上开始的时刻中的音频。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。"
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         }
       }

@@ -1629,6 +1629,14 @@ nonisolated enum AppStrings {
     static func ios_glow_guide_tile_open_caption_iphone_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e6970686f6e65") }
     static func ios_glow_guide_tile_open_title() -> String { render("m696f732e676c6f772e67756964652e74696c652e6f70656e2e7469746c65", []) }
     static func ios_glow_guide_tile_open_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e74696c652e6f70656e2e7469746c65") }
+    static func ios_glow_guide_watch_body() -> String { render("m696f732e676c6f772e67756964652e77617463682e626f6479", []) }
+    static func ios_glow_guide_watch_body_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e77617463682e626f6479") }
+    static func ios_glow_guide_watch_finish() -> String { render("m696f732e676c6f772e67756964652e77617463682e66696e697368", []) }
+    static func ios_glow_guide_watch_finish_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e77617463682e66696e697368") }
+    static func ios_glow_guide_watch_open_apple() -> String { render("m696f732e676c6f772e67756964652e77617463682e6f70656e2e6170706c65", []) }
+    static func ios_glow_guide_watch_open_apple_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e77617463682e6f70656e2e6170706c65") }
+    static func ios_glow_guide_watch_tap() -> String { render("m696f732e676c6f772e67756964652e77617463682e746170", []) }
+    static func ios_glow_guide_watch_tap_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e67756964652e77617463682e746170") }
     static func ios_glow_home_action_a11y() -> String { render("m696f732e676c6f772e686f6d652e616374696f6e2e61313179", []) }
     static func ios_glow_home_action_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e686f6d652e616374696f6e2e61313179") }
     static func ios_glow_home_action_hint_mobile() -> String { render("m696f732e676c6f772e686f6d652e616374696f6e2e68696e742e6d6f62696c65", []) }
@@ -1711,6 +1719,30 @@ nonisolated enum AppStrings {
     static func ios_glow_state_savefailed_storagefull_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c") }
     static func ios_glow_state_sendconflict() -> String { render("m696f732e676c6f772e73746174652e73656e64636f6e666c696374", []) }
     static func ios_glow_state_sendconflict_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73746174652e73656e64636f6e666c696374") }
+    static func ios_glow_watch_mode_tap_a11y() -> String { render("m696f732e676c6f772e77617463682e6d6f64652e7461702e61313179", []) }
+    static func ios_glow_watch_mode_tap_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e6d6f64652e7461702e61313179") }
+    static func ios_glow_watch_state_micdenied() -> String { render("m696f732e676c6f772e77617463682e73746174652e6d696364656e696564", []) }
+    static func ios_glow_watch_state_micdenied_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e73746174652e6d696364656e696564") }
+    static func ios_glow_watch_state_micdenied_help() -> String { render("m696f732e676c6f772e77617463682e73746174652e6d696364656e6965642e68656c70", []) }
+    static func ios_glow_watch_state_micdenied_help_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e73746174652e6d696364656e6965642e68656c70") }
+    static func ios_glow_watch_state_miclost() -> String { render("m696f732e676c6f772e77617463682e73746174652e6d69636c6f7374", []) }
+    static func ios_glow_watch_state_miclost_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e73746174652e6d69636c6f7374") }
+    static func ios_glow_watch_state_micunavailable() -> String { render("m696f732e676c6f772e77617463682e73746174652e6d6963756e617661696c61626c65", []) }
+    static func ios_glow_watch_state_micunavailable_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e73746174652e6d6963756e617661696c61626c65") }
+    static func ios_glow_watch_tap_back_a11y() -> String { render("m696f732e676c6f772e77617463682e7461702e6261636b2e61313179", []) }
+    static func ios_glow_watch_tap_back_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e6261636b2e61313179") }
+    static func ios_glow_watch_tap_body() -> String { render("m696f732e676c6f772e77617463682e7461702e626f6479", []) }
+    static func ios_glow_watch_tap_body_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e626f6479") }
+    static func ios_glow_watch_tap_feel() -> String { render("m696f732e676c6f772e77617463682e7461702e6665656c", []) }
+    static func ios_glow_watch_tap_feel_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e6665656c") }
+    static func ios_glow_watch_tap_mind() -> String { render("m696f732e676c6f772e77617463682e7461702e6d696e64", []) }
+    static func ios_glow_watch_tap_mind_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e6d696e64") }
+    static func ios_glow_watch_tap_moment() -> String { render("m696f732e676c6f772e77617463682e7461702e6d6f6d656e74", []) }
+    static func ios_glow_watch_tap_moment_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e6d6f6d656e74") }
+    static func ios_glow_watch_tap_recent() -> String { render("m696f732e676c6f772e77617463682e7461702e726563656e74", []) }
+    static func ios_glow_watch_tap_recent_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e726563656e74") }
+    static func ios_glow_watch_tap_voice() -> String { render("m696f732e676c6f772e77617463682e7461702e766f696365", []) }
+    static func ios_glow_watch_tap_voice_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e766f696365") }
     static func ios_heldaudio_about() -> String { render("m696f732e68656c64617564696f2e61626f7574", []) }
     static func ios_heldaudio_about_resource() -> LocalizedStringResource { resource("m696f732e68656c64617564696f2e61626f7574") }
     static func ios_heldaudio_busy() -> String { render("m696f732e68656c64617564696f2e62757379", []) }

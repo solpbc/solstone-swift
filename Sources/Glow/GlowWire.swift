@@ -8,8 +8,10 @@ nonisolated enum GlowWire {
     static let root = "/app/devices/ingest/glow"
     static let maxItem = 2 * 1024 * 1024
     static let maxBody = 4 * 1024 * 1024
+    static let maxNotesBytes = 256 * 1024
 
-    nonisolated enum Kind: String, Codable, Sendable { case voice, front, rear, writing }
+    nonisolated enum Kind: String, Codable, Sendable { case voice, front, rear, writing, notes }
+    nonisolated enum Device: String, Codable, Sendable { case watch }
     nonisolated struct Item: Codable, Sendable {
         let kind: Kind
         let at_ms: Int?
@@ -35,6 +37,23 @@ nonisolated enum GlowWire {
         let duration_ms: Int
         let parts: Int
         let parts_sha256: String
+        let device: Device?
+
+        init(
+            id: String,
+            opened_at: String,
+            duration_ms: Int,
+            parts: Int,
+            parts_sha256: String,
+            device: Device? = nil
+        ) {
+            self.id = id
+            self.opened_at = opened_at
+            self.duration_ms = duration_ms
+            self.parts = parts
+            self.parts_sha256 = parts_sha256
+            self.device = device
+        }
     }
     nonisolated struct Receipt: Decodable {
         let id: String
@@ -48,8 +67,8 @@ nonisolated enum GlowWire {
         return try encoder.encode(value)
     }
 
-    static func allows(duration: Int, media: Bool, text: String) -> Bool {
-        !text.isEmpty || (media && duration >= 3000)
+    static func allows(duration: Int, media: Bool, text: String, hasNotes: Bool = false) -> Bool {
+        !text.isEmpty || hasNotes || (media && duration >= 3000)
     }
 
     static func digest(_ bytes: Data) -> String {
@@ -63,32 +82,7 @@ nonisolated enum GlowWire {
     }
 
     static func wav(pcm: Data, offset: Int? = 0) throws -> Data {
-        guard !pcm.isEmpty, pcm.count.isMultiple(of: 2), pcm.count <= 60 * 32000 else {
-            throw CocoaError(.fileWriteInapplicableStringEncoding)
-        }
-        var wave = Data("RIFF".utf8)
-        func put<T: FixedWidthInteger>(_ value: T) {
-            withUnsafeBytes(of: value.littleEndian) { wave.append(contentsOf: $0) }
-        }
-        put(UInt32(pcm.count + (offset == nil ? 36 : 64)))
-        wave.append(Data("WAVEfmt ".utf8))
-        put(UInt32(16))
-        put(UInt16(1))
-        put(UInt16(1))
-        put(UInt32(16000))
-        put(UInt32(32000))
-        put(UInt16(2))
-        put(UInt16(16))
-        wave.append(Data("data".utf8))
-        put(UInt32(pcm.count))
-        wave.append(pcm)
-        guard let offset else { return wave }
-        wave.append(contentsOf: "LIST".utf8)
-        put(UInt32(20))
-        wave.append(contentsOf: "glw1samp".utf8)
-        put(UInt32(8))
-        put(UInt64(offset))
-        return wave
+        try GlowWAVCodec.encode(pcm: pcm, sampleOffset: offset)
     }
 
     nonisolated struct Builder {
@@ -99,6 +93,10 @@ nonisolated enum GlowWire {
         private var hash = SHA256()
         private var items: [Item] = []
         private var estimated = 0
+        private var hasFrontOrRear = false
+        private var hasWriting = false
+        private var hasNotes = false
+        private var notesBytes = 0
 
         init(id: UUID, directory: URL) {
             self.id = id
@@ -106,8 +104,26 @@ nonisolated enum GlowWire {
         }
 
         mutating func append(_ item: Item) throws {
+            let isUntimedText = item.kind == .writing || item.kind == .notes
             guard !item.data.isEmpty, item.data.count <= GlowWire.maxItem,
-                  (item.kind == .writing) == (item.at_ms == nil) else { throw URLError(.badServerResponse) }
+                  isUntimedText == (item.at_ms == nil) else { throw URLError(.badServerResponse) }
+            switch item.kind {
+            case .voice:
+                guard !self.hasWriting, !self.hasNotes else { throw URLError(.badServerResponse) }
+            case .front, .rear:
+                guard !self.hasWriting, !self.hasNotes else { throw URLError(.badServerResponse) }
+                self.hasFrontOrRear = true
+            case .writing:
+                guard !self.hasNotes else { throw URLError(.badServerResponse) }
+                self.hasWriting = true
+            case .notes:
+                guard !self.hasWriting else { throw URLError(.badServerResponse) }
+                guard self.notesBytes + item.data.count <= GlowWire.maxNotesBytes else {
+                    throw URLError(.dataLengthExceedsMaximum)
+                }
+                self.notesBytes += item.data.count
+                self.hasNotes = true
+            }
             let size = ((item.data.count + 2) / 3) * 4 + 128
             if self.estimated + size + 256 > GlowWire.maxBody || self.items.count == 64 { try self.flush() }
             self.estimated += size
@@ -118,6 +134,21 @@ nonisolated enum GlowWire {
             let bytes = try GlowWire.encode(writing)
             for start in stride(from: 0, to: bytes.count, by: GlowWire.maxItem) {
                 try self.append(Item(kind: .writing, at_ms: nil, data: bytes.subdata(in: start..<min(bytes.count, start + GlowWire.maxItem))))
+            }
+        }
+
+        mutating func appendNotes(_ jsonlBytes: Data) throws {
+            guard !jsonlBytes.isEmpty,
+                  self.notesBytes + jsonlBytes.count <= GlowWire.maxNotesBytes
+            else {
+                throw URLError(.dataLengthExceedsMaximum)
+            }
+            for start in stride(from: 0, to: jsonlBytes.count, by: GlowWire.maxItem) {
+                try self.append(Item(
+                    kind: .notes,
+                    at_ms: nil,
+                    data: jsonlBytes.subdata(in: start..<min(jsonlBytes.count, start + GlowWire.maxItem))
+                ))
             }
         }
 
@@ -145,16 +176,44 @@ nonisolated enum GlowWire {
             self.estimated = 0
         }
 
-        mutating func finish(opened: Date, timestamp: String, duration: Int) throws -> TransferManifest {
+        mutating func finish(
+            opened: Date,
+            timestamp: String,
+            duration: Int,
+            device: Device? = nil
+        ) throws -> TransferManifest {
+            if device == .watch {
+                guard !self.hasFrontOrRear, !self.hasWriting else {
+                    throw URLError(.badServerResponse)
+                }
+            } else {
+                guard !self.hasNotes else {
+                    throw URLError(.badServerResponse)
+                }
+            }
             try self.flush()
             guard !self.parts.isEmpty else { throw URLError(.zeroByteResource) }
-            let finish = Finish(id: self.id.uuidString.lowercased(), opened_at: timestamp, duration_ms: duration,
-                                parts: self.parts.count, parts_sha256: self.hash.finalize().map { String(format: "%02x", $0) }.joined())
+            let finish = Finish(
+                id: self.id.uuidString.lowercased(),
+                opened_at: timestamp,
+                duration_ms: duration,
+                parts: self.parts.count,
+                parts_sha256: self.hash.finalize().map { String(format: "%02x", $0) }.joined(),
+                device: device
+            )
             try self.write(GlowWire.encode(finish), name: "finish.json")
+            var meta: [String: JSONValue] = [:]
+            if let device {
+                meta["device"] = .string(device.rawValue)
+            }
             return TransferManifest(
-                itemID: self.id, source: "glow", createdAt: opened,
-                priority: TransferPriorityInputs(sourceKey: "glow"), payloadParts: self.parts,
-                endpoint: TransferEndpointDescriptor(destinationKind: .glow, path: GlowWire.root)
+                itemID: self.id,
+                source: "glow",
+                createdAt: opened,
+                priority: TransferPriorityInputs(sourceKey: "glow"),
+                payloadParts: self.parts,
+                endpoint: TransferEndpointDescriptor(destinationKind: .glow, path: GlowWire.root),
+                meta: .object(meta)
             )
         }
     }

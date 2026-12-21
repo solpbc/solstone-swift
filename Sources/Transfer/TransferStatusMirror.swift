@@ -50,6 +50,8 @@ nonisolated struct TransferSourceStatusSnapshot: Codable, Equatable, Sendable {
     /// When `lastErrorDetail` happened, and the times of the errors since the source's last delivery.
     var lastErrorAt: Date?
     var errorTimesSinceDelivery: [Date]?
+    /// Of `queuedCount` on `"glow"`, items originating on Apple Watch (gated by `"glow_watch"`).
+    var watchGlowQueuedCount = 0
 }
 
 /// Live confirmed progress for a resumable import upload.

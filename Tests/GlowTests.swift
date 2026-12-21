@@ -322,7 +322,7 @@ nonisolated final class GlowTests: XCTestCase {
                     speech.append(item.data.dropFirst(44).dropLast(28))
                 case .front: XCTAssertEqual(item.at_ms, i == 0 ? 299999 : 0)
                 case .writing: words.append(try JSONDecoder().decode(GlowWire.Writing.self, from: item.data).text)
-                case .rear: XCTFail()
+                case .rear, .notes: XCTFail()
                 }
             }
         }

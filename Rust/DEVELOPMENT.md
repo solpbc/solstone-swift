@@ -50,11 +50,15 @@ Use a fresh checkout of the release commit on a Mac. Install uv, XcodeGen, minis
 
 | Rust target | Command | Evidence |
 | --- | --- | --- |
-| Mac host | `make rust-test` | Formatting, lint and host tests |
-| `aarch64-apple-ios-sim`, `x86_64-apple-ios` | `make build-architectures` | Universal simulator build and unsigned device build |
-| `aarch64-apple-ios` | `make ipa-appstore` | Release build with no root features, signed export and companion manifest |
+| Mac host (`solstone-mobile`, `solstone-watch-smile`, `solstone-notice-presentation`) | `make rust-test` | Formatting, lint and host tests |
+| `aarch64-apple-ios-sim`, `x86_64-apple-ios`, `aarch64-apple-watchos-sim`, `x86_64-apple-watchos-sim` | `make build-architectures` | Universal iOS + watchOS simulator build and unsigned device build |
+| `aarch64-apple-ios`, `aarch64-apple-watchos`, `arm64_32-apple-watchos` | `make ipa-appstore` | Release builds with no root/watch features, signed export, embedded Watch Mach-O check, and companion manifest |
 
-Only the main iOS app links the Rust library. The manifest identifies the IPA supplied to Apple. It makes no claim about bytes Apple later delivers. The development export from the same archive is an install and launch fixture. Run `make device-gate` separately and keep the parity and launch results.
+Both the main iOS app (`SolstoneRust.xcframework`, `solstone-mobile`) and the embedded Apple Watch app (`SmileCore.xcframework`, `solstone-watch-smile` wrapping MIT `solpbc/SMILe`) link Rust static libraries.
+
+**Documented standard deviation (`watchos-arm64_32-pinned-nightly-build-std`):** Stable Rust `1.97.1` ships Tier 2 prebuilt standard libraries for `aarch64-apple-watchos` and `aarch64-apple-watchos-sim`, while `arm64_32-apple-watchos` (required for `watchOS 26.0` universal device binaries alongside `arm64`) and `x86_64-apple-watchos-sim` remain Tier 3 targets without prebuilt `std`. `Rust/build.sh` builds those two slices with pinned `nightly-2026-11-15` (`rustc 1.102.0-nightly (5f4effd57 2026-11-13)`) and `-Zbuild-std=std,panic_abort` using the toolchain's vendored `rust-src` sources for 100% offline builds. `Rust/release.py` verifies the exact nightly compiler and vendored `rust-src`, checks `solstone-watch-smile` features across both watch device targets, records the exception and `watch_rust` metadata in the companion manifest, and validates both `arm64` and `arm64_32` slices in `Watch/SolstoneWatch.app/SolstoneWatch`.
+
+The manifest identifies the IPA supplied to Apple. It makes no claim about bytes Apple later delivers. The development export from the same archive is an install and launch fixture. Run `make device-gate` separately and keep the parity (covering both main iOS and embedded Watch executables) and launch results.
 
 For distribution, provide the signing configuration in `config/testflight.env`. Set `RELEASE_COMMIT` to the full commit you selected. Set `ADVISORY_PACKET` to a directory containing `advisory-db.bundle`, `freshness.json`, `freshness.json.minisig` and `solpbc-transparency-1.pub`. Set `ADVISORY_LOCATOR` to the mirror URL ending in `/rustsec-advisory-db.git`. The audit verifies the signed revision and uses the URL as an offline cache key. The receipt expires after 24 hours.
 

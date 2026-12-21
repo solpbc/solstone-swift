@@ -1,9 +1,26 @@
+[workspace]
+members = [".", "watch-smile"]
+resolver = "3"
+
+[workspace.package]
+rust-version = "1.97.1"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = "warn"
+
 [package]
 name = "solstone-mobile"
 version = "0.1.0"
 publish = false
 edition = "2024"
 license = "AGPL-3.0-only"
+rust-version.workspace = true
+
+[lints]
+workspace = true
 
 [lib]
 crate-type = ["staticlib"]

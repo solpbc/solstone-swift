@@ -27,6 +27,23 @@ nonisolated struct WatchConnectivityFileTransferSnapshot: Codable, Equatable, Se
     let idState: WatchRelayTransferIDState
     let isTransferring: Bool
     let progress: WatchConnectivityProgressSnapshot
+    let kind: String?
+
+    init(
+        asOf: Date,
+        segmentID: UUID?,
+        idState: WatchRelayTransferIDState,
+        isTransferring: Bool,
+        progress: WatchConnectivityProgressSnapshot,
+        kind: String? = nil
+    ) {
+        self.asOf = asOf
+        self.segmentID = segmentID
+        self.idState = idState
+        self.isTransferring = isTransferring
+        self.progress = progress
+        self.kind = kind
+    }
 }
 
 nonisolated struct WatchConnectivityFileTransferRuntimeToken: Sendable {
@@ -57,6 +74,33 @@ nonisolated struct WatchConnectivityFileTransferCompletion: Sendable {
     let attemptStartedAtState: WatchRelayTransferIDState
     let fileURL: URL
     let failure: WatchConnectivityTransferFailureSnapshot?
+    let kind: String?
+
+    init(
+        segmentID: UUID?,
+        segmentIDState: WatchRelayTransferIDState,
+        generation: Int?,
+        generationState: WatchRelayTransferIDState,
+        attemptID: UUID?,
+        attemptIDState: WatchRelayTransferIDState,
+        attemptStartedAt: Date?,
+        attemptStartedAtState: WatchRelayTransferIDState,
+        fileURL: URL,
+        failure: WatchConnectivityTransferFailureSnapshot?,
+        kind: String? = nil
+    ) {
+        self.segmentID = segmentID
+        self.segmentIDState = segmentIDState
+        self.generation = generation
+        self.generationState = generationState
+        self.attemptID = attemptID
+        self.attemptIDState = attemptIDState
+        self.attemptStartedAt = attemptStartedAt
+        self.attemptStartedAtState = attemptStartedAtState
+        self.fileURL = fileURL
+        self.failure = failure
+        self.kind = kind
+    }
 }
 
 nonisolated struct WatchConnectivityUserInfoTransferSnapshot: Codable, Equatable, Sendable {
@@ -146,7 +190,8 @@ final class LiveWatchConnectivitySession: NSObject, WatchConnectivitySession, WC
                 segmentID: identity.segmentID,
                 idState: identity.segmentIDState,
                 isTransferring: transfer.isTransferring,
-                progress: Self.progressSnapshot(from: transfer.progress)
+                progress: Self.progressSnapshot(from: transfer.progress),
+                kind: identity.kind
             )
             return WatchConnectivityFileTransferObservation(
                 runtimeToken: WatchConnectivityFileTransferRuntimeToken(value: index),
@@ -341,6 +386,10 @@ final class LiveWatchConnectivitySession: NSObject, WatchConnectivitySession, WC
             defer {
                 self?.onSessionEvent?()
             }
+            if completion.kind != nil {
+                self?.onFileTransferFinished?(completion)
+                return
+            }
             guard completion.segmentIDState != .missing else {
                 watchConnectivityLog.info("watch connectivity file transfer finished without segment id")
                 return
@@ -369,7 +418,8 @@ final class LiveWatchConnectivitySession: NSObject, WatchConnectivitySession, WC
             attemptStartedAt: identity.attemptStartedAt,
             attemptStartedAtState: identity.attemptStartedAtState,
             fileURL: fileURL,
-            failure: error.map { WatchConnectivityTransferFailureSnapshot(error: $0) }
+            failure: error.map { WatchConnectivityTransferFailureSnapshot(error: $0) },
+            kind: identity.kind
         )
     }
 
@@ -426,6 +476,7 @@ private extension LiveWatchConnectivitySession {
         let attemptIDState: WatchRelayTransferIDState
         let attemptStartedAt: Date?
         let attemptStartedAtState: WatchRelayTransferIDState
+        let kind: String?
     }
 
     nonisolated static func fileTransferIdentity(from metadata: [String: Any]) -> FileTransferIdentity {
@@ -433,6 +484,7 @@ private extension LiveWatchConnectivitySession {
         let generation = Self.generation(from: metadata["generation"])
         let attemptID = Self.segmentID(from: metadata["attempt_id"])
         let attemptStartedAt = Self.attemptStartedAt(from: metadata["attempt_started_at"])
+        let kind = metadata["kind"] as? String
         return FileTransferIdentity(
             segmentID: segmentID.id,
             segmentIDState: segmentID.state,
@@ -441,7 +493,8 @@ private extension LiveWatchConnectivitySession {
             attemptID: attemptID.id,
             attemptIDState: attemptID.state,
             attemptStartedAt: attemptStartedAt.value,
-            attemptStartedAtState: attemptStartedAt.state
+            attemptStartedAtState: attemptStartedAt.state,
+            kind: kind
         )
     }
 

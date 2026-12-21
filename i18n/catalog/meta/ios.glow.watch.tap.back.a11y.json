@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, accessible action label leaving a tap list.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowtappanelswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 30,
+  "source_revision": "5d2259118c6fac7884fb6564d810192692bcfaaf767510446a9c4e8b4d9abbf7",
+  "risk": "routine",
+  "auto_merge": true
+}

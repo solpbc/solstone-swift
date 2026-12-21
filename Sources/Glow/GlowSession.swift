@@ -28,15 +28,26 @@ final class GlowSession {
     var issue: String?
 
     private let mirror: TransferStatusMirror
+    private(set) var watchGlowCapability: SourceCapabilityGate.Capability = .unknown
     var pendingCount: Int { self.mirror.sources["glow"]?.queuedCount ?? 0 }
     var failedCount: Int { self.mirror.sources["glow"]?.attentionCount ?? 0 }
     var refusalPacedCount: Int { self.mirror.sources["glow"]?.refusalPacedCount ?? 0 }
     var unsendableCount: Int {
-        guard let source = self.mirror.sources["glow"], source.authHeld else { return 0 }
-        return source.queuedCount
+        guard let source = self.mirror.sources["glow"] else { return 0 }
+        if source.authHeld {
+            return source.queuedCount
+        }
+        if self.watchGlowCapability == .notListed {
+            return min(source.queuedCount, source.watchGlowQueuedCount)
+        }
+        return 0
     }
     var waiting: Int { self.pendingCount }
     var needsAttention: Bool { self.failedCount > 0 }
+
+    func noteWatchGlowCapability(_ capability: SourceCapabilityGate.Capability) {
+        self.watchGlowCapability = capability
+    }
 
     init(
         engine: TransferEngine,

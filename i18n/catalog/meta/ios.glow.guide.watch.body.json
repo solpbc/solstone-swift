@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, first-use guide lead paragraph.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowguidecardswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "8daa76318aafd9eee5a74410d07cd0ff66fbf52a6750843ea5df1e5eee20eb0c",
+  "risk": "routine",
+  "auto_merge": true
+}

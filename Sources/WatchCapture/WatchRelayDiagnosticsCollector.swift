@@ -412,7 +412,7 @@ private extension WatchRelayDiagnosticsCollector {
         )
         var canAssembleMembershipFacts = entryFactsCompleted && !Task.isCancelled
         let fileTransferObservations = canAssembleMembershipFacts
-            ? self.session.outstandingFileTransfers
+            ? self.session.outstandingFileTransfers.filter { $0.snapshot.kind == nil }
             : []
         var fileTransferSnapshots: [WatchConnectivityFileTransferSnapshot] = []
         fileTransferSnapshots.reserveCapacity(fileTransferObservations.count)

@@ -28,6 +28,23 @@ MANIFEST = "rust-release-manifest.json"
 KEY = "c9fb713fe57791afbdebddde7b334e950ce1efcc167d49daf4cc1cbd930bb122"
 DENY = "cargo-deny 0.20.2"
 TARGET = dict(kind="compiled", triple="aarch64-apple-ios", profile="release", features=[])
+WATCH_EXCEPTION = "watchos-arm64_32-pinned-nightly-build-std"
+WATCH_NIGHTLY_CHANNEL = "nightly-2026-11-15"
+WATCH_NIGHTLY_RUSTC_VERBOSE = """rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5"""
+WATCH_RUST = dict(
+    package="solstone-watch-smile",
+    targets=["aarch64-apple-watchos", "arm64_32-apple-watchos"],
+    profile="release",
+    features=[],
+    nightly_channel=WATCH_NIGHTLY_CHANNEL,
+    nightly_rustc_verbose=WATCH_NIGHTLY_RUSTC_VERBOSE,
+)
 COMPILER = {
     "rustc_verbose": """rustc 1.97.1 (8bab26f4f 2026-07-14)
 binary: rustc
@@ -97,6 +114,12 @@ def tools():
     for actual, expected in ((rust, COMPILER), (native, TOOLS)):
         for name, version in expected.items():
             require(actual[name] == version, f"unexpected {name} version")
+    require(run("rustc", f"+{WATCH_NIGHTLY_CHANNEL}", "-Vv") == WATCH_NIGHTLY_RUSTC_VERBOSE,
+            "unexpected watch nightly rustc version")
+    nightly_sysroot = Path(run("rustc", f"+{WATCH_NIGHTLY_CHANNEL}", "--print", "sysroot"))
+    require((nightly_sysroot / "lib/rustlib/src/rust/library/.cargo/config.toml").is_file()
+            and (nightly_sysroot / "lib/rustlib/src/rust/library/vendor").is_dir(),
+            "missing vendored rust-src for offline arm64_32 watchOS build")
     require(run("cargo-deny", "--version") == DENY, f"expected {DENY}")
     return rust, native
 
@@ -150,7 +173,8 @@ def source():
     build, = re.findall(r"(?m)^    CURRENT_PROJECT_VERSION: ([1-9]\d*)$", spec)
     return dict(schema_version=1, product="solstone-swift", version=version, build=build,
                 source_commit=commit, source_dirty=False, cargo_lock_sha256=sha((RUST / "Cargo.lock").read_bytes()),
-                policy_sha256=sha((RUST / "deny.toml").read_bytes()), target=TARGET, active_exceptions=[])
+                policy_sha256=sha((RUST / "deny.toml").read_bytes()), target=TARGET,
+                watch_rust=WATCH_RUST, active_exceptions=[WATCH_EXCEPTION])
 
 
 def clean(expected, initial=False):
@@ -176,6 +200,13 @@ def preflight():
                            "--filter-platform", TARGET["triple"]))["resolve"]
     root, = (node for node in graph["nodes"] if node["id"] == graph["root"])
     require(root["features"] == TARGET["features"], "unexpected device features")
+    for watch_triple in WATCH_RUST["targets"]:
+        wmeta = json.loads(run("cargo", "metadata", "--format-version", "1", "--locked", "--offline",
+                               "--filter-platform", watch_triple))
+        watch_pkg, = (pkg["id"] for pkg in wmeta["packages"] if pkg["name"] == WATCH_RUST["package"])
+        watch_node, = (node for node in wmeta["resolve"]["nodes"] if node["id"] == watch_pkg)
+        require(watch_node["features"] == WATCH_RUST["features"],
+                f"unexpected watch features for {watch_triple}")
     run(sys.executable, "-B", RUST / "notices.py", "--check")
     snapshot, checked = audit(Path(os.environ["ADVISORY_PACKET"]), os.environ["ADVISORY_LOCATOR"])
     clean(commit, initial=True)
@@ -229,6 +260,41 @@ def package(ipa, facts):
                 "expected App Store provisioning profile")
         for path in (ROOT / "THIRD_PARTY_NOTICES.md", RUST / "notices/RustNotices.txt"):
             require(read(path.name) == path.read_bytes(), f"wrong packaged {path.name}")
+        # Embedded Watch app links SolstoneSmile (Rust) across arm64 + arm64_32.
+        watch_info = plistlib.loads(read("Watch/SolstoneWatch.app/Info.plist"))
+        require(watch_info.get("CFBundleIdentifier") == "app.solstone.swift.watch"
+                and watch_info.get("CFBundleVersion") == facts["build"]
+                and watch_info.get("CFBundleShortVersionString") == facts["version"],
+                "unexpected embedded Watch Info.plist")
+        watch_exe = read("Watch/SolstoneWatch.app/" + watch_info["CFBundleExecutable"])
+        fat_magic, nfat = struct.unpack_from(">2I", watch_exe, 0)
+        require(fat_magic == 0xcafebabe and nfat == 2, "expected universal arm64+arm64_32 Watch Mach-O")
+        seen_slices = {}
+        for i in range(nfat):
+            fat_cpu, _, slice_off, slice_size, _ = struct.unpack_from(">5I", watch_exe, 8 + i * 20)
+            require(slice_off + slice_size <= len(watch_exe) and slice_size >= 32, "invalid fat Watch slice")
+            slice_bytes = watch_exe[slice_off:slice_off + slice_size]
+            smagic, scpu, _, skind, scount = struct.unpack_from("<5I", slice_bytes, 0)
+            require(scpu == fat_cpu and skind == 2, "expected Mach-O executable in Watch slice")
+            if smagic == 0xfeedfacf:
+                require(scpu == 0x0100000c, "unexpected 64-bit Watch CPU")
+                soff = 32
+            elif smagic == 0xfeedface:
+                require(scpu == 0x0200000c, "unexpected 32-bit Watch CPU")
+                soff = 28
+            else:
+                raise ValueError("unexpected Watch Mach-O magic")
+            wplatforms = []
+            for _ in range(scount):
+                cmd, size = struct.unpack_from("<II", slice_bytes, soff)
+                require(size >= 8 and soff + size <= len(slice_bytes), "invalid Watch Mach-O load command")
+                if cmd == 0x32:  # LC_BUILD_VERSION
+                    wplatforms.append(struct.unpack_from("<I", slice_bytes, soff + 8)[0])
+                soff += size
+            require(wplatforms == [4], "expected watchOS device build in Watch slice")
+            seen_slices[scpu] = smagic
+        require(seen_slices == {0x0100000c: 0xfeedfacf, 0x0200000c: 0xfeedface},
+                "expected arm64 and arm64_32 watchOS slices")
 
 
 def artifact_name(facts):

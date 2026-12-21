@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, accessible action switching from voice to tapping.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowcurtainswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "ceb1f3629565589c005423fbea9f07581a38c6922f64b7ad7a2c8a8bfbdba277",
+  "risk": "routine",
+  "auto_merge": true
+}

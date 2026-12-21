@@ -36,7 +36,7 @@ if [ "${#app_sources[@]}" -eq 0 ]; then
 fi
 
 rust_scan_dirs=()
-for dir in Rust/src vendor; do
+for dir in Rust/src Rust/watch-smile Rust/Sources/SolstoneSmile vendor; do
   if [ -d "$dir" ]; then
     rust_scan_dirs+=("$dir")
   fi
@@ -59,10 +59,12 @@ case "$status" in
     ;;
 esac
 
-# Linked Rust static archives (both device and simulator slices must be present and clean).
+# Linked Rust static archives (both iOS and watchOS device + simulator slices must be present and clean).
 rust_archives=(
   "Rust/build/SolstoneRust.xcframework/ios-arm64/libsolstone_mobile.a"
   "Rust/build/SolstoneRust.xcframework/ios-arm64_x86_64-simulator/libsolstone_mobile.a"
+  "Rust/build/SmileCore.xcframework/watchos-arm64_arm64_32/libsolstone_watch_smile.a"
+  "Rust/build/SmileCore.xcframework/watchos-arm64_x86_64-simulator/libsolstone_watch_smile.a"
 )
 rust_archive_count=0
 for archive in "${rust_archives[@]}"; do
@@ -77,26 +79,33 @@ for archive in "${rust_archives[@]}"; do
     exit 1
   fi
 done
-if [ "$rust_archive_count" -ne 2 ]; then
-  echo "boot-time API assertion failed: expected 2 Rust archives, checked ${rust_archive_count}" >&2
+if [ "$rust_archive_count" -ne 4 ]; then
+  echo "boot-time API assertion failed: expected 4 Rust archives, checked ${rust_archive_count}" >&2
   exit 1
 fi
 
-# Built app binaries under DERIVED (fail closed if none exist).
+# Built app and watch binaries under DERIVED (fail closed if either family is absent).
+scan_macho_binary() {
+  local bin="$1"
+  local bin_syms
+  bin_syms="$(nm -u --no-llvm-bc "$bin")"
+  if grep -Eq '(^|[[:space:]])_mach_absolute_time($|[[:space:]])' <<< "$bin_syms"; then
+    echo "boot-time API assertion failed: ${bin} imports _mach_absolute_time" >&2
+    exit 1
+  fi
+  local bin_methnames
+  bin_methnames="$(otool -v -s __TEXT __objc_methname "$bin")"
+  if grep -Eq '(^|[[:space:]])systemUptime($|[[:space:]])' <<< "$bin_methnames"; then
+    echo "boot-time API assertion failed: ${bin} references ObjC selector systemUptime" >&2
+    exit 1
+  fi
+}
+
 app_binary_count=0
 while IFS= read -r app_bin; do
   [ -f "$app_bin" ] || continue
   app_binary_count=$((app_binary_count + 1))
-  app_syms="$(nm -u --no-llvm-bc "$app_bin")"
-  if grep -Eq '(^|[[:space:]])_mach_absolute_time($|[[:space:]])' <<< "$app_syms"; then
-    echo "boot-time API assertion failed: ${app_bin} imports _mach_absolute_time" >&2
-    exit 1
-  fi
-  app_methnames="$(otool -v -s __TEXT __objc_methname "$app_bin")"
-  if grep -Eq '(^|[[:space:]])systemUptime($|[[:space:]])' <<< "$app_methnames"; then
-    echo "boot-time API assertion failed: ${app_bin} references ObjC selector systemUptime" >&2
-    exit 1
-  fi
+  scan_macho_binary "$app_bin"
 done < <(find "${DERIVED}/Build/Products" -maxdepth 3 -path '*.app/solstone-swift' -type f 2>/dev/null | LC_ALL=C sort)
 
 if [ "$app_binary_count" -lt 1 ]; then
@@ -104,4 +113,16 @@ if [ "$app_binary_count" -lt 1 ]; then
   exit 1
 fi
 
-echo "boot-time API assertion passed (${#app_sources[@]} app sources, $(ls "$checkouts" | wc -l | tr -d ' ') package checkouts, ${rust_archive_count} Rust archives, ${app_binary_count} app binaries)"
+watch_binary_count=0
+while IFS= read -r watch_bin; do
+  [ -f "$watch_bin" ] || continue
+  watch_binary_count=$((watch_binary_count + 1))
+  scan_macho_binary "$watch_bin"
+done < <(find "${DERIVED}/Build/Products" -maxdepth 5 -path '*/SolstoneWatch.app/SolstoneWatch' -type f 2>/dev/null | LC_ALL=C sort)
+
+if [ "$watch_binary_count" -lt 1 ]; then
+  echo "boot-time API assertion failed: no built SolstoneWatch app binary found under ${DERIVED}/Build/Products" >&2
+  exit 1
+fi
+
+echo "boot-time API assertion passed (${#app_sources[@]} app sources, $(ls "$checkouts" | wc -l | tr -d ' ') package checkouts, ${rust_archive_count} Rust archives, ${app_binary_count} app binaries, ${watch_binary_count} watch binaries)"

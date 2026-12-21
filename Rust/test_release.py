@@ -14,13 +14,35 @@ from jsonschema import ValidationError
 import release as r
 
 
-def fixture(path, facts, platform=2, development=False, truncate=False):
+def watch_fat_binary(watch_platform=4, include_arm64_32=True):
+    arm64 = struct.pack("<14I", 0xfeedfacf, 0x0100000c, 0, 2, 1, 24, 0, 0,
+                        0x32, 24, watch_platform, 0, 0, 0)
+    arm64_32 = struct.pack("<13I", 0xfeedface, 0x0200000c, 1, 2, 1, 24, 0,
+                           0x32, 24, watch_platform, 0, 0, 0)
+    slices = [(0x0100000c, 0, arm64)]
+    if include_arm64_32:
+        slices.append((0x0200000c, 1, arm64_32))
+    header_size = 8 + len(slices) * 20
+    offset = header_size
+    header = bytearray(struct.pack(">2I", 0xcafebabe, len(slices)))
+    body = bytearray()
+    for cpu, subtype, data in slices:
+        header.extend(struct.pack(">5I", cpu, subtype, offset, len(data), 0))
+        body.extend(data)
+        offset += len(data)
+    return bytes(header + body)
+
+
+def fixture(path, facts, platform=2, development=False, truncate=False,
+            watch_platform=4, include_watch=True, include_arm64_32=True):
     profile = {"Entitlements": {"get-task-allow": development, "beta-reports-active": True}}
     info = dict(CFBundleIdentifier="app.solstone.swift", CFBundleExecutable="solstone-swift",
                 CFBundleVersion=facts["build"], CFBundleShortVersionString=facts["version"],
                 DTPlatformName="iphoneos", DTSDKBuild=r.TOOLS["sdk_build"],
                 DTXcodeBuild=r.TOOLS["xcodebuild"].split()[-1],
                 solstoneSourceCommit=facts["source_commit"], solstoneBuildConfiguration="Release")
+    watch_info = dict(CFBundleIdentifier="app.solstone.swift.watch", CFBundleExecutable="SolstoneWatch",
+                      CFBundleVersion=facts["build"], CFBundleShortVersionString=facts["version"])
     with ZipFile(path, "w") as z:
         def put(name, data):
             z.writestr(ZipInfo("Payload/solstone-swift.app/" + name), data)
@@ -31,6 +53,10 @@ def fixture(path, facts, platform=2, development=False, truncate=False):
         put("THIRD_PARTY_NOTICES.md", (r.ROOT / "THIRD_PARTY_NOTICES.md").read_bytes())
         rust = (r.RUST / "notices/RustNotices.txt").read_bytes()
         put("RustNotices.txt", rust[:200] + rust[300:] if truncate else rust)
+        if include_watch:
+            put("Watch/SolstoneWatch.app/Info.plist", plistlib.dumps(watch_info))
+            put("Watch/SolstoneWatch.app/SolstoneWatch",
+                watch_fat_binary(watch_platform=watch_platform, include_arm64_32=include_arm64_32))
 
 
 def inputs(facts):
@@ -50,7 +76,8 @@ class Evidence(unittest.TestCase):
         self.root = Path(scratch.name)
         self.facts = dict(schema_version=1, product="solstone-swift", version="0.0.0", build="1",
                           source_commit="1"*40, source_dirty=False, cargo_lock_sha256="2"*64,
-                          policy_sha256="3"*64, target=r.TARGET, active_exceptions=[])
+                          policy_sha256="3"*64, target=r.TARGET, watch_rust=r.WATCH_RUST,
+                          active_exceptions=[r.WATCH_EXCEPTION])
         self.bundle = self.root / "bundle"
         self.ipa = self.bundle / r.artifact_name(self.facts)
         self.manifest = self.bundle / r.MANIFEST
@@ -85,6 +112,8 @@ class Evidence(unittest.TestCase):
         for path, value in (
             ("source_commit", "2"*40), ("source_dirty", True), ("version", "9.9.9"),
             ("cargo_lock_sha256", "4"*64), ("active_exceptions", ["new"]),
+            ("watch_rust.package", "other"), ("watch_rust.features", ["extra"]),
+            ("watch_rust.nightly_channel", "nightly"), ("watch_rust.targets", ["aarch64-apple-watchos"]),
             ("target.kind", "source"), ("target.triple", "aarch64-apple-ios-sim"),
             ("target.profile", "debug"), ("target.features", ["extra"]),
             ("native_tools.ld", "wrong"), ("native_tools", {}), ("rust.cargo_version", "wrong"),
@@ -132,7 +161,10 @@ class Evidence(unittest.TestCase):
             r.validate(self.bundle, self.facts)
 
     def test_wrong_export_with_matching_digest(self):
-        for changes in (dict(development=True), dict(platform=7), dict(truncate=True)):
+        for changes in (
+            dict(development=True), dict(platform=7), dict(truncate=True),
+            dict(include_watch=False), dict(include_arm64_32=False), dict(watch_platform=9),
+        ):
             with self.subTest(changes=changes):
                 fixture(self.ipa, self.facts, **changes)
                 self.record["artifacts"] = [r.artifact(self.ipa)]
@@ -147,10 +179,11 @@ class Evidence(unittest.TestCase):
                 r.clean("commit", initial=True)
 
     def test_failed_advisory_never_issues_evidence(self):
+        meta = '{"packages":[{"id":"w1","name":"solstone-watch-smile"}],"resolve":{"root":1,"nodes":[{"id":1,"features":[]},{"id":"w1","features":[]}]}}'
         with self.environment(), patch.dict(os.environ, RELEASE_COMMIT="1"*40, ADVISORY_PACKET=".",
                                             ADVISORY_LOCATOR="test", clear=True), \
                 patch.object(r, "clean"), patch.object(r, "tools", return_value=({}, {})), \
-                patch.object(r, "run", return_value='{"resolve":{"root":1,"nodes":[{"id":1,"features":[]}]}}'), \
+                patch.object(r, "run", return_value=meta), \
                 patch.object(r, "audit", side_effect=ValueError("audit failed")):
             self.pre.unlink()
             with self.assertRaisesRegex(ValueError, "audit failed"):

@@ -435,6 +435,9 @@ targets:
       - path: Localization/Metadata/SolstoneWatch/InfoPlist.xcstrings
         buildPhase: resources
       - Watch/Sources
+      - path: Watch/GlowArt
+        type: folder
+        buildPhase: resources
       - Watch/Shared
       - Watch/PrivacyInfo.xcprivacy
       - Watch/Assets.xcassets
@@ -460,6 +463,9 @@ targets:
       - Sources/Services/AppGroupContainer.swift
       - Sources/SourceVocabulary.swift
       - Sources/SourceModels.swift
+      - Sources/Glow/GlowTypedWords.swift
+      - Sources/Glow/GlowWAVCodec.swift
+      - Sources/Glow/WatchGlowRelayModels.swift
     entitlements:
       path: Watch/SolstoneWatch.entitlements
       properties:
@@ -483,6 +489,8 @@ targets:
           - audio
           - location
     dependencies:
+      - package: SolstoneMobile
+        product: SolstoneSmile
       - target: SolstoneWatchComplication
         embed: true
   SolstoneWatchComplication:
@@ -566,11 +574,32 @@ targets:
       - Watch/Shared/WatchCaptureControlIntent.swift
       - Watch/Sources/LiveWatchLocationProvider.swift
       - Watch/Sources/WatchSessionModel.swift
+      - Watch/Sources/Glow/WatchGlowWordsStore.swift
+      - Watch/Sources/Glow/WatchGlowOutbox.swift
+      - Watch/Sources/Glow/WatchGlowAudioRecorder.swift
+      - Watch/Sources/Glow/WatchGlowScene.swift
+      - Watch/Sources/Glow/WatchGlowCurtainMotion.swift
+      - Watch/Sources/Glow/WatchGlowWristMonitor.swift
+      - Watch/Sources/Glow/WatchSmileGlowController.swift
+      - Watch/Sources/Glow/WatchGlowStageView.swift
+      - Watch/Sources/Glow/WatchGlowTapSession.swift
+      - Watch/Sources/Glow/WatchGlowTapPanel.swift
+      - Watch/Sources/Glow/WatchGlowGuideCard.swift
+      - Watch/Sources/Glow/WatchGlowCurtain.swift
+      - path: Watch/GlowArt
+        type: folder
+        buildPhase: resources
+      - Sources/Glow/GlowTypedWords.swift
+      - Sources/Glow/GlowWAVCodec.swift
+      - Sources/Glow/WatchGlowRelayModels.swift
       - Sources/Observer/ObserverError.swift
       - path: SolstoneWatchComplication/Assets.xcassets
         buildPhase: resources
       - path: Tests/Fixtures/solstone-core-about
         buildPhase: resources
+    dependencies:
+      - package: SolstoneMobile
+        product: SolstoneSmile
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

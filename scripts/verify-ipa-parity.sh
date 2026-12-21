@@ -52,7 +52,11 @@ def executables(archive, scratch):
         bundles = {app}
         for path in paths:
             if app in path.parents:
-                bundles.update(p for p in (*path.parents, path) if p.suffix == ".framework")
+                bundles.update(
+                    p for p in (*path.parents, path)
+                    if p.suffix == ".framework"
+                    or (p.suffix == ".app" and p.parent == app / "Watch")
+                )
         hashes = {}
         for bundle in sorted(bundles):
             info = str(bundle / "Info.plist")
@@ -69,6 +73,8 @@ def executables(archive, scratch):
             key = str(member.relative_to(app))
             hashes[key] = hashlib.sha256(scratch.read_bytes()).hexdigest()
             print(f"{archive}: {key} {hashes[key]}")
+        if "Watch/SolstoneWatch.app/SolstoneWatch" not in hashes:
+            raise ValueError(f"{archive}: missing Watch/SolstoneWatch.app/SolstoneWatch")
     return hashes
 
 

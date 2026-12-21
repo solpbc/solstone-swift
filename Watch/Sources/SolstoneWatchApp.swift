@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import AppIntents
+import AVFoundation
 import SwiftUI
 import WatchKit
 
@@ -10,6 +11,7 @@ struct SolstoneWatchApp: App {
     @WKApplicationDelegateAdaptor(WatchAppDelegate.self) private var appDelegate
     @State private var sessionModel: WatchSessionModel
     @State private var captureModel: WatchCaptureModel
+    @State private var glowController: WatchGlowController
     @State private var backgroundTaskCoordinator: WatchBackgroundTaskCoordinator
 
 #if DEBUG && targetEnvironment(simulator)
@@ -24,6 +26,7 @@ struct SolstoneWatchApp: App {
     private static var usesSimulatorPresentationSeed: Bool {
         ProcessInfo.processInfo.arguments.contains("--app-store-screenshots")
             || Self.sunArcDebugOverride != nil
+            || ProcessInfo.processInfo.arguments.contains("--watch-glow-demo")
     }
 
     static var usesSimulatorSyntheticSession: Bool {
@@ -39,10 +42,21 @@ struct SolstoneWatchApp: App {
 #if DEBUG && targetEnvironment(simulator)
         if Self.usesSimulatorSyntheticSession {
             let session = LiveWatchConnectivitySession(messageSend: { _, _ in })
-            let model = WatchSessionModel(session: session, relaySender: nil)
+            let glowWordsStore = WatchGlowWordsStore()
+            let glowOutbox = WatchGlowOutbox(session: session)
+            let syntheticDefaults = UserDefaults(suiteName: "app.solstone.swift.simulator-synthetic") ?? .standard
+            syntheticDefaults.removeObject(forKey: "receivedJournalVersion")
+            let model = WatchSessionModel(
+                session: session,
+                relaySender: nil,
+                glowWordsStore: glowWordsStore,
+                glowOutbox: glowOutbox,
+                journalVersion: WatchJournalVersionState(defaults: syntheticDefaults)
+            )
             let pin = Self.facePinOverride
             let isReachable: Bool
             let presentation: WatchCaptureOwnerPresentation
+            let enableWatchGlowDemo = ProcessInfo.processInfo.arguments.contains("--watch-glow-demo")
 
             if let pin {
                 isReachable = pin.isReachable
@@ -72,15 +86,45 @@ struct SolstoneWatchApp: App {
                 journalOS: nil,
                 journalOSVersion: nil,
                 journalArch: nil,
-                journalBuild: nil
+                journalBuild: nil,
+                glowSupported: enableWatchGlowDemo ? true : nil,
+                watchGlowSupported: enableWatchGlowDemo ? true : nil
             )
             if let data = try? JSONEncoder().encode(version) {
                 model.journalVersion.receive(data, live: isReachable)
             }
             let captureModel = WatchCaptureModel(screenshotPresentation: presentation)
             Self.registerCaptureController(captureModel)
+            let glowController: WatchGlowController
+            if enableWatchGlowDemo {
+                let args = ProcessInfo.processInfo.arguments
+                if args.contains("--watch-glow-seed-words") {
+                    Self.seedSimulatorDemoWords(into: glowWordsStore)
+                }
+                let denied = args.contains("--watch-glow-mic-denied")
+                let demoRecorder = WatchGlowAudioRecorder(
+                    outbox: glowOutbox,
+                    audioSession: SimulatorWatchGlowAudioSession(),
+                    pcmEngine: SimulatorWatchGlowPCMEngine(),
+                    permissionStatus: { denied ? .denied : .granted },
+                    requestPermission: { denied ? .denied : .granted }
+                )
+                glowController = WatchGlowController(
+                    captureModel: captureModel,
+                    wordsStore: glowWordsStore,
+                    outbox: glowOutbox,
+                    recorder: demoRecorder
+                )
+            } else {
+                glowController = WatchGlowController(
+                    captureModel: captureModel,
+                    wordsStore: glowWordsStore,
+                    outbox: glowOutbox
+                )
+            }
             self._sessionModel = State(initialValue: model)
             self._captureModel = State(initialValue: captureModel)
+            self._glowController = State(initialValue: glowController)
             self._backgroundTaskCoordinator = State(initialValue:
                 WatchBackgroundTaskCoordinator(session: session, storageActor: nil)
             )
@@ -88,6 +132,9 @@ struct SolstoneWatchApp: App {
         }
 #endif
         let session = LiveWatchConnectivitySession()
+        let glowWordsStore = WatchGlowWordsStore()
+        let glowOutbox = WatchGlowOutbox(session: session)
+        _ = WatchGlowAudioRecorder.recoverAbandonedRecordings(outbox: glowOutbox)
         let storageActor: WatchCaptureStorageActor?
         do {
             let paths = try WatchCaptureStoragePaths()
@@ -109,7 +156,12 @@ struct SolstoneWatchApp: App {
                 session: session,
                 environmentProvider: environmentProvider
             )
-            let sessionModel = WatchSessionModel(session: session, relaySender: relaySender)
+            let sessionModel = WatchSessionModel(
+                session: session,
+                relaySender: relaySender,
+                glowWordsStore: glowWordsStore,
+                glowOutbox: glowOutbox
+            )
             let captureModel = WatchCaptureModel(
                 paths: paths,
                 storageActor: actor,
@@ -120,17 +172,31 @@ struct SolstoneWatchApp: App {
             )
             sessionModel.onActivationRepublish = { [weak captureModel] in captureModel?.republishStatusOnActivation() }
             Self.registerCaptureController(captureModel)
+            let glowController = WatchGlowController(
+                captureModel: captureModel,
+                wordsStore: glowWordsStore,
+                outbox: glowOutbox
+            )
             self._sessionModel = State(initialValue: sessionModel)
             self._captureModel = State(initialValue: captureModel)
+            self._glowController = State(initialValue: glowController)
         } catch {
             storageActor = nil
             let captureModel = WatchCaptureModel(initializationError: error)
             Self.registerCaptureController(captureModel)
+            let glowController = WatchGlowController(
+                captureModel: captureModel,
+                wordsStore: glowWordsStore,
+                outbox: glowOutbox
+            )
             self._sessionModel = State(initialValue: WatchSessionModel(
                 session: session,
-                relaySender: nil
+                relaySender: nil,
+                glowWordsStore: glowWordsStore,
+                glowOutbox: glowOutbox
             ))
             self._captureModel = State(initialValue: captureModel)
+            self._glowController = State(initialValue: glowController)
         }
         let coordinator = WatchBackgroundTaskCoordinator(session: session, storageActor: storageActor)
         self._backgroundTaskCoordinator = State(initialValue: coordinator)
@@ -145,7 +211,61 @@ struct SolstoneWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WatchSunArcRoot(sessionModel: self.sessionModel, captureModel: self.captureModel)
+            WatchGlowCurtain(
+                controller: self.glowController,
+                watchGlowSupported: self.sessionModel.journalVersion.watchGlowSupported
+            ) { onOpenGlow, onShowGuide, onScrollPhaseChanged, onScrollOffsetChanged in
+                WatchSunArcRoot(
+                    sessionModel: self.sessionModel,
+                    captureModel: self.captureModel,
+                    watchGlowSupported: self.sessionModel.journalVersion.watchGlowSupported,
+                    onOpenGlow: onOpenGlow,
+                    onShowGlowGuide: onShowGuide,
+                    onScrollPhaseChanged: onScrollPhaseChanged,
+                    onScrollOffsetChanged: onScrollOffsetChanged
+                )
+            }
+            .background {
+                WatchSceneLifecycleObserver(
+                    sessionModel: self.sessionModel,
+                    captureModel: self.captureModel
+                )
+            }
+#if DEBUG && targetEnvironment(simulator)
+            .task {
+                let args = ProcessInfo.processInfo.arguments
+                guard args.contains("--watch-glow-demo") else { return }
+                if args.contains("--watch-glow-scene-stars") {
+                    UserDefaults.standard.set(WatchGlowScene.garden.rawValue, forKey: "watch.glow.lastOpenedScene")
+                } else if args.contains("--watch-glow-scene-garden") {
+                    UserDefaults.standard.set(WatchGlowScene.stars.rawValue, forKey: "watch.glow.lastOpenedScene")
+                }
+                if args.contains("--watch-glow-guide") || args.contains("--watch-glow-reset-guide") {
+                    self.glowController.guideSeen = false
+                } else if args.contains("--watch-glow-open") || args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
+                    self.glowController.guideSeen = true
+                }
+                if args.contains("--watch-glow-guide") {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    self.glowController.openFromHome()
+                } else if args.contains("--watch-glow-open") || args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    self.glowController.openFromHome()
+                    if args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        self.glowController.enterTapMode()
+                        if args.contains("--watch-glow-tap-people") {
+                            if let moment = self.glowController.taps.choices.first(where: { $0.canonicalID == "moment" }) {
+                                _ = self.glowController.taps.choose(moment)
+                            }
+                            if let withPeople = self.glowController.taps.choices.first(where: { $0.sourceChoice?.dyn == "people" }) {
+                                _ = self.glowController.taps.choose(withPeople)
+                            }
+                        }
+                    }
+                }
+            }
+#endif
         }
     }
 }
@@ -156,11 +276,16 @@ struct SolstoneWatchApp: App {
 /// for the life of the scene, while `WatchHomeView` mounts only while wrist is up so Always On
 /// has no hidden `ScrollView`, material, glass button, or second `TimelineView`. Session
 /// activation and `scenePhase` transitions live on an unconditional zero-size observer sibling
-/// so they keep their identity across wrist drops without invalidating the sun-arc background.
+/// outside `WatchGlowCurtain` so they keep their identity across wrist drops and Glow sessions.
 private struct WatchSunArcRoot: View {
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     let sessionModel: WatchSessionModel
     let captureModel: WatchCaptureModel
+    let watchGlowSupported: Bool
+    let onOpenGlow: () -> Void
+    let onShowGlowGuide: () -> Void
+    let onScrollPhaseChanged: (WatchHomeScrollPhase, CGFloat) -> Void
+    let onScrollOffsetChanged: (CGFloat) -> Void
 
 #if DEBUG && targetEnvironment(simulator)
     private var isWristDown: Bool {
@@ -185,17 +310,19 @@ private struct WatchSunArcRoot: View {
         let face = ZStack {
             self.sunArc(blackGround: mode.blackGround)
             if mode.showsContent {
-                WatchHomeView(model: self.sessionModel, captureModel: self.captureModel)
-                    .transition(.identity)
+                WatchHomeView(
+                    model: self.sessionModel,
+                    captureModel: self.captureModel,
+                    watchGlowSupported: self.watchGlowSupported,
+                    onOpenGlow: self.onOpenGlow,
+                    onShowGlowGuide: self.onShowGlowGuide,
+                    onScrollPhaseChanged: self.onScrollPhaseChanged,
+                    onScrollOffsetChanged: self.onScrollOffsetChanged
+                )
+                .transition(.identity)
             }
         }
         .transaction(value: mode.showsContent) { $0.animation = nil }
-        .background {
-            WatchSceneLifecycleObserver(
-                sessionModel: self.sessionModel,
-                captureModel: self.captureModel
-            )
-        }
 #if DEBUG && targetEnvironment(simulator)
         if self.isWristDown {
             face.environment(\.isLuminanceReduced, true)
@@ -248,6 +375,7 @@ private struct WatchSceneLifecycleObserver: View {
                 switch newPhase {
                 case .active:
                     self.captureModel.handleOwnerVisibleRaise()
+                    self.sessionModel.handleForegroundActive()
                 case .background:
                     self.captureModel.handleOwnerLeft()
                 default:
@@ -256,3 +384,57 @@ private struct WatchSceneLifecycleObserver: View {
             }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+private extension SolstoneWatchApp {
+    static func seedSimulatorDemoWords(into store: WatchGlowWordsStore) {
+        let rev = "cb746174c6d42978cfc1a322230c055f7c2dd4b4642e23fdde3c22b3bbdfb917"
+        guard let payload = try? GlowTypedWordsPayload(
+            rev: rev,
+            words: [
+                GlowTypedWord(word: "maya", kind: .person, display: "Maya"),
+                GlowTypedWord(word: "nora", kind: .person, display: "Nora"),
+                GlowTypedWord(word: "santa fe", kind: .place, display: "Santa Fe"),
+                GlowTypedWord(word: "pottery", kind: .project, display: "Pottery"),
+            ]
+        ), let bytes = try? GlowTypedWordsBinaryCodec.encode(payload) else { return }
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("watch-glow-demo-words-\(UUID().uuidString).sgw")
+        try? bytes.write(to: tmp)
+        _ = store.receiveFile(at: tmp)
+    }
+}
+
+@MainActor
+private final class SimulatorWatchGlowAudioSession: WatchAudioSessionControlling {
+    var hasSuitableInput: Bool { true }
+    func setCategory(_ category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions) throws {}
+    func setActive(_ active: Bool, options: AVAudioSession.SetActiveOptions) throws {}
+}
+
+@MainActor
+private final class SimulatorWatchGlowPCMEngine: WatchGlowPCMInputEngine {
+    private var timerTask: Task<Void, Never>?
+
+    func start(onBuffer: @escaping @Sendable (_ pcm16kMono: Data, _ rms: Float) -> Void) throws {
+        self.stop()
+        self.timerTask = Task {
+            var step = 0
+            let silenceChunk = Data(count: 1_280) // 40 ms @ 16 kHz Int16
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(40))
+                guard !Task.isCancelled else { return }
+                let phase = Double(step) * 0.24
+                let rms = Float(max(0.05, 0.14 + 0.16 * abs(sin(phase)) + (step % 11 == 0 ? 0.12 : 0.0)))
+                onBuffer(silenceChunk, rms)
+                step += 1
+            }
+        }
+    }
+
+    func stop() {
+        self.timerTask?.cancel()
+        self.timerTask = nil
+    }
+}
+#endif

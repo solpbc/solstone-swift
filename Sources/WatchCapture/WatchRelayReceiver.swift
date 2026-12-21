@@ -75,6 +75,10 @@ final class WatchRelayReceiver {
     }
 
     func receiveFile(_ scratchURL: URL, metadata: [String: Any]) async {
+        // Non-audio transfers (typed by `kind`, such as Watch Glow) belong to their own receivers.
+        guard metadata[WatchGlowRelayKind.metadataKey] == nil else {
+            return
+        }
         // Stopped or held by the launch check: the phone keeps nothing and acknowledges nothing,
         // so the recording stays with the watch.
         guard self.ageGate.allowsActivity() else {

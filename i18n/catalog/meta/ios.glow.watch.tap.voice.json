@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, button returning from tap mode to voice mode.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowtappanelswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "27179dc9740ebbb1fd224e62aab21c29e80332a88f08adde68c6c762c14f75d8",
+  "risk": "routine",
+  "auto_merge": true
+}

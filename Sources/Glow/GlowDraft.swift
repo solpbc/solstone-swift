@@ -216,7 +216,8 @@ nonisolated struct GlowDraft {
         for url in files {
             let fields = url.lastPathComponent.split(separator: "-")
             guard fields.count == 2, let ms = Int(fields[0]), ms >= 0,
-                  let kind = GlowWire.Kind(rawValue: String(fields[1])), kind != .writing else { continue }
+                  let kind = GlowWire.Kind(rawValue: String(fields[1])),
+                  kind != .writing, kind != .notes else { continue }
             if kind == .voice {
                 let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
                 guard size > 44, size.isMultiple(of: 2) else { throw CocoaError(.fileReadCorruptFile) }
@@ -356,5 +357,12 @@ extension TransferManifest {
     nonisolated var glowSession: UUID? {
         guard case .object(let fields) = self.meta, case .string(let value) = fields["session"] else { return nil }
         return UUID(uuidString: value)
+    }
+
+    nonisolated var isWatchGlow: Bool {
+        guard case .object(let fields) = self.meta,
+              case .string(let value) = fields["device"]
+        else { return false }
+        return value == GlowWire.Device.watch.rawValue
     }
 }

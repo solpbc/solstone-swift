@@ -15,6 +15,7 @@ allow = [
     "MIT-0",
     "Unicode-3.0",
     "Unlicense",
+    "Zlib",
 ]
 
 [licenses.private]
@@ -27,5 +28,8 @@ multiple-versions = "warn"
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/solpbc/spl-rust"]
+allow-git = [
+    "https://github.com/solpbc/spl-rust",
+    "https://github.com/solpbc/SMILe",
+]
 required-git-spec = "rev"

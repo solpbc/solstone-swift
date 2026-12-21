@@ -723,8 +723,8 @@ ci: check-versions check-rust-release-manifest test-release-helper deps rust-tes
 		CI_SIM_NAME='$(CI_SIM_NAME)' CI_SIM_DEVICETYPE='$(CI_SIM_DEVICETYPE)' \
 		CI_SIM_RUNTIME='$(CI_SIM_RUNTIME)' CI_ATTEMPT_TIMEOUT='$(CI_ATTEMPT_TIMEOUT)' \
 		CI_MAX_ATTEMPTS='$(CI_MAX_ATTEMPTS)' bash test/run_ci_tests.sh
-	DERIVED='$(DERIVED)' bash test/assert_no_boot_time_api.sh
 	$(MAKE) ci-watch
+	DERIVED='$(DERIVED)' bash test/assert_no_boot_time_api.sh
 
 ci-watch: deps
 	PROJECT='$(PROJECT)' SCHEME='SolstoneWatch' DERIVED='$(DERIVED)' \
@@ -836,6 +836,12 @@ RUST_PY = PATH="$$HOME/.cargo/bin:$$PATH" $(RUST_VALIDATOR) --offline python -B
 prepare-rust-tools:
 	$(RUST_VALIDATOR) python -B -c "import jsonschema, rfc3339_validator, xxhash"
 	cd Rust && PATH="$$HOME/.cargo/bin:$$PATH" cargo fetch --locked
+	@PATH="$$HOME/.cargo/bin:$$PATH" sysroot=$$(rustc +nightly-2026-11-15 --print sysroot) && \
+		test -f "$$sysroot/lib/rustlib/src/rust/library/.cargo/config.toml" && \
+		test -d "$$sysroot/lib/rustlib/src/rust/library/vendor" || { \
+			echo "error: nightly-2026-11-15 rust-src with vendored sources is required for offline watchOS arm64_32 builds" >&2; \
+			exit 1; \
+		}
 
 check-rust-release-manifest:
 ifdef RELEASE_DIR

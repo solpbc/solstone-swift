@@ -34,9 +34,16 @@ final class WatchLink {
     @ObservationIgnored private var lastStuckInputNow: Date?
     @ObservationIgnored var journalVersionProvider: (@MainActor () -> (
         identity: String?, version: String?, current: Bool, versionObservedAt: TimeInterval?,
-        journalOS: String?, journalOSVersion: String?, journalArch: String?, journalBuild: String?
+        journalOS: String?, journalOSVersion: String?, journalArch: String?, journalBuild: String?,
+        glowSupported: Bool?, watchGlowSupported: Bool?, glowCapabilitiesLive: Bool?
     ))?
+    @ObservationIgnored var typedWordsProvider: (@MainActor () -> GlowTypedWordsPayload?)?
     @ObservationIgnored private var journalVersionNonce: String?
+    @ObservationIgnored private let glowWordsStagingDirectory: URL
+    @ObservationIgnored private var lastTransferredGlowWordsRev: String?
+    @ObservationIgnored private var inFlightGlowWordsRevs: [URL: String] = [:]
+    @ObservationIgnored private var inFlightGlowWordsClearURLs: Set<URL> = []
+    @ObservationIgnored private var pendingGlowWordsClear = false
     @ObservationIgnored let stoppedItselfClock: WatchStoppedItselfClock
     @ObservationIgnored private let now: () -> Date
     /// Observed so the watch tile updates when the record changes.
@@ -71,7 +78,10 @@ final class WatchLink {
             journalOS: values.journalOS,
             journalOSVersion: values.journalOSVersion,
             journalArch: values.journalArch,
-            journalBuild: values.journalBuild
+            journalBuild: values.journalBuild,
+            glowSupported: values.glowSupported,
+            watchGlowSupported: values.watchGlowSupported,
+            glowCapabilitiesLive: values.glowCapabilitiesLive
         )
         guard let data = try? JSONEncoder().encode(payload) else { return }
         let context: [String: Any] = [WatchJournalVersionPayload.contextKey: data]
@@ -95,6 +105,7 @@ final class WatchLink {
         phoneSessionHistoryStore: WatchPhoneSessionHistoryStore,
         diagnosticLog: DiagnosticLog? = nil,
         stoppedItselfClock: WatchStoppedItselfClock = WatchStoppedItselfClock(),
+        glowWordsStagingDirectory: URL? = nil,
         now: @escaping () -> Date = { Date() }
     ) {
         self.stoppedItselfClock = stoppedItselfClock
@@ -104,6 +115,10 @@ final class WatchLink {
         self.facts = facts
         self.phoneSessionHistoryStore = phoneSessionHistoryStore
         self.diagnosticLog = diagnosticLog
+        self.glowWordsStagingDirectory = glowWordsStagingDirectory
+            ?? (FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+                ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("WatchGlowTransfer", isDirectory: true)
         self.isSupported = session.isSupported
         self.isReachable = session.isReachable
         self.isPaired = session.isPaired
@@ -134,8 +149,17 @@ final class WatchLink {
             if let nonce = info[WatchJournalVersionPayload.requestKey] as? String {
                 self?.journalVersionNonce = nonce
                 self?.publishJournalVersion()
+                self?.syncGlowTypedWordsIfNeeded()
             } else {
                 previousUserInfo?(info)
+            }
+        }
+        let previousFileTransferFinished = self.session.onFileTransferFinished
+        self.session.onFileTransferFinished = { [weak self] completion in
+            if completion.kind == WatchGlowRelayKind.glowWords {
+                self?.handleGlowWordsTransferFinished(completion)
+            } else {
+                previousFileTransferFinished?(completion)
             }
         }
         self.session.onReceiveApplicationContext = { [weak self] applicationContext in
@@ -145,6 +169,60 @@ final class WatchLink {
                     isLiveDelivery: true
                 )
             }
+        }
+    }
+
+    func pushGlowTypedWords(_ payload: GlowTypedWordsPayload) {
+        self.pendingGlowWordsClear = false
+        guard self.session.activationState == .activated else { return }
+        if self.lastTransferredGlowWordsRev == payload.rev || self.inFlightGlowWordsRevs.values.contains(payload.rev) {
+            return
+        }
+        do {
+            let binary = try GlowTypedWordsBinaryCodec.encode(payload)
+            let url = try self.stageGlowWordsFile(binary)
+            self.inFlightGlowWordsRevs[url] = payload.rev
+            self.session.transferFile(
+                url,
+                metadata: [
+                    WatchGlowRelayKind.metadataKey: WatchGlowRelayKind.glowWords,
+                    "rev": payload.rev,
+                ]
+            )
+        } catch {
+            watchLog.error("watch glow words staging failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    func pushGlowTypedWordsClear() {
+        self.lastTransferredGlowWordsRev = nil
+        self.pendingGlowWordsClear = true
+        guard self.session.activationState == .activated else { return }
+        guard self.inFlightGlowWordsClearURLs.isEmpty else { return }
+        do {
+            let binary = GlowTypedWordsBinaryCodec.encodeClear()
+            let url = try self.stageGlowWordsFile(binary)
+            self.inFlightGlowWordsClearURLs.insert(url)
+            self.session.transferFile(
+                url,
+                metadata: [
+                    WatchGlowRelayKind.metadataKey: WatchGlowRelayKind.glowWords,
+                    "clear": true,
+                ]
+            )
+        } catch {
+            watchLog.error("watch glow words clear staging failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    func syncGlowTypedWordsIfNeeded() {
+        guard self.session.activationState == .activated else { return }
+        if self.pendingGlowWordsClear {
+            self.pushGlowTypedWordsClear()
+            return
+        }
+        if let payload = self.typedWordsProvider?() {
+            self.pushGlowTypedWords(payload)
         }
     }
 
@@ -229,6 +307,10 @@ private extension WatchLink {
         if self.isWatchAppInstalled {
             self.facts.clearWatchAppRemovedReset()
         }
+        if (!oldPaired && self.isPaired) || (!oldInstalled && self.isWatchAppInstalled) {
+            self.lastTransferredGlowWordsRev = nil
+            self.syncGlowTypedWordsIfNeeded()
+        }
         self.activationState = self.session.activationState
         if self.activationState == .activated {
             self.activationFailed = false
@@ -293,7 +375,53 @@ private extension WatchLink {
             self.hasActiveEligibleActivation = true
             self.clearFreshWatchDiagnostics()
         }
-        if didActivate { self.publishJournalVersion() }
+        if didActivate {
+            self.sweepStaleGlowWordsStagingFiles()
+            self.publishJournalVersion()
+            self.syncGlowTypedWordsIfNeeded()
+        }
+    }
+
+    func stageGlowWordsFile(_ binary: Data) throws -> URL {
+        var dir = self.glowWordsStagingDirectory
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+        let url = dir.appendingPathComponent("\(UUID().uuidString).sgw", isDirectory: false)
+        try binary.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        return url
+    }
+
+    func handleGlowWordsTransferFinished(_ completion: WatchConnectivityFileTransferCompletion) {
+        let url = completion.fileURL
+        let completedRev = self.inFlightGlowWordsRevs.removeValue(forKey: url)
+        let wasClear = self.inFlightGlowWordsClearURLs.remove(url) != nil
+        try? FileManager.default.removeItem(at: url)
+        if completion.failure == nil {
+            if let completedRev {
+                self.lastTransferredGlowWordsRev = completedRev
+            }
+            if wasClear {
+                self.pendingGlowWordsClear = false
+            }
+        }
+    }
+
+    func sweepStaleGlowWordsStagingFiles() {
+        let hasOutstandingGlowWords = self.session.outstandingFileTransfers.contains {
+            $0.snapshot.kind == WatchGlowRelayKind.glowWords && !$0.snapshot.progress.isCancelled
+        }
+        guard !hasOutstandingGlowWords else { return }
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: self.glowWordsStagingDirectory,
+            includingPropertiesForKeys: nil
+        ) else { return }
+        for url in entries where url.pathExtension == "sgw" {
+            if self.inFlightGlowWordsRevs[url] == nil && !self.inFlightGlowWordsClearURLs.contains(url) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
     }
 
     func clearFreshWatchDiagnostics() {
@@ -305,6 +433,7 @@ private extension WatchLink {
         self.isReachable = isReachable
         if !isReachable { self.journalVersionNonce = nil }
         self.publishJournalVersion()
+        if isReachable { self.syncGlowTypedWordsIfNeeded() }
         let detail = isReachable ? "reachable" : "not reachable"
         watchLog.info("watch: reachability \(detail, privacy: .public)")
     }

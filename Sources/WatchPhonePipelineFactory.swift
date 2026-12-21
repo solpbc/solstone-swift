@@ -9,6 +9,8 @@ struct WatchPhonePipeline {
     let watchUploaderHolder: WatchUploaderHolder
     let watchSegmentDrain: WatchSegmentDrain?
     let watchRelayReceiver: WatchRelayReceiver?
+    let watchGlowInbox: WatchGlowInbox?
+    let watchGlowComposer: WatchGlowSegmentComposer?
     let watchSegmentLedger: WatchSegmentLedger
     let phoneSessionHistoryStore: WatchPhoneSessionHistoryStore
     let watchLink: WatchLink
@@ -25,7 +27,9 @@ func makeWatchPhonePipeline(
     ledgerFileURL: URL? = nil,
     ledgerClock: @escaping @MainActor @Sendable () -> Date = Date.init,
     drainStagingRootURL: URL? = nil,
-    receiverStagingRootURL: URL? = nil
+    receiverStagingRootURL: URL? = nil,
+    watchGlowInboxRootURL: URL? = nil,
+    watchGlowAgeGate: AgeSignalGate = .live
 ) -> WatchPhonePipeline {
     let ledger = WatchSegmentLedger(fileURL: ledgerFileURL, clock: ledgerClock)
     let phoneSessionHistoryStore = WatchPhoneSessionHistoryStore()
@@ -85,6 +89,54 @@ func makeWatchPhonePipeline(
         }
     }
 
+    let glowInbox: WatchGlowInbox?
+    let glowComposer: WatchGlowSegmentComposer?
+    do {
+        let inbox = try WatchGlowInbox(
+            session: watchConnectivitySession,
+            rootURL: watchGlowInboxRootURL,
+            ageGate: watchGlowAgeGate
+        )
+        let composer = WatchGlowSegmentComposer(
+            rootURL: inbox.rootURL,
+            transferEngine: transferEngine
+        )
+        inbox.onItemReceived = { sessionID in
+            Task {
+                await composer.compose(sessionID: sessionID)
+            }
+        }
+        glowInbox = inbox
+        glowComposer = composer
+    } catch {
+        Logger(subsystem: "app.solstone.swift", category: "watch-glow-inbox")
+            .error("watch glow inbox unavailable: \(String(describing: error), privacy: .public)")
+        glowInbox = nil
+        glowComposer = nil
+    }
+
+    // Chain Watch Glow file routing strictly BEFORE `link.activate()` so buffered
+    // launch-time Watch Glow files never enter `WatchRelayReceiver`.
+    let previousOnReceiveFile = watchConnectivitySession.onReceiveFile
+    watchConnectivitySession.onReceiveFile = { url, metadata in
+        let kind = metadata[WatchGlowRelayKind.metadataKey] as? String
+        if WatchGlowRelayKind.isWatchToPhoneGlowKind(kind) {
+            if let glowInbox {
+                Task { @MainActor in
+                    await glowInbox.receiveFile(url, metadata: metadata)
+                }
+            } else {
+                try? FileManager.default.removeItem(at: url)
+            }
+            return
+        }
+        if kind != nil {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        previousOnReceiveFile?(url, metadata)
+    }
+
     let link = WatchLink(
         session: watchConnectivitySession,
         receiver: receiver,
@@ -98,6 +150,8 @@ func makeWatchPhonePipeline(
         watchUploaderHolder: holder,
         watchSegmentDrain: drain,
         watchRelayReceiver: receiver,
+        watchGlowInbox: glowInbox,
+        watchGlowComposer: glowComposer,
         watchSegmentLedger: ledger,
         phoneSessionHistoryStore: phoneSessionHistoryStore,
         watchLink: link

@@ -12,23 +12,29 @@ actor SafariBrowserSourceGate: TransferSourceGate {
     let obsidian: (any TransferSourceGate)?
     let screenshots: (any TransferSourceGate)?
     let photos: (any TransferSourceGate)?
+    let watchGlow: (any TransferSourceGate)?
 
     init(
         calendar: CalendarCapabilityGate,
         obsidian: (any TransferSourceGate)? = nil,
         screenshots: (any TransferSourceGate)? = nil,
-        photos: (any TransferSourceGate)? = nil
+        photos: (any TransferSourceGate)? = nil,
+        watchGlow: (any TransferSourceGate)? = nil
     ) {
         self.calendar = calendar
         self.obsidian = obsidian
         self.screenshots = screenshots
         self.photos = photos
+        self.watchGlow = watchGlow
     }
 
     func admits(manifest: TransferManifest, endpoint: TransferResolvedEndpoint) async -> Bool {
         if manifest.sourceKey == "browser" {
             do { return try SafariBrowserStore().admitsDispatch() }
             catch { return false }
+        }
+        if let watchGlow, manifest.sourceKey == "glow", manifest.isWatchGlow {
+            return await watchGlow.admits(manifest: manifest, endpoint: endpoint)
         }
         if let obsidian, manifest.sourceKey == "obsidian" {
             return await obsidian.admits(manifest: manifest, endpoint: endpoint)

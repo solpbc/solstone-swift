@@ -13,6 +13,11 @@ import WatchKit
 struct WatchHomeView: View {
     let model: WatchSessionModel
     let captureModel: WatchCaptureModel
+    var watchGlowSupported: Bool = false
+    var onOpenGlow: (() -> Void)? = nil
+    var onShowGlowGuide: (() -> Void)? = nil
+    var onScrollPhaseChanged: ((WatchHomeScrollPhase, CGFloat) -> Void)? = nil
+    var onScrollOffsetChanged: ((CGFloat) -> Void)? = nil
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -55,9 +60,30 @@ struct WatchHomeView: View {
                     }
                     .padding(.horizontal, 8)
                 }
+                .onScrollPhaseChange { _, newPhase, context in
+                    let relativeOffset = context.geometry.contentOffset.y - context.geometry.contentInsets.top
+                    let mapped: WatchHomeScrollPhase = switch newPhase {
+                    case .idle: .idle
+                    case .tracking, .interacting: .interacting
+                    case .decelerating: .decelerating
+                    case .animating: .animating
+                    }
+                    self.onScrollPhaseChanged?(mapped, relativeOffset)
+                }
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.y - geometry.contentInsets.top
+                } action: { _, relativeOffset in
+                    self.onScrollOffsetChanged?(relativeOffset)
+                }
 #if DEBUG && targetEnvironment(simulator)
                 .task {
-                    guard WatchFaceDebugScene.isScrolled(from: ProcessInfo.processInfo.arguments) else { return }
+                    let args = ProcessInfo.processInfo.arguments
+                    if args.contains("--watch-glow-scroll-guide") {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        reader.scrollTo("watchHome.glowGuideButton", anchor: .bottom)
+                        return
+                    }
+                    guard WatchFaceDebugScene.isScrolled(from: args) else { return }
                     try? await Task.sleep(for: .milliseconds(400))
                     reader.scrollTo(Self.panelID, anchor: .top)
                 }
@@ -69,6 +95,11 @@ struct WatchHomeView: View {
                 .padding(.horizontal, 8)
                 .padding(.top, 4)
                 .padding(.bottom, 2)
+        }
+        .accessibilityActions {
+            if self.watchGlowSupported, let onOpenGlow = self.onOpenGlow {
+                Button(AppStrings.ios_glow_home_action_a11y(), action: onOpenGlow)
+            }
         }
     }
 }
@@ -163,6 +194,22 @@ private extension WatchHomeView {
                     observedAt: self.model.journalVersion.versionObservedAt,
                     now: Date()
                 ))
+
+                if self.watchGlowSupported, let onShowGlowGuide = self.onShowGlowGuide {
+                    self.rule
+                    Button {
+                        WKInterfaceDevice.current().play(.click)
+                        onShowGlowGuide()
+                    } label: {
+                        Text(AppStrings.ios_glow_settings_guide_button())
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color(watchHex: WatchHomePalette.calm))
+                            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .id("watchHome.glowGuideButton")
+                    .accessibilityIdentifier("watchHome.glowGuideButton")
+                }
             }
         }
         .padding(.horizontal, 12)

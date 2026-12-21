@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, first-use guide line explaining how to open a glow.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowguidecardswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "e237e9b907688e52f3b7c54470abc2623d2c17ebc66ac66667f9786681b12a70",
+  "risk": "routine",
+  "auto_merge": true
+}

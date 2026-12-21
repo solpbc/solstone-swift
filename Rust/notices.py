@@ -11,6 +11,8 @@ import tomllib
 FIRST_PARTY_GIT_PREFIXES = (
     "git+https://github.com/solpbc/spl-rust?",
     "git+https://github.com/solpbc/spl-rust#",
+    "git+https://github.com/solpbc/SMILe?",
+    "git+https://github.com/solpbc/SMILe#",
 )
 LICENSE_PREFIXES = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE")
 

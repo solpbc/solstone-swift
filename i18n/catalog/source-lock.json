@@ -55375,6 +55375,34 @@
       ]
     },
     {
+      "id": "ios.glow.guide.watch.body",
+      "source": "8daa76318aafd9eee5a74410d07cd0ff66fbf52a6750843ea5df1e5eee20eb0c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.watch.finish",
+      "source": "110681e02121092972622c7d526fd413ce07af2f7de157a6a3cdab975f1920af",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.watch.open.apple",
+      "source": "e237e9b907688e52f3b7c54470abc2623d2c17ebc66ac66667f9786681b12a70",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.guide.watch.tap",
+      "source": "1dc9e55466f3af8608ad0e7a2e11e281c64fd88eb707469be07720b610610200",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.glow.home.action.a11y",
       "source": "10df801ad300ae8ccc6289731aaf330a38c7963bbfdfa751764fc554f221dea0",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -57915,6 +57943,90 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.glow.watch.mode.tap.a11y",
+      "source": "ceb1f3629565589c005423fbea9f07581a38c6922f64b7ad7a2c8a8bfbdba277",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.state.micdenied",
+      "source": "706b9563a79efb2c09a37e51cf8379b16f56920db80b9c03d96568ea04ecd74f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.state.micdenied.help",
+      "source": "49057f90752169b1bda9b014f2dc77e5032d9d7f5b80b3dcea181f599473249f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.state.miclost",
+      "source": "6c94f096dc4af38cf3eec3485657601fa50b3ca73fe719166133fe6f4cd4ed74",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.state.micunavailable",
+      "source": "6535bcad29e597ecf05e657f9d72365c947b8f9d3f199f218390c733a840b843",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.tap.back.a11y",
+      "source": "5d2259118c6fac7884fb6564d810192692bcfaaf767510446a9c4e8b4d9abbf7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.tap.body",
+      "source": "702afdf25e49ffe5c937a2f981869a3d292696eb23f1865bce89b98f9b427769",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.tap.feel",
+      "source": "a0ca780bb9686ffed4b21a2046f02e2b6cf265ed6738057ae79a661d58c3ab2a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.tap.mind",
+      "source": "b8be9a28de6e2f777f697584955f1121ac91fb8aefcb93d8fe91b4637f1b60e4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.tap.moment",
+      "source": "9da60f003db59cc47c2c4177c75c6cb613600671f022ecca88e148021618391c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.tap.recent",
+      "source": "e8ead3b2bad9d13be91b31b4565f52003e4374138f89364e1ec2a02b0125653f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.tap.voice",
+      "source": "27179dc9740ebbb1fd224e62aab21c29e80332a88f08adde68c6c762c14f75d8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.heldaudio.about",
@@ -78151,7 +78263,7 @@
     },
     {
       "id": "ios.metadata.solstonewatch.nsmicrophoneusagedescription",
-      "source": "c1dbe0c17b16e331d0dee1fa11e164aa91e8fbafb655b9b26a2ed07985f962c9",
+      "source": "bd7805fa0345588c59dfdc589c2c0c3d9b89b1f2de16995f99ff60bfacd072b8",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [

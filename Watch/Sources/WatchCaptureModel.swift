@@ -50,7 +50,13 @@ final class WatchCaptureModel {
         }
     }
     private(set) var sunArcPresentationCoordinate: SunArcCoordinate? = nil
+    private(set) var glowHolding = false
 
+    @ObservationIgnored private var glowHoldGeneration: UInt64 = 0
+    @ObservationIgnored private var heldCaptureWasActive = false
+    @ObservationIgnored private var pendingResumeAfterGlow = false
+    @ObservationIgnored private var resumeWithoutStartHaptic = false
+    @ObservationIgnored private let playMicrophoneLiveHaptic: @MainActor () -> Void
     @ObservationIgnored private var engine: WatchCaptureEngine?
     @ObservationIgnored private var storageActor: WatchCaptureStorageActor?
     @ObservationIgnored private let diagnosticsCollector: WatchRelayDiagnosticsCollector?
@@ -122,6 +128,7 @@ final class WatchCaptureModel {
         self.complicationRootURL = complicationRootURL
         self.reloadComplicationTimelines = reloadComplicationTimelines
         self.reloadCaptureControls = reloadCaptureControls
+        self.playMicrophoneLiveHaptic = playMicrophoneLiveHaptic
         let engine = WatchCaptureEngine(
             audioRecorder: audioRecorder,
             audioSession: audioSession,
@@ -136,6 +143,11 @@ final class WatchCaptureModel {
         engine.onPresentationChanged = { [weak self, weak engine] presentation in
             guard let self else { return }
             self.updateSunArcPresentationCoordinate(engine?.sunArcPresentationCoordinate)
+            if self.resumeWithoutStartHaptic,
+               presentation.status != .enrolling,
+               presentation.status != .active {
+                self.resumeWithoutStartHaptic = false
+            }
             guard self.presentation != presentation else { return }
             self.presentation = presentation
         }
@@ -181,7 +193,14 @@ final class WatchCaptureModel {
             self?.enqueueDiagnosticsRefresh()
         }
         // One tap on the wrist when the microphone is on, so the owner knows it is safe to leave.
-        engine.onOwnerStartBecameLive = playMicrophoneLiveHaptic
+        engine.onOwnerStartBecameLive = { [weak self] in
+            guard let self else { return }
+            if self.resumeWithoutStartHaptic {
+                self.resumeWithoutStartHaptic = false
+                return
+            }
+            self.playMicrophoneLiveHaptic()
+        }
         relaySender.onStateChanged = { [weak self] in
             self?.enqueueRelayStateRefresh()
         }
@@ -201,6 +220,7 @@ final class WatchCaptureModel {
         self.complicationRootURL = { try AppGroupContainer.rootURL() }
         self.reloadComplicationTimelines = {}
         self.reloadCaptureControls = {}
+        self.playMicrophoneLiveHaptic = {}
         self.presentation = screenshotPresentation
     }
 #endif
@@ -224,6 +244,7 @@ final class WatchCaptureModel {
         self.reloadCaptureControls = {
             ControlCenter.shared.reloadControls(ofKind: watchCaptureControlKind)
         }
+        self.playMicrophoneLiveHaptic = {}
         self.presentation = WatchCaptureOwnerPresentation(
             status: .needsAttention(WatchCaptureFailureMapper.observerError(for: error)),
             queuedCount: 0
@@ -252,10 +273,16 @@ final class WatchCaptureModel {
     }
 
     func start() {
+        guard !self.glowHolding else {
+            self.resumeWithoutStartHaptic = false
+            return
+        }
         self.engine?.start()
         if let engine = self.engine {
             self.presentation = engine.ownerPresentation
             self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
+        } else {
+            self.resumeWithoutStartHaptic = false
         }
     }
 
@@ -264,6 +291,55 @@ final class WatchCaptureModel {
         if let engine = self.engine {
             self.presentation = engine.ownerPresentation
             self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
+        }
+    }
+
+    /// Exclusively holds the Watch microphone for Watch Glow, cleanly settling any active,
+    /// enrolling, reconciling, or interrupted ordinary watch capture session before returning.
+    func holdForGlow() async -> Bool {
+        self.glowHoldGeneration &+= 1
+        self.glowHolding = true
+        self.pendingResumeAfterGlow = false
+        self.resumeWithoutStartHaptic = false
+        self.engine?.setGlowHolding(true)
+        let wasActive = self.isRunning
+            || (self.engine?.isOwnerStartPending ?? false)
+            || (self.engine?.isInterruptedSessionHeld ?? false)
+        self.heldCaptureWasActive = self.heldCaptureWasActive || wasActive
+        if wasActive {
+            self.engine?.stop()
+        }
+        await self.engine?.awaitLifecycleSettled()
+        if let engine = self.engine {
+            self.presentation = engine.ownerPresentation
+            self.updateSunArcPresentationCoordinate(engine.sunArcPresentationCoordinate)
+        }
+        guard self.glowHolding else {
+            return false
+        }
+        return self.heldCaptureWasActive
+    }
+
+    /// Releases Watch Glow's microphone hold, resuming ordinary capture immediately when in the
+    /// foreground or deferring resumption until the next visible wrist raise if closed in background.
+    func releaseGlow(shouldResume: Bool, isForeground: Bool) {
+        self.glowHoldGeneration &+= 1
+        let effectiveResume = shouldResume || self.heldCaptureWasActive
+        self.heldCaptureWasActive = false
+        self.glowHolding = false
+        self.engine?.setGlowHolding(false)
+        guard effectiveResume else {
+            self.pendingResumeAfterGlow = false
+            self.resumeWithoutStartHaptic = false
+            return
+        }
+        if isForeground {
+            self.pendingResumeAfterGlow = false
+            self.resumeWithoutStartHaptic = true
+            self.start()
+        } else {
+            self.pendingResumeAfterGlow = true
+            self.resumeWithoutStartHaptic = false
         }
     }
 
@@ -280,13 +356,20 @@ final class WatchCaptureModel {
     func republishStatusOnActivation() {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.engine?.resumeInterruptedAudioIfNeeded()
+            if !self.glowHolding {
+                self.engine?.resumeInterruptedAudioIfNeeded()
+            }
             self.enqueueDiagnosticsRefresh(force: true)
             await self.engine?.republishCurrentStatus(envelopeAttachment: .attach)
         }
     }
 
     func handleOwnerVisibleRaise() {
+        if self.pendingResumeAfterGlow, !self.glowHolding {
+            self.pendingResumeAfterGlow = false
+            self.resumeWithoutStartHaptic = true
+            self.start()
+        }
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.enqueueDiagnosticsRefresh(force: true)
@@ -561,6 +644,7 @@ extension WatchCaptureModel: WatchCaptureControlling {
     }
 
     func startCaptureForControl() async -> Bool {
+        guard !self.glowHolding else { return false }
         guard let engine = self.engine else {
             await self.flushControlStateForControlIntent()
             return false
@@ -585,6 +669,7 @@ extension WatchCaptureModel: WatchCaptureControlling {
     }
 
     func stopCaptureForControl() async -> Bool {
+        guard !self.glowHolding else { return false }
         guard let engine = self.engine else {
             await self.flushControlStateForControlIntent()
             return !self.isRunning
@@ -598,6 +683,7 @@ extension WatchCaptureModel: WatchCaptureControlling {
     }
 
     func toggleCaptureForControl() async -> Bool {
+        guard !self.glowHolding else { return false }
         if self.controlState.tapStops {
             return await self.stopCaptureForControl()
         }

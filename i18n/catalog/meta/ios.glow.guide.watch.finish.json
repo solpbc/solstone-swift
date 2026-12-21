@@ -1,0 +1,16 @@
+{
+  "description": "Glow on Apple Watch, first-use guide line explaining how to finish.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchglowguidecardswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "110681e02121092972622c7d526fd413ce07af2f7de157a6a3cdab975f1920af",
+  "risk": "routine",
+  "auto_merge": true
+}

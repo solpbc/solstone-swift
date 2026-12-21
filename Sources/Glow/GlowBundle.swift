@@ -144,13 +144,22 @@ actor GlowCache {
     private struct Record: Codable {
         let owner: GlowOwner
         var supported = false
+        var watchGlowSupported: Bool?
         var attempted: Date?
         var refreshed: Date?
         var bytes: Data?
     }
 
+    private struct TypedWordsRecord: Codable {
+        let owner: GlowOwner
+        var attempted: Date?
+        var refreshed: Date?
+        var payloadBytes: Data?
+    }
+
     private let directory: URL
     private var file: URL { self.directory.appendingPathComponent("bundle") }
+    private var typedWordsFile: URL { self.directory.appendingPathComponent("typed-words") }
 
     init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("Glow", isDirectory: true)) {
         self.directory = directory
@@ -160,6 +169,21 @@ actor GlowCache {
         if FileManager.default.fileExists(atPath: self.file.path) {
             try FileManager.default.removeItem(at: self.file)
         }
+        try self.clearTypedWords()
+    }
+
+    func clearTypedWords() throws {
+        if FileManager.default.fileExists(atPath: self.typedWordsFile.path) {
+            try FileManager.default.removeItem(at: self.typedWordsFile)
+        }
+    }
+
+    private func ensureDirectory() throws {
+        var directory = self.directory
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var flags = URLResourceValues()
+        flags.isExcludedFromBackup = true
+        try directory.setResourceValues(flags)
     }
 
     private func read(_ owner: GlowOwner) throws -> Record {
@@ -174,12 +198,29 @@ actor GlowCache {
     }
 
     private func write(_ record: Record) throws {
-        var directory = self.directory
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var flags = URLResourceValues()
-        flags.isExcludedFromBackup = true
-        try directory.setResourceValues(flags)
+        try self.ensureDirectory()
         try PropertyListEncoder().encode(record).write(to: self.file, options: [.atomic, .completeFileProtection])
+    }
+
+    private func readTypedWords(_ owner: GlowOwner) throws -> TypedWordsRecord {
+        if FileManager.default.fileExists(atPath: self.typedWordsFile.path) {
+            let bytes = try Data(contentsOf: self.typedWordsFile, options: .mappedIfSafe)
+            if bytes.count < GlowTypedWordsPayload.maxBinaryBytes * 2,
+               let record = try? PropertyListDecoder().decode(TypedWordsRecord.self, from: bytes),
+               record.owner == owner { return record }
+            try self.clearTypedWords()
+        }
+        return TypedWordsRecord(owner: owner)
+    }
+
+    private func writeTypedWords(_ record: TypedWordsRecord) throws {
+        try self.ensureDirectory()
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        try encoder.encode(record).write(
+            to: self.typedWordsFile,
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
     }
 
     func cached(for owner: GlowOwner) throws -> GlowBundle? {
@@ -188,6 +229,21 @@ actor GlowCache {
         // An advertised journal can accept a glow before its first word list arrives.
         guard let bytes = record.bytes else { return try GlowBundle() }
         return try GlowBundle(bytes: bytes)
+    }
+
+    func cachedSupport(for owner: GlowOwner) throws -> (supported: Bool, watchSupported: Bool) {
+        let record = try self.read(owner)
+        return (record.supported, record.supported && (record.watchGlowSupported ?? false))
+    }
+
+    func cachedTypedWords(for owner: GlowOwner) throws -> GlowTypedWordsPayload? {
+        let record = try self.readTypedWords(owner)
+        guard let binary = record.payloadBytes else { return nil }
+        guard case let .snapshot(payload) = try GlowTypedWordsBinaryCodec.decode(binary) else {
+            try self.clearTypedWords()
+            return nil
+        }
+        return payload
     }
 
     static func due(lastSuccess: Date?, attempted: Date?, now: Date) -> Bool {
@@ -201,15 +257,50 @@ actor GlowCache {
         return min(60, max(0, 60 - now.timeIntervalSince(attempted)))
     }
 
-    func admit(_ owner: GlowOwner, supported: Bool, now: Date) throws -> Bool {
+    func admit(_ owner: GlowOwner, supported: Bool, watchSupported: Bool? = nil, now: Date) throws -> Bool {
         var record = try self.read(owner)
         let due = supported && Self.due(lastSuccess: record.refreshed, attempted: record.attempted, now: now)
-        if due || record.supported != supported {
+        let nextWatchSupported: Bool? = supported ? (watchSupported ?? record.watchGlowSupported) : false
+        if due || record.supported != supported || record.watchGlowSupported != nextWatchSupported {
             record.supported = supported
+            record.watchGlowSupported = nextWatchSupported
             if due { record.attempted = now }
             try self.write(record)
         }
         return due
+    }
+
+    func admitTypedWords(_ owner: GlowOwner, now: Date) throws -> (due: Bool, cachedRev: String?) {
+        var record = try self.readTypedWords(owner)
+        let cachedPayload: GlowTypedWordsPayload?
+        if let binary = record.payloadBytes,
+           case let .snapshot(payload) = try? GlowTypedWordsBinaryCodec.decode(binary) {
+            cachedPayload = payload
+        } else {
+            cachedPayload = nil
+        }
+        let due = Self.due(lastSuccess: record.refreshed, attempted: record.attempted, now: now)
+        if due {
+            record.attempted = now
+            try self.writeTypedWords(record)
+        }
+        return (due, cachedPayload?.rev)
+    }
+
+    func noteTypedWordsNotModified(for owner: GlowOwner, now: Date) throws {
+        var record = try self.readTypedWords(owner)
+        guard record.payloadBytes != nil else { return }
+        record.refreshed = now
+        try self.writeTypedWords(record)
+    }
+
+    func installTypedWords(_ payload: GlowTypedWordsPayload, for owner: GlowOwner, now: Date = Date()) throws {
+        let binary = try GlowTypedWordsBinaryCodec.encode(payload)
+        try Task.checkCancellation()
+        var record = try self.readTypedWords(owner)
+        record.refreshed = now
+        record.payloadBytes = binary
+        try self.writeTypedWords(record)
     }
 
     func install(_ bytes: Data, for owner: GlowOwner) throws -> GlowBundle {
