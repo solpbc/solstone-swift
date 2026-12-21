@@ -34,6 +34,9 @@ nonisolated final class WatchGlowTapAndCatalogueTests: XCTestCase {
                 XCTAssertTrue(["people", "places", "projects"].contains(dyn))
                 let tpl = try XCTUnwrap(node.dynTpl, "dyn node \(node.id) must declare explicit dynTpl")
                 XCTAssertTrue(tpl.contains("{x}"))
+                if let rowLabel = node.dynLabel {
+                    XCTAssertTrue(rowLabel.contains("{x}"))
+                }
             }
             if let noteText = node.note {
                 leafCount += 1
@@ -131,6 +134,21 @@ nonisolated final class WatchGlowTapAndCatalogueTests: XCTestCase {
         XCTAssertEqual(selection.word, WatchGlowTappedWord(kind: .person, value: "Maya"))
         XCTAssertFalse(selection.viaRecent)
         XCTAssertTrue(selection.text.contains("Maya"))
+        // A dyn node without `dynLabel` shows the owner word alone; one with it composes the row.
+        XCTAssertEqual(withChoices[4].displayLabel, "Maya")
+        let bundled = try WatchGlowQuickNotes.loadBundled()
+        let labelledPair = bundled.categories.lazy.compactMap { root in
+            root.choices?.first { $0.dynLabel != nil }.map { (root, $0) }
+        }.first
+        let (labelledRoot, labelledParent) = try XCTUnwrap(labelledPair)
+        let rowTemplate = try XCTUnwrap(labelledParent.dynLabel)
+        let rootChoice = try XCTUnwrap(session.choices.first { $0.canonicalID == labelledRoot.id })
+        XCTAssertNil(session.choose(rootChoice))
+        let labelled = try XCTUnwrap(session.choices.first { $0.sourceChoice?.id == labelledParent.id })
+        XCTAssertNil(session.choose(labelled))
+        let labelledRow = try XCTUnwrap(session.choices.first { $0.dynamicWord?.word == "maya" })
+        XCTAssertEqual(labelledRow.displayLabel, rowTemplate.replacingOccurrences(of: "{x}", with: "Maya"))
+        session.leave()
 
         let envelope = WatchGlowTappedNoteEnvelope(
             id: UUID().uuidString.lowercased(),

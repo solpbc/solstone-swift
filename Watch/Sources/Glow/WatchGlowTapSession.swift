@@ -19,6 +19,8 @@ nonisolated struct WatchGlowQuickNotes: Decodable, Sendable {
         let note: String?
         let dyn: String?
         let dynTpl: String?
+        /// Optional row label for an owner word (`{x}` is the word); absent shows the word alone.
+        let dynLabel: String?
         let choices: [Choice]?
     }
 
@@ -172,11 +174,12 @@ final class WatchGlowTapSession {
             let composed = template.replacingOccurrences(of: "{x}", with: display)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !composed.isEmpty else { return nil }
+            let rowLabel = current.dynLabel?.replacingOccurrences(of: "{x}", with: display) ?? display
             return WatchGlowTapChoice(
                 id: "dyn:\(typed.kind.rawValue):\(typed.word)",
                 canonicalID: current.id,
-                displayLabel: display,
-                tileLabel: display,
+                displayLabel: rowLabel,
+                tileLabel: rowLabel,
                 symbol: dynamicSymbol,
                 note: composed,
                 dynamicWord: typed,

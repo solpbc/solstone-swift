@@ -970,6 +970,7 @@
           "symbol": "bookmark",
           "dyn": "people",
           "dynTpl": "remember to call {x}",
+          "dynLabel": "call {x}",
           "choices": [
             {
               "id": "call_someone",
