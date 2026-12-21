@@ -153,7 +153,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone reçoit le son quand tu actives l’audio et en mode voix dans une lueur. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
+            "value": "l’app solstone reçoit le son quand tu actives l’audio et pendant les lueurs que tu ouvres. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
@@ -177,7 +177,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, గ్లోలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
+            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, మీరు తెరిచే గ్లోల సమయంలో solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {
@@ -409,7 +409,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et quand la caméra est activée dans une lueur. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
+            "value": "l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et pendant les lueurs que tu ouvres. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
@@ -433,7 +433,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, గ్లో తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
+            "value": "solstone యాప్ మీ కెమెరాను మీ జర్నల్ పెయిరింగ్ కోడ్‌ను స్కాన్ చేయడానికి, అలాగే మీరు తెరిచే గ్లోల సమయంలో ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {

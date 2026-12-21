@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = l’app solstone 
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l’app solstone ajoute les évènements de tes calendriers à ton journal. rien ne va ailleurs.
 
-ios.metadata.solstoneswift.nscamerausagedescription = l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et quand la caméra est activée dans une lueur. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
+ios.metadata.solstoneswift.nscamerausagedescription = l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et pendant les lueurs que tu ouvres. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = connecte directement cet iphone ou ipad à ton journal quand ils sont sur le même réseau.
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = l’ap
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l’app solstone reçoit tes données de localisation parmi ce que tu partages avec elle. ce que tu partages reste sur cet appareil tant que tu n’as pas connecté de journal où le recevoir. tu choisis le niveau de détail et tu peux en changer à tout moment.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone reçoit le son quand tu actives l’audio et en mode voix dans une lueur. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone reçoit le son quand tu actives l’audio et pendant les lueurs que tu ouvres. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = l’app solstone lit les détails des sources de photos que tu actives. elle reçoit uniquement les captures d’écran ou de petites copies des photos que ton journal choisit et les ajoute à ton journal. rien ne change dans ta photothèque et les photos masquées ne sont jamais lues.
 
