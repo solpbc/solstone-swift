@@ -78,10 +78,12 @@ struct GlowSettings: View {
                 Section {
                     Text(AppStrings.ios_glow_state_sendconflict())
                         .accessibilityIdentifier("glow.settings.sendConflict")
-                    Button(AppStrings.ios_migration_offline_action()) {
-                        Task { await glowSession.retryAttention() }
+                    if glowSession.canRetryAttention {
+                        Button(AppStrings.ios_migration_offline_action()) {
+                            Task { await glowSession.retryAttention() }
+                        }
+                        .accessibilityIdentifier("glow.settings.retryAttention")
                     }
-                    .accessibilityIdentifier("glow.settings.retryAttention")
                     Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
                         self.showingDiscardConfirm = true
                     }

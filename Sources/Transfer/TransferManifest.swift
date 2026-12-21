@@ -571,6 +571,9 @@ nonisolated extension TransferAttentionInfo {
         if self.isReadyToReview { return false }
         if self.isReviewExpired { return true }
         if let retryable = self.retryable { return retryable }
+        // This journal holds the ID with other content, or removed it, so asking again now gains nothing.
+        // The automatic round on a new connection still offers it, in case a journal takes it.
+        if self.journalReasonCode == TransferReasonCodes.glowConflict { return false }
         if self.journalReasonCode == TransferReasonCodes.importPreviewRequired {
             return self.importPreviewKind == "source_changed" || self.importPreviewKind == "already_running"
         }

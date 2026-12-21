@@ -44,6 +44,7 @@ final class GlowSession {
     }
     var waiting: Int { self.pendingCount }
     var needsAttention: Bool { self.failedCount > 0 }
+    var canRetryAttention: Bool { (self.mirror.sources["glow"]?.retryableGlowCount ?? 0) > 0 }
 
     func noteWatchGlowCapability(_ capability: SourceCapabilityGate.Capability) {
         self.watchGlowCapability = capability
@@ -78,7 +79,7 @@ final class GlowSession {
 
     func retryAttention() async {
         let items = await self.engine.itemSnapshots(sourceKey: "glow")
-        for item in items where item.state == .attention {
+        for item in items where item.state == .attention && item.manifest.attention?.isRetryableAttention != false {
             do {
                 _ = try await self.engine.retryAttention(itemID: item.itemID)
             } catch {

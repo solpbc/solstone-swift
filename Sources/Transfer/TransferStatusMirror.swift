@@ -52,6 +52,8 @@ nonisolated struct TransferSourceStatusSnapshot: Codable, Equatable, Sendable {
     var errorTimesSinceDelivery: [Date]?
     /// Of `queuedCount` on `"glow"`, items originating on Apple Watch (gated by `"glow_watch"`).
     var watchGlowQueuedCount = 0
+    /// Of `attentionCount` on `"glow"`, items the owner can usefully send again.
+    var retryableGlowCount = 0
 }
 
 /// Live confirmed progress for a resumable import upload.

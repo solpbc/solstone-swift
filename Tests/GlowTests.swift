@@ -627,10 +627,11 @@ nonisolated final class GlowTests: XCTestCase {
 
         let root = try self.scratch()
         let failAll = OSAllocatedUnfairLock(initialState: true)
+        let refusal = OSAllocatedUnfairLock(initialState: Data("refused".utf8))
         let activeID = OSAllocatedUnfairLock(initialState: UUID())
         TransferURLProtocol.handler = { request, body in
             if failAll.withLock({ $0 }) {
-                return (transferTestResponse(for: request, statusCode: 409), Data("conflict".utf8))
+                return (transferTestResponse(for: request, statusCode: 409), refusal.withLock { $0 })
             }
             let digest = GlowWire.digest(body)
             let id = activeID.withLock { $0 }
@@ -671,6 +672,8 @@ nonisolated final class GlowTests: XCTestCase {
             await MainActor.run { session.needsAttention }
         }
 
+        XCTAssertTrue(session.canRetryAttention)
+
         // Retry after server accepts: clears needsAttention & issue.
         failAll.withLock { $0 = false }
         await session.retryAttention()
@@ -679,7 +682,8 @@ nonisolated final class GlowTests: XCTestCase {
         }
         XCTAssertNil(session.issue)
 
-        // 2. Permanent 409 discarded via discardAttention clears needsAttention cleanly.
+        // 2. A glow_conflict is not offered a retry, stays on the device, and can be discarded.
+        refusal.withLock { $0 = Data(#"{"error":"glow_conflict","reason_code":"glow_conflict"}"#.utf8) }
         failAll.withLock { $0 = true }
         let permanentID = UUID()
         activeID.withLock { $0 = permanentID }
@@ -692,6 +696,12 @@ nonisolated final class GlowTests: XCTestCase {
         try await transferTestWaitFor("second glow enters attention") {
             await MainActor.run { session.needsAttention }
         }
+        XCTAssertFalse(session.canRetryAttention)
+        failAll.withLock { $0 = false }
+        await session.retryAttention()
+        let held = await engine.itemSnapshots(sourceKey: "glow")
+        XCTAssertEqual(held.map(\.state), [.attention])
+        XCTAssertEqual(held.first?.manifest.attention?.journalReasonCode, TransferReasonCodes.glowConflict)
         await session.discardAttention()
         try await transferTestWaitFor("discardAttention clears glow attention") {
             await MainActor.run { !session.needsAttention && session.waiting == 0 }

@@ -2003,7 +2003,13 @@ actor TransferEngine {
             if item.manifest.meta == .string("received") {
                 outcome = .terminalSuccess(.delivered(serverPath: nil, serverTimestamp: nil))
             } else if let code = result.statusCode, [400, 409, 413, 422].contains(code) {
-                outcome = .terminalAttention(.httpClientError(statusCode: code, detail: nil))
+                let refusal = try? JSONDecoder().decode([String: JSONValue].self, from: result.data)
+                let conflict = refusal?["reason_code"] == .string(TransferReasonCodes.glowConflict)
+                outcome = .terminalAttention(.httpClientError(
+                    statusCode: code,
+                    detail: nil,
+                    journalReasonCode: conflict ? TransferReasonCodes.glowConflict : nil
+                ))
             } else {
                 outcome = .transientRetry(.httpServerError(statusCode: result.statusCode ?? 503))
             }
@@ -2609,6 +2615,7 @@ extension TransferEngine {
         var queuedBytesBySource: [String: Int64] = [:]
         var inFlightBytesBySource: [String: Int64] = [:]
         var watchGlowQueuedCount = 0
+        var retryableGlowCount = 0
         for item in self.queuedItems.values {
             let itemID = item.manifest.itemID
             let sourceKey = item.manifest.sourceKey
@@ -2643,6 +2650,9 @@ extension TransferEngine {
         }
         for item in self.attentionItems.values {
             let sourceKey = item.manifest.sourceKey
+            if sourceKey == "glow", item.manifest.attention?.isRetryableAttention ?? true {
+                retryableGlowCount += 1
+            }
             if let reviewState = item.manifest.attention?.importReviewState {
                 switch reviewState {
                 case .readyToReview:
@@ -2670,6 +2680,7 @@ extension TransferEngine {
             snapshot.inFlightBytesSent = inFlightBytesBySource[sourceKey, default: 0]
             if sourceKey == "glow" {
                 snapshot.watchGlowQueuedCount = watchGlowQueuedCount
+                snapshot.retryableGlowCount = retryableGlowCount
             }
             return (sourceKey, snapshot)
         })

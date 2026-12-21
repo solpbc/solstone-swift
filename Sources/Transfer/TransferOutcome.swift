@@ -16,6 +16,7 @@ nonisolated enum TransferReasonCodes {
     static let journalBusy = "journal_busy"
     static let attachedNoteUpdateRequired = "attached_note_update_required"
     static let localFileUnreadable = "local_file_unreadable"
+    static let glowConflict = "glow_conflict"
 }
 
 nonisolated enum TransferEndpointPhase: Equatable, Sendable {
