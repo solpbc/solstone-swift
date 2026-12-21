@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- the solstone app icon is now a flat sun on a plain cream background. on iphone and ipad it has a dark version and follows your clear and tinted icon settings, and on apple watch it sits on black.
+
 ### Fixed
 
 - on iphone and ipad, when your journal has stopped accepting this device, home's status button now says "pair again" instead of "connecting…". the status screen says your journal asked this device to reconnect and offers "pair again", instead of saying "connecting…" or "can't reach your journal".

@@ -159,12 +159,12 @@ brand-sync:
 	@set -e; for pair in $(BRAND_SVGS); do \
 	  cp "$(BRAND_DIR)/$${pair#*:}.svg" "$${pair%%:*}"; \
 	done
-	# unified sol app icon (wordmark, full-bleed cream master, locked 2026-06-25). iOS
-	# auto-masks to the squircle — keep full-bleed, do NOT pre-round. Same 1024 cream
-	# master feeds the watch AppIcon too — PNG, a second destination family the stem
-	# list above doesn't cover, left explicit rather than folded in.
-	cp "$(BRAND_DIR)/app-icon/png-cream/app-icon-cream-1024.png" Sources/Assets.xcassets/AppIcon.appiconset/sol-app-icon-1024.png
-	cp "$(BRAND_DIR)/app-icon/png-cream/app-icon-cream-1024.png" Watch/Assets.xcassets/AppIcon.appiconset/sol-app-icon-1024.png
+	# iPhone and iPad use the layered Sources/AppIcon.icon: two flat vector layers over a
+	# light and a dark ground set in its icon.json. The system masks it and derives the clear
+	# and tinted looks, and Xcode renders the flat fallbacks. solstone-macos carries the same
+	# file in assets/. The watch has its own opaque black master, with no alpha channel.
+	cp "$(BRAND_DIR)/app-icon/icon-composer/beams.svg" "$(BRAND_DIR)/app-icon/icon-composer/ring.svg" Sources/AppIcon.icon/Assets/
+	cp "$(BRAND_DIR)/app-icon/png-watch/app-icon-watch-1024.png" Watch/Assets.xcassets/AppIcon.appiconset/sol-app-icon-1024.png
 	@echo "brand: synced from $(BRAND_DIR)"
 
 # --- Keychain (required for device builds over SSH) ---
