@@ -92476,13 +92476,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et quand la caméra est activée dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
+            "value": "l’app solstone utilise ta caméra pour scanner le code d’association de ton journal et quand la caméra est activée dans une lueur. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप आपके जर्नल का पेयरिंग कोड स्कैन करने के लिए और आपके खोले हुए glow के दौरान कैमरे का इस्तेमाल करता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
+            "value": "solstone ऐप आपके जर्नल का पेयरिंग कोड स्कैन करने के लिए और आपके खोले हुए ग्लो के दौरान कैमरे का इस्तेमाल करता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
           }
         },
         "it": {
@@ -92500,7 +92500,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, glow తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
+            "value": "మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, గ్లో తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {
@@ -92732,13 +92732,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone reçoit le son quand tu actives l’audio et en mode voix dans un glow. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
+            "value": "l’app solstone reçoit le son quand tu actives l’audio et en mode voix dans une lueur. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जब आप ऑडियो चालू करते हैं और जब आपका glow खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
+            "value": "जब आप ऑडियो चालू करते हैं और जब आपका ग्लो खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
           }
         },
         "it": {
@@ -92756,7 +92756,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, glowలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
+            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, గ్లోలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {

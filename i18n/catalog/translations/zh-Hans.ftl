@@ -100,7 +100,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext }，持续 { $forma
 
 ios.app.enrolledcontent = 打开 iOS 的“设置”以管理麦克风权限。
 
-ios.app.enrollingsubtextpaired = 正在准备。正在连接你的 journal。
+ios.app.enrollingsubtextpaired = 正在准备…
 
 ios.app.finishsyncingbutton = 在后台继续同步
 
@@ -494,9 +494,9 @@ ios.app.sourcestatereadytosetuplabel = 可以开始设置了
 
 ios.app.stalllastreached = 上次连上 { $relative }。
 
-ios.app.stallpairagaindetail = 如果你的 journal 所在的电脑开着，而且这种情况一直发生，你的 journal 可能有了新地址。再次配对会把当前地址交给这部手机。
+ios.app.stallpairagaindetail = 如果你的 journal 所在的电脑开着，而且这种情况一直发生，你的 journal 可能有了新地址。再次配对会把当前地址交给这台设备。
 
-ios.app.stalltrieseveryaddress = 会尝试你的 journal 交给这部手机的每一个地址。
+ios.app.stalltrieseveryaddress = 会尝试你的 journal 交给这台设备的每一个地址。
 
 ios.app.stalltryinglabel = 正在尝试…
 
@@ -558,7 +558,7 @@ ios.app.watchactivationlabel = 激活
 
 ios.app.watchactivationnotactivated = 未激活
 
-ios.app.watchappupdatehowtobody = 在手表上轻点“停止”。留在 solstone 中，按住侧边按钮直到滑块出现，再按住数码表冠直到表盘出现。手表会完成更新。打开 solstone，再次轻点“开始”。
+ios.app.watchappupdatehowtobody = 如果处于开启状态，在手表上轻点“停止”。然后留在 solstone 中，按住侧边按钮直到滑块出现，再按住数码表冠直到表盘出现。手表会完成更新。打开 solstone，再次轻点“开始”。
 
 ios.app.watchappupdatehowtosummary = 如何更新
 
@@ -1130,7 +1130,7 @@ ios.home.shelftitle3 = 通知
 
 ios.home.shelftitle4 = 这台设备
 
-ios.home.showingunpairconfirm = 清除这台设备的配对并返回初始引导
+ios.home.showingunpairconfirm = 解除这台设备与你的 journal 的配对
 
 ios.home.statustext = 无法开启。稍后再试。
 
@@ -1360,7 +1360,7 @@ ios.lookup.migration.preparing.body = 等待发送的内容会留在这台设备
 
 ios.lookup.migration.preparing.title = 正在准备这台设备
 
-ios.lookup.migration.replace.confirm.body = 这台设备会继续沿用自己的名称和历史。所选设备将失去对你的 journal 的访问权限。
+ios.lookup.migration.replace.confirm.body = 这台设备会接管所选设备在你的 journal 中的名称和历史。所选设备将失去对你的 journal 的访问权限。
 
 ios.lookup.migration.replace.confirm.cancel = 取消
 
@@ -1424,7 +1424,7 @@ ios.lookup.unknown.journal.slot.word.n2 = 出示
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = 屏幕
 
-ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
 ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
 
@@ -1454,7 +1454,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = 当你在手表上开始一个时刻时，solstone 应用会收下你在这段时间分享的位置信息。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 应用会收下你在手表上开始的时刻中的音频。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 应用会收下你在手表上开始的时刻以及你打开的 glow 期间的音频。你分享的内容会先留在手表上，等能传到你的 iphone 时再传过去，随后送到你的 journal。
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1474,15 +1474,15 @@ ios.observer.audioinputunavailable = 音频输入不可用
 
 ios.observer.body = 轻点以让它继续。否则它会自行结束。
 
-ios.observer.makesamplebuffer = 块缓冲创建失败
+ios.observer.makesamplebuffer = 音频无法继续运行。重试启动。
 
-ios.observer.makesamplebuffer2 = 块缓冲填充失败
+ios.observer.makesamplebuffer2 = 音频无法继续运行。重试启动。
 
-ios.observer.makesamplebuffer3 = 格式描述创建失败
+ios.observer.makesamplebuffer3 = 音频无法继续运行。重试启动。
 
-ios.observer.makesamplebuffer4 = 无声道数据
+ios.observer.makesamplebuffer4 = 音频无法继续运行。重试启动。
 
-ios.observer.makesamplebuffer5 = 样本缓冲创建失败
+ios.observer.makesamplebuffer5 = 音频无法继续运行。重试启动。
 
 ios.observer.message = 收下音频时，音频会话发生变化
 
@@ -1502,7 +1502,7 @@ ios.observer.resolve = 无效端点
 
 ios.observer.resolve2 = 不支持的端点
 
-ios.observer.rotate = 不支持的音频格式
+ios.observer.rotate = 音频无法切换文件。重试启动。
 
 ios.observer.share = 分享
 
@@ -1510,9 +1510,9 @@ ios.observer.sourcereasonlistfailed = source={ $path } reason=列出失败
 
 ios.observer.stallwaitinglabel = 等待
 
-ios.observer.startsession = 优先级不足
+ios.observer.startsession = 音频目前无法启动。重试。
 
-ios.observer.startsession2 = 缺少段 ID
+ios.observer.startsession2 = 音频目前无法启动。重试。
 
 ios.observer.title = 你的实时会话即将结束
 
@@ -1584,9 +1584,9 @@ ios.onboarding.journallivespromise = 你的 journal 始终是私密的，而且�
 
 ios.pairing.back = 返回
 
-ios.pairing.body3 = 把手机对准这个码
+ios.pairing.body3 = 将这台设备对准配对码
 
-ios.pairing.cameraunavailablemessage = solstone 的相机权限已关闭。可在“设置”中开启权限，也可改为粘贴配对链接。
+ios.pairing.cameraunavailablemessage = solstone 的相机权限已关闭。在“设置”中开启，或改为粘贴配对链接。
 
 ios.pairing.cameraunavailablemessage2 = 这台设备不允许访问相机。改用粘贴配对链接的方式。
 
@@ -1982,7 +1982,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = 这台设备保存的内容
 
 ios.sourcevocabularyswift.openthesetuppage = 打开首次设置页面
 
-ios.sourcevocabularyswift.scanitspairingcode = 扫描 journal 的配对码
+ios.sourcevocabularyswift.scanitspairingcode = 粘贴配对链接或扫描配对码
 
 ios.sourcevocabularyswift.sendyourselfthelink = 把链接发送给你自己
 
@@ -2118,23 +2118,23 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=丢弃零字�
 
 ios.transfer.quarantineobserverresidue3.native = 游离数据块
 
-ios.transfer.receiptshortdetail = 无法读取这次录制中的一个文件。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail = 这次录下的文件中有个文件无法读取。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail2 = 这次录制中的一个文件与你的 journal 里的内容不一致。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail2 = 这次录下的文件中有个文件与你的 journal 里的内容不一致。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail3 = 这次录制中的一个文件与你的 journal 里的文件大小不同。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail3 = 这次录下的文件中有个文件与你的 journal 里的文件大小不同。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail4 = 这段录音需要处理，仍保存在你的手机上。
+ios.transfer.receiptshortdetail4 = 这次录下的内容需要处理。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail5 = 你的 journal 尚未确认这次录制中的文件。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail5 = 你的 journal 尚未确认这次录下的文件。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail6 = 你的 journal 已收到这次录制，但尚未保存文件。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail6 = 你的 journal 已有这次录下的内容，但尚未保留文件。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail7 = 你的 journal 发回的回执漏列了这次录制中的一个文件。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail7 = 你的 journal 发回的回执漏列了这次录下的某个文件。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail8 = 你的 journal 发回的回执列出了这次录制并未发送的文件。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail8 = 你的 journal 发回的回执列出了这次未发送的文件。它仍留在这台设备上。
 
-ios.transfer.receiptshortdetail9 = 你的 journal 发回的回执重复列出了同一个文件。录下的内容仍在你的手机上。
+ios.transfer.receiptshortdetail9 = 你的 journal 发回的回执重复列出了同一个文件。它仍留在这台设备上。
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=重新分类失败
 
@@ -2338,7 +2338,7 @@ ios.watch.classificationtext7 = 中继套件存在 { $hole1 }
 
 ios.watch.classificationtext8 = 来源 { $rawValue }
 
-ios.watch.controlhint.native = 关闭 solstone 应用
+ios.watch.controlhint.native = 停止音频
 
 ios.watch.diagnosticevidencetext = 可用 · { $hole1 }
 
@@ -2642,7 +2642,7 @@ ios.watchelapsedduration.m = { $value0 } 分钟
 
 ios.watchelapsedduration.s = { $value0 } 秒
 
-ios.watchhomeview.turnsthesolstoneappon = 开启 solstone 应用
+ios.watchhomeview.turnsthesolstoneappon = 启动音频
 
 ios.plural.calendarvocabulary.n62 =
     { $count ->
@@ -3932,7 +3932,7 @@ ios.app.finishsyncingpausedheadline = 后台同步已暂停
 ios.app.finishsyncingunavailablebody = 保持 solstone 应用打开以完成同步。
 ios.app.finishsyncingsystembytesubtitle = { $sent } / { $total }
 ios.app.finishsyncingsystemchecking = 正在检查传输
-ios.app.finishsyncingsystemdonesubtitle = 在你的 journal 里
+ios.app.finishsyncingsystemdonesubtitle = 已送到你的 journal
 ios.app.finishsyncingsystempausedfallback = 在这台设备上
 ios.app.exportbgsystembytesubtitle = { $written } / { $total }
 ios.app.exportbgsystempreparing = 正在准备副本
@@ -4018,7 +4018,7 @@ ios.glow.settings.sensitivity.reset = 重置为 3x
 ios.glow.settings.title = glow
 ios.glow.state.bothdenied = 麦克风和相机已关闭 · 仅限打字
 ios.glow.state.camerabusy = 相机不可用 · 另一个应用正在使用
-ios.glow.state.cameradeniedsheet = solstone 的相机权限已关闭。在设置中开启后，即可在 glow 中使用相机。
+ios.glow.state.cameradeniedsheet = solstone 的相机权限已关闭。在“设置”中开启后，即可在 glow 中使用相机。
 ios.glow.state.cameraunavailable = 相机不可用
 ios.glow.state.micdenied.desktop = 麦克风已关闭 · 仅限打字
 ios.glow.state.micdenied.mobile = 麦克风已关闭 · 打字模式
@@ -4171,3 +4171,44 @@ ios.webtile.closed = 这张卡片已关闭。如果仍在主页上，可从主�
 ios.webtile.menu.manage = 在卡片页管理
 ios.webtile.menu.reload = 重新加载卡片
 ios.webtile.offline = 目前连不上你的 journal。重新连接即可打开这张卡片。
+
+ios.addmore.needsjournal = 需要 journal
+ios.dashboard.note.ipad = 在这台 ipad 上打开仪表盘前，使用 { $biometric } 或你的 ipad 密码。无论是否设置 journal PIN 均可用。
+ios.dashboard.note.iphone = 在这台 iphone 上打开仪表盘前，使用 { $biometric } 或你的 iphone 密码。无论是否设置 journal PIN 均可用。
+ios.glow.guide.watch.body = 语音模式下麦克风会保持开启。你分享的内容会进入你的 journal，glow 也会教 journal 识别你自己的声音。
+ios.glow.guide.watch.finish = 放下手腕，或从底部向上轻扫即可完成。
+ios.glow.guide.watch.open.apple = 在 solstone 应用中向下拉动，或向上转动数码表冠，即可打开 glow。
+ios.glow.guide.watch.tap = 轻点中间关闭麦克风，改为点选笔记。
+ios.glow.remove.title = 移除这个 glow？
+ios.glow.settings.cameras.restricted = 这台设备不允许访问相机。
+ios.glow.watch.mode.tap.a11y = 切换到点选模式
+ios.glow.watch.state.micdenied = 麦克风已关闭 · 仅限点选
+ios.glow.watch.state.micdenied.help = 在手表设置中允许访问麦克风，即可在 glow 中使用你的声音。
+ios.glow.watch.state.miclost = 麦克风已停止 · 已切换为点选
+ios.glow.watch.state.micunavailable = 麦克风不可用 · 仅限点选
+ios.glow.watch.tap.back.a11y = 返回
+ios.glow.watch.tap.body = 身体
+ios.glow.watch.tap.feel = 感受
+ios.glow.watch.tap.mind = 思绪
+ios.glow.watch.tap.moment = 时刻
+ios.glow.watch.tap.recent = 最近
+ios.glow.watch.tap.voice = 返回语音模式
+ios.home.tile.subline.audio = 来自麦克风的声音
+ios.home.tile.subline.location = 你去过的地方
+ios.home.tile.subline.screen = 屏幕上的内容
+ios.journalgap.weekday.friday = 星期五
+ios.journalgap.weekday.monday = 星期一
+ios.journalgap.weekday.saturday = 星期六
+ios.journalgap.weekday.sunday = 星期日
+ios.journalgap.weekday.thursday = 星期四
+ios.journalgap.weekday.tuesday = 星期二
+ios.journalgap.weekday.wednesday = 星期三
+ios.pairing.connecttitle = 连接你的 journal
+ios.pairing.pasteplaceholder = 粘贴配对链接
+ios.pairing.scancode = 扫描配对码
+ios.safari.remove.title = 移除这个页面？
+ios.social.join.status.needsupdate = 刚刚检查过。你的 journal 无法打开此邀请。
+ios.social.join.status.notready = 刚刚检查过。你的 journal 正在设置或恢复中。
+ios.transfer.missingpayload = 一个等待发送的文件已不在这台设备上。
+ios.transfer.payloadunreadable = 无法在这台设备上读取此项内容。
+ios.watch.controlhint.starting = 取消启动音频

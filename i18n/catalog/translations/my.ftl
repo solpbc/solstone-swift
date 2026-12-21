@@ -100,7 +100,7 @@ ios.app.elapsedaccessibilitylabel = { $formatted } ကြာ { $observerActiveSu
 
 ios.app.enrolledcontent = မိုက်ခရိုဖုန်း အသုံးပြုခွင့်အတွက် ios Settings ကို ဖွင့်သည်။
 
-ios.app.enrollingsubtextpaired = ပြင်ဆင်နေသည်။ ဂျာနယ်နှင့် ချိတ်ဆက်နေသည်။
+ios.app.enrollingsubtextpaired = ပြင်ဆင်နေသည်…
 
 ios.app.finishsyncingbutton = နောက်ကွယ်တွင် ဆက်ပို့
 
@@ -494,9 +494,9 @@ ios.app.sourcestatereadytosetuplabel = စီစဉ်သတ်မှတ်ရ�
 
 ios.app.stalllastreached = နောက်ဆုံး ဆက်သွယ်၍ ရခဲ့ချိန် { $relative }။
 
-ios.app.stallpairagaindetail = ဂျာနယ်၏ ကွန်ပျူတာ ဖွင့်ထားပြီး ဤသို့ ဆက်ဖြစ်နေလျှင် ဂျာနယ်လိပ်စာ အသစ်များ ရှိနိုင်သည်။ ပြန်တွဲချိတ်လျှင် ဤဖုန်းက လက်ရှိလိပ်စာများ ရမည်။
+ios.app.stallpairagaindetail = သင့်ဂျာနယ်၏ ကွန်ပျူတာကို ဖွင့်ထားပြီး ဤသို့ ဆက်ဖြစ်နေပါက သင့်ဂျာနယ်တွင် လိပ်စာအသစ်များ ရှိနိုင်သည်။ ပြန်တွဲချိတ်ပါက ဤစက်သည် လက်ရှိလိပ်စာများကို ရရှိမည်။
 
-ios.app.stalltrieseveryaddress = ဂျာနယ်က ဤဖုန်းကို ပေးခဲ့သည့် လိပ်စာတိုင်းကို စမ်းသည်။
+ios.app.stalltrieseveryaddress = သင့်ဂျာနယ်က ဤစက်သို့ ပေးထားသည့် လိပ်စာတိုင်းကို စမ်းသပ်သည်။
 
 ios.app.stalltryinglabel = ကြိုးစားနေသည်…
 
@@ -558,7 +558,7 @@ ios.app.watchactivationlabel = အသက်သွင်းမှု
 
 ios.app.watchactivationnotactivated = အသက်မသွင်းရသေးပါ
 
-ios.app.watchappupdatehowtobody = လက်ပတ်နာရီတွင် "ရပ်" ကို နှိပ်ပါ။ solstone ထဲတွင်ပင် ဆလိုက်ဒါများ ပေါ်လာသည်အထိ ဘေးခလုတ်ကို ဖိထားပါ။ ထို့နောက် နာရီမျက်နှာပြင် ပေါ်လာသည်အထိ Digital Crown ကို ဖိထားပါ။ လက်ပတ်နာရီက အပ်ဒိတ်ကို အပြီးလုပ်မည်။ solstone ကို ဖွင့်ပြီး "စတင်" ကို ထပ်နှိပ်ပါ။
+ios.app.watchappupdatehowtobody = ဖွင့်ထားပါက လက်ပတ်နာရီပေါ်တွင် "ရပ်" ကို နှိပ်ပါ။ ထို့နောက် solstone ထဲတွင်ပင် ဆလိုက်ဒါများ ပေါ်လာသည်အထိ ဘေးခလုတ်ကို ဖိထားပြီး နာရီမျက်နှာပြင် ပေါ်လာသည်အထိ Digital Crown ကို ဖိထားပါ။ လက်ပတ်နာရီက အပ်ဒိတ်ကို အပြီးသတ်မည်။ solstone ကို ဖွင့်ပြီး "စတင်" ကို ထပ်နှိပ်ပါ။
 
 ios.app.watchappupdatehowtosummary = အပ်ဒိတ်လုပ်နည်း
 
@@ -1130,7 +1130,7 @@ ios.home.shelftitle3 = အသိပေးချက်များ
 
 ios.home.shelftitle4 = ဤစက်
 
-ios.home.showingunpairconfirm = ဤစက်ကို တွဲဖြုတ်ပြီး ကနဦး စီစဉ်သတ်မှတ်ရာသို့ ပြန်သွားသည်
+ios.home.showingunpairconfirm = ဤစက်ကို သင့်ဂျာနယ်မှ တွဲဖြုတ်သည်
 
 ios.home.statustext = ဖွင့်မရပါ။ ခဏနေ ထပ်စမ်းပါ။
 
@@ -1360,7 +1360,7 @@ ios.lookup.migration.preparing.body = အဆင်သင့် မဖြစ်�
 
 ios.lookup.migration.preparing.title = ဤစက်ကို ပြင်ဆင်နေသည်
 
-ios.lookup.migration.replace.confirm.body = ဤစက်က ထိုစက်၏ အမည်နှင့် မှတ်တမ်းကို ဆက်သုံးမည်။ ရွေးထားသည့်စက်က သင့်ဂျာနယ်ကို အသုံးပြုခွင့် ဆုံးရှုံးမည်။
+ios.lookup.migration.replace.confirm.body = ဤစက်သည် ရွေးထားသည့် စက်၏ သင့်ဂျာနယ်ထဲရှိ အမည်နှင့် ယခင်မှတ်တမ်းကို ဆက်လက်ရယူသုံးမည်။ ရွေးထားသည့် စက်သည် သင့်ဂျာနယ်သို့ ဝင်ရောက်အသုံးပြုခွင့် ဆုံးရှုံးမည်။
 
 ios.lookup.migration.replace.confirm.cancel = ပယ်ဖျက်
 
@@ -1424,7 +1424,7 @@ ios.lookup.unknown.journal.slot.word.n2 = ပြထား
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = မျက်နှာပြင်
 
-ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
 ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
 
@@ -1454,7 +1454,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = လက်ပတ်နာရီတွင် ကိုယ်တိုင် စတင်သည့် အခိုက်အတန့်အတွင်း မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် solstone အက်ပ်က တည်နေရာကို လက်ခံသည်။ မျှဝေသည်များကို iphone သို့ ပို့ပြီး ထိုမှ သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီတွင် သိမ်းထားသည်။
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone အက်ပ်က လက်ပတ်နာရီတွင် ကိုယ်တိုင် စတင်သည့် အခိုက်အတန့်မှ အသံကို လက်ခံသည်။ မျှဝေသည်များကို iphone သို့ ပို့ပြီး ထိုမှ သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီတွင် သိမ်းထားသည်။
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone အက်ပ်သည် လက်ပတ်နာရီပေါ်တွင် သင်စတင်သည့် အခိုက်အတန့်နှင့် သင်ဖွင့်သည့် glow များအတွင်းမှ အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့် iphone သို့ ပို့နိုင်သည်အထိ၊ ထိုမှတစ်ဆင့် သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီပေါ်တွင် ဆက်ရှိနေသည်။
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1474,15 +1474,15 @@ ios.observer.audioinputunavailable = အသံအဝင် မရနိုင်
 
 ios.observer.body = ဆက်လုပ်နေစေရန် နှိပ်ပါ။ မနှိပ်လျှင် အလိုအလျောက် ပြီးဆုံးမည်။
 
-ios.observer.makesamplebuffer = block buffer ဖန်တီးမှု မအောင်မြင်ပါ
+ios.observer.makesamplebuffer = အသံကို ဆက်လည်ပတ်မရခဲ့ပါ။ ပြန်စတင်ကြည့်ပါ။
 
-ios.observer.makesamplebuffer2 = block buffer ဖြည့်မှု မအောင်မြင်ပါ
+ios.observer.makesamplebuffer2 = အသံကို ဆက်လည်ပတ်မရခဲ့ပါ။ ပြန်စတင်ကြည့်ပါ။
 
-ios.observer.makesamplebuffer3 = ဖော်မတ် ဖော်ပြချက် ဖန်တီးမှု မအောင်မြင်ပါ
+ios.observer.makesamplebuffer3 = အသံကို ဆက်လည်ပတ်မရခဲ့ပါ။ ပြန်စတင်ကြည့်ပါ။
 
-ios.observer.makesamplebuffer4 = အသံချန်နယ် ဒေတာ မရှိပါ
+ios.observer.makesamplebuffer4 = အသံကို ဆက်လည်ပတ်မရခဲ့ပါ။ ပြန်စတင်ကြည့်ပါ။
 
-ios.observer.makesamplebuffer5 = sample buffer ဖန်တီးမှု မအောင်မြင်ပါ
+ios.observer.makesamplebuffer5 = အသံကို ဆက်လည်ပတ်မရခဲ့ပါ။ ပြန်စတင်ကြည့်ပါ။
 
 ios.observer.message = အသံ လက်ခံနေချိန်တွင် အသံဆက်ရှင် ပြောင်းသွားသည်
 
@@ -1502,7 +1502,7 @@ ios.observer.resolve = ချိတ်ဆက်ရာလိပ်စာ မမ�
 
 ios.observer.resolve2 = ပံ့ပိုးမထားသည့် ချိတ်ဆက်ရာလိပ်စာ
 
-ios.observer.rotate = ပံ့ပိုးမထားသည့် အသံဖော်မတ်
+ios.observer.rotate = အသံသည် ဖိုင်ပြောင်းမရခဲ့ပါ။ ပြန်စတင်ကြည့်ပါ။
 
 ios.observer.share = မျှဝေ
 
@@ -1510,9 +1510,9 @@ ios.observer.sourcereasonlistfailed = source={ $path } reason=စာရင်း
 
 ios.observer.stallwaitinglabel = စောင့်နေသည်
 
-ios.observer.startsession = ဦးစားပေးအဆင့် မလုံလောက်ပါ
+ios.observer.startsession = အသံကို ယခု စတင်မရခဲ့ပါ။ ထပ်စမ်းပါ။
 
-ios.observer.startsession2 = အပိုင်း ID မရှိပါ
+ios.observer.startsession2 = အသံကို ယခု စတင်မရခဲ့ပါ။ ထပ်စမ်းပါ။
 
 ios.observer.title = တိုက်ရိုက်ဆက်ရှင် မကြာမီ ပြီးဆုံးမည်
 
@@ -1584,9 +1584,9 @@ ios.onboarding.journallivespromise = သင့်ဂျာနယ်သည် အ
 
 ios.pairing.back = နောက်သို့
 
-ios.pairing.body3 = ဖုန်းကို ကုဒ်သို့ ချိန်ပါ
+ios.pairing.body3 = ဤစက်ကို ကုဒ်သို့ ချိန်ပါ
 
-ios.pairing.cameraunavailablemessage = solstone အတွက် ကင်မရာ အသုံးပြုခွင့် ပိတ်ထားသည်။ "Settings" တွင် ဖွင့်ပါ၊ သို့မဟုတ် တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
+ios.pairing.cameraunavailablemessage = solstone အတွက် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသည်။ Settings တွင် ဖွင့်ပါ၊ သို့မဟုတ် တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
 
 ios.pairing.cameraunavailablemessage2 = ဤစက်တွင် ကင်မရာ အသုံးပြုခွင့် မပေးထားပါ။ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
 
@@ -1632,7 +1632,7 @@ ios.pairing.message8 = ထိုလိပ်စာက ဤစက်ကို ပ�
 
 ios.pairing.message9 = ထိုတွဲချိတ်လင့်ခ်က ဖွင့်မရသော လိပ်စာကို ညွှန်းသည်။ သင့်ဂျာနယ်မှ လင့်ခ်ကို ထပ်ကူးပြီး ထပ်စမ်းပါ။
 
-ios.pairing.pairingcontent = တွဲချိတ်မှုအမှား၊ { $errorMessage }
+ios.pairing.pairingcontent = တွဲချိတ်မှု အမှား : { $errorMessage }
 
 ios.pairing.pairingcontent3 = ဤစက်ကို တွဲချိတ်
 
@@ -1982,7 +1982,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = ဤစက်က သိမ�
 
 ios.sourcevocabularyswift.openthesetuppage = ကနဦး စီစဉ်သတ်မှတ်မှု စာမျက်နှာ ဖွင့်
 
-ios.sourcevocabularyswift.scanitspairingcode = တွဲချိတ်ကုဒ်ကို စကင်ဖတ်
+ios.sourcevocabularyswift.scanitspairingcode = တွဲချိတ်လင့်ခ် ကူးထည့်ပါ သို့မဟုတ် ကုဒ် စကင်ဖတ်ပါ
 
 ios.sourcevocabularyswift.sendyourselfthelink = လင့်ခ်ကို မိမိထံ ပို့
 
@@ -2118,23 +2118,23 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=0-byte ဖိ�
 
 ios.transfer.quarantineobserverresidue3.native = ကျန်ရစ်သည့် အပိုင်း
 
-ios.transfer.receiptshortdetail = ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင်ကို ဖတ်မရပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail = ဤအသံဖိုင်ထဲရှိ ဖိုင်တစ်ဖိုင်ကို ဖတ်မရခဲ့ပါ။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail2 = ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင်က သင့်ဂျာနယ်ထဲရှိ ဖိုင်နှင့် မကိုက်ညီပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail2 = ဤအသံဖိုင်ထဲရှိ ဖိုင်တစ်ဖိုင်သည် သင့်ဂျာနယ်ထဲရှိ ဖိုင်နှင့် မကိုက်ညီပါ။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail3 = ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင်၏ အရွယ်အစားက သင့်ဂျာနယ်ထဲရှိ ဖိုင်နှင့် မတူပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail3 = ဤအသံဖိုင်ထဲရှိ ဖိုင်တစ်ဖိုင်၏ အရွယ်အစားသည် သင့်ဂျာနယ်ထဲရှိ ဖိုင်နှင့် မတူပါ။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail4 = ဤအသံဖိုင်ကို စစ်ဆေးရန်လိုသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail4 = ဤအသံဖိုင်သည် စစ်ဆေးရန်လိုသည်။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail5 = သင့်ဂျာနယ်က ဤအသံဖိုင်အစုထဲရှိ ဖိုင်များကို အတည်မပြုခဲ့ပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail5 = သင့်ဂျာနယ်သည် ဤအသံဖိုင်ထဲရှိ ဖိုင်များကို အတည်မပြုခဲ့ပါ။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail6 = သင့်ဂျာနယ်တွင် ဤအသံဖိုင်အစု ရှိသော်လည်း ဤဖိုင်ကို မသိမ်းထားပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail6 = သင့်ဂျာနယ်တွင် ဤအသံဖိုင် ရှိသော်လည်း ဖိုင်ကို သိမ်းမထားပါ။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail7 = ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင် ပါမလာပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail7 = သင့်ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဤအသံဖိုင်မှ ဖိုင်တစ်ဖိုင် ပါမလာပါ။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail8 = ဤအသံဖိုင်အစုမှ မပို့ခဲ့သည့် ဖိုင်တစ်ဖိုင်ကို ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဖော်ပြထားသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail8 = သင့်ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဤအသံဖိုင်မှ မပို့ခဲ့သည့် ဖိုင်တစ်ဖိုင်ကို ဖော်ပြထားသည်။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
-ios.transfer.receiptshortdetail9 = ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဖိုင်တစ်ဖိုင်တည်းကို တစ်ကြိမ်မက ဖော်ပြထားသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။
+ios.transfer.receiptshortdetail9 = သင့်ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဖိုင်တစ်ဖိုင်တည်းကို တစ်ကြိမ်မက ဖော်ပြထားသည်။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=အမျိုးအစား ပြန်ခွဲမှု မအောင်မြင်ပါ
 
@@ -2338,7 +2338,7 @@ ios.watch.classificationtext7 = ရီလေး အစုအဝေး ရှိ�
 
 ios.watch.classificationtext8 = ရင်းမြစ် { $rawValue }
 
-ios.watch.controlhint.native = solstone အက်ပ်ကို ပိတ်သည်
+ios.watch.controlhint.native = အသံကို ရပ်သည်
 
 ios.watch.diagnosticevidencetext = ရနိုင်သည် · { $hole1 }
 
@@ -2642,7 +2642,7 @@ ios.watchelapsedduration.m = { $value0 } မိနစ်
 
 ios.watchelapsedduration.s = { $value0 } စက္ကန့်
 
-ios.watchhomeview.turnsthesolstoneappon = solstone အက်ပ်ကို ဖွင့်သည်
+ios.watchhomeview.turnsthesolstoneappon = အသံကို စတင်သည်
 
 ios.plural.calendarvocabulary.n62 =
     { $count ->
@@ -3983,7 +3983,7 @@ ios.app.finishsyncingpausedheadline = နောက်ကွယ်ပို့မ
 ios.app.finishsyncingunavailablebody = အပြီးပို့ရန် solstone အက်ပ်ကို ဖွင့်ထားပါ။
 ios.app.finishsyncingsystembytesubtitle = { $total } အနက် { $sent }
 ios.app.finishsyncingsystemchecking = ပို့ဆောင်မှု စစ်ဆေးနေသည်
-ios.app.finishsyncingsystemdonesubtitle = သင့်ဂျာနယ်ထဲတွင်
+ios.app.finishsyncingsystemdonesubtitle = သင့်ဂျာနယ်ထဲ ရောက်ပြီး
 ios.app.finishsyncingsystempausedfallback = ဤစက်တွင်
 ios.app.exportbgsystembytesubtitle = { $total } အနက် { $written }
 ios.app.exportbgsystempreparing = မိတ္တူ ပြင်ဆင်နေသည်
@@ -4069,7 +4069,7 @@ ios.glow.settings.sensitivity.reset = 3x သို့ ပြန်ထား
 ios.glow.settings.title = glow
 ios.glow.state.bothdenied = မိုက်ခရိုဖုန်းနှင့် ကင်မရာ ပိတ်ထားသည် · စာရိုက်သာ
 ios.glow.state.camerabusy = ကင်မရာ မရနိုင်ပါ · အခြားအက်ပ်က သုံးနေသည်
-ios.glow.state.cameradeniedsheet = solstone အတွက် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသည်။ glow တွင် ကင်မရာ သုံးရန် ဆက်တင်များတွင် ဖွင့်ပါ။
+ios.glow.state.cameradeniedsheet = solstone အတွက် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသည်။ glow တွင် ကင်မရာ သုံးရန် Settings တွင် ဖွင့်ပါ။
 ios.glow.state.cameraunavailable = ကင်မရာ မရနိုင်ပါ
 ios.glow.state.micdenied.desktop = မိုက်ခရိုဖုန်း ပိတ်ထားသည် · စာရိုက်သာ
 ios.glow.state.micdenied.mobile = မိုက်ခရိုဖုန်း ပိတ်ထားသည် · စာရိုက်မုဒ်
@@ -4222,3 +4222,44 @@ ios.webtile.closed = ဤ tile ပိတ်သွားသည်။ ရှိန�
 ios.webtile.menu.manage = tiles တွင် စီမံ
 ios.webtile.menu.reload = tile ပြန်ဖွင့်
 ios.webtile.offline = သင့်ဂျာနယ်သို့ ယခု ချိတ်ဆက်မရပါ။ ဤ tile ကို ဖွင့်ရန် ပြန်ချိတ်ဆက်ပါ။
+
+ios.addmore.needsjournal = ဂျာနယ် လိုအပ်သည်
+ios.dashboard.note.ipad = ဤ ipad ပေါ်တွင် ဒက်ရှ်ဘုတ်ကို မဖွင့်မီ { $biometric } သို့မဟုတ် သင့် ipad လျှို့ဝှက်ကုဒ်ကို သုံးသည်။ ဂျာနယ် PIN ရှိသည်ဖြစ်စေ၊ မရှိသည်ဖြစ်စေ အလုပ်လုပ်သည်။
+ios.dashboard.note.iphone = ဤ iphone ပေါ်တွင် ဒက်ရှ်ဘုတ်ကို မဖွင့်မီ { $biometric } သို့မဟုတ် သင့် iphone လျှို့ဝှက်ကုဒ်ကို သုံးသည်။ ဂျာနယ် PIN ရှိသည်ဖြစ်စေ၊ မရှိသည်ဖြစ်စေ အလုပ်လုပ်သည်။
+ios.glow.guide.watch.body = အသံမုဒ်တွင် မိုက်ခရိုဖုန်း ဖွင့်ထားသည်။ သင်မျှဝေသည့်အရာများ သင့်ဂျာနယ်ထဲ ရောက်သွားမည်။ glow များသည် သင့်ကိုယ်ပိုင်အသံကိုလည်း သင့်ဂျာနယ်အား သင်ပေးသည်။
+ios.glow.guide.watch.finish = ပြီးဆုံးရန် လက်ကောက်ဝတ် ချပါ သို့မဟုတ် အောက်ခြေမှ အပေါ်သို့ ပွတ်ဆွဲပါ။
+ios.glow.guide.watch.open.apple = glow ဖွင့်ရန် solstone အက်ပ်ထဲတွင် အောက်သို့ ဆွဲချပါ သို့မဟုတ် Digital Crown ကို အပေါ်သို့ လှည့်ပါ။
+ios.glow.guide.watch.tap = မိုက်ခရိုဖုန်း ပိတ်ပြီး မှတ်စုများ ရွေးရန် အလယ်ကို နှိပ်ပါ။
+ios.glow.remove.title = ဤ glow ကို ဖယ်ရှားပါမလား။
+ios.glow.settings.cameras.restricted = ဤစက်တွင် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့်ကို ခွင့်မပြုထားပါ။
+ios.glow.watch.mode.tap.a11y = နှိပ်ရွေးခြင်းသို့ ပြောင်း
+ios.glow.watch.state.micdenied = မိုက်ခရိုဖုန်း ပိတ်ထားသည် · နှိပ်ရွေးခြင်းသာ
+ios.glow.watch.state.micdenied.help = glow တွင် အသံသုံးရန် လက်ပတ်နာရီ၏ ဆက်တင်များတွင် မိုက်ခရိုဖုန်း ဝင်ရောက်အသုံးပြုခွင့် ပေးပါ။
+ios.glow.watch.state.miclost = မိုက်ခရိုဖုန်း ရပ်သွားသည် · နှိပ်ရွေးခြင်းသို့ ပြောင်းလိုက်သည်
+ios.glow.watch.state.micunavailable = မိုက်ခရိုဖုန်း မရနိုင်ပါ · နှိပ်ရွေးခြင်းသာ
+ios.glow.watch.tap.back.a11y = နောက်သို့
+ios.glow.watch.tap.body = ခန္ဓာကိုယ်
+ios.glow.watch.tap.feel = ခံစားချက်
+ios.glow.watch.tap.mind = စိတ်
+ios.glow.watch.tap.moment = အခိုက်အတန့်
+ios.glow.watch.tap.recent = လတ်တလော
+ios.glow.watch.tap.voice = အသံမုဒ်သို့ ပြန်သွား
+ios.home.tile.subline.audio = သင့်မိုက်ခရိုဖုန်းမှ အသံ
+ios.home.tile.subline.location = သင် သွားလာသည့် နေရာများ
+ios.home.tile.subline.screen = သင့်မျက်နှာပြင်ပေါ်ရှိ အရာ
+ios.journalgap.weekday.friday = သောကြာ
+ios.journalgap.weekday.monday = တနင်္လာ
+ios.journalgap.weekday.saturday = စနေ
+ios.journalgap.weekday.sunday = တနင်္ဂနွေ
+ios.journalgap.weekday.thursday = ကြာသပတေး
+ios.journalgap.weekday.tuesday = အင်္ဂါ
+ios.journalgap.weekday.wednesday = ဗုဒ္ဓဟူး
+ios.pairing.connecttitle = သင့်ဂျာနယ် ချိတ်ဆက်
+ios.pairing.pasteplaceholder = တွဲချိတ်လင့်ခ် ကူးထည့်
+ios.pairing.scancode = ကုဒ် စကင်ဖတ်
+ios.safari.remove.title = ဤစာမျက်နှာကို ဖယ်ရှားပါမလား။
+ios.social.join.status.needsupdate = ခုနက စစ်ဆေးပြီးပြီ။ သင့်ဂျာနယ်သည် ဤဖိတ်ကြားချက်ကို ဖွင့်မရပါ။
+ios.social.join.status.notready = ခုနက စစ်ဆေးပြီးပြီ။ သင့်ဂျာနယ်ကို စီစဉ်သတ်မှတ်နေသည် သို့မဟုတ် ပြန်ယူနေသည်။
+ios.transfer.missingpayload = ပို့ရန် စောင့်နေသည့် ဖိုင်သည် ဤစက်ပေါ်တွင် မရှိတော့ပါ။
+ios.transfer.payloadunreadable = ဤအရာကို ဤစက်ပေါ်တွင် ဖတ်မရခဲ့ပါ။
+ios.watch.controlhint.starting = အသံ စတင်ခြင်းကို ပယ်ဖျက်သည်

@@ -100,7 +100,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext }, { $formatted } �
 
 ios.app.enrolledcontent = माइक्रोफ़ोन की अनुमति के लिए iOS की सेटिंग्स खोलता है।
 
-ios.app.enrollingsubtextpaired = तैयारी जारी है। आपके जर्नल से कनेक्शन बन रहा है।
+ios.app.enrollingsubtextpaired = तैयारी जारी है…
 
 ios.app.finishsyncingbutton = बैकग्राउंड में सिंक जारी रखें
 
@@ -494,9 +494,9 @@ ios.app.sourcestatereadytosetuplabel = सेटअप के लिए तै�
 
 ios.app.stalllastreached = आखिरी कनेक्शन { $relative }।
 
-ios.app.stallpairagaindetail = अगर आपके जर्नल का कंप्यूटर चालू है और ऐसा बार-बार हो रहा है, तो शायद आपके जर्नल के पते बदल गए हैं। दोबारा जोड़ी बनाने पर इस फ़ोन को मौजूदा पते मिलते हैं।
+ios.app.stallpairagaindetail = अगर आपके जर्नल का कंप्यूटर चालू है और ऐसा बार-बार हो रहा है, तो शायद आपके जर्नल के पते बदल गए हैं। फिर से जोड़ी बनाने पर इस डिवाइस को मौजूदा पते मिलते हैं।
 
-ios.app.stalltrieseveryaddress = आपके जर्नल ने इस फ़ोन को जो पते दिए हैं, उन सभी पर कोशिश होती है।
+ios.app.stalltrieseveryaddress = आपके जर्नल ने इस डिवाइस को जो पते दिए हैं, उन सभी पर कोशिश होती है।
 
 ios.app.stalltryinglabel = कोशिश जारी है…
 
@@ -558,7 +558,7 @@ ios.app.watchactivationlabel = सक्रियण
 
 ios.app.watchactivationnotactivated = सक्रिय नहीं
 
-ios.app.watchappupdatehowtobody = अपनी घड़ी पर "रोकें" पर टैप करें। फिर solstone में रहते हुए साइड बटन तब तक दबाए रखें जब तक स्लाइडर न दिखें। फिर Digital Crown तब तक दबाए रखें जब तक वॉच फ़ेस न दिखे। आपकी घड़ी अपडेट पूरा करती है। solstone खोलें और फिर "शुरू करें" पर टैप करें।
+ios.app.watchappupdatehowtobody = अगर यह चालू है, तो अपनी घड़ी पर "रोकें" पर टैप करें। फिर solstone में रहते हुए साइड बटन तब तक दबाए रखें जब तक स्लाइडर न दिखें, और Digital Crown तब तक दबाए रखें जब तक वॉच फ़ेस न दिखे। आपकी घड़ी अपडेट पूरा करती है। solstone खोलें और फिर "शुरू करें" पर टैप करें।
 
 ios.app.watchappupdatehowtosummary = अपडेट कैसे करें
 
@@ -1130,7 +1130,7 @@ ios.home.shelftitle3 = सूचनाएँ
 
 ios.home.shelftitle4 = यह डिवाइस
 
-ios.home.showingunpairconfirm = इस डिवाइस की जोड़ी हटाता है और शुरुआती सेटअप पर लौटाता है
+ios.home.showingunpairconfirm = इस डिवाइस की आपके जर्नल से जोड़ी हटाता है
 
 ios.home.statustext = चालू नहीं हो सका। थोड़ी देर में फिर कोशिश करें।
 
@@ -1360,7 +1360,7 @@ ios.lookup.migration.preparing.body = तैयार होने तक भे
 
 ios.lookup.migration.preparing.title = यह डिवाइस तैयार हो रहा है
 
-ios.lookup.migration.replace.confirm.body = इस डिवाइस का नाम और इतिहास बना रहता है। चुने गए डिवाइस की आपके जर्नल तक पहुँच खत्म हो जाएगी।
+ios.lookup.migration.replace.confirm.body = यह डिवाइस आपके जर्नल में चुने गए डिवाइस का नाम और उसका इतिहास ले लेता है। चुने गए डिवाइस की आपके जर्नल तक पहुँच खत्म हो जाएगी।
 
 ios.lookup.migration.replace.confirm.cancel = रद्द करें
 
@@ -1424,7 +1424,7 @@ ios.lookup.unknown.journal.slot.word.n2 = दिखाया गया
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = स्क्रीन
 
-ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
 ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
 
@@ -1438,7 +1438,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = आपकी ज�
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone ऐप आपके कैलेंडर के इवेंट आपके जर्नल में जोड़ता है। कुछ भी कहीं और नहीं जाता।
 
-ios.metadata.solstoneswift.nscamerausagedescription = solstone ऐप आपके जर्नल का पेयरिंग कोड स्कैन करने के लिए और आपके खोले हुए glow के दौरान कैमरे का इस्तेमाल करता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
+ios.metadata.solstoneswift.nscamerausagedescription = solstone ऐप आपके जर्नल का पेयरिंग कोड स्कैन करने के लिए और आपके खोले हुए ग्लो के दौरान कैमरे का इस्तेमाल करता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = जब यह iPhone या iPad और आपका जर्नल एक ही नेटवर्क पर हों, तो इन्हें सीधे कनेक्ट करें।
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = आप
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपके डिवाइस का स्थान लेता है। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = जब आप ऑडियो चालू करते हैं और जब आपका glow खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = जब आप ऑडियो चालू करते हैं और जब आपका ग्लो खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone ऐप आपके चालू किए गए फ़ोटो डेटा स्रोतों का विवरण पढ़ता है। यह सिर्फ़ स्क्रीनशॉट या आपके जर्नल की चुनी हुई फ़ोटो की छोटी कॉपियाँ लेता है और उन्हें आपके जर्नल में जोड़ता है। आपकी लाइब्रेरी में कुछ नहीं बदला जाता और छिपी हुई फ़ोटो कभी नहीं पढ़ी जातीं।
 
@@ -1454,7 +1454,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = आप अपनी घड़ी पर जो पल शुरू करें, उसमें आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपकी घड़ी का स्थान लेता है। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करें। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone ऐप आपकी घड़ी पर शुरू किए गए पल का और आपके खोले हुए ग्लो के दौरान का ऑडियो लेता है। आप जो साझा करें, वह तब तक घड़ी पर रहता है जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1474,15 +1474,15 @@ ios.observer.audioinputunavailable = ऑडियो इनपुट उपल�
 
 ios.observer.body = इसे जारी रखने के लिए टैप करें। वरना यह अपने आप खत्म हो जाएगा।
 
-ios.observer.makesamplebuffer = ब्लॉक बफ़र नहीं बन सका
+ios.observer.makesamplebuffer = ऑडियो चालू नहीं रह सका। फिर शुरू करके देखें।
 
-ios.observer.makesamplebuffer2 = ब्लॉक बफ़र नहीं भरा जा सका
+ios.observer.makesamplebuffer2 = ऑडियो चालू नहीं रह सका। फिर शुरू करके देखें।
 
-ios.observer.makesamplebuffer3 = फ़ॉर्मैट का विवरण नहीं बन सका
+ios.observer.makesamplebuffer3 = ऑडियो चालू नहीं रह सका। फिर शुरू करके देखें।
 
-ios.observer.makesamplebuffer4 = चैनल का डेटा नहीं
+ios.observer.makesamplebuffer4 = ऑडियो चालू नहीं रह सका। फिर शुरू करके देखें।
 
-ios.observer.makesamplebuffer5 = सैंपल बफ़र नहीं बन सका
+ios.observer.makesamplebuffer5 = ऑडियो चालू नहीं रह सका। फिर शुरू करके देखें।
 
 ios.observer.message = ऑडियो लेते समय ऑडियो सत्र बदल गया
 
@@ -1502,7 +1502,7 @@ ios.observer.resolve = एंडपॉइंट मान्य नहीं
 
 ios.observer.resolve2 = एंडपॉइंट समर्थित नहीं
 
-ios.observer.rotate = ऑडियो फ़ॉर्मैट समर्थित नहीं
+ios.observer.rotate = ऑडियो फ़ाइल नहीं बदल सकी। फिर शुरू करके देखें।
 
 ios.observer.share = साझा करें
 
@@ -1510,9 +1510,9 @@ ios.observer.sourcereasonlistfailed = source={ $path } reason=सूची ब�
 
 ios.observer.stallwaitinglabel = प्रतीक्षा में
 
-ios.observer.startsession = प्राथमिकता पर्याप्त नहीं
+ios.observer.startsession = ऑडियो अभी शुरू नहीं हो सका। फिर कोशिश करें।
 
-ios.observer.startsession2 = खंड ID मौजूद नहीं
+ios.observer.startsession2 = ऑडियो अभी शुरू नहीं हो सका। फिर कोशिश करें।
 
 ios.observer.title = आपका लाइव सत्र जल्द खत्म होगा
 
@@ -1584,9 +1584,9 @@ ios.onboarding.journallivespromise = आपका जर्नल हमेश�
 
 ios.pairing.back = वापस
 
-ios.pairing.body3 = अपने फ़ोन को कोड की ओर करें
+ios.pairing.body3 = इस डिवाइस को कोड की ओर करें
 
-ios.pairing.cameraunavailablemessage = solstone के लिए कैमरे की अनुमति बंद है। सेटिंग्स में उसे चालू करें या उसकी जगह जोड़ी बनाने का लिंक पेस्ट करें।
+ios.pairing.cameraunavailablemessage = solstone के लिए कैमरे की पहुँच बंद है। इसे सेटिंग्स में चालू करें, या इसकी जगह जोड़ी बनाने का लिंक पेस्ट करें।
 
 ios.pairing.cameraunavailablemessage2 = इस डिवाइस पर कैमरे की अनुमति नहीं है। उसकी जगह जोड़ी बनाने का लिंक पेस्ट करें।
 
@@ -1982,7 +1982,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = इस डिवाइस �
 
 ios.sourcevocabularyswift.openthesetuppage = सेटअप पेज खोलें
 
-ios.sourcevocabularyswift.scanitspairingcode = उसका जोड़ी बनाने का कोड स्कैन करें
+ios.sourcevocabularyswift.scanitspairingcode = जोड़ी बनाने का लिंक पेस्ट करें या कोड स्कैन करें
 
 ios.sourcevocabularyswift.sendyourselfthelink = लिंक अपने पास भेजें
 
@@ -2118,23 +2118,23 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=शून्�
 
 ios.transfer.quarantineobserverresidue3.native = अलग पड़ा डेटा हिस्सा
 
-ios.transfer.receiptshortdetail = इस रिकॉर्डिंग की एक फ़ाइल पढ़ी नहीं जा सकी। वह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail = इस रिकॉर्डिंग की एक फ़ाइल पढ़ी नहीं जा सकी। वह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail2 = इस रिकॉर्डिंग की एक फ़ाइल आपके जर्नल में मौजूद फ़ाइल से मेल नहीं खाती। वह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail2 = इस रिकॉर्डिंग की एक फ़ाइल आपके जर्नल में मौजूद फ़ाइल से मेल नहीं खाती। वह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail3 = इस रिकॉर्डिंग की एक फ़ाइल का आकार आपके जर्नल में मौजूद फ़ाइल से अलग है। वह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail3 = इस रिकॉर्डिंग की एक फ़ाइल का आकार आपके जर्नल में मौजूद फ़ाइल से अलग है। वह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail4 = इस रिकॉर्डिंग पर ध्यान देने की ज़रूरत है। यह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail4 = इस रिकॉर्डिंग पर ध्यान देने की ज़रूरत है। यह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail5 = आपके जर्नल ने इस रिकॉर्डिंग की फ़ाइलों की पुष्टि नहीं की। यह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail5 = आपके जर्नल ने इस रिकॉर्डिंग की फ़ाइलों की पुष्टि नहीं की। यह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail6 = यह रिकॉर्डिंग आपके जर्नल में है, लेकिन जर्नल ने फ़ाइल नहीं रखी। वह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail6 = यह रिकॉर्डिंग आपके जर्नल में है, लेकिन जर्नल ने फ़ाइल नहीं रखी। वह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail7 = आपके जर्नल की पुष्टि में इस रिकॉर्डिंग की एक फ़ाइल का ज़िक्र नहीं है। वह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail7 = आपके जर्नल की पुष्टि में इस रिकॉर्डिंग की एक फ़ाइल नहीं है। वह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail8 = आपके जर्नल की पुष्टि में एक ऐसी फ़ाइल का नाम है जिसे इस रिकॉर्डिंग ने नहीं भेजा। वह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail8 = आपके जर्नल की पुष्टि में एक ऐसी फ़ाइल का नाम है जिसे इस रिकॉर्डिंग ने नहीं भेजा। वह अब भी इस डिवाइस पर है।
 
-ios.transfer.receiptshortdetail9 = आपके जर्नल की पुष्टि में एक ही फ़ाइल का नाम एक से ज़्यादा बार है। वह अब भी आपके फ़ोन पर है।
+ios.transfer.receiptshortdetail9 = आपके जर्नल की पुष्टि में एक ही फ़ाइल का नाम एक से ज़्यादा बार है। वह अब भी इस डिवाइस पर है।
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=दोबारा वर्गीकरण विफल
 
@@ -2338,7 +2338,7 @@ ios.watch.classificationtext7 = रिले बंडल मौजूद { $hol
 
 ios.watch.classificationtext8 = डेटा स्रोत { $rawValue }
 
-ios.watch.controlhint.native = solstone ऐप बंद करता है
+ios.watch.controlhint.native = ऑडियो रोकता है
 
 ios.watch.diagnosticevidencetext = उपलब्ध · { $hole1 }
 
@@ -2642,7 +2642,7 @@ ios.watchelapsedduration.m = { $value0 } मिनट
 
 ios.watchelapsedduration.s = { $value0 } सेकंड
 
-ios.watchhomeview.turnsthesolstoneappon = solstone ऐप चालू करता है
+ios.watchhomeview.turnsthesolstoneappon = ऑडियो शुरू करता है
 
 ios.plural.calendarvocabulary.n62 = { $count ->
     [one] 1 इवेंट शामिल करें
@@ -3999,7 +3999,7 @@ ios.app.finishsyncingpausedheadline = बैकग्राउंड सिं�
 ios.app.finishsyncingunavailablebody = सिंक पूरा करने के लिए solstone ऐप खुला रखें।
 ios.app.finishsyncingsystembytesubtitle = { $total } में से { $sent }
 ios.app.finishsyncingsystemchecking = ट्रांसफ़र की जाँच जारी है
-ios.app.finishsyncingsystemdonesubtitle = आपके जर्नल में
+ios.app.finishsyncingsystemdonesubtitle = आपके जर्नल तक पहुँच गया
 ios.app.finishsyncingsystempausedfallback = इस डिवाइस पर
 ios.app.exportbgsystembytesubtitle = { $total } में से { $written }
 ios.app.exportbgsystempreparing = कॉपी तैयार हो रही है
@@ -4085,7 +4085,7 @@ ios.glow.settings.sensitivity.reset = 3x पर रीसेट करें
 ios.glow.settings.title = ग्लो
 ios.glow.state.bothdenied = माइक्रोफ़ोन और कैमरा बंद हैं · सिर्फ़ टाइपिंग
 ios.glow.state.camerabusy = कैमरा उपलब्ध नहीं · दूसरा ऐप इसे इस्तेमाल कर रहा है
-ios.glow.state.cameradeniedsheet = solstone के लिए कैमरे की अनुमति बंद है। ग्लो में कैमरे इस्तेमाल करने के लिए इसे सेटिंग्स में चालू करें।
+ios.glow.state.cameradeniedsheet = solstone के लिए कैमरे की पहुँच बंद है। ग्लो में कैमरे इस्तेमाल करने के लिए इसे सेटिंग्स में चालू करें।
 ios.glow.state.cameraunavailable = कैमरा उपलब्ध नहीं
 ios.glow.state.micdenied.desktop = माइक्रोफ़ोन बंद है · सिर्फ़ टाइपिंग
 ios.glow.state.micdenied.mobile = माइक्रोफ़ोन बंद है · टाइपिंग मोड
@@ -4239,3 +4239,44 @@ ios.webtile.closed = यह टाइल बंद हो गई। अगर �
 ios.webtile.menu.manage = "टाइलें" में प्रबंधित करें
 ios.webtile.menu.reload = टाइल फिर लोड करें
 ios.webtile.offline = अभी आपके जर्नल से कनेक्शन नहीं बन सकता। यह टाइल खोलने के लिए फिर कनेक्ट करें।
+
+ios.addmore.needsjournal = जर्नल चाहिए
+ios.dashboard.note.ipad = इस iPad पर डैशबोर्ड खोलने से पहले { $biometric } या आपके iPad पासकोड का इस्तेमाल होता है। यह जर्नल PIN के साथ या उसके बिना काम करता है।
+ios.dashboard.note.iphone = इस iPhone पर डैशबोर्ड खोलने से पहले { $biometric } या आपके iPhone पासकोड का इस्तेमाल होता है। यह जर्नल PIN के साथ या उसके बिना काम करता है।
+ios.glow.guide.watch.body = आवाज़ मोड में आपका माइक्रोफ़ोन चालू रहता है। आप जो साझा करें, वह आपके जर्नल में जाता है। ग्लो आपके जर्नल को आपकी अपनी आवाज़ भी सिखाते हैं।
+ios.glow.guide.watch.finish = पूरा करने के लिए अपनी कलाई नीचे करें या नीचे से ऊपर स्वाइप करें।
+ios.glow.guide.watch.open.apple = ग्लो खोलने के लिए solstone ऐप में नीचे खींचें या Digital Crown ऊपर घुमाएँ।
+ios.glow.guide.watch.tap = माइक्रोफ़ोन बंद करके इसके बजाय नोट चुनने के लिए बीच में टैप करें।
+ios.glow.remove.title = यह ग्लो हटाएँ?
+ios.glow.settings.cameras.restricted = इस डिवाइस पर कैमरे की पहुँच की अनुमति नहीं है।
+ios.glow.watch.mode.tap.a11y = टैपिंग पर बदलें
+ios.glow.watch.state.micdenied = माइक्रोफ़ोन बंद है · सिर्फ़ टैपिंग
+ios.glow.watch.state.micdenied.help = ग्लो में अपनी आवाज़ इस्तेमाल करने के लिए अपनी घड़ी की सेटिंग्स में माइक्रोफ़ोन की अनुमति दें।
+ios.glow.watch.state.miclost = माइक्रोफ़ोन रुक गया · टैपिंग पर बदला
+ios.glow.watch.state.micunavailable = माइक्रोफ़ोन उपलब्ध नहीं है · सिर्फ़ टैपिंग
+ios.glow.watch.tap.back.a11y = वापस
+ios.glow.watch.tap.body = शरीर
+ios.glow.watch.tap.feel = एहसास
+ios.glow.watch.tap.mind = मन
+ios.glow.watch.tap.moment = पल
+ios.glow.watch.tap.recent = हाल के
+ios.glow.watch.tap.voice = आवाज़ मोड पर लौटें
+ios.home.tile.subline.audio = आपके माइक्रोफ़ोन की आवाज़
+ios.home.tile.subline.location = आप कहाँ जाते हैं
+ios.home.tile.subline.screen = आपकी स्क्रीन पर क्या है
+ios.journalgap.weekday.friday = शुक्रवार
+ios.journalgap.weekday.monday = सोमवार
+ios.journalgap.weekday.saturday = शनिवार
+ios.journalgap.weekday.sunday = रविवार
+ios.journalgap.weekday.thursday = गुरुवार
+ios.journalgap.weekday.tuesday = मंगलवार
+ios.journalgap.weekday.wednesday = बुधवार
+ios.pairing.connecttitle = अपने जर्नल से कनेक्ट करें
+ios.pairing.pasteplaceholder = जोड़ी बनाने का लिंक पेस्ट करें
+ios.pairing.scancode = कोड स्कैन करें
+ios.safari.remove.title = यह पेज हटाएँ?
+ios.social.join.status.needsupdate = अभी-अभी जाँचा गया। आपका जर्नल यह आमंत्रण नहीं खोल सकता।
+ios.social.join.status.notready = अभी-अभी जाँचा गया। आपके जर्नल का सेटअप या रीस्टोर चल रहा है।
+ios.transfer.missingpayload = भेजने की प्रतीक्षा में रखी एक फ़ाइल अब इस डिवाइस पर नहीं है।
+ios.transfer.payloadunreadable = यह आइटम इस डिवाइस पर पढ़ा नहीं जा सका।
+ios.watch.controlhint.starting = ऑडियो शुरू करना रद्द करता है

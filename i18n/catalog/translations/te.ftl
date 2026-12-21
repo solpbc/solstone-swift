@@ -100,7 +100,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } { $formatted } �
 
 ios.app.enrolledcontent = మైక్రోఫోన్ యాక్సెస్ కోసం ios సెట్టింగ్‌లను తెరుస్తుంది.
 
-ios.app.enrollingsubtextpaired = సిద్ధమవుతోంది. మీ జర్నల్‌కు కనెక్ట్ అవుతోంది.
+ios.app.enrollingsubtextpaired = సిద్ధమవుతోంది…
 
 ios.app.finishsyncingbutton = బ్యాక్‌గ్రౌండ్‌లో సింక్ కొనసాగించండి
 
@@ -494,9 +494,9 @@ ios.app.sourcestatereadytosetuplabel = సెటప్ చేయడానిక�
 
 ios.app.stalllastreached = చివరిసారి చేరింది { $relative }.
 
-ios.app.stallpairagaindetail = మీ జర్నల్ కంప్యూటర్ ఆన్‌లో ఉండి ఇది జరుగుతూనే ఉంటే, మీ జర్నల్‌కు కొత్త చిరునామాలు ఉండవచ్చు. మళ్ళీ పెయిరింగ్ చేయడం ఈ ఫోన్‌కు ఇప్పటివాటిని ఇస్తుంది.
+ios.app.stallpairagaindetail = మీ జర్నల్ కంప్యూటర్ ఆన్‌లో ఉండి ఇది జరుగుతూనే ఉంటే, మీ జర్నల్‌కు కొత్త చిరునామాలు ఉండవచ్చు. మళ్ళీ పెయిరింగ్ చేయడం వల్ల ఈ పరికరానికి ఇప్పటి చిరునామాలు వస్తాయి.
 
-ios.app.stalltrieseveryaddress = మీ జర్నల్ ఈ ఫోన్‌కు ఇచ్చిన ప్రతి చిరునామాను ప్రయత్నిస్తుంది.
+ios.app.stalltrieseveryaddress = మీ జర్నల్ ఈ పరికరానికి ఇచ్చిన ప్రతి చిరునామాను ప్రయత్నిస్తుంది.
 
 ios.app.stalltryinglabel = ప్రయత్నిస్తోంది…
 
@@ -558,7 +558,7 @@ ios.app.watchactivationlabel = యాక్టివేషన్
 
 ios.app.watchactivationnotactivated = యాక్టివేట్ కాలేదు
 
-ios.app.watchappupdatehowtobody = మీ వాచ్‌లో "ఆపండి" నొక్కండి. solstoneలోనే ఉండి, స్లైడర్‌లు కనిపించే వరకు పక్క బటన్‌ను నొక్కి పట్టుకోండి. తర్వాత వాచ్ ఫేస్ కనిపించే వరకు Digital Crown నొక్కి పట్టుకోండి. మీ వాచ్ అప్‌డేట్‌ను పూర్తి చేస్తుంది. solstone తెరిచి మళ్ళీ "స్టార్ట్ చేయండి" నొక్కండి.
+ios.app.watchappupdatehowtobody = అది ఆన్‌లో ఉంటే, మీ వాచ్‌లో "ఆపండి" నొక్కండి. తర్వాత, solstone యాప్‌లోనే ఉండి, స్లైడర్‌లు కనిపించే వరకు పక్క బటన్‌ను నొక్కి పట్టుకోండి, ఆపై వాచ్ ఫేస్ కనిపించే వరకు Digital Crown నొక్కి పట్టుకోండి. మీ వాచ్ అప్‌డేట్‌ను పూర్తి చేస్తుంది. solstone తెరిచి మళ్ళీ "స్టార్ట్ చేయండి" నొక్కండి.
 
 ios.app.watchappupdatehowtosummary = దాన్ని ఎలా అప్‌డేట్ చేయాలి
 
@@ -1130,7 +1130,7 @@ ios.home.shelftitle3 = నోటిఫికేషన్‌లు
 
 ios.home.shelftitle4 = ఈ పరికరం
 
-ios.home.showingunpairconfirm = ఈ పరికరం పెయిరింగ్‌ను తీసివేసి ఆన్‌బోర్డింగ్‌కు తిరిగి వెళ్తుంది
+ios.home.showingunpairconfirm = మీ జర్నల్ నుండి ఈ పరికరం పెయిరింగ్ తీసివేస్తుంది
 
 ios.home.statustext = ఆన్ చేయడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
@@ -1360,7 +1360,7 @@ ios.lookup.migration.preparing.body = పంపడానికి వేచి �
 
 ios.lookup.migration.preparing.title = ఈ పరికరాన్ని సిద్ధం చేస్తోంది
 
-ios.lookup.migration.replace.confirm.body = ఎంచుకున్న పరికరం పేరు, చరిత్ర ఈ పరికరానికి వస్తాయి. ఇక ఆ పరికరానికి మీ జర్నల్ యాక్సెస్ ఉండదు.
+ios.lookup.migration.replace.confirm.body = మీ జర్నల్‌లో ఎంచుకున్న పరికరం పేరు, చరిత్ర ఈ పరికరానికి వస్తాయి. ఆ పరికరం మీ జర్నల్ యాక్సెస్‌ను కోల్పోతుంది.
 
 ios.lookup.migration.replace.confirm.cancel = రద్దు చేయండి
 
@@ -1424,7 +1424,7 @@ ios.lookup.unknown.journal.slot.word.n2 = చూపించబడింది
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 
-ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstoneLiveActivityWidget
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
 ios.metadata.solstonenotificationservice.cfbundledisplayname = solstoneNotificationService
 
@@ -1436,7 +1436,7 @@ ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone యాప్ మీ క్యాలెండర్‌లలోని ఈవెంట్‌లను మీ జర్నల్‌కు చేర్చుతుంది. ఏదీ మరెక్కడికీ వెళ్లదు.
 
-ios.metadata.solstoneswift.nscamerausagedescription = మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, glow తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
+ios.metadata.solstoneswift.nscamerausagedescription = మీ జర్నల్ జత చేసే కోడ్‌ను స్కాన్ చేయడానికి, గ్లో తెరిచి ఉన్నప్పుడు solstone యాప్ మీ కెమెరాను ఉపయోగిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = ఈ iphone లేదా ipad, మీ జర్నల్ ఒకే నెట్‌వర్క్‌లో ఉన్నప్పుడు వాటిని నేరుగా కనెక్ట్ చేయండి.
 
@@ -1444,7 +1444,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = మీ
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, glowలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, గ్లోలో వాయిస్ మోడ్‌లో ఉన్నప్పుడు solstone యాప్ ఆడియోను తీసుకుంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = మీరు ఆన్ చేసిన ఫోటో మూలాల వివరాలను solstone యాప్ చదువుతుంది. స్క్రీన్‌షాట్‌లు లేదా మీ జర్నల్ ఎంచుకున్న ఫోటోల చిన్న కాపీలను మాత్రమే స్వీకరించి మీ జర్నల్‌లో చేర్చుతుంది. మీ ఫోటో లైబ్రరీలో ఏదీ మారదు. దాచిన ఫోటోలను ఎప్పుడూ చదవదు.
 
@@ -1452,7 +1452,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలో పంచుకునే వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని, మీరు తెరిచే గ్లోలలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphoneకు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది, అక్కడి నుండి మీ జర్నల్‌లోకి వెళ్తుంది.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1472,15 +1472,15 @@ ios.observer.audioinputunavailable = ఆడియో ఇన్‌పుట్ �
 
 ios.observer.body = కొనసాగించడానికి నొక్కండి. లేకపోతే అది అంతట అంతే ముగుస్తుంది.
 
-ios.observer.makesamplebuffer = బ్లాక్ బఫర్ సృష్టి విఫలమైంది
+ios.observer.makesamplebuffer = ఆడియో కొనసాగడం సాధ్యం కాలేదు. మళ్ళీ స్టార్ట్ చేయడానికి ప్రయత్నించండి.
 
-ios.observer.makesamplebuffer2 = బ్లాక్ బఫర్ నింపడం విఫలమైంది
+ios.observer.makesamplebuffer2 = ఆడియో కొనసాగడం సాధ్యం కాలేదు. మళ్ళీ స్టార్ట్ చేయడానికి ప్రయత్నించండి.
 
-ios.observer.makesamplebuffer3 = ఆకృతి వివరణ సృష్టి విఫలమైంది
+ios.observer.makesamplebuffer3 = ఆడియో కొనసాగడం సాధ్యం కాలేదు. మళ్ళీ స్టార్ట్ చేయడానికి ప్రయత్నించండి.
 
-ios.observer.makesamplebuffer4 = ఛానల్ డేటా లేదు
+ios.observer.makesamplebuffer4 = ఆడియో కొనసాగడం సాధ్యం కాలేదు. మళ్ళీ స్టార్ట్ చేయడానికి ప్రయత్నించండి.
 
-ios.observer.makesamplebuffer5 = సాంపిల్ బఫర్ సృష్టి విఫలమైంది
+ios.observer.makesamplebuffer5 = ఆడియో కొనసాగడం సాధ్యం కాలేదు. మళ్ళీ స్టార్ట్ చేయడానికి ప్రయత్నించండి.
 
 ios.observer.message = ఆడియో స్వీకరిస్తున్నప్పుడు ఆడియో సెషన్ మారింది
 
@@ -1500,7 +1500,7 @@ ios.observer.resolve = చెల్లని endpoint
 
 ios.observer.resolve2 = మద్దతు లేని endpoint
 
-ios.observer.rotate = మద్దతు లేని ఆడియో ఆకృతి
+ios.observer.rotate = ఆడియో ఫైల్‌లను మార్చడం సాధ్యం కాలేదు. మళ్ళీ స్టార్ట్ చేయడానికి ప్రయత్నించండి.
 
 ios.observer.share = పంచుకోండి
 
@@ -1508,9 +1508,9 @@ ios.observer.sourcereasonlistfailed = source={ $path } reason=జాబితా
 
 ios.observer.stallwaitinglabel = వేచి ఉంది
 
-ios.observer.startsession = ప్రాధాన్యత సరిపోదు
+ios.observer.startsession = ప్రస్తుతం ఆడియో స్టార్ట్ చేయడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
-ios.observer.startsession2 = సెగ్మెంట్ ID లేదు
+ios.observer.startsession2 = ప్రస్తుతం ఆడియో స్టార్ట్ చేయడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 ios.observer.title = కొనసాగుతున్న సెషన్ త్వరలో ముగుస్తుంది
 
@@ -1582,9 +1582,9 @@ ios.onboarding.journallivespromise = మీ జర్నల్ ఎప్పు�
 
 ios.pairing.back = వెనుకకు
 
-ios.pairing.body3 = మీ ఫోన్‌ను కోడ్ వైపు చూపించండి
+ios.pairing.body3 = ఈ పరికరాన్ని కోడ్ వైపు చూపించండి
 
-ios.pairing.cameraunavailablemessage = solstone‌కు కెమెరా యాక్సెస్ ఆఫ్ అయి ఉంది. సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి, లేదా బదులుగా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
+ios.pairing.cameraunavailablemessage = solstone యాప్‌కు కెమెరా యాక్సెస్ ఆఫ్‌లో ఉంది. సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి, లేదా బదులుగా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
 ios.pairing.cameraunavailablemessage2 = ఈ పరికరంలో కెమెరా యాక్సెస్ అనుమతి లేదు. బదులుగా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
@@ -1974,7 +1974,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = ఈ పరికరం ఉ�
 
 ios.sourcevocabularyswift.openthesetuppage = సెటప్ పేజీ తెరవండి
 
-ios.sourcevocabularyswift.scanitspairingcode = దాని పెయిరింగ్ కోడ్‌ను స్కాన్ చేయండి
+ios.sourcevocabularyswift.scanitspairingcode = పెయిరింగ్ లింక్ పేస్ట్ చేయండి లేదా కోడ్ స్కాన్ చేయండి
 
 ios.sourcevocabularyswift.sendyourselfthelink = లింక్‌ను మీకు మీరే పంపండి
 
@@ -2110,23 +2110,23 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=zero-byte వ�
 
 ios.transfer.quarantineobserverresidue3.native = వేరుగా ఉన్న చంక్
 
-ios.transfer.receiptshortdetail = ఈ రికార్డింగ్‌లోని ఒక ఫైల్‌ను చదవడం సాధ్యం కాలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail = ఈ రికార్డింగ్‌లోని ఒక ఫైల్‌ను చదవడం సాధ్యం కాలేదు. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail2 = ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్‌లో ఉన్నదానితో సరిపోలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail2 = ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్‌లో ఉన్నదానితో సరిపోలడం లేదు. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail3 = ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్‌లో ఉన్న దాని కంటే వేరే పరిమాణంలో ఉంది. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail3 = ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్‌లో ఉన్నదాని కంటే వేరే పరిమాణంలో ఉంది. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail4 = ఈ రికార్డింగ్‌కు శ్రద్ధ కావాలి. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail4 = ఈ రికార్డింగ్‌పై శ్రద్ధ అవసరం. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail5 = ఈ రికార్డింగ్‌లోని ఫైళ్లను మీ జర్నల్ నిర్ధారించలేదు. రికార్డింగ్ ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail5 = ఈ రికార్డింగ్‌లోని ఫైల్‌లను మీ జర్నల్ నిర్ధారించలేదు. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail6 = మీ జర్నల్‌లో ఈ రికార్డింగ్ ఉంది, కానీ ఫైల్‌ను ఉంచలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail6 = మీ జర్నల్‌లో ఈ రికార్డింగ్ ఉంది, కానీ ఫైల్‌ను ఉంచలేదు. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail7 = ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్ ఆధారంలో లేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail7 = మీ జర్నల్ ఆధారంలో ఈ రికార్డింగ్‌లోని ఒక ఫైల్ లేదు. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail8 = మీ జర్నల్ ఆధారం ఈ రికార్డింగ్ పంపని ఫైల్ పేరును చెబుతోంది. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail8 = మీ జర్నల్ ఆధారం ఈ రికార్డింగ్ పంపని ఫైల్ పేరును చెబుతోంది. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
-ios.transfer.receiptshortdetail9 = మీ జర్నల్ ఆధారం ఒకే ఫైల్ పేరును ఒకటి కంటే ఎక్కువసార్లు చెబుతోంది. అది ఇంకా మీ ఫోన్‌లో ఉంది.
+ios.transfer.receiptshortdetail9 = మీ జర్నల్ ఆధారం ఒకే ఫైల్ పేరును ఒకటి కంటే ఎక్కువసార్లు చెబుతోంది. అది ఇంకా ఈ పరికరంలోనే ఉంది.
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=reclassify విఫలమైంది
 
@@ -2330,7 +2330,7 @@ ios.watch.classificationtext7 = రిలే బండిల్ ఉంది { $
 
 ios.watch.classificationtext8 = మూలం { $rawValue }
 
-ios.watch.controlhint.native = solstone యాప్‌ను ఆఫ్ చేస్తుంది
+ios.watch.controlhint.native = ఆడియోను ఆపుతుంది
 
 ios.watch.diagnosticevidencetext = అందుబాటులో ఉంది · { $hole1 }
 
@@ -2634,7 +2634,7 @@ ios.watchelapsedduration.m = { $value0 } ని
 
 ios.watchelapsedduration.s = { $value0 } సె
 
-ios.watchhomeview.turnsthesolstoneappon = solstone యాప్‌ను ఆన్ చేస్తుంది
+ios.watchhomeview.turnsthesolstoneappon = ఆడియోను స్టార్ట్ చేస్తుంది
 
 ios.plural.calendarvocabulary.n62 = { $count ->
     [one] 1 ఈవెంట్‌ను తీసుకురండి
@@ -4008,7 +4008,7 @@ ios.app.finishsyncingpausedheadline = బ్యాక్‌గ్రౌండ్
 ios.app.finishsyncingunavailablebody = సింక్ పూర్తి చేయడానికి solstone యాప్‌ను తెరిచి ఉంచండి.
 ios.app.finishsyncingsystembytesubtitle = మొత్తం { $total }లో { $sent }
 ios.app.finishsyncingsystemchecking = బదిలీని సరిచూస్తోంది
-ios.app.finishsyncingsystemdonesubtitle = మీ జర్నల్‌లో
+ios.app.finishsyncingsystemdonesubtitle = మీ జర్నల్‌కు చేరింది
 ios.app.finishsyncingsystempausedfallback = ఈ పరికరంలో
 ios.app.exportbgsystembytesubtitle = మొత్తం { $total }లో { $written }
 ios.app.exportbgsystempreparing = కాపీని సిద్ధం చేస్తోంది
@@ -4094,7 +4094,7 @@ ios.glow.settings.sensitivity.reset = 3x కు రీసెట్ చేయం�
 ios.glow.settings.title = గ్లో
 ios.glow.state.bothdenied = మైక్రోఫోన్, కెమెరా ఆఫ్‌లో ఉన్నాయి · టైపింగ్ మాత్రమే
 ios.glow.state.camerabusy = కెమెరా అందుబాటులో లేదు · మరో యాప్ దీన్ని వాడుతోంది
-ios.glow.state.cameradeniedsheet = solstoneకు కెమెరా యాక్సెస్ ఆఫ్‌లో ఉంది. గ్లోలో కెమెరాలను వాడటానికి సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి.
+ios.glow.state.cameradeniedsheet = solstone యాప్‌కు కెమెరా యాక్సెస్ ఆఫ్‌లో ఉంది. గ్లోలో కెమెరాలను వాడటానికి సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి.
 ios.glow.state.cameraunavailable = కెమెరా అందుబాటులో లేదు
 ios.glow.state.micdenied.desktop = మైక్రోఫోన్ ఆఫ్‌లో ఉంది · టైపింగ్ మాత్రమే
 ios.glow.state.micdenied.mobile = మైక్రోఫోన్ ఆఫ్‌లో ఉంది · టైపింగ్ మోడ్
@@ -4248,3 +4248,44 @@ ios.webtile.closed = ఈ టైల్ మూసుకుపోయింది. �
 ios.webtile.menu.manage = టైల్‌లలో నిర్వహించండి
 ios.webtile.menu.reload = టైల్ మళ్ళీ లోడ్ చేయండి
 ios.webtile.offline = ప్రస్తుతం మీ జర్నల్‌తో కనెక్ట్ కాలేదు. ఈ టైల్ తెరవడానికి మళ్ళీ కనెక్ట్ చేయండి.
+
+ios.addmore.needsjournal = జర్నల్ అవసరం
+ios.dashboard.note.ipad = ఈ ipadలో డాష్‌బోర్డ్ తెరవడానికి ముందు { $biometric } లేదా మీ ipad పాస్‌కోడ్‌ను వాడుతుంది. జర్నల్ PIN ఉన్నా లేకపోయినా పని చేస్తుంది.
+ios.dashboard.note.iphone = ఈ iphoneలో డాష్‌బోర్డ్ తెరవడానికి ముందు { $biometric } లేదా మీ iphone పాస్‌కోడ్‌ను వాడుతుంది. జర్నల్ PIN ఉన్నా లేకపోయినా పని చేస్తుంది.
+ios.glow.guide.watch.body = వాయిస్ మోడ్‌లో మీ మైక్రోఫోన్ ఆన్‌లో ఉంటుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది. గ్లోలు మీ జర్నల్‌కు మీ సొంత గొంతును కూడా నేర్పుతాయి.
+ios.glow.guide.watch.finish = పూర్తి చేయడానికి మీ మణికట్టును దించండి లేదా కింది నుండి పైకి స్వైప్ చేయండి.
+ios.glow.guide.watch.open.apple = గ్లో తెరవడానికి, solstone యాప్‌లో కిందికి లాగండి లేదా Digital Crownను పైకి తిప్పండి.
+ios.glow.guide.watch.tap = మైక్రోఫోన్ ఆఫ్ చేసి బదులుగా నోట్‌లను ఎంచుకోవడానికి మధ్యలో ట్యాప్ చేయండి.
+ios.glow.remove.title = ఈ గ్లోను తీసివేయాలా?
+ios.glow.settings.cameras.restricted = ఈ పరికరంలో కెమెరా యాక్సెస్ అనుమతి లేదు.
+ios.glow.watch.mode.tap.a11y = ట్యాపింగ్‌కు మారండి
+ios.glow.watch.state.micdenied = మైక్రోఫోన్ ఆఫ్‌లో ఉంది · ట్యాపింగ్ మాత్రమే
+ios.glow.watch.state.micdenied.help = గ్లోలో మీ గొంతును వాడటానికి మీ వాచ్ సెట్టింగ్‌లలో మైక్రోఫోన్ యాక్సెస్‌ను అనుమతించండి.
+ios.glow.watch.state.miclost = మైక్రోఫోన్ ఆగిపోయింది · ట్యాపింగ్‌కు మారింది
+ios.glow.watch.state.micunavailable = మైక్రోఫోన్ అందుబాటులో లేదు · ట్యాపింగ్ మాత్రమే
+ios.glow.watch.tap.back.a11y = వెనుకకు
+ios.glow.watch.tap.body = శరీరం
+ios.glow.watch.tap.feel = భావన
+ios.glow.watch.tap.mind = మనసు
+ios.glow.watch.tap.moment = క్షణం
+ios.glow.watch.tap.recent = ఇటీవలివి
+ios.glow.watch.tap.voice = వాయిస్‌కు తిరిగి వెళ్ళండి
+ios.home.tile.subline.audio = మీ మైక్రోఫోన్ నుండి ధ్వని
+ios.home.tile.subline.location = మీరు వెళ్ళే చోట్లు
+ios.home.tile.subline.screen = మీ స్క్రీన్‌పై ఉన్నది
+ios.journalgap.weekday.friday = శుక్రవారం
+ios.journalgap.weekday.monday = సోమవారం
+ios.journalgap.weekday.saturday = శనివారం
+ios.journalgap.weekday.sunday = ఆదివారం
+ios.journalgap.weekday.thursday = గురువారం
+ios.journalgap.weekday.tuesday = మంగళవారం
+ios.journalgap.weekday.wednesday = బుధవారం
+ios.pairing.connecttitle = మీ జర్నల్‌ను కనెక్ట్ చేయండి
+ios.pairing.pasteplaceholder = పెయిరింగ్ లింక్ పేస్ట్ చేయండి
+ios.pairing.scancode = కోడ్ స్కాన్ చేయండి
+ios.safari.remove.title = ఈ పేజీని తీసివేయాలా?
+ios.social.join.status.needsupdate = ఇప్పుడే సరిచూసాము. మీ జర్నల్ ఈ ఆహ్వానాన్ని తెరవలేదు.
+ios.social.join.status.notready = ఇప్పుడే సరిచూసాము. మీ జర్నల్ సెటప్ లేదా రీస్టోర్ అవుతోంది.
+ios.transfer.missingpayload = పంపడానికి వేచి ఉన్న ఒక ఫైల్ ఇక ఈ పరికరంలో లేదు.
+ios.transfer.payloadunreadable = ఈ పరికరంలో ఈ అంశాన్ని చదవడం సాధ్యం కాలేదు.
+ios.watch.controlhint.starting = ఆడియో స్టార్ట్ చేయడం రద్దు చేస్తుంది

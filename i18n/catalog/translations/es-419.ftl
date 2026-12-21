@@ -100,7 +100,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } durante { $format
 
 ios.app.enrolledcontent = abre la configuración de ios para el acceso al micrófono.
 
-ios.app.enrollingsubtextpaired = preparando. conectando con tu diario.
+ios.app.enrollingsubtextpaired = preparando…
 
 ios.app.finishsyncingbutton = seguir sincronizando en segundo plano
 
@@ -494,9 +494,9 @@ ios.app.sourcestatereadytosetuplabel = listo para configurar
 
 ios.app.stalllastreached = último contacto { $relative }.
 
-ios.app.stallpairagaindetail = si la computadora de tu diario está encendida y esto sigue pasando, tu diario puede tener direcciones nuevas. volver a vincular le da a este teléfono las actuales.
+ios.app.stallpairagaindetail = si la computadora de tu diario está encendida y esto sigue pasando, tu diario puede tener direcciones nuevas. volver a vincular le da a este dispositivo las actuales.
 
-ios.app.stalltrieseveryaddress = intenta cada dirección que tu diario le dio a este teléfono.
+ios.app.stalltrieseveryaddress = prueba cada dirección que tu diario le dio a este dispositivo.
 
 ios.app.stalltryinglabel = intentando…
 
@@ -558,7 +558,7 @@ ios.app.watchactivationlabel = activación
 
 ios.app.watchactivationnotactivated = sin activar
 
-ios.app.watchappupdatehowtobody = toca detener en tu reloj. después, todavía en solstone, mantén presionado el botón lateral hasta que aparezcan los deslizadores, y mantén presionada la Digital Crown hasta que aparezca la carátula. tu reloj termina la actualización. abre solstone y toca iniciar de nuevo.
+ios.app.watchappupdatehowtobody = si está activado, toca detener en tu reloj. después, todavía en solstone, mantén presionado el botón lateral hasta que aparezcan los deslizadores y mantén presionada la Digital Crown hasta que aparezca la carátula. tu reloj termina la actualización. abre solstone y toca iniciar de nuevo.
 
 ios.app.watchappupdatehowtosummary = cómo se actualiza
 
@@ -1016,7 +1016,7 @@ ios.diagnosticsview.warning = advertencia
 
 ios.home.alwaysprimercontinue = continuar
 
-ios.home.body = Muestra lo que enviaste a tu diario.
+ios.home.body = muestra lo que enviaste a tu diario.
 
 ios.home.body10 = nombre del dispositivo
 
@@ -1130,7 +1130,7 @@ ios.home.shelftitle3 = notificaciones
 
 ios.home.shelftitle4 = este dispositivo
 
-ios.home.showingunpairconfirm = Quita la vinculación de este dispositivo y vuelve a la configuración inicial
+ios.home.showingunpairconfirm = desvincula este dispositivo de tu diario
 
 ios.home.statustext = no se pudo activar. vuelve a intentarlo en un momento.
 
@@ -1360,7 +1360,7 @@ ios.lookup.migration.preparing.body = lo que está en espera de enviarse se qued
 
 ios.lookup.migration.preparing.title = preparando este dispositivo
 
-ios.lookup.migration.replace.confirm.body = este dispositivo hereda el nombre y el historial del que elegiste, que perderá acceso a tu diario.
+ios.lookup.migration.replace.confirm.body = este dispositivo asume el nombre y el historial del dispositivo elegido en tu diario. el dispositivo elegido perderá el acceso a tu diario.
 
 ios.lookup.migration.replace.confirm.cancel = cancelar
 
@@ -1424,7 +1424,7 @@ ios.lookup.unknown.journal.slot.word.n2 = presentado
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 
-ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
 ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
 
@@ -1454,7 +1454,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = la app de solstone recibe dónde estás, como parte de lo que compartes con ella durante un momento que inicias en tu reloj. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = la app de solstone recibe el audio de un momento que inicias en tu reloj. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = la app de solstone recibe el audio de un momento que inicias en tu reloj y durante los glows que abres. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1474,15 +1474,15 @@ ios.observer.audioinputunavailable = entrada de audio no disponible
 
 ios.observer.body = toca para que siga. si no, termina por su cuenta.
 
-ios.observer.makesamplebuffer = no se pudo crear el búfer de bloque
+ios.observer.makesamplebuffer = el audio no pudo seguir funcionando. intenta iniciar de nuevo.
 
-ios.observer.makesamplebuffer2 = no se pudo llenar el búfer de bloque
+ios.observer.makesamplebuffer2 = el audio no pudo seguir funcionando. intenta iniciar de nuevo.
 
-ios.observer.makesamplebuffer3 = no se pudo crear la descripción del formato
+ios.observer.makesamplebuffer3 = el audio no pudo seguir funcionando. intenta iniciar de nuevo.
 
-ios.observer.makesamplebuffer4 = sin datos de canal
+ios.observer.makesamplebuffer4 = el audio no pudo seguir funcionando. intenta iniciar de nuevo.
 
-ios.observer.makesamplebuffer5 = no se pudo crear el búfer de muestras
+ios.observer.makesamplebuffer5 = el audio no pudo seguir funcionando. intenta iniciar de nuevo.
 
 ios.observer.message = la sesión de audio cambió mientras se recibía audio
 
@@ -1502,7 +1502,7 @@ ios.observer.resolve = endpoint no válido
 
 ios.observer.resolve2 = endpoint no admitido
 
-ios.observer.rotate = formato de audio no admitido
+ios.observer.rotate = el audio no pudo cambiar de archivo. intenta iniciar de nuevo.
 
 ios.observer.share = compartir
 
@@ -1510,9 +1510,9 @@ ios.observer.sourcereasonlistfailed = source={ $path } reason=no se pudo enumera
 
 ios.observer.stallwaitinglabel = en espera
 
-ios.observer.startsession = prioridad insuficiente
+ios.observer.startsession = el audio no pudo iniciar ahora. vuelve a intentarlo.
 
-ios.observer.startsession2 = falta el ID del segmento
+ios.observer.startsession2 = el audio no pudo iniciar ahora. vuelve a intentarlo.
 
 ios.observer.title = tu sesión activa termina pronto
 
@@ -1584,9 +1584,9 @@ ios.onboarding.journallivespromise = tu diario es siempre privado, solo tuyo.
 
 ios.pairing.back = atrás
 
-ios.pairing.body3 = apunta tu teléfono al código
+ios.pairing.body3 = apunta este dispositivo al código
 
-ios.pairing.cameraunavailablemessage = la cámara está desactivada para solstone. actívala en Configuración o pega un enlace de vinculación.
+ios.pairing.cameraunavailablemessage = el acceso a la cámara está desactivado para solstone. actívalo en Configuración o pega un enlace de vinculación en su lugar.
 
 ios.pairing.cameraunavailablemessage2 = la cámara no está permitida en este dispositivo. pega un enlace de vinculación.
 
@@ -1632,7 +1632,7 @@ ios.pairing.message8 = esa dirección apunta a este mismo dispositivo. en su lug
 
 ios.pairing.message9 = ese enlace de vinculación apunta a una dirección que no se puede abrir. copia de nuevo el enlace de tu diario y vuelve a intentarlo.
 
-ios.pairing.pairingcontent = Error de vinculación: { $errorMessage }
+ios.pairing.pairingcontent = error de vinculación: { $errorMessage }
 
 ios.pairing.pairingcontent3 = vincular este dispositivo
 
@@ -1982,7 +1982,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = nada de lo que guardó este
 
 ios.sourcevocabularyswift.openthesetuppage = abrir la página de configuración inicial
 
-ios.sourcevocabularyswift.scanitspairingcode = escanear su código de vinculación
+ios.sourcevocabularyswift.scanitspairingcode = pega un enlace de vinculación o escanea un código
 
 ios.sourcevocabularyswift.sendyourselfthelink = enviarte el enlace
 
@@ -2118,23 +2118,23 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=no se pudo des
 
 ios.transfer.quarantineobserverresidue3.native = fragmento suelto
 
-ios.transfer.receiptshortdetail = no se pudo leer un archivo de esta grabación. sigue en tu teléfono.
+ios.transfer.receiptshortdetail = no se pudo leer un archivo de esta grabación. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail2 = un archivo de esta grabación no coincide con lo que tiene tu diario. sigue en tu teléfono.
+ios.transfer.receiptshortdetail2 = un archivo de esta grabación no coincide con lo que tiene tu diario. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail3 = un archivo de esta grabación tiene un tamaño distinto del que tiene tu diario. sigue en tu teléfono.
+ios.transfer.receiptshortdetail3 = un archivo de esta grabación tiene un tamaño distinto al que tiene tu diario. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail4 = esta grabación necesita atención. sigue en tu teléfono.
+ios.transfer.receiptshortdetail4 = esta grabación necesita atención. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail5 = tu diario no confirmó los archivos de esta grabación. sigue en tu teléfono.
+ios.transfer.receiptshortdetail5 = tu diario no confirmó los archivos de esta grabación. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail6 = tu diario tiene esta grabación pero no ha conservado el archivo. sigue en tu teléfono.
+ios.transfer.receiptshortdetail6 = tu diario tiene esta grabación, pero no ha conservado el archivo. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail7 = al recibo de tu diario le falta un archivo de esta grabación. sigue en tu teléfono.
+ios.transfer.receiptshortdetail7 = al recibo de tu diario le falta un archivo de esta grabación. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail8 = el recibo de tu diario nombra un archivo que esta grabación no envió. sigue en tu teléfono.
+ios.transfer.receiptshortdetail8 = el recibo de tu diario nombra un archivo que esta grabación no envió. sigue en este dispositivo.
 
-ios.transfer.receiptshortdetail9 = el recibo de tu diario nombra el mismo archivo más de una vez. sigue en tu teléfono.
+ios.transfer.receiptshortdetail9 = el recibo de tu diario nombra el mismo archivo más de una vez. sigue en este dispositivo.
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=no se pudo reclasificar
 
@@ -2338,7 +2338,7 @@ ios.watch.classificationtext7 = paquete del servidor de retransmisión presente 
 
 ios.watch.classificationtext8 = fuente { $rawValue }
 
-ios.watch.controlhint.native = desactiva la app de solstone
+ios.watch.controlhint.native = detiene el audio
 
 ios.watch.diagnosticevidencetext = disponible · { $hole1 }
 
@@ -2642,7 +2642,7 @@ ios.watchelapsedduration.m = { $value0 }m
 
 ios.watchelapsedduration.s = { $value0 }s
 
-ios.watchhomeview.turnsthesolstoneappon = activa la app de solstone
+ios.watchhomeview.turnsthesolstoneappon = inicia el audio
 
 ios.plural.calendarvocabulary.n62 = { $count ->
     [one] traer 1 evento
@@ -4073,7 +4073,7 @@ ios.app.finishsyncingpausedheadline = sincronización en segundo plano en pausa
 ios.app.finishsyncingunavailablebody = mantén abierta la app de solstone para terminar de sincronizar.
 ios.app.finishsyncingsystembytesubtitle = { $sent } de { $total }
 ios.app.finishsyncingsystemchecking = revisando la transferencia
-ios.app.finishsyncingsystemdonesubtitle = en tu diario
+ios.app.finishsyncingsystemdonesubtitle = llegó a tu diario
 ios.app.finishsyncingsystempausedfallback = en este dispositivo
 ios.app.exportbgsystembytesubtitle = { $written } de { $total }
 ios.app.exportbgsystempreparing = preparando la copia
@@ -4159,7 +4159,7 @@ ios.glow.settings.sensitivity.reset = restablecer a 3x
 ios.glow.settings.title = glow
 ios.glow.state.bothdenied = micrófono y cámara desactivados · solo escritura
 ios.glow.state.camerabusy = cámara no disponible · otra app la está usando
-ios.glow.state.cameradeniedsheet = el acceso a la cámara está desactivado para solstone. actívalo en configuración para usar cámaras en un glow.
+ios.glow.state.cameradeniedsheet = el acceso a la cámara está desactivado para solstone. actívalo en Configuración para usar cámaras en un glow.
 ios.glow.state.cameraunavailable = cámara no disponible
 ios.glow.state.micdenied.desktop = micrófono desactivado · solo escritura
 ios.glow.state.micdenied.mobile = micrófono desactivado · modo de escritura
@@ -4314,3 +4314,44 @@ ios.webtile.closed = este mosaico se cerró. vuelve a abrirlo desde inicio si to
 ios.webtile.menu.manage = administrar en mosaicos
 ios.webtile.menu.reload = recargar mosaico
 ios.webtile.offline = no se puede conectar con tu diario ahora mismo. vuelve a conectarte para abrir este mosaico.
+
+ios.addmore.needsjournal = necesita un diario
+ios.dashboard.note.ipad = usa { $biometric } o el código de tu ipad antes de abrir el panel en este ipad. funciona con o sin un PIN del diario.
+ios.dashboard.note.iphone = usa { $biometric } o el código de tu iphone antes de abrir el panel en este iphone. funciona con o sin un PIN del diario.
+ios.glow.guide.watch.body = tu micrófono está activado en el modo de voz. lo que compartes va a tu diario. los glows también le enseñan tu propia voz a tu diario.
+ios.glow.guide.watch.finish = baja la muñeca o desliza hacia arriba desde la parte inferior para terminar.
+ios.glow.guide.watch.open.apple = para abrir un glow, desliza hacia abajo o gira la Digital Crown hacia arriba en la app de solstone.
+ios.glow.guide.watch.tap = toca el centro para desactivar el micrófono y elegir notas en su lugar.
+ios.glow.remove.title = ¿quitar este glow?
+ios.glow.settings.cameras.restricted = el acceso a la cámara no está permitido en este dispositivo.
+ios.glow.watch.mode.tap.a11y = cambiar a toques
+ios.glow.watch.state.micdenied = micrófono desactivado · solo toques
+ios.glow.watch.state.micdenied.help = permite el acceso al micrófono en la configuración del reloj para usar tu voz en un glow.
+ios.glow.watch.state.miclost = micrófono detenido · cambiado a toques
+ios.glow.watch.state.micunavailable = micrófono no disponible · solo toques
+ios.glow.watch.tap.back.a11y = atrás
+ios.glow.watch.tap.body = cuerpo
+ios.glow.watch.tap.feel = sentir
+ios.glow.watch.tap.mind = mente
+ios.glow.watch.tap.moment = momento
+ios.glow.watch.tap.recent = recientes
+ios.glow.watch.tap.voice = volver a voz
+ios.home.tile.subline.audio = sonido de tu micrófono
+ios.home.tile.subline.location = a dónde vas
+ios.home.tile.subline.screen = lo que hay en tu pantalla
+ios.journalgap.weekday.friday = viernes
+ios.journalgap.weekday.monday = lunes
+ios.journalgap.weekday.saturday = sábado
+ios.journalgap.weekday.sunday = domingo
+ios.journalgap.weekday.thursday = jueves
+ios.journalgap.weekday.tuesday = martes
+ios.journalgap.weekday.wednesday = miércoles
+ios.pairing.connecttitle = conecta tu diario
+ios.pairing.pasteplaceholder = pega el enlace de vinculación
+ios.pairing.scancode = escanear un código
+ios.safari.remove.title = ¿quitar esta página?
+ios.social.join.status.needsupdate = revisado justo ahora. tu diario no puede abrir esta invitación.
+ios.social.join.status.notready = revisado justo ahora. tu diario se está configurando o restaurando.
+ios.transfer.missingpayload = un archivo en espera de envío ya no está en este dispositivo.
+ios.transfer.payloadunreadable = no se pudo leer este elemento en este dispositivo.
+ios.watch.controlhint.starting = cancela el inicio del audio

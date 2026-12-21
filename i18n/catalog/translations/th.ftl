@@ -174,7 +174,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } มา { $formatt
 
 ios.app.enrolledcontent = เปิดการตั้งค่า ios เพื่อจัดการสิทธิ์ไมโครโฟน
 
-ios.app.enrollingsubtextpaired = กำลังเตรียม กำลังเชื่อมต่อกับ journal ของคุณ
+ios.app.enrollingsubtextpaired = กำลังเตรียม…
 
 ios.app.exportbgsystemchecking = กำลังตรวจสอบสำเนา
 
@@ -728,9 +728,9 @@ ios.app.sourcestatereadytosetuplabel = พร้อมตั้งค่า
 
 ios.app.stalllastreached = เชื่อมต่อล่าสุด { $relative }
 
-ios.app.stallpairagaindetail = หากคอมพิวเตอร์ที่มี journal ของคุณเปิดอยู่และยังเกิดปัญหานี้ journal ของคุณอาจมีที่อยู่ใหม่ จับคู่อีกครั้งเพื่อให้โทรศัพท์เครื่องนี้ได้ที่อยู่ปัจจุบัน
+ios.app.stallpairagaindetail = หากคอมพิวเตอร์ที่มี journal ของคุณเปิดอยู่และยังเกิดปัญหานี้ journal ของคุณอาจมีที่อยู่ใหม่ จับคู่อีกครั้งเพื่อให้อุปกรณ์นี้ได้ที่อยู่ปัจจุบัน
 
-ios.app.stalltrieseveryaddress = ลองทุกที่อยู่ที่ journal ของคุณให้โทรศัพท์เครื่องนี้
+ios.app.stalltrieseveryaddress = ลองทุกที่อยู่ที่ journal ของคุณให้อุปกรณ์นี้
 
 ios.app.stalltryinglabel = กำลังลอง…
 
@@ -792,7 +792,7 @@ ios.app.watchactivationlabel = การเปิดใช้งาน
 
 ios.app.watchactivationnotactivated = ยังไม่เปิดใช้งาน
 
-ios.app.watchappupdatehowtobody = แตะ "หยุด" บนนาฬิกาของคุณ ขณะอยู่ใน solstone ให้กดปุ่มด้านข้างค้างจนแถบเลื่อนปรากฏ แล้วกด Digital Crown ค้างจนเห็นหน้าปัด นาฬิกาจะอัปเดตจนเสร็จ เปิด solstone แล้วแตะ "เริ่ม" อีกครั้ง
+ios.app.watchappupdatehowtobody = หากเปิดอยู่ ให้แตะ "หยุด" บนนาฬิกา จากนั้นขณะที่ยังอยู่ใน solstone ให้กดปุ่มด้านข้างค้างไว้จนแถบเลื่อนปรากฏ แล้วกด Digital Crown ค้างไว้จนหน้าปัดนาฬิกาปรากฏ นาฬิกาจะอัปเดตจนเสร็จ เปิด solstone แล้วแตะ "เริ่ม" อีกครั้ง
 
 ios.app.watchappupdatehowtosummary = วิธีอัปเดต
 
@@ -1666,7 +1666,7 @@ ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
 ios.home.alwaysprimercontinue = ดำเนินการต่อ
 
-ios.home.body = แสดงสิ่งที่คุณส่งเข้า journal ของคุณ
+ios.home.body = แสดงสิ่งที่คุณส่งไปยัง journal ของคุณแล้ว
 
 ios.home.body10 = ชื่ออุปกรณ์
 
@@ -1798,7 +1798,7 @@ ios.home.shelftitle3 = การแจ้งเตือน
 
 ios.home.shelftitle4 = อุปกรณ์นี้
 
-ios.home.showingunpairconfirm = ลบการจับคู่ของอุปกรณ์นี้และกลับไปยังการตั้งค่าครั้งแรก
+ios.home.showingunpairconfirm = เลิกจับคู่อุปกรณ์นี้กับ journal ของคุณ
 
 ios.home.statustext = เปิดใช้ไม่ได้ ลองอีกครั้งในอีกสักครู่
 
@@ -2115,7 +2115,7 @@ ios.lookup.migration.preparing.body = รายการที่รอส่ง
 
 ios.lookup.migration.preparing.title = กำลังเตรียมอุปกรณ์นี้
 
-ios.lookup.migration.replace.confirm.body = อุปกรณ์นี้จะใช้ชื่อและประวัติของอุปกรณ์ที่เลือกต่อ อุปกรณ์ที่เลือกจะเข้าถึง journal ของคุณไม่ได้อีก
+ios.lookup.migration.replace.confirm.body = อุปกรณ์นี้จะรับช่วงชื่อและประวัติของอุปกรณ์ที่เลือกใน journal ของคุณ ส่วนอุปกรณ์ที่เลือกจะเข้าถึง journal ของคุณไม่ได้อีก
 
 ios.lookup.migration.replace.confirm.cancel = ยกเลิก
 
@@ -2185,7 +2185,7 @@ ios.lookup.unknown.journal.slot.word.n2 = แสดง
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = หน้าจอ
 
-ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
 ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
 
@@ -2215,7 +2215,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอปในช่วงเวลาที่คุณเริ่มบนนาฬิกา สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกา สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกาและระหว่าง glow ที่คุณเปิด สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -2235,15 +2235,15 @@ ios.observer.audioinputunavailable = รับเสียงเข้าไม�
 
 ios.observer.body = แตะเพื่อให้ทำงานต่อ หากไม่แตะ ระบบจะจบเอง
 
-ios.observer.makesamplebuffer = สร้างบัฟเฟอร์บล็อกไม่สำเร็จ
+ios.observer.makesamplebuffer = เสียงทำงานต่อไม่ได้ ลองเริ่มใหม่อีกครั้ง
 
-ios.observer.makesamplebuffer2 = เติมข้อมูลในบัฟเฟอร์บล็อกไม่สำเร็จ
+ios.observer.makesamplebuffer2 = เสียงทำงานต่อไม่ได้ ลองเริ่มใหม่อีกครั้ง
 
-ios.observer.makesamplebuffer3 = สร้างคำอธิบายรูปแบบไม่สำเร็จ
+ios.observer.makesamplebuffer3 = เสียงทำงานต่อไม่ได้ ลองเริ่มใหม่อีกครั้ง
 
-ios.observer.makesamplebuffer4 = ไม่มีข้อมูลช่องสัญญาณ
+ios.observer.makesamplebuffer4 = เสียงทำงานต่อไม่ได้ ลองเริ่มใหม่อีกครั้ง
 
-ios.observer.makesamplebuffer5 = สร้างบัฟเฟอร์ตัวอย่างไม่สำเร็จ
+ios.observer.makesamplebuffer5 = เสียงทำงานต่อไม่ได้ ลองเริ่มใหม่อีกครั้ง
 
 ios.observer.message = เซสชันเสียงเปลี่ยนระหว่างรับเสียง
 
@@ -2263,7 +2263,7 @@ ios.observer.resolve = ที่อยู่ปลายทางไม่ถู
 
 ios.observer.resolve2 = ไม่รองรับที่อยู่ปลายทางนี้
 
-ios.observer.rotate = ไม่รองรับรูปแบบเสียงนี้
+ios.observer.rotate = เสียงสลับไฟล์ไม่ได้ ลองเริ่มใหม่อีกครั้ง
 
 ios.observer.share = แชร์
 
@@ -2271,9 +2271,9 @@ ios.observer.sourcereasonlistfailed = source={ $path } reason=ลิสต์ไ
 
 ios.observer.stallwaitinglabel = กำลังรอ
 
-ios.observer.startsession = ลำดับความสำคัญไม่เพียงพอ
+ios.observer.startsession = ตอนนี้เริ่มเสียงไม่ได้ ลองอีกครั้ง
 
-ios.observer.startsession2 = ไม่มี ID ของช่วง
+ios.observer.startsession2 = ตอนนี้เริ่มเสียงไม่ได้ ลองอีกครั้ง
 
 ios.observer.title = เซสชันสดของคุณจะสิ้นสุดในไม่ช้า
 
@@ -2345,9 +2345,9 @@ ios.onboarding.journallivespromise = journal ของคุณเป็นส�
 
 ios.pairing.back = ย้อนกลับ
 
-ios.pairing.body3 = หันกล้องโทรศัพท์ไปที่รหัส
+ios.pairing.body3 = หันอุปกรณ์นี้ไปที่รหัส
 
-ios.pairing.cameraunavailablemessage = สิทธิ์ใช้กล้องของ solstone ปิดอยู่ เปิดในการตั้งค่า หรือวางลิงก์จับคู่แทน
+ios.pairing.cameraunavailablemessage = ปิดสิทธิ์เข้าถึงกล้องของ solstone อยู่ เปิดในการตั้งค่า หรือวางลิงก์จับคู่แทน
 
 ios.pairing.cameraunavailablemessage2 = อุปกรณ์นี้ไม่อนุญาตให้ใช้กล้อง ให้วางลิงก์จับคู่แทน
 
@@ -3121,7 +3121,7 @@ ios.sourcevocabularyswift.nothingthisdevicehaskept = สิ่งที่อุ
 
 ios.sourcevocabularyswift.openthesetuppage = เปิดหน้าตั้งค่า
 
-ios.sourcevocabularyswift.scanitspairingcode = สแกนรหัสจับคู่ของ journal
+ios.sourcevocabularyswift.scanitspairingcode = วางลิงก์จับคู่หรือสแกนรหัส
 
 ios.sourcevocabularyswift.sendyourselfthelink = ส่งลิงก์ให้ตัวเอง
 
@@ -3263,23 +3263,23 @@ ios.transfer.quarantineobserverresidue3.native = ชิ้นข้อมูล�
 
 ios.transfer.rate = ~{ $bytes }/วินาที
 
-ios.transfer.receiptshortdetail = อ่านไฟล์หนึ่งในรายการบันทึกนี้ไม่ได้ รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail = อ่านไฟล์หนึ่งในรายการบันทึกนี้ไม่ได้ รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail2 = ไฟล์หนึ่งในรายการบันทึกนี้ไม่ตรงกับที่ journal ของคุณมี รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail2 = ไฟล์หนึ่งในรายการบันทึกนี้ไม่ตรงกับที่ journal ของคุณมี รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail3 = ไฟล์หนึ่งในรายการบันทึกนี้มีขนาดต่างจากที่ journal ของคุณมี รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail3 = ไฟล์หนึ่งในรายการบันทึกนี้มีขนาดต่างจากที่ journal ของคุณมี รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail4 = รายการบันทึกนี้ต้องตรวจสอบ รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail4 = รายการบันทึกนี้ต้องตรวจสอบ รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail5 = journal ของคุณไม่ได้ยืนยันไฟล์ในรายการบันทึกนี้ รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail5 = journal ของคุณไม่ได้ยืนยันไฟล์ในรายการบันทึกนี้ รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail6 = journal ของคุณมีรายการบันทึกนี้ แต่ยังไม่ได้เก็บไฟล์ไว้ รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail6 = journal ของคุณมีรายการบันทึกนี้ แต่ยังไม่ได้เก็บไฟล์ไว้ รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail7 = หลักฐานการรับจาก journal ของคุณขาดไฟล์หนึ่งในรายการบันทึกนี้ รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail7 = หลักฐานการรับจาก journal ของคุณขาดไฟล์หนึ่งในรายการบันทึกนี้ รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail8 = หลักฐานการรับจาก journal ของคุณระบุไฟล์ที่รายการบันทึกนี้ไม่ได้ส่ง รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail8 = หลักฐานการรับจาก journal ของคุณระบุไฟล์ที่รายการบันทึกนี้ไม่ได้ส่ง รายการยังอยู่บนอุปกรณ์นี้
 
-ios.transfer.receiptshortdetail9 = หลักฐานการรับจาก journal ของคุณระบุไฟล์เดียวกันมากกว่าหนึ่งครั้ง รายการยังอยู่บนโทรศัพท์ของคุณ
+ios.transfer.receiptshortdetail9 = หลักฐานการรับจาก journal ของคุณระบุไฟล์เดียวกันมากกว่าหนึ่งครั้ง รายการยังอยู่บนอุปกรณ์นี้
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=จัดประเภทใหม่ไม่สำเร็จ
 
@@ -3487,7 +3487,7 @@ ios.watch.classificationtext7 = มีชุดข้อมูลรีเลย
 
 ios.watch.classificationtext8 = แหล่งข้อมูล { $rawValue }
 
-ios.watch.controlhint.native = ปิดแอป solstone
+ios.watch.controlhint.native = หยุดเสียง
 
 ios.watch.count.watchabandonedcount = { $count ->
     *[other] ส่งไม่ถึง iphone ของคุณ { $count } รายการ
@@ -3813,7 +3813,7 @@ ios.watchelapsedduration.m = { $value0 } นาที
 
 ios.watchelapsedduration.s = { $value0 } วินาที
 
-ios.watchhomeview.turnsthesolstoneappon = เปิดแอป solstone
+ios.watchhomeview.turnsthesolstoneappon = เริ่มเสียง
 
 ios.folders.photos.chooseinjournal = เลือกสิ่งที่จะนำเข้า
 
@@ -3919,7 +3919,7 @@ ios.app.finishsyncingpausedheadline = พักการซิงก์ในเ
 ios.app.finishsyncingunavailablebody = เปิดแอป solstone ค้างไว้เพื่อซิงก์ให้เสร็จ
 ios.app.finishsyncingsystembytesubtitle = { $sent } จาก { $total }
 ios.app.finishsyncingsystemchecking = กำลังตรวจสอบการส่งข้อมูล
-ios.app.finishsyncingsystemdonesubtitle = อยู่ใน journal ของคุณแล้ว
+ios.app.finishsyncingsystemdonesubtitle = ส่งถึง journal ของคุณแล้ว
 ios.app.finishsyncingsystempausedfallback = อยู่บนอุปกรณ์นี้
 ios.app.exportbgsystembytesubtitle = { $written } จาก { $total }
 ios.app.exportbgsystempreparing = กำลังเตรียมสำเนา
@@ -4005,7 +4005,7 @@ ios.glow.settings.sensitivity.reset = รีเซ็ตเป็น 3x
 ios.glow.settings.title = glow
 ios.glow.state.bothdenied = ปิดไมโครโฟนและกล้องอยู่ · พิมพ์เท่านั้น
 ios.glow.state.camerabusy = ใช้กล้องไม่ได้ · แอปอื่นกำลังใช้อยู่
-ios.glow.state.cameradeniedsheet = ปิดสิทธิ์เข้าถึงกล้องสำหรับ solstone อยู่ เปิดในการตั้งค่าเพื่อใช้กล้องใน glow
+ios.glow.state.cameradeniedsheet = ปิดสิทธิ์เข้าถึงกล้องของ solstone อยู่ เปิดในการตั้งค่าเพื่อใช้กล้องใน glow
 ios.glow.state.cameraunavailable = ใช้กล้องไม่ได้
 ios.glow.state.micdenied.desktop = ปิดไมโครโฟนอยู่ · พิมพ์เท่านั้น
 ios.glow.state.micdenied.mobile = ปิดไมโครโฟนอยู่ · โหมดพิมพ์
@@ -4158,3 +4158,44 @@ ios.webtile.closed = ไทล์นี้ปิดลง เปิดอีก�
 ios.webtile.menu.manage = จัดการในไทล์
 ios.webtile.menu.reload = โหลดไทล์ใหม่
 ios.webtile.offline = ตอนนี้เชื่อมต่อกับ journal ของคุณไม่ได้ เชื่อมต่อใหม่เพื่อเปิดไทล์นี้
+
+ios.addmore.needsjournal = ต้องมี journal
+ios.dashboard.note.ipad = ใช้ { $biometric } หรือรหัสผ่าน ipad ของคุณก่อนเปิดแดชบอร์ดบน ipad เครื่องนี้ ใช้ได้ทั้งเมื่อมีและไม่มี PIN ของ journal
+ios.dashboard.note.iphone = ใช้ { $biometric } หรือรหัสผ่าน iphone ของคุณก่อนเปิดแดชบอร์ดบน iphone เครื่องนี้ ใช้ได้ทั้งเมื่อมีและไม่มี PIN ของ journal
+ios.glow.guide.watch.body = ไมโครโฟนเปิดอยู่ในโหมดเสียง สิ่งที่คุณแชร์จะเข้า journal ของคุณ glow ยังช่วยสอนให้ journal รู้จักเสียงของคุณด้วย
+ios.glow.guide.watch.finish = ลดข้อมือลงหรือปัดขึ้นจากด้านล่างเพื่อเสร็จสิ้น
+ios.glow.guide.watch.open.apple = หากต้องการเปิด glow ให้ดึงลงหรือหมุน Digital Crown ขึ้นในแอป solstone
+ios.glow.guide.watch.tap = แตะตรงกลางเพื่อปิดไมโครโฟนแล้วเลือกโน้ตแทน
+ios.glow.remove.title = นำ glow นี้ออกไหม?
+ios.glow.settings.cameras.restricted = อุปกรณ์นี้ไม่อนุญาตให้เข้าถึงกล้อง
+ios.glow.watch.mode.tap.a11y = สลับเป็นโหมดแตะ
+ios.glow.watch.state.micdenied = ปิดไมโครโฟนอยู่ · แตะได้อย่างเดียว
+ios.glow.watch.state.micdenied.help = อนุญาตสิทธิ์เข้าถึงไมโครโฟนในการตั้งค่านาฬิกาเพื่อใช้เสียงใน glow
+ios.glow.watch.state.miclost = ไมโครโฟนหยุดทำงาน · สลับเป็นโหมดแตะแล้ว
+ios.glow.watch.state.micunavailable = ใช้ไมโครโฟนไม่ได้ · แตะได้อย่างเดียว
+ios.glow.watch.tap.back.a11y = ย้อนกลับ
+ios.glow.watch.tap.body = ร่างกาย
+ios.glow.watch.tap.feel = ความรู้สึก
+ios.glow.watch.tap.mind = ความคิด
+ios.glow.watch.tap.moment = ช่วงเวลา
+ios.glow.watch.tap.recent = ล่าสุด
+ios.glow.watch.tap.voice = กลับไปใช้เสียง
+ios.home.tile.subline.audio = เสียงจากไมโครโฟนของคุณ
+ios.home.tile.subline.location = สถานที่ที่คุณไป
+ios.home.tile.subline.screen = สิ่งที่อยู่บนหน้าจอของคุณ
+ios.journalgap.weekday.friday = วันศุกร์
+ios.journalgap.weekday.monday = วันจันทร์
+ios.journalgap.weekday.saturday = วันเสาร์
+ios.journalgap.weekday.sunday = วันอาทิตย์
+ios.journalgap.weekday.thursday = วันพฤหัสบดี
+ios.journalgap.weekday.tuesday = วันอังคาร
+ios.journalgap.weekday.wednesday = วันพุธ
+ios.pairing.connecttitle = เชื่อมต่อกับ journal ของคุณ
+ios.pairing.pasteplaceholder = วางลิงก์จับคู่
+ios.pairing.scancode = สแกนรหัส
+ios.safari.remove.title = นำหน้านี้ออกไหม?
+ios.social.join.status.needsupdate = ตรวจสอบเมื่อสักครู่ journal ของคุณเปิดคำเชิญนี้ไม่ได้
+ios.social.join.status.notready = ตรวจสอบเมื่อสักครู่ กำลังตั้งค่าหรือกู้คืน journal ของคุณอยู่
+ios.transfer.missingpayload = ไม่มีไฟล์ที่รอส่งอยู่บนอุปกรณ์นี้แล้ว
+ios.transfer.payloadunreadable = อ่านรายการนี้บนอุปกรณ์นี้ไม่ได้
+ios.watch.controlhint.starting = ยกเลิกการเริ่มเสียง
