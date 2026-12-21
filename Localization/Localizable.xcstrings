@@ -26106,61 +26106,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn der Computer deines Journals an ist und das immer wieder passiert, hat dein Journal vielleicht neue Adressen. erneutes Koppeln gibt diesem Gerät die aktuellen."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "si la computadora de tu diario está encendida y esto sigue pasando, tu diario puede tener direcciones nuevas. volver a vincular le da a este dispositivo las actuales."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "si l’ordinateur de ton journal est allumé et que cela continue, ton journal a peut-être de nouvelles adresses. associer de nouveau cet appareil lui donne les adresses actuelles."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अगर आपके जर्नल का कंप्यूटर चालू है और ऐसा बार-बार हो रहा है, तो शायद आपके जर्नल के पते बदल गए हैं। फिर से जोड़ी बनाने पर इस डिवाइस को मौजूदा पते मिलते हैं।"
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "se il computer del tuo diario è acceso e questo continua a succedere, il tuo diario potrebbe avere nuovi indirizzi. abbinarlo di nuovo fornisce a questo dispositivo quelli attuali."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်၏ ကွန်ပျူတာကို ဖွင့်ထားပြီး ဤသို့ ဆက်ဖြစ်နေပါက သင့်ဂျာနယ်တွင် လိပ်စာအသစ်များ ရှိနိုင်သည်။ ပြန်တွဲချိတ်ပါက ဤစက်သည် လက်ရှိလိပ်စာများကို ရရှိမည်။"
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ కంప్యూటర్ ఆన్‌లో ఉండి ఇది జరుగుతూనే ఉంటే, మీ జర్నల్‌కు కొత్త చిరునామాలు ఉండవచ్చు. మళ్ళీ పెయిరింగ్ చేయడం వల్ల ఈ పరికరానికి ఇప్పటి చిరునామాలు వస్తాయి."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หากคอมพิวเตอร์ที่มี journal ของคุณเปิดอยู่และยังเกิดปัญหานี้ journal ของคุณอาจมีที่อยู่ใหม่ จับคู่อีกครั้งเพื่อให้อุปกรณ์นี้ได้ที่อยู่ปัจจุบัน"
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果你的 journal 所在的电脑开着，而且这种情况一直发生，你的 journal 可能有了新地址。再次配对会把当前地址交给这台设备。"
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
           }
         }
       }

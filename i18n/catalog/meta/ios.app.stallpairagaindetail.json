@@ -1,6 +1,6 @@
 {
-  "description": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones.",
-  "context": "the solstone app, speaking to the owner.",
+  "description": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset.",
+  "context": "secondary line inside the pair again row, shown only when status is stalled (not offline or connecting). 'directly' means without the relay.",
   "surfaces": [
     "sourcevocabularyswift"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 144,
-  "source_revision": "a50a2511e2052b9311612d99dde4fb310b75baca737160d1ccfab250cd128130",
+  "max_length": 280,
+  "source_revision": "9a3ac702580245a3b6b9de7122cf7f5a0b325cd8c06f064c6b04421422adac50",
   "risk": "routine",
   "auto_merge": true
 }

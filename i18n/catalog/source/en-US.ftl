@@ -497,7 +497,7 @@ ios.app.sourcestatereadytosetuplabel = ready to set up
 
 ios.app.stalllastreached = last reached { $relative }.
 
-ios.app.stallpairagaindetail = if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones.
+ios.app.stallpairagaindetail = check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset.
 
 ios.app.stalltrieseveryaddress = tries every address your journal gave this device.
 

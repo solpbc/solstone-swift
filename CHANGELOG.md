@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- when your device can't reach your journal, status now suggests checking that your journal is running and not blocked by a firewall, instead of suggesting that its addresses may have changed. if you connect directly, it also asks you to check that your journal is on the same network as your device.
+
 ## [2.0.42 (198)] - 2026-12-21
 
 ### Added
