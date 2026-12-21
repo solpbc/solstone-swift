@@ -6,28 +6,32 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.42 (198)] - 2026-12-21
+
 ### Added
 
-- once your journal is updated, you can open a glow on apple watch by pulling down or turning the Digital Crown up in the solstone app to speak or tap notes. what you share stays on your watch until it can go to your iphone, and from there into your journal.
+- once your journal is on 2.0.117 or later, you can open a glow on apple watch by pulling down or turning the Digital Crown up in the solstone app to speak or tap notes. what you share stays on your watch until it can go to your iphone, and from there into your journal. a watch recording that's running pauses while glow is open and picks up again afterward.
 
 ### Changed
 
-- on iphone and ipad, the line under "i already have one" now says "paste a pairing link or scan a code" to match the screen it opens.
-- before you connect a journal, the top status button now reads "on this device", and turned-off sources on home describe what each source takes in for your journal.
-- the connect screen now uses a single back button, a single "scan a code" option, a "paste pairing link" field, and a "connect" button.
+- on iphone and ipad, more of the app now follows your device's language across the nine languages the app supports beyond english, including parts of glow, home and onboarding. anything not yet translated stays in english.
+- before you connect a journal, the top status button now reads "on this device" when nothing is waiting, home ends with "create your journal" and "i already have a journal" in place of buttons that floated at the bottom, and rows that need a journal say "needs a journal".
+- the connect screen now uses a single back button, a single "scan a code" option, a "paste pairing link" field, and a "connect" button. on iphone and ipad, the line under "i already have one" now says "paste a pairing link or scan a code" to match it.
 - choosing which computer your journal will live on now shows mac, windows, and linux icons.
+- turned-off audio, screen and location sources on home now say what they take in for your journal.
+- on iphone and ipad, replacing a device now says that this device takes over the selected device's name and history in your journal, and that the selected device will lose access to your journal.
 
 ### Fixed
 
-- the welcome screen no longer cuts off buttons on iphone in landscape or cuts off its subtitle on iphone duo's cover display.
-- the ipad mini portrait sidebar no longer covers half of the journal setup pane, and bottom buttons no longer overlap sources on iphone in landscape or on iphone duo.
-- before you connect a journal, the status sheet now shows journal setup actions at the top on a solid background, ipad no longer shows a duplicate background graphic, and the screenshots screen now includes journal setup buttons.
-- apple watch status stays quiet and shows "—" when the watch queue is unknown or out of date instead of "all caught up" or 0 waiting. the live activity hides "0 waiting to sync" at zero, and the small home screen widget picker no longer offers watch.
-- on iphone and ipad, status, pairing, and transfer-receipt messages now say "this device" instead of "this phone" or "your phone", background sync completion now says "reached your journal", and paired sources show "getting ready…" while starting.
-- error messages in audio, transfers, watch diagnostics, and the replacement-device picker no longer expose raw internal codes, full device identifiers, or unredacted errors.
-- the apple watch button hint now describes audio (start, cancel starting, or stop) instead of the app, and watch update instructions qualify "if it's on, tap stop on your watch."
-- glow handles restricted camera access without offering settings, Safari waits to say "waiting for" until the link opens, and tiles only show "remove from home" when pinned.
-- VoiceOver now reads the home status button without repeating the count, labels the landscape more options menu in settings, and avoids saying "still" when an invite status changes.
+- the welcome screen no longer cuts off buttons on iphone in landscape, and its title and subtitle are no longer cut off. the ipad mini portrait sidebar no longer covers half of the journal setup pane.
+- before you connect a journal, the status sheet now shows journal setup actions higher up, on a solid background, and setup pages that wait for a journal, like calendar, photos, Safari and screenshots, now offer "create your journal" and "connect your journal" buttons.
+- apple watch status stays quiet and shows "—" when the watch queue is unknown or out of date instead of "all caught up" or 0 waiting. the live activity no longer shows "0 waiting to sync", and the small home screen widget picker no longer offers apple watch as a source.
+- the Garmin watch tile only shows active while the watch is connected, and its page no longer explains how audio travels when Bluetooth is off or blocked, or you haven't connected a journal.
+- on iphone and ipad, status, pairing, and transfer-receipt messages now say "this device" instead of "this phone" or "your phone". background sync completion now says "reached your journal", and paired sources show "getting ready…" while starting.
+- several error messages in audio and transfers now use plain wording instead of raw internal codes, watch diagnostics now hide web addresses and file paths in error details, and the replacement-device picker no longer shows full device identifiers.
+- VoiceOver now reads the home status button without repeating the count, labels the landscape more options menu in settings, and says the apple watch button starts audio, cancels starting it, or stops it, instead of turning the app on or off.
+- watch update instructions now start with "if it's on, tap stop on your watch."
+- when the camera is restricted on your device, glow now shows a notice instead of a settings link.
 
 ## [2.0.41 (197)] - 2026-12-20
 
