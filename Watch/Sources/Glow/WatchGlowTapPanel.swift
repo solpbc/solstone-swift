@@ -18,7 +18,7 @@ struct WatchGlowTapPanel: View {
     let micPillState: WatchGlowMicPillState?
     @Binding var showingDeniedHelp: Bool
     let noteUsesSMILe: Bool
-    let onSelect: (WatchGlowTapSelection) -> Void
+    let onSelect: (WatchGlowTapSelection) -> Bool
     let onReturnToVoice: () -> Void
     let onClose: () -> Void
 
@@ -121,9 +121,11 @@ struct WatchGlowTapPanel: View {
 
                                     ForEach(self.session.recent) { recentItem in
                                         Button {
-                                            WKInterfaceDevice.current().play(.success)
-                                            let selection = self.session.chooseRecent(recentItem)
-                                            self.onSelect(selection)
+                                            let selection = self.session.chooseRecent(recentItem, commit: false)
+                                            if self.onSelect(selection) {
+                                                self.session.commitSelection(selection)
+                                                WKInterfaceDevice.current().play(.success)
+                                            }
                                         } label: {
                                             self.recentRowLabel(recentItem)
                                         }
@@ -267,9 +269,13 @@ struct WatchGlowTapPanel: View {
 
     private func choiceButton(_ item: WatchGlowTapChoice, tile: Bool) -> some View {
         Button {
-            WKInterfaceDevice.current().play(item.isLeaf ? .success : .click)
-            if let selection = self.session.choose(item) {
-                self.onSelect(selection)
+            if let selection = self.session.choose(item, commit: false) {
+                if self.onSelect(selection) {
+                    self.session.commitSelection(selection)
+                    WKInterfaceDevice.current().play(.success)
+                }
+            } else {
+                WKInterfaceDevice.current().play(.click)
             }
         } label: {
             if tile {

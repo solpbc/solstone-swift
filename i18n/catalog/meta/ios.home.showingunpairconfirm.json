@@ -1,5 +1,5 @@
 {
-  "description": "Clears this device pairing and returns to onboarding",
+  "description": "unpairs this device from your journal",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "home"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 52,
-  "source_revision": "bfb2bfe65ae603ce8f0325f5239452d36f3a51936ff5787b6d97c8b7c01bbcbe",
+  "source_revision": "d4b764277cf25474b00ce81a2a6db0ee4be61eda4e460872f49f385d398d90e7",
   "risk": "routine",
   "auto_merge": true
 }

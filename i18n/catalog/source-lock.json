@@ -36465,6 +36465,20 @@
       ]
     },
     {
+      "id": "ios.dashboard.note.ipad",
+      "source": "ea9b9b06fe4ef538316f024bc6575ba4fff5aacab0df8408a794a229ad0bcf2e",
+      "contract": "4da00dd1edf8c0873f2232ec7f10d0d53416574e70527cc3d0a0b6bb6be87eea",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.dashboard.note.iphone",
+      "source": "e70233eb6d5d9400bf1d1d24b8dbdf3b678e4cd4670f944c34c236303c1f1d11",
+      "contract": "4da00dd1edf8c0873f2232ec7f10d0d53416574e70527cc3d0a0b6bb6be87eea",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.dashboard.passcode",
       "source": "527636df73a820a7122a80243b28e64c8e5b53f62f73c17b92d8e1f88d20968d",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -64678,7 +64692,7 @@
     },
     {
       "id": "ios.home.showingunpairconfirm",
-      "source": "bfb2bfe65ae603ce8f0325f5239452d36f3a51936ff5787b6d97c8b7c01bbcbe",
+      "source": "d4b764277cf25474b00ce81a2a6db0ee4be61eda4e460872f49f385d398d90e7",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [

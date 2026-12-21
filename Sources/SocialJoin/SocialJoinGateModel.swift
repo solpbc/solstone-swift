@@ -11,7 +11,9 @@ nonisolated enum SocialJoinCardKind: Equatable, Sendable {
 }
 
 nonisolated enum SocialJoinCardStatusNotice: Equatable, Sendable {
+    case needsUpdate
     case stillNeedsUpdate
+    case notReady
     case stillNotReady
     case unreachable
 }
@@ -106,8 +108,12 @@ final class SocialJoinGateModel {
 
     static func statusText(for notice: SocialJoinCardStatusNotice) -> String {
         switch notice {
+        case .needsUpdate:
+            AppStrings.ios_social_join_status_needsupdate()
         case .stillNeedsUpdate:
             AppStrings.ios_social_join_status_stillneedsupdate()
+        case .notReady:
+            AppStrings.ios_social_join_status_notready()
         case .stillNotReady:
             AppStrings.ios_social_join_status_stillnotready()
         case .unreachable:
@@ -369,19 +375,13 @@ final class SocialJoinGateModel {
             self.phase = .loadWeb(path: joinPath)
             onResolvedWebNavigation()
         case .needsUpdate:
-            self.phase = .heldCard(kind: .needsUpdate, spaceRef: spaceRef, isChecking: false, notice: .stillNeedsUpdate)
-            self.announce(
-                previousKind == .needsUpdate
-                    ? Self.statusText(for: .stillNeedsUpdate)
-                    : AppStrings.ios_social_join_status_needsupdate()
-            )
+            let notice: SocialJoinCardStatusNotice = previousKind == .needsUpdate ? .stillNeedsUpdate : .needsUpdate
+            self.phase = .heldCard(kind: .needsUpdate, spaceRef: spaceRef, isChecking: false, notice: notice)
+            self.announce(Self.statusText(for: notice))
         case .notReady:
-            self.phase = .heldCard(kind: .notReady, spaceRef: spaceRef, isChecking: false, notice: .stillNotReady)
-            self.announce(
-                previousKind == .notReady
-                    ? Self.statusText(for: .stillNotReady)
-                    : AppStrings.ios_social_join_status_notready()
-            )
+            let notice: SocialJoinCardStatusNotice = previousKind == .notReady ? .stillNotReady : .notReady
+            self.phase = .heldCard(kind: .notReady, spaceRef: spaceRef, isChecking: false, notice: notice)
+            self.announce(Self.statusText(for: notice))
         case .unreachable:
             self.phase = .heldCard(kind: previousKind, spaceRef: spaceRef, isChecking: false, notice: .unreachable)
             self.announce(Self.statusText(for: .unreachable))

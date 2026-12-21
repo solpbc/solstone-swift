@@ -710,7 +710,7 @@ struct WatchGlowCurtain<HomeContent: View>: View {
                         ),
                         noteUsesSMILe: noteFitsSMILe,
                         onSelect: { selection in
-                            _ = self.controller.recordTappedNote(selection)
+                            self.controller.recordTappedNote(selection) != nil
                         },
                         onReturnToVoice: {
                             self.previousCrown = self.crown

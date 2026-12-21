@@ -37,6 +37,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
     let deadEnd: GarminWatchDeadEnd?
     let hasPairedDevice: Bool
     let hasRecentContact: Bool
+    let isConnected: Bool
     let symbolName: String
     let headline: String
     let usesAttentionTint: Bool
@@ -174,6 +175,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
             deadEnd: deadEnd,
             hasPairedDevice: hasPairedDevice,
             hasRecentContact: hasRecentContact,
+            isConnected: connectionStatus == .ready,
             symbolName: symbolName,
             headline: headline,
             usesAttentionTint: usesAttentionTint,
@@ -275,7 +277,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
             attention = nil
             subtext = pageState.headline
         case .unpairedJournal:
-            state = pageState.hasRecentContact ? .active : .off
+            state = (pageState.hasRecentContact && pageState.isConnected) ? .active : .off
             attention = nil
             subtext = pageState.notice ?? AppStrings.ios_source_garmin_tile_ready()
         case .notPaired:
@@ -289,7 +291,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
         case .quiet:
             state = .off
             attention = nil
-            subtext = AppStrings.ios_source_garmin_tile_ready()
+            subtext = pageState.headline
         case nil:
             state = .active
             attention = nil

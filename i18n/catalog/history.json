@@ -9834,6 +9834,46 @@
       "selector": null
     },
     {
+      "id": "ios.dashboard.note.ipad",
+      "resource": "m696f732e64617368626f6172642e6e6f74652e69706164",
+      "namespace": "ios.dashboard.note",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "biometric",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.dashboard.note.iphone",
+      "resource": "m696f732e64617368626f6172642e6e6f74652e6970686f6e65",
+      "namespace": "ios.dashboard.note",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "biometric",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.dashboard.passcode",
       "resource": "m696f732e64617368626f6172642e70617373636f6465",
       "namespace": "ios.dashboard",

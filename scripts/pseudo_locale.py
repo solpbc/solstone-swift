@@ -84,8 +84,8 @@ ALLOWED_PHRASES = (
     "Smart Stack",
 )
 
-# Surgical allowlist: fixed marks, OS/third-party proper names, units/formats, and distinctive Fx* fixtures.
-# Never add common English UI words here.
+# Surgical allowlist: fixed marks, OS proper names, units/formats, and distinctive Fx* fixtures.
+# Never add common English UI words, wire/protocol tokens, or third-party app nouns here.
 ALLOWED_TOKENS = frozenset({
     "solstone",
     "vit",
@@ -97,19 +97,9 @@ ALLOWED_TOKENS = frozenset({
     "watchOS",
     "macOS",
     "iCloud",
-    "Safari",
-    "Obsidian",
-    "Garmin",
     "TestFlight",
-    "Bluetooth",
     "PDF",
     "ZIP",
-    "HTML",
-    "JSON",
-    "HTTP",
-    "HTTPS",
-    "CSV",
-    "MD",
     "PNG",
     "JPG",
     "JPEG",
@@ -117,8 +107,6 @@ ALLOWED_TOKENS = frozenset({
     "MOV",
     "MP4",
     "M4A",
-    "URL",
-    "SSH",
     "AI",
     "MCP",
     "KB",
@@ -133,9 +121,6 @@ ALLOWED_TOKENS = frozenset({
     "Hz",
     "kHz",
     "FPS",
-    "arm64",
-    "x86_64",
-    "applicationName",
     # Distinctive synthetic fixtures owned by PseudoLocaleTests / WatchPseudoLocaleTests.
     "FxJournal",
     "FxDevice",
@@ -152,7 +137,6 @@ ALLOWED_TOKENS = frozenset({
     "fx-export.zip",
     "fx-notes.md",
     "fx-photo.heic",
-    "fx-reason-token",
     "fx-mark-alpha",
     "fx-import-01",
     "support@solstone.app",
@@ -245,12 +229,16 @@ REQUIRED_WATCH_SCENARIOS = frozenset({
     "state.complication.attention",
     "state.complication.paused",
     "state.complication.connecting",
+    "state.watch_glow.guide",
+    "state.watch_glow.categories",
+    "state.watch_glow.mic_pills",
+    "state.watch_glow.errors",
 })
 
 MIN_IOS_ENTRIES = 60
 MIN_IOS_RENDERS = 8
-MIN_WATCH_ENTRIES = 16
-MIN_WATCH_RENDERS = 6
+MIN_WATCH_ENTRIES = 28
+MIN_WATCH_RENDERS = 7
 
 BYTE_LOCK_PATHS = (
     "Localization",
@@ -345,7 +333,7 @@ def transform_stringsdict_node(node: object) -> object:
     for key, value in node.items():
         if isinstance(value, dict):
             out[key] = transform_stringsdict_node(value)
-        elif key in PLURAL_KEYS and isinstance(value, str):
+        elif (key in PLURAL_KEYS or key == "NSStringLocalizedFormatKey") and isinstance(value, str):
             out[key] = pseudo_localize_template(value)
         else:
             out[key] = value
@@ -407,50 +395,78 @@ def find_unbracketed_hits(text: str, scope: str = "ui") -> list[str]:
 
 
 def check_protected_slots(root: Path) -> list[str]:
-    """Verify every non-whitespace protected_slots literal survives unmutated in en-XA."""
+    """Verify every non-whitespace protected_slots literal survives unmutated in en-XA
+    and every consent/legal/statutory/payment meta row matches source-lock.json."""
     meta_dir = root / "i18n/catalog/meta"
     if not meta_dir.is_dir():
         return [f"missing meta directory: {meta_dir}"]
 
-    catalog_strings: dict[str, str] = {}
-    loc_xc = root / "Localization/Localizable.xcstrings"
-    if loc_xc.is_file():
-        xc = json.loads(loc_xc.read_text(encoding="utf-8"))
+    lock_path = root / "i18n/catalog/source-lock.json"
+    lock_map: dict[str, str] = {}
+    if lock_path.is_file():
+        lock_data = json.loads(lock_path.read_text(encoding="utf-8"))
+        lock_map = {entry["id"]: entry["source"] for entry in lock_data.get("messages", [])}
+
+    info_id_map: dict[str, str] = {}
+    targets_path = root / "i18n/targets.json"
+    if targets_path.is_file():
+        targets_data = json.loads(targets_path.read_text(encoding="utf-8"))
+        for target_name, keys in targets_data.get("info", {}).items():
+            for plist_key, spec in keys.items():
+                msg_id = spec.get("id") if isinstance(spec, dict) else None
+                if msg_id:
+                    info_id_map[f"{target_name}:{plist_key}"] = msg_id
+
+    def extract_xcstrings(xc_path: Path, out: dict[str, str], map_key=None) -> None:
+        if not xc_path.is_file():
+            return
+        xc = json.loads(xc_path.read_text(encoding="utf-8"))
         for k, entry in xc.get("strings", {}).items():
+            target_k = map_key(k) if map_key else k
             loc = entry.get("localizations", {}).get("en-US", {})
             unit = loc.get("stringUnit", {}).get("value")
             if isinstance(unit, str):
-                catalog_strings[k] = unit
+                out[target_k] = unit
             for sub in loc.get("substitutions", {}).values():
                 for var in sub.get("variations", {}).get("plural", {}).values():
                     punit = var.get("stringUnit", {}).get("value")
                     if isinstance(punit, str):
-                        catalog_strings[k] = catalog_strings.get(k, "") + "\n" + punit
+                        out[target_k] = out.get(target_k, "") + "\n" + punit
 
+    catalog_strings: dict[str, str] = {}
+    extract_xcstrings(root / "Localization/Localizable.xcstrings", catalog_strings)
+    extract_xcstrings(root / "Localization/AppShortcuts.xcstrings", catalog_strings)
+    extract_xcstrings(root / "Sources/Push/PushMessages.xcstrings", catalog_strings)
+
+    info_strings_by_id: dict[str, str] = {}
     for xp in sorted((root / "Localization/Metadata").glob("*/InfoPlist.xcstrings")):
-        xc = json.loads(xp.read_text(encoding="utf-8"))
-        for k, entry in xc.get("strings", {}).items():
-            unit = entry.get("localizations", {}).get("en-US", {}).get("stringUnit", {}).get("value")
-            if isinstance(unit, str):
-                catalog_strings[f"{xp.parent.name}:{k}"] = unit
-
-    push_xc = root / "Sources/Push/PushMessages.xcstrings"
-    if push_xc.is_file():
-        xc = json.loads(push_xc.read_text(encoding="utf-8"))
-        for k, entry in xc.get("strings", {}).items():
-            unit = entry.get("localizations", {}).get("en-US", {}).get("stringUnit", {}).get("value")
-            if isinstance(unit, str):
-                catalog_strings[k] = unit
+        target_name = xp.parent.name
+        temp: dict[str, str] = {}
+        extract_xcstrings(xp, temp)
+        for plist_key, val in temp.items():
+            msg_id = info_id_map.get(f"{target_name}:{plist_key}")
+            if msg_id:
+                info_strings_by_id[msg_id] = val
 
     failures: list[str] = []
     for meta_path in sorted(meta_dir.glob("*.json")):
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        msg_id = meta_path.stem
+        risk = meta.get("risk", "routine")
+        if risk in ("consent", "legal", "statutory", "payment") and lock_map:
+            meta_rev = meta.get("source_revision")
+            lock_rev = lock_map.get(msg_id)
+            if not meta_rev or meta_rev != lock_rev:
+                failures.append(
+                    f"{msg_id}: risk={risk} source_revision mismatch "
+                    f"(meta={meta_rev!r}, lock={lock_rev!r})"
+                )
+
         slots = [s for s in meta.get("protected_slots", []) if s.get("kind") != "whitespace"]
         if not slots:
             continue
-        msg_id = meta_path.stem
         res_key = "m" + msg_id.encode("utf-8").hex()
-        source = catalog_strings.get(res_key)
+        source = catalog_strings.get(res_key) or info_strings_by_id.get(msg_id)
         if source is None:
             continue
         xa = pseudo_localize_template(source)
@@ -531,12 +547,20 @@ def stage_products(
     if not src_watch.is_dir():
         raise SystemExit(f"missing Debug-watchsimulator at {src_watch}")
 
-    ios_xr_matches = sorted(products.glob("solstone-swift_*iphonesimulator*.xctestrun"))
-    watch_xr_matches = sorted(products.glob("SolstoneWatch_*watchsimulator*.xctestrun"))
-    if len(ios_xr_matches) != 1:
-        raise SystemExit(f"expected 1 iOS .xctestrun in {products}, found {ios_xr_matches}")
-    if len(watch_xr_matches) != 1:
-        raise SystemExit(f"expected 1 Watch .xctestrun in {products}, found {watch_xr_matches}")
+    ios_xr_matches = sorted(
+        products.glob("solstone-swift_*iphonesimulator*.xctestrun"),
+        key=lambda p: p.stat().st_mtime,
+    )
+    watch_xr_matches = sorted(
+        products.glob("SolstoneWatch_*watchsimulator*.xctestrun"),
+        key=lambda p: p.stat().st_mtime,
+    )
+    if not ios_xr_matches:
+        raise SystemExit(f"missing iOS .xctestrun in {products}")
+    if not watch_xr_matches:
+        raise SystemExit(f"missing Watch .xctestrun in {products}")
+    src_ios_xr = ios_xr_matches[-1]
+    src_watch_xr = watch_xr_matches[-1]
 
     dst_ios = stage_root / "Debug-iphonesimulator"
     dst_watch = stage_root / "Debug-watchsimulator"
@@ -579,7 +603,7 @@ def stage_products(
 
     ios_xr = stage_root / "pseudo-ios.xctestrun"
     write_staged_xctestrun(
-        ios_xr_matches[0],
+        src_ios_xr,
         ios_xr,
         target_name="solstone-swiftTests",
         env_updates={
@@ -590,7 +614,7 @@ def stage_products(
     )
     watch_xr = stage_root / "pseudo-watch.xctestrun"
     write_staged_xctestrun(
-        watch_xr_matches[0],
+        src_watch_xr,
         watch_xr,
         target_name="SolstoneWatchTests",
         env_updates={
@@ -769,26 +793,42 @@ def self_test() -> int:
     assert find_unbracketed_hits("status") == ["status"]
     assert find_unbracketed_hits("unavailable") == ["unavailable"]
     assert find_unbracketed_hits("running") == ["running"]
+    assert find_unbracketed_hits("HTTP 500") == ["HTTP"]
+    assert find_unbracketed_hits("Safari") == ["Safari"]
     assert find_unbracketed_hits("⟦chóóséé⟧ Google Takeout ⟦óór⟧ FxVault") == []
     assert find_unbracketed_hits("⟦únclosed") == ["<unbalanced-brackets>"]
+    sd_sample = transform_stringsdict_node({
+        "NSStringLocalizedFormatKey": "waiting: %#@quantity@",
+        "quantity": {"one": "%lld item", "other": "%lld items"},
+    })
+    assert sd_sample["NSStringLocalizedFormatKey"] == "⟦wááíítííng:⟧ %#@quantity@", sd_sample
 
     # Check committed catalog resources without modifying any byte on disk.
     before = snapshot_byte_locks(ROOT)
-    loc = json.loads((ROOT / "Localization/Localizable.xcstrings").read_text(encoding="utf-8"))
     plain_count = 0
     plural_count = 0
-    for key, entry in loc.get("strings", {}).items():
-        en = entry.get("localizations", {}).get("en-US", {})
-        val = en.get("stringUnit", {}).get("value")
-        if isinstance(val, str):
-            _ = pseudo_localize_template(val)
-            plain_count += 1
-        for sub in en.get("substitutions", {}).values():
-            for var in sub.get("variations", {}).get("plural", {}).values():
-                pval = var.get("stringUnit", {}).get("value")
-                if isinstance(pval, str):
-                    _ = pseudo_localize_template(pval)
-                    plural_count += 1
+    xc_paths = [
+        ROOT / "Localization/Localizable.xcstrings",
+        ROOT / "Localization/AppShortcuts.xcstrings",
+        ROOT / "Sources/Push/PushMessages.xcstrings",
+        *sorted((ROOT / "Localization/Metadata").glob("*/InfoPlist.xcstrings")),
+    ]
+    for xc_path in xc_paths:
+        if not xc_path.is_file():
+            continue
+        loc = json.loads(xc_path.read_text(encoding="utf-8"))
+        for key, entry in loc.get("strings", {}).items():
+            en = entry.get("localizations", {}).get("en-US", {})
+            val = en.get("stringUnit", {}).get("value")
+            if isinstance(val, str):
+                _ = pseudo_localize_template(val)
+                plain_count += 1
+            for sub in en.get("substitutions", {}).values():
+                for var in sub.get("variations", {}).get("plural", {}).values():
+                    pval = var.get("stringUnit", {}).get("value")
+                    if isinstance(pval, str):
+                        _ = pseudo_localize_template(pval)
+                        plural_count += 1
 
     ps_failures = check_protected_slots(ROOT)
     assert not ps_failures, "protected slot failures:\n" + "\n".join(ps_failures)

@@ -216,6 +216,63 @@ nonisolated final class WatchPseudoLocaleTests: XCTestCase {
         try savePNG(panel, size: CGSize(width: 208, height: 248), to: pngURL.appendingPathComponent("watch-panel-attention-46mm.png"))
         renders.append("watch-panel-attention-46mm.png")
 
+        // Apple Watch Glow scenarios (guide card, localized root categories, mic pills, open/save errors).
+        scenarios.insert("state.watch_glow.guide")
+        record("state.watch_glow.guide.title", AppStrings.ios_glow_guide_mobile_title())
+        record("state.watch_glow.guide.body", AppStrings.ios_glow_guide_watch_body())
+        record("state.watch_glow.guide.tap", AppStrings.ios_glow_guide_watch_tap())
+        record("state.watch_glow.guide.finish", AppStrings.ios_glow_guide_watch_finish())
+        record("state.watch_glow.guide.open_apple", AppStrings.ios_glow_guide_watch_open_apple())
+        record("state.watch_glow.guide.cta", AppStrings.ios_glow_guide_mobile_cta())
+
+        scenarios.insert("state.watch_glow.categories")
+        for category in WatchGlowTappedCategory.allCases {
+            record("state.watch_glow.category.\(category.rawValue)", WatchGlowTapSession.localizedCategoryLabel(category))
+        }
+        record("state.watch_glow.tap.recent", AppStrings.ios_glow_watch_tap_recent())
+        record("state.watch_glow.tap.voice", AppStrings.ios_glow_watch_tap_voice())
+
+        scenarios.insert("state.watch_glow.mic_pills")
+        record("state.watch_glow.mic.denied", AppStrings.ios_glow_watch_state_micdenied())
+        record("state.watch_glow.mic.denied_help", AppStrings.ios_glow_watch_state_micdenied_help())
+        record("state.watch_glow.mic.unavailable", AppStrings.ios_glow_watch_state_micunavailable())
+        record("state.watch_glow.mic.lost", AppStrings.ios_glow_watch_state_miclost())
+
+        scenarios.insert("state.watch_glow.errors")
+        record("state.watch_glow.error.open_failed", AppStrings.ios_glow_state_openfailed())
+        record("state.watch_glow.error.storage_full", AppStrings.ios_glow_state_savefailed_storagefull())
+        record("state.watch_glow.error.save_generic", AppStrings.ios_glow_state_savefailed_generic())
+
+        let guideView = VStack(alignment: .leading, spacing: 8) {
+            Text(AppStrings.ios_glow_guide_mobile_title())
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(AppStrings.ios_glow_guide_watch_body())
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(AppStrings.ios_glow_guide_watch_tap())
+                Text(AppStrings.ios_glow_guide_watch_finish())
+                Text(AppStrings.ios_glow_guide_watch_open_apple())
+            }
+            .font(.caption2)
+            .foregroundStyle(.white.opacity(0.76))
+            .fixedSize(horizontal: false, vertical: true)
+            Text(AppStrings.ios_glow_guide_mobile_cta())
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background(.white.opacity(0.92), in: Capsule())
+        }
+        .padding(12)
+        .frame(width: 208, alignment: .leading)
+        .background(Color.black)
+        .environment(\.colorScheme, .dark)
+        try savePNG(guideView, size: CGSize(width: 208, height: 280), to: pngURL.appendingPathComponent("watch-glow-guide-46mm.png"))
+        renders.append("watch-glow-guide-46mm.png")
+
         let report = Report(
             entries: entries,
             scenarios: scenarios.sorted(),

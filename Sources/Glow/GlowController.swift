@@ -842,9 +842,14 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     private func micDenied() {
-        let cameras = self.cameraAuthorizationStatus() == .authorized
-        self.showNotice(!cameras ? AppStrings.ios_glow_state_bothdenied() :
-            (self.settings.bubbleMuted ? AppStrings.ios_glow_state_micdenied_desktop() : AppStrings.ios_glow_state_micdenied_mobile()))
+        let cameraStatus = self.cameraAuthorizationStatus()
+        if !self.settings.bubbleMuted && cameraStatus == .denied {
+            self.showNotice(AppStrings.ios_glow_state_bothdenied())
+        } else if self.settings.bubbleMuted || cameraStatus != .authorized {
+            self.showNotice(AppStrings.ios_glow_state_micdenied_desktop())
+        } else {
+            self.showNotice(AppStrings.ios_glow_state_micdenied_mobile())
+        }
     }
 
     private func showCameraPermissionNotice() {

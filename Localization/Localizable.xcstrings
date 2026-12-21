@@ -40117,6 +40117,134 @@
         }
       }
     },
+    "m696f732e64617368626f6172642e6e6f74652e69706164": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses %1$@ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN."
+          }
+        }
+      }
+    },
+    "m696f732e64617368626f6172642e6e6f74652e6970686f6e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses %1$@ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uses ⁨%1$@⁩ or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN."
+          }
+        }
+      }
+    },
     "m696f732e64617368626f6172642e70617373636f6465": {
       "localizations": {
         "de": {
@@ -75766,61 +75894,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entfernt die Kopplung dieses Geräts und kehrt zur Ersteinrichtung zurück."
+            "value": "unpairs this device from your journal"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clears this device pairing and returns to onboarding"
+            "value": "unpairs this device from your journal"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quita la vinculación de este dispositivo y vuelve a la configuración inicial"
+            "value": "unpairs this device from your journal"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dissocie cet appareil et revient à la configuration initiale"
+            "value": "unpairs this device from your journal"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस डिवाइस की जोड़ी हटाता है और शुरुआती सेटअप पर लौटाता है"
+            "value": "unpairs this device from your journal"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dissocia il dispositivo e torna alla configurazione iniziale"
+            "value": "unpairs this device from your journal"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤစက်ကို တွဲဖြုတ်ပြီး ကနဦး စီစဉ်သတ်မှတ်ရာသို့ ပြန်သွားသည်"
+            "value": "unpairs this device from your journal"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ పరికరం పెయిరింగ్‌ను తీసివేసి ఆన్‌బోర్డింగ్‌కు తిరిగి వెళ్తుంది"
+            "value": "unpairs this device from your journal"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ลบการจับคู่ของอุปกรณ์นี้และกลับไปยังการตั้งค่าครั้งแรก"
+            "value": "unpairs this device from your journal"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "清除这台设备的配对并返回初始引导"
+            "value": "unpairs this device from your journal"
           }
         }
       }

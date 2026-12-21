@@ -1,0 +1,21 @@
+{
+  "description": "uses { $biometric } or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN.",
+  "context": "The solstone app's device-local dashboard lock on iPhone.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "biometric",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "e70233eb6d5d9400bf1d1d24b8dbdf3b678e4cd4670f944c34c236303c1f1d11",
+  "risk": "routine",
+  "auto_merge": true
+}

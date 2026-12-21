@@ -135,11 +135,13 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         let calendar = Calendar(identifier: .gregorian)
         let now = Date(timeIntervalSince1970: 1_766_275_200) // 2025-12-21T00:00:00Z
         let gapLines = [
-            JournalEventRecord(id: "fx-gap-1", kind: .loss, source: .audio, reason: "fx-reason-token", segmentID: nil, foundAt: now, lastAt: now, captureAt: now.addingTimeInterval(-86_400), count: 1, detail: nil),
-            JournalEventRecord(id: "fx-gap-2", kind: .loss, source: .audio, reason: "fx-reason-token", segmentID: nil, foundAt: now, lastAt: now, captureAt: now.addingTimeInterval(-3 * 86_400), count: 1, detail: nil),
+            JournalEventRecord(id: "fx-gap-1", kind: .loss, source: .audio, reason: "fx-mark-alpha", segmentID: nil, foundAt: now, lastAt: now, captureAt: now.addingTimeInterval(-86_400), count: 1, detail: nil),
+            JournalEventRecord(id: "fx-gap-2", kind: .loss, source: .audio, reason: "fx-mark-alpha", segmentID: nil, foundAt: now, lastAt: now, captureAt: now.addingTimeInterval(-3 * 86_400), count: 1, detail: nil),
         ]
         record("state.home.journal_gap.headline", SourceVocabulary.journalGapHeadline)
         record("state.home.journal_gap.dayline", JournalGapNotice.dayLine(for: gapLines, now: now, calendar: calendar))
+        let gapBranch = onThisPhoneEmptyInviteBranch(isJournalPaired: true, hasWelcomeFraming: false, hasJournalGap: true)
+        XCTAssertEqual(gapBranch, .journalGap)
 
         scenarios.insert("state.source.disk_full")
         record("state.source.disk_full.guidance", AppStrings.ios_observer_diskfull_guidance())
@@ -216,13 +218,37 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         XCTAssertTrue(staleVerdict.detailsSummary.contains("—"))
 
         scenarios.insert("state.garmin.quiet")
-        record("state.garmin.quiet.status", AppStrings.ios_source_garmin_status_quiet())
-        record("state.garmin.quiet.tile", AppStrings.ios_source_garmin_tile_ready())
+        let staleGarminContact = GarminWatchContactRecord(
+            isActivated: true,
+            device: GarminDeviceDescriptor(uuid: "fx-watch-1", friendlyName: "FxWatch"),
+            lastContactAt: now.addingTimeInterval(-30 * 3600),
+            firstReceiptAt: now.addingTimeInterval(-48 * 3600),
+            watchProtoVersion: 1,
+            waitingSlabs: 0,
+            storageFull: false,
+            lastEndReason: 0,
+            lastAckTzKey: nil
+        )
+        let garminQuietState = GarminWatchPageState.evaluate(
+            contact: staleGarminContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .poweredOn,
+            connectionStatus: .ready,
+            watchAppStatus: .installed(version: 1),
+            isLinkStalled: false,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        let garminQuietTile = GarminWatchPageState.sourceModel(pageState: garminQuietState, isJournalPaired: true)
+        XCTAssertEqual(garminQuietTile.subtextOverride, garminQuietState.headline)
+        record("state.garmin.quiet.status", garminQuietState.headline)
+        record("state.garmin.quiet.tile", garminQuietTile.subtextOverride ?? garminQuietTile.activeSubtext)
 
         scenarios.insert("state.import.failure")
-        let manifestFailure = TransferAttentionInfo(
-            reason: "http_client_error",
-            shortDetail: "fx-reason-token",
+        let manifestUnknown = TransferAttentionInfo(
+            reason: "unexpected_wire_failure",
+            shortDetail: "raw internal stack detail",
             movedAt: now,
             journalReasonCode: nil,
             refusedUnder: nil,
@@ -232,10 +258,12 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
             savedInstanceID: nil,
             retryable: true
         )
-        record("state.import.failure.owner", manifestFailure.ownerFailureReason)
+        XCTAssertTrue(manifestUnknown.ownerFailureReason.contains("⟦"), "expected bracketed fallback, got: \(manifestUnknown.ownerFailureReason)")
+        XCTAssertFalse(manifestUnknown.ownerFailureReason.contains("raw internal"))
+        record("state.import.failure.owner", manifestUnknown.ownerFailureReason)
         let manifestMissing = TransferAttentionInfo(
             reason: "missing_payload",
-            shortDetail: "fx-reason-token",
+            shortDetail: "raw internal missing path",
             movedAt: now,
             journalReasonCode: nil,
             refusedUnder: nil,
@@ -248,7 +276,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         record("state.import.failure.missing", manifestMissing.ownerFailureReason)
         let manifestUnreadable = TransferAttentionInfo(
             reason: "payload_unreadable",
-            shortDetail: "fx-reason-token",
+            shortDetail: "raw internal decode error",
             movedAt: now,
             journalReasonCode: nil,
             refusedUnder: nil,
@@ -268,6 +296,8 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         record("state.glow.attention.conflict", AppStrings.ios_glow_state_sendconflict())
         record("state.glow.attention.retry", AppStrings.ios_migration_offline_action())
         record("state.glow.attention.restricted", AppStrings.ios_glow_settings_cameras_restricted())
+        record("state.glow.attention.mic_desktop", AppStrings.ios_glow_state_micdenied_desktop())
+        record("state.glow.attention.both_denied", AppStrings.ios_glow_state_bothdenied())
 
         scenarios.insert("state.glow.not_ready")
         record("state.glow.not_ready", AppStrings.ios_glow_state_notready())
@@ -277,11 +307,16 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         record("state.webtile.menu_reload", AppStrings.ios_webtile_menu_reload())
         record("state.webtile.menu_manage", AppStrings.ios_webtile_menu_manage())
         record("state.webtile.menu_unpin", AppStrings.ios_home_tile_menu_unpin())
+        record("state.dashboard.lock.iphone", AppStrings.ios_dashboard_note_iphone("Face ID"))
+        record("state.dashboard.lock.ipad", AppStrings.ios_dashboard_note_ipad("Touch ID"))
 
         scenarios.insert("state.social_join.error")
         record("state.social_join.pairing_body3", AppStrings.ios_pairing_body3())
-        record("state.social_join.changed_needsupdate", AppStrings.ios_social_join_status_needsupdate())
-        record("state.social_join.changed_notready", AppStrings.ios_social_join_status_notready())
+        record("state.social_join.changed_needsupdate", SocialJoinGateModel.statusText(for: .needsUpdate))
+        record("state.social_join.changed_notready", SocialJoinGateModel.statusText(for: .notReady))
+        record("state.social_join.still_needsupdate", SocialJoinGateModel.statusText(for: .stillNeedsUpdate))
+        record("state.social_join.still_notready", SocialJoinGateModel.statusText(for: .stillNotReady))
+        record("state.social_join.unreachable", SocialJoinGateModel.statusText(for: .unreachable))
 
         scenarios.insert("state.widget.small_unavailable")
         let smallWatch = ObserverStatusPresentations.small(
@@ -306,7 +341,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         record("state.live_activity.unavailable", AppStrings.ios_liveactivity_unavailablelabel())
         record("state.live_activity.stale", AppStrings.ios_liveactivity_stalelabel())
 
-        // Render key en-XA PNGs at iPhone and iPad sizes via ImageRenderer.
+        // Render key en-XA PNGs at iPhone and iPad sizes via UIHostingController + UIGraphicsImageRenderer.
         let nav = ShellNavModel()
         let confirmationStore = JournalSendConfirmationStore.memory()
         let credentials = PairingCredentialStore(
@@ -423,7 +458,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
                     state: .needsAttention,
                     isJournalPaired: true,
                     activeSubtext: SourceVocabulary.needsAttention,
-                    attention: SourceAttention(message: AppStrings.ios_glow_settings_mic_denied()),
+                    attention: SourceAttention(message: LocationVocabulary.sharingStatus(for: .denied)),
                     pendingStatus: .nonePending
                 ),
                 route: .location,
@@ -470,7 +505,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.deckSurface)
-        try savePNG(statusCard, size: CGSize(width: 390, height: 300), to: pngURL.appendingPathComponent("iphone-status-copy-card.png"))
+        try savePNG(statusCard, size: CGSize(width: 390, height: 360), to: pngURL.appendingPathComponent("iphone-status-copy-card.png"))
         renders.append("iphone-status-copy-card.png")
 
         let report = Report(

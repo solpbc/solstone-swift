@@ -236,7 +236,7 @@ final class WatchGlowTapSession {
     /// Selects a menu item. Returns a `WatchGlowTapSelection` if it completed a note leaf, or
     /// `nil` if it descended into a submenu.
     @discardableResult
-    func choose(_ item: WatchGlowTapChoice) -> WatchGlowTapSelection? {
+    func choose(_ item: WatchGlowTapChoice, commit: Bool = true) -> WatchGlowTapSelection? {
         if let noteText = item.note {
             let word = item.dynamicWord.map {
                 WatchGlowTappedWord(
@@ -251,7 +251,9 @@ final class WatchGlowTapSession {
                 word: word,
                 viaRecent: false
             )
-            self.recordSelection(selection)
+            if commit {
+                self.recordSelection(selection)
+            }
             return selection
         }
         if let sourceChoice = item.sourceChoice {
@@ -261,7 +263,7 @@ final class WatchGlowTapSession {
     }
 
     @discardableResult
-    func chooseRecent(_ item: WatchGlowRecentNote) -> WatchGlowTapSelection {
+    func chooseRecent(_ item: WatchGlowRecentNote, commit: Bool = true) -> WatchGlowTapSelection {
         let selection = WatchGlowTapSelection(
             text: item.text,
             category: item.category,
@@ -269,8 +271,14 @@ final class WatchGlowTapSession {
             word: item.word,
             viaRecent: true
         )
-        self.recordSelection(selection)
+        if commit {
+            self.recordSelection(selection)
+        }
         return selection
+    }
+
+    func commitSelection(_ selection: WatchGlowTapSelection) {
+        self.recordSelection(selection)
     }
 
     static func localizedCategoryLabel(_ category: WatchGlowTappedCategory) -> String {

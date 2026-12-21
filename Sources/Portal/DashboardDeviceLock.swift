@@ -77,6 +77,7 @@ final class DashboardLockPreference {
         currentPrompt?.invalidate()
         currentPrompt = nil
         changing = false
+        failure = nil
     }
 
     @discardableResult
@@ -319,7 +320,11 @@ struct DashboardLockSettings: View {
                     .accessibilityIdentifier("dashboardLock.switch")
                 } footer: {
                     if let method = preference.method {
-                        Text(AppStrings.ios_dashboard_note(method, UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"))
+                        Text(
+                            UIDevice.current.userInterfaceIdiom == .pad
+                                ? AppStrings.ios_dashboard_note_ipad(method)
+                                : AppStrings.ios_dashboard_note_iphone(method)
+                        )
                     } else {
                         Text(AppStrings.ios_dashboard_passcodenote())
                     }

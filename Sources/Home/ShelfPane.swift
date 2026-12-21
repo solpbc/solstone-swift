@@ -110,7 +110,6 @@ struct ShelfPane: View {
                         }
                         .frame(minWidth: 44, minHeight: 44)
                         .accessibilityLabel(AppStrings.ios_webtile_bar_more())
-                        .accessibilityHint(AppStrings.ios_home_showingunpairconfirm())
                     }
                 }
             }

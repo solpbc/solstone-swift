@@ -1164,7 +1164,7 @@ ios.home.shelftitle3 = notifications
 
 ios.home.shelftitle4 = this device
 
-ios.home.showingunpairconfirm = Clears this device pairing and returns to onboarding
+ios.home.showingunpairconfirm = unpairs this device from your journal
 
 ios.home.statustext = couldn't turn on. try again in a moment.
 
@@ -3946,6 +3946,10 @@ ios.dashboard.method = unlock with { $biometric }
 ios.dashboard.passcode = unlock with your passcode
 
 ios.dashboard.note = uses { $biometric } or your { $device } passcode before opening the dashboard on this { $device }. works with or without a journal PIN.
+
+ios.dashboard.note.iphone = uses { $biometric } or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN.
+
+ios.dashboard.note.ipad = uses { $biometric } or your ipad passcode before opening the dashboard on this ipad. works with or without a journal PIN.
 
 ios.dashboard.passcodenote = uses your device passcode before opening the dashboard on this device. works with or without a journal PIN.
 

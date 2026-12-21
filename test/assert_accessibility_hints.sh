@@ -23,7 +23,7 @@ required_hints=(
   'Sources/Location/LocationSourceDetailView.swift:Chooses places plus comings and goings for location. This is the recommended default.'
   'Sources/Location/LocationSourceDetailView.swift:Chooses the complete picture for location.'
   'Sources/Home/ShelfPane.swift:Turns interface haptics on or off'
-  'Sources/Home/ShelfPane.swift:Clears this device pairing and returns to onboarding'
+  'Sources/Home/ShelfPane.swift:unpairs this device from your journal'
 )
 
 for entry in "${required_hints[@]}"; do

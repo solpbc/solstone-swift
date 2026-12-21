@@ -75,10 +75,15 @@ struct GarminWatchDetailView: View {
                         }
                         .font(.subheadline)
 
-                        Text(pageState.hopLine)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("garminWatch.hopLine")
+                        if pageState.deadEnd != .unpairedJournal,
+                           pageState.deadEnd != .bluetoothDenied,
+                           pageState.deadEnd != .bluetoothOff
+                        {
+                            Text(pageState.hopLine)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("garminWatch.hopLine")
+                        }
 
                         if self.garminManager.contact.device != nil, pageState.actionKind != .chooseWatch {
                             Button {

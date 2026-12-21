@@ -1135,6 +1135,8 @@ nonisolated enum AppStrings {
     static func ios_dashboard_heading_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e68656164696e67") }
     static func ios_dashboard_method(_ biometric: String) -> String { render("m696f732e64617368626f6172642e6d6574686f64", [biometric]) }
     static func ios_dashboard_note(_ biometric: String, _ device: String) -> String { render("m696f732e64617368626f6172642e6e6f7465", [biometric, device]) }
+    static func ios_dashboard_note_ipad(_ biometric: String) -> String { render("m696f732e64617368626f6172642e6e6f74652e69706164", [biometric]) }
+    static func ios_dashboard_note_iphone(_ biometric: String) -> String { render("m696f732e64617368626f6172642e6e6f74652e6970686f6e65", [biometric]) }
     static func ios_dashboard_passcode() -> String { render("m696f732e64617368626f6172642e70617373636f6465", []) }
     static func ios_dashboard_passcode_resource() -> LocalizedStringResource { resource("m696f732e64617368626f6172642e70617373636f6465") }
     static func ios_dashboard_passcodenote() -> String { render("m696f732e64617368626f6172642e70617373636f64656e6f7465", []) }
