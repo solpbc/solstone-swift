@@ -1,0 +1,16 @@
+{
+  "description": "camera access isn't allowed on this device.",
+  "context": "Glow settings notice when iOS restricts camera access so opening Settings cannot enable it.",
+  "surfaces": [
+    "glow"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 86,
+  "source_revision": "41965376affc8fdacfea1e8985a694013fd0dc4cdb00393396781a3b20c0f97e",
+  "risk": "routine",
+  "auto_merge": true
+}

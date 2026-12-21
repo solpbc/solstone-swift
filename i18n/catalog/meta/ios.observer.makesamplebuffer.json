@@ -1,5 +1,5 @@
 {
-  "description": "block buffer create failed",
+  "description": "audio couldn't keep running. try starting again.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 26,
-  "source_revision": "d91bd6820f557a88f1d4a73c4d703ce891d3e22f02c3788e47acf7eb6168a45b",
+  "source_revision": "2e874b48022d9ed7e0182d7e7cdf6612c2f1bb2c209a31856e6630e96c775904",
   "risk": "routine",
   "auto_merge": true
 }

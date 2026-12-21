@@ -1,5 +1,5 @@
 {
-  "description": "your journal has this recording but hasn't kept the file. it's still on your phone.",
+  "description": "your journal has this recording but hasn't kept the file. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 83,
-  "source_revision": "5285e3876fae3fb3da28a7c403313c32ce15a0b30426144ff5a61e2539683145",
+  "source_revision": "04a61083a446a14e85f7c473da8f0c687d4a8a7630fb15602dc102f291a1d57a",
   "risk": "routine",
   "auto_merge": true
 }

@@ -66,7 +66,7 @@ nonisolated enum JournalGapNotice: Equatable, Sendable {
         let earliest = days.min() ?? only
         let word: String
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: today), earliest == yesterday {
-            word = "yesterday"
+            word = AppStrings.ios_app_relativedaylabel()
         } else {
             word = Self.weekdayName(earliest, calendar: calendar)
         }
@@ -75,9 +75,17 @@ nonisolated enum JournalGapNotice: Equatable, Sendable {
 
     private static func weekdayName(_ day: Date, calendar: Calendar) -> String {
         let weekday = calendar.component(.weekday, from: day)
-        let names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+        let names = [
+            AppStrings.ios_journalgap_weekday_sunday(),
+            AppStrings.ios_journalgap_weekday_monday(),
+            AppStrings.ios_journalgap_weekday_tuesday(),
+            AppStrings.ios_journalgap_weekday_wednesday(),
+            AppStrings.ios_journalgap_weekday_thursday(),
+            AppStrings.ios_journalgap_weekday_friday(),
+            AppStrings.ios_journalgap_weekday_saturday(),
+        ]
         let index = weekday - 1
-        guard names.indices.contains(index) else { return "sunday" }
+        guard names.indices.contains(index) else { return AppStrings.ios_journalgap_weekday_sunday() }
         return names[index]
     }
 }

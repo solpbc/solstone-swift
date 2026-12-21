@@ -1,5 +1,5 @@
 {
-  "description": "no channel data",
+  "description": "audio couldn't keep running. try starting again.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 15,
-  "source_revision": "a3ce7a8170c79c35a4a952c5a017eae3eac0d68f9c1f270f881c5b9e84e0d04b",
+  "source_revision": "2e874b48022d9ed7e0182d7e7cdf6612c2f1bb2c209a31856e6630e96c775904",
   "risk": "routine",
   "auto_merge": true
 }

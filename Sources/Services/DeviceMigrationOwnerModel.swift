@@ -174,8 +174,10 @@ final class DeviceMigrationOwnerModel {
     var replacementRows: [(client: ReplacementClient, label: String)] {
         let counts = Dictionary(grouping: self.replacementClients, by: \.displayLabel).mapValues(\.count)
         return self.replacementClients.map { client in
+            let raw = client.cid.hasPrefix("sha256:") ? String(client.cid.dropFirst(7)) : client.cid
+            let shortID = String(raw.prefix(8))
             let label = counts[client.displayLabel, default: 0] > 1
-                ? AppStrings.ios_frame_devicemigrationownermodel_n178("\(client.displayLabel)", "\(client.cid)")
+                ? AppStrings.ios_frame_devicemigrationownermodel_n178("\(client.displayLabel)", "\(shortID)")
                 : client.displayLabel
             return (client, label)
         }

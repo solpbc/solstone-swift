@@ -87,7 +87,7 @@ struct GlowSettings: View {
                     }
                     .accessibilityIdentifier("glow.settings.discardAttention")
                     .confirmationDialog(
-                        SourceVocabulary.onThisPhoneDropConfirmTitle,
+                        AppStrings.ios_glow_remove_title(),
                         isPresented: self.$showingDiscardConfirm,
                         titleVisibility: .visible
                     ) {
@@ -147,9 +147,12 @@ struct GlowSettings: View {
                     }
                     Text(AppStrings.ios_glow_settings_cameras_off()).tag(PillCameras?.none)
                 }
-                if AVCaptureDevice.authorizationStatus(for: .video) == .denied {
+                let cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
+                if cameraStatus == .denied {
                     Text(AppStrings.ios_glow_settings_cameras_denied())
                     GlowSettingsLink()
+                } else if cameraStatus == .restricted {
+                    Text(AppStrings.ios_glow_settings_cameras_restricted())
                 }
             }
             if self.saveFailed {

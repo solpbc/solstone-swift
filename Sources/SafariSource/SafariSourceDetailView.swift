@@ -316,13 +316,16 @@ struct SafariSourceDetailView: View {
     private func openTypedSite() {
         guard let host = SafariFirstSite.host(from: self.typedSite) else { return }
         self.open(SafariFirstSite.urls(for: host)[...])
-        self.wentToSafari = true
     }
 
     private func open(_ urls: ArraySlice<URL>) {
         guard let url = urls.first else { return }
         self.openURL(url) { opened in
-            if !opened { self.open(urls.dropFirst()) }
+            if opened {
+                self.wentToSafari = true
+            } else {
+                self.open(urls.dropFirst())
+            }
         }
     }
 
@@ -487,7 +490,7 @@ struct SafariSourceDetailView: View {
                     .buttonStyle(JournalSetupSecondaryButtonStyle())
                     .accessibilityIdentifier("safari.page.deliveryAttention.remove")
                     .confirmationDialog(
-                        SourceVocabulary.onThisPhoneDropConfirmTitle,
+                        AppStrings.ios_safari_remove_title(),
                         isPresented: self.$showingDiscardConfirm,
                         titleVisibility: .visible
                     ) {

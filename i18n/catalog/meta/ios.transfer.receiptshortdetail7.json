@@ -1,5 +1,5 @@
 {
-  "description": "your journal's receipt is missing a file from this recording. it's still on your phone.",
+  "description": "your journal's receipt is missing a file from this recording. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 87,
-  "source_revision": "5fa8b4b67751c2f84131ab8f543a53e1e9360fb3a51a36322be1e5071221f5a0",
+  "source_revision": "a4b960290366c662122a63ce34477b21f55249f5e4e821f59071f413ecc54144",
   "risk": "routine",
   "auto_merge": true
 }

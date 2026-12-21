@@ -558,14 +558,14 @@ extension WatchPipelineReducer {
             WatchSourceDetailRow(label: SourceVocabulary.watchReachableLabel, value: self.booleanText(input.isReachable)),
             WatchSourceDetailRow(label: SourceVocabulary.watchStatusLabel, value: self.watchStatusText(input.watchStatus, now: input.now)),
             WatchSourceDetailRow(label: SourceVocabulary.watchLastReceivedLabel, value: self.lastReceivedText(input.lastReceivedAt, now: input.now)),
-            WatchSourceDetailRow(label: SourceVocabulary.watchLastStagingDetailLabel, value: self.detailText(input.lastStagingError))
+            WatchSourceDetailRow(label: SourceVocabulary.watchLastStagingDetailLabel, value: WatchTransferFailureFormatter.exportSafeText(input.lastStagingError))
         ]
         if let lastLedgerError = input.lastLedgerError, !lastLedgerError.isEmpty {
-            rows.append(WatchSourceDetailRow(label: SourceVocabulary.watchLastLedgerDetailLabel, value: lastLedgerError))
+            rows.append(WatchSourceDetailRow(label: SourceVocabulary.watchLastLedgerDetailLabel, value: WatchTransferFailureFormatter.exportSafeText(lastLedgerError)))
         }
         rows.append(WatchSourceDetailRow(label: SourceVocabulary.watchLastSyncDetailLabel, value: self.lastSyncText(input.lastUploadAt, now: input.now)))
         rows.append(WatchSourceDetailRow(label: SourceVocabulary.watchLastUploadErrorLabel, value: self.uploadErrorText(
-            self.detailText(input.lastUploadError),
+            WatchTransferFailureFormatter.exportSafeText(input.lastUploadError),
             at: input.lastUploadError == nil ? nil : input.lastUploadErrorAt,
             now: input.now
         )))

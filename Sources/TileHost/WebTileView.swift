@@ -90,13 +90,21 @@ struct WebTileBody: View {
 
 /// The bar's `more options` menu, the same on every form factor.
 private struct WebTileMoreMenu: View {
+    @Environment(AppConfig.self) private var appConfig
     private let opener = WebTileOpener.shared
+
+    private var isPinned: Bool {
+        guard let tileId = opener.tileId else { return false }
+        return appConfig.tilePins.pins.contains { $0.tileID == tileId }
+    }
 
     var body: some View {
         Menu {
             Button(AppStrings.ios_webtile_menu_reload()) { opener.reload() }
             Button(AppStrings.ios_webtile_menu_manage()) { opener.manage() }
-            Button(AppStrings.ios_home_tile_menu_unpin()) { opener.unpin() }
+            if self.isPinned {
+                Button(AppStrings.ios_home_tile_menu_unpin()) { opener.unpin() }
+            }
         } label: {
             Label(AppStrings.ios_webtile_bar_more(), systemImage: "ellipsis.circle")
         }

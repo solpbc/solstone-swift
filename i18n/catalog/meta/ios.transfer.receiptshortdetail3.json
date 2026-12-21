@@ -1,5 +1,5 @@
 {
-  "description": "a file in this recording is a different size than what your journal has. it's still on your phone.",
+  "description": "a file in this recording is a different size than what your journal has. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 98,
-  "source_revision": "fd6a60f4e6d05e02872052eeb2e31015b665ce21862d5fa155cf1835b3e25aeb",
+  "source_revision": "929fa695d027f222840f95304ed2878da7ecfc97b2cb1f3dfa492c5d377ce4b4",
   "risk": "routine",
   "auto_merge": true
 }

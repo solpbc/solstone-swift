@@ -100,7 +100,7 @@ ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } for { $formatted 
 
 ios.app.enrolledcontent = opens ios settings for microphone access.
 
-ios.app.enrollingsubtextpaired = getting ready. connecting to your journal.
+ios.app.enrollingsubtextpaired = getting ready…
 
 ios.app.finishsyncingbutton = keep syncing in the background
 
@@ -497,9 +497,9 @@ ios.app.sourcestatereadytosetuplabel = ready to set up
 
 ios.app.stalllastreached = last reached { $relative }.
 
-ios.app.stallpairagaindetail = if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this phone the current ones.
+ios.app.stallpairagaindetail = if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones.
 
-ios.app.stalltrieseveryaddress = tries every address your journal gave this phone.
+ios.app.stalltrieseveryaddress = tries every address your journal gave this device.
 
 ios.app.stalltryinglabel = trying…
 
@@ -561,7 +561,7 @@ ios.app.watchactivationlabel = activation
 
 ios.app.watchactivationnotactivated = not activated
 
-ios.app.watchappupdatehowtobody = tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again.
+ios.app.watchappupdatehowtobody = if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again.
 
 ios.app.watchappupdatehowtosummary = how to update it
 
@@ -1019,7 +1019,7 @@ ios.diagnosticsview.warning = warning
 
 ios.home.alwaysprimercontinue = continue
 
-ios.home.body = Shows what you've sent to your journal.
+ios.home.body = shows what you've sent to your journal.
 
 ios.home.body10 = device name
 
@@ -1470,7 +1470,7 @@ ios.lookup.unknown.journal.slot.word.n2 = presented
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 
-ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = SolstoneLiveActivityWidget
+ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
 ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
 
@@ -1520,15 +1520,15 @@ ios.observer.audioinputunavailable = audio input unavailable
 
 ios.observer.body = tap to keep it going. otherwise it wraps up on its own.
 
-ios.observer.makesamplebuffer = block buffer create failed
+ios.observer.makesamplebuffer = audio couldn't keep running. try starting again.
 
-ios.observer.makesamplebuffer2 = block buffer fill failed
+ios.observer.makesamplebuffer2 = audio couldn't keep running. try starting again.
 
-ios.observer.makesamplebuffer3 = format description create failed
+ios.observer.makesamplebuffer3 = audio couldn't keep running. try starting again.
 
-ios.observer.makesamplebuffer4 = no channel data
+ios.observer.makesamplebuffer4 = audio couldn't keep running. try starting again.
 
-ios.observer.makesamplebuffer5 = sample buffer create failed
+ios.observer.makesamplebuffer5 = audio couldn't keep running. try starting again.
 
 ios.observer.message = audio session changed while taking in audio
 
@@ -1550,7 +1550,7 @@ ios.observer.resolve = invalid endpoint
 
 ios.observer.resolve2 = unsupported endpoint
 
-ios.observer.rotate = unsupported audio format
+ios.observer.rotate = audio couldn't switch files. try starting again.
 
 ios.observer.share = share
 
@@ -1558,9 +1558,9 @@ ios.observer.sourcereasonlistfailed = source={ $path } reason=list failed
 
 ios.observer.stallwaitinglabel = waiting
 
-ios.observer.startsession = insufficient priority
+ios.observer.startsession = audio couldn't start right now. try again.
 
-ios.observer.startsession2 = missing segment ID
+ios.observer.startsession2 = audio couldn't start right now. try again.
 
 ios.observer.title = your live session ends soon
 
@@ -1679,9 +1679,9 @@ ios.onboarding.devices = in the network view, scroll to devices and choose pair 
 
 ios.pairing.back = back
 
-ios.pairing.body3 = point your phone at the code
+ios.pairing.body3 = point this device at the code
 
-ios.pairing.cameraunavailablemessage = camera access is off for solstone. turn it on in settings, or paste a pairing link instead.
+ios.pairing.cameraunavailablemessage = camera access is off for solstone. turn it on in Settings, or paste a pairing link instead.
 
 ios.pairing.cameraunavailablemessage2 = camera access isn't allowed on this device. paste a pairing link instead.
 
@@ -1727,7 +1727,7 @@ ios.pairing.message8 = that address points back at this device. paste the pairin
 
 ios.pairing.message9 = that pairing link points to an address that can't be opened. copy the link from your journal again and try again.
 
-ios.pairing.pairingcontent = Pairing error: { $errorMessage }
+ios.pairing.pairingcontent = pairing error: { $errorMessage }
 
 ios.pairing.pairingcontent3 = pair this device
 
@@ -2218,23 +2218,23 @@ ios.transfer.quarantineobserverresidue2 = source={ $path } reason=zero-byte disc
 
 ios.transfer.quarantineobserverresidue3.native = stray chunk
 
-ios.transfer.receiptshortdetail = a file in this recording couldn't be read. it's still on your phone.
+ios.transfer.receiptshortdetail = a file in this recording couldn't be read. it's still on this device.
 
-ios.transfer.receiptshortdetail2 = a file in this recording doesn't match what your journal has. it's still on your phone.
+ios.transfer.receiptshortdetail2 = a file in this recording doesn't match what your journal has. it's still on this device.
 
-ios.transfer.receiptshortdetail3 = a file in this recording is a different size than what your journal has. it's still on your phone.
+ios.transfer.receiptshortdetail3 = a file in this recording is a different size than what your journal has. it's still on this device.
 
-ios.transfer.receiptshortdetail4 = this recording needs attention. it's still on your phone.
+ios.transfer.receiptshortdetail4 = this recording needs attention. it's still on this device.
 
-ios.transfer.receiptshortdetail5 = your journal didn't confirm the files in this recording. it's still on your phone.
+ios.transfer.receiptshortdetail5 = your journal didn't confirm the files in this recording. it's still on this device.
 
-ios.transfer.receiptshortdetail6 = your journal has this recording but hasn't kept the file. it's still on your phone.
+ios.transfer.receiptshortdetail6 = your journal has this recording but hasn't kept the file. it's still on this device.
 
-ios.transfer.receiptshortdetail7 = your journal's receipt is missing a file from this recording. it's still on your phone.
+ios.transfer.receiptshortdetail7 = your journal's receipt is missing a file from this recording. it's still on this device.
 
-ios.transfer.receiptshortdetail8 = your journal's receipt names a file this recording didn't send. it's still on your phone.
+ios.transfer.receiptshortdetail8 = your journal's receipt names a file this recording didn't send. it's still on this device.
 
-ios.transfer.receiptshortdetail9 = your journal's receipt names the same file more than once. it's still on your phone.
+ios.transfer.receiptshortdetail9 = your journal's receipt names the same file more than once. it's still on this device.
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=reclassify failed
 
@@ -2476,7 +2476,7 @@ ios.watch.classificationtext7 = relay bundle present { $hole1 }
 
 ios.watch.classificationtext8 = source { $rawValue }
 
-ios.watch.controlhint.native = turns the solstone app off
+ios.watch.controlhint.native = stops audio
 
 ios.watch.diagnosticevidencetext = available · { $hole1 }
 
@@ -2784,7 +2784,7 @@ ios.watchelapsedduration.m = { $value0 }m
 
 ios.watchelapsedduration.s = { $value0 }s
 
-ios.watchhomeview.turnsthesolstoneappon = turns the solstone app on
+ios.watchhomeview.turnsthesolstoneappon = starts audio
 
 ios.plural.calendarvocabulary.n62 = { $count ->
     [one] bring in 1 event
@@ -4259,7 +4259,7 @@ ios.glow.settings.sensitivity.reset = reset to 3x
 ios.glow.settings.title = glow
 ios.glow.state.bothdenied = microphone and camera are off · typing only
 ios.glow.state.camerabusy = camera unavailable · another app is using it
-ios.glow.state.cameradeniedsheet = camera access is off for solstone. turn it on in settings to use cameras in a glow.
+ios.glow.state.cameradeniedsheet = camera access is off for solstone. turn it on in Settings to use cameras in a glow.
 ios.glow.state.cameraunavailable = camera unavailable
 ios.glow.state.micdenied.desktop = microphone is off · typing only
 ios.glow.state.micdenied.mobile = microphone is off · typing mode
@@ -4305,7 +4305,7 @@ ios.app.finishsyncingsystembytesubtitle = { $sent } of { $total }
 
 ios.app.finishsyncingsystemchecking = checking transfer
 
-ios.app.finishsyncingsystemdonesubtitle = in your journal
+ios.app.finishsyncingsystemdonesubtitle = reached your journal
 
 ios.app.finishsyncingsystempausedfallback = on this device
 
@@ -4400,3 +4400,33 @@ ios.pairing.pasteplaceholder = paste pairing link
 ios.pairing.scancode = scan a code
 
 ios.addmore.needsjournal = needs a journal
+
+ios.glow.remove.title = remove this glow?
+
+ios.glow.settings.cameras.restricted = camera access isn't allowed on this device.
+
+ios.journalgap.weekday.friday = friday
+
+ios.journalgap.weekday.monday = monday
+
+ios.journalgap.weekday.saturday = saturday
+
+ios.journalgap.weekday.sunday = sunday
+
+ios.journalgap.weekday.thursday = thursday
+
+ios.journalgap.weekday.tuesday = tuesday
+
+ios.journalgap.weekday.wednesday = wednesday
+
+ios.safari.remove.title = remove this page?
+
+ios.social.join.status.needsupdate = checked just now. your journal can't open this invite.
+
+ios.social.join.status.notready = checked just now. your journal is being set up or restored.
+
+ios.transfer.missingpayload = a file waiting to send is no longer on this device.
+
+ios.transfer.payloadunreadable = this item couldn't be read on this device.
+
+ios.watch.controlhint.starting = cancels starting audio

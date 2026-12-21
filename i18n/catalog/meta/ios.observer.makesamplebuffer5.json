@@ -1,5 +1,5 @@
 {
-  "description": "sample buffer create failed",
+  "description": "audio couldn't keep running. try starting again.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 27,
-  "source_revision": "e5faad456b1c4d3febebbebb0aa8bbb8e86c3fe7225c7b2252b044a696746c96",
+  "source_revision": "2e874b48022d9ed7e0182d7e7cdf6612c2f1bb2c209a31856e6630e96c775904",
   "risk": "routine",
   "auto_merge": true
 }

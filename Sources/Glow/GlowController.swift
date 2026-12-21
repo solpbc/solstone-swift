@@ -559,7 +559,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 case .reopenCamera:
                     self.reopenCamera()
                 case .showCameraDenied:
-                    self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
+                    self.showCameraPermissionNotice()
                 }
             }
             return
@@ -635,7 +635,7 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 self.alternateLens = alternate
                 self.layoutFeeds()
                 self.accessibility()
-                if !rear && !front && AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
+                if !rear && !front && self.cameraAuthorizationStatus() == .authorized {
                     self.showNotice(AppStrings.ios_glow_state_cameraunavailable(), settings: false)
                 }
             },
@@ -842,9 +842,17 @@ final class GlowController: UIViewController, UITextViewDelegate {
     }
 
     private func micDenied() {
-        let cameras = AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+        let cameras = self.cameraAuthorizationStatus() == .authorized
         self.showNotice(!cameras ? AppStrings.ios_glow_state_bothdenied() :
             (self.settings.bubbleMuted ? AppStrings.ios_glow_state_micdenied_desktop() : AppStrings.ios_glow_state_micdenied_mobile()))
+    }
+
+    private func showCameraPermissionNotice() {
+        if self.cameraAuthorizationStatus() == .restricted {
+            self.showNotice(AppStrings.ios_glow_settings_cameras_restricted(), settings: false)
+        } else {
+            self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
+        }
     }
 
     private func showNotice(_ message: String, settings: Bool = true) {
@@ -1104,12 +1112,12 @@ final class GlowController: UIViewController, UITextViewDelegate {
                 }
                 self.armPostPermissionSettleIfNeeded(prompted: true)
                 if granted { self.reopenCamera() }
-                else { self.showNotice(AppStrings.ios_glow_state_cameradeniedsheet()) }
+                else { self.showCameraPermissionNotice() }
             }
             return
         }
         guard self.cameraAuthorizationStatus() == .authorized else {
-            showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
+            self.showCameraPermissionNotice()
             return
         }
         settings.cameraLayout = settings.cameras.primaryFront ? .front : .rear
@@ -1119,8 +1127,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
         save()
     }
     func tapCamera(topHalf: Bool) {
-        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
-            showNotice(AppStrings.ios_glow_state_cameradeniedsheet())
+        guard self.cameraAuthorizationStatus() == .authorized else {
+            self.showCameraPermissionNotice()
             return
         }
         guard !settings.bubbleMuted, backAvailable || faceAvailable, alternateLens else { return }

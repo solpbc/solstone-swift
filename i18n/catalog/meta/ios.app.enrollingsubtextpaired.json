@@ -1,5 +1,5 @@
 {
-  "description": "getting ready. connecting to your journal.",
+  "description": "getting ready…",
   "context": "the solstone app, speaking to the owner. Android counterpart: android.source.getting.ready.connecting.journal. Keep translations consistent.",
   "surfaces": [
     "sourcevocabularyswift"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 42,
-  "source_revision": "38fc6c5503e47dd1214913a826e507273ba21b61e5fefbc855ea3b0a37711be7",
+  "source_revision": "bd14b6e4a7384f68f15a6ba92f47b68e931bcda799d44478d301e66603842c26",
   "risk": "routine",
   "auto_merge": true
 }

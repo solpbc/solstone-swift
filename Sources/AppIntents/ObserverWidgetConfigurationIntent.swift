@@ -7,7 +7,6 @@ enum ObserverWidgetSource: String, AppEnum {
     case observer
     case location
     case screencast
-    case watch
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation { TypeDisplayRepresentation(name: LocalizedStringResource("m696f732e696e74656e74732e6f6e7468697370686f6e65736f757263656c6162656c", table: "Localizable")) }
 
@@ -16,11 +15,10 @@ enum ObserverWidgetSource: String, AppEnum {
             .observer: DisplayRepresentation(title: LocalizedStringResource("m696f732e6170702e617564696f", table: "Localizable")),
             .location: DisplayRepresentation(title: LocalizedStringResource("m696f732e6c6f636174696f6e2e736f75726365646973706c61796e616d65", table: "Localizable")),
             .screencast: DisplayRepresentation(title: LocalizedStringResource("m696f732e73637265656e636173742e626f6479", table: "Localizable")),
-            .watch: DisplayRepresentation(title: LocalizedStringResource("m696f732e6170702e7761746368736f75726365646973706c61796e616d65", table: "Localizable")),
         ]
     }
 
-    /// `nil` for a source with no widget: calendar and Safari have none.
+    /// `nil` for a source with no widget: watch, calendar, and Safari have none.
     init?(sourceKind: SourceKind) {
         switch sourceKind {
         case .observer:
@@ -29,9 +27,7 @@ enum ObserverWidgetSource: String, AppEnum {
             self = .location
         case .screencast:
             self = .screencast
-        case .watch:
-            self = .watch
-        case .calendar, .safari, .obsidian, .screenshots, .photos, .folders:
+        case .watch, .calendar, .safari, .obsidian, .screenshots, .photos, .folders:
             return nil
         }
     }
@@ -44,8 +40,6 @@ enum ObserverWidgetSource: String, AppEnum {
             .location
         case .screencast:
             .screencast
-        case .watch:
-            .watch
         }
     }
 }

@@ -628,12 +628,18 @@ nonisolated extension TransferAttentionInfo {
             }
             return detail
         }
-        guard self.reason != self.shortDetail else { return self.reason }
         guard self.reason == TransferAttentionReason.httpClientErrorCode else {
-            return "\(self.reason): \(self.shortDetail)"
+            switch self.reason {
+            case "missing_payload":
+                return AppStrings.ios_transfer_missingpayload()
+            case "payload_unreadable":
+                return AppStrings.ios_transfer_payloadunreadable()
+            default:
+                return SourceVocabulary.onThisPhoneFailureReasonUnknown
+            }
         }
         let detail = self.shortDetail.trimmingCharacters(in: Self.storedBodyPadding)
-        guard !detail.isEmpty else { return self.reason }
+        guard !detail.isEmpty else { return SourceVocabulary.onThisPhoneFailureReasonServer }
         if detail.hasPrefix("reason_code=") || detail.range(of: #"^http \d{3}$"#, options: .regularExpression) != nil {
             return SourceVocabulary.onThisPhoneFailureReasonServer
         }

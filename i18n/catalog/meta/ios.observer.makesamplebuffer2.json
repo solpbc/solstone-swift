@@ -1,5 +1,5 @@
 {
-  "description": "block buffer fill failed",
+  "description": "audio couldn't keep running. try starting again.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 24,
-  "source_revision": "7724ddb4119a4394b6d6e00147093c7e87b7d2c366d36c2b48dd2bfa46a153d7",
+  "source_revision": "2e874b48022d9ed7e0182d7e7cdf6612c2f1bb2c209a31856e6630e96c775904",
   "risk": "routine",
   "auto_merge": true
 }

@@ -370,10 +370,18 @@ final class SocialJoinGateModel {
             onResolvedWebNavigation()
         case .needsUpdate:
             self.phase = .heldCard(kind: .needsUpdate, spaceRef: spaceRef, isChecking: false, notice: .stillNeedsUpdate)
-            self.announce(Self.statusText(for: .stillNeedsUpdate))
+            self.announce(
+                previousKind == .needsUpdate
+                    ? Self.statusText(for: .stillNeedsUpdate)
+                    : AppStrings.ios_social_join_status_needsupdate()
+            )
         case .notReady:
             self.phase = .heldCard(kind: .notReady, spaceRef: spaceRef, isChecking: false, notice: .stillNotReady)
-            self.announce(Self.statusText(for: .stillNotReady))
+            self.announce(
+                previousKind == .notReady
+                    ? Self.statusText(for: .stillNotReady)
+                    : AppStrings.ios_social_join_status_notready()
+            )
         case .unreachable:
             self.phase = .heldCard(kind: previousKind, spaceRef: spaceRef, isChecking: false, notice: .unreachable)
             self.announce(Self.statusText(for: .unreachable))

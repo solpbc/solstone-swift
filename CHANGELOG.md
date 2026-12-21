@@ -22,6 +22,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - the welcome screen no longer cuts off buttons on iphone in landscape or cuts off its subtitle on iphone duo's cover display.
 - the ipad mini portrait sidebar no longer covers half of the journal setup pane, and bottom buttons no longer overlap sources on iphone in landscape or on iphone duo.
 - before you connect a journal, the status sheet now shows journal setup actions at the top on a solid background, ipad no longer shows a duplicate background graphic, and the screenshots screen now includes journal setup buttons.
+- apple watch status stays quiet and shows "—" when the watch queue is unknown or out of date instead of "all caught up" or 0 waiting. the live activity hides "0 waiting to sync" at zero, and the small home screen widget picker no longer offers watch.
+- on iphone and ipad, status, pairing, and transfer-receipt messages now say "this device" instead of "this phone" or "your phone", background sync completion now says "reached your journal", and paired sources show "getting ready…" while starting.
+- error messages in audio, transfers, watch diagnostics, and the replacement-device picker no longer expose raw internal codes, full device identifiers, or unredacted errors.
+- the apple watch button hint now describes audio (start, cancel starting, or stop) instead of the app, and watch update instructions qualify "if it's on, tap stop on your watch."
+- glow handles restricted camera access without offering settings, Safari waits to say "waiting for" until the link opens, and tiles only show "remove from home" when pinned.
+- VoiceOver now reads the home status button without repeating the count, labels the landscape more options menu in settings, and avoids saying "still" when an invite status changes.
 
 ## [2.0.41 (197)] - 2026-12-20
 

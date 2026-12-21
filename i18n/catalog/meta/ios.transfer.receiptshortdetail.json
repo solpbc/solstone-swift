@@ -1,5 +1,5 @@
 {
-  "description": "a file in this recording couldn't be read. it's still on your phone.",
+  "description": "a file in this recording couldn't be read. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 68,
-  "source_revision": "bfe1f853b365a33a696581c040f343a52d7aee1455b8b68f9266e332377bc714",
+  "source_revision": "183c776cf26c471b42f21a01f5ea9e96cf77d7a4bc3b0a39aa9712561c2ea6ac",
   "risk": "routine",
   "auto_merge": true
 }

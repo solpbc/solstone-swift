@@ -74,12 +74,12 @@ targets:
   SolstoneLiveActivityWidget:
     settings:
       base:
-        INFOPLIST_KEY_CFBundleDisplayName: SolstoneLiveActivityWidget
+        INFOPLIST_KEY_CFBundleDisplayName: solstone
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
         CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"]
-        CFBundleDisplayName: SolstoneLiveActivityWidget
+        CFBundleDisplayName: solstone
   SolstoneWatch:
     settings:
       base:

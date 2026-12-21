@@ -1,5 +1,5 @@
 {
-  "description": "SolstoneLiveActivityWidget",
+  "description": "solstone",
   "context": "Bundle metadata for SolstoneLiveActivityWidget: CFBundleDisplayName.",
   "surfaces": [
     "native-app"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "ddd1b528de83235a10d7aeffdc4f5cb1776024cdc71869ce8d7a5717f0a41ed6",
+  "source_revision": "bf38593db11de7fe3f5a21bc5fad9ba9de265ad0f9c30825d125df8f075566a3",
   "risk": "routine",
   "auto_merge": true
 }

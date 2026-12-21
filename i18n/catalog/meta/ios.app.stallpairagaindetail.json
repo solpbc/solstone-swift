@@ -1,5 +1,5 @@
 {
-  "description": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this phone the current ones.",
+  "description": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "sourcevocabularyswift"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 144,
-  "source_revision": "a954a44b038509e1eb1268f50b1919dfb1da3c54b98cc62eab7241312f887f0d",
+  "source_revision": "a50a2511e2052b9311612d99dde4fb310b75baca737160d1ccfab250cd128130",
   "risk": "routine",
   "auto_merge": true
 }

@@ -1,5 +1,5 @@
 {
-  "description": "camera access is off for solstone. turn it on in settings, or paste a pairing link instead.",
+  "description": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "pairing"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 91,
-  "source_revision": "9b146dcbb3cd712aa1ab52ae8256fbfa00e2146db02ebd6a0d7611d92befce46",
+  "source_revision": "f808627f8f5140d06202957037f97d5534f7bf8577e0d83f6346127e2e901b68",
   "risk": "routine",
   "auto_merge": true
 }

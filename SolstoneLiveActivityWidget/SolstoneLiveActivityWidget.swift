@@ -47,8 +47,8 @@ struct SolstoneLiveActivityWidget: Widget {
                     VStack(spacing: 2) {
                         Self.timerLabel(for: context)
                             .font(.subheadline.monospacedDigit())
-                        if !context.isStale {
-                            Text(Self.backlogLabel(for: Self.backlogCount()))
+                        if !context.isStale, let backlog = Self.backlogLabel(for: Self.backlogCount()) {
+                            Text(backlog)
                                 .font(.caption)
                         }
                     }
@@ -126,8 +126,9 @@ struct SolstoneLiveActivityWidget: Widget {
         return snapshot.backlogCount
     }
 
-    fileprivate static func backlogLabel(for backlogCount: Int?) -> String {
+    fileprivate static func backlogLabel(for backlogCount: Int?) -> String? {
         guard let backlogCount else { return Self.unavailableLabel }
+        guard backlogCount > 0 else { return nil }
         // Count first, matching how the deck already says it (`DayHomeView`).
         return AppStrings.ios_presentation_solstoneliveactivitywidget_n4("\(backlogCount)", "\(Self.backlogSuffix)")
     }
@@ -174,8 +175,8 @@ private extension SolstoneLiveActivityContentView {
                 SolstoneLiveActivityWidget.timerLabel(for: self.context)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                if !self.context.isStale {
-                    Text(SolstoneLiveActivityWidget.backlogLabel(for: SolstoneLiveActivityWidget.backlogCount()))
+                if !self.context.isStale, let backlog = SolstoneLiveActivityWidget.backlogLabel(for: SolstoneLiveActivityWidget.backlogCount()) {
+                    Text(backlog)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

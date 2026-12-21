@@ -1,5 +1,5 @@
 {
-  "description": "this recording needs attention. it's still on your phone.",
+  "description": "this recording needs attention. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 57,
-  "source_revision": "9b35b2d83aad075bef005f4f86f6a1a836b81477b4c0660acfb6f798500de3e6",
+  "source_revision": "147241f412cb1f6302d4dd4a3b3d68107762a99802e6c37ec0b8c5000a56de34",
   "risk": "routine",
   "auto_merge": true
 }

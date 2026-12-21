@@ -1,0 +1,16 @@
+{
+  "description": "remove this glow?",
+  "context": "Confirmation dialog title when removing a held glow on this device.",
+  "surfaces": [
+    "glow"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "6e7fb891a684cd3839091308c3be9bee42b959b79c0e37db89d187c209048dd9",
+  "risk": "routine",
+  "auto_merge": true
+}

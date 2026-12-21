@@ -1645,6 +1645,8 @@ nonisolated enum AppStrings {
     static func ios_glow_mode_type_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e6d6f64652e747970652e61313179") }
     static func ios_glow_mode_voice_a11y() -> String { render("m696f732e676c6f772e6d6f64652e766f6963652e61313179", []) }
     static func ios_glow_mode_voice_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e6d6f64652e766f6963652e61313179") }
+    static func ios_glow_remove_title() -> String { render("m696f732e676c6f772e72656d6f76652e7469746c65", []) }
+    static func ios_glow_remove_title_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e72656d6f76652e7469746c65") }
     static func ios_glow_settings_cameras_both() -> String { render("m696f732e676c6f772e73657474696e67732e63616d657261732e626f7468", []) }
     static func ios_glow_settings_cameras_both_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73657474696e67732e63616d657261732e626f7468") }
     static func ios_glow_settings_cameras_denied() -> String { render("m696f732e676c6f772e73657474696e67732e63616d657261732e64656e696564", []) }
@@ -1657,6 +1659,8 @@ nonisolated enum AppStrings {
     static func ios_glow_settings_cameras_off_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73657474696e67732e63616d657261732e6f6666") }
     static func ios_glow_settings_cameras_rear() -> String { render("m696f732e676c6f772e73657474696e67732e63616d657261732e72656172", []) }
     static func ios_glow_settings_cameras_rear_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73657474696e67732e63616d657261732e72656172") }
+    static func ios_glow_settings_cameras_restricted() -> String { render("m696f732e676c6f772e73657474696e67732e63616d657261732e72657374726963746564", []) }
+    static func ios_glow_settings_cameras_restricted_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73657474696e67732e63616d657261732e72657374726963746564") }
     static func ios_glow_settings_guide_button() -> String { render("m696f732e676c6f772e73657474696e67732e67756964652e627574746f6e", []) }
     static func ios_glow_settings_guide_button_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e73657474696e67732e67756964652e627574746f6e") }
     static func ios_glow_settings_inputs_heading() -> String { render("m696f732e676c6f772e73657474696e67732e696e707574732e68656164696e67", []) }
@@ -2048,6 +2052,20 @@ nonisolated enum AppStrings {
     static func ios_journalevents_importline3_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6576656e74732e696d706f72746c696e6533") }
     static func ios_journalevents_unreadableline() -> String { render("m696f732e6a6f75726e616c6576656e74732e756e7265616461626c656c696e65", []) }
     static func ios_journalevents_unreadableline_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6576656e74732e756e7265616461626c656c696e65") }
+    static func ios_journalgap_weekday_friday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e667269646179", []) }
+    static func ios_journalgap_weekday_friday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e667269646179") }
+    static func ios_journalgap_weekday_monday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e6d6f6e646179", []) }
+    static func ios_journalgap_weekday_monday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e6d6f6e646179") }
+    static func ios_journalgap_weekday_saturday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e7361747572646179", []) }
+    static func ios_journalgap_weekday_saturday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e7361747572646179") }
+    static func ios_journalgap_weekday_sunday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e73756e646179", []) }
+    static func ios_journalgap_weekday_sunday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e73756e646179") }
+    static func ios_journalgap_weekday_thursday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e7468757273646179", []) }
+    static func ios_journalgap_weekday_thursday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e7468757273646179") }
+    static func ios_journalgap_weekday_tuesday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e74756573646179", []) }
+    static func ios_journalgap_weekday_tuesday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e74756573646179") }
+    static func ios_journalgap_weekday_wednesday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e7765646e6573646179", []) }
+    static func ios_journalgap_weekday_wednesday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e7765646e6573646179") }
     static func ios_journalwebpanels_ok() -> String { render("m696f732e6a6f75726e616c77656270616e656c732e6f6b", []) }
     static func ios_journalwebpanels_ok_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c77656270616e656c732e6f6b") }
     static func ios_list_comma_n2(_ value0: String, _ value1: String) -> String { render("m696f732e6c6973742e636f6d6d612e6e32", [value0, value1]) }
@@ -2837,6 +2855,8 @@ nonisolated enum AppStrings {
     static func ios_push_fallbackbody_native_resource() -> LocalizedStringResource { resource("m696f732e707573682e66616c6c6261636b626f64792e6e6174697665") }
     static func ios_push_test_title() -> String { render("m696f732e707573682e746573742e7469746c65", []) }
     static func ios_push_test_title_resource() -> LocalizedStringResource { resource("m696f732e707573682e746573742e7469746c65") }
+    static func ios_safari_remove_title() -> String { render("m696f732e7361666172692e72656d6f76652e7469746c65", []) }
+    static func ios_safari_remove_title_resource() -> LocalizedStringResource { resource("m696f732e7361666172692e72656d6f76652e7469746c65") }
     static func ios_safari_steps_four(_ first: String, _ second: String, _ third: String, _ fourth: String) -> String { render("m696f732e7361666172692e73746570732e666f7572", [first, second, third, fourth]) }
     static func ios_safari_steps_two(_ first: String, _ second: String) -> String { render("m696f732e7361666172692e73746570732e74776f", [first, second]) }
     static func ios_safaribrowser_paused() -> String { render("m696f732e73616661726962726f777365722e706175736564", []) }
@@ -3086,6 +3106,10 @@ nonisolated enum AppStrings {
     static func ios_social_join_notready_title_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e6e6f7472656164792e7469746c65") }
     static func ios_social_join_openjournal() -> String { render("m696f732e736f6369616c2e6a6f696e2e6f70656e6a6f75726e616c", []) }
     static func ios_social_join_openjournal_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e6f70656e6a6f75726e616c") }
+    static func ios_social_join_status_needsupdate() -> String { render("m696f732e736f6369616c2e6a6f696e2e7374617475732e6e65656473757064617465", []) }
+    static func ios_social_join_status_needsupdate_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e7374617475732e6e65656473757064617465") }
+    static func ios_social_join_status_notready() -> String { render("m696f732e736f6369616c2e6a6f696e2e7374617475732e6e6f747265616479", []) }
+    static func ios_social_join_status_notready_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e7374617475732e6e6f747265616479") }
     static func ios_social_join_status_stillneedsupdate() -> String { render("m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e65656473757064617465", []) }
     static func ios_social_join_status_stillneedsupdate_resource() -> LocalizedStringResource { resource("m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e65656473757064617465") }
     static func ios_social_join_status_stillnotready() -> String { render("m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e6f747265616479", []) }
@@ -3316,6 +3340,8 @@ nonisolated enum AppStrings {
     static func ios_transfer_migrate(_ path: String) -> String { render("m696f732e7472616e736665722e6d696772617465", [path]) }
     static func ios_transfer_migrateroot(_ rawValue: String, _ uuidString: String) -> String { render("m696f732e7472616e736665722e6d696772617465726f6f74", [rawValue, uuidString]) }
     static func ios_transfer_migrateroot2_native(_ value0: String, _ value1: String) -> String { render("m696f732e7472616e736665722e6d696772617465726f6f74322e6e6174697665", [value0, value1]) }
+    static func ios_transfer_missingpayload() -> String { render("m696f732e7472616e736665722e6d697373696e677061796c6f6164", []) }
+    static func ios_transfer_missingpayload_resource() -> LocalizedStringResource { resource("m696f732e7472616e736665722e6d697373696e677061796c6f6164") }
     static func ios_transfer_missingsaveresult() -> String { render("m696f732e7472616e736665722e6d697373696e6773617665726573756c74", []) }
     static func ios_transfer_missingsaveresult_resource() -> LocalizedStringResource { resource("m696f732e7472616e736665722e6d697373696e6773617665726573756c74") }
     static func ios_transfer_missingsourcedetails() -> String { render("m696f732e7472616e736665722e6d697373696e67736f7572636564657461696c73", []) }
@@ -3327,6 +3353,8 @@ nonisolated enum AppStrings {
     static func ios_transfer_networkdetail() -> String { render("m696f732e7472616e736665722e6e6574776f726b64657461696c", []) }
     static func ios_transfer_networkdetail_resource() -> LocalizedStringResource { resource("m696f732e7472616e736665722e6e6574776f726b64657461696c") }
     static func ios_transfer_networkdetail2(_ bounded: String) -> String { render("m696f732e7472616e736665722e6e6574776f726b64657461696c32", [bounded]) }
+    static func ios_transfer_payloadunreadable() -> String { render("m696f732e7472616e736665722e7061796c6f6164756e7265616461626c65", []) }
+    static func ios_transfer_payloadunreadable_resource() -> LocalizedStringResource { resource("m696f732e7472616e736665722e7061796c6f6164756e7265616461626c65") }
     static func ios_transfer_performreconcileactivesegments() -> String { render("m696f732e7472616e736665722e706572666f726d7265636f6e63696c656163746976657365676d656e7473", []) }
     static func ios_transfer_performreconcileactivesegments_resource() -> LocalizedStringResource { resource("m696f732e7472616e736665722e706572666f726d7265636f6e63696c656163746976657365676d656e7473") }
     static func ios_transfer_quarantineobserverresidue() -> String { render("m696f732e7472616e736665722e71756172616e74696e656f6273657276657272657369647565", []) }
@@ -3538,6 +3566,8 @@ nonisolated enum AppStrings {
     static func ios_watch_classificationtext8(_ rawValue: String) -> String { render("m696f732e77617463682e636c617373696669636174696f6e7465787438", [rawValue]) }
     static func ios_watch_controlhint_native() -> String { render("m696f732e77617463682e636f6e74726f6c68696e742e6e6174697665", []) }
     static func ios_watch_controlhint_native_resource() -> LocalizedStringResource { resource("m696f732e77617463682e636f6e74726f6c68696e742e6e6174697665") }
+    static func ios_watch_controlhint_starting() -> String { render("m696f732e77617463682e636f6e74726f6c68696e742e7374617274696e67", []) }
+    static func ios_watch_controlhint_starting_resource() -> LocalizedStringResource { resource("m696f732e77617463682e636f6e74726f6c68696e742e7374617274696e67") }
     static func ios_watch_count_watchabandonedcount(_ count: Int) -> String { render("m696f732e77617463682e636f756e742e77617463686162616e646f6e6564636f756e74", [Int64(count), String(count)]) }
     static func ios_watch_count_watchconfirmingcount(_ count: Int) -> String { render("m696f732e77617463682e636f756e742e7761746368636f6e6669726d696e67636f756e74", [Int64(count), String(count)]) }
     static func ios_watch_count_watchhandedtophonecount(_ count: Int) -> String { render("m696f732e77617463682e636f756e742e776174636868616e646564746f70686f6e65636f756e74", [Int64(count), String(count)]) }

@@ -770,6 +770,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
     func testSteadyVerdictCaughtUpRequiresAvailableLedger() {
         let handedID = Self.uuid(900)
         let input = Self.input(
+            watchStatus: Self.context(queuedCount: 0, transferringCount: 0, asOf: Self.now),
             lifetimeReceived: 1,
             lifetimeHanded: 1,
             phoneLedgerSnapshot: .available(Self.ledgerSnapshot(entries: [
@@ -778,12 +779,24 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         )
 
         let verdict = Self.steadyVerdict(input)
+        let unknownWatch = Self.steadyVerdict(Self.input(
+            lifetimeReceived: 1,
+            lifetimeHanded: 1,
+            phoneLedgerSnapshot: .available(Self.ledgerSnapshot(entries: [
+                handedID: Self.ledgerEntry(id: handedID, state: .handed)
+            ]))
+        ))
         let unavailable = Self.steadyVerdict(Self.input(lifetimeReceived: 1, lifetimeHanded: 1))
 
         XCTAssertEqual(verdict.kind, .caughtUp)
         XCTAssertEqual(verdict.state, .off)
         XCTAssertEqual(verdict.headline, SourceVocabulary.syncedHeadline)
         XCTAssertEqual(verdict.sentence, SourceVocabulary.watchSteadyCaughtUpSentence)
+        XCTAssertEqual(unknownWatch.kind, .quiet)
+        XCTAssertEqual(
+            unknownWatch.detailsSummary,
+            SourceVocabulary.watchSteadyDetailsSummary(watchWaiting: nil, phoneWaiting: 0)
+        )
         XCTAssertEqual(unavailable.kind, .quiet)
     }
 
@@ -939,11 +952,12 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         let summary = WatchPipelineReducer.reduce(input)
         let verdict = Self.steadyVerdict(input, waiting: waiting)
 
+        XCTAssertNil(waiting.freshWatchWaitingCountOrNil)
         XCTAssertEqual(waiting.freshWatchWaitingCount, 0)
-        XCTAssertEqual(verdict.kind, .caughtUp)
+        XCTAssertEqual(verdict.kind, .quiet)
         XCTAssertEqual(
             verdict.detailsSummary,
-            SourceVocabulary.watchSteadyDetailsSummary(watchWaiting: 0, phoneWaiting: 0)
+            SourceVocabulary.watchSteadyDetailsSummary(watchWaiting: nil, phoneWaiting: 0)
         )
         XCTAssertEqual(summary.pipelineRows[0].value, "3")
         XCTAssertEqual(
@@ -967,6 +981,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         )
         let caughtUpID = Self.uuid(901)
         let caughtUp = Self.input(
+            watchStatus: Self.context(queuedCount: 0, transferringCount: 0, asOf: Self.now),
             lifetimeReceived: 1,
             lifetimeHanded: 1,
             phoneLedgerSnapshot: .available(Self.ledgerSnapshot(entries: [

@@ -1,5 +1,5 @@
 {
-  "description": "unsupported audio format",
+  "description": "audio couldn't switch files. try starting again.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 24,
-  "source_revision": "dcf80813d1a32fa4001ba0dc006889ff36fdc6bbc32810a173192027c64b01e2",
+  "source_revision": "a6358fedaba4af96e20f05faa4dcf0d7987c0a3e4122d5a4edf4a1397adaaa7d",
   "risk": "routine",
   "auto_merge": true
 }

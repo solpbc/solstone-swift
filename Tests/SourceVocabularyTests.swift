@@ -498,7 +498,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertNil(SourceVocabulary.offSubtext(isJournalPaired: false))
         XCTAssertEqual(SourceVocabulary.offSubtext(isJournalPaired: true), "intake is off. turn it on any time.")
         XCTAssertEqual(SourceVocabulary.enrollingSubtext(isJournalPaired: false), "getting ready…")
-        XCTAssertEqual(SourceVocabulary.enrollingSubtext(isJournalPaired: true), "getting ready. connecting to your journal.")
+        XCTAssertEqual(SourceVocabulary.enrollingSubtext(isJournalPaired: true), "getting ready…")
         XCTAssertEqual(SourceVocabulary.pausedSubtext, "you paused this. resume to start intake again.")
     }
 
@@ -528,11 +528,11 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         )
         XCTAssertEqual(
             SourceState.enrolling.subtext(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: true),
-            "getting ready. connecting to your journal."
+            "getting ready…"
         )
         XCTAssertEqual(
             SourceState.enrolling.voiceOverText(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: true),
-            "setting up. getting ready. connecting to your journal."
+            "setting up. getting ready…"
         )
         XCTAssertNil(SourceState.readyToSetUp.universalSubtext(isJournalPaired: true))
         // ⛔ The state word is the whole message. It used to speak the source's *running*

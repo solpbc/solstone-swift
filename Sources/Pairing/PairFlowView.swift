@@ -603,7 +603,7 @@ struct PairFlowView: View {
         case .mismatch:
             return SourceVocabulary.journalMarkMismatchTitle
         case .notChanged:
-            return String(localized: "pair_flow.not_changed.title")
+            return AppStrings.ios_lookup_pair_flow_not_changed_title()
         }
     }
 
@@ -620,7 +620,7 @@ struct PairFlowView: View {
         case .mismatch:
             return SourceVocabulary.journalMarkMismatchBody
         case .notChanged:
-            return String(localized: "pair_flow.not_changed.body")
+            return AppStrings.ios_lookup_pair_flow_not_changed_body()
         }
     }
 

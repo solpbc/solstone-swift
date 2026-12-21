@@ -1163,7 +1163,6 @@ private extension DayHomeView {
         .tint(.primary)
         .matchedTransitionSource(id: HomeChromeID.status, in: self.homeChrome)
         .accessibilityIdentifier("dayHome.statusPill")
-        .accessibilityValue(self.statusPillAccessibilityValue)
 
         if self.statusPillState == .stalled {
             let label = self.safariSource?.waitingIsKnown != false && self.backlogCount.knownCount > 0
@@ -1180,6 +1179,9 @@ private extension DayHomeView {
                 .accessibilityValue(self.statusPillState.accessibilityValue)
         } else {
             button
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(self.statusPillAccessibilityValue)
+                .accessibilityAddTraits(.isButton)
         }
     }
 

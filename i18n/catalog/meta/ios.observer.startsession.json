@@ -1,5 +1,5 @@
 {
-  "description": "insufficient priority",
+  "description": "audio couldn't start right now. try again.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 21,
-  "source_revision": "a4a621fe492af3e41191b04b661291fa44f6646dfe6d8aa1a3a6a494109c3087",
+  "source_revision": "1680d9bdc9a0a6213dc7c8e33debde8a9a27ad8da230b5d75c73c2aa619e7606",
   "risk": "routine",
   "auto_merge": true
 }

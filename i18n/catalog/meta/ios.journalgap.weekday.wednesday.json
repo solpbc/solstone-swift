@@ -1,0 +1,16 @@
+{
+  "description": "wednesday",
+  "context": "Lowercase weekday name inserted into journal gap notices.",
+  "surfaces": [
+    "journalgap"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "5d56818bf189530b69d0b5575bc30647eb1077ca80b4ce9526c855bbb83e108f",
+  "risk": "routine",
+  "auto_merge": true
+}

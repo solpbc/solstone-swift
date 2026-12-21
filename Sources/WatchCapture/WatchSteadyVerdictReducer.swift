@@ -28,11 +28,15 @@ nonisolated struct WatchSteadyVerdict: Equatable, Sendable {
 }
 
 extension WatchWaitingBreakdown {
-    nonisolated var freshWatchWaitingCount: Int {
+    nonisolated var freshWatchWaitingCountOrNil: Int? {
         guard case let .reported(count, .fresh) = self.watch else {
-            return 0
+            return nil
         }
         return max(0, count)
+    }
+
+    nonisolated var freshWatchWaitingCount: Int {
+        self.freshWatchWaitingCountOrNil ?? 0
     }
 }
 
@@ -50,7 +54,7 @@ nonisolated enum WatchSteadyVerdictReducer {
             stoppedItselfSince: input.watchStoppedItselfSince
         )
         let detailsSummary = SourceVocabulary.watchSteadyDetailsSummary(
-            watchWaiting: waiting.freshWatchWaitingCount,
+            watchWaiting: waiting.freshWatchWaitingCountOrNil,
             phoneWaiting: max(0, waiting.phone.count)
         )
         let presenceLine = self.presenceLine(input: input, facts: facts)
@@ -138,7 +142,7 @@ nonisolated enum WatchSteadyVerdictReducer {
         }
 
         if case .available = input.phoneLedgerSnapshot,
-           waiting.freshWatchWaitingCount == 0,
+           waiting.freshWatchWaitingCountOrNil == 0,
            max(0, waiting.phone.count) == 0,
            facts.hasCheckedIn || input.lifetimeReceived > 0 || input.lifetimeHanded > 0 {
             return self.verdict(

@@ -504,8 +504,8 @@ nonisolated enum SourceVocabulary {
         AppStrings.ios_app_watchtodayhandedline_native("\(n)")
     }
 
-    static func watchSteadyDetailsSummary(watchWaiting: Int, phoneWaiting: Int) -> String {
-        AppStrings.ios_app_watchsteadydetailssummary("\(watchWaiting)", "\(phoneWaiting)")
+    static func watchSteadyDetailsSummary(watchWaiting: Int?, phoneWaiting: Int) -> String {
+        AppStrings.ios_app_watchsteadydetailssummary(watchWaiting.map { "\($0)" } ?? "—", "\(phoneWaiting)")
     }
 
     static let reinstallNoticeTitle = AppStrings.ios_app_reinstallnoticetitle()

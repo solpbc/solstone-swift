@@ -6390,61 +6390,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wird vorbereitet. wird mit deinem Journal verbunden."
+            "value": "getting ready…"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "getting ready. connecting to your journal."
+            "value": "getting ready…"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "preparando. conectando con tu diario."
+            "value": "getting ready…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "préparation en cours. connexion à ton journal."
+            "value": "getting ready…"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तैयारी जारी है। आपके जर्नल से कनेक्शन बन रहा है।"
+            "value": "getting ready…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "preparazione in corso. connessione in corso al tuo diario."
+            "value": "getting ready…"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ပြင်ဆင်နေသည်။ ဂျာနယ်နှင့် ချိတ်ဆက်နေသည်။"
+            "value": "getting ready…"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సిద్ధమవుతోంది. మీ జర్నల్‌కు కనెక్ట్ అవుతోంది."
+            "value": "getting ready…"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "กำลังเตรียม กำลังเชื่อมต่อกับ journal ของคุณ"
+            "value": "getting ready…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在准备。正在连接你的 journal。"
+            "value": "getting ready…"
           }
         }
       }
@@ -7734,61 +7734,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "in deinem Journal"
+            "value": "reached your journal"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "in your journal"
+            "value": "reached your journal"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "en tu diario"
+            "value": "reached your journal"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "dans ton journal"
+            "value": "reached your journal"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल में"
+            "value": "reached your journal"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "nel tuo diario"
+            "value": "reached your journal"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်ထဲတွင်"
+            "value": "reached your journal"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్‌లో"
+            "value": "reached your journal"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "อยู่ใน journal ของคุณแล้ว"
+            "value": "reached your journal"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的 journal 里"
+            "value": "reached your journal"
           }
         }
       }
@@ -26106,61 +26106,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn der Computer deines Journals an ist und das immer wieder passiert, hat dein Journal vielleicht neue Adressen. erneutes Koppeln gibt diesem Telefon die aktuellen."
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this phone the current ones."
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "si la computadora de tu diario está encendida y esto sigue pasando, tu diario puede tener direcciones nuevas. volver a vincular le da a este teléfono las actuales."
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "si l’ordinateur de ton journal est allumé et que le problème persiste, les adresses de ton journal ont peut-être changé. associe de nouveau cet appareil pour lui donner les adresses actuelles."
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अगर आपके जर्नल का कंप्यूटर चालू है और ऐसा बार-बार हो रहा है, तो शायद आपके जर्नल के पते बदल गए हैं। दोबारा जोड़ी बनाने पर इस फ़ोन को मौजूदा पते मिलते हैं।"
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "se il computer del tuo diario è acceso e questo continua a succedere, il tuo diario potrebbe avere nuovi indirizzi. un nuovo abbinamento dà a questo telefono quelli attuali."
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဂျာနယ်၏ ကွန်ပျူတာ ဖွင့်ထားပြီး ဤသို့ ဆက်ဖြစ်နေလျှင် ဂျာနယ်လိပ်စာ အသစ်များ ရှိနိုင်သည်။ ပြန်တွဲချိတ်လျှင် ဤဖုန်းက လက်ရှိလိပ်စာများ ရမည်။"
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ కంప్యూటర్ ఆన్‌లో ఉండి ఇది జరుగుతూనే ఉంటే, మీ జర్నల్‌కు కొత్త చిరునామాలు ఉండవచ్చు. మళ్ళీ పెయిరింగ్ చేయడం ఈ ఫోన్‌కు ఇప్పటివాటిని ఇస్తుంది."
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หากคอมพิวเตอร์ที่มี journal ของคุณเปิดอยู่และยังเกิดปัญหานี้ journal ของคุณอาจมีที่อยู่ใหม่ จับคู่อีกครั้งเพื่อให้โทรศัพท์เครื่องนี้ได้ที่อยู่ปัจจุบัน"
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果你的 journal 所在的电脑开着，而且这种情况一直发生，你的 journal 可能有了新地址。再次配对会把当前地址交给这部手机。"
+            "value": "if your journal's computer is on and this keeps happening, your journal may have new addresses. pairing again gives this device the current ones."
           }
         }
       }
@@ -26170,61 +26170,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "probiert jede Adresse, die dein Journal diesem Telefon gegeben hat."
+            "value": "tries every address your journal gave this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "tries every address your journal gave this phone."
+            "value": "tries every address your journal gave this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "intenta cada dirección que tu diario le dio a este teléfono."
+            "value": "tries every address your journal gave this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "essaie toutes les adresses que ton journal a données à ce téléphone."
+            "value": "tries every address your journal gave this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल ने इस फ़ोन को जो पते दिए हैं, उन सभी पर कोशिश होती है।"
+            "value": "tries every address your journal gave this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "prova ogni indirizzo che il tuo diario ha dato a questo telefono."
+            "value": "tries every address your journal gave this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဂျာနယ်က ဤဖုန်းကို ပေးခဲ့သည့် လိပ်စာတိုင်းကို စမ်းသည်။"
+            "value": "tries every address your journal gave this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ ఈ ఫోన్‌కు ఇచ్చిన ప్రతి చిరునామాను ప్రయత్నిస్తుంది."
+            "value": "tries every address your journal gave this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ลองทุกที่อยู่ที่ journal ของคุณให้โทรศัพท์เครื่องนี้"
+            "value": "tries every address your journal gave this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "会尝试你的 journal 交给这部手机的每一个地址。"
+            "value": "tries every address your journal gave this device."
           }
         }
       }
@@ -28154,61 +28154,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "tippe auf deiner Uhr auf stoppen. dann, noch in solstone, halte die Seitentaste gedrückt, bis die Schieberegler erscheinen, und halte die Digital Crown gedrückt, bis das Zifferblatt erscheint. deine Uhr schließt die Aktualisierung ab. öffne solstone und tippe erneut auf starten."
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "toca detener en tu reloj. después, todavía en solstone, mantén presionado el botón lateral hasta que aparezcan los deslizadores, y mantén presionada la Digital Crown hasta que aparezca la carátula. tu reloj termina la actualización. abre solstone y toca iniciar de nuevo."
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "appuie sur arrêter sur ta montre. puis, toujours dans solstone, maintiens le bouton latéral jusqu’à l’affichage des curseurs et maintiens la Digital Crown jusqu’à l’affichage du cadran. ta montre termine la mise à jour. ouvre solstone et appuie de nouveau sur démarrer."
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अपनी घड़ी पर \"रोकें\" पर टैप करें। फिर solstone में रहते हुए साइड बटन तब तक दबाए रखें जब तक स्लाइडर न दिखें। फिर Digital Crown तब तक दबाए रखें जब तक वॉच फ़ेस न दिखे। आपकी घड़ी अपडेट पूरा करती है। solstone खोलें और फिर \"शुरू करें\" पर टैप करें।"
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tocca ferma sul tuo orologio. poi, ancora in solstone, tieni premuto il tasto laterale finché non compaiono i cursori, e tieni premuta la Digital Crown finché non compare il quadrante. il tuo orologio finisce l'aggiornamento. apri solstone e tocca di nuovo avvia."
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "လက်ပတ်နာရီတွင် \"ရပ်\" ကို နှိပ်ပါ။ solstone ထဲတွင်ပင် ဆလိုက်ဒါများ ပေါ်လာသည်အထိ ဘေးခလုတ်ကို ဖိထားပါ။ ထို့နောက် နာရီမျက်နှာပြင် ပေါ်လာသည်အထိ Digital Crown ကို ဖိထားပါ။ လက်ပတ်နာရီက အပ်ဒိတ်ကို အပြီးလုပ်မည်။ solstone ကို ဖွင့်ပြီး \"စတင်\" ကို ထပ်နှိပ်ပါ။"
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ వాచ్‌లో \"ఆపండి\" నొక్కండి. solstoneలోనే ఉండి, స్లైడర్‌లు కనిపించే వరకు పక్క బటన్‌ను నొక్కి పట్టుకోండి. తర్వాత వాచ్ ఫేస్ కనిపించే వరకు Digital Crown నొక్కి పట్టుకోండి. మీ వాచ్ అప్‌డేట్‌ను పూర్తి చేస్తుంది. solstone తెరిచి మళ్ళీ \"స్టార్ట్ చేయండి\" నొక్కండి."
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แตะ \"หยุด\" บนนาฬิกาของคุณ ขณะอยู่ใน solstone ให้กดปุ่มด้านข้างค้างจนแถบเลื่อนปรากฏ แล้วกด Digital Crown ค้างจนเห็นหน้าปัด นาฬิกาจะอัปเดตจนเสร็จ เปิด solstone แล้วแตะ \"เริ่ม\" อีกครั้ง"
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在手表上轻点“停止”。留在 solstone 中，按住侧边按钮直到滑块出现，再按住数码表冠直到表盘出现。手表会完成更新。打开 solstone，再次轻点“开始”。"
+            "value": "if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again."
           }
         }
       }
@@ -65209,6 +65209,70 @@
         }
       }
     },
+    "m696f732e676c6f772e72656d6f76652e7469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this glow?"
+          }
+        }
+      }
+    },
     "m696f732e676c6f772e73657474696e67732e63616d657261732e626f7468": {
       "localizations": {
         "de": {
@@ -65589,6 +65653,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "后置相机"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e73657474696e67732e63616d657261732e72657374726963746564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera access isn't allowed on this device."
           }
         }
       }
@@ -66622,61 +66750,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamerazugriff ist für solstone aus. schalte ihn in den Einstellungen ein, um Kameras in einem Glow zu nutzen."
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "camera access is off for solstone. turn it on in settings to use cameras in a glow."
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "el acceso a la cámara está desactivado para solstone. actívalo en configuración para usar cámaras en un glow."
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’accès à la caméra est désactivé pour solstone. active-le dans les réglages pour utiliser les caméras dans une lueur."
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone के लिए कैमरे की अनुमति बंद है। ग्लो में कैमरे इस्तेमाल करने के लिए इसे सेटिंग्स में चालू करें।"
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'accesso alla fotocamera è disattivo per solstone. attivalo nelle impostazioni per usare le fotocamere in un glow."
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အတွက် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသည်။ glow တွင် ကင်မရာ သုံးရန် ဆက်တင်များတွင် ဖွင့်ပါ။"
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstoneకు కెమెరా యాక్సెస్ ఆఫ్‌లో ఉంది. గ్లోలో కెమెరాలను వాడటానికి సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి."
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ปิดสิทธิ์เข้าถึงกล้องสำหรับ solstone อยู่ เปิดในการตั้งค่าเพื่อใช้กล้องใน glow"
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 的相机权限已关闭。在设置中开启后，即可在 glow 中使用相机。"
+            "value": "camera access is off for solstone. turn it on in Settings to use cameras in a glow."
           }
         }
       }
@@ -69822,61 +69950,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt, was du an dein Journal gesendet hast."
+            "value": "shows what you've sent to your journal."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows what you've sent to your journal."
+            "value": "shows what you've sent to your journal."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra lo que enviaste a tu diario."
+            "value": "shows what you've sent to your journal."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Montre ce que tu as envoyé à ton journal."
+            "value": "shows what you've sent to your journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "दिखाता है कि आपने अपने जर्नल में क्या भेजा है।"
+            "value": "shows what you've sent to your journal."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra ciò che hai inviato al tuo diario."
+            "value": "shows what you've sent to your journal."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်သို့ ပို့ထားသည့်အရာများကို ပြသည်။"
+            "value": "shows what you've sent to your journal."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీరు మీ జర్నల్‌కు పంపినది చూపిస్తుంది."
+            "value": "shows what you've sent to your journal."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แสดงสิ่งที่คุณส่งเข้า journal ของคุณ"
+            "value": "shows what you've sent to your journal."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示你已发送到你的 journal 的内容。"
+            "value": "shows what you've sent to your journal."
           }
         }
       }
@@ -81453,6 +81581,454 @@
         }
       }
     },
+    "m696f732e6a6f75726e616c6761702e7765656b6461792e667269646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "friday"
+          }
+        }
+      }
+    },
+    "m696f732e6a6f75726e616c6761702e7765656b6461792e6d6f6e646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "monday"
+          }
+        }
+      }
+    },
+    "m696f732e6a6f75726e616c6761702e7765656b6461792e7361747572646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saturday"
+          }
+        }
+      }
+    },
+    "m696f732e6a6f75726e616c6761702e7765656b6461792e73756e646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunday"
+          }
+        }
+      }
+    },
+    "m696f732e6a6f75726e616c6761702e7765656b6461792e7468757273646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thursday"
+          }
+        }
+      }
+    },
+    "m696f732e6a6f75726e616c6761702e7765656b6461792e74756573646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuesday"
+          }
+        }
+      }
+    },
+    "m696f732e6a6f75726e616c6761702e7765656b6461792e7765646e6573646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wednesday"
+          }
+        }
+      }
+    },
     "m696f732e6a6f75726e616c77656270616e656c732e6f6b": {
       "localizations": {
         "de": {
@@ -91306,61 +91882,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "SolstoneLiveActivityWidget"
+            "value": "solstone"
           }
         }
       }
@@ -92970,61 +93546,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blockpuffer konnte nicht erzeugt werden"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "block buffer create failed"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo crear el búfer de bloque"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "échec de la création du tampon de blocs"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ब्लॉक बफ़र नहीं बन सका"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "creazione del buffer di blocco non riuscita"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "block buffer ဖန်တီးမှု မအောင်မြင်ပါ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "బ్లాక్ బఫర్ సృష్టి విఫలమైంది"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "สร้างบัฟเฟอร์บล็อกไม่สำเร็จ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "块缓冲创建失败"
+            "value": "audio couldn't keep running. try starting again."
           }
         }
       }
@@ -93034,61 +93610,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blockpuffer konnte nicht gefüllt werden"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "block buffer fill failed"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo llenar el búfer de bloque"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "échec du remplissage du tampon de blocs"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ब्लॉक बफ़र नहीं भरा जा सका"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "riempimento del buffer di blocco non riuscito"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "block buffer ဖြည့်မှု မအောင်မြင်ပါ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "బ్లాక్ బఫర్ నింపడం విఫలమైంది"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เติมข้อมูลในบัฟเฟอร์บล็อกไม่สำเร็จ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "块缓冲填充失败"
+            "value": "audio couldn't keep running. try starting again."
           }
         }
       }
@@ -93098,61 +93674,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formatbeschreibung konnte nicht erzeugt werden"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "format description create failed"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo crear la descripción del formato"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "échec de la création de la description du format"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फ़ॉर्मैट का विवरण नहीं बन सका"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "creazione della descrizione del formato non riuscita"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဖော်မတ် ဖော်ပြချက် ဖန်တီးမှု မအောင်မြင်ပါ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఆకృతి వివరణ సృష్టి విఫలమైంది"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "สร้างคำอธิบายรูปแบบไม่สำเร็จ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "格式描述创建失败"
+            "value": "audio couldn't keep running. try starting again."
           }
         }
       }
@@ -93162,61 +93738,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "keine Kanaldaten"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "no channel data"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "sin datos de canal"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "aucune donnée de canal audio"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "चैनल का डेटा नहीं"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "nessun dato di canale"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "အသံချန်နယ် ဒေတာ မရှိပါ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఛానల్ డేటా లేదు"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไม่มีข้อมูลช่องสัญญาณ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无声道数据"
+            "value": "audio couldn't keep running. try starting again."
           }
         }
       }
@@ -93226,61 +93802,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puffer für Abtastwerte konnte nicht erzeugt werden"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "sample buffer create failed"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo crear el búfer de muestras"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "échec de la création du tampon d’échantillons"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सैंपल बफ़र नहीं बन सका"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "creazione del buffer del campione non riuscita"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "sample buffer ဖန်တီးမှု မအောင်မြင်ပါ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సాంపిల్ బఫర్ సృష్టి విఫలమైంది"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "สร้างบัฟเฟอร์ตัวอย่างไม่สำเร็จ"
+            "value": "audio couldn't keep running. try starting again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "样本缓冲创建失败"
+            "value": "audio couldn't keep running. try starting again."
           }
         }
       }
@@ -93866,61 +94442,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "nicht unterstütztes Audioformat"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "unsupported audio format"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "formato de audio no admitido"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "format audio non pris en charge"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ऑडियो फ़ॉर्मैट समर्थित नहीं"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "formato audio non supportato"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ပံ့ပိုးမထားသည့် အသံဖော်မတ်"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మద్దతు లేని ఆడియో ఆకృతి"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไม่รองรับรูปแบบเสียงนี้"
+            "value": "audio couldn't switch files. try starting again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不支持的音频格式"
+            "value": "audio couldn't switch files. try starting again."
           }
         }
       }
@@ -94122,61 +94698,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "unzureichende Priorität"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "insufficient priority"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "prioridad insuficiente"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "priorité insuffisante"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "प्राथमिकता पर्याप्त नहीं"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "priorità insufficiente"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဦးစားပေးအဆင့် မလုံလောက်ပါ"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ప్రాధాన్యత సరిపోదు"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ลำดับความสำคัญไม่เพียงพอ"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "优先级不足"
+            "value": "audio couldn't start right now. try again."
           }
         }
       }
@@ -94186,61 +94762,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "fehlende Segment-ID"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "missing segment ID"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "falta el ID del segmento"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID de segment manquant"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "खंड ID मौजूद नहीं"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "segmento ID mancante"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "အပိုင်း ID မရှိပါ"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సెగ్మెంట్ ID లేదు"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไม่มี ID ของช่วง"
+            "value": "audio couldn't start right now. try again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "缺少段 ID"
+            "value": "audio couldn't start right now. try again."
           }
         }
       }
@@ -98822,61 +99398,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "richte dein Telefon auf den Code"
+            "value": "point this device at the code"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "point your phone at the code"
+            "value": "point this device at the code"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "apunta tu teléfono al código"
+            "value": "point this device at the code"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "pointe ton téléphone vers le code"
+            "value": "point this device at the code"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अपने फ़ोन को कोड की ओर करें"
+            "value": "point this device at the code"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "punta il tuo telefono verso il codice"
+            "value": "point this device at the code"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဖုန်းကို ကုဒ်သို့ ချိန်ပါ"
+            "value": "point this device at the code"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ ఫోన్‌ను కోడ్ వైపు చూపించండి"
+            "value": "point this device at the code"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หันกล้องโทรศัพท์ไปที่รหัส"
+            "value": "point this device at the code"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把手机对准这个码"
+            "value": "point this device at the code"
           }
         }
       }
@@ -98886,61 +99462,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Kamerazugriff ist für solstone aus. schalte ihn in den Einstellungen ein oder füge stattdessen einen Kopplungslink ein."
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "camera access is off for solstone. turn it on in settings, or paste a pairing link instead."
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la cámara está desactivada para solstone. actívala en Configuración o pega un enlace de vinculación."
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’accès à l’appareil photo est désactivé pour solstone. active-le dans les Réglages ou colle un lien d’association."
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone के लिए कैमरे की अनुमति बंद है। सेटिंग्स में उसे चालू करें या उसकी जगह जोड़ी बनाने का लिंक पेस्ट करें।"
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'accesso alla fotocamera è disattivo per solstone. attivalo nelle Impostazioni oppure incolla un link di abbinamento."
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အတွက် ကင်မရာ အသုံးပြုခွင့် ပိတ်ထားသည်။ \"Settings\" တွင် ဖွင့်ပါ၊ သို့မဟုတ် တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။"
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone‌కు కెమెరా యాక్సెస్ ఆఫ్ అయి ఉంది. సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి, లేదా బదులుగా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి."
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "สิทธิ์ใช้กล้องของ solstone ปิดอยู่ เปิดในการตั้งค่า หรือวางลิงก์จับคู่แทน"
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 的相机权限已关闭。可在“设置”中开启权限，也可改为粘贴配对链接。"
+            "value": "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
           }
         }
       }
@@ -100678,61 +101254,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopplungsfehler: ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pairing error: %1$@"
+            "value": "pairing error: %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error de vinculación: ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erreur d’association : ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जोड़ी बनाने में त्रुटि: ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Errore di abbinamento: ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "တွဲချိတ်မှုအမှား၊ ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "పెయిరింగ్ లోపం: ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ข้อผิดพลาดในการจับคู่: ⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "配对错误：⁨%1$@⁩"
+            "value": "pairing error: ⁨%1$@⁩"
           }
         }
       }
@@ -114665,6 +115241,70 @@
         }
       }
     },
+    "m696f732e7361666172692e72656d6f76652e7469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove this page?"
+          }
+        }
+      }
+    },
     "m696f732e7361666172692e73746570732e666f7572": {
       "localizations": {
         "de": {
@@ -123909,6 +124549,134 @@
         }
       }
     },
+    "m696f732e736f6369616c2e6a6f696e2e7374617475732e6e65656473757064617465": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal can't open this invite."
+          }
+        }
+      }
+    },
+    "m696f732e736f6369616c2e6a6f696e2e7374617475732e6e6f747265616479": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked just now. your journal is being set up or restored."
+          }
+        }
+      }
+    },
     "m696f732e736f6369616c2e6a6f696e2e7374617475732e7374696c6c6e65656473757064617465": {
       "localizations": {
         "de": {
@@ -132449,6 +133217,70 @@
         }
       }
     },
+    "m696f732e7472616e736665722e6d697373696e677061796c6f6164": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a file waiting to send is no longer on this device."
+          }
+        }
+      }
+    },
     "m696f732e7472616e736665722e6d697373696e6773617665726573756c74": {
       "localizations": {
         "de": {
@@ -132833,6 +133665,70 @@
         }
       }
     },
+    "m696f732e7472616e736665722e7061796c6f6164756e7265616461626c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this item couldn't be read on this device."
+          }
+        }
+      }
+    },
     "m696f732e7472616e736665722e706572666f726d7265636f6e63696c656163746976657365676d656e7473": {
       "localizations": {
         "de": {
@@ -133158,61 +134054,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "eine Datei in dieser Aufnahme ließ sich nicht lesen. sie ist noch auf deinem Telefon."
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "a file in this recording couldn't be read. it's still on your phone."
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo leer un archivo de esta grabación. sigue en tu teléfono."
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossible de lire un fichier de cet enregistrement. il reste sur ton téléphone."
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस रिकॉर्डिंग की एक फ़ाइल पढ़ी नहीं जा सकी। वह अब भी आपके फ़ोन पर है।"
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "non è stato possibile leggere un file in questa registrazione. è ancora sul tuo telefono."
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင်ကို ဖတ်မရပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ రికార్డింగ్‌లోని ఒక ఫైల్‌ను చదవడం సాధ్యం కాలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "อ่านไฟล์หนึ่งในรายการบันทึกนี้ไม่ได้ รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法读取这次录制中的一个文件。录下的内容仍在你的手机上。"
+            "value": "a file in this recording couldn't be read. it's still on this device."
           }
         }
       }
@@ -133222,61 +134118,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "eine Datei in dieser Aufnahme stimmt nicht mit dem überein, was dein Journal hat. sie ist noch auf deinem Telefon."
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "a file in this recording doesn't match what your journal has. it's still on your phone."
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "un archivo de esta grabación no coincide con lo que tiene tu diario. sigue en tu teléfono."
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "un fichier de cet enregistrement diffère de celui de ton journal. il reste sur ton téléphone."
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस रिकॉर्डिंग की एक फ़ाइल आपके जर्नल में मौजूद फ़ाइल से मेल नहीं खाती। वह अब भी आपके फ़ोन पर है।"
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "un file in questa registrazione non corrisponde a ciò che il tuo diario ha. è ancora sul tuo telefono."
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင်က သင့်ဂျာနယ်ထဲရှိ ဖိုင်နှင့် မကိုက်ညီပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్‌లో ఉన్నదానితో సరిపోలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไฟล์หนึ่งในรายการบันทึกนี้ไม่ตรงกับที่ journal ของคุณมี รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这次录制中的一个文件与你的 journal 里的内容不一致。录下的内容仍在你的手机上。"
+            "value": "a file in this recording doesn't match what your journal has. it's still on this device."
           }
         }
       }
@@ -133286,61 +134182,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "eine Datei in dieser Aufnahme hat eine andere Größe als das, was dein Journal hat. sie ist noch auf deinem Telefon."
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "a file in this recording is a different size than what your journal has. it's still on your phone."
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "un archivo de esta grabación tiene un tamaño distinto del que tiene tu diario. sigue en tu teléfono."
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "un fichier de cet enregistrement a une taille différente de celui de ton journal. il reste sur ton téléphone."
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस रिकॉर्डिंग की एक फ़ाइल का आकार आपके जर्नल में मौजूद फ़ाइल से अलग है। वह अब भी आपके फ़ोन पर है।"
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "un file di questa registrazione ha dimensioni diverse da quello nel tuo diario. è ancora sul tuo telefono."
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင်၏ အရွယ်အစားက သင့်ဂျာနယ်ထဲရှိ ဖိုင်နှင့် မတူပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్‌లో ఉన్న దాని కంటే వేరే పరిమాణంలో ఉంది. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไฟล์หนึ่งในรายการบันทึกนี้มีขนาดต่างจากที่ journal ของคุณมี รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这次录制中的一个文件与你的 journal 里的文件大小不同。录下的内容仍在你的手机上。"
+            "value": "a file in this recording is a different size than what your journal has. it's still on this device."
           }
         }
       }
@@ -133350,61 +134246,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "diese Aufnahme braucht Aufmerksamkeit. sie ist noch auf deinem Telefon."
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "this recording needs attention. it's still on your phone."
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "esta grabación necesita atención. sigue en tu teléfono."
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "cet enregistrement est à vérifier. il reste sur ton téléphone."
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस रिकॉर्डिंग पर ध्यान देने की ज़रूरत है। यह अब भी आपके फ़ोन पर है।"
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "questa registrazione richiede attenzione. è ancora sul tuo telefono."
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤအသံဖိုင်ကို စစ်ဆေးရန်လိုသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ రికార్డింగ్‌కు శ్రద్ధ కావాలి. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "รายการบันทึกนี้ต้องตรวจสอบ รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "this recording needs attention. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这段录音需要处理，仍保存在你的手机上。"
+            "value": "this recording needs attention. it's still on this device."
           }
         }
       }
@@ -133414,61 +134310,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal hat die Dateien in dieser Aufnahme nicht bestätigt. sie ist noch auf deinem Telefon."
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal didn't confirm the files in this recording. it's still on your phone."
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu diario no confirmó los archivos de esta grabación. sigue en tu teléfono."
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ton journal n’a pas confirmé les fichiers de cet enregistrement. il reste sur ton téléphone."
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल ने इस रिकॉर्डिंग की फ़ाइलों की पुष्टि नहीं की। यह अब भी आपके फ़ोन पर है।"
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "il tuo diario non ha confermato i file in questa registrazione. è ancora sul tuo telefono."
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်က ဤအသံဖိုင်အစုထဲရှိ ဖိုင်များကို အတည်မပြုခဲ့ပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ రికార్డింగ్‌లోని ఫైళ్లను మీ జర్నల్ నిర్ధారించలేదు. రికార్డింగ్ ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "journal ของคุณไม่ได้ยืนยันไฟล์ในรายการบันทึกนี้ รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的 journal 尚未确认这次录制中的文件。录下的内容仍在你的手机上。"
+            "value": "your journal didn't confirm the files in this recording. it's still on this device."
           }
         }
       }
@@ -133478,61 +134374,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal hat diese Aufnahme, hat die Datei aber nicht behalten. sie ist noch auf deinem Telefon."
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal has this recording but hasn't kept the file. it's still on your phone."
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu diario tiene esta grabación pero no ha conservado el archivo. sigue en tu teléfono."
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ton journal a cet enregistrement mais n’a pas gardé le fichier. il reste sur ton téléphone."
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह रिकॉर्डिंग आपके जर्नल में है, लेकिन जर्नल ने फ़ाइल नहीं रखी। वह अब भी आपके फ़ोन पर है।"
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "il tuo diario ha questa registrazione ma non ha tenuto il file. è ancora sul tuo telefono."
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်တွင် ဤအသံဖိုင်အစု ရှိသော်လည်း ဤဖိုင်ကို မသိမ်းထားပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్‌లో ఈ రికార్డింగ్ ఉంది, కానీ ఫైల్‌ను ఉంచలేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "journal ของคุณมีรายการบันทึกนี้ แต่ยังไม่ได้เก็บไฟล์ไว้ รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的 journal 已收到这次录制，但尚未保存文件。录下的内容仍在你的手机上。"
+            "value": "your journal has this recording but hasn't kept the file. it's still on this device."
           }
         }
       }
@@ -133542,61 +134438,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "im Beleg deines Journals fehlt eine Datei aus dieser Aufnahme. sie ist noch auf deinem Telefon."
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal's receipt is missing a file from this recording. it's still on your phone."
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "al recibo de tu diario le falta un archivo de esta grabación. sigue en tu teléfono."
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "il manque un fichier de cet enregistrement dans le reçu de ton journal. il reste sur ton téléphone."
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल की पुष्टि में इस रिकॉर्डिंग की एक फ़ाइल का ज़िक्र नहीं है। वह अब भी आपके फ़ोन पर है।"
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alla ricevuta del tuo diario manca un file di questa registrazione. è ancora sul tuo telefono."
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဤအသံဖိုင်အစုထဲရှိ ဖိုင်တစ်ဖိုင် ပါမလာပါ။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ రికార్డింగ్‌లోని ఒక ఫైల్ మీ జర్నల్ ఆధారంలో లేదు. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หลักฐานการรับจาก journal ของคุณขาดไฟล์หนึ่งในรายการบันทึกนี้ รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的 journal 发回的回执漏列了这次录制中的一个文件。录下的内容仍在你的手机上。"
+            "value": "your journal's receipt is missing a file from this recording. it's still on this device."
           }
         }
       }
@@ -133606,61 +134502,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Beleg deines Journals nennt eine Datei, die diese Aufnahme nicht gesendet hat. sie ist noch auf deinem Telefon."
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal's receipt names a file this recording didn't send. it's still on your phone."
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "el recibo de tu diario nombra un archivo que esta grabación no envió. sigue en tu teléfono."
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "le reçu de ton journal nomme un fichier que cet enregistrement n’a pas envoyé. il reste sur ton téléphone."
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल की पुष्टि में एक ऐसी फ़ाइल का नाम है जिसे इस रिकॉर्डिंग ने नहीं भेजा। वह अब भी आपके फ़ोन पर है।"
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la ricevuta del tuo diario indica un file che questa registrazione non ha inviato. è ancora sul tuo telefono."
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤအသံဖိုင်အစုမှ မပို့ခဲ့သည့် ဖိုင်တစ်ဖိုင်ကို ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဖော်ပြထားသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ ఆధారం ఈ రికార్డింగ్ పంపని ఫైల్ పేరును చెబుతోంది. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หลักฐานการรับจาก journal ของคุณระบุไฟล์ที่รายการบันทึกนี้ไม่ได้ส่ง รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的 journal 发回的回执列出了这次录制并未发送的文件。录下的内容仍在你的手机上。"
+            "value": "your journal's receipt names a file this recording didn't send. it's still on this device."
           }
         }
       }
@@ -133670,61 +134566,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Beleg deines Journals nennt dieselbe Datei mehr als einmal. sie ist noch auf deinem Telefon."
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal's receipt names the same file more than once. it's still on your phone."
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "el recibo de tu diario nombra el mismo archivo más de una vez. sigue en tu teléfono."
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "le reçu de ton journal nomme le même fichier plusieurs fois. il reste sur ton téléphone."
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल की पुष्टि में एक ही फ़ाइल का नाम एक से ज़्यादा बार है। वह अब भी आपके फ़ोन पर है।"
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la ricevuta del tuo diario indica lo stesso file più di una volta. è ancora sul tuo telefono."
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဂျာနယ်၏ လက်ခံရရှိကြောင်း အထောက်အထားတွင် ဖိုင်တစ်ဖိုင်တည်းကို တစ်ကြိမ်မက ဖော်ပြထားသည်။ ဖုန်းတွင် ရှိနေဆဲဖြစ်သည်။"
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ ఆధారం ఒకే ఫైల్ పేరును ఒకటి కంటే ఎక్కువసార్లు చెబుతోంది. అది ఇంకా మీ ఫోన్‌లో ఉంది."
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "หลักฐานการรับจาก journal ของคุณระบุไฟล์เดียวกันมากกว่าหนึ่งครั้ง รายการยังอยู่บนโทรศัพท์ของคุณ"
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的 journal 发回的回执重复列出了同一个文件。录下的内容仍在你的手机上。"
+            "value": "your journal's receipt names the same file more than once. it's still on this device."
           }
         }
       }
@@ -141698,61 +142594,125 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "schaltet die solstone-App aus"
+            "value": "stops audio"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "turns the solstone app off"
+            "value": "stops audio"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "desactiva la app de solstone"
+            "value": "stops audio"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "désactive l’app solstone"
+            "value": "stops audio"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप बंद करता है"
+            "value": "stops audio"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "disattiva l'app di solstone"
+            "value": "stops audio"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အက်ပ်ကို ပိတ်သည်"
+            "value": "stops audio"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone యాప్‌ను ఆఫ్ చేస్తుంది"
+            "value": "stops audio"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ปิดแอป solstone"
+            "value": "stops audio"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭 solstone 应用"
+            "value": "stops audio"
+          }
+        }
+      }
+    },
+    "m696f732e77617463682e636f6e74726f6c68696e742e7374617274696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cancels starting audio"
           }
         }
       }
@@ -152974,61 +153934,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "schaltet die solstone-App ein"
+            "value": "starts audio"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "turns the solstone app on"
+            "value": "starts audio"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "activa la app de solstone"
+            "value": "starts audio"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "active l’app solstone"
+            "value": "starts audio"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप चालू करता है"
+            "value": "starts audio"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "attiva l'app di solstone"
+            "value": "starts audio"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အက်ပ်ကို ဖွင့်သည်"
+            "value": "starts audio"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone యాప్‌ను ఆన్ చేస్తుంది"
+            "value": "starts audio"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิดแอป solstone"
+            "value": "starts audio"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启 solstone 应用"
+            "value": "starts audio"
           }
         }
       }

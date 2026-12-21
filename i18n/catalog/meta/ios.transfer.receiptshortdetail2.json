@@ -1,5 +1,5 @@
 {
-  "description": "a file in this recording doesn't match what your journal has. it's still on your phone.",
+  "description": "a file in this recording doesn't match what your journal has. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 87,
-  "source_revision": "af44c4747361df8613adfc8fbc3d314c9ce4d8b5983103a4be4bde5f91c2671d",
+  "source_revision": "2ac99c3de8d13fc0bf1f771019d60a508ffc2e73495586ad88a5db5652151dd6",
   "risk": "routine",
   "auto_merge": true
 }

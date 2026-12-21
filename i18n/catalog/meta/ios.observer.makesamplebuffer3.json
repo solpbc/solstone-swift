@@ -1,5 +1,5 @@
 {
-  "description": "format description create failed",
+  "description": "audio couldn't keep running. try starting again.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 32,
-  "source_revision": "57555004351ab99553e39228992a8528b68e1c0a87cc929793283483c692a360",
+  "source_revision": "2e874b48022d9ed7e0182d7e7cdf6612c2f1bb2c209a31856e6630e96c775904",
   "risk": "routine",
   "auto_merge": true
 }

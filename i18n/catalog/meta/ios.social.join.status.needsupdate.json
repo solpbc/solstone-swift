@@ -1,0 +1,16 @@
+{
+  "description": "checked just now. your journal can't open this invite.",
+  "context": "VoiceOver announcement after checking an invite when the journal newly reports it needs an update.",
+  "surfaces": [
+    "socialjoin"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 108,
+  "source_revision": "d77aac9d120dd6ead553a9506261b5ab6c39527ce88ee50666b79e7428defcce",
+  "risk": "routine",
+  "auto_merge": true
+}

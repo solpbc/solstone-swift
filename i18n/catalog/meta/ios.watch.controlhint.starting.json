@@ -1,0 +1,16 @@
+{
+  "description": "cancels starting audio",
+  "context": "VoiceOver hint for the Apple Watch control while audio is starting.",
+  "surfaces": [
+    "watchhomeview"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "1524aadfa07cf5324c2978ad7aa5ea661b598ab98373fd2ff4e90469205c47f8",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -450,8 +450,8 @@ final class TransferConsumerSurfaceTests: XCTestCase {
         let artifactItem = try XCTUnwrap(aggregate.items.first {
             $0.id == OnThisPhoneItemID.mobileSegmentTransferIDString(itemID: missingArtifactID, facet: .audio)
         })
-        XCTAssertEqual(metadataItem.failureReason, "malformed_manifest: missing source details")
-        XCTAssertEqual(artifactItem.failureReason, "missing_payload: source file")
+        XCTAssertEqual(metadataItem.failureReason, SourceVocabulary.onThisPhoneFailureReasonUnknown)
+        XCTAssertEqual(artifactItem.failureReason, AppStrings.ios_transfer_missingpayload())
         let visibleValues = [
             metadataItem.failureReason,
             artifactItem.failureReason,

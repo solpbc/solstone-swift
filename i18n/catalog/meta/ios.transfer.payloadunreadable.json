@@ -1,0 +1,16 @@
+{
+  "description": "this item couldn't be read on this device.",
+  "context": "Owner-facing reason when a queued transfer's local payload cannot be read.",
+  "surfaces": [
+    "transfer"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 84,
+  "source_revision": "1f5a1b685971b9cbe84e3009b6c4c9f84f8a51fc4d4745e4def7d48e9e3a8def",
+  "risk": "routine",
+  "auto_merge": true
+}

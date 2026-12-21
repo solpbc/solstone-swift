@@ -1,0 +1,16 @@
+{
+  "description": "checked just now. your journal is being set up or restored.",
+  "context": "VoiceOver announcement after checking an invite when the journal newly reports it is not ready.",
+  "surfaces": [
+    "socialjoin"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 118,
+  "source_revision": "59fb565eae07095255537f307c7f17155c88112fc28503e110d48fa6a4b55f65",
+  "risk": "routine",
+  "auto_merge": true
+}

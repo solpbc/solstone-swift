@@ -248,7 +248,7 @@ nonisolated final class PairFlowViewTests: XCTestCase {
     func testCameraUnavailableMessageNamesADenialAsTheOwnersSetting() {
         XCTAssertEqual(
             PairFlowView.cameraUnavailableMessage(for: .denied),
-            "camera access is off for solstone. turn it on in settings, or paste a pairing link instead."
+            "camera access is off for solstone. turn it on in Settings, or paste a pairing link instead."
         )
         XCTAssertEqual(
             PairFlowView.cameraUnavailableMessage(for: .restricted),

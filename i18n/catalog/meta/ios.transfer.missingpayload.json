@@ -1,0 +1,16 @@
+{
+  "description": "a file waiting to send is no longer on this device.",
+  "context": "Owner-facing reason when a queued transfer's local payload file is missing.",
+  "surfaces": [
+    "transfer"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 102,
+  "source_revision": "ca915c7c17654c719d6086d4022e539331d7a9bd9cf21b687628b2e51010bfda",
+  "risk": "routine",
+  "auto_merge": true
+}

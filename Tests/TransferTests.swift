@@ -430,10 +430,10 @@ nonisolated final class TransferTests: XCTestCase {
         XCTAssertEqual(status.ownerFailureReason, "your journal couldn't accept it")
 
         let other = TransferAttentionInfo(reason: "missing_payload", shortDetail: "source file", movedAt: now)
-        XCTAssertEqual(other.ownerFailureReason, "missing_payload: source file")
+        XCTAssertEqual(other.ownerFailureReason, AppStrings.ios_transfer_missingpayload())
 
         let bare = TransferAttentionInfo(reason: "payload_unreadable", shortDetail: "payload_unreadable", movedAt: now)
-        XCTAssertEqual(bare.ownerFailureReason, "payload_unreadable")
+        XCTAssertEqual(bare.ownerFailureReason, AppStrings.ios_transfer_payloadunreadable())
     }
 
     /// Builds before refusals were parsed stored up to 200 characters of the body. A body cut

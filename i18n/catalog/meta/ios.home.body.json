@@ -1,5 +1,5 @@
 {
-  "description": "Shows what you've sent to your journal.",
+  "description": "shows what you've sent to your journal.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "home"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 39,
-  "source_revision": "351817206df1a6c03540676d67326610ffbe819b795c3cc184d3120e8141aa1b",
+  "source_revision": "c4ca9896630b9ce3ed546b7091af03e64a276c0d5f3ea4487b31bc3eb68df4eb",
   "risk": "routine",
   "auto_merge": true
 }

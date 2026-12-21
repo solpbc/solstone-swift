@@ -1,5 +1,5 @@
 {
-  "description": "your journal's receipt names a file this recording didn't send. it's still on your phone.",
+  "description": "your journal's receipt names a file this recording didn't send. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 89,
-  "source_revision": "de479d4cc434b0b5082bec380452d8f5112ffdc6aad72f7099569ea468bc872f",
+  "source_revision": "be511ecb8cc95a6f107403c316b740b9b5123a244d337826cf0b5c45c1468929",
   "risk": "routine",
   "auto_merge": true
 }

@@ -109,6 +109,7 @@ struct ShelfPane: View {
                             Image(systemName: "ellipsis.circle")
                         }
                         .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel(AppStrings.ios_webtile_bar_more())
                         .accessibilityHint(AppStrings.ios_home_showingunpairconfirm())
                     }
                 }
@@ -706,7 +707,7 @@ struct ThisDevicePane: View {
                                 self.pendingReplacementCID = row.client.cid
                                 self.pendingReplacementLabel = row.client.displayLabel
                             } label: {
-                                LabeledContent(row.label, value: row.client.cid)
+                                Text(row.label)
                             }
                         }
                     }

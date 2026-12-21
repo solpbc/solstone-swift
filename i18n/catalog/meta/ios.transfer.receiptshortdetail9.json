@@ -1,5 +1,5 @@
 {
-  "description": "your journal's receipt names the same file more than once. it's still on your phone.",
+  "description": "your journal's receipt names the same file more than once. it's still on this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "transfer"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 84,
-  "source_revision": "b19a214a140264e507239ee2978a726f5c3d7c5ee344b4832abf7c9537606d4b",
+  "source_revision": "8f783d5434e9a22cb4b886b09d42fcd47effaae9940e20b3b9bb048e8ed24a37",
   "risk": "routine",
   "auto_merge": true
 }

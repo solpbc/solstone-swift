@@ -1,5 +1,5 @@
 {
-  "description": "point your phone at the code",
+  "description": "point this device at the code",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "pairing"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 28,
-  "source_revision": "395b0797df22bc12e9e01fd4f91ea0defde98b1bb479524bf23e34ca2b896f53",
+  "source_revision": "3062cfded69d243d2da564e28beada9639106939951121585865025656cbff0c",
   "risk": "routine",
   "auto_merge": true
 }

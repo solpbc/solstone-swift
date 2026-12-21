@@ -1,0 +1,16 @@
+{
+  "description": "remove this page?",
+  "context": "Confirmation dialog title when removing a held Safari page on this device.",
+  "surfaces": [
+    "safarisource"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "87cac1ddecf0ce8c82ba1472291bb9c9e772a977e4fb4f18c22c9bd524a604cf",
+  "risk": "routine",
+  "auto_merge": true
+}

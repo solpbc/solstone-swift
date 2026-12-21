@@ -1,5 +1,5 @@
 {
-  "description": "tries every address your journal gave this phone.",
+  "description": "tries every address your journal gave this device.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "sourcevocabularyswift"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 49,
-  "source_revision": "b015e333fddd79ff50277487db1c3ce889d01e66c13e09ff67fca85fb5d1cf70",
+  "source_revision": "64fd7de5bf4077d5ad08d9e591b6d3b438e6f8e34664e026942339e5eb152f74",
   "risk": "routine",
   "auto_merge": true
 }

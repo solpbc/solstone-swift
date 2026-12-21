@@ -276,7 +276,14 @@ private extension WatchHomeView {
     }
 
     var controlHint: String {
-        self.captureModel.isRunning ? AppStrings.ios_watch_controlhint_native() : AppStrings.ios_watchhomeview_turnsthesolstoneappon()
+        switch self.captureModel.controlState {
+        case .start:
+            AppStrings.ios_watchhomeview_turnsthesolstoneappon()
+        case .starting:
+            AppStrings.ios_watch_controlhint_starting()
+        case .stop:
+            AppStrings.ios_watch_controlhint_native()
+        }
     }
 
     /// The one control, in the bottom bar: prominent glass tinted orange to start, plain glass to stop.
