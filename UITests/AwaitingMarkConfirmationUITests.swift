@@ -24,8 +24,8 @@ nonisolated final class AwaitingMarkConfirmationUITests: XCTestCase {
         XCTAssertTrue(leadProbe.waitForExistence(timeout: 10))
 
         let awaitingRegion = app.descendants(matching: .any)["shell.pane.status.awaitingMarkConfirmation"]
-        self.scrollToElement(awaitingRegion, in: app)
         XCTAssertTrue(awaitingRegion.waitForExistence(timeout: 10))
+        XCTAssertTrue(awaitingRegion.isHittable, "the one action sits under the lead, with no scroll")
 
         let connectedRegion = app.descendants(matching: .any)["shell.pane.status.connected"]
         XCTAssertFalse(connectedRegion.exists)

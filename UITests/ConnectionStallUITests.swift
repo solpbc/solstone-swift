@@ -144,13 +144,56 @@ nonisolated final class ConnectionStallUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.refused"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.leadState.refused"].waitForExistence(timeout: 10))
         let pairAgain = app.descendants(matching: .any)["shell.pane.status.pairAgain"].firstMatch
-        self.scrollToElement(pairAgain, in: app, requireHittable: true)
+        XCTAssertTrue(pairAgain.waitForExistence(timeout: 10))
+        XCTAssertTrue(pairAgain.isHittable, "the one action sits under the lead, with no scroll")
         for stallRow in ["reason", "tryAgain", "pairAgain"] {
             XCTAssertFalse(app.descendants(matching: .any)["shell.pane.status.stall.\(stallRow)"].exists)
         }
 
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "status-refused"
+        shot.lifetime = .keepAlways
+        self.add(shot)
+
+        pairAgain.tap()
+        XCTAssertTrue(app.staticTexts["pairFlow.title"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testARefusedPairingLeavesHomesControlsInReach() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-stall=refused", "--ui-test-seed-screen-backlog"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.refused"].waitForExistence(timeout: 10))
+        let pill = app.descendants(matching: .any)["dayHome.statusPill"].firstMatch
+        XCTAssertTrue(pill.isHittable)
+        let menu = app.descendants(matching: .any)["dayHome.yourSolstoneEntry"].firstMatch
+        XCTAssertTrue(menu.isHittable)
+
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "home-refused"
+        shot.lifetime = .keepAlways
+        self.add(shot)
+
+        pill.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.pairAgain"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTheJournalViewOffersPairAgainToARefusedDevice() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-stall=refused", "--ui-test-open-pane=journal"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        let pairAgain = app.buttons["journal.pairAgain"]
+        XCTAssertTrue(pairAgain.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["shell.pane.journal.waiting"].exists)
+
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "journal-refused"
         shot.lifetime = .keepAlways
         self.add(shot)
 

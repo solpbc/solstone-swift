@@ -1,0 +1,16 @@
+{
+  "description": "anything waiting stays here until you pair again.",
+  "context": "the solstone app, speaking to the owner. Shown when the journal refuses this device and only pairing again helps. Android counterpart: android.status.anythingwaitingstayshere. Keep translations consistent.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 110,
+  "source_revision": "9a54cacbf87f9810955ed7de10584377a05fe06fc1292f3afd863ee6c083fff1",
+  "risk": "routine",
+  "auto_merge": true
+}

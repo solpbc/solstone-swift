@@ -27,7 +27,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
 
     func testJournalLivesActionReflectsPairingState() {
         XCTAssertEqual(SourceVocabulary.journalLivesAction(isPaired: false), "connect")
-        XCTAssertEqual(SourceVocabulary.journalLivesAction(isPaired: true), "re-pair")
+        XCTAssertEqual(SourceVocabulary.journalLivesAction(isPaired: true), SourceVocabulary.stallPairAgainLabel)
     }
 
     func testNotConnectedRowAffordanceCopyReflectsPairingState() {
@@ -1075,7 +1075,7 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.journalSetupHaveOneSubline,
             SourceVocabulary.journalSetupDataLine,
             SourceVocabulary.journalLivesConnectAction,
-            SourceVocabulary.journalLivesRepairAction,
+            SourceVocabulary.stallPairAgainLabel,
             SourceVocabulary.pairingLinked,
             SourceVocabulary.pairingAlreadyConnected,
             SourceVocabulary.pairingReconnected,

@@ -99,13 +99,13 @@ nonisolated final class StatusPaneTests: XCTestCase {
         )
         let pane = try Self.slice(
             in: text,
-            from: "private var paneContent: some View {",
-            to: "\n            } header: {\n                Text(self.justCopiedSnapshot"
+            from: "private var yourJournalSection: some View {",
+            to: "\n        } header: {\n            Text(self.justCopiedSnapshot"
         )
 
         XCTAssertTrue(gate.contains("self.appConfig.isPaired && self.tunnelManager.state.isConnected"))
         XCTAssertTrue(pane.contains("if self.showsConnectionDetails {"))
-        XCTAssertTrue(pane.contains("LabeledContent(\n                        \"method\","))
+        XCTAssertTrue(pane.contains("LabeledContent(\n                    \"method\","))
         XCTAssertTrue(pane.contains("LabeledContent(\"uptime\")"))
         XCTAssertTrue(pane.contains("shell.pane.status.transferRate"))
     }
@@ -245,8 +245,20 @@ nonisolated final class StatusPaneTests: XCTestCase {
                     ? .headline(SourceVocabulary.rePairLine)
                     : .count(count: 3, caption: SourceVocabulary.waitingToSync, statusLine: SourceVocabulary.rePairLine)
             )
+            XCTAssertEqual(lead.subline, SourceVocabulary.rePairSubline)
             XCTAssertEqual(lead.region, .pairAgain)
             XCTAssertFalse(lead.showsStandingSyncFootnote)
+        }
+    }
+
+    func testOnlyAnOwnerActionMovesYourJournalUnderTheLead() {
+        let states: [HomeStatusPillState] = [
+            .caughtUp, .syncing, .waiting, .connecting, .offline, .stalled, .journalGap,
+            .refused, .awaitingMarkConfirmation,
+        ]
+        for state in states {
+            let lead = StatusPaneLead.resolve(pillState: state, waitingTotal: 2, showsConnectionDetails: true)
+            XCTAssertEqual(lead.region.isOwnerAction, [.refused, .awaitingMarkConfirmation].contains(state), "\(state)")
         }
     }
 

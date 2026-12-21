@@ -1,6 +1,6 @@
 {
-  "description": "your journal asked this device to reconnect.",
-  "context": "the solstone app, speaking to the owner.",
+  "description": "your journal stopped accepting this device",
+  "context": "the solstone app, speaking to the owner. Shown when the journal refuses this device and only pairing again helps. Android counterpart: android.status.journalstoppedacceptingdevice. Keep translations consistent.",
   "surfaces": [
     "sourcevocabularyswift"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 44,
-  "source_revision": "368bc1f2c9ac9c1a71b82853facb254e889e5243d9595ce6f634dfe579240b8e",
+  "max_length": 90,
+  "source_revision": "67a2413952bd2ffdaa6b7864fb3681939901e7dada5d9c1612ea2d887bf338e0",
   "risk": "routine",
   "auto_merge": true
 }

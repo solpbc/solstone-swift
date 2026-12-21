@@ -24442,61 +24442,125 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal hat dieses Gerät gebeten, sich wieder zu verbinden."
+            "value": "dein Journal akzeptiert dieses Gerät nicht mehr"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your journal asked this device to reconnect."
+            "value": "your journal stopped accepting this device"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu diario le pidió a este dispositivo que se reconecte."
+            "value": "tu diario dejó de aceptar este dispositivo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ton journal a demandé à cet appareil de se reconnecter."
+            "value": "ton journal n’accepte plus cet appareil"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके जर्नल ने इस डिवाइस से दोबारा कनेक्ट करने को कहा।"
+            "value": "आपके जर्नल ने इस डिवाइस से लेना बंद कर दिया है"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "il tuo diario ha chiesto a questo dispositivo di riconnettersi."
+            "value": "il tuo diario ha smesso di accettare questo dispositivo"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်ဂျာနယ်က ဤစက်ကို ပြန်ချိတ်ဆက်ရန် တောင်းဆိုခဲ့သည်။"
+            "value": "ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్ ఈ పరికరాన్ని మళ్ళీ కనెక్ట్ అవ్వమని అడిగింది."
+            "value": "మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "journal ของคุณขอให้อุปกรณ์นี้เชื่อมต่อใหม่"
+            "value": "journal ของคุณไม่รับข้อมูลจากอุปกรณ์นี้แล้ว"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的 journal 要求这台设备重新连接。"
+            "value": "你的 journal 已停止接收这台设备发来的内容"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e7265706169727375626c696e65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alles, was wartet, bleibt hier, bis du erneut koppelst."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "anything waiting stays here until you pair again."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lo que está en espera se queda aquí hasta que vuelvas a vincular."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tout ce qui est en attente reste ici jusqu’à une nouvelle association."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से जोड़ी बनाने तक इंतज़ार में मौजूद डेटा यहीं रहता है।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ciò che è in attesa resta qui finché non ripeti l'abbinamento."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြန်မတွဲချိတ်မချင်း စောင့်နေသမျှ ဤနေရာတွင်သာ ရှိနေမည်။"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "వేచి ఉన్నవి మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు ఇక్కడే ఉంటాయి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สิ่งที่รอจะอยู่ที่นี่จนกว่าคุณจะจับคู่อีกครั้ง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待中的内容会留在这里，直到你再次配对。"
           }
         }
       }
@@ -26106,61 +26170,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset."
+            "value": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them."
           }
         }
       }
@@ -151217,70 +151281,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已开启。"
-          }
-        }
-      }
-    },
-    "m696f732e736f75726365766f636162756c6172792e726570616972": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "erneut koppeln"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "re-pair"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "volver a vincular"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "associer de nouveau"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फिर जोड़ी बनाएँ"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "abbina di nuovo"
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ပြန်တွဲချိတ်"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "మళ్ళీ పెయిరింగ్ చేయండి"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "จับคู่อีกครั้ง"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新配对"
           }
         }
       }

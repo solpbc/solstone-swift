@@ -442,7 +442,9 @@ ios.app.reinstallnoticetitle = ဤစက်က သင့်ဂျာနယ်န
 
 ios.app.relativedaylabel = မနေ့က
 
-ios.app.repairline = သင့်ဂျာနယ်က ဤစက်ကို ပြန်ချိတ်ဆက်ရန် တောင်းဆိုခဲ့သည်။
+ios.app.repairline = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ
+
+ios.app.repairsubline = ပြန်မတွဲချိတ်မချင်း စောင့်နေသမျှ ဤနေရာတွင်သာ ရှိနေမည်။
 
 ios.app.reportaproblem = ပြဿနာ တင်ပြ
 
@@ -1961,8 +1963,6 @@ ios.sourceintakeformatting.sofar = ယခုအထိ
 ios.sourcevocabulary.checking = စစ်ဆေးနေသည်။
 
 ios.sourcevocabulary.on = ဖွင့်ထားသည်။
-
-ios.sourcevocabulary.repair = ပြန်တွဲချိတ်
 
 ios.sourcevocabularyconnectionprobe.checked = စစ်ဆေးပြီး{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

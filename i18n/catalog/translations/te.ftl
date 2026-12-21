@@ -442,7 +442,9 @@ ios.app.reinstallnoticetitle = ఈ పరికరం ఇంకా మీ జర
 
 ios.app.relativedaylabel = నిన్న
 
-ios.app.repairline = మీ జర్నల్ ఈ పరికరాన్ని మళ్ళీ కనెక్ట్ అవ్వమని అడిగింది.
+ios.app.repairline = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది
+
+ios.app.repairsubline = వేచి ఉన్నవి మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు ఇక్కడే ఉంటాయి.
 
 ios.app.reportaproblem = సమస్యను నివేదించండి
 
@@ -1953,8 +1955,6 @@ ios.sourceintakeformatting.sofar = ఇప్పటి వరకు
 ios.sourcevocabulary.checking = సరిచూస్తోంది.
 
 ios.sourcevocabulary.on = ఆన్.
-
-ios.sourcevocabulary.repair = మళ్ళీ పెయిరింగ్ చేయండి
 
 ios.sourcevocabularyconnectionprobe.checked = సరిచూడబడింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

@@ -676,7 +676,9 @@ ios.app.reinstallnoticetitle = อุปกรณ์นี้ยังเชื�
 
 ios.app.relativedaylabel = เมื่อวาน
 
-ios.app.repairline = journal ของคุณขอให้อุปกรณ์นี้เชื่อมต่อใหม่
+ios.app.repairline = journal ของคุณไม่รับข้อมูลจากอุปกรณ์นี้แล้ว
+
+ios.app.repairsubline = สิ่งที่รอจะอยู่ที่นี่จนกว่าคุณจะจับคู่อีกครั้ง
 
 ios.app.reportaproblem = รายงานปัญหา
 
@@ -3100,8 +3102,6 @@ ios.sourceintakeformatting.sofar = จนถึงตอนนี้
 ios.sourcevocabulary.checking = กำลังตรวจสอบ
 
 ios.sourcevocabulary.on = เปิดอยู่
-
-ios.sourcevocabulary.repair = จับคู่อีกครั้ง
 
 ios.sourcevocabularyconnectionprobe.checked = ตรวจสอบแล้ว{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

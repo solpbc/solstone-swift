@@ -1,6 +1,6 @@
 {
-  "description": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset.",
-  "context": "secondary line inside the pair again row, shown only when status is stalled (not offline or connecting). 'directly' means without the relay.",
+  "description": "check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them.",
+  "context": "the solstone app, speaking to the owner. Shown when this device has not reached the journal for a while, under the pair again row. Android counterpart: android.status.offline.pair.again.detail. Keep translations consistent.",
   "surfaces": [
     "sourcevocabularyswift"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 280,
-  "source_revision": "9a3ac702580245a3b6b9de7122cf7f5a0b325cd8c06f064c6b04421422adac50",
+  "source_revision": "60abac982d589733ae80e2a1eb70ad073c5a062ef4d26a95d676141b449a67f3",
   "risk": "routine",
   "auto_merge": true
 }

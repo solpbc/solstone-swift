@@ -664,12 +664,11 @@ nonisolated enum SourceVocabulary {
     static let journalMarkCouldNotVerifyContinueAccessibility = AppStrings.ios_app_journalmarkcouldnotverifycontinueaccessibility()
     static let journalMarkCouldNotVerifyCancelAccessibility = AppStrings.ios_app_journalmarkcouldnotverifycancelaccessibility()
     static let rePairLine = AppStrings.ios_app_repairline()
-    static let rePairAction = AppStrings.ios_sourcevocabulary_repair()
+    static let rePairSubline = AppStrings.ios_app_repairsubline()
     static let journalLivesTitle = AppStrings.ios_app_journallivestitle()
     static let journalLivesOwnTitle = AppStrings.ios_app_yourownjournal()
     static let journalLivesOwnBody = AppStrings.ios_app_journallivesownbody()
     static let journalLivesConnectAction = AppStrings.ios_app_journallivesconnectaction()
-    static let journalLivesRepairAction = AppStrings.ios_sourcevocabulary_repair()
     // The setup doors: one view behind every no-journal entry (home pill, shelf, iPad pane,
     // status, welcome, the journal pane). The lead follows the mark, so "it" is your journal.
     static let journalSetupLead = AppStrings.ios_sourcevocabularyswift_todayitlivesona()
@@ -681,7 +680,7 @@ nonisolated enum SourceVocabulary {
     static let journalSetupDataLine = AppStrings.ios_sourcevocabularyswift_whatyousharestayson()
 
     static func journalLivesAction(isPaired: Bool) -> String {
-        isPaired ? journalLivesRepairAction : journalLivesConnectAction
+        isPaired ? stallPairAgainLabel : journalLivesConnectAction
     }
 
     static func transferRateValue(bytesPerSecond: Double) -> String {

@@ -665,6 +665,8 @@ nonisolated enum AppStrings {
     static func ios_app_relativedaylabel_resource() -> LocalizedStringResource { resource("m696f732e6170702e72656c61746976656461796c6162656c") }
     static func ios_app_repairline() -> String { render("m696f732e6170702e7265706169726c696e65", []) }
     static func ios_app_repairline_resource() -> LocalizedStringResource { resource("m696f732e6170702e7265706169726c696e65") }
+    static func ios_app_repairsubline() -> String { render("m696f732e6170702e7265706169727375626c696e65", []) }
+    static func ios_app_repairsubline_resource() -> LocalizedStringResource { resource("m696f732e6170702e7265706169727375626c696e65") }
     static func ios_app_reportaproblem() -> String { render("m696f732e6170702e7265706f72746170726f626c656d", []) }
     static func ios_app_reportaproblem_resource() -> LocalizedStringResource { resource("m696f732e6170702e7265706f72746170726f626c656d") }
     static func ios_app_savedonyourwatch() -> String { render("m696f732e6170702e73617665646f6e796f75727761746368", []) }
@@ -3897,8 +3899,6 @@ nonisolated enum AppStrings {
     static func ios_sourcevocabulary_checking_resource() -> LocalizedStringResource { resource("m696f732e736f75726365766f636162756c6172792e636865636b696e67") }
     static func ios_sourcevocabulary_on() -> String { render("m696f732e736f75726365766f636162756c6172792e6f6e", []) }
     static func ios_sourcevocabulary_on_resource() -> LocalizedStringResource { resource("m696f732e736f75726365766f636162756c6172792e6f6e") }
-    static func ios_sourcevocabulary_repair() -> String { render("m696f732e736f75726365766f636162756c6172792e726570616972", []) }
-    static func ios_sourcevocabulary_repair_resource() -> LocalizedStringResource { resource("m696f732e736f75726365766f636162756c6172792e726570616972") }
     static func ios_sourcevocabularyconnectionprobe_checked(_ value0: String, _ value1: String) -> String { render("m696f732e736f75726365766f636162756c617279636f6e6e656374696f6e70726f62652e636865636b6564", [value0, value1]) }
     static func ios_sourcevocabularyswift_addspdfsaudioandtext() -> String { render("m696f732e736f75726365766f636162756c61727973776966742e6164647370646673617564696f616e6474657874", []) }
     static func ios_sourcevocabularyswift_addspdfsaudioandtext_resource() -> LocalizedStringResource { resource("m696f732e736f75726365766f636162756c61727973776966742e6164647370646673617564696f616e6474657874") }

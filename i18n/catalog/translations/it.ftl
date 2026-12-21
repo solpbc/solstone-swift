@@ -578,7 +578,9 @@ ios.app.reinstallnoticetitle = questo dispositivo è ancora connesso al tuo diar
 
 ios.app.relativedaylabel = ieri
 
-ios.app.repairline = il tuo diario ha chiesto a questo dispositivo di riconnettersi.
+ios.app.repairline = il tuo diario ha smesso di accettare questo dispositivo
+
+ios.app.repairsubline = ciò che è in attesa resta qui finché non ripeti l'abbinamento.
 
 ios.app.reportaproblem = segnala un problema
 
@@ -2593,8 +2595,6 @@ ios.sourceintakeformatting.sofar = finora
 ios.sourcevocabulary.checking = verifica in corso.
 
 ios.sourcevocabulary.on = attivo.
-
-ios.sourcevocabulary.repair = abbina di nuovo
 
 ios.sourcevocabularyconnectionprobe.checked = controllato{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

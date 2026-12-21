@@ -198,6 +198,14 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
                 "shell.pane.status.pairAgain"
             }
         }
+
+        /// The state waits on one thing only the owner can do.
+        var isOwnerAction: Bool {
+            switch self {
+            case .confirmMark, .pairAgain: true
+            case .status, .stalled: false
+            }
+        }
     }
 
     var lead: Lead
@@ -322,7 +330,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
                         statusLine: SourceVocabulary.rePairLine
                     )
                     : .headline(SourceVocabulary.rePairLine),
-                subline: nil,
+                subline: SourceVocabulary.rePairSubline,
                 region: .pairAgain,
                 showsStandingSyncFootnote: false
             )
@@ -575,6 +583,7 @@ struct StatusPane: View {
                     Text(statusLine)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(self.leadStatusColor)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, caption == nil ? 4 : 8)
             case .headline(let headline):
@@ -1036,9 +1045,95 @@ struct StatusPane: View {
         }
     }
 
+    private var yourJournalSection: some View {
+        Section {
+            if self.pillState == .stalled {
+                let stalledRows = StatusPaneStallJournal.rows(
+                    tryAgain: StatusPaneStallTryAgain.resolve(self.tunnelManager.state),
+                    hasDisplayableLastHeard: self.connectionStallMonitor.displayableLastHeardAt != nil,
+                    hasTriedAddresses: self.triedAddresses != nil
+                )
+                ForEach(Array(stalledRows.enumerated()), id: \.offset) { index, row in
+                    self.renderStalledRow(row, carriesDegraded: index == 0)
+                }
+            }
+
+            if self.pillState != .stalled {
+                switch self.leadModel.region {
+                case .confirmMark(let title, let identifier):
+                    Button(action: self.confirmMarkTapped) {
+                        Text(title)
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier(identifier)
+                case .status(let title, let identifier, let accessibilityValue):
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .accessibilityIdentifier(identifier)
+                        .accessibilityValue(accessibilityValue)
+                case .pairAgain:
+                    NavigationLink(value: ShellDestination.pairFlow) {
+                        Text(SourceVocabulary.stallPairAgainLabel)
+                            .font(.body.weight(.semibold))
+                    }
+                    .accessibilityIdentifier(self.leadModel.region.accessibilityIdentifier)
+                case .stalled:
+                    EmptyView()
+                }
+            }
+
+            if self.pillState != .stalled {
+                if self.showsConnectionDetails {
+                    LabeledContent(
+                    AppStrings.ios_home_panecontent3(),
+                        value: self.shellStatusContext.via == .lan ? AppStrings.ios_home_panecontent12_native() : AppStrings.ios_home_throughtherelay()
+                    )
+                    LabeledContent(AppStrings.ios_home_panecontent9(), value: self.serverHost)
+                    LabeledContent(AppStrings.ios_home_panecontent8()) {
+                        Text(self.shellStatusContext.connectedSince, style: .timer)
+                    }
+                    LabeledContent(SourceVocabulary.transferRateLabel) {
+                        Text(
+                            self.transferRate > 0
+                                ? SourceVocabulary.transferRateValue(bytesPerSecond: self.transferRate)
+                                : SourceVocabulary.transferRateIdle
+                        )
+                    }
+                    .accessibilityIdentifier("shell.pane.status.transferRate")
+                    if self.leadModel.showsStandingSyncFootnote {
+                        Text(SourceVocabulary.standingSyncFootnote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("shell.pane.status.syncFootnote")
+                    }
+                } else if self.pillState != .refused, let tried = self.triedAddresses {
+                    self.renderTriedAddresses(tried)
+                }
+            }
+
+            ForEach(self.tunnelManager.unknownJournals) { notice in
+                UnknownJournalRow(notice: notice, yourJournal: self.yourJournalIdentity)
+            }
+        } header: {
+            Text(self.justCopiedSnapshot ? AppStrings.ios_diagnostics_copied() : SourceVocabulary.yourJournalSection)
+                .foregroundStyle(Color(uiColor: .label))
+                .onLongPressGesture {
+                    self.copySnapshot()
+                }
+                .accessibilityHint(AppStrings.ios_home_panecontent2())
+        }
+        .listRowBackground(Color.deckSurface)
+    }
+
     private var paneContent: some View {
         List {
             self.leadSection
+            // When only the owner can move things on, the action comes before everything it holds up.
+            if self.appConfig.isPaired && self.leadModel.region.isOwnerAction {
+                self.yourJournalSection
+            }
             self.backgroundSyncSection
             self.whatIsWaitingSection
             if !self.appConfig.isPaired {
@@ -1064,86 +1159,8 @@ struct StatusPane: View {
                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             }
             self.intakeSection
-            if self.appConfig.isPaired {
-            Section {
-                if self.pillState == .stalled {
-                    let stalledRows = StatusPaneStallJournal.rows(
-                        tryAgain: StatusPaneStallTryAgain.resolve(self.tunnelManager.state),
-                        hasDisplayableLastHeard: self.connectionStallMonitor.displayableLastHeardAt != nil,
-                        hasTriedAddresses: self.triedAddresses != nil
-                    )
-                    ForEach(Array(stalledRows.enumerated()), id: \.offset) { index, row in
-                        self.renderStalledRow(row, carriesDegraded: index == 0)
-                    }
-                }
-
-                if self.pillState != .stalled {
-                    switch self.leadModel.region {
-                    case .confirmMark(let title, let identifier):
-                        Button(action: self.confirmMarkTapped) {
-                            Text(title)
-                                .font(.body.weight(.semibold))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier(identifier)
-                    case .status(let title, let identifier, let accessibilityValue):
-                        Text(title)
-                            .font(.body.weight(.semibold))
-                            .accessibilityIdentifier(identifier)
-                            .accessibilityValue(accessibilityValue)
-                    case .pairAgain:
-                        NavigationLink(value: ShellDestination.pairFlow) {
-                            Text(SourceVocabulary.stallPairAgainLabel)
-                                .font(.body.weight(.semibold))
-                        }
-                        .accessibilityIdentifier(self.leadModel.region.accessibilityIdentifier)
-                    case .stalled:
-                        EmptyView()
-                    }
-                }
-
-                if self.pillState != .stalled {
-                    if self.showsConnectionDetails {
-                        LabeledContent(
-                        AppStrings.ios_home_panecontent3(),
-                            value: self.shellStatusContext.via == .lan ? AppStrings.ios_home_panecontent12_native() : AppStrings.ios_home_throughtherelay()
-                        )
-                        LabeledContent(AppStrings.ios_home_panecontent9(), value: self.serverHost)
-                        LabeledContent(AppStrings.ios_home_panecontent8()) {
-                            Text(self.shellStatusContext.connectedSince, style: .timer)
-                        }
-                        LabeledContent(SourceVocabulary.transferRateLabel) {
-                            Text(
-                                self.transferRate > 0
-                                    ? SourceVocabulary.transferRateValue(bytesPerSecond: self.transferRate)
-                                    : SourceVocabulary.transferRateIdle
-                            )
-                        }
-                        .accessibilityIdentifier("shell.pane.status.transferRate")
-                        if self.leadModel.showsStandingSyncFootnote {
-                            Text(SourceVocabulary.standingSyncFootnote)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("shell.pane.status.syncFootnote")
-                        }
-                    } else if self.pillState != .refused, let tried = self.triedAddresses {
-                        self.renderTriedAddresses(tried)
-                    }
-                }
-
-                ForEach(self.tunnelManager.unknownJournals) { notice in
-                    UnknownJournalRow(notice: notice, yourJournal: self.yourJournalIdentity)
-                }
-            } header: {
-                Text(self.justCopiedSnapshot ? AppStrings.ios_diagnostics_copied() : SourceVocabulary.yourJournalSection)
-                    .foregroundStyle(Color(uiColor: .label))
-                    .onLongPressGesture {
-                        self.copySnapshot()
-                    }
-                    .accessibilityHint(AppStrings.ios_home_panecontent2())
-            }
-            .listRowBackground(Color.deckSurface)
+            if self.appConfig.isPaired && !self.leadModel.region.isOwnerAction {
+                self.yourJournalSection
             }
 
             Section {

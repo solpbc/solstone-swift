@@ -225,10 +225,12 @@ struct HomeStatusPillLabel: View {
         HStack(alignment: .center, spacing: 6) {
             HomeStatusDot(state: self.state)
             if self.state.leadsWithAction {
+                // The count comes last here, so at the largest sizes the words wrap rather than cut it off.
                 Text(self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             } else if self.state == .notPaired {
                 Text(Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown))

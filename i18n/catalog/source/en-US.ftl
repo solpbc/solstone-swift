@@ -443,7 +443,9 @@ ios.app.reinstallnoticetitle = this device is still connected to your journal
 
 ios.app.relativedaylabel = yesterday
 
-ios.app.repairline = your journal asked this device to reconnect.
+ios.app.repairline = your journal stopped accepting this device
+
+ios.app.repairsubline = anything waiting stays here until you pair again.
 
 ios.app.reportaproblem = report a problem
 
@@ -497,7 +499,7 @@ ios.app.sourcestatereadytosetuplabel = ready to set up
 
 ios.app.stalllastreached = last reached { $relative }.
 
-ios.app.stallpairagaindetail = check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. pair again if your journal stopped accepting this device or was reset.
+ios.app.stallpairagaindetail = check that your journal is running and not blocked by a firewall. if you connect directly, check that your journal is on the same network as this device. if its addresses changed, pairing again updates them.
 
 ios.app.stalltrieseveryaddress = tries every address your journal gave this device.
 
@@ -2061,8 +2063,6 @@ ios.sourceintakeformatting.sofar = so far
 ios.sourcevocabulary.checking = checking.
 
 ios.sourcevocabulary.on = on.
-
-ios.sourcevocabulary.repair = re-pair
 
 ios.sourcevocabularyconnectionprobe.checked = checked{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

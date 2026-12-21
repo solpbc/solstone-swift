@@ -118,17 +118,12 @@ struct ContentView: View {
 #if DEBUG
     @State private var showGenericJournalMarkPreview = false
 #endif
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var effectivePort: Int {
         if case .connected(let port, _) = self.tunnelManager.state {
             return port
         }
         return self.lastPort
-    }
-
-    private var isRevoked: Bool {
-        self.tunnelManager.state.asksToPairAgain
     }
 
     private var pairingIdentity: ContentPairingIdentity? {
@@ -169,14 +164,6 @@ struct ContentView: View {
                 self.appConfig.glow.synchronize(config: self.appConfig, tunnel: self.tunnelManager)
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if self.appConfig.isPaired && self.isRevoked {
-                RePairBanner {
-                    self.pairFlowRouter.present(.ceremony)
-                }
-            }
-        }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: self.isRevoked)
         .sheet(item: Bindable(self.pairFlowRouter).request) { request in
             NavigationStack {
                 PairFlowView(

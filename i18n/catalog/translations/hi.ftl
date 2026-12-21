@@ -442,7 +442,9 @@ ios.app.reinstallnoticetitle = इस डिवाइस का आपके ज
 
 ios.app.relativedaylabel = बीता कल
 
-ios.app.repairline = आपके जर्नल ने इस डिवाइस से दोबारा कनेक्ट करने को कहा।
+ios.app.repairline = आपके जर्नल ने इस डिवाइस से लेना बंद कर दिया है
+
+ios.app.repairsubline = फिर से जोड़ी बनाने तक इंतज़ार में मौजूद डेटा यहीं रहता है।
 
 ios.app.reportaproblem = समस्या बताएँ
 
@@ -1961,8 +1963,6 @@ ios.sourceintakeformatting.sofar = अब तक
 ios.sourcevocabulary.checking = जाँच जारी है।
 
 ios.sourcevocabulary.on = चालू।
-
-ios.sourcevocabulary.repair = फिर जोड़ी बनाएँ
 
 ios.sourcevocabularyconnectionprobe.checked = जाँच हुई{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

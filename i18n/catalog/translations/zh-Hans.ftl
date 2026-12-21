@@ -442,7 +442,9 @@ ios.app.reinstallnoticetitle = 这台设备仍连接着你的 journal
 
 ios.app.relativedaylabel = 昨天
 
-ios.app.repairline = 你的 journal 要求这台设备重新连接。
+ios.app.repairline = 你的 journal 已停止接收这台设备发来的内容
+
+ios.app.repairsubline = 等待中的内容会留在这里，直到你再次配对。
 
 ios.app.reportaproblem = 报告问题
 
@@ -1961,8 +1963,6 @@ ios.sourceintakeformatting.sofar = 至今
 ios.sourcevocabulary.checking = 正在检查。
 
 ios.sourcevocabulary.on = 已开启。
-
-ios.sourcevocabulary.repair = 重新配对
 
 ios.sourcevocabularyconnectionprobe.checked = 已检查{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

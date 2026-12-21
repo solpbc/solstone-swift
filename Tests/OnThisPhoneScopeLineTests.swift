@@ -9,7 +9,7 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
     func testOfflineWithEmptyBacklogSuppressesScopeLine() {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
 
-        XCTAssertNil(onThisPhoneScopeLine(state: .linkedOffline, migration: migration, showsAwaitingWords: false))
+        XCTAssertNil(onThisPhoneScopeLine(state: .linkedOffline, migration: migration, showsAwaitingWords: false, asksToPairAgain: false))
     }
 
     @MainActor
@@ -17,7 +17,7 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
         let migration = OnThisPhoneMigration(onThisPhone: 1, needsAttention: 0)
 
         XCTAssertEqual(
-            onThisPhoneScopeLine(state: .linkedOffline, migration: migration, showsAwaitingWords: false),
+            onThisPhoneScopeLine(state: .linkedOffline, migration: migration, showsAwaitingWords: false, asksToPairAgain: false),
             SourceVocabulary.onThisPhoneScopeOfflinePaired
         )
     }
@@ -27,8 +27,18 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 1)
 
         XCTAssertEqual(
-            onThisPhoneScopeLine(state: .linkedOffline, migration: migration, showsAwaitingWords: false),
+            onThisPhoneScopeLine(state: .linkedOffline, migration: migration, showsAwaitingWords: false, asksToPairAgain: false),
             SourceVocabulary.onThisPhoneScopeOfflinePaired
+        )
+    }
+
+    @MainActor
+    func testARefusedDeviceIsNotToldItWillReconnect() {
+        let migration = OnThisPhoneMigration(onThisPhone: 1, needsAttention: 0)
+
+        XCTAssertEqual(
+            onThisPhoneScopeLine(state: .linkedOffline, migration: migration, showsAwaitingWords: false, asksToPairAgain: true),
+            SourceVocabulary.rePairSubline
         )
     }
 
@@ -37,7 +47,7 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
 
         XCTAssertEqual(
-            onThisPhoneScopeLine(state: .linkedOnline, migration: migration, showsAwaitingWords: false),
+            onThisPhoneScopeLine(state: .linkedOnline, migration: migration, showsAwaitingWords: false, asksToPairAgain: false),
             SourceVocabulary.onThisPhoneScopeConnected
         )
     }
@@ -46,7 +56,7 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
     func testOnlineAwaitingWordsSuppressesScopeLine() {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
 
-        XCTAssertNil(onThisPhoneScopeLine(state: .linkedOnline, migration: migration, showsAwaitingWords: true))
+        XCTAssertNil(onThisPhoneScopeLine(state: .linkedOnline, migration: migration, showsAwaitingWords: true, asksToPairAgain: false))
     }
 
     @MainActor
@@ -54,11 +64,11 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
 
         XCTAssertEqual(
-            onThisPhoneScopeLine(state: .noJournal, migration: migration, showsAwaitingWords: false),
+            onThisPhoneScopeLine(state: .noJournal, migration: migration, showsAwaitingWords: false, asksToPairAgain: false),
             SourceVocabulary.onThisPhoneScope
         )
         XCTAssertEqual(
-            onThisPhoneScopeLine(state: nil, migration: migration, showsAwaitingWords: false),
+            onThisPhoneScopeLine(state: nil, migration: migration, showsAwaitingWords: false, asksToPairAgain: false),
             SourceVocabulary.onThisPhoneScope
         )
     }

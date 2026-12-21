@@ -688,7 +688,9 @@ ios.app.reinstallnoticetitle = dieses Gerät ist noch mit deinem Journal verbund
 
 ios.app.relativedaylabel = gestern
 
-ios.app.repairline = dein Journal hat dieses Gerät gebeten, sich wieder zu verbinden.
+ios.app.repairline = dein Journal akzeptiert dieses Gerät nicht mehr
+
+ios.app.repairsubline = alles, was wartet, bleibt hier, bis du erneut koppelst.
 
 ios.app.reportaproblem = Problem melden
 
@@ -3171,8 +3173,6 @@ ios.sourceintakeformatting.sofar = bisher
 ios.sourcevocabulary.checking = wird geprüft.
 
 ios.sourcevocabulary.on = an.
-
-ios.sourcevocabulary.repair = erneut koppeln
 
 ios.sourcevocabularyconnectionprobe.checked = geprüft{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 

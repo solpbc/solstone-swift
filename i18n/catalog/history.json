@@ -5887,6 +5887,18 @@
       "selector": null
     },
     {
+      "id": "ios.app.repairsubline",
+      "resource": "m696f732e6170702e7265706169727375626c696e65",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.reportaproblem",
       "resource": "m696f732e6170702e7265706f72746170726f626c656d",
       "namespace": "ios.app",
@@ -38120,8 +38132,8 @@
       "resource": "m696f732e736f75726365766f636162756c6172792e726570616972",
       "namespace": "ios.sourcevocabulary",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.migration.keyrefused.title",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],

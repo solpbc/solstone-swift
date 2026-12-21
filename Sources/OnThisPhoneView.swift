@@ -70,7 +70,8 @@ nonisolated func onThisPhoneEmptyInviteBranch(
 nonisolated func onThisPhoneScopeLine(
     state: DayHomeJournalState?,
     migration: OnThisPhoneMigration,
-    showsAwaitingWords: Bool
+    showsAwaitingWords: Bool,
+    asksToPairAgain: Bool
 ) -> String? {
     if showsAwaitingWords && state == .linkedOnline {
         return nil
@@ -78,7 +79,8 @@ nonisolated func onThisPhoneScopeLine(
     switch state {
     case .linkedOffline:
         guard migration.onThisPhone + migration.needsAttention > 0 else { return nil }
-        return SourceVocabulary.onThisPhoneScopeOfflinePaired
+        // A refused device won't reconnect by itself, so don't promise that it will.
+        return asksToPairAgain ? SourceVocabulary.rePairSubline : SourceVocabulary.onThisPhoneScopeOfflinePaired
     case .linkedOnline:
         return SourceVocabulary.onThisPhoneScopeConnected
     case .noJournal, nil:
@@ -180,7 +182,8 @@ struct OnThisPhoneMomentsView: View {
                            awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
                            status: self.connectionSyncModel.status,
                            isStalled: self.connectionStallMonitor.isStalled
-                       )
+                       ),
+                       asksToPairAgain: self.tunnelManager.state.asksToPairAgain
                    ) {
                     Text(scope)
                         .font(.subheadline)

@@ -1350,6 +1350,9 @@ struct InAppJournalView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.deckGround)
                     .accessibilityIdentifier("journal.socialJoin.probing")
+            case .initialProbeUnreachable where self.tunnelManager.state.asksToPairAgain,
+                 .heldCard where self.tunnelManager.state.asksToPairAgain:
+                self.refusedView
             case .initialProbeUnreachable:
                 self.errorView(message: JournalWebPresentation.loadFailureMessage)
             case .heldCard(let kind, _, let isChecking, let notice):
@@ -1484,6 +1487,19 @@ struct InAppJournalView: View {
             }
         } else {
             self.pairFlowRouter.present(.confirmHeldJournal)
+        }
+    }
+
+    /// The pair flow is the root's sheet, so the phone's journal sheet leaves first. A held
+    /// shared-space invite is not requeued: this device still counts as paired and confirmed, so
+    /// cancelling would reopen the journal. The invite stays saved for the next ordinary open.
+    private func pairAgainTapped() {
+        if self.presentation.isPhoneModal {
+            let router = self.pairFlowRouter
+            self.dismiss()
+            Task { @MainActor in router.present(.ceremony) }
+        } else {
+            self.pairFlowRouter.present(.ceremony)
         }
     }
 
@@ -1647,9 +1663,40 @@ struct InAppJournalView: View {
         }
     }
 
+    @ViewBuilder
+    private var waitingView: some View {
+        if self.tunnelManager.state.asksToPairAgain {
+            self.refusedView
+        } else {
+            self.connectionWaitingView
+        }
+    }
+
+    /// The journal answered and refused this device. Trying again can't help; pairing can.
+    private var refusedView: some View {
+        VStack(spacing: 12) {
+            Text(SourceVocabulary.rePairLine)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.center)
+            Text(SourceVocabulary.rePairSubline)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button(SourceVocabulary.stallPairAgainLabel) {
+                self.pairAgainTapped()
+            }
+            .buttonStyle(BrandProminentButtonStyle())
+            .accessibilityIdentifier("journal.pairAgain")
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.deckGround)
+    }
+
     /// No live tunnel yet: show the connection as it is rather than an error, and let
     /// the journal load on its own once the tunnel is back.
-    private var waitingView: some View {
+    private var connectionWaitingView: some View {
         // Only states that hold on this pane: a bare "offline" would read as the
         // phone being offline, and "connected" can't sit over a journal that isn't
         // showing yet.
