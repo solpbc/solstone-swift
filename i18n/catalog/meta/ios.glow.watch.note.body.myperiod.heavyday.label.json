@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"body > my period …\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"body > my period …\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "5cee589a57c6f6b49ac1c9b5bbb4ab652bcb929c6b0b808c6d3759168e4b1563",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"body > my energy is … > low\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"body > my energy is … > low\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "a96e40968a9692722103a9ef921a9acc6537dd94c98ec16b056ec48aa01338bd",
+  "risk": "routine",
+  "auto_merge": true
+}

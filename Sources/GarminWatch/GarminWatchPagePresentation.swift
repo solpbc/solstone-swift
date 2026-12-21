@@ -6,6 +6,7 @@ import Foundation
 nonisolated enum GarminWatchDeadEnd: Equatable, Sendable {
     case connectMissing
     case bluetoothDenied
+    case bluetoothRestricted
     case bluetoothOff
     case notPaired
     case appMissing
@@ -87,6 +88,8 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
             (AppStrings.ios_source_garmin_connectmissing(), AppStrings.ios_source_garmin_getconnect(), .getConnect)
         case .bluetoothDenied:
             (AppStrings.ios_source_garmin_bluetoothdenied(), AppStrings.ios_source_garmin_opensettings(), .openSettings)
+        case .bluetoothRestricted:
+            (AppStrings.ios_source_garmin_bluetoothrestricted(), nil, nil)
         case .bluetoothOff:
             (AppStrings.ios_source_garmin_bluetoothoff(), nil, nil)
         case .notPaired:
@@ -115,7 +118,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
 
         let hasPairedDevice = contact.device != nil
         let usesAttentionTint: Bool = switch deadEnd {
-        case .connectMissing, .bluetoothDenied:
+        case .connectMissing, .bluetoothDenied, .bluetoothRestricted:
             hasPairedDevice
         case .appMissing, .watchTooOld, .phoneTooOld, .linkStalled, .watchFull:
             true
@@ -136,7 +139,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
         } else if deadEnd == .bluetoothOff {
             symbolName = "antenna.radiowaves.left.and.right.slash"
             headline = AppStrings.ios_source_garmin_status_bluetoothoff()
-        } else if deadEnd == .notPaired || (!hasPairedDevice && (deadEnd == .connectMissing || deadEnd == .bluetoothDenied)) {
+        } else if deadEnd == .notPaired || (!hasPairedDevice && (deadEnd == .connectMissing || deadEnd == .bluetoothDenied || deadEnd == .bluetoothRestricted)) {
             symbolName = "applewatch"
             headline = SourceVocabulary.sourceStateReadyToSetUpLabel
         } else if deadEnd == .awaitingFirstCheckIn || (deadEnd == .unpairedJournal && contact.lastContactAt == nil) {
@@ -207,6 +210,9 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
         if bluetoothState == .unauthorized {
             return .bluetoothDenied
         }
+        if bluetoothState == .restricted {
+            return .bluetoothRestricted
+        }
         if bluetoothState == .poweredOff || connectionStatus == .bluetoothNotReady {
             return .bluetoothOff
         }
@@ -254,7 +260,7 @@ nonisolated struct GarminWatchPageState: Equatable, Sendable {
         let subtext: String
 
         switch pageState.deadEnd {
-        case .connectMissing, .bluetoothDenied:
+        case .connectMissing, .bluetoothDenied, .bluetoothRestricted:
             if pageState.hasPairedDevice {
                 state = .needsAttention
                 attention = pageState.notice.map { SourceAttention(message: $0) }

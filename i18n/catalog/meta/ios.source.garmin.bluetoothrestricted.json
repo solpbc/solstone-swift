@@ -1,0 +1,16 @@
+{
+  "description": "Bluetooth is blocked by a device restriction, such as a managed or child phone, so there is no settings step to offer.",
+  "context": "Garmin watch page. Bluetooth is blocked by a device restriction, such as a managed or child phone, so there is no settings step to offer.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "e2caebff072ded2cea7bd2da7b43b41feaab53a89afdb8d04d2a8f0b6c757d33",
+  "risk": "routine",
+  "auto_merge": true
+}

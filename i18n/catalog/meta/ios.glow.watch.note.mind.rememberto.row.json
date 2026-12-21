@@ -1,0 +1,21 @@
+{
+  "description": "A tap menu choice under \"mind > remember to …\" for one of the owner's own people, places or projects.",
+  "context": "Glow on Apple Watch. A tap menu choice under \"mind > remember to …\" for one of the owner's own people, places or projects. name is that person, place or project.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "f9b3074226e9640dda3ccbe20cf23b5f89f8cce0c94cc11d65e2c170a4ef2687",
+  "risk": "routine",
+  "auto_merge": true
+}

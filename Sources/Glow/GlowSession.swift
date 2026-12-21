@@ -93,12 +93,18 @@ final class GlowSession {
         }
     }
 
-    func discardAttention() async {
+    func attentionIDs() async -> Set<UUID> {
         let items = await self.engine.itemSnapshots(sourceKey: "glow")
-        for item in items where item.state == .attention {
-            await self.engine.drop(itemID: item.itemID)
+        return Set(items.filter { $0.state == .attention }.map(\.itemID))
+    }
+
+    /// Removes the stuck glows the owner confirmed. One that got stuck since then stays.
+    func discardAttention(_ confirmed: Set<UUID>) async {
+        let stuck = await self.attentionIDs()
+        for itemID in stuck.intersection(confirmed) {
+            await self.engine.drop(itemID: itemID)
         }
-        self.issue = nil
+        if stuck.isSubset(of: confirmed) { self.issue = nil }
     }
 
     func recover() {

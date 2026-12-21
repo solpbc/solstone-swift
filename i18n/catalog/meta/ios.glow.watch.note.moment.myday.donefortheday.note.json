@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"moment > my day … > done for the day\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"moment > my day … > done for the day\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "e3e000b7317f66519954946647b981a342c632c3317bfed01af81138bc3166f8",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"body > i just ate …\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"body > i just ate …\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "002a199a631a417748ced29ea5816adb5ae0798c647cea77375fb6c8cfc52bca",
+  "risk": "routine",
+  "auto_merge": true
+}

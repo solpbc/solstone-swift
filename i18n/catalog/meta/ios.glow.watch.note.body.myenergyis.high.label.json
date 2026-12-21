@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"body > my energy is …\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"body > my energy is …\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "d83e3d3b98a635a22a20bf446b09a6f4dcbd980af0eb34b924ce3666e85a8c6a",
+  "risk": "routine",
+  "auto_merge": true
+}

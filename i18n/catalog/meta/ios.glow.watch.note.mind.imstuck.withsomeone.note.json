@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"mind > i'm stuck … > with someone\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"mind > i'm stuck … > with someone\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "37d57257ecd4064722c3b8a5ddd2345b808b49d738f3db2dbc51c8ebbdf9b182",
+  "risk": "routine",
+  "auto_merge": true
+}

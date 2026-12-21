@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"moment > this is … > a goodbye\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"moment > this is … > a goodbye\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "238ecfd104ab50e2785e0c54c099834826690c94c56d93cf902221de8f39283c",
+  "risk": "routine",
+  "auto_merge": true
+}

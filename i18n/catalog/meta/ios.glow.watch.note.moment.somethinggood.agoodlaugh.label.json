@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"moment > something good …\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"moment > something good …\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "d75a16880f3c99e132d661ddb261bcbcfaa5d2dff6bb8fc253ad5a3726bd9430",
+  "risk": "routine",
+  "auto_merge": true
+}

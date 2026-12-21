@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"moment > something good … > good news\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"moment > something good … > good news\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "a5ca463cfaaba831a8a06c05e2b3b04c95c610dd6027467f5d1b7ee93d608901",
+  "risk": "routine",
+  "auto_merge": true
+}

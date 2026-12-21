@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"feel > confused\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"feel > confused\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "4c0f86e9436df9631e2742d975bbc60e7abd99ffab7a4616f4d6dbe3672488bd",
+  "risk": "routine",
+  "auto_merge": true
+}

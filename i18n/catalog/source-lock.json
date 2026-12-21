@@ -56050,6 +56050,13 @@
       ]
     },
     {
+      "id": "ios.glow.remove.body",
+      "source": "e5362d7553137ea45bf69d46072bd5507b970e59afd51b039eef708da7f7c603",
+      "contract": "e22d6d7545584e9888c94fe309dd2b067b8abd37839d85dba255137f1d1e2c91",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.glow.remove.title",
       "source": "6e7fb891a684cd3839091308c3be9bee42b959b79c0e37db89d187c209048dd9",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -56110,6 +56117,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.glow.remove.title.count",
+      "source": "b51e66b8ad6ea10add55f84035f6ab44d075719d562ff87823a43a33aab426ce",
+      "contract": "7074d50c192e020afb6a1b130029cf9a8839b3cbfac6aad3e09454695dc49c08",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.glow.settings.cameras.both",
@@ -58468,6 +58482,13 @@
       ]
     },
     {
+      "id": "ios.glow.state.sendconflict.count",
+      "source": "bb998a871b38b7b435cfd0f961766270e6231fd6a8273c28881298841efcb08a",
+      "contract": "7074d50c192e020afb6a1b130029cf9a8839b3cbfac6aad3e09454695dc49c08",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.glow.watch.mode.tap.a11y",
       "source": "ceb1f3629565589c005423fbea9f07581a38c6922f64b7ad7a2c8a8bfbdba277",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -58528,6 +58549,2351 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.glow.watch.note.body.idrankwater.label",
+      "source": "30c5d2fd5a049a36b2b36d76f61ea6fc4ac42fb291c03fc380880a0ce9e4ab22",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.idrankwater.note",
+      "source": "30c5d2fd5a049a36b2b36d76f61ea6fc4ac42fb291c03fc380880a0ce9e4ab22",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.alot.label",
+      "source": "72ab1473f759051dff0e3254fea433786455c6ba49129d4fb980f7f793d4f5e8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.alot.note",
+      "source": "9ffd5dcd7ff3a684b9ea070e63156e700a8d27e42c8933703079ab326517c84d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.asnack.label",
+      "source": "46e8976bdbad935e75421af8917b93cfe09237b1d241287dfc2b64680c909b6d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.asnack.note",
+      "source": "ecf4af7c868526e0930b97af2b1e233cb37470cc0cd932928f6ac796a3258e22",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.breakfast.label",
+      "source": "ff8879d262ccd99ceec7dc864e90c52378a7c9e681bb92ff78e4810d7e4cf7a2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.breakfast.note",
+      "source": "59c272af7e2511396d9a656f847d19daec913eef24aad04550242f09435bb338",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.dinner.label",
+      "source": "f7fc72f966aeb7405e413fb61165e8b62bdec008658c758cc124f5e1b521e663",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.dinner.note",
+      "source": "7899013f964e50f0bbc863324214e0c2a81903d9dd5ae3551bf0871b5fed4ef0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.label",
+      "source": "43a298a37e45eb5bdbcf1b52940b34fc319a9bd54a653f36f9f2a3998220b2dc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.lunch.label",
+      "source": "d631b7f5c43a72488a533d3bd181de05cd75f1a9619f0890cc5dde1518407905",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.lunch.note",
+      "source": "6aa38da6bed9d95408864c5b235bfe7a94677a18371970d6a6e620311e0e3c25",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.skippedameal.label",
+      "source": "043fd2a3a3b150341d17de55599ca21df515120e23cb999bd5e166958fccc07f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.skippedameal.note",
+      "source": "437f6b515ba0d2169031cd15f5d70e2a40919a9b1e48f6d4819d15db268b7aa8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.somethingheavy.label",
+      "source": "bfe7ba66ef56b840317e605faa933bf399bd27536e34db2980b7b77cd2965a5b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.somethingheavy.note",
+      "source": "00b14074cc252dc425a83c24192242de8e24eae0b0e1e42c8e1c488a87fc9b90",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.somethinglight.label",
+      "source": "002a199a631a417748ced29ea5816adb5ae0798c647cea77375fb6c8cfc52bca",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.ijustate.somethinglight.note",
+      "source": "c45272cdbbe411f2ff3f5a7c992d580aa263386b4e9f4f03c2d5504bcfc5b961",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.imhungry.label",
+      "source": "3c6bd91c58f903774466d2e3975ec9de9d1b3cb557252c0f49d72aa66fbb752e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.imhungry.note",
+      "source": "3c6bd91c58f903774466d2e3975ec9de9d1b3cb557252c0f49d72aa66fbb752e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.imtired.label",
+      "source": "ac71b0150a2ab5573c239ee249b40e8a734a281281c3b632a5923aa8e5d13715",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.imtired.note",
+      "source": "ac71b0150a2ab5573c239ee249b40e8a734a281281c3b632a5923aa8e5d13715",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.alot.label",
+      "source": "72ab1473f759051dff0e3254fea433786455c6ba49129d4fb980f7f793d4f5e8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.alot.note",
+      "source": "ec24a3e371ad4050474a9edbcfa045dd526e68f630e73025aea3aa2f57a4c01b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.baddreams.label",
+      "source": "de922db04680a608cd0b8acf4f4f4e60aebf967d86f7862cfc68f0c2c6ba7b55",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.baddreams.note",
+      "source": "0d617748515ebbe5ec90b5f1b1f6f2bef0f4b3b6c31d587f346fc99233292265",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.badly.label",
+      "source": "41dc5400dabe53594dd576bd5d1f3c2692feeb0847db1406ab737ea84e5fed52",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.badly.note",
+      "source": "89e4a92b394fa0ebae3788a3bed8ab9edda2b785fa27004d16b795135500a643",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.hadanap.label",
+      "source": "42b4b6481bb710dbca8116f21a371a3bdc0bb76ea5627ba430f3695c4ad5562d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.hadanap.note",
+      "source": "452d91934a0ec4d980b3ae4d8881e19a03628b7bc3384c10154c45cf3f740555",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.label",
+      "source": "c1ba947c55a7d8572d26356b1056c37a443a41a742792b240b9845f2cb548733",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.toolittle.label",
+      "source": "6d08d73444a0a9f23dbe6c227066a3ed8a908ca50ab724b552820a3bd8549590",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.toolittle.note",
+      "source": "67cd78da92285323fda11dbf1f17f0cb8a705394c529ad808ad015296ced8788",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.well.label",
+      "source": "dad54e86faf6b3c929bed6ad5a6d12216358687591c9ca800d1347afe813a645",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.well.note",
+      "source": "9e293b27206a752a4a1c6d602e50fe1f4d0f2afc6e334f1aa44c16685a74c218",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.wokeupalot.label",
+      "source": "7be7992ee6f4d3a5689a93b04a42fd94fb4a21c1824f98615f8632daaedf512a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.islept.wokeupalot.note",
+      "source": "8d89d44b5b2bc85871f52e290947e215f9354433c220c0a9802c2f3458e77461",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.itookmymedicine.label",
+      "source": "05bffdf7293462e4b6dd2d78b2b204b37431b15f490fbcb07bf92516d4aa510c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.itookmymedicine.note",
+      "source": "05bffdf7293462e4b6dd2d78b2b204b37431b15f490fbcb07bf92516d4aa510c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.bikeride.label",
+      "source": "1d62c2985d3262d13d13c51ed9ade24bfce0144736fbd10d0371c58a6315e977",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.bikeride.note",
+      "source": "b9a15fef579459367b6b74b7a8fb18aa49d401b3b891d77943e5b22f23e6ddda",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.label",
+      "source": "f4ebdad8ed51fc044973608cc9872aec417ee9847e58ec2bfe1ee98ecfde699f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.run.label",
+      "source": "6f55bc865ccfe330cfa3549024041fca63579c17aeb26a23495310e3bdb3c591",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.run.note",
+      "source": "ef193e39fdb998398b78a4e07ab27cdbc8364a775f597e4dbed6e237a9c888ef",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.sport.label",
+      "source": "ed95a8a9a36be64e7080064e390a4a7dada941e5225cb116a270be4bafc57a17",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.sport.note",
+      "source": "e9e88f75fa184e56bafecbd9a20cffeb7b108e431db9388e5040f02d510b2019",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.stretch.label",
+      "source": "2f0042cc0fb3f9d74a106eb6182cb4cc23616c82b150c1b662ef937881fdfaef",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.stretch.note",
+      "source": "f402cc0a027c7a9beca6d2be3bdf59ae95223711c940878edde7e5d8ed53c21b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.swim.label",
+      "source": "0e6f0d6ad99d4164ca7c9bceb208ebd69f5050d99d574e8ba80a986984a4bef5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.swim.note",
+      "source": "55df67fd8665e00fa0c88cc3cec55f18b716ed005427962b7ef6e7ce085974b3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.walk.label",
+      "source": "2ae3810b33e454069ef13240c940a97f0d1253dd85eb31885e08818410d98a9a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.walk.note",
+      "source": "e14b8018cd764a90edd507a1ed55c05fe3bdc0f2ae5a529bf0d7a9d91ca03482",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.workout.label",
+      "source": "1f87e72d290949eb949e2c5b6ff29110bf349fda68ea46d322c8771796ba2aba",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.workout.note",
+      "source": "b5bd74cca6efcdf04beeb8902d0a290a55473c0cd0ecba4f047111d4e2db228b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.yoga.label",
+      "source": "25df09795705b4e2450ebb9436b1d789ba2a72df69f13733c8be74df28d285aa",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.iwasactive.yoga.note",
+      "source": "286523cdcaa97d6ea4a7f4f26fea3d521920e0d9031d233c3ce943c19d67601a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.gone.label",
+      "source": "d293d67ca3c58fcf636dd1940e29efccccb64479d441046a00ee3397fb7373b5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.gone.note",
+      "source": "afa852f0258df3f439505a6d95fa7d048fb8a93325d1a691c25660a3bfac13e6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.high.label",
+      "source": "d83e3d3b98a635a22a20bf446b09a6f4dcbd980af0eb34b924ce3666e85a8c6a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.high.note",
+      "source": "8557aaeceb2c5755127e8f4c9ba47a4f103439255677da1a85eab7d6bc4aa96e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.label",
+      "source": "1a374fd6ba722631f8206ebda7d68be8d4d22689609bfc79658346bfacbecd06",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.low.label",
+      "source": "407229e1a4a7cb7e6e7a002a91cff1f22b447d851aa05e64b41ab11f2861a2e0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.low.note",
+      "source": "a96e40968a9692722103a9ef921a9acc6537dd94c98ec16b056ec48aa01338bd",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.okay.label",
+      "source": "b373c808010ab6242e4b3a155d673b8182b806287850693887bdec2b20079d20",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myenergyis.okay.note",
+      "source": "2ea6f04cce85df764b915c8641e2f92780ad1f9ce18ff1b64827fee5f8dfbed7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.cramps.label",
+      "source": "0a1d8486ad36d5a7c896a71b4f937d724e7072f951fe3f0a2bf6b406834f5556",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.cramps.note",
+      "source": "5add8b88e244a80e4dc7491f487571479463e5b445dcc70bcd45a74f6800dfa3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.ended.label",
+      "source": "76b2fe7082a7c3f2d03fa5bed03bf205cfb0176dce8dfa062a38b79827572ef0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.ended.note",
+      "source": "780a52b7273d838d73f4e85138bd084c7cfaa69ec8533ac00627bfb839e1acb0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.heavyday.label",
+      "source": "5cee589a57c6f6b49ac1c9b5bbb4ab652bcb929c6b0b808c6d3759168e4b1563",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.heavyday.note",
+      "source": "0dc28d7ececb48e3dcc90f71acbe4a3773042f14c998a94eb48f83436746fe09",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.label",
+      "source": "c9a6af1b32da576d2de598d7ac08865667686061fe3171ad44e28ca13d726fc7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.started.label",
+      "source": "fd0e9a00ed67b94fbe76151c30a968698f83ffc0d0025bf0c9173e953cdf0d7a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.myperiod.started.note",
+      "source": "5466461aa21769a2a5183b3460af3cd2e0f7b61e778173a0876d16aeeee8245d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.afever.label",
+      "source": "25b43d960fb5e244ad21ca73bacfe134e4a86320c7d2f30d5587ac6386bb19ff",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.afever.note",
+      "source": "5489dfe0f5631c5e57205b1284a0a8aa3225fb4c1a69fc629ea67a8f95fb72ef",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.allergies.label",
+      "source": "353f5a70638e6c3dd9efa927f4f50c2095223c69b3a91ef6a1738c84a6abbf1b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.allergies.note",
+      "source": "87372bb66af22660a9859d119b3a83582dbb7ccf64f53c3de4eec70e65108d82",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.backpain.label",
+      "source": "2141be7896ef010f7bf1caeabf63c75d03b6439e4478a1f446d2c1eb1f2e0cae",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.backpain.note",
+      "source": "f9344e6f4c85bd3db2754a360d55b71fb580f58f9694a0a0412798b4faeb3747",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.coldorflu.label",
+      "source": "8619471a479ce1356a0fec4eae460d7a9131ff27af304aac56981aeb6afb1304",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.coldorflu.note",
+      "source": "5b3c0213edcc35b5676a9fe4615b54e2480ae7bbc0eff8ef9228e0d41be96d5f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.dizzy.label",
+      "source": "b1577d529d82eb71f1a8f7e7c0c523dcf0003e649777743aaa5c160383de9c9d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.dizzy.note",
+      "source": "0bbd1780d1335dcbe1f62ad22c8f38101cf437039547c74ba4bc3cdba212687a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.headache.label",
+      "source": "227c325dcd1bb8a1f127bf8173bd9c6bdf2550ef9e983e062a633ad556918011",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.headache.note",
+      "source": "6978c9ea852a201af68fc360915baeea8c26b1cae69d9ffa8284b281d41a8c97",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.inpain.label",
+      "source": "4550660d388cf35fe742c19af6d6d5f45373d4107a1c8e1892de7a1981e2ebaf",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.inpain.note",
+      "source": "85e58157235c78010b69e298d910299668d4dd32ee39b080a483e5af279ef855",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.label",
+      "source": "aadd0037a60e28ba20a889f7ab42e13b34f9caae611ef242f811f45f965d59b0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.nauseous.label",
+      "source": "091ed093f85fe9d8309122bb80da7289ba4e0bb1fa041eeeab10ece43809a90d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.nauseous.note",
+      "source": "8e52c6a7e096a0c318ce71ba0cfa59484966ac6c36f99b7eadb817f715ddc34e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.sorethroat.label",
+      "source": "bc0689584889b4059266655cd93d4d1a9265a6825d790d2faf239d2bd8ec5c06",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.sorethroat.note",
+      "source": "f3c8de38688f1ba8a992c5b27090ed833cea168401e6e9e8ca2b883b3f95de95",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.stomach.label",
+      "source": "d9241880855c0f6cd7f0119930673da44a0fa204d74dfc21e9a836ec64393f22",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.stomach.note",
+      "source": "192bb65195e46aa2639b008f5219ee0963651d0d4ceeb76b68501de3071f31bd",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.body.notfeelingwell.tile",
+      "source": "1906dad5e96e76cdf57b92c176ecc7222dbb34a030d7ea6c575ce653189b503c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.anxious.label",
+      "source": "8998070dbec1ae19f5b80b792f6cf5438e3557d7004a623ea4e79ad84be7cd61",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.anxious.note",
+      "source": "1a0b5046b988f6ed699d43c05d7209690afb1bf5b9e9a1bf4a41c3fc5c25a629",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.calm.label",
+      "source": "748f5d30643f88c7f80fd24cf7f016aa90f8bea0078b781d47c29da7aafa80a1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.calm.note",
+      "source": "5ecfd002b05f3141e4abe7b99c250eaddd0e1bf585acd71ff67ee6edb159ea5f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.confused.label",
+      "source": "eeaed20dbad45c0cd96170d85661727dadb740165a6f3926dcac1d75d1a45bd1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.confused.note",
+      "source": "4c0f86e9436df9631e2742d975bbc60e7abd99ffab7a4616f4d6dbe3672488bd",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.excited.label",
+      "source": "e4bffc9593044ee64c8bf9171f4337eabad9c0783851f7326297b7b58106649c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.excited.note",
+      "source": "fb4bbd160008f381b30ae7f52c1edcc9cbefb511fc02849f4cb5a340a2fdf71a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.grateful.label",
+      "source": "9eda2ed771dc78c3bee2af9abdc4573800221f0b065977e2341bd87e2ef2e04d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.grateful.note",
+      "source": "610de3e02ad17273ca0cc749d8d9c4be756fe9463da2c98d7ba350445fc27a6f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.happy.label",
+      "source": "1b81b79fe059065f3ebf9d629e247a459fedec01248bda0a6f5418c1cf6d6955",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.happy.note",
+      "source": "7d5a11c153ff2fad920e48b7fa02b90feee86c4ec428147eee48369f7f713a3c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.hopeful.label",
+      "source": "92e8e316807d4a2acf6cc78891b002ccedce872488f5c7016f06d9ea63a96e81",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.hopeful.note",
+      "source": "5c9cdb975d48683ce9b28708124a374c13ac781d0dc143aee5ffbe024d38cdf4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.hurt.label",
+      "source": "7f3e685963309c257fd6d845e32806e1672840537329db290ba0fb4df8a87146",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.hurt.note",
+      "source": "aca058262b471a60af3a5b1b3077caeaacb551db16a89744afdafed338066353",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.idontknowwhatifeel.label",
+      "source": "0f4ec3ccf96c49dd260c2caff0121697fbe737f581a09553c1ddbdfd927d6dc7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.idontknowwhatifeel.note",
+      "source": "0f4ec3ccf96c49dd260c2caff0121697fbe737f581a09553c1ddbdfd927d6dc7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.ineedamoment.label",
+      "source": "66931eecd16788d23356512cd76f200fc9606e79499b238125816e24d9213c35",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.ineedamoment.note",
+      "source": "66931eecd16788d23356512cd76f200fc9606e79499b238125816e24d9213c35",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.letdown.label",
+      "source": "da7c3390df6be689c8321bba848139a664fa97f17a50e8b3075f7eb9620337be",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.letdown.note",
+      "source": "d5fa8c74947ee9de390afdb2a9811b88217b228218aebf34c9ee371af5fa6007",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.lonely.label",
+      "source": "2c76b9aa38872dda97d7402cca194c293b64a0da8cecad4d692701cb24c1a3a3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.lonely.note",
+      "source": "cf5381a6ae9493f6a6760c91b7c0b08bb1f5d8bbe48f12a7c6836d207009b57c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.loved.label",
+      "source": "8d58c42ecd0935affabe78aa0069e5ea529b0e39dddbecb4cad8200eeff4d4c6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.loved.note",
+      "source": "862d40597beffe519ef296bd20b78f4aa4ffd06385fd31b91db7fe010a30eca6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.mad.label",
+      "source": "f081fb371c96e4230c7a67c71d716e72f6ea035356ad5c291591f4f1f221c6d5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.mad.note",
+      "source": "6f59e257eab36eeb6ac98df979f5e04fbb2e19d2b00f8e2f4386f13df1af19be",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.numb.label",
+      "source": "77ac4a974f195618a618c5ac63fe64b82be34df1446eebff659538879246cd8e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.numb.note",
+      "source": "e93e2ef3e55c28756c31427462972c0070c31260296b28442ee81c6821a7c9d7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.overwhelmed.label",
+      "source": "1379af88b4b2bb364c694ee83eef4bb970e4649abdfb710efdde9e8c7eb03350",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.overwhelmed.note",
+      "source": "6ae14c0234813223396017ba6e68b0252ee758252e44d99eadd4e69fd2931ad5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.proud.label",
+      "source": "773b902e372dfa460bd34a07db740e3df8f9b275be650f8fde86729b87ed92d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.proud.note",
+      "source": "809fbb817b11b4ba1bcb194e98f51046bc102629f2f94cbe71fa29a67ad2eb8b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.relieved.label",
+      "source": "c9978f5b7fba29862ae9cb17f0b0b73e70e3419defdc5899ce1ff986a94a9374",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.relieved.note",
+      "source": "5f03d8724b7028d43833b6d078df6e93d89b17d44946e4aaecbfdb4df8f2d8e1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.restless.label",
+      "source": "f1c3ca144a410fbea16566637a454746b53a173427ca8ddad309ef07ce1e5d81",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.restless.note",
+      "source": "73559546a6b1110068d3d583dd22d993bb806da59acf81badef90dfffd97cf0b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.sad.label",
+      "source": "28b1fe58bbb882bd514d254de1c4992410feaa3191ffafc10db88ea181f0b14e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.sad.note",
+      "source": "a384024513b99b0f00f5820301fbbb06f4bc54e3d1d7f62d7621399596159a39",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.stressed.label",
+      "source": "82f1c218d9917b8deb9c87d06365c16c5200de5aae74763d69c1e23e90624936",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.stressed.note",
+      "source": "ed58fc2c2784065a86fa01c611c1913d60665ad73feba30de3227d38149500d1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.todayisagoodday.label",
+      "source": "910e581d871b09a02cf618deb155bda444507fa61112c6acaeacbf35c809e7a2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.todayisagoodday.note",
+      "source": "910e581d871b09a02cf618deb155bda444507fa61112c6acaeacbf35c809e7a2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.todayisahardday.label",
+      "source": "273731bdaa54e6c429cb57007cd74dea4d7b9045c0854952dd25a8921c9b6838",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.feel.todayisahardday.note",
+      "source": "273731bdaa54e6c429cb57007cd74dea4d7b9045c0854952dd25a8921c9b6838",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.home.label",
+      "source": "682640950b9214f1f3bffe5f94b9d89e3b5effafbf3e9c21647605df43b5e7d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.home.note",
+      "source": "13d9f1661605b5ec4aa02de00a282b628f399fdfe00f99dfeacb07c05fff3489",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.label",
+      "source": "2c84f0c5685ba1098b4b01a1b3884f45d3b06ce99456adde5f7b6a0362310433",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.someone.label",
+      "source": "4d5c8c55d85a2752e9c52316b67fae38f6bf73456bb0ee953470e7b4dbd58e45",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.someone.note",
+      "source": "1421ccb00f230bf37e9078066873679539ad5d20b2fedaa557a33b4c5d8e1661",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.somethingtomake.label",
+      "source": "8975361b908d724ee57d130053cc3a51cdddc4c01c8e1b075ac1cfa1d23bfbef",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.somethingtomake.note",
+      "source": "064d4b6ad73af0e2f8d27249729a940e2f710f8eccc4ac51b93cec553807abb3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.template",
+      "source": "c5d97c439c7985089bd5df7cf1fdcaf8da8455053071e3bcf69be9e149bcf34b",
+      "contract": "85053d723b7e1f28ae28297c665d0d09f73ecf55449bd50a1109e25a8c40f725",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.work.label",
+      "source": "256a581e0b03ed258cb073dee72c9adea4149516221ca19b37bc644e6b6c7fc9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.anidea.work.note",
+      "source": "0eeacc9df0ef9bd9e699d84c17cf8989137363663f468be351317e51b4dbc544",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.label",
+      "source": "22d6854e333619cd3034fc1d078bb46c1f7dad30ccc7dba8613a98384606d4d4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thisfeeling.label",
+      "source": "e1db9166359017dc5fa59c54712d256b090c51e4c82db7f10787b0e0fc462ac4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thisfeeling.note",
+      "source": "3e462ea9f67e7d3cd5d95a53a74321cb9c1b62f796b49b727d62e93de574bc94",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thisidea.label",
+      "source": "4bc80130be8b87eca69caa3dc28c586323317c1d632e1e787c2328243490ad23",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thisidea.note",
+      "source": "62398becc8ec838633cb5fa0ad65b3849bbedbf03b9435edd607115904ec6ca9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thisplace.label",
+      "source": "4eba711f9151be5c814b5073eaacb2c137a5cbc74d530067027c88f033c228da",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thisplace.note",
+      "source": "035f92be8f436172bb611603ba89f5829bfbf275a92f5e6d06bca53891b308ee",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thistalk.label",
+      "source": "0aa0b833dd04d9904e26d26fc5d06bd59856891b39f7f6a8dd7f1dce3ee9a66b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.comebackto.thistalk.note",
+      "source": "47aa9a60e4e34a02c7028f04d7fea5c70a0df1f57ab0c7c367c8417eb4d7cf3b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.home.label",
+      "source": "682640950b9214f1f3bffe5f94b9d89e3b5effafbf3e9c21647605df43b5e7d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.home.note",
+      "source": "b407472f491b4333bd950da53e5e77acbee13ac049d86a9205f6e0e6157ce05e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.label",
+      "source": "f9f20fb7455632e2abec5d103677d21538801177bb64edf8ce28f91756095849",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.money.label",
+      "source": "e9e2bbf1cdc7f14681d3604334dc25ef40a948b0f7e688776ae9d75488d88f3e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.money.note",
+      "source": "be4584bca7d7fb4ce4746f12c1e1d3df94c5fcbfe0ba417841c9c84fbc2fb716",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.myhealth.label",
+      "source": "14ade5e549549b54bc0dd31cc21253ef2693b13b694271a0c30b7950ca255e67",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.myhealth.note",
+      "source": "82943dbfbd6dac0c988d65a9ae0a6b33f0a8942109ff85efafef43e246945841",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.myself.label",
+      "source": "3f4efec44291052e1c892581d468238db98eb67f53b54fe3159dc0a1daa4df3d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.myself.note",
+      "source": "b60c2913b46d8acd907e4bac84bebcd3c58872bdd2d796a7d0abc448fee6d86d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.someone.label",
+      "source": "4d5c8c55d85a2752e9c52316b67fae38f6bf73456bb0ee953470e7b4dbd58e45",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.someone.note",
+      "source": "0a3efa7d9c0af175d3d6133931d8f5b359e74246621942eab0fb46ecb151cc8e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.work.label",
+      "source": "256a581e0b03ed258cb073dee72c9adea4149516221ca19b37bc644e6b6c7fc9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.idecided.work.note",
+      "source": "efc3a6a9dc2f88389821120d8c3e9d7cc91e9346d120353ac2df672b0cc0e7e8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.inafeeling.label",
+      "source": "865cbf6b4c1b80b8a3f5de8e63047594fd560c9cadcf5c933c7f4030ddbbc8f3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.inafeeling.note",
+      "source": "50554a27e45c6d1acd6585834ffe7391a16c4af970b4edeeb4c65db1ffa74320",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.label",
+      "source": "3aaca2bb19d585ae411d64edbd89c99864fb3ead961fe4862dc7d9b9307fb26d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.onachoice.label",
+      "source": "989685d8d08d0b8fa10b7bc01da4eb16132a9b1d0e031a173d9ba6ba5c5325db",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.onachoice.note",
+      "source": "b647e1a3de3763260b5ca148c1c0ff2fa707ae007b51792c485f93c10b696551",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.onatask.label",
+      "source": "3cdd419e2328463c2fed78659ae57f51645c33d7a70fff95db1859bd6d818ae9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.onatask.note",
+      "source": "916fe405cdc893b76812b832a8535d33ab6af4d51df67b8bde392271946bfd8e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.withsomeone.label",
+      "source": "f0f324e4bdfb67861f034233f1470b2baf9ba54ec20e0f08d4887d4612e0f75e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imstuck.withsomeone.note",
+      "source": "37d57257ecd4064722c3b8a5ddd2345b808b49d738f3db2dbc51c8ebbdf9b182",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.family.label",
+      "source": "06181dcc28090e4872a4984c48eac7df28d6c4d44c50b4110277775bf6db4126",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.family.note",
+      "source": "dad036de4e234d31aa73a9eaed08b1521fcf6d0c294da30551e25a97b0857ac2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.home.label",
+      "source": "682640950b9214f1f3bffe5f94b9d89e3b5effafbf3e9c21647605df43b5e7d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.home.note",
+      "source": "54f611932f31fed39b144268e47a224d6c06b141dfe82088c94e4ac28e1ba8aa",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.label",
+      "source": "2429a9a2b1eebf221720b120cee954f4740a685a0fa6fe10f560099ab16a7d47",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.money.label",
+      "source": "e9e2bbf1cdc7f14681d3604334dc25ef40a948b0f7e688776ae9d75488d88f3e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.money.note",
+      "source": "99c97ffaf4c82bbb538c138d3ee8f21f09617e0b64756cb4c42e588bb16230e8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.myhealth.label",
+      "source": "14ade5e549549b54bc0dd31cc21253ef2693b13b694271a0c30b7950ca255e67",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.myhealth.note",
+      "source": "1965664b87f59ea29d5471a6e7647c91491db48378b32934ee391b650e6b5a79",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.someone.label",
+      "source": "4d5c8c55d85a2752e9c52316b67fae38f6bf73456bb0ee953470e7b4dbd58e45",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.someone.note",
+      "source": "aa6ebffb0aa6611ffe09c4f6a1c414ad2ce009533c2fba4b21d07abbac14d377",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.template",
+      "source": "a8fc373e473f527974d563cfd11b63b0bc2ed08e8ce79bf44eb61b5b3c76e229",
+      "contract": "85053d723b7e1f28ae28297c665d0d09f73ecf55449bd50a1109e25a8c40f725",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.thepast.label",
+      "source": "b4c7c15b7639d5823a91b38742fdcf3aa1fe2c12a52961088d26a1b9e00bb68d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.thepast.note",
+      "source": "2a2ed82bf797281da2e0ae982d9a763ac53937e682901ad4f0d11e04d0628328",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.tile",
+      "source": "2db197071459aed96c6bdb14c06c6f23a235e4c7be9c5d7fa1edbce8de1c0ee4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.whatsnext.label",
+      "source": "f8c31172d3dea1f43b0842e83a749bd2a81639d7c054b8ca7fd99158fe55f3c6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.whatsnext.note",
+      "source": "d77897ce06942c7d858634f6e766ceaca17eaa2e97fbbefba8b8ec1566f6d56e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.work.label",
+      "source": "256a581e0b03ed258cb073dee72c9adea4149516221ca19b37bc644e6b6c7fc9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imthinkingabout.work.note",
+      "source": "6947770fcf735c06ec3f29aeeae0844d7b65c9c15618827ab4cd30c7eca1181f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.adeadline.label",
+      "source": "1f11728880b4efb1b78c17b960c32afc31337ff282597e035b994b8ccaf654b8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.adeadline.note",
+      "source": "81b888b8c8036dfc74f65f5f4ca2a5240778fe7be7c529c640a6a09295217e17",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.family.label",
+      "source": "06181dcc28090e4872a4984c48eac7df28d6c4d44c50b4110277775bf6db4126",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.family.note",
+      "source": "2863cf372b002553a233903928e41755641aaeb6f7c31d9548a972a766f582d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.label",
+      "source": "0096e1d7aae480b4d1311b6ea261a34a12f7d1c082b7ae9693b32841dd066aa3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.money.label",
+      "source": "e9e2bbf1cdc7f14681d3604334dc25ef40a948b0f7e688776ae9d75488d88f3e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.money.note",
+      "source": "e05d4b9101573f219e180c32177864c40ff88b0f199ee68395cc9e1f51c7ed0d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.myhealth.label",
+      "source": "14ade5e549549b54bc0dd31cc21253ef2693b13b694271a0c30b7950ca255e67",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.myhealth.note",
+      "source": "dfd839652ab7c37acf8bf91b50b083814cecc6c62506dc17e740fffd90637fbe",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.someone.label",
+      "source": "4d5c8c55d85a2752e9c52316b67fae38f6bf73456bb0ee953470e7b4dbd58e45",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.someone.note",
+      "source": "4d9b61e6413a40610d167ad0452b502a883d92195c070f54bf6e5412976b94a4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.template",
+      "source": "e0f8c56128fb2ed33444a78f7b6ce7254d92c859bfb7339bd2fb306ea49b05fd",
+      "contract": "85053d723b7e1f28ae28297c665d0d09f73ecf55449bd50a1109e25a8c40f725",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.thefuture.label",
+      "source": "7f832b4fd30c4dae846dfc241660b0418ce39d2c1f4d45242506b18175c97330",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.thefuture.note",
+      "source": "c1e52daaa4a29ec151915ed91eeab3527e113f0101a2ae4bcadc0f0073ac4367",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.tile",
+      "source": "b04e87dcefc16e1aa6b04062d0131e40505c3e889778ba2e8774742d96dbc9a5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.work.label",
+      "source": "256a581e0b03ed258cb073dee72c9adea4149516221ca19b37bc644e6b6c7fc9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.imworriedabout.work.note",
+      "source": "454530ee1870ec9cf85cf7021ffe93a763551b2e12dcb07f00bc4cc76a7d8b10",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.busy.label",
+      "source": "6f0e59de289aceb166273c901df423c61a069e4f3077e0607f40aeb506f64f77",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.busy.note",
+      "source": "7f1ed0428794c01f4bd51cc14091e97b3353e40759659bbaaf66e33cd89c7d08",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.clear.label",
+      "source": "d657a30cde477ea44030fc411196ce245d0abec6343dc87fe44032c77f31dba5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.clear.note",
+      "source": "921c283945eebc845c22db4cb454b085e372a08595ec724d50e18fecd0acebd0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.label",
+      "source": "c2d1677375f58fd5beb938fbb1d6dd39f5e4703b2151aa98f7006baab0495354",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.racing.label",
+      "source": "c45f87c6eabf5edf65fe0ca3fd8f46e07eb9209b1a71fe87f261478c1ea86e08",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.racing.note",
+      "source": "cbe328d86f2b2f6ce6abdc79f3d75338f1721d841587cc3e65fc767184c7f522",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.wandering.label",
+      "source": "10ff748320102f3367977d6877530e8bd480a3ad796eecc365559826f2cbdfdc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.mymindis.wandering.note",
+      "source": "74e0028663e4eabc8f156a0a5baa1bad8decf60969d4431e8e92a2bf19138909",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.adate.label",
+      "source": "2a2cfdcf5c62dc4d52102eee4bc92a15a363463ecc3c4c6b4befd10e3032596f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.adate.note",
+      "source": "c4cdb10a65e727b8d0a11628c947a3d9636605cfab8657631b1a59dac9ec4c60",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.buysomething.label",
+      "source": "c2ec7feac13dafa7386660d829d2fa895b2d32fe17d567bb80ea0e347f009a9c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.buysomething.note",
+      "source": "b82ccfae504d6e286501c9ea8b03c89889fabacc7302207a86cf0c2b37e64873",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.callsomeone.label",
+      "source": "6a6c088d0bfd1bbe598927fa263cf8ed0b473db8b7e33e6cc9d01e98a9638ac9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.callsomeone.note",
+      "source": "9313f34d54ea29bf8b2c907864e22e1fd0fab57bad10d0a3e949d4c115b15daf",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.finishsomething.label",
+      "source": "5ea247b19eafaae4f2e3d6f2175a121a7a2b0661a4888c37d4c4962109781e0d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.finishsomething.note",
+      "source": "669bf37a6a644c3164f2c64a1a87c084c33314a3c83b7d7e38261c2fc5c4a4ff",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.label",
+      "source": "bb03cb9a737a8277e086f17e132ea94db16d0f8717da8e9b1b0d898675b58b92",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.row",
+      "source": "f9b3074226e9640dda3ccbe20cf23b5f89f8cce0c94cc11d65e2c170a4ef2687",
+      "contract": "85053d723b7e1f28ae28297c665d0d09f73ecf55449bd50a1109e25a8c40f725",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.mind.rememberto.template",
+      "source": "29e8f1fe59ce379be5fe8fcf7c4f12cad6e122aae43d40b30a384484bc29f8aa",
+      "contract": "85053d723b7e1f28ae28297c665d0d09f73ecf55449bd50a1109e25a8c40f725",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.home.label",
+      "source": "682640950b9214f1f3bffe5f94b9d89e3b5effafbf3e9c21647605df43b5e7d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.home.note",
+      "source": "88ebfd83c8d16bb1996e718bb5ae8c673107332ccf88a87dde3b0226a2f5bd6c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.label",
+      "source": "b9e19d557470459a79cc99f3f0cfa7d4bd233967db8fa89f863141a9bd9182e9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.ontheroad.label",
+      "source": "50e4e74b8575f6102ece45729f9383e8621242ce3f56579ea74ec2dca2dbf2a7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.ontheroad.note",
+      "source": "d7f7892a81c6ef5c7571b5595950857d09ea984d869728caab8afc790e614f1d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.outside.label",
+      "source": "9f70c8d183fa7d3fb353b6a99506eeff9c6fd463b36d36e0e9af148e0deeba1e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.outside.note",
+      "source": "48a71f2017675edad71d79b1b41648bfcd12cc13eea28c38a898bb8109f5ea93",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.somewherenew.label",
+      "source": "3bc49fbb0473fc878076faacfaa005faec4f653ad53c170f1eb7c98eb76fe486",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.somewherenew.note",
+      "source": "93c890a59682eacc3772731570551ee184f5c93151577c9a5cbcd0568759c240",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.template",
+      "source": "a461eac0f4deaab2162a6192b5120ce47173c4bb60a0c6e040c39404ac6da16f",
+      "contract": "85053d723b7e1f28ae28297c665d0d09f73ecf55449bd50a1109e25a8c40f725",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.thedoctor.label",
+      "source": "bf3b80001b78aed39c91cdabab382dfa338e80896123b94957334b271a68ab6e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.thedoctor.note",
+      "source": "7e76f857b8cc8175ad72fe3389355910342a5db46de8fe2148ef529edfda9c3c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.work.label",
+      "source": "256a581e0b03ed258cb073dee72c9adea4149516221ca19b37bc644e6b6c7fc9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imat.work.note",
+      "source": "c302a90ab4f22a6e8dc4d16e38147a5bdcdbb983f39c40d82747f0b7b2230e5f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.acrowd.label",
+      "source": "6f486ec5b014dda187efe6bbfcd88da7d2e2683ab8e82f6b0f98158790de8a2c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.acrowd.note",
+      "source": "0351d801b63f283526213a1edf508451f477aabbb47739eb2cabd51242a7620e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.afriend.label",
+      "source": "16b5a40516ecc99fa151139ab93d1710ea5ab492f916d619b73efc85c0c13aff",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.afriend.note",
+      "source": "7c7907adc6252f37be4201259d05e816781e4f888413cf9ef040de2d77f557dd",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.bymyself.label",
+      "source": "f696401bd1822ef2f418da8c477c89575720e8a8ce9f8e39da406528fe172ee6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.bymyself.note",
+      "source": "9c39d6f3fa6853d9b60812c34059f966c65e714ccb0ef2f4e31fa10f40d0a01d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.family.label",
+      "source": "06181dcc28090e4872a4984c48eac7df28d6c4d44c50b4110277775bf6db4126",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.family.note",
+      "source": "e9c256c9fab2f2f9c00d39000a614f5a1cb5e11537b77db9cf730f4d8622e5c0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.label",
+      "source": "5c5e9956153fee36318c0c119e246177dc00d1fe5230b95b0f1782ebbee869b6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.mypartner.label",
+      "source": "c44d7f97fe8c5445e7e80cbf6fd70b836f995777d5aa7e287d6474fd07010601",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.mypartner.note",
+      "source": "07d4993a8cfafa117172df71d6e1dadd57e41cf1171d77a919e22c730dc48b8f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.template",
+      "source": "ee3de861e1b3d0ca805b4d5391f73db1efea496c02981c68b4a894f5924e4d59",
+      "contract": "85053d723b7e1f28ae28297c665d0d09f73ecf55449bd50a1109e25a8c40f725",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.workpeople.label",
+      "source": "445f2be59b5a11b0b0f85c6e6af710166dff42c3040621c36de3ba8c3ac2311a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.imwith.workpeople.note",
+      "source": "70f20e35aca474a5575b301b00ebea99f0cf683c642643f6b9dd40da16d80ede",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.backhome.label",
+      "source": "cfbfbf3411dbcc5a1cc5a3c2ac85858b96e022ec222bed592b9f477933175de2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.backhome.note",
+      "source": "b5b7337394e3e09c8f324f8c2623ddbce06245c71f80bc44e48835013afbcdbe",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.donefortheday.label",
+      "source": "5c7a7519fad936e91e70bf0842be766d66ba2ccb43b0ebc122d2e07fc6b46899",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.donefortheday.note",
+      "source": "e3e000b7317f66519954946647b981a342c632c3317bfed01af81138bc3166f8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.goingtobed.label",
+      "source": "85c60610402240d986bf9abfbd8e17328c437240edc021885aa92da1cdd05369",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.goingtobed.note",
+      "source": "504f4a6270733c691a3478a6d57ec0b30b9adc2199a2ef4a6b2dbb2ec31266a7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.headingout.label",
+      "source": "93d7d79055c2f3b687c8f204f59a8e074fc3170d826b9a3c36752e62d277cb9c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.headingout.note",
+      "source": "9d7dd2ff3357a0a7b10ca3bd8587eaf0ee7c5ddc9f41cf4dd99f7e48d425dd0c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.label",
+      "source": "4c51f6491ef2c08f2e9b12501d84680b83882d1011d4345d8231c6384ac21e71",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.startingwork.label",
+      "source": "7781acab9812d8ce76e71f87c0b063696eb9d85dd3fcadce848f9e13eedec539",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.startingwork.note",
+      "source": "b3cba1620a6b112c488d480305504251f45c1ba6e1d9a62dbe68cc378084c93a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.takingabreak.label",
+      "source": "2117c8b150c93ef9b47be9dea56fbedcdcb35fa05a14fdfddf3bba216eacfcfc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.takingabreak.note",
+      "source": "d490b44c3ef3e071b0bac93c0488cd416a16c5f694df9da5ebcab1dd07c8ef55",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.wokeup.label",
+      "source": "38f4ad623b78e942c66ee9196a85c0fcae434382d9e2579b34451f84e0d0d3e5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.myday.wokeup.note",
+      "source": "1f81cfdf994704268fcd74fa9786ffe5ea68098ca33f8db399e2310beac4df46",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.agoodlaugh.label",
+      "source": "d75a16880f3c99e132d661ddb261bcbcfaa5d2dff6bb8fc253ad5a3726bd9430",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.agoodlaugh.note",
+      "source": "73153a74a19e0fa96f5d6abf844217b5ce80a91093c88561d6d922076e0dcafc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.akindmoment.label",
+      "source": "d880be98f6b9b36ea3b005446e145f4c85920532a2b00364cf14e3aca423a31e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.akindmoment.note",
+      "source": "33570d353162d168770faf1667cc2dbcb543648b677f1ba9f78c9397ee4b6407",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.anicesurprise.label",
+      "source": "a29a8f006c88559ba44f0491822ae3e33f3a8f6ab6719e42a806dbb887834d6b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.anicesurprise.note",
+      "source": "dda3af20d720b87de87de65e95c0032465e87d14166c0bdb5ec8ad99383c4a0a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.asmallwin.label",
+      "source": "fd3d59b48f82ffabd006a0c4e13b022be7239dceaca2d95d4bf59857fd0fcf28",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.asmallwin.note",
+      "source": "dd583deea8ec314626fad8263b18d92768323151a891d9555d373e1a2ae3ec7b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.goodnews.label",
+      "source": "6170ef87a6c64a5e0a3a573885c50c3bafc266f445c7f0d1838f40fdd12fae72",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.goodnews.note",
+      "source": "a5ca463cfaaba831a8a06c05e2b3b04c95c610dd6027467f5d1b7ee93d608901",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.ihelpedsomeone.label",
+      "source": "f1cd5f5b52117605a2e24b95ced717fef9257322fa89431e3b4a78f3d81a87e5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.ihelpedsomeone.note",
+      "source": "ab91b5c55c4ab625858018bf9e8c4edcbe9671967ba92dfd96cb7636647d763c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.label",
+      "source": "a7ccda0e2557ef5b55313e7de7da6a3900d15103680c8bd449e7843fa578f50a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.madeprogress.label",
+      "source": "8a30a8583b6adc8aa93baa14604255ac1ffe1abd1b6adce6dbaf68e3046001b5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.madeprogress.note",
+      "source": "840c2ae66c3c81932eecb6e07ea8c9ef9edb3ddca6d819669174cc20c42b7765",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.someonehelpedme.label",
+      "source": "ddc5be27adb7b557bea447d032dd7f310234acd5e6321844f045e8bf8783225e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.someonehelpedme.note",
+      "source": "cf05cf9b0676a81760027854b804dd3d9b1538b3914d714284cdd710108a7f87",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinggood.tile",
+      "source": "39dc726eb1270ce499f5a10ed0feaabc3ce557261fac725b162b3f237e9f5571",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.ahardtalk.label",
+      "source": "86e68acea17bd142f4d13fe8c948ecd753a5414545fe1b5c7639ce1278ac712d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.ahardtalk.note",
+      "source": "a72bb3d6847dd2af4c23ab39a310f768eae8aa4fe1910fe48eefb73f9d416d5b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.aletdown.label",
+      "source": "335843832f2624096020cecd4ff50ebd81228b1f5a5606ee7ca37eec0eb739c9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.aletdown.note",
+      "source": "104e859f9bf5927513d21a4e8de8293560b5f637a47eacbfb08dc9a4606b786b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.amistake.label",
+      "source": "2d8b907e1cd7bbc8afdb825277f1979ca8ca5edb1f0d59daeef97e021bb9bcbe",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.amistake.note",
+      "source": "555a2573168a7e2943496c73a4644a5530a3b240a4d549344af7fe0a19a65153",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.anargument.label",
+      "source": "2a80084dc8a47ad5265588ce5b56e20b65cf17cb87d2a1e25761c66168a4a405",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.anargument.note",
+      "source": "780255db21f15941d3700483187569b1198852e61da9b8722f5eb8eea562974a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.ascare.label",
+      "source": "2f97771ac0a781cf7353256a42b561eb023db216f6163d656fa6dfc17137fd05",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.ascare.note",
+      "source": "b197251253b79d3f41851f9ffeabf5149a50469b28e8a09019942bef6eb0624d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.asetback.label",
+      "source": "1598ed2b7c748a9b69e65482d793e490bc404e780b526448e3daa5a9fe76772c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.asetback.note",
+      "source": "b6f81d4b0c931628dcfcdf82865b71507d5a10fad5d3e985c2bb9cf648b67a6f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.badnews.label",
+      "source": "7697f4d67cd08e3e4105da7cbdb7fbc9bd17a979e588b1152b1086f3329cf353",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.badnews.note",
+      "source": "d66c6b1d7b808aa694b8f7557479212328a6c9bd1ad25cea590d905a31ae55da",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.label",
+      "source": "cd80acd8911f9b1013e7f5df191fec5bc26b924e134753482acff294d245242c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.someonehurtme.label",
+      "source": "b30be544bd0c3acadc61be786704f1b1f29aec0acb32d698c6ed4b969893e859",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.someonehurtme.note",
+      "source": "8e8321d1da9c90ac3a0fb694ecb1d429e23b839c77ae8fffa95b0eee480989de",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.somethinghard.tile",
+      "source": "d63a77c0d7a84450dd6a6d977ab4a9a674344769ae35f330335bc43951649b16",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.afirst.label",
+      "source": "56611abfd1b0d69b86fca009dd67653e61465f80452045666b69cf21394a6132",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.afirst.note",
+      "source": "08b0057282a8e6549243d3d92ee54c6c8dc54712f35e45d3a339d24dc4b4ce2e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.agoodbye.label",
+      "source": "4a87d232d99a34ffd1bc868dab8a3ac10e9a916101b5690d2660a62df43c1654",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.agoodbye.note",
+      "source": "238ecfd104ab50e2785e0c54c099834826690c94c56d93cf902221de8f39283c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.amilestone.label",
+      "source": "dc61449d83d5a3660ebd728ae85ea886294e60802ee5c28bae90d4d038f11750",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.amilestone.note",
+      "source": "a0a4ce20999b83dbdd1e6f80fffd98f4aeb27c8a11ba3723802e25826f3e6d84",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.aturningpoint.label",
+      "source": "aea1ddf62b5ddf1c7116da6b38654d48420d7536791508d1fd0f82396c4ba713",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.aturningpoint.note",
+      "source": "e49728fd161659b54ebc0ac277932da3240fb03b0e616d9fa7fb2b10305f73a4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.beautiful.label",
+      "source": "8d77b517f363588d4aad2e58e02a88b5b41b6a4c15dc380018e053c6d33bbb3b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.beautiful.note",
+      "source": "1948aeb8e911f413ecfc37d7d1c26805f8e1dc0912ca6a2a799d6bf505630070",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.funny.label",
+      "source": "626a79877aacae40a316b065210f2ec6f23c43005a05228c243c550ff1ac6f38",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.funny.note",
+      "source": "12360f7281d4041e14ff0c169fecf1bf7743fae1b12d94d23ec63e8bb108a255",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.label",
+      "source": "d1863e918b3f09a3c5804a104dc3c030375ed32b28126dc560f2f2720069508b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.peaceful.label",
+      "source": "6cabf94807d0e907c1d5bc430002975a231c7ecbfc077215238a651c50b6b3ee",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.note.moment.thisis.peaceful.note",
+      "source": "93022de258ec213f38abcaea2eed2cb9882c8fc54e52b9db021e90b06df1e74b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.glow.watch.pending",
+      "source": "2ad36e31da609ec936d244eeed01a68bc4b8f71b0a960445b200aa770abcb4bc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.glow.watch.state.micdenied",
@@ -106268,6 +108634,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.source.garmin.bluetoothrestricted",
+      "source": "e2caebff072ded2cea7bd2da7b43b41feaab53a89afdb8d04d2a8f0b6c757d33",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.source.garmin.changewatch",

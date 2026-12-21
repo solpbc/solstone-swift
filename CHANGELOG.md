@@ -8,10 +8,14 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
+- on apple watch, the notes you can tap in a glow now follow your watch's language. anything not yet translated stays in english. your own people, places and projects stay as they are in your journal.
+- on apple watch, home now tells you when a glow is still waiting for your iphone to take it.
 - the solstone app icon is now a flat sun on a plain cream background. on iphone and ipad it has a dark version and follows your clear and tinted icon settings, and on apple watch it sits on black.
 
 ### Fixed
 
+- removing glows your journal refused now says how many will be removed. before, it asked about one glow and removed all of them.
+- if a restriction on your iphone blocks Bluetooth for solstone, the Garmin watch page now says so instead of sending you to settings.
 - when your journal refuses a glow and sending it again wouldn't help, glow settings no longer offers "try again". the glow stays on your device until a journal takes it or you remove it.
 - on iphone and ipad, when your journal has stopped accepting this device, home's status button now says "pair again" instead of "connecting…". the status screen says your journal asked this device to reconnect and offers "pair again", instead of saying "connecting…" or "can't reach your journal".
 - when your device can't reach your journal, status now suggests checking that your journal is running and not blocked by a firewall, instead of suggesting that its addresses may have changed. if you connect directly, it also asks you to check that your journal is on the same network as your device.

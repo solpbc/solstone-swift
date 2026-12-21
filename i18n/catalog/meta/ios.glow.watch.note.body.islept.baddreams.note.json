@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"body > i slept … > bad dreams\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"body > i slept … > bad dreams\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "0d617748515ebbe5ec90b5f1b1f6f2bef0f4b3b6c31d587f346fc99233292265",
+  "risk": "routine",
+  "auto_merge": true
+}

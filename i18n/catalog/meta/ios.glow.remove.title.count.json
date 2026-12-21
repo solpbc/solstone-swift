@@ -1,0 +1,31 @@
+{
+  "description": "Removing takes every glow the journal would not take off this device.",
+  "context": "Confirmation title. Removing takes every glow the journal would not take off this device.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 40,
+  "source_revision": "b51e66b8ad6ea10add55f84035f6ab44d075719d562ff87823a43a33aab426ce",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

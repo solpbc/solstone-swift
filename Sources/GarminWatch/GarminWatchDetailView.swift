@@ -77,6 +77,7 @@ struct GarminWatchDetailView: View {
 
                         if pageState.deadEnd != .unpairedJournal,
                            pageState.deadEnd != .bluetoothDenied,
+                           pageState.deadEnd != .bluetoothRestricted,
                            pageState.deadEnd != .bluetoothOff
                         {
                             Text(pageState.hopLine)

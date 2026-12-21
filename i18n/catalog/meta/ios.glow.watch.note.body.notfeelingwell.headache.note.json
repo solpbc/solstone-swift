@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"body > not feeling well … > headache\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"body > not feeling well … > headache\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "6978c9ea852a201af68fc360915baeea8c26b1cae69d9ffa8284b281d41a8c97",
+  "risk": "routine",
+  "auto_merge": true
+}

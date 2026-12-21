@@ -68,6 +68,8 @@ struct GlowSettings: View {
     @State private var guide = false
     @State private var saveFailed = false
     @State private var showingDiscardConfirm = false
+    /// The glows the removal question was asked about.
+    @State private var discarding: Set<UUID> = []
 #if DEBUG
     @State private var visiblePreviews: Set<GlowScene> = []
 #endif
@@ -76,7 +78,9 @@ struct GlowSettings: View {
         Form {
             if let glowSession = self.config.glowSession, glowSession.needsAttention {
                 Section {
-                    Text(AppStrings.ios_glow_state_sendconflict())
+                    Text(glowSession.failedCount == 1
+                        ? AppStrings.ios_glow_state_sendconflict()
+                        : AppStrings.ios_glow_state_sendconflict_count(glowSession.failedCount, String(glowSession.failedCount)))
                         .accessibilityIdentifier("glow.settings.sendConflict")
                     if glowSession.canRetryAttention {
                         Button(AppStrings.ios_migration_offline_action()) {
@@ -85,21 +89,27 @@ struct GlowSettings: View {
                         .accessibilityIdentifier("glow.settings.retryAttention")
                     }
                     Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
-                        self.showingDiscardConfirm = true
+                        Task {
+                            self.discarding = await glowSession.attentionIDs()
+                            self.showingDiscardConfirm = !self.discarding.isEmpty
+                        }
                     }
                     .accessibilityIdentifier("glow.settings.discardAttention")
                     .confirmationDialog(
-                        AppStrings.ios_glow_remove_title(),
+                        self.discarding.count == 1
+                            ? AppStrings.ios_glow_remove_title()
+                            : AppStrings.ios_glow_remove_title_count(self.discarding.count, String(self.discarding.count)),
                         isPresented: self.$showingDiscardConfirm,
                         titleVisibility: .visible
                     ) {
                         Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
-                            Task { await glowSession.discardAttention() }
+                            let confirmed = self.discarding
+                            Task { await glowSession.discardAttention(confirmed) }
                         }
                         .accessibilityIdentifier("glow.settings.discardAttention.confirm")
                         Button(AppStrings.ios_app_importremovecancel(), role: .cancel) {}
                     } message: {
-                        Text(AppStrings.ios_app_importremovebodylocal())
+                        Text(AppStrings.ios_glow_remove_body(self.discarding.count))
                     }
                 }
             }

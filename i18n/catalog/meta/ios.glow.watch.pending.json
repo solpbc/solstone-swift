@@ -1,0 +1,16 @@
+{
+  "description": "One small line shown while a glow left on the watch has not reached the iphone yet.",
+  "context": "Apple Watch home. One small line shown while a glow left on the watch has not reached the iphone yet. here is the watch.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "2ad36e31da609ec936d244eeed01a68bc4b8f71b0a960445b200aa770abcb4bc",
+  "risk": "routine",
+  "auto_merge": true
+}

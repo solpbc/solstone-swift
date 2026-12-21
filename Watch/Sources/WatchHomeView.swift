@@ -105,6 +105,9 @@ struct WatchHomeView: View {
 }
 
 private extension WatchHomeView {
+    /// A glow is still on the watch: the phone hasn't confirmed it yet.
+    var glowPending: Bool { (self.model.glowOutbox?.pendingCount ?? 0) > 0 }
+
     /// A standard material behind text over the sun arc, or an opaque fill under Reduce Transparency.
     @ViewBuilder
     func underlay(_ shape: some Shape) -> some View {
@@ -162,6 +165,10 @@ private extension WatchHomeView {
 
                 if let subtext = face.compactHandoff?.subtext {
                     self.smallLine(subtext)
+                }
+
+                if self.glowPending {
+                    self.smallLine(AppStrings.ios_glow_watch_pending())
                 }
 
                 Text(face.linkLine)

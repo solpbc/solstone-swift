@@ -7,21 +7,48 @@ import os
 
 private let watchGlowTapLog = Logger(subsystem: "app.solstone.swift", category: "watch-glow-tap")
 
+/// The tap menu's shape. Its words live in the string catalog, keyed by each choice's full path.
 nonisolated struct WatchGlowQuickNotes: Decodable, Sendable {
     let v: Int
     let categories: [Choice]
 
     nonisolated struct Choice: Decodable, Equatable, Sendable {
         let id: String
-        let label: String
-        let tile: String?
         let symbol: String
-        let note: String?
+        /// Whether the catalog has a shorter label for the tile and back button.
+        let tile: Bool?
         let dyn: String?
-        let dynTpl: String?
-        /// Optional row label for an owner word (`{x}` is the word); absent shows the word alone.
-        let dynLabel: String?
+        /// Whether the catalog has a row label for an owner word; otherwise the word stands alone.
+        let dynLabel: Bool?
         let choices: [Choice]?
+
+        var isLeaf: Bool { self.choices == nil }
+    }
+
+    enum Field: String, CaseIterable {
+        case label, tile, note, template, row
+    }
+
+    /// Catalog ids allow only lowercase letters and digits between dots, so `_` is dropped.
+    static func messageID(_ path: [String], _ field: Field) -> String {
+        let segments = path.map { $0.filter { $0 != "_" && $0 != "-" } }
+        return (["ios", "glow", "watch", "note"] + segments + [field.rawValue]).joined(separator: ".")
+    }
+
+    static func resourceKey(_ path: [String], _ field: Field) -> String {
+        "m" + self.messageID(path, field).utf8.map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func text(_ path: [String], _ field: Field, _ arguments: String...) -> String {
+        AppStrings.render(self.resourceKey(path, field), arguments)
+    }
+
+    /// The composed note is kept in the journal, so the catalog's invisible direction marks
+    /// around the owner's word come off.
+    static func composedNote(_ path: [String], word: String) -> String {
+        self.text(path, .template, word)
+            .filter { $0 != "\u{2068}" && $0 != "\u{2069}" }
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func loadBundled() throws -> WatchGlowQuickNotes {
@@ -110,7 +137,7 @@ final class WatchGlowTapSession {
         if self.path.count == 1, let category = WatchGlowTappedCategory(rawValue: last.id) {
             return Self.localizedCategoryLabel(category)
         }
-        return last.tile ?? last.label
+        return Self.shortLabel(last, path: self.path.map(\.id))
     }
 
     /// Computes the active menu choices with live owner words spliced at index 4 of any `dyn` node.
@@ -128,7 +155,7 @@ final class WatchGlowTapSession {
                     displayLabel: localized,
                     tileLabel: localized,
                     symbol: categoryChoice.symbol,
-                    note: categoryChoice.note,
+                    note: nil,
                     dynamicWord: nil,
                     sourceChoice: categoryChoice,
                     category: category,
@@ -143,26 +170,23 @@ final class WatchGlowTapSession {
 
         let parentParts = self.path.map(\.id)
         let parentPathKey = parentParts.joined(separator: "/")
-        let staticChoices = (current.choices ?? []).map { child in
-            WatchGlowTapChoice(
+        let staticChoices = (current.choices ?? []).map { child -> WatchGlowTapChoice in
+            let childParts = parentParts + [child.id]
+            return WatchGlowTapChoice(
                 id: "static:\(parentPathKey)/\(child.id)",
                 canonicalID: child.id,
-                displayLabel: child.label,
-                tileLabel: child.tile ?? child.label,
+                displayLabel: WatchGlowQuickNotes.text(childParts, .label),
+                tileLabel: Self.shortLabel(child, path: childParts),
                 symbol: child.symbol,
-                note: child.note,
+                note: child.isLeaf ? WatchGlowQuickNotes.text(childParts, .note) : nil,
                 dynamicWord: nil,
                 sourceChoice: child,
                 category: rootCategory,
-                canonicalParts: parentParts + [child.id]
+                canonicalParts: childParts
             )
         }
 
-        guard let dynKind = current.dyn,
-              let template = current.dynTpl
-        else {
-            return staticChoices
-        }
+        guard let dynKind = current.dyn else { return staticChoices }
 
         let dynamicWords = self.dynamicWords(for: dynKind)
         guard !dynamicWords.isEmpty else { return staticChoices }
@@ -171,10 +195,11 @@ final class WatchGlowTapSession {
         let dynamicChoices = dynamicWords.compactMap { typed -> WatchGlowTapChoice? in
             let display = typed.display.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !display.isEmpty else { return nil }
-            let composed = template.replacingOccurrences(of: "{x}", with: display)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let composed = WatchGlowQuickNotes.composedNote(parentParts, word: display)
             guard !composed.isEmpty else { return nil }
-            let rowLabel = current.dynLabel?.replacingOccurrences(of: "{x}", with: display) ?? display
+            let rowLabel = current.dynLabel == true
+                ? WatchGlowQuickNotes.text(parentParts, .row, display)
+                : display
             return WatchGlowTapChoice(
                 id: "dyn:\(typed.kind.rawValue):\(typed.word)",
                 canonicalID: current.id,
@@ -185,7 +210,7 @@ final class WatchGlowTapSession {
                 dynamicWord: typed,
                 sourceChoice: nil,
                 category: rootCategory,
-                // Keep canonical English menu path in `parts` without duplicating `word.value`.
+                // Keep the canonical menu path in `parts`, the same in every language, without duplicating `word.value`.
                 canonicalParts: parentParts
             )
         }
@@ -279,6 +304,10 @@ final class WatchGlowTapSession {
 
     func commitSelection(_ selection: WatchGlowTapSelection) {
         self.recordSelection(selection)
+    }
+
+    private static func shortLabel(_ choice: WatchGlowQuickNotes.Choice, path: [String]) -> String {
+        WatchGlowQuickNotes.text(path, choice.tile == true ? .tile : .label)
     }
 
     static func localizedCategoryLabel(_ category: WatchGlowTappedCategory) -> String {

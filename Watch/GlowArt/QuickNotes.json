@@ -3,464 +3,320 @@
   "categories": [
     {
       "id": "feel",
-      "label": "feel",
       "symbol": "heart",
       "choices": [
         {
           "id": "happy",
-          "label": "happy",
-          "symbol": "face.smiling",
-          "note": "i feel happy"
+          "symbol": "face.smiling"
         },
         {
           "id": "sad",
-          "label": "sad",
-          "symbol": "cloud.rain",
-          "note": "i feel sad"
+          "symbol": "cloud.rain"
         },
         {
           "id": "confused",
-          "label": "confused",
-          "symbol": "questionmark.circle",
-          "note": "i feel confused"
+          "symbol": "questionmark.circle"
         },
         {
           "id": "mad",
-          "label": "mad",
-          "symbol": "flame",
-          "note": "i feel mad"
+          "symbol": "flame"
         },
         {
           "id": "calm",
-          "label": "calm",
-          "symbol": "water.waves",
-          "note": "i feel calm"
+          "symbol": "water.waves"
         },
         {
           "id": "grateful",
-          "label": "grateful",
-          "symbol": "hands.sparkles",
-          "note": "i feel grateful"
+          "symbol": "hands.sparkles"
         },
         {
           "id": "proud",
-          "label": "proud",
-          "symbol": "trophy",
-          "note": "i feel proud"
+          "symbol": "trophy"
         },
         {
           "id": "hopeful",
-          "label": "hopeful",
-          "symbol": "sunrise",
-          "note": "i feel hopeful"
+          "symbol": "sunrise"
         },
         {
           "id": "loved",
-          "label": "loved",
-          "symbol": "heart",
-          "note": "i feel loved"
+          "symbol": "heart"
         },
         {
           "id": "excited",
-          "label": "excited",
-          "symbol": "sparkles",
-          "note": "i feel excited"
+          "symbol": "sparkles"
         },
         {
           "id": "relieved",
-          "label": "relieved",
-          "symbol": "wind",
-          "note": "i feel relieved"
+          "symbol": "wind"
         },
         {
           "id": "anxious",
-          "label": "anxious",
-          "symbol": "bolt",
-          "note": "i feel anxious"
+          "symbol": "bolt"
         },
         {
           "id": "stressed",
-          "label": "stressed",
-          "symbol": "flame",
-          "note": "i feel stressed"
+          "symbol": "flame"
         },
         {
           "id": "overwhelmed",
-          "label": "overwhelmed",
-          "symbol": "cloud.rain",
-          "note": "i feel overwhelmed"
+          "symbol": "cloud.rain"
         },
         {
           "id": "restless",
-          "label": "restless",
-          "symbol": "wind",
-          "note": "i feel restless"
+          "symbol": "wind"
         },
         {
           "id": "lonely",
-          "label": "lonely",
-          "symbol": "person",
-          "note": "i feel lonely"
+          "symbol": "person"
         },
         {
           "id": "hurt",
-          "label": "hurt",
-          "symbol": "heart.slash",
-          "note": "i feel hurt"
+          "symbol": "heart.slash"
         },
         {
           "id": "let_down",
-          "label": "let down",
-          "symbol": "cloud",
-          "note": "i feel let down"
+          "symbol": "cloud"
         },
         {
           "id": "numb",
-          "label": "numb",
-          "symbol": "square.stack.3d.up",
-          "note": "i feel numb"
+          "symbol": "square.stack.3d.up"
         },
         {
           "id": "i_need_a_moment",
-          "label": "i need a moment",
-          "symbol": "hourglass",
-          "note": "i need a moment"
+          "symbol": "hourglass"
         },
         {
           "id": "i_don_t_know_what_i_feel",
-          "label": "i don't know what i feel",
-          "symbol": "questionmark.circle",
-          "note": "i don't know what i feel"
+          "symbol": "questionmark.circle"
         },
         {
           "id": "today_is_a_good_day",
-          "label": "today is a good day",
-          "symbol": "sun.max",
-          "note": "today is a good day"
+          "symbol": "sun.max"
         },
         {
           "id": "today_is_a_hard_day",
-          "label": "today is a hard day",
-          "symbol": "cloud",
-          "note": "today is a hard day"
+          "symbol": "cloud"
         }
       ]
     },
     {
       "id": "body",
-      "label": "body",
       "symbol": "waveform.path.ecg",
       "choices": [
         {
           "id": "i_m_tired",
-          "label": "i'm tired",
-          "symbol": "battery.25percent",
-          "note": "i'm tired"
+          "symbol": "battery.25percent"
         },
         {
           "id": "i_slept",
-          "label": "i slept …",
           "symbol": "bed.double",
           "choices": [
             {
               "id": "well",
-              "label": "well",
-              "symbol": "moon.stars",
-              "note": "i slept well"
+              "symbol": "moon.stars"
             },
             {
               "id": "badly",
-              "label": "badly",
-              "symbol": "cloud",
-              "note": "i slept badly"
+              "symbol": "cloud"
             },
             {
               "id": "too_little",
-              "label": "too little",
-              "symbol": "battery.25percent",
-              "note": "i didn't sleep enough"
+              "symbol": "battery.25percent"
             },
             {
               "id": "a_lot",
-              "label": "a lot",
-              "symbol": "bed.double",
-              "note": "i slept a lot"
+              "symbol": "bed.double"
             },
             {
               "id": "woke_up_a_lot",
-              "label": "woke up a lot",
-              "symbol": "alarm",
-              "note": "i woke up a lot last night"
+              "symbol": "alarm"
             },
             {
               "id": "had_a_nap",
-              "label": "had a nap",
-              "symbol": "bed.double",
-              "note": "i just had a nap"
+              "symbol": "bed.double"
             },
             {
               "id": "bad_dreams",
-              "label": "bad dreams",
-              "symbol": "cloud",
-              "note": "i had bad dreams"
+              "symbol": "cloud"
             }
           ]
         },
         {
           "id": "i_just_ate",
-          "label": "i just ate …",
           "symbol": "fork.knife",
           "choices": [
             {
               "id": "breakfast",
-              "label": "breakfast",
-              "symbol": "cup.and.saucer",
-              "note": "i just had breakfast"
+              "symbol": "cup.and.saucer"
             },
             {
               "id": "lunch",
-              "label": "lunch",
-              "symbol": "takeoutbag.and.cup.and.straw",
-              "note": "i just had lunch"
+              "symbol": "takeoutbag.and.cup.and.straw"
             },
             {
               "id": "dinner",
-              "label": "dinner",
-              "symbol": "fork.knife",
-              "note": "i just had dinner"
+              "symbol": "fork.knife"
             },
             {
               "id": "a_snack",
-              "label": "a snack",
-              "symbol": "carrot",
-              "note": "i just had a snack"
+              "symbol": "carrot"
             },
             {
               "id": "something_light",
-              "label": "something light",
-              "symbol": "leaf",
-              "note": "i just ate something light"
+              "symbol": "leaf"
             },
             {
               "id": "something_heavy",
-              "label": "something heavy",
-              "symbol": "fork.knife",
-              "note": "i just ate something heavy"
+              "symbol": "fork.knife"
             },
             {
               "id": "a_lot",
-              "label": "a lot",
-              "symbol": "fork.knife",
-              "note": "i ate a lot"
+              "symbol": "fork.knife"
             },
             {
               "id": "skipped_a_meal",
-              "label": "skipped a meal",
-              "symbol": "clock",
-              "note": "i skipped a meal"
+              "symbol": "clock"
             }
           ]
         },
         {
           "id": "not_feeling_well",
-          "label": "not feeling well …",
           "symbol": "thermometer.medium",
-          "tile": "unwell …",
+          "tile": true,
           "choices": [
             {
               "id": "headache",
-              "label": "headache",
-              "symbol": "brain",
-              "note": "i have a headache"
+              "symbol": "brain"
             },
             {
               "id": "stomach",
-              "label": "stomach",
-              "symbol": "drop",
-              "note": "my stomach is upset"
+              "symbol": "drop"
             },
             {
               "id": "cold_or_flu",
-              "label": "cold or flu",
-              "symbol": "thermometer.medium",
-              "note": "i think i have a cold or the flu"
+              "symbol": "thermometer.medium"
             },
             {
               "id": "in_pain",
-              "label": "in pain",
-              "symbol": "bandage",
-              "note": "i'm in pain"
+              "symbol": "bandage"
             },
             {
               "id": "nauseous",
-              "label": "nauseous",
-              "symbol": "drop",
-              "note": "i feel sick"
+              "symbol": "drop"
             },
             {
               "id": "dizzy",
-              "label": "dizzy",
-              "symbol": "arrow.triangle.2.circlepath",
-              "note": "i feel dizzy"
+              "symbol": "arrow.triangle.2.circlepath"
             },
             {
               "id": "sore_throat",
-              "label": "sore throat",
-              "symbol": "thermometer.medium",
-              "note": "i have a sore throat"
+              "symbol": "thermometer.medium"
             },
             {
               "id": "allergies",
-              "label": "allergies",
-              "symbol": "allergens",
-              "note": "my allergies are bad"
+              "symbol": "allergens"
             },
             {
               "id": "back_pain",
-              "label": "back pain",
-              "symbol": "bandage",
-              "note": "my back hurts"
+              "symbol": "bandage"
             },
             {
               "id": "a_fever",
-              "label": "a fever",
-              "symbol": "thermometer.medium",
-              "note": "i have a fever"
+              "symbol": "thermometer.medium"
             }
           ]
         },
         {
           "id": "my_energy_is",
-          "label": "my energy is …",
           "symbol": "battery.50percent",
           "choices": [
             {
               "id": "high",
-              "label": "high",
-              "symbol": "battery.100percent",
-              "note": "my energy is high"
+              "symbol": "battery.100percent"
             },
             {
               "id": "okay",
-              "label": "okay",
-              "symbol": "battery.50percent",
-              "note": "my energy is okay"
+              "symbol": "battery.50percent"
             },
             {
               "id": "low",
-              "label": "low",
-              "symbol": "battery.25percent",
-              "note": "my energy is low"
+              "symbol": "battery.25percent"
             },
             {
               "id": "gone",
-              "label": "gone",
-              "symbol": "battery.0percent",
-              "note": "my energy is gone"
+              "symbol": "battery.0percent"
             }
           ]
         },
         {
           "id": "i_was_active",
-          "label": "i was active …",
           "symbol": "figure.walk",
           "choices": [
             {
               "id": "walk",
-              "label": "walk",
-              "symbol": "figure.walk",
-              "note": "i just went for a walk"
+              "symbol": "figure.walk"
             },
             {
               "id": "run",
-              "label": "run",
-              "symbol": "figure.run",
-              "note": "i just went for a run"
+              "symbol": "figure.run"
             },
             {
               "id": "workout",
-              "label": "workout",
-              "symbol": "dumbbell",
-              "note": "i just worked out"
+              "symbol": "dumbbell"
             },
             {
               "id": "stretch",
-              "label": "stretch",
-              "symbol": "figure.flexibility",
-              "note": "i just stretched"
+              "symbol": "figure.flexibility"
             },
             {
               "id": "yoga",
-              "label": "yoga",
-              "symbol": "figure.yoga",
-              "note": "i just did yoga"
+              "symbol": "figure.yoga"
             },
             {
               "id": "bike_ride",
-              "label": "bike ride",
-              "symbol": "bicycle",
-              "note": "i just went for a ride"
+              "symbol": "bicycle"
             },
             {
               "id": "swim",
-              "label": "swim",
-              "symbol": "water.waves",
-              "note": "i just went for a swim"
+              "symbol": "water.waves"
             },
             {
               "id": "sport",
-              "label": "sport",
-              "symbol": "trophy",
-              "note": "i just played a sport"
+              "symbol": "trophy"
             }
           ]
         },
         {
           "id": "i_took_my_medicine",
-          "label": "i took my medicine",
-          "symbol": "pills",
-          "note": "i took my medicine"
+          "symbol": "pills"
         },
         {
           "id": "i_drank_water",
-          "label": "i drank water",
-          "symbol": "waterbottle",
-          "note": "i drank water"
+          "symbol": "waterbottle"
         },
         {
           "id": "i_m_hungry",
-          "label": "i'm hungry",
-          "symbol": "fork.knife",
-          "note": "i'm hungry"
+          "symbol": "fork.knife"
         },
         {
           "id": "my_period",
-          "label": "my period …",
           "symbol": "drop",
           "choices": [
             {
               "id": "started",
-              "label": "started",
-              "symbol": "drop",
-              "note": "my period started"
+              "symbol": "drop"
             },
             {
               "id": "ended",
-              "label": "ended",
-              "symbol": "checkmark",
-              "note": "my period ended"
+              "symbol": "checkmark"
             },
             {
               "id": "cramps",
-              "label": "cramps",
-              "symbol": "bandage",
-              "note": "i have cramps"
+              "symbol": "bandage"
             },
             {
               "id": "heavy_day",
-              "label": "heavy day",
-              "symbol": "drop",
-              "note": "my period is heavy today"
+              "symbol": "drop"
             }
           ]
         }
@@ -468,306 +324,213 @@
     },
     {
       "id": "moment",
-      "label": "moment",
       "symbol": "flag",
       "choices": [
         {
           "id": "something_good",
-          "label": "something good …",
           "symbol": "sparkles",
-          "tile": "good …",
+          "tile": true,
           "choices": [
             {
               "id": "good_news",
-              "label": "good news",
-              "symbol": "envelope.open",
-              "note": "i just got good news"
+              "symbol": "envelope.open"
             },
             {
               "id": "a_small_win",
-              "label": "a small win",
-              "symbol": "trophy",
-              "note": "a small win just now"
+              "symbol": "trophy"
             },
             {
               "id": "a_kind_moment",
-              "label": "a kind moment",
-              "symbol": "hands.sparkles",
-              "note": "a kind moment just now"
+              "symbol": "hands.sparkles"
             },
             {
               "id": "a_good_laugh",
-              "label": "a good laugh",
-              "symbol": "face.smiling",
-              "note": "i just had a good laugh"
+              "symbol": "face.smiling"
             },
             {
               "id": "a_nice_surprise",
-              "label": "a nice surprise",
-              "symbol": "gift",
-              "note": "a nice surprise just now"
+              "symbol": "gift"
             },
             {
               "id": "made_progress",
-              "label": "made progress",
-              "symbol": "chart.line.uptrend.xyaxis",
-              "note": "i just made progress"
+              "symbol": "chart.line.uptrend.xyaxis"
             },
             {
               "id": "someone_helped_me",
-              "label": "someone helped me",
-              "symbol": "hands.sparkles",
-              "note": "someone just helped me"
+              "symbol": "hands.sparkles"
             },
             {
               "id": "i_helped_someone",
-              "label": "i helped someone",
-              "symbol": "hands.sparkles",
-              "note": "i just helped someone"
+              "symbol": "hands.sparkles"
             }
           ]
         },
         {
           "id": "something_hard",
-          "label": "something hard …",
           "symbol": "cloud.rain",
-          "tile": "hard …",
+          "tile": true,
           "choices": [
             {
               "id": "bad_news",
-              "label": "bad news",
-              "symbol": "envelope",
-              "note": "i just got bad news"
+              "symbol": "envelope"
             },
             {
               "id": "an_argument",
-              "label": "an argument",
-              "symbol": "bubble.left",
-              "note": "i just had an argument"
+              "symbol": "bubble.left"
             },
             {
               "id": "a_setback",
-              "label": "a setback",
-              "symbol": "chart.line.downtrend.xyaxis",
-              "note": "a setback just now"
+              "symbol": "chart.line.downtrend.xyaxis"
             },
             {
               "id": "a_scare",
-              "label": "a scare",
-              "symbol": "bolt",
-              "note": "i just had a scare"
+              "symbol": "bolt"
             },
             {
               "id": "a_mistake",
-              "label": "a mistake",
-              "symbol": "xmark.circle",
-              "note": "i just made a mistake"
+              "symbol": "xmark.circle"
             },
             {
               "id": "a_hard_talk",
-              "label": "a hard talk",
-              "symbol": "bubble.left",
-              "note": "i just had a hard conversation"
+              "symbol": "bubble.left"
             },
             {
               "id": "a_letdown",
-              "label": "a letdown",
-              "symbol": "cloud",
-              "note": "something let me down just now"
+              "symbol": "cloud"
             },
             {
               "id": "someone_hurt_me",
-              "label": "someone hurt me",
-              "symbol": "heart.slash",
-              "note": "someone just hurt me"
+              "symbol": "heart.slash"
             }
           ]
         },
         {
           "id": "i_m_with",
-          "label": "i'm with …",
           "symbol": "person.2",
           "dyn": "people",
-          "dynTpl": "i'm with {x}",
           "choices": [
             {
               "id": "family",
-              "label": "family",
-              "symbol": "person.2",
-              "note": "i'm with family"
+              "symbol": "person.2"
             },
             {
               "id": "a_friend",
-              "label": "a friend",
-              "symbol": "person",
-              "note": "i'm with a friend"
+              "symbol": "person"
             },
             {
               "id": "my_partner",
-              "label": "my partner",
-              "symbol": "heart",
-              "note": "i'm with my partner"
+              "symbol": "heart"
             },
             {
               "id": "work_people",
-              "label": "work people",
-              "symbol": "briefcase",
-              "note": "i'm with people from work"
+              "symbol": "briefcase"
             },
             {
               "id": "by_myself",
-              "label": "by myself",
-              "symbol": "person",
-              "note": "i'm by myself"
+              "symbol": "person"
             },
             {
               "id": "a_crowd",
-              "label": "a crowd",
-              "symbol": "person.2",
-              "note": "i'm in a crowd"
+              "symbol": "person.2"
             }
           ]
         },
         {
           "id": "i_m_at",
-          "label": "i'm at …",
           "symbol": "mappin.and.ellipse",
           "dyn": "places",
-          "dynTpl": "i'm at {x}",
           "choices": [
             {
               "id": "home",
-              "label": "home",
-              "symbol": "house",
-              "note": "i'm at home"
+              "symbol": "house"
             },
             {
               "id": "work",
-              "label": "work",
-              "symbol": "briefcase",
-              "note": "i'm at work"
+              "symbol": "briefcase"
             },
             {
               "id": "outside",
-              "label": "outside",
-              "symbol": "tree",
-              "note": "i'm outside"
+              "symbol": "tree"
             },
             {
               "id": "somewhere_new",
-              "label": "somewhere new",
-              "symbol": "mappin.and.ellipse",
-              "note": "i'm somewhere new"
+              "symbol": "mappin.and.ellipse"
             },
             {
               "id": "on_the_road",
-              "label": "on the road",
-              "symbol": "car",
-              "note": "i'm on the road"
+              "symbol": "car"
             },
             {
               "id": "the_doctor",
-              "label": "the doctor",
-              "symbol": "stethoscope",
-              "note": "i'm at the doctor"
+              "symbol": "stethoscope"
             }
           ]
         },
         {
           "id": "this_is",
-          "label": "this is …",
           "symbol": "star",
           "choices": [
             {
               "id": "a_first",
-              "label": "a first",
-              "symbol": "star",
-              "note": "this is a first"
+              "symbol": "star"
             },
             {
               "id": "a_milestone",
-              "label": "a milestone",
-              "symbol": "flag",
-              "note": "this is a milestone"
+              "symbol": "flag"
             },
             {
               "id": "funny",
-              "label": "funny",
-              "symbol": "face.smiling",
-              "note": "this is funny"
+              "symbol": "face.smiling"
             },
             {
               "id": "beautiful",
-              "label": "beautiful",
-              "symbol": "mountain.2",
-              "note": "this is beautiful"
+              "symbol": "mountain.2"
             },
             {
               "id": "peaceful",
-              "label": "peaceful",
-              "symbol": "leaf",
-              "note": "this is peaceful"
+              "symbol": "leaf"
             },
             {
               "id": "a_goodbye",
-              "label": "a goodbye",
-              "symbol": "hand.raised",
-              "note": "this is a goodbye"
+              "symbol": "hand.raised"
             },
             {
               "id": "a_turning_point",
-              "label": "a turning point",
-              "symbol": "arrow.triangle.branch",
-              "note": "this is a turning point"
+              "symbol": "arrow.triangle.branch"
             }
           ]
         },
         {
           "id": "my_day",
-          "label": "my day …",
           "symbol": "sun.max",
           "choices": [
             {
               "id": "woke_up",
-              "label": "woke up",
-              "symbol": "sunrise",
-              "note": "i just woke up"
+              "symbol": "sunrise"
             },
             {
               "id": "heading_out",
-              "label": "heading out",
-              "symbol": "door.left.hand.open",
-              "note": "i'm heading out"
+              "symbol": "door.left.hand.open"
             },
             {
               "id": "back_home",
-              "label": "back home",
-              "symbol": "house",
-              "note": "i'm back home"
+              "symbol": "house"
             },
             {
               "id": "going_to_bed",
-              "label": "going to bed",
-              "symbol": "moon",
-              "note": "i'm going to bed"
+              "symbol": "moon"
             },
             {
               "id": "starting_work",
-              "label": "starting work",
-              "symbol": "briefcase",
-              "note": "i'm starting work"
+              "symbol": "briefcase"
             },
             {
               "id": "taking_a_break",
-              "label": "taking a break",
-              "symbol": "cup.and.saucer",
-              "note": "i'm taking a break"
+              "symbol": "cup.and.saucer"
             },
             {
               "id": "done_for_the_day",
-              "label": "done for the day",
-              "symbol": "checkmark",
-              "note": "i'm done for the day"
+              "symbol": "checkmark"
             }
           ]
         }
@@ -775,319 +538,224 @@
     },
     {
       "id": "mind",
-      "label": "mind",
       "symbol": "lightbulb",
       "choices": [
         {
           "id": "an_idea",
-          "label": "an idea …",
           "symbol": "lightbulb",
           "dyn": "projects",
-          "dynTpl": "i had an idea about {x}",
           "choices": [
             {
               "id": "work",
-              "label": "work",
-              "symbol": "briefcase",
-              "note": "i had an idea about work"
+              "symbol": "briefcase"
             },
             {
               "id": "home",
-              "label": "home",
-              "symbol": "house",
-              "note": "i had an idea about home"
+              "symbol": "house"
             },
             {
               "id": "someone",
-              "label": "someone",
-              "symbol": "person",
-              "note": "i had an idea about someone"
+              "symbol": "person"
             },
             {
               "id": "something_to_make",
-              "label": "something to make",
-              "symbol": "pencil",
-              "note": "i had an idea for something to make"
+              "symbol": "pencil"
             }
           ]
         },
         {
           "id": "i_m_thinking_about",
-          "label": "i'm thinking about …",
           "symbol": "location.north",
-          "tile": "thinking of …",
+          "tile": true,
           "dyn": "people",
-          "dynTpl": "i'm thinking about {x}",
           "choices": [
             {
               "id": "someone",
-              "label": "someone",
-              "symbol": "person",
-              "note": "i'm thinking about someone"
+              "symbol": "person"
             },
             {
               "id": "work",
-              "label": "work",
-              "symbol": "briefcase",
-              "note": "i'm thinking about work"
+              "symbol": "briefcase"
             },
             {
               "id": "what_s_next",
-              "label": "what's next",
-              "symbol": "location.north",
-              "note": "i'm thinking about what's next"
+              "symbol": "location.north"
             },
             {
               "id": "the_past",
-              "label": "the past",
-              "symbol": "clock.arrow.circlepath",
-              "note": "i'm thinking about the past"
+              "symbol": "clock.arrow.circlepath"
             },
             {
               "id": "money",
-              "label": "money",
-              "symbol": "wallet.bifold",
-              "note": "i'm thinking about money"
+              "symbol": "wallet.bifold"
             },
             {
               "id": "my_health",
-              "label": "my health",
-              "symbol": "heart.text.square",
-              "note": "i'm thinking about my health"
+              "symbol": "heart.text.square"
             },
             {
               "id": "family",
-              "label": "family",
-              "symbol": "person.2",
-              "note": "i'm thinking about family"
+              "symbol": "person.2"
             },
             {
               "id": "home",
-              "label": "home",
-              "symbol": "house",
-              "note": "i'm thinking about home"
+              "symbol": "house"
             }
           ]
         },
         {
           "id": "i_decided",
-          "label": "i decided …",
           "symbol": "checkmark",
           "choices": [
             {
               "id": "work",
-              "label": "work",
-              "symbol": "briefcase",
-              "note": "i made a decision about work"
+              "symbol": "briefcase"
             },
             {
               "id": "someone",
-              "label": "someone",
-              "symbol": "person",
-              "note": "i made a decision about someone"
+              "symbol": "person"
             },
             {
               "id": "myself",
-              "label": "myself",
-              "symbol": "person",
-              "note": "i made a decision about myself"
+              "symbol": "person"
             },
             {
               "id": "money",
-              "label": "money",
-              "symbol": "wallet.bifold",
-              "note": "i made a decision about money"
+              "symbol": "wallet.bifold"
             },
             {
               "id": "home",
-              "label": "home",
-              "symbol": "house",
-              "note": "i made a decision about home"
+              "symbol": "house"
             },
             {
               "id": "my_health",
-              "label": "my health",
-              "symbol": "heart.text.square",
-              "note": "i made a decision about my health"
+              "symbol": "heart.text.square"
             }
           ]
         },
         {
           "id": "i_m_worried_about",
-          "label": "i'm worried about …",
           "symbol": "cloud",
-          "tile": "worried …",
+          "tile": true,
           "dyn": "people",
-          "dynTpl": "i'm worried about {x}",
           "choices": [
             {
               "id": "work",
-              "label": "work",
-              "symbol": "briefcase",
-              "note": "i'm worried about work"
+              "symbol": "briefcase"
             },
             {
               "id": "money",
-              "label": "money",
-              "symbol": "wallet.bifold",
-              "note": "i'm worried about money"
+              "symbol": "wallet.bifold"
             },
             {
               "id": "my_health",
-              "label": "my health",
-              "symbol": "heart.text.square",
-              "note": "i'm worried about my health"
+              "symbol": "heart.text.square"
             },
             {
               "id": "someone",
-              "label": "someone",
-              "symbol": "person",
-              "note": "i'm worried about someone"
+              "symbol": "person"
             },
             {
               "id": "family",
-              "label": "family",
-              "symbol": "person.2",
-              "note": "i'm worried about family"
+              "symbol": "person.2"
             },
             {
               "id": "the_future",
-              "label": "the future",
-              "symbol": "location.north",
-              "note": "i'm worried about the future"
+              "symbol": "location.north"
             },
             {
               "id": "a_deadline",
-              "label": "a deadline",
-              "symbol": "clock",
-              "note": "i'm worried about a deadline"
+              "symbol": "clock"
             }
           ]
         },
         {
           "id": "remember_to",
-          "label": "remember to …",
           "symbol": "bookmark",
           "dyn": "people",
-          "dynTpl": "remember to call {x}",
-          "dynLabel": "call {x}",
+          "dynLabel": true,
           "choices": [
             {
               "id": "call_someone",
-              "label": "call someone",
-              "symbol": "phone",
-              "note": "remember to call someone"
+              "symbol": "phone"
             },
             {
               "id": "buy_something",
-              "label": "buy something",
-              "symbol": "bag",
-              "note": "remember to buy something"
+              "symbol": "bag"
             },
             {
               "id": "finish_something",
-              "label": "finish something",
-              "symbol": "checkmark",
-              "note": "remember to finish something"
+              "symbol": "checkmark"
             },
             {
               "id": "a_date",
-              "label": "a date",
-              "symbol": "calendar",
-              "note": "remember a date"
+              "symbol": "calendar"
             }
           ]
         },
         {
           "id": "my_mind_is",
-          "label": "my mind is …",
           "symbol": "brain",
           "choices": [
             {
               "id": "clear",
-              "label": "clear",
-              "symbol": "sun.max",
-              "note": "my mind is clear"
+              "symbol": "sun.max"
             },
             {
               "id": "busy",
-              "label": "busy",
-              "symbol": "square.stack.3d.up",
-              "note": "my mind is busy"
+              "symbol": "square.stack.3d.up"
             },
             {
               "id": "racing",
-              "label": "racing",
-              "symbol": "bolt",
-              "note": "my mind is racing"
+              "symbol": "bolt"
             },
             {
               "id": "wandering",
-              "label": "wandering",
-              "symbol": "cloud",
-              "note": "my mind is wandering"
+              "symbol": "cloud"
             }
           ]
         },
         {
           "id": "come_back_to",
-          "label": "come back to …",
           "symbol": "clock.arrow.circlepath",
           "choices": [
             {
               "id": "this_talk",
-              "label": "this talk",
-              "symbol": "bubble.left",
-              "note": "come back to this conversation"
+              "symbol": "bubble.left"
             },
             {
               "id": "this_place",
-              "label": "this place",
-              "symbol": "mappin.and.ellipse",
-              "note": "come back to this place"
+              "symbol": "mappin.and.ellipse"
             },
             {
               "id": "this_idea",
-              "label": "this idea",
-              "symbol": "lightbulb",
-              "note": "come back to this idea"
+              "symbol": "lightbulb"
             },
             {
               "id": "this_feeling",
-              "label": "this feeling",
-              "symbol": "heart",
-              "note": "come back to this feeling"
+              "symbol": "heart"
             }
           ]
         },
         {
           "id": "i_m_stuck",
-          "label": "i'm stuck …",
           "symbol": "square.stack.3d.up",
           "choices": [
             {
               "id": "on_a_task",
-              "label": "on a task",
-              "symbol": "checkmark",
-              "note": "i'm stuck on a task"
+              "symbol": "checkmark"
             },
             {
               "id": "on_a_choice",
-              "label": "on a choice",
-              "symbol": "arrow.triangle.branch",
-              "note": "i'm stuck on a decision"
+              "symbol": "arrow.triangle.branch"
             },
             {
               "id": "with_someone",
-              "label": "with someone",
-              "symbol": "person",
-              "note": "things are stuck with someone"
+              "symbol": "person"
             },
             {
               "id": "in_a_feeling",
-              "label": "in a feeling",
-              "symbol": "cloud",
-              "note": "i'm stuck in a feeling"
+              "symbol": "cloud"
             }
           ]
         }

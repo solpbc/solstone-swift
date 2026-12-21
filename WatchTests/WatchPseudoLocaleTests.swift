@@ -229,6 +229,26 @@ nonisolated final class WatchPseudoLocaleTests: XCTestCase {
         for category in WatchGlowTappedCategory.allCases {
             record("state.watch_glow.category.\(category.rawValue)", WatchGlowTapSession.localizedCategoryLabel(category))
         }
+        record("state.watch_glow.pending", AppStrings.ios_glow_watch_pending())
+        func recordNotes(_ choices: [WatchGlowQuickNotes.Choice], path: [String]) {
+            for choice in choices {
+                let here = path + [choice.id]
+                let key = here.joined(separator: ".")
+                record("state.watch_glow.note.\(key).label", WatchGlowQuickNotes.text(here, .label))
+                if choice.tile == true { record("state.watch_glow.note.\(key).tile", WatchGlowQuickNotes.text(here, .tile)) }
+                if choice.isLeaf { record("state.watch_glow.note.\(key).note", WatchGlowQuickNotes.text(here, .note)) }
+                if choice.dyn != nil {
+                    let note = WatchGlowQuickNotes.composedNote(here, word: "3")
+                    XCTAssertFalse(note.contains("\u{2068}") || note.contains("\u{2069}"))
+                    record("state.watch_glow.note.\(key).template", note)
+                }
+                if choice.dynLabel == true { record("state.watch_glow.note.\(key).row", WatchGlowQuickNotes.text(here, .row, "3")) }
+                recordNotes(choice.choices ?? [], path: here)
+            }
+        }
+        for root in try WatchGlowQuickNotes.loadBundled().categories {
+            recordNotes(root.choices ?? [], path: [root.id])
+        }
         record("state.watch_glow.tap.recent", AppStrings.ios_glow_watch_tap_recent())
         record("state.watch_glow.tap.voice", AppStrings.ios_glow_watch_tap_voice())
 

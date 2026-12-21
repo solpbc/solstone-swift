@@ -94,8 +94,10 @@ nonisolated final class LiveGarminConnectIQAdapter: NSObject,
             return self.currentConnectionStatus
         }()
         switch CBManager.authorization {
-        case .denied, .restricted:
+        case .denied:
             return .unauthorized
+        case .restricted:
+            return .restricted
         case .allowedAlways:
             return status == .bluetoothNotReady ? .poweredOff : .poweredOn
         case .notDetermined:

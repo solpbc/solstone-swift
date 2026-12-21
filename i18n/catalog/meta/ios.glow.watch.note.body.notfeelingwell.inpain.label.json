@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"body > not feeling well …\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"body > not feeling well …\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "4550660d388cf35fe742c19af6d6d5f45373d4107a1c8e1892de7a1981e2ebaf",
+  "risk": "routine",
+  "auto_merge": true
+}

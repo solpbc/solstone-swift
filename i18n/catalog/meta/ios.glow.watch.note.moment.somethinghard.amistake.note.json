@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"moment > something hard … > a mistake\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"moment > something hard … > a mistake\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "555a2573168a7e2943496c73a4644a5530a3b240a4d549344af7fe0a19a65153",
+  "risk": "routine",
+  "auto_merge": true
+}

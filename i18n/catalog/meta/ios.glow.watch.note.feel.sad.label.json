@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"feel\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"feel\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "28b1fe58bbb882bd514d254de1c4992410feaa3191ffafc10db88ea181f0b14e",
+  "risk": "routine",
+  "auto_merge": true
+}

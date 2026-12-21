@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"feel > today is a good day\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"feel > today is a good day\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "910e581d871b09a02cf618deb155bda444507fa61112c6acaeacbf35c809e7a2",
+  "risk": "routine",
+  "auto_merge": true
+}

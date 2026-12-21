@@ -1,0 +1,16 @@
+{
+  "description": "The first-person note the owner leaves by tapping \"moment > this is … > a turning point\".",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"moment > this is … > a turning point\". It is shown back to the owner and kept in their journal.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "e49728fd161659b54ebc0ac277932da3240fb03b0e616d9fa7fb2b10305f73a4",
+  "risk": "routine",
+  "auto_merge": true
+}

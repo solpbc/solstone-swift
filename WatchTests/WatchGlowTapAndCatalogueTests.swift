@@ -26,20 +26,37 @@ nonisolated final class WatchGlowTapAndCatalogueTests: XCTestCase {
 
         var dynNodes: [WatchGlowQuickNotes.Choice] = []
         var leafCount = 0
+        var messageIDs: Set<String> = []
+
+        // A missing catalog entry renders as its own key.
+        @discardableResult
+        func resolved(_ path: [String], _ field: WatchGlowQuickNotes.Field, _ word: String? = nil) throws -> String {
+            XCTAssertTrue(
+                messageIDs.insert(WatchGlowQuickNotes.messageID(path, field)).inserted,
+                "two choices share \(WatchGlowQuickNotes.messageID(path, field))"
+            )
+            let text = word.map { WatchGlowQuickNotes.text(path, field, $0) } ?? WatchGlowQuickNotes.text(path, field)
+            XCTAssertFalse(text.isEmpty)
+            XCTAssertNotEqual(text, WatchGlowQuickNotes.resourceKey(path, field), "no words for \(path) \(field)")
+            if let word { XCTAssertTrue(text.contains(word)) }
+            return text
+        }
 
         func walk(_ node: WatchGlowQuickNotes.Choice, category: WatchGlowTappedCategory, path: [String]) throws {
             let nextPath = path + [node.id]
             if let dyn = node.dyn {
                 dynNodes.append(node)
                 XCTAssertTrue(["people", "places", "projects"].contains(dyn))
-                let tpl = try XCTUnwrap(node.dynTpl, "dyn node \(node.id) must declare explicit dynTpl")
-                XCTAssertTrue(tpl.contains("{x}"))
-                if let rowLabel = node.dynLabel {
-                    XCTAssertTrue(rowLabel.contains("{x}"))
-                }
+                XCTAssertFalse(node.isLeaf)
+                try resolved(nextPath, .template, "Maya")
+                if node.dynLabel == true { try resolved(nextPath, .row, "Maya") }
             }
-            if let noteText = node.note {
+            // The four roots use their own category labels.
+            if !path.isEmpty { try resolved(nextPath, .label) }
+            if node.tile == true { try resolved(nextPath, .tile) }
+            if node.isLeaf {
                 leafCount += 1
+                let noteText = try resolved(nextPath, .note)
                 let envelope = WatchGlowTappedNoteEnvelope(
                     id: UUID().uuidString.lowercased(),
                     sessionID: UUID().uuidString.lowercased(),
@@ -138,16 +155,19 @@ nonisolated final class WatchGlowTapAndCatalogueTests: XCTestCase {
         XCTAssertEqual(withChoices[4].displayLabel, "Maya")
         let bundled = try WatchGlowQuickNotes.loadBundled()
         let labelledPair = bundled.categories.lazy.compactMap { root in
-            root.choices?.first { $0.dynLabel != nil }.map { (root, $0) }
+            root.choices?.first { $0.dynLabel == true }.map { (root, $0) }
         }.first
         let (labelledRoot, labelledParent) = try XCTUnwrap(labelledPair)
-        let rowTemplate = try XCTUnwrap(labelledParent.dynLabel)
         let rootChoice = try XCTUnwrap(session.choices.first { $0.canonicalID == labelledRoot.id })
         XCTAssertNil(session.choose(rootChoice))
         let labelled = try XCTUnwrap(session.choices.first { $0.sourceChoice?.id == labelledParent.id })
         XCTAssertNil(session.choose(labelled))
         let labelledRow = try XCTUnwrap(session.choices.first { $0.dynamicWord?.word == "maya" })
-        XCTAssertEqual(labelledRow.displayLabel, rowTemplate.replacingOccurrences(of: "{x}", with: "Maya"))
+        XCTAssertEqual(
+            labelledRow.displayLabel,
+            WatchGlowQuickNotes.text([labelledRoot.id, labelledParent.id], .row, "Maya")
+        )
+        XCTAssertNotEqual(labelledRow.displayLabel, "Maya")
         session.leave()
 
         let envelope = WatchGlowTappedNoteEnvelope(

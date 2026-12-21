@@ -1,0 +1,21 @@
+{
+  "description": "The first-person note left when the owner picks one of their own people, places or projects under \"mind > i'm worried about …\".",
+  "context": "Glow on Apple Watch. The first-person note left when the owner picks one of their own people, places or projects under \"mind > i'm worried about …\". name is that person, place or project.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "e0f8c56128fb2ed33444a78f7b6ce7254d92c859bfb7339bd2fb306ea49b05fd",
+  "risk": "routine",
+  "auto_merge": true
+}

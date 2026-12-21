@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"body > i slept …\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"body > i slept …\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "de922db04680a608cd0b8acf4f4f4e60aebf967d86f7862cfc68f0c2c6ba7b55",
+  "risk": "routine",
+  "auto_merge": true
+}

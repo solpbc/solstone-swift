@@ -702,7 +702,25 @@ nonisolated final class GlowTests: XCTestCase {
         let held = await engine.itemSnapshots(sourceKey: "glow")
         XCTAssertEqual(held.map(\.state), [.attention])
         XCTAssertEqual(held.first?.manifest.attention?.journalReasonCode, TransferReasonCodes.glowConflict)
-        await session.discardAttention()
+
+        // Another glow is refused while the owner reads the question. It was not part of the answer.
+        let confirmed = await session.attentionIDs()
+        XCTAssertEqual(confirmed, [permanentID])
+        let laterID = UUID()
+        failAll.withLock { $0 = true }
+        activeID.withLock { $0 = laterID }
+        var draft3 = try GlowDraft(id: laterID, opened: Date(timeIntervalSince1970: 300), root: root.appendingPathComponent("Drafts3", isDirectory: true), zone: .gmt)
+        try draft3.edit(text: "refused later", typing: true, at: 1200)
+        try draft3.close(at: 1700)
+        let (manifest3, files3) = try XCTUnwrap(draft3.freeze().first)
+        _ = try await engine.enqueueIfAbsent(manifest: manifest3, payloadFileURLs: files3)
+        try await transferTestWaitFor("third glow enters attention") {
+            await session.attentionIDs() == [permanentID, laterID]
+        }
+        await session.discardAttention(confirmed)
+        let survivors = await session.attentionIDs()
+        XCTAssertEqual(survivors, [laterID])
+        await session.discardAttention(survivors)
         try await transferTestWaitFor("discardAttention clears glow attention") {
             await MainActor.run { !session.needsAttention && session.waiting == 0 }
         }

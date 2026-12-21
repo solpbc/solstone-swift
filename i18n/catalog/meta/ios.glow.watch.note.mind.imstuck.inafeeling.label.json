@@ -1,0 +1,16 @@
+{
+  "description": "A short choice in the tap menu under \"mind > i'm stuck …\".",
+  "context": "Glow on Apple Watch. A short choice in the tap menu under \"mind > i'm stuck …\". Choosing it opens more choices or leaves a note.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "865cbf6b4c1b80b8a3f5de8e63047594fd560c9cadcf5c933c7f4030ddbbc8f3",
+  "risk": "routine",
+  "auto_merge": true
+}

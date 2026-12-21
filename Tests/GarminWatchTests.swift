@@ -587,6 +587,24 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertEqual(btDenied.deadEnd, .bluetoothDenied)
         XCTAssertEqual(btDenied.actionKind, .openSettings)
 
+        // A device restriction can't be lifted from Settings, so no action is offered.
+        let btRestricted = GarminWatchPageState.evaluate(
+            contact: freshContact,
+            isConnectMobileInstalled: true,
+            bluetoothState: .restricted,
+            connectionStatus: .bluetoothNotReady,
+            watchAppStatus: .unknown,
+            isLinkStalled: true,
+            isJournalPaired: true,
+            waitingOnPhoneCount: 0,
+            now: now
+        )
+        XCTAssertEqual(btRestricted.deadEnd, .bluetoothRestricted)
+        XCTAssertNil(btRestricted.actionKind)
+        XCTAssertNil(btRestricted.actionLabel)
+        XCTAssertNotNil(btRestricted.notice)
+        XCTAssertNotEqual(btRestricted.notice, btDenied.notice)
+
         // CIQQA-4834 stall surfaces linkStalled
         let stalled = GarminWatchPageState.evaluate(
             contact: freshContact,

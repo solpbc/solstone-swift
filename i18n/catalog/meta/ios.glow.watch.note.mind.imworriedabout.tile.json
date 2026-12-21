@@ -1,0 +1,16 @@
+{
+  "description": "The shorter form of a tap menu choice under \"mind\", for a small tile and the back button.",
+  "context": "Glow on Apple Watch. The shorter form of a tap menu choice under \"mind\", for a small tile and the back button.",
+  "surfaces": [
+    "watch"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "b04e87dcefc16e1aa6b04062d0131e40505c3e889778ba2e8774742d96dbc9a5",
+  "risk": "routine",
+  "auto_merge": true
+}

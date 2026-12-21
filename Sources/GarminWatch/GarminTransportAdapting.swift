@@ -8,6 +8,8 @@ nonisolated enum GarminBluetoothState: Equatable, Sendable {
     case poweredOn
     case poweredOff
     case unauthorized
+    /// Blocked by a device restriction the owner can't lift from the app's own settings.
+    case restricted
     case unsupported
 }
 
