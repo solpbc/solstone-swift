@@ -180,7 +180,7 @@ ios.app.journalmarkconfirmbutton = ဟုတ်ပါသည်၊ ဤသည်�
 
 ios.app.journalmarkconfirmquestion = သင့်ဂျာနယ်နှင့် ကိုက်ညီပါသလား။
 
-ios.app.journalmarkconfirmsubtext = ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းတွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။
+ios.app.journalmarkconfirmsubtext = သင့်ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းတွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။
 
 ios.app.journalmarkcouldnotverifybody = ဂျာနယ်အမှတ်အသားကို စစ်ဆေး၍ မပြီးသေးပါ။ အမှတ်အသားများ မကိုက်ညီဟု ဆိုလိုခြင်းမဟုတ်ပါ။
 
@@ -4311,7 +4311,7 @@ ios.glow.watch.note.feel.todayisahardday.label = ယနေ့သည် ခက်
 ios.glow.watch.note.feel.todayisahardday.note = ယနေ့သည် ခက်ခဲသည့် နေ့တစ်နေ့ ဖြစ်သည်
 ios.glow.watch.note.body.imtired.label = ပင်ပန်းနေသည်
 ios.glow.watch.note.body.imtired.note = ပင်ပန်းနေသည်
-ios.glow.watch.note.body.islept.label = အိပ်စက်မှု …
+ios.glow.watch.note.body.islept.label = အိပ်စက်ခဲ့သည် …
 ios.glow.watch.note.body.islept.well.label = ကောင်းစွာ
 ios.glow.watch.note.body.islept.well.note = ကောင်းစွာ အိပ်ပျော်ခဲ့သည်
 ios.glow.watch.note.body.islept.badly.label = မကောင်း
@@ -4385,7 +4385,7 @@ ios.glow.watch.note.body.iwasactive.stretch.note = ခုနက အကြော�
 ios.glow.watch.note.body.iwasactive.yoga.label = ယောဂ
 ios.glow.watch.note.body.iwasactive.yoga.note = ခုနက ယောဂ လေ့ကျင့်လိုက်သည်
 ios.glow.watch.note.body.iwasactive.bikeride.label = စက်ဘီးစီး
-ios.glow.watch.note.body.iwasactive.bikeride.note = ခုနက စက်ဘီးစီးလိုက်သည်
+ios.glow.watch.note.body.iwasactive.bikeride.note = ခုနက စီးထွက်လိုက်သည်
 ios.glow.watch.note.body.iwasactive.swim.label = ရေကူး
 ios.glow.watch.note.body.iwasactive.swim.note = ခုနက ရေကူးလိုက်သည်
 ios.glow.watch.note.body.iwasactive.sport.label = အားကစား

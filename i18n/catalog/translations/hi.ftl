@@ -4392,7 +4392,7 @@ ios.glow.watch.note.body.myenergyis.gone.label = खत्म
 ios.glow.watch.note.body.myenergyis.gone.note = मेरी ऊर्जा खत्म है
 ios.glow.watch.note.body.iwasactive.label = गतिविधि की …
 ios.glow.watch.note.body.iwasactive.walk.label = टहलना
-ios.glow.watch.note.body.iwasactive.walk.note = अभी टहलना हुआ
+ios.glow.watch.note.body.iwasactive.walk.note = मैंने अभी टहल लिया
 ios.glow.watch.note.body.iwasactive.run.label = दौड़
 ios.glow.watch.note.body.iwasactive.run.note = मैंने अभी दौड़ लगाई
 ios.glow.watch.note.body.iwasactive.workout.label = कसरत
@@ -4402,7 +4402,7 @@ ios.glow.watch.note.body.iwasactive.stretch.note = मैंने अभी स
 ios.glow.watch.note.body.iwasactive.yoga.label = योग
 ios.glow.watch.note.body.iwasactive.yoga.note = मैंने अभी योग किया
 ios.glow.watch.note.body.iwasactive.bikeride.label = साइकिल सवारी
-ios.glow.watch.note.body.iwasactive.bikeride.note = मैंने अभी साइकिल चलाई
+ios.glow.watch.note.body.iwasactive.bikeride.note = मैंने अभी सवारी की
 ios.glow.watch.note.body.iwasactive.swim.label = तैराकी
 ios.glow.watch.note.body.iwasactive.swim.note = मैंने अभी तैराकी की
 ios.glow.watch.note.body.iwasactive.sport.label = खेल
@@ -4611,8 +4611,8 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = किसी एहसास
 ios.glow.watch.note.mind.imstuck.inafeeling.note = एक एहसास में अटकाव है
 
 ios.glow.remove.body = { $count ->
-    [one] इससे यह इस डिवाइस से हट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। यह कार्रवाई पहले जैसी नहीं की जा सकती।
-   *[other] इससे ये इस डिवाइस से हट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। यह कार्रवाई पहले जैसी नहीं की जा सकती।
+    [one] इससे यह इस डिवाइस से हट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।
+   *[other] इससे ये इस डिवाइस से हट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। इसे पहले जैसा नहीं किया जा सकता।
 }
 ios.glow.remove.title.count = { $count ->
     [one] { $display } ग्लो हटाएँ?
@@ -4627,5 +4627,5 @@ ios.glow.watch.note.mind.imthinkingabout.label = मन में खयाल �
 ios.glow.watch.note.mind.imworriedabout.label = मुझे चिंता है …
 ios.glow.watch.note.moment.somethinggood.label = कुछ अच्छा …
 ios.glow.watch.note.moment.somethinghard.label = कुछ मुश्किल …
-ios.glow.watch.pending = ग्लो में जो साझा किया, वह आपके iphone के लेने तक यहीं रहता है।
+ios.glow.watch.pending = ग्लो में जो साझा किया, वह यहीं रहता है जब तक आपका iphone उसे न ले ले।
 ios.source.garmin.bluetoothrestricted = इस iphone पर लगी पाबंदी के कारण solstone के लिए Bluetooth बंद है, इसलिए आपकी घड़ी से ऑडियो नहीं आ सकता।
