@@ -1,6 +1,6 @@
 {
   "description": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal.",
-  "context": "Bundle metadata for SolstoneWatch: NSMicrophoneUsageDescription. Permission wording requires review before translation. Wording requires review before translation. Legal source wording stays English until an approved legal translation exists.",
+  "context": "Bundle metadata for SolstoneWatch: NSMicrophoneUsageDescription. Permission wording requires review before translation. Wording requires review before translation.",
   "surfaces": [
     "native-app"
   ],

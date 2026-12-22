@@ -1,6 +1,6 @@
 {
   "description": "your journal needs an update before calendar events can go to it. they wait on this device until then.",
-  "context": "custody or processing claim. not rewritten. Legal source wording stays English until an approved legal translation exists.",
+  "context": "custody or processing claim. not rewritten.",
   "surfaces": [
     "calendar"
   ],

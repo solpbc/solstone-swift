@@ -1,6 +1,6 @@
 {
   "description": "this device couldn't read its saved connection. anything waiting to send hasn't been removed.",
-  "context": "Existing native lookup migration.storage_unavailable.body. Mac counterpart: macos.desktop.shared.copy.storageunavailablebody. Keep translations consistent. Legal source wording stays English until an approved legal translation exists. Android counterpart: android.migration.device.couldn.t.read.its. Keep translations consistent.",
+  "context": "Existing native lookup migration.storage_unavailable.body. Mac counterpart: macos.desktop.shared.copy.storageunavailablebody. Keep translations consistent. Android counterpart: android.migration.device.couldn.t.read.its. Keep translations consistent.",
   "surfaces": [
     "native-app"
   ],

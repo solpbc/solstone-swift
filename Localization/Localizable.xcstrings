@@ -71442,7 +71442,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ich war gerade eine Runde fahren"
+            "value": "ich war gerade Rad fahren"
           }
         },
         "en-US": {
@@ -71454,43 +71454,43 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "acabo de dar una vuelta"
+            "value": "acabo de dar un paseo en bici"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "je viens de faire un tour"
+            "value": "je viens de faire du vélo"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "मैंने अभी सवारी की"
+            "value": "मैंने अभी साइकिल चलाई"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ho appena fatto un giro"
+            "value": "ho appena fatto un giro in bici"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ခုနက စီးထွက်လိုက်သည်"
+            "value": "ခုနက စက်ဘီးစီးလိုက်သည်"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఇప్పుడే రైడ్‌కు వెళ్ళాను"
+            "value": "ఇప్పుడే సైకిల్ రైడ్‌కు వెళ్ళి వచ్చాను"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เพิ่งไปขี่"
+            "value": "เพิ่งไปปั่นจักรยาน"
           }
         },
         "zh-Hans": {

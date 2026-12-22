@@ -1,6 +1,6 @@
 {
   "description": "the solstone app takes in where you are, as part of what you share with it, including in the background. what you share stays on this device until you connect a journal for it to land in. you choose how much, and you can change that any time.",
-  "context": "Bundle metadata for solstone-swift: NSLocationAlwaysAndWhenInUseUsageDescription. Permission wording requires review before translation. Wording requires review before translation. Legal source wording stays English until an approved legal translation exists.",
+  "context": "Bundle metadata for solstone-swift: NSLocationAlwaysAndWhenInUseUsageDescription. Permission wording requires review before translation. Wording requires review before translation.",
   "surfaces": [
     "native-app"
   ],

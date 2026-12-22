@@ -1,6 +1,6 @@
 {
   "description": "The first-person note the owner leaves by tapping \"body > i was active … > bike ride\".",
-  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"body > i was active … > bike ride\". It is shown back to the owner and kept in their journal.",
+  "context": "Glow on Apple Watch. The first-person note the owner leaves by tapping \"body > i was active … > bike ride\". It is shown back to the owner and kept in their journal. \"Ride\" means a bike ride. Name the bike in translation, because the note is read without the menu choice.",
   "surfaces": [
     "watch"
   ],

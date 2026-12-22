@@ -1,6 +1,6 @@
 {
   "description": "your journal doesn't support this move yet. anything waiting to send stays on this device. update your journal, then try again.",
-  "context": "Existing native lookup migration.unsupported.body. Legal source wording stays English until an approved legal translation exists. Android counterpart: android.migration.journal.doesn.t.support.move. Keep translations consistent.",
+  "context": "Existing native lookup migration.unsupported.body. Android counterpart: android.migration.journal.doesn.t.support.move. Keep translations consistent.",
   "surfaces": [
     "native-app"
   ],

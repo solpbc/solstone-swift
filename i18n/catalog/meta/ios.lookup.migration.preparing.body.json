@@ -1,6 +1,6 @@
 {
   "description": "anything waiting to send stays on this device until it's ready.",
-  "context": "Existing native lookup migration.preparing.body. Legal source wording stays English until an approved legal translation exists. Android counterpart: android.migration.anything.waiting.send.stays.device. Keep translations consistent.",
+  "context": "Existing native lookup migration.preparing.body. Android counterpart: android.migration.anything.waiting.send.stays.device. Keep translations consistent.",
   "surfaces": [
     "native-app"
   ],

@@ -1,6 +1,6 @@
 {
   "description": "the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one.",
-  "context": "Bundle metadata for solstone-swift: NSMicrophoneUsageDescription. Permission wording requires review before translation. Wording requires review before translation. Legal source wording stays English until an approved legal translation exists.",
+  "context": "Bundle metadata for solstone-swift: NSMicrophoneUsageDescription. Permission wording requires review before translation. Wording requires review before translation.",
   "surfaces": [
     "native-app"
   ],

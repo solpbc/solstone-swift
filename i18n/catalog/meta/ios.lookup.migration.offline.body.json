@@ -1,6 +1,6 @@
 {
   "description": "anything waiting to send stays on this device. try again when your journal is reachable.",
-  "context": "Existing native lookup migration.offline.body. Mac counterpart: macos.desktop.shared.copy.offlinebody. Keep translations consistent. Legal source wording stays English until an approved legal translation exists. Android counterpart: android.migration.anything.waiting.send.stays.device.n2. Keep translations consistent.",
+  "context": "Existing native lookup migration.offline.body. Mac counterpart: macos.desktop.shared.copy.offlinebody. Keep translations consistent. Android counterpart: android.migration.anything.waiting.send.stays.device.n2. Keep translations consistent.",
   "surfaces": [
     "native-app"
   ],

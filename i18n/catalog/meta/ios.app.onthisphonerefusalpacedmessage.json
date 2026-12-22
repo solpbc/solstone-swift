@@ -1,6 +1,6 @@
 {
   "description": "your journal turned this away. it stays on this device and tries again about once a day, after the app or your journal updates, or when you tap {tryNow}.",
-  "context": "custody or processing claim. not rewritten. Legal source wording stays English until an approved legal translation exists.",
+  "context": "custody or processing claim. not rewritten.",
   "surfaces": [
     "sourcevocabularyswift"
   ],
