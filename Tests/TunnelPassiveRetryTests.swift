@@ -613,4 +613,79 @@ final class TunnelPassiveRetryTests: TunnelRetryTestCase {
         await self.run(slow.rig, until: 90_000)
         XCTAssertEqual(slow.rig.dials.times, [0, 3_000, 8_000, 18_000])
     }
+
+    // MARK: - The network goes while the retry is asleep
+
+    func testARetryDueWithTheNetworkDownWaitsForItsReturn() async {
+        let rig = self.makeRig()
+        await rig.manager.connect()
+        rig.manager.startNetworkMonitoring()
+        await self.setNetwork(rig, isUp: true)
+        await self.run(rig, until: 500)
+        await self.setNetwork(rig, isUp: false)
+        await self.run(rig, until: 10_000)
+        XCTAssertEqual(rig.dials.times, [0])
+
+        // Its return arms the next step of the table, 5 s.
+        await self.setNetwork(rig, isUp: true)
+        await self.run(rig, until: 26_000)
+        XCTAssertEqual(rig.dials.times, [0, 15_000, 25_000])
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testANetworkThatReturnsBeforeTheRetryIsDueKeepsTheEarnedDelay() async {
+        let rig = self.makeRig()
+        await rig.manager.connect()
+        rig.manager.startNetworkMonitoring()
+        await self.setNetwork(rig, isUp: true)
+        await self.run(rig, until: 250)
+        await self.setNetwork(rig, isUp: false)
+        await self.run(rig, until: 500)
+        await self.setNetwork(rig, isUp: true)
+        await self.run(rig, until: 7_000)
+        XCTAssertEqual(rig.dials.times, [0, 1_500, 6_500])
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testARetryThatWaitedForADialDoesNotDialWithTheNetworkDown() async {
+        let slow = await self.makeSlowClose()
+        slow.rig.manager.startNetworkMonitoring()
+        await self.setNetwork(slow.rig, isUp: true)
+        await self.run(slow.rig, until: 2_000)
+        await self.setNetwork(slow.rig, isUp: false)
+        await self.run(slow.rig, until: 3_000)
+        await self.finishClosing(slow)
+        await self.run(slow.rig, until: 5_000)
+        XCTAssertEqual(slow.rig.dials.times, [0])
+
+        await self.setNetwork(slow.rig, isUp: true)
+        await self.run(slow.rig, until: 11_000)
+        XCTAssertEqual(slow.rig.dials.times, [0, 10_000])
+        await slow.rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    /// The path can read as down when the app has only just returned, so this dial isn't held back.
+    func testRetryNowDialsWhateverTheNetworkLastSaid() async {
+        let rig = self.makeRig()
+        await rig.manager.connect()
+        rig.manager.startNetworkMonitoring()
+        await self.setNetwork(rig, isUp: false)
+        await rig.manager.retryNow()
+        XCTAssertEqual(rig.dials.times, [0, 0])
+        await rig.manager.disconnect(reason: .backgroundDrain)
+
+        // The same when it had to wait for a dial to close.
+        let slow = await self.makeSlowClose()
+        slow.rig.manager.startNetworkMonitoring()
+        await self.setNetwork(slow.rig, isUp: true)
+        await self.run(slow.rig, until: 500)
+        let retry = Task { await slow.rig.manager.retryNow() }
+        await self.settle(slow.rig)
+        await self.setNetwork(slow.rig, isUp: false)
+        await self.run(slow.rig, until: 3_000)
+        await self.finishClosing(slow)
+        await retry.value
+        XCTAssertEqual(slow.rig.dials.times, [0, 3_000])
+        await slow.rig.manager.disconnect(reason: .backgroundDrain)
+    }
 }

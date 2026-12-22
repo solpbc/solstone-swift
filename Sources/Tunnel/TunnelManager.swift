@@ -2459,7 +2459,6 @@ final class TunnelManager {
                 if Task.isCancelled { return }
             }
             guard let self, !Task.isCancelled else { return }
-            let standsBehindDial = self.armedRetry?.standsBehindDial == true
             if let closing = self.connectTask, closing.isCancelled {
                 // why: connect() skips while a dial the watchdog ended is still closing, and a
                 // skipped retry is lost.
@@ -2471,8 +2470,8 @@ final class TunnelManager {
             if !self.isArmedRetryCurrent { return }
             self.reconnectCountdown = nil
             guard self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else { return }
-            // why: the network can go while the early dial runs. Its return arms the next retry.
-            if standsBehindDial, self.isNetworkSatisfied == false { return }
+            // why: the network can go while the retry sleeps. Its return arms the next one.
+            if self.isNetworkSatisfied == false { return }
             await self.connect()
         }
     }
