@@ -181,7 +181,7 @@ ios.app.journalmarkconfirmbutton = yes, this is my journal
 
 ios.app.journalmarkconfirmquestion = does this match your journal?
 
-ios.app.journalmarkconfirmsubtext = your journal shows this same mark in its network app. it should match, exactly.
+ios.app.journalmarkconfirmsubtext = your journal shows this same mark in its network view. it should match, exactly.
 
 ios.app.journalmarkcouldnotverifybody = the check of your journal's mark didn't finish. that doesn't mean the marks disagree.
 
@@ -1748,9 +1748,9 @@ ios.pairing.pairingtitle2 = scan your pairing code
 ios.pairing.scannedlinknotrecognizedmessage = this doesn't look like a pairing link.
 
 
-ios.pairing.subtitleformode = on your computer, open your journal's dashboard, go to the network app, and choose "pair a device".
+ios.pairing.subtitleformode = on your computer, open your journal's dashboard, go to the network view, and choose "pair a device".
 
-ios.pairing.subtitleformode2 = on your computer, open your journal's dashboard, go to the network app, choose "pair a device", then copy the link.
+ios.pairing.subtitleformode2 = on your computer, open your journal's dashboard, go to the network view, choose "pair a device", then copy the link.
 
 ios.pairing.unavailablespokenvalue = your journal's mark, unavailable right now
 
@@ -4327,7 +4327,7 @@ ios.pairing.approval.details = full mark
 
 ios.pairing.approval.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
 
-ios.pairing.approval.compare = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+ios.pairing.approval.compare = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
 
 ios.pairing.approval.mismatch = the marks don't match. get a new pairing link from your journal.
 

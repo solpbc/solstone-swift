@@ -1,5 +1,5 @@
 {
-  "description": "on your computer, open your journal's dashboard, go to the network app, and choose \"pair a device\".",
+  "description": "on your computer, open your journal's dashboard, go to the network view, and choose \"pair a device\".",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "pairing"
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 99,
-  "source_revision": "6e72c1ebc4b7ad478813f2e576a7018cfce74269f0d401ff379c1377fa140669",
+  "max_length": 100,
+  "source_revision": "118d16323f7f5843ae92ed62421ffd1ff589fe5b46e43f81686751ee36800dfe",
   "risk": "routine",
   "auto_merge": true
 }
