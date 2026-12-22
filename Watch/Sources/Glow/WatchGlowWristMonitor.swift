@@ -60,19 +60,31 @@ final class WatchGlowWristMonitor {
     @ObservationIgnored private var onWristDown: (@MainActor () -> Void)?
     @ObservationIgnored private var active = false
 
+    /// Forms `CMDeviceMotionHandler` in a `nonisolated` context. CoreMotion invokes this
+    /// unannotated Objective-C block on a background `OperationQueue`; forming the closure
+    /// inside `@MainActor` `start` inserts a runtime MainActor executor check that traps on
+    /// the first hardware sample.
+    nonisolated static func makeDeviceMotionHandler(
+        onGravity: @escaping @Sendable (WatchGlowWristPose.Gravity) -> Void
+    ) -> CMDeviceMotionHandler {
+        { motion, _ in
+            guard let g = motion?.gravity else { return }
+            onGravity(WatchGlowWristPose.Gravity(x: g.x, y: g.y, z: g.z))
+        }
+    }
+
     func start(onWristDown: @escaping @MainActor () -> Void) {
         self.stop()
         self.onWristDown = onWristDown
         guard self.manager.isDeviceMotionAvailable else { return }
         self.active = true
         self.manager.deviceMotionUpdateInterval = 0.2
-        self.manager.startDeviceMotionUpdates(to: self.queue) { [weak self] motion, _ in
-            guard let g = motion?.gravity else { return }
-            let sample = WatchGlowWristPose.Gravity(x: g.x, y: g.y, z: g.z)
+        let handler = Self.makeDeviceMotionHandler { [weak self] sample in
             Task { @MainActor [weak self] in
                 self?.ingest(sample)
             }
         }
+        self.manager.startDeviceMotionUpdates(to: self.queue, withHandler: handler)
     }
 
     func checkOnDim() {

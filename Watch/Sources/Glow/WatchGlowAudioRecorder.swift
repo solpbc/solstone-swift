@@ -33,11 +33,14 @@ protocol WatchGlowPCMInputEngine: AnyObject {
 final class LiveWatchGlowAVAudioEngine: WatchGlowPCMInputEngine {
     private var engine: AVAudioEngine?
 
-    func start(onBuffer: @escaping @Sendable (_ pcm16kMono: Data, _ rms: Float) -> Void) throws {
-        self.stop()
-        let engine = AVAudioEngine()
-        let inputNode = engine.inputNode
-        let hardwareFormat = inputNode.outputFormat(forBus: 0)
+    /// Forms both `AVAudioNodeTapBlock` and its nested `AVAudioConverterInputBlock` in a
+    /// `nonisolated` context. Both Objective-C blocks are `NS_SWIFT_NONSENDABLE` and run on
+    /// CoreAudio's realtime audio render thread; forming them inside `@MainActor` `start`
+    /// inserts runtime MainActor executor checks that trap on the first audio buffer.
+    nonisolated static func makeTapBlock(
+        hardwareFormat: AVAudioFormat,
+        onBuffer: @escaping @Sendable (_ pcm16kMono: Data, _ rms: Float) -> Void
+    ) throws -> AVAudioNodeTapBlock {
         guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
             throw CocoaError(.fileReadCorruptFile)
         }
@@ -51,19 +54,15 @@ final class LiveWatchGlowAVAudioEngine: WatchGlowPCMInputEngine {
         }
 
         let ratio = Double(GlowWAVCodec.sampleRate) / hardwareFormat.sampleRate
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: hardwareFormat) { buffer, _ in
+        return { buffer, _ in
             guard buffer.frameLength > 0 else { return }
             let capacity = max(1, AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 64)
             guard let converted = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else { return }
-            let supplied = OSAllocatedUnfairLock(initialState: false)
+            var supplied = false
             var conversionError: NSError?
             let status = converter.convert(to: converted, error: &conversionError) { _, outStatus in
-                let first = supplied.withLock { alreadySupplied -> Bool in
-                    if alreadySupplied { return false }
-                    alreadySupplied = true
-                    return true
-                }
-                if first {
+                if !supplied {
+                    supplied = true
                     outStatus.pointee = .haveData
                     return buffer
                 }
@@ -84,8 +83,22 @@ final class LiveWatchGlowAVAudioEngine: WatchGlowPCMInputEngine {
             let pcm = Data(bytes: ptr, count: sampleCount * GlowWAVCodec.bytesPerSample)
             onBuffer(pcm, rms)
         }
+    }
+
+    func start(onBuffer: @escaping @Sendable (_ pcm16kMono: Data, _ rms: Float) -> Void) throws {
+        self.stop()
+        let engine = AVAudioEngine()
+        let inputNode = engine.inputNode
+        let hardwareFormat = inputNode.outputFormat(forBus: 0)
+        let tapBlock = try Self.makeTapBlock(hardwareFormat: hardwareFormat, onBuffer: onBuffer)
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: hardwareFormat, block: tapBlock)
         engine.prepare()
-        try engine.start()
+        do {
+            try engine.start()
+        } catch {
+            inputNode.removeTap(onBus: 0)
+            throw error
+        }
         self.engine = engine
     }
 

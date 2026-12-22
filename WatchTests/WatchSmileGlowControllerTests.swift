@@ -378,4 +378,48 @@ nonisolated final class WatchSmileGlowControllerTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(controller.lastDocMs, 2_900)
         XCTAssertGreaterThanOrEqual(voiceRings.count, 3, "30 Hz voice stage must spawn concurrent voice rings under 100 ms PCM input")
     }
+
+    @MainActor
+    func testNightSkyBeforeGuideCommitEmitsZeroFloatingWords() throws {
+        var fakeNow: TimeInterval = 400.0
+        let controller = try WatchSmileGlowController(
+            scene: .stars,
+            wordsProvider: { ["zoe", "maya"] },
+            rng: { 0.5 },
+            monotonicSeconds: { fakeNow }
+        )
+        let began = Date(timeIntervalSince1970: 1_797_850_000)
+        let size = CGSize(width: 208, height: 248)
+
+        // First-open pull on night sky before guide commits: choosing is false, previewPaper is false,
+        // input is silentNight -> wantPaper is false, so zero floating words may appear.
+        for step in 0..<24 {
+            fakeNow += 0.25
+            self.renderFrame(
+                controller: controller,
+                size: size,
+                now: fakeNow,
+                tickDate: began.addingTimeInterval(Double(step) * 0.25),
+                input: .silentNight,
+                taps: [],
+                choosing: false,
+                previewPaper: false,
+                note: nil,
+                noteSeq: 0,
+                noteUsesSMILe: true,
+                began: began,
+                running: true,
+                reduced: false
+            )
+            XCTAssertEqual(controller.errorCount, 0)
+            XCTAssertTrue(
+                controller.lastTextSet.allSatisfy { $0.id != "word" },
+                "night sky must emit zero floating words even when wordsStore is populated"
+            )
+            XCTAssertFalse(
+                controller.lastFrameInputs.contains(where: { $0.id == "wordIn" && $0.property == .begin }),
+                "night sky must never trigger wordIn animation"
+            )
+        }
+    }
 }

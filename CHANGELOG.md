@@ -14,6 +14,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- opening a glow on apple watch no longer closes the app right away.
 - removing glows your journal refused now says how many will be removed. before, it asked about one glow and removed all of them.
 - if a restriction on your iphone blocks Bluetooth for solstone, the Garmin watch page now says so instead of sending you to settings.
 - when your journal refuses a glow and sending it again wouldn't help, glow settings no longer offers "try again". the glow stays on your device until a journal takes it or you remove it.

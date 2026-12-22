@@ -772,8 +772,8 @@ final class WatchSmileGlowController {
             }
         }
 
-        // 8. Live owner glow words (one at a time every 8.5–9.5 s in voice mode; 0 when store empty).
-        if running && !choosing && !reduced && docMs >= self.nextWordMs {
+        // 8. Live owner glow words (one at a time every 8.5–9.5 s in voice mode; 0 on night or when store empty).
+        if running && wantPaper && !choosing && !reduced && docMs >= self.nextWordMs {
             if let word = self.nextWord() {
                 let anchor = self.pickWordAnchor()
                 let wx = Float(min(147.0, max(53.0, anchor.x)))

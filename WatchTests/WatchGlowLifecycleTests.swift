@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import AVFoundation
+import CoreMotion
 import Foundation
 import os
 import WatchKit
@@ -593,6 +594,133 @@ nonisolated final class WatchGlowLifecycleTests: XCTestCase {
         XCTAssertFalse(gate.updateOffset(-18, isTouching: true), "finger touch uses pull-down drag, not overscroll")
         XCTAssertTrue(gate.updateOffset(-16, isTouching: false), "intentional settled upward Crown turn opens Glow")
         XCTAssertFalse(gate.updateOffset(-22, isTouching: false), "must not double-fire while already triggered")
+    }
+
+    // Kept nonisolated (no @MainActor) so removing `nonisolated` from
+    // `WatchGlowWristMonitor.makeDeviceMotionHandler` fails to compile in addition to
+    // verifying off-main gravity extraction and forwarding at runtime.
+    func testWristMonitorMotionHandlerRunsOffMainThreadWithoutTrapping() throws {
+        let queue = OperationQueue()
+        queue.name = "test.watch.glow.wrist.off-main"
+        queue.maxConcurrentOperationCount = 1
+
+        let expected = WatchGlowWristPose.Gravity(x: 0.1, y: -0.2, z: -0.95)
+        let received = OSAllocatedUnfairLock<[WatchGlowWristPose.Gravity]>(initialState: [])
+        let handler = WatchGlowWristMonitor.makeDeviceMotionHandler { sample in
+            received.withLock { $0.append(sample) }
+        }
+        let sampleMotion = StubDeviceMotion(gravity: CMAcceleration(x: expected.x, y: expected.y, z: expected.z))
+        let transfer = UnsafeMotionHandlerTransfer(handler: handler, motion: sampleMotion)
+
+        let ranOffMain = self.expectation(description: "CMDeviceMotionHandler executes off MainActor")
+        queue.addOperation {
+            XCTAssertFalse(Thread.isMainThread)
+            transfer.invokeNil()
+            transfer.invokeWithMotion()
+            ranOffMain.fulfill()
+        }
+        self.wait(for: [ranOffMain], timeout: 2.0)
+
+        let delivered = received.withLock { $0 }
+        XCTAssertEqual(delivered, [expected], "off-main handler must ignore nil and forward gravity")
+    }
+
+    // Kept nonisolated (no @MainActor) so removing `nonisolated` from
+    // `LiveWatchGlowAVAudioEngine.makeTapBlock` fails to compile in addition to
+    // verifying off-main audio conversion and RMS calculation at runtime.
+    func testLiveAVAudioEngineTapBlockRunsOffMainThreadAndConvertsTo16kMono() throws {
+        for channels in [AVAudioChannelCount(1), AVAudioChannelCount(2)] {
+            let hardwareFormat = try XCTUnwrap(
+                AVAudioFormat(
+                    commonFormat: .pcmFormatFloat32,
+                    sampleRate: 48_000,
+                    channels: channels,
+                    interleaved: false
+                )
+            )
+            let frameCount: AVAudioFrameCount = 960 // 20 ms at 48 kHz
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: hardwareFormat, frameCapacity: frameCount))
+            buffer.frameLength = frameCount
+            let floatChannels = try XCTUnwrap(buffer.floatChannelData)
+            for ch in 0..<Int(channels) {
+                for i in 0..<Int(frameCount) {
+                    floatChannels[ch][i] = Float(0.5 * sin(2.0 * .pi * 440.0 * Double(i) / 48_000.0))
+                }
+            }
+
+            let captured = OSAllocatedUnfairLock<(Data, Float)?>(initialState: nil)
+            let tapBlock = try LiveWatchGlowAVAudioEngine.makeTapBlock(hardwareFormat: hardwareFormat) { pcm, rms in
+                captured.withLock { $0 = (pcm, rms) }
+            }
+
+            let done = self.expectation(description: "AVAudioNodeTapBlock executes off MainActor (\(channels)ch)")
+            let audioTime = AVAudioTime(sampleTime: 0, atRate: 48_000)
+            let nonisolatedBuffer = UnsafeAudioBufferTransfer(buffer: buffer, time: audioTime, tapBlock: tapBlock)
+            DispatchQueue.global(qos: .userInitiated).async {
+                XCTAssertFalse(Thread.isMainThread)
+                nonisolatedBuffer.invoke()
+                done.fulfill()
+            }
+            self.wait(for: [done], timeout: 2.0)
+
+            let result = try XCTUnwrap(captured.withLock { $0 })
+            XCTAssertFalse(result.0.isEmpty, "converted 16 kHz mono PCM must be non-empty (\(channels)ch)")
+            XCTAssertEqual(result.0.count % GlowWAVCodec.bytesPerSample, 0)
+            XCTAssertGreaterThan(result.1, 0.1, "sine wave RMS must be clearly audible (\(channels)ch)")
+            XCTAssertLessThanOrEqual(result.1, 1.0)
+        }
+    }
+}
+
+private nonisolated final class StubDeviceMotion: CMDeviceMotion, @unchecked Sendable {
+    private let stubGravity: CMAcceleration
+
+    init(gravity: CMAcceleration) {
+        self.stubGravity = gravity
+        super.init()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("unused")
+    }
+
+    override var gravity: CMAcceleration {
+        self.stubGravity
+    }
+}
+
+private nonisolated final class UnsafeMotionHandlerTransfer: @unchecked Sendable {
+    private let handler: CMDeviceMotionHandler
+    private let motion: CMDeviceMotion
+
+    init(handler: @escaping CMDeviceMotionHandler, motion: CMDeviceMotion) {
+        self.handler = handler
+        self.motion = motion
+    }
+
+    func invokeNil() {
+        self.handler(nil, nil)
+    }
+
+    func invokeWithMotion() {
+        self.handler(self.motion, nil)
+    }
+}
+
+private nonisolated final class UnsafeAudioBufferTransfer: @unchecked Sendable {
+    private let buffer: AVAudioPCMBuffer
+    private let time: AVAudioTime
+    private let tapBlock: AVAudioNodeTapBlock
+
+    init(buffer: AVAudioPCMBuffer, time: AVAudioTime, tapBlock: @escaping AVAudioNodeTapBlock) {
+        self.buffer = buffer
+        self.time = time
+        self.tapBlock = tapBlock
+    }
+
+    func invoke() {
+        self.tapBlock(self.buffer, self.time)
     }
 }
 
