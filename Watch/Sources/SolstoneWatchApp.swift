@@ -209,63 +209,81 @@ struct SolstoneWatchApp: App {
         SolstoneWatchAppShortcuts.updateAppShortcutParameters()
     }
 
-    var body: some Scene {
-        WindowGroup {
-            WatchGlowCurtain(
-                controller: self.glowController,
-                watchGlowSupported: self.sessionModel.journalVersion.watchGlowSupported
-            ) { onOpenGlow, onShowGuide, onScrollPhaseChanged, onScrollOffsetChanged in
-                WatchSunArcRoot(
-                    sessionModel: self.sessionModel,
-                    captureModel: self.captureModel,
-                    watchGlowSupported: self.sessionModel.journalVersion.watchGlowSupported,
-                    onOpenGlow: onOpenGlow,
-                    onShowGlowGuide: onShowGuide,
-                    onScrollPhaseChanged: onScrollPhaseChanged,
-                    onScrollOffsetChanged: onScrollOffsetChanged
-                )
-            }
-            .background {
-                WatchSceneLifecycleObserver(
-                    sessionModel: self.sessionModel,
-                    captureModel: self.captureModel
-                )
-            }
+    /// The window's content. A view body always runs on the main actor.
+    private struct RootContent: View {
+        let app: SolstoneWatchApp
+
+        var body: some View {
+            self.app.rootContent
+        }
+    }
+
+    @ViewBuilder
+    private var rootContent: some View {
+        WatchGlowCurtain(
+            controller: self.glowController,
+            watchGlowSupported: self.sessionModel.journalVersion.watchGlowSupported
+        ) { onOpenGlow, onShowGuide, onScrollPhaseChanged, onScrollOffsetChanged in
+            WatchSunArcRoot(
+                sessionModel: self.sessionModel,
+                captureModel: self.captureModel,
+                watchGlowSupported: self.sessionModel.journalVersion.watchGlowSupported,
+                onOpenGlow: onOpenGlow,
+                onShowGlowGuide: onShowGuide,
+                onScrollPhaseChanged: onScrollPhaseChanged,
+                onScrollOffsetChanged: onScrollOffsetChanged
+            )
+        }
+        .background {
+            WatchSceneLifecycleObserver(
+                sessionModel: self.sessionModel,
+                captureModel: self.captureModel
+            )
+        }
 #if DEBUG && targetEnvironment(simulator)
-            .task {
-                let args = ProcessInfo.processInfo.arguments
-                guard args.contains("--watch-glow-demo") else { return }
-                if args.contains("--watch-glow-scene-stars") {
-                    UserDefaults.standard.set(WatchGlowScene.garden.rawValue, forKey: "watch.glow.lastOpenedScene")
-                } else if args.contains("--watch-glow-scene-garden") {
-                    UserDefaults.standard.set(WatchGlowScene.stars.rawValue, forKey: "watch.glow.lastOpenedScene")
-                }
-                if args.contains("--watch-glow-guide") || args.contains("--watch-glow-reset-guide") {
-                    self.glowController.guideSeen = false
-                } else if args.contains("--watch-glow-open") || args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
-                    self.glowController.guideSeen = true
-                }
-                if args.contains("--watch-glow-guide") {
-                    try? await Task.sleep(for: .milliseconds(350))
-                    self.glowController.openFromHome()
-                } else if args.contains("--watch-glow-open") || args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
-                    try? await Task.sleep(for: .milliseconds(350))
-                    self.glowController.openFromHome()
-                    if args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
-                        try? await Task.sleep(for: .milliseconds(450))
-                        self.glowController.enterTapMode()
-                        if args.contains("--watch-glow-tap-people") {
-                            if let moment = self.glowController.taps.choices.first(where: { $0.canonicalID == "moment" }) {
-                                _ = self.glowController.taps.choose(moment)
-                            }
-                            if let withPeople = self.glowController.taps.choices.first(where: { $0.sourceChoice?.dyn == "people" }) {
-                                _ = self.glowController.taps.choose(withPeople)
-                            }
+        .task {
+            let args = ProcessInfo.processInfo.arguments
+            guard args.contains("--watch-glow-demo") else { return }
+            if args.contains("--watch-glow-scene-stars") {
+                UserDefaults.standard.set(WatchGlowScene.garden.rawValue, forKey: "watch.glow.lastOpenedScene")
+            } else if args.contains("--watch-glow-scene-garden") {
+                UserDefaults.standard.set(WatchGlowScene.stars.rawValue, forKey: "watch.glow.lastOpenedScene")
+            }
+            if args.contains("--watch-glow-guide") || args.contains("--watch-glow-reset-guide") {
+                self.glowController.guideSeen = false
+            } else if args.contains("--watch-glow-open") || args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
+                self.glowController.guideSeen = true
+            }
+            if args.contains("--watch-glow-guide") {
+                try? await Task.sleep(for: .milliseconds(350))
+                self.glowController.openFromHome()
+            } else if args.contains("--watch-glow-open") || args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
+                try? await Task.sleep(for: .milliseconds(350))
+                self.glowController.openFromHome()
+                if args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    self.glowController.enterTapMode()
+                    if args.contains("--watch-glow-tap-people") {
+                        if let moment = self.glowController.taps.choices.first(where: { $0.canonicalID == "moment" }) {
+                            _ = self.glowController.taps.choose(moment)
+                        }
+                        if let withPeople = self.glowController.taps.choices.first(where: { $0.sourceChoice?.dyn == "people" }) {
+                            _ = self.glowController.taps.choose(withPeople)
                         }
                     }
                 }
             }
+        }
 #endif
+    }
+
+    var body: some Scene {
+        // SwiftUI can evaluate a window's content closure on its render thread, where main-actor
+        // code traps. `@Sendable` keeps the closure off the main actor, and it only hands back a
+        // value built here; `RootContent` reads the app's state.
+        let root = RootContent(app: self)
+        WindowGroup { @Sendable in
+            root
         }
     }
 }

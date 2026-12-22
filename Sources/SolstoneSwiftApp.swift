@@ -1645,220 +1645,266 @@ struct SolstoneSwiftApp: App {
         UserDefaults.standard.set(true, forKey: AudioStorageKey.magicMomentFirstSeen)
     }
 
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-                .background {
-                    ScreencastCaptureStateObserver {
-                        guard self.ageSignal.allowsActivity else { return }
-                        let captured = Self.screenIsCaptured() == true
-                        Task {
-                            await self.screencastManager.receiveCaptureStateChanged(captured)
-                        }
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-                .environment(self.appConfig)
-                .environment(self.appGroupMirror)
-                .environment(self.onboardingFlow)
-                .environment(self.shellNav)
-                .environment(self.tunnelManager)
-                .environment(self.connectionStallMonitor)
-                .environment(self.connectionSyncModel)
-                .environment(self.finishSyncingCoordinator)
-                .environment(self.exportBackgroundDownloadCoordinator)
-                .environment(self.transferStatusMirror)
-                .environment(self.journalExportTransferManager)
-                .environment(self.foregroundDrainGate)
-                .environment(self.mobileSegmentTransferHolder)
-                .environment(self.watchUploaderHolder)
-                .environment(self.watchSourceFacts)
-                .environment(self.watchLink)
-                .environment(self.garminWatchManager)
-                .environment(self.watchRelayReceiver)
-                .environment(self.watchSegmentLedger)
-                .environment(self.phoneSessionHistoryStore)
-                .environment(self.shareImportStore)
-                .environment(self.sourceIntakeModel)
-                .environment(self.shareTransferHolder)
-                .environment(self.calendarSource)
-                .environment(self.calendarSourceHandle)
-                .environment(self.obsidianSource)
-                .environment(self.obsidianSourceHandle)
-                .environment(self.obsidianTransferHolder)
-                .environment(self.screenshotsSource)
-                .environment(self.screenshotsSourceHandle)
-#if SOLSTONE_PHOTOS_LIBRARY
-                .environment(self.photosLibraryEngine)
-                .environment(self.photosLibrarySourceHandle)
-#endif
-                .environment(self.foldersEngine)
-                .environment(self.foldersSourceHandle)
-                .environment(self.safariSource)
-                .environment(self.calendarTransferHolder)
-                .environment(self.mobileSegmentUploader)
-                .environment(self.mobileSegmentEngine)
-                .environment(self.locationManager)
-                .environment(self.screencastManager)
-                .environment(self.observerManager)
-                .environment(self.pendingObserverCommand)
-                .environment(self.pendingJournalOpen)
-                .environment(self.pendingGlowOpen)
-                .environment(self.pendingSocialJoin)
-                .environment(self.pairingHandoff)
-                .environment(self.diagnosticLog)
-                .environment(self.problemReportsManager)
-                .environment(self.journalSendRelease)
-                .environment(self.deviceMigrationOwner)
-                .environment(self.pairFlowPresence)
-                .environment(self.appDelegate.pushManager)
-                .environment(self.appDelegate.pendingRoute)
-                .onOpenURL { url in
-                    ExternalPairLinkIntake.handle(
-                        url: url,
-                        pairingHandoff: self.pairingHandoff,
-                        appConfig: self.appConfig,
-                        pendingObserverCommand: self.pendingObserverCommand,
-                        pendingJournalOpen: self.pendingJournalOpen,
-                        pendingSocialJoin: self.pendingSocialJoin,
-                        onGarminLink: { route in
-                            switch route {
-                            case .activation:
-                                self.garminWatchManager.handleActivationLink(appleWatchPaired: self.watchLink.isPaired)
-                            case .deviceSelectionCallback(let callbackURL):
-                                self.garminWatchManager.handleDeviceSelectionCallback(
-                                    callbackURL,
-                                    appleWatchPaired: self.watchLink.isPaired
-                                )
-                            }
-                        }
-                    )
-                }
-                .onChange(of: self.pendingObserverCommand.command) { _, command in
-                    guard command == .stopRequested else { return }
-                    self.pendingObserverCommand.command = nil
+    /// The root window's content. A view body always runs on the main actor.
+    private struct RootContent: View {
+        let app: SolstoneSwiftApp
+
+        var body: some View {
+            self.app.rootContent
+        }
+    }
+
+    @ViewBuilder
+    private var rootContent: some View {
+        ContentView()
+            .background {
+                ScreencastCaptureStateObserver {
+                    guard self.ageSignal.allowsActivity else { return }
+                    let captured = Self.screenIsCaptured() == true
                     Task {
-                        _ = await self.observerManager.stopSession()
+                        await self.screencastManager.receiveCaptureStateChanged(captured)
                     }
                 }
-                .task {
-                    self.connectionSyncModel.setInBackground(self.scenePhase == .background)
-                    await self.connectionSyncModel.run()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            .environment(self.appConfig)
+            .environment(self.appGroupMirror)
+            .environment(self.onboardingFlow)
+            .environment(self.shellNav)
+            .environment(self.tunnelManager)
+            .environment(self.connectionStallMonitor)
+            .environment(self.connectionSyncModel)
+            .environment(self.finishSyncingCoordinator)
+            .environment(self.exportBackgroundDownloadCoordinator)
+            .environment(self.transferStatusMirror)
+            .environment(self.journalExportTransferManager)
+            .environment(self.foregroundDrainGate)
+            .environment(self.mobileSegmentTransferHolder)
+            .environment(self.watchUploaderHolder)
+            .environment(self.watchSourceFacts)
+            .environment(self.watchLink)
+            .environment(self.garminWatchManager)
+            .environment(self.watchRelayReceiver)
+            .environment(self.watchSegmentLedger)
+            .environment(self.phoneSessionHistoryStore)
+            .environment(self.shareImportStore)
+            .environment(self.sourceIntakeModel)
+            .environment(self.shareTransferHolder)
+            .environment(self.calendarSource)
+            .environment(self.calendarSourceHandle)
+            .environment(self.obsidianSource)
+            .environment(self.obsidianSourceHandle)
+            .environment(self.obsidianTransferHolder)
+            .environment(self.screenshotsSource)
+            .environment(self.screenshotsSourceHandle)
+#if SOLSTONE_PHOTOS_LIBRARY
+            .environment(self.photosLibraryEngine)
+            .environment(self.photosLibrarySourceHandle)
+#endif
+            .environment(self.foldersEngine)
+            .environment(self.foldersSourceHandle)
+            .environment(self.safariSource)
+            .environment(self.calendarTransferHolder)
+            .environment(self.mobileSegmentUploader)
+            .environment(self.mobileSegmentEngine)
+            .environment(self.locationManager)
+            .environment(self.screencastManager)
+            .environment(self.observerManager)
+            .environment(self.pendingObserverCommand)
+            .environment(self.pendingJournalOpen)
+            .environment(self.pendingGlowOpen)
+            .environment(self.pendingSocialJoin)
+            .environment(self.pairingHandoff)
+            .environment(self.diagnosticLog)
+            .environment(self.problemReportsManager)
+            .environment(self.journalSendRelease)
+            .environment(self.deviceMigrationOwner)
+            .environment(self.pairFlowPresence)
+            .environment(self.appDelegate.pushManager)
+            .environment(self.appDelegate.pendingRoute)
+            .onOpenURL { url in
+                ExternalPairLinkIntake.handle(
+                    url: url,
+                    pairingHandoff: self.pairingHandoff,
+                    appConfig: self.appConfig,
+                    pendingObserverCommand: self.pendingObserverCommand,
+                    pendingJournalOpen: self.pendingJournalOpen,
+                    pendingSocialJoin: self.pendingSocialJoin,
+                    onGarminLink: { route in
+                        switch route {
+                        case .activation:
+                            self.garminWatchManager.handleActivationLink(appleWatchPaired: self.watchLink.isPaired)
+                        case .deviceSelectionCallback(let callbackURL):
+                            self.garminWatchManager.handleDeviceSelectionCallback(
+                                callbackURL,
+                                appleWatchPaired: self.watchLink.isPaired
+                            )
+                        }
+                    }
+                )
+            }
+            .onChange(of: self.pendingObserverCommand.command) { _, command in
+                guard command == .stopRequested else { return }
+                self.pendingObserverCommand.command = nil
+                Task {
+                    _ = await self.observerManager.stopSession()
                 }
+            }
+            .task {
+                self.connectionSyncModel.setInBackground(self.scenePhase == .background)
+                await self.connectionSyncModel.run()
+            }
 #if DEBUG && targetEnvironment(simulator)
-                .task {
-                    await self.integrationGateDriver?.run()
+            .task {
+                await self.integrationGateDriver?.run()
+            }
+#endif
+            .task(priority: .userInitiated) {
+                self.sourceIntakeModel.reload()
+                self.mobileSegmentUploader.scheduleRefreshCounts()
+                let problemReportsTask = Task {
+                    await self.problemReportsManager.refreshAsync()
+                }
+                if SafariSourceModel.isBundled {
+                    _ = await self.appConfig.syncSafariAuthorityAsync()
+                    await self.safariSource?.refreshAsync()
+                }
+                await problemReportsTask.value
+            }
+            .task {
+                await self.bootstrapTransfer()
+                self.safariTransferReady = SafariSourceModel.isBundled
+            }
+            .task(id: Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase)) {
+                guard Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase) else { return }
+                while !Task.isCancelled {
+                    let summary = await SafariBrowserDelivery.queueSummary(engine: self.transferEngine)
+                    if await self.safariPassGate.shouldRunAsync(
+                        confirmed: self.appConfig.journalSendConfirmed,
+                        queued: summary.queuedBytes
+                    ) {
+                        var passCompleted = false
+                        defer {
+                            if !passCompleted {
+                                self.safariPassGate.forget()
+                            }
+                        }
+                        let published = await self.appConfig.syncSafariAuthorityAsync()
+                        guard !Task.isCancelled else { break }
+                        let drained = await SafariBrowserDelivery.drain(engine: self.transferEngine)
+                        guard !Task.isCancelled else { break }
+                        await self.safariSource?.refreshAsync()
+                        if published && drained && self.safariSource?.lastLoadError == nil && !Task.isCancelled {
+                            passCompleted = true
+                        }
+                    } else if summary.hasQueuedItems {
+                        await self.transferEngine.kick()
+                    }
+                    do { try await Task.sleep(for: .seconds(5)) }
+                    catch { break }
+                }
+            }
+            .task {
+                await Task.yield()
+                guard Self.shouldRunLaunchMaintenance(scenePhase: self.scenePhase) else { return }
+                await self.launchMaintenanceCoordinator.runForegroundMaintenance()
+            }
+            .task {
+                await self.locationManager.resumeIfEnabled()
+            }
+            .task {
+                self.screencastManager.receiveScenePhase(Self.screencastScenePhase(self.scenePhase))
+            }
+            .task {
+                ConnectionScenePhaseFanout.deliver(
+                    self.scenePhase,
+                    tunnel: self.tunnelManager,
+                    monitor: self.connectionStallMonitor
+                )
+            }
+            .task {
+                self.connectionStallMonitor.setNetworkPathSatisfied(self.tunnelManager.isNetworkSatisfied)
+            }
+            .onChange(of: self.tunnelManager.isNetworkSatisfied) { _, newValue in
+                self.connectionStallMonitor.setNetworkPathSatisfied(newValue)
+            }
+            .onChange(of: self.appConfig.isPaired) { _, _ in
+                self.connectionStallMonitor.evaluate()
+            }
+            .onChange(of: self.appConfig.pairedAt) { _, _ in
+                self.connectionStallMonitor.evaluate()
+            }
+            .task {
+                // cold-launch-into-connected: .onChange doesn't fire for the initial tunnel value.
+                // Revalidate the existing epoch before foreground drain; failed validation drives
+                // reconnect, and the connected-edge handler drains after recovery.
+                if Self.isIntegrationMode || Self.isUITest { return }
+                guard self.appConfig.isPaired else { return }
+                guard case .connected = self.tunnelManager.state else { return }
+                await Self.revalidateThenRequestDrain(tunnelManager: self.tunnelManager) {
+                    await self.foregroundDrainGate.requestDrain()
+                }
+            }
+            .task {
+                // Initial connected state needs the same transfer edge handling because
+                // onChange does not fire for its initial value.
+                await self.shareTransferHolder.refreshActiveItems()
+                guard let connection = self.tunnelManager.activeConnection else { return }
+                let pairingIdentity = self.tunnelManager.dialedPairingIdentity
+                await self.transferEndpointResolver.update(
+                    activeLocalPort: connection.port,
+                    connectionEpoch: connection.epoch
+                )
+                await self.transferEngine.noteNewConnectionEstablished(pairingIdentity: pairingIdentity)
+                await self.transferEngine.endpointAvailabilityChanged()
+                let localPort = connection.port
+                let instanceID = self.appConfig.deviceID
+                let appConfig = self.appConfig
+                let tunnelManager = self.tunnelManager
+                let shareTransferHolder = self.shareTransferHolder
+                await shareTransferHolder.reconcileReadyToReview(
+                    localPort: localPort,
+                    instanceID: instanceID,
+                    isPaired: appConfig.isPaired,
+                    markConfirmed: appConfig.journalSendConfirmed,
+                    isPairingCurrent: {
+                        appConfig.isPaired
+                            && appConfig.journalSendConfirmed
+                            && !shareTransferHolder.isPairingRefused
+                            && appConfig.deviceID == instanceID
+                            && tunnelManager.activeConnection?.port == localPort
+                    }
+                )
+#if SOLSTONE_PHOTOS_LIBRARY
+                if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                    await self.photosLibraryEngine.foreground()
                 }
 #endif
-                .task(priority: .userInitiated) {
-                    self.sourceIntakeModel.reload()
-                    self.mobileSegmentUploader.scheduleRefreshCounts()
-                    let problemReportsTask = Task {
-                        await self.problemReportsManager.refreshAsync()
-                    }
-                    if SafariSourceModel.isBundled {
-                        _ = await self.appConfig.syncSafariAuthorityAsync()
-                        await self.safariSource?.refreshAsync()
-                    }
-                    await problemReportsTask.value
+                if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                    await self.foldersEngine.foreground()
                 }
-                .task {
-                    await self.bootstrapTransfer()
-                    self.safariTransferReady = SafariSourceModel.isBundled
-                }
-                .task(id: Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase)) {
-                    guard Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase) else { return }
-                    while !Task.isCancelled {
-                        let summary = await SafariBrowserDelivery.queueSummary(engine: self.transferEngine)
-                        if await self.safariPassGate.shouldRunAsync(
-                            confirmed: self.appConfig.journalSendConfirmed,
-                            queued: summary.queuedBytes
-                        ) {
-                            var passCompleted = false
-                            defer {
-                                if !passCompleted {
-                                    self.safariPassGate.forget()
-                                }
-                            }
-                            let published = await self.appConfig.syncSafariAuthorityAsync()
-                            guard !Task.isCancelled else { break }
-                            let drained = await SafariBrowserDelivery.drain(engine: self.transferEngine)
-                            guard !Task.isCancelled else { break }
-                            await self.safariSource?.refreshAsync()
-                            if published && drained && self.safariSource?.lastLoadError == nil && !Task.isCancelled {
-                                passCompleted = true
-                            }
-                        } else if summary.hasQueuedItems {
-                            await self.transferEngine.kick()
-                        }
-                        do { try await Task.sleep(for: .seconds(5)) }
-                        catch { break }
-                    }
-                }
-                .task {
-                    await Task.yield()
-                    guard Self.shouldRunLaunchMaintenance(scenePhase: self.scenePhase) else { return }
-                    await self.launchMaintenanceCoordinator.runForegroundMaintenance()
-                }
-                .task {
-                    await self.locationManager.resumeIfEnabled()
-                }
-                .task {
-                    self.screencastManager.receiveScenePhase(Self.screencastScenePhase(self.scenePhase))
-                }
-                .task {
-                    ConnectionScenePhaseFanout.deliver(
-                        self.scenePhase,
-                        tunnel: self.tunnelManager,
-                        monitor: self.connectionStallMonitor
-                    )
-                }
-                .task {
-                    self.connectionStallMonitor.setNetworkPathSatisfied(self.tunnelManager.isNetworkSatisfied)
-                }
-                .onChange(of: self.tunnelManager.isNetworkSatisfied) { _, newValue in
-                    self.connectionStallMonitor.setNetworkPathSatisfied(newValue)
-                }
-                .onChange(of: self.appConfig.isPaired) { _, _ in
-                    self.connectionStallMonitor.evaluate()
-                }
-                .onChange(of: self.appConfig.pairedAt) { _, _ in
-                    self.connectionStallMonitor.evaluate()
-                }
-                .task {
-                    // cold-launch-into-connected: .onChange doesn't fire for the initial tunnel value.
-                    // Revalidate the existing epoch before foreground drain; failed validation drives
-                    // reconnect, and the connected-edge handler drains after recovery.
-                    if Self.isIntegrationMode || Self.isUITest { return }
-                    guard self.appConfig.isPaired else { return }
-                    guard case .connected = self.tunnelManager.state else { return }
-                    await Self.revalidateThenRequestDrain(tunnelManager: self.tunnelManager) {
-                        await self.foregroundDrainGate.requestDrain()
-                    }
-                }
-                .task {
-                    // Initial connected state needs the same transfer edge handling because
-                    // onChange does not fire for its initial value.
-                    await self.shareTransferHolder.refreshActiveItems()
-                    guard let connection = self.tunnelManager.activeConnection else { return }
-                    let pairingIdentity = self.tunnelManager.dialedPairingIdentity
-                    await self.transferEndpointResolver.update(
-                        activeLocalPort: connection.port,
-                        connectionEpoch: connection.epoch
-                    )
-                    await self.transferEngine.noteNewConnectionEstablished(pairingIdentity: pairingIdentity)
-                    await self.transferEngine.endpointAvailabilityChanged()
-                    let localPort = connection.port
-                    let instanceID = self.appConfig.deviceID
-                    let appConfig = self.appConfig
-                    let tunnelManager = self.tunnelManager
-                    let shareTransferHolder = self.shareTransferHolder
+            }
+            .onChange(of: self.transferStatusMirror.applyCount) { _, _ in
+                Task { await self.shareTransferHolder.refreshActiveItems() }
+            }
+            .onChange(of: self.appConfig.deviceID) { prior, current in
+                guard !current.isEmpty, prior != current else { return }
+                Task { await self.shareTransferHolder.handlePairingChange(currentInstanceID: current) }
+            }
+            .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
+                guard confirmed else { return }
+                let appConfig = self.appConfig
+                let tunnelManager = self.tunnelManager
+                let shareTransferHolder = self.shareTransferHolder
+                let localPort = tunnelManager.activeConnection?.port
+                let instanceID = appConfig.deviceID
+                Task {
                     await shareTransferHolder.reconcileReadyToReview(
                         localPort: localPort,
                         instanceID: instanceID,
                         isPaired: appConfig.isPaired,
-                        markConfirmed: appConfig.journalSendConfirmed,
+                        markConfirmed: confirmed,
                         isPairingCurrent: {
                             appConfig.isPaired
                                 && appConfig.journalSendConfirmed
@@ -1868,55 +1914,27 @@ struct SolstoneSwiftApp: App {
                         }
                     )
 #if SOLSTONE_PHOTOS_LIBRARY
-                    if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                    if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
                         await self.photosLibraryEngine.foreground()
                     }
 #endif
-                    if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                    if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
+                        self.foldersEngine.clearRetryBackoff()
                         await self.foldersEngine.foreground()
                     }
                 }
-                .onChange(of: self.transferStatusMirror.applyCount) { _, _ in
-                    Task { await self.shareTransferHolder.refreshActiveItems() }
-                }
-                .onChange(of: self.appConfig.deviceID) { prior, current in
-                    guard !current.isEmpty, prior != current else { return }
-                    Task { await self.shareTransferHolder.handlePairingChange(currentInstanceID: current) }
-                }
-                .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
-                    guard confirmed else { return }
-                    let appConfig = self.appConfig
-                    let tunnelManager = self.tunnelManager
-                    let shareTransferHolder = self.shareTransferHolder
-                    let localPort = tunnelManager.activeConnection?.port
-                    let instanceID = appConfig.deviceID
-                    Task {
-                        await shareTransferHolder.reconcileReadyToReview(
-                            localPort: localPort,
-                            instanceID: instanceID,
-                            isPaired: appConfig.isPaired,
-                            markConfirmed: confirmed,
-                            isPairingCurrent: {
-                                appConfig.isPaired
-                                    && appConfig.journalSendConfirmed
-                                    && !shareTransferHolder.isPairingRefused
-                                    && appConfig.deviceID == instanceID
-                                    && tunnelManager.activeConnection?.port == localPort
-                            }
-                        )
-#if SOLSTONE_PHOTOS_LIBRARY
-                        if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
-                            await self.photosLibraryEngine.foreground()
-                        }
-#endif
-                        if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
-                            self.foldersEngine.clearRetryBackoff()
-                            await self.foldersEngine.foreground()
-                        }
-                    }
-                }
-                // Last, so a stopped or held app builds none of the above.
-                .modifier(AgeSignalGateModifier(model: self.ageSignal))
+            }
+            // Last, so a stopped or held app builds none of the above.
+            .modifier(AgeSignalGateModifier(model: self.ageSignal))
+    }
+
+    var body: some Scene {
+        // SwiftUI can evaluate a window's content closure on its render thread, where main-actor
+        // code traps. `@Sendable` keeps the closure off the main actor, and it only hands back a
+        // value built here; `RootContent` reads the app's state.
+        let root = RootContent(app: self)
+        WindowGroup { @Sendable in
+            root
         }
         .onChange(of: self.scenePhase, initial: true) { _, phase in
             WebTileOpener.shared.pendingScenePhaseChanged(phase)
