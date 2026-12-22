@@ -548,9 +548,7 @@ struct ImportView: View {
                 await self.shareTransferHolder.refreshActiveItems()
             }
         }
-        .task {
-            await refreshNowPeriodically { self.now = Date() }
-        }
+        .refreshPeriodicallyWhileActive { self.now = Date() }
         .background(Color.deckGround.ignoresSafeArea())
         .navigationTitle(SourceVocabulary.importTitle)
         .navigationBarTitleDisplayMode(.inline)

@@ -39,7 +39,7 @@ struct SharedSourceLifecycle: ViewModifier {
         }
         guard connection != nil else { return Inputs(identity: identity) }
         let now = Date()
-        let watchLane: PhoneWatchSourceLane = watchLink.isPaired ? watch.assembly(now: now).lane : .noWatchPaired
+        let watchLane: PhoneWatchSourceLane = watchLink.isPaired ? watch.lane(now: now) : .noWatchPaired
         let effectiveWatch = effectiveWatchSourceModel(
             watchLane: watchLane,
             appleWatchPaired: watchLink.isPaired,

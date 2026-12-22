@@ -74,9 +74,7 @@ struct FoldersListView: View {
         .task {
             await engine.refreshJournalMetadata()
         }
-        .task {
-            await refreshNowPeriodically { self.now = Date() }
-        }
+        .refreshPeriodicallyWhileActive { self.now = Date() }
     }
 
     private func openFolder(id: String) {

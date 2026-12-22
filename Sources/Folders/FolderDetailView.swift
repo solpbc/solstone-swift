@@ -202,9 +202,7 @@ struct FolderDetailView: View {
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
             if !confirmed { self.showingOlderChooser = false }
         }
-        .task {
-            await refreshNowPeriodically { self.now = Date() }
-        }
+        .refreshPeriodicallyWhileActive { self.now = Date() }
     }
 
     private func content(folder: FolderRecord, engine: FoldersEngine) -> some View {

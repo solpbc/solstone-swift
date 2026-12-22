@@ -124,9 +124,7 @@ struct WatchSourceDetailView: View {
             }
             .navigationTitle(SourceVocabulary.watchSourceDisplayName)
             .navigationBarTitleDisplayMode(.inline)
-            .task {
-                await self.refreshNowPeriodically()
-            }
+            .refreshPeriodicallyWhileActive { self.now = Date() }
             .onChange(of: self.scenePhase) { _, newPhase in
                 self.handleScenePhaseChange(newPhase)
             }
@@ -465,16 +463,6 @@ private extension WatchSourceDetailView {
             firstSegment: facts.segmentFileReceived,
             foregroundReturnGeneration: self.foregroundReturnGeneration
         )
-    }
-
-    func refreshNowPeriodically() async {
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(30))
-            guard !Task.isCancelled else {
-                return
-            }
-            self.now = Date()
-        }
     }
 
     func handleScenePhaseChange(_ newPhase: ScenePhase) {

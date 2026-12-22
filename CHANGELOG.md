@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, home and status now do less work while the app is open or in the background.
 - on iphone and ipad, the night sky background now takes less work to refresh each minute when the aurora is visible.
 - on iphone and ipad, when your journal has stopped accepting this device, solstone now keeps saying "pair again" after you close and reopen it. before, it could look as if you had never paired.
 - if your iphone or ipad hasn't reached your journal for a long time, it now reconnects on its own once it can reach your journal on your home network or VPN again. before, on some setups it could forget your journal and ask you to pair again.

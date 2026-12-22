@@ -189,7 +189,7 @@ struct SharedSourceDetails: View {
                     .background(Color.deckSurface, in: ShellMetrics.cardShape)
                     .overlay { ShellMetrics.cardShape.stroke(Color.deckHairline, lineWidth: 0.5) }
                     .accessibilityIdentifier("sharedSources.card")
-                    .task { await refreshNowPeriodically { now = Date() } }
+                    .refreshPeriodicallyWhileActive { now = Date() }
                 } else if facts && [.active, .paused, .needsAttention].contains(source.state) {
                     ForEach(devices, id: \.cid) { device in
                         if let entry = device.sources.first {
@@ -198,7 +198,7 @@ struct SharedSourceDetails: View {
                                 .accessibilityValue(SharedSourceCopy.line(device: device, entry: entry, spoken: true, now: now))
                         }
                     }
-                    .task { await refreshNowPeriodically { now = Date() } }
+                    .refreshPeriodicallyWhileActive { now = Date() }
                 }
             }
         }

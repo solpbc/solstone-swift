@@ -69,15 +69,21 @@ import Foundation
 nonisolated private final class AppCatalogBundle: NSObject {}
 
 nonisolated enum AppStrings {
-    static var bundle: Bundle { Bundle(for: AppCatalogBundle.self) }
-    static var language: String { bundle.preferredLocalizations.first ?? "en-US" }
-    static var locale: Locale { Locale(identifier: language) }
+    static let bundle: Bundle = Bundle(for: AppCatalogBundle.self)
+    static let language: String = bundle.preferredLocalizations.first ?? "en-US"
+    static let locale: Locale = Locale(identifier: language)
     static func resource(_ key: String) -> LocalizedStringResource {
         LocalizedStringResource(String.LocalizationValue(key), table: "Localizable", bundle: .atURL(bundle.bundleURL))
     }
     private static let markers = try! NSRegularExpression(pattern: "\\u{E000}catalog([0-9]+)\\u{E001}")
     static func render(_ key: String, _ arguments: [CVarArg]) -> String {
         let format = bundle.localizedString(forKey: key, value: nil, table: "Localizable")
+        return formatRendered(format, language: language, locale: locale, arguments)
+    }
+    static func formatRendered(_ format: String, language: String, locale: Locale, _ arguments: [CVarArg]) -> String {
+        if arguments.isEmpty {
+            return format.utf8.contains(0x25) ? String(format: format, locale: locale, arguments: []) : format
+        }
         if language != "en-US" { return String(format: format, locale: locale, arguments: arguments) }
         var strings: [String] = []
         let neutral: [CVarArg] = arguments.map { argument in

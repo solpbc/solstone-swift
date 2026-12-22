@@ -434,6 +434,7 @@ struct StatusPane: View {
     @WatchPipelineInputReader private var watchPipelineInputs
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(PairFlowRouter.self) private var pairFlowRouter
     @Environment(JournalSendRelease.self) private var journalSendRelease
     @Environment(\.dismiss) private var dismiss
@@ -740,7 +741,7 @@ struct StatusPane: View {
            let allRows = model.statusRows(
                includeSafari: SafariSourceModel.isBundled,
                includeWatch: watchSourceModel(
-                   from: self.watchPipelineInputs.assembly(now: model.now).lane,
+                   from: self.watchPipelineInputs.lane(now: model.now),
                    isJournalPaired: self.appConfig.isPaired
                ) != nil || (self.garminWatchManager?.isActivated == true),
                locale: .current,
@@ -1275,7 +1276,10 @@ struct StatusPane: View {
             self.sourceIntake?.reload()
         }
         .onDisappear { self.snapshotCopyTask?.cancel() }
-        .task { await self.refreshTransferRate() }
+        .task(id: self.scenePhase == .active) {
+            guard self.scenePhase == .active else { return }
+            await self.refreshTransferRate()
+        }
     }
 
     private func refreshTransferRate() async {

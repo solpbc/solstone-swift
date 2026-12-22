@@ -1,6 +1,6 @@
 {
   "Localization/AppShortcuts.xcstrings": "9c43209f9c616511277b3dd74e4d2b7e61610422dc8197dc971838e4cb05fc63",
-  "Localization/AppStrings.generated.swift": "122572f89b04c34edae44b370d0cecd8751e89de038ba67d991d761c3e472812",
+  "Localization/AppStrings.generated.swift": "273f7413454657d0dfc95bdf1159b632e088fe3af68e0d8b48909f097df17b65",
   "Localization/Localizable.xcstrings": "33365f17be8b01c6bdcbeaa72277e567a508d8b1227cc31d41524053af875bb0",
   "Localization/Metadata/SolstoneBroadcastExtension/InfoPlist.xcstrings": "0a91098077cd26010748d769af65b514ea811461b74a76d0c72922bb1c48b0df",
   "Localization/Metadata/SolstoneLiveActivityWidget/InfoPlist.xcstrings": "d0374ea51c217b4f6e2c70a7428dceefa780601f16b47a81f4ce2d4712ac7418",
@@ -2519,5 +2519,5 @@
   "i18n/generated/locales.json": "42d860995f35839ddf89b2f4b8206fd8992009abe83e93cccc25ded935ea6161",
   "i18n/generated/project.yml": "a739a843fc56b4a9fb6a20f87a113b010ca052b4ee30f96402e9dcee9ad80943",
   "i18n/targets.json": "dc154e068f6b7f1b3aaa0ff978932e4ad48b3340e57d5a665ec9536bf57b6120",
-  "scripts/i18n.py": "e3d855a0888cda1a5e0a53950d517d51a59c2b3d6dcf60be443a9a512c1c89af"
+  "scripts/i18n.py": "2ec1e7b4dfc24a2450ec752f11b35af7857dfc5e59fcc4aa25ec3e2bc7f9ea96"
 }

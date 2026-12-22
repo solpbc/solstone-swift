@@ -110,13 +110,7 @@ struct GarminWatchDetailView: View {
         .onAppear {
             self.garminManager.refreshStatusIfActivated()
         }
-        .task {
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled else { return }
-                self.now = Date()
-            }
-        }
+        .refreshPeriodicallyWhileActive { self.now = Date() }
     }
 
     private func performAction(_ kind: GarminWatchActionKind) {

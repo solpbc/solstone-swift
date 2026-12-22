@@ -210,9 +210,57 @@ nonisolated func splitCollapses(dynamicTypeSize: DynamicTypeSize) -> Bool {
     ).columnCount < 2
 }
 
-func refreshNowPeriodically(update: @escaping () -> Void) async {
+nonisolated struct ActivePeriodicRefreshGate: Equatable, Sendable {
+    private(set) var hasLeftActive = false
+
+    mutating func handleScenePhase(_ phase: ScenePhase) -> Bool {
+        if phase == .active {
+            return self.hasLeftActive
+        }
+        self.hasLeftActive = true
+        return false
+    }
+}
+
+private struct ActivePeriodicRefreshModifier: ViewModifier {
+    let interval: Duration
+    let update: @MainActor () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var gate = ActivePeriodicRefreshGate()
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: self.scenePhase) { _, newPhase in
+                if newPhase != .active {
+                    _ = self.gate.handleScenePhase(newPhase)
+                }
+            }
+            .task(id: self.scenePhase == .active) {
+                let shouldRefreshImmediately = self.gate.handleScenePhase(self.scenePhase)
+                guard self.scenePhase == .active else { return }
+                if shouldRefreshImmediately {
+                    self.update()
+                }
+                await refreshNowPeriodically(interval: self.interval, update: self.update)
+            }
+    }
+}
+
+extension View {
+    func refreshPeriodicallyWhileActive(
+        every interval: Duration = .seconds(30),
+        update: @escaping @MainActor () -> Void
+    ) -> some View {
+        self.modifier(ActivePeriodicRefreshModifier(interval: interval, update: update))
+    }
+}
+
+func refreshNowPeriodically(
+    interval: Duration = .seconds(30),
+    update: @escaping @MainActor () -> Void
+) async {
     while !Task.isCancelled {
-        try? await Task.sleep(for: .seconds(30))
+        try? await Task.sleep(for: interval)
         guard !Task.isCancelled else {
             return
         }
@@ -297,6 +345,7 @@ struct DayHomeView: View {
     var body: some View {
         let hideHoistedChrome = self.hidesHoistedChromeFromAccessibility
         let homeHiddenOffscreen = self.glowCurtain?.isHomeHiddenOffscreen == true
+        let bundle = self.bundle
         ScrollView {
             VStack(alignment: .leading, spacing: ShellMetrics.gutter) {
                 if self.usesInContentGreeting {
@@ -325,7 +374,7 @@ struct DayHomeView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("dayHome.localWaiting")
                 }
-                let partition = self.deckPartition
+                let partition = self.deckPartition(bundle: bundle)
                 self.deckGrid(cards: self.deckCards(primaryTiles: partition.primaryTiles))
                 if !partition.quietFoldRows.isEmpty {
                     self.quietFoldCard(rows: partition.quietFoldRows)
@@ -418,7 +467,7 @@ struct DayHomeView: View {
         // Draw inside this native navigation content host. On iPad the deck and detail
         // each receive a clipped piece of the root host's one global SunArc scene.
         .background(SunArcContentBackground().ignoresSafeArea())
-        .task { await refreshNowPeriodically { self.now = Date() } }
+        .refreshPeriodicallyWhileActive { self.now = Date() }
         .task(id: self.orderScope) {
 #if DEBUG
             HomeDeckOrderStore.resetForUITestOnce()
@@ -432,14 +481,14 @@ struct DayHomeView: View {
                 self.journalPillFocused = true
             }
         }
-        .task(id: self.appGroupSnapshotInputs) {
+        .task(id: self.appGroupSnapshotInputs(bundle: bundle)) {
             guard self.safariSource?.hasLoaded != false else { return }
             _ = writeObserverWidgetSnapshot(
                 mirror: self.appGroupMirror,
                 pairing: self.appGroupPairing,
                 microphonePermission: self.appGroupMicrophonePermission,
                 session: self.appGroupSessionState,
-                sourceStates: self.appGroupSourceStates,
+                sourceStates: self.appGroupSourceStates(bundle: bundle),
                 backlogCount: self.backlogCount.knownCount,
                 awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
                 journalGap: widgetJournalGap(self.mobileSegmentTransferHolder),
@@ -451,7 +500,7 @@ struct DayHomeView: View {
 
 private extension DayHomeView {
     var bundle: HomeSourceBundle {
-        let watchLane = self.watchPipelineAssembly.lane
+        let watchLane = self.watchPipelineInputs.lane(now: self.now)
         let effectiveWatch = effectiveWatchSourceModel(
             watchLane: watchLane,
             appleWatchPaired: self.watchLink.isPaired,
@@ -471,10 +520,10 @@ private extension DayHomeView {
         )
     }
 
-    var appGroupSnapshotInputs: AppGroupSnapshotInputs {
+    func appGroupSnapshotInputs(bundle: HomeSourceBundle) -> AppGroupSnapshotInputs {
         AppGroupSnapshotInputs(
             observerState: self.observerManager.state,
-            bundle: self.bundle,
+            bundle: bundle,
             backlogCount: self.backlogCount,
             backlogKnown: self.safariSource?.waitingIsKnown != false,
             safariHasLoaded: self.safariSource?.hasLoaded != false,
@@ -486,10 +535,6 @@ private extension DayHomeView {
             journalMark: self.journalMark,
             journalSendConfirmed: self.appConfig.journalSendConfirmed
         )
-    }
-
-    var watchPipelineAssembly: WatchPipelineAssembly {
-        self.watchPipelineInputs.assembly(now: self.now)
     }
 
     private var journalIdentity: JournalIdentity {
@@ -537,12 +582,12 @@ private extension DayHomeView {
     }
 
     // Only sources supported by the widget picker publish glyph states here.
-    var appGroupSourceStates: [SourceKind: SourceState] {
+    func appGroupSourceStates(bundle: HomeSourceBundle) -> [SourceKind: SourceState] {
         let sources = [
-            self.bundle.audio,
-            self.bundle.location,
-            self.bundle.screencast,
-        ] + (self.bundle.watch.map { [$0] } ?? [])
+            bundle.audio,
+            bundle.location,
+            bundle.screencast,
+        ] + (bundle.watch.map { [$0] } ?? [])
         return Dictionary(uniqueKeysWithValues: sources.map { ($0.kind, $0.state) })
     }
 
@@ -565,11 +610,11 @@ private extension DayHomeView {
         )
     }
 
-    var deckItems: [HomeDeckItem] {
+    func deckItems(bundle: HomeSourceBundle) -> [HomeDeckItem] {
         var items: [HomeDeckItem] = [
-            HomeDeckItem(route: .audio, source: self.bundle.audio),
-            HomeDeckItem(route: .location, source: self.bundle.location),
-            HomeDeckItem(route: .screencast, source: self.bundle.screencast),
+            HomeDeckItem(route: .audio, source: bundle.audio),
+            HomeDeckItem(route: .location, source: bundle.location),
+            HomeDeckItem(route: .screencast, source: bundle.screencast),
         ]
         if !self.appConfig.isPaired {
             items.swapAt(1, 2)
@@ -618,7 +663,7 @@ private extension DayHomeView {
                 )
             ))
         }
-        if let watch = self.bundle.watch {
+        if let watch = bundle.watch {
             items.append(HomeDeckItem(route: .watch, source: watch))
         }
 #if DEBUG
@@ -628,8 +673,8 @@ private extension DayHomeView {
 #endif
     }
 
-    var deckPartition: HomeDeckPartition {
-        HomeDeckPartition.partition(self.deckItems, localStart: !self.appConfig.isPaired)
+    func deckPartition(bundle: HomeSourceBundle) -> HomeDeckPartition {
+        HomeDeckPartition.partition(self.deckItems(bundle: bundle), localStart: !self.appConfig.isPaired)
     }
 
     /// The pairing this device's order belongs to. Unpaired is its own scope.

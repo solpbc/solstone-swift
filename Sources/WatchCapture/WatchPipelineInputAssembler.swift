@@ -5,6 +5,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import WatchConnectivity
 
 @MainActor
 struct WatchPipelineAssembly {
@@ -124,6 +125,141 @@ struct WatchPipelineInputReader: DynamicProperty {
         )
     }
 
+    private static let unusedDiagnosticString: DiagnosticAvailability<String> = .unavailable(reason: "")
+    private static let unusedDiagnosticDouble: DiagnosticAvailability<Double> = .unavailable(reason: "")
+    private static let unusedDiagnosticBool: DiagnosticAvailability<Bool> = .unavailable(reason: "")
+    private static let unusedLedgerSnapshot: DiagnosticAvailability<WatchSegmentLedgerReadSnapshot> = .unavailable(reason: "")
+    private static let unusedPhoneHistory: DiagnosticAvailability<WatchPhoneSessionHistoryInput> = .unavailable(reason: "")
+    private static let emptyACKQueueSnapshot = WatchRelayACKQueueSnapshot()
+
+    func lane(now: Date) -> PhoneWatchSourceLane {
+        Self.resolveLane(
+            now: now,
+            watchStatus: self.watchLink.watchStatus,
+            nonTerminalCount: self.watchSegmentLedger.nonTerminalCount,
+            oldestNonTerminalReceivedAt: self.watchSegmentLedger.oldestNonTerminalReceivedAt,
+            pendingCount: self.watchUploaderHolder.pendingCount,
+            failedCount: self.watchUploaderHolder.failedCount,
+            inFlightCount: self.watchUploaderHolder.inFlightCount,
+            lastReceivedAt: self.receiver?.lastReceivedAt,
+            isSupported: self.watchLink.isSupported,
+            isPaired: self.watchLink.isPaired,
+            isWatchAppInstalled: self.watchLink.isWatchAppInstalled,
+            activationState: self.watchLink.activationState,
+            activationFailed: self.watchLink.activationFailed,
+            isJournalReachable: self.connectionSyncModel.isJournalReachableNow,
+            watchDiagnostics: self.watchLink.watchDiagnosticsEnvelopeResult,
+            iphoneAppBuild: WatchDiagnosticsIPhoneEnvironment.cachedAppBuild,
+            factsSnapshot: self.watchSourceFacts.snapshot,
+            stoppedItselfRecord: self.watchLink.stoppedItselfRecord,
+            readPhoneSessionHistory: {
+                self.phoneSessionHistoryStore.readSnapshot(asOf: now).value?.entries ?? []
+            },
+            noteStuck: { self.watchLink.noteStuck($0) }
+        )
+    }
+
+    static func resolveLane(
+        now: Date,
+        watchStatus: WatchStatusContext?,
+        nonTerminalCount: Int,
+        oldestNonTerminalReceivedAt: Date?,
+        pendingCount: Int,
+        failedCount: Int,
+        inFlightCount: Int,
+        lastReceivedAt: Date?,
+        isSupported: Bool,
+        isPaired: Bool,
+        isWatchAppInstalled: Bool,
+        activationState: WCSessionActivationState,
+        activationFailed: Bool,
+        isJournalReachable: Bool,
+        watchDiagnostics: WatchRelayDiagnosticsEnvelopeResult,
+        iphoneAppBuild: DiagnosticAvailability<String>,
+        factsSnapshot: WatchSourceFacts.Snapshot,
+        stoppedItselfRecord: WatchStoppedItselfRecord?,
+        readPhoneSessionHistory: () -> [WatchCaptureSessionHistoryEntry],
+        noteStuck: (WatchPipelineInput) -> Void
+    ) -> PhoneWatchSourceLane {
+        let needsHistoryEntries: Bool
+        if let status = watchStatus,
+           WatchStoppedItselfClock.isStoppedItself(status),
+           status.sessionID != nil {
+            needsHistoryEntries = true
+        } else {
+            needsHistoryEntries = false
+        }
+        let historyEntries = needsHistoryEntries ? readPhoneSessionHistory() : []
+        let laneInput = WatchPipelineInput(
+            now: now,
+            watchStatus: watchStatus,
+            lifetimeReceived: 0,
+            lifetimeHanded: 0,
+            nonTerminalCount: nonTerminalCount,
+            lastHandedAt: nil,
+            oldestNonTerminalReceivedAt: oldestNonTerminalReceivedAt,
+            lastLedgerError: nil,
+            pendingCount: pendingCount,
+            failedCount: failedCount,
+            inFlightCount: inFlightCount,
+            lastUploadAt: nil,
+            lastUploadError: nil,
+            lastUploadErrorAt: nil,
+            lastReceivedAt: lastReceivedAt,
+            lastStagingError: nil,
+            isPaired: isPaired,
+            isWatchAppInstalled: isWatchAppInstalled,
+            activationState: activationState,
+            isReachable: false,
+            isJournalReachable: isJournalReachable,
+            watchDiagnostics: watchDiagnostics,
+            iphoneAppMarketingVersion: Self.unusedDiagnosticString,
+            iphoneAppBuild: iphoneAppBuild,
+            iOSVersion: Self.unusedDiagnosticString,
+            iphoneBatteryLevel: Self.unusedDiagnosticDouble,
+            iphoneBatteryState: Self.unusedDiagnosticString,
+            iphoneLowPowerModeEnabled: Self.unusedDiagnosticBool,
+            iphoneThermalState: Self.unusedDiagnosticString,
+            phoneLedgerSnapshot: Self.unusedLedgerSnapshot,
+            iphoneACKQueueSnapshot: Self.emptyACKQueueSnapshot,
+            phoneSessionHistory: Self.unusedPhoneHistory,
+            watchStoppedItselfSince: WatchStoppedItselfClock.since(
+                context: watchStatus,
+                historyEntries: historyEntries,
+                record: stoppedItselfRecord
+            )
+        )
+        let isWatchAppUpdateWaiting = WatchPipelineReducer.isWatchAppUpdateWaiting(laneInput)
+        let sessionReadiness = watchSessionReadiness(
+            isSupported: isSupported,
+            activationState: activationState,
+            activationFailed: activationFailed
+        ) {
+            watchActivatedReadiness(
+                isPaired: isPaired,
+                isWatchAppInstalled: isWatchAppInstalled,
+                isWatchAppUpdateWaiting: isWatchAppUpdateWaiting,
+                facts: factsSnapshot
+            )
+        }
+        noteStuck(laneInput)
+        let recordingStatus = watchRecordingStatus(
+            context: laneInput.watchStatus,
+            now: laneInput.now,
+            lastReceivedAt: laneInput.lastReceivedAt,
+            stoppedItselfSince: laneInput.watchStoppedItselfSince
+        )
+        let waiting = WatchPipelineReducer.waitingBreakdown(laneInput)
+        return phoneWatchSourceLane(
+            session: sessionReadiness,
+            flow: WatchInstalledFlowInput(
+                stuck: WatchPipelineReducer.stuckState(laneInput),
+                recordingStatus: recordingStatus,
+                waiting: waiting
+            )
+        )
+    }
+
     nonisolated static func phoneSessionHistoryInput(
         from snapshot: DiagnosticAvailability<WatchPhoneSessionHistorySnapshot>
     ) -> DiagnosticAvailability<WatchPhoneSessionHistoryInput> {
@@ -176,6 +312,9 @@ private struct WatchDiagnosticsIPhoneEnvironment {
     let lowPowerModeEnabled: DiagnosticAvailability<Bool>
     let thermalState: DiagnosticAvailability<String>
 
+    static let cachedAppMarketingVersion: DiagnosticAvailability<String> = Self.bundleString("CFBundleShortVersionString")
+    static let cachedAppBuild: DiagnosticAvailability<String> = Self.bundleString("CFBundleVersion")
+
     static func current() -> Self {
         let device = UIDevice.current
         let previousBatteryMonitoring = device.isBatteryMonitoringEnabled
@@ -187,8 +326,8 @@ private struct WatchDiagnosticsIPhoneEnvironment {
         device.isBatteryMonitoringEnabled = previousBatteryMonitoring
 
         return Self(
-            appMarketingVersion: Self.bundleString("CFBundleShortVersionString"),
-            appBuild: Self.bundleString("CFBundleVersion"),
+            appMarketingVersion: Self.cachedAppMarketingVersion,
+            appBuild: Self.cachedAppBuild,
             iOSVersion: .available(device.systemVersion),
             batteryLevel: batteryLevel,
             batteryState: batteryState,

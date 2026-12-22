@@ -201,9 +201,7 @@ struct AddMoreView: View {
             self.appConfig.sourcesCatalog.refresh(force: true)
             self.appConfig.sharedSources.refresh(detail: false)
         }
-        .task {
-            await refreshNowPeriodically { self.now = Date() }
-        }
+        .refreshPeriodicallyWhileActive { self.now = Date() }
     }
 
     // MARK: - Search Bar
@@ -879,7 +877,7 @@ struct AddMoreView: View {
     }
 
     private var localRows: [SourcesViewRow] {
-        let watchLane = self.watchPipelineInputs.assembly(now: self.now).lane
+        let watchLane = self.watchPipelineInputs.lane(now: self.now)
         let waitingCount = self.watchUploaderHolder?.pendingCount ?? 0
         let effectiveWatch = effectiveWatchSourceModel(
             watchLane: watchLane,
