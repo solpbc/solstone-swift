@@ -774,4 +774,43 @@ extension AuthenticatedHomeClientTests {
         XCTAssertTrue(offline.others("calendar").isEmpty)
         XCTAssertNil(defaults.data(forKey: "pairedKnownSources"))
     }
+
+    @MainActor
+    func testSharedEphemeralLoopbackSessionConfigurationAndDefaults() {
+        let shared = AuthenticatedHomeClient.sharedEphemeralLoopbackSession
+        XCTAssertNil(shared.delegate)
+        XCTAssertNil(shared.configuration.urlCache)
+        XCTAssertNil(shared.configuration.httpCookieStorage)
+        XCTAssertFalse(shared.configuration.waitsForConnectivity)
+        XCTAssertEqual(shared.configuration.requestCachePolicy, .reloadIgnoringLocalCacheData)
+        XCTAssertEqual(shared.configuration.connectionProxyDictionary?.isEmpty, true)
+
+        let tempEndpoints = FileManager.default.temporaryDirectory
+            .appendingPathComponent("loopback-session-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempEndpoints) }
+
+        let tunnel = TunnelManager(
+            transport: MockCFTunnelTransport(),
+            endpointCache: EndpointCache(fileURL: tempEndpoints),
+            loadPairing: { nil },
+            savePairing: { _ in },
+            deletePairing: {}
+        )
+        XCTAssertTrue(tunnel.probeSession === shared)
+        XCTAssertTrue(HomePulsePoller().session === shared)
+        XCTAssertTrue(LinkedDeviceIngestClient().session === shared)
+        XCTAssertTrue(DeviceMigrationJournalClient().session === shared)
+        XCTAssertTrue(EndpointCache.shared.session === shared)
+        XCTAssertTrue(EndpointCache(fileURL: tempEndpoints).session === shared)
+
+        let suiteName = "LoopbackSessionDefaults.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let push = PushNotificationManager(
+            journalSendAllowed: { false },
+            defaults: defaults,
+            keyStore: .memory()
+        )
+        XCTAssertTrue(push.session === shared)
+    }
 }

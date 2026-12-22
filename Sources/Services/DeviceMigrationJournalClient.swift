@@ -20,9 +20,9 @@ nonisolated protocol DeviceMigrationJournalAccess: Sendable {
 }
 
 nonisolated struct DeviceMigrationJournalClient: DeviceMigrationJournalAccess {
-    private let session: URLSession
+    let session: URLSession
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession) {
         self.session = session
     }
 

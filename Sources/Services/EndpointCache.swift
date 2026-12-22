@@ -45,7 +45,7 @@ public actor EndpointCache {
 
     private let fileURL: URL
     private let ttl: TimeInterval
-    private let session: URLSession
+    nonisolated let session: URLSession
     private var entries: [Entry] = []
     private var loaded = false
     /// The file does not hold what is in memory: a save or a wipe failed.
@@ -55,10 +55,10 @@ public actor EndpointCache {
     /// an older generation belongs to a journal this device may no longer be paired with.
     private var generation = 0
 
-    public init(fileURL: URL = EndpointCache.defaultFileURL, ttl: TimeInterval = 24 * 60 * 60, session: URLSession = .shared) {
+    public init(fileURL: URL = EndpointCache.defaultFileURL, ttl: TimeInterval = 24 * 60 * 60, session: URLSession? = nil) {
         self.fileURL = fileURL
         self.ttl = ttl
-        self.session = session
+        self.session = session ?? AuthenticatedHomeClient.sharedEphemeralLoopbackSession
     }
 
     public func bootstrap(from pairing: StoredPairing) async {

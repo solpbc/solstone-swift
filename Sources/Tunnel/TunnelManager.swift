@@ -333,7 +333,7 @@ final class TunnelManager {
     @ObservationIgnored private let savePairing: @Sendable (StoredPairing) throws -> Void
     @ObservationIgnored private let deletePairing: @Sendable () throws -> Void
     @ObservationIgnored private let deviceTokenRefresher: DeviceTokenRefresher
-    @ObservationIgnored private let probeSession: URLSession
+    @ObservationIgnored let probeSession: URLSession
     @ObservationIgnored private let probeURLBuilder: @Sendable (Int) -> URL?
     @ObservationIgnored private let activeLocalTransferCountProvider: @Sendable @MainActor () -> Int
     @ObservationIgnored private let deriveClaimedMark: @Sendable (String) async -> JournalMark?
@@ -436,7 +436,7 @@ final class TunnelManager {
         // per-candidate outcome reaches the status pane before this watchdog cuts in.
         connectDeadline: Duration = .seconds(20),
         clock: any TunnelClock = LiveTunnelClock(),
-        probeSession: URLSession = .shared,
+        probeSession: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession,
         probeURLBuilder: @escaping @Sendable (Int) -> URL? = { localPort in
             URL(string: "http://127.0.0.1:\(localPort)/app/network/api/status")
         },
@@ -2105,8 +2105,28 @@ final class TunnelManager {
         self.latestStartedProbeSequenceByEpoch[attemptEpoch] = probeSequence
         let clock = ContinuousClock()
         let start = clock.now
+        enum ProbeDetail {
+            case httpStatus(Int)
+            case nonHTTP
+            case error(Error)
+            case unavailable
+
+            func render() -> String {
+                switch self {
+                case .httpStatus(let code):
+                    AppStrings.ios_tunnel_detail4("\(code)")
+                case .nonHTTP:
+                    AppStrings.ios_tunnel_detail3()
+                case .error(let error):
+                    AppStrings.ios_tunnel_detail2("\(String(describing: error))")
+                case .unavailable:
+                    AppStrings.ios_tunnel_detail()
+                }
+            }
+        }
+
         let alive: Bool
-        let detail: String
+        let probeDetail: ProbeDetail
         var listenerGeneration: Int?
         if let url = self.probeURLBuilder(localPort) {
             var request = URLRequest(url: url)
@@ -2122,7 +2142,7 @@ final class TunnelManager {
                 let (data, response) = try await self.probeSession.data(for: request)
                 if let http = response as? HTTPURLResponse {
                     alive = 200..<300 ~= http.statusCode
-                    detail = AppStrings.ios_tunnel_detail4("\(http.statusCode)")
+                    probeDetail = .httpStatus(http.statusCode)
                     if alive,
                        let payload = try? JSONDecoder().decode(NetworkStatusPayload.self, from: data),
                        let generation = payload.relayListenGeneration,
@@ -2131,15 +2151,15 @@ final class TunnelManager {
                     }
                 } else {
                     alive = false
-                    detail = AppStrings.ios_tunnel_detail3()
+                    probeDetail = .nonHTTP
                 }
             } catch {
                 alive = false
-                detail = AppStrings.ios_tunnel_detail2("\(String(describing: error))")
+                probeDetail = .error(error)
             }
         } else {
             alive = false
-            detail = AppStrings.ios_tunnel_detail()
+            probeDetail = .unavailable
         }
         let elapsed = clock.now - start
         guard self.isCurrentAttempt(attemptEpoch), self.journalFingerprint == fingerprint else { return nil }
@@ -2162,11 +2182,15 @@ final class TunnelManager {
         // A healthy line answers every few seconds; log a change, and every failure.
         let unchangedHealthy = alive && self.lastProbeAlive == true
         self.lastProbeAlive = alive
-        if !unchangedHealthy {
-            self.diagnosticLog?.append(
+        if !unchangedHealthy, let diagnosticLog = self.diagnosticLog {
+            diagnosticLog.append(
                 category: .tunnel,
                 message: alive ? AppStrings.ios_tunnel_probeconnection2_native() : AppStrings.ios_tunnel_probenotreachable(),
-                detail: AppStrings.ios_tunnel_probeconnection("\(elapsed)", "\(detail)", "\(self.connectionIdentityDetail(port: active?.port ?? localPort, epoch: active?.epoch))")
+                detail: AppStrings.ios_tunnel_probeconnection(
+                    "\(elapsed)",
+                    "\(probeDetail.render())",
+                    "\(self.connectionIdentityDetail(port: active?.port ?? localPort, epoch: active?.epoch))"
+                )
             )
         }
         return (alive, elapsed)

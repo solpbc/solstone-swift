@@ -58,7 +58,7 @@ final class PushNotificationManager {
     @ObservationIgnored private let journalSendAllowed: @Sendable () -> Bool
     @ObservationIgnored private let registrationOwner: (@Sendable () -> PushRegistrationOwner?)?
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let session: URLSession
+    @ObservationIgnored let session: URLSession
     @ObservationIgnored private let keyStore: PushKeyStore
     @ObservationIgnored private let retryDelays: [UInt64]
     @ObservationIgnored private let sleep: @Sendable (UInt64) async -> Void
@@ -75,7 +75,7 @@ final class PushNotificationManager {
         journalSendAllowed: @escaping @Sendable () -> Bool,
         registrationOwner: (@Sendable () -> PushRegistrationOwner?)? = nil,
         defaults: UserDefaults = .standard,
-        session: URLSession = .shared,
+        session: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession,
         keyStore: PushKeyStore = .production(),
         retryDelays: [UInt64] = [
             2_000_000_000,

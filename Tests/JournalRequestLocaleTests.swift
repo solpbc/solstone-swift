@@ -234,10 +234,12 @@ final class JournalRequestLocaleTests: XCTestCase {
     }
 
     func testHomePulsePollerSendsLocaleOnlyOutsideEnglish() async {
-        URLProtocol.registerClass(LocaleTestURLProtocol.self)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [LocaleTestURLProtocol.self]
+        let session = URLSession(configuration: config)
         defer {
+            session.invalidateAndCancel()
             LocaleTestURLProtocol.handler = nil
-            URLProtocol.unregisterClass(LocaleTestURLProtocol.self)
         }
 
         let captured = OSAllocatedUnfairLock<[String?]>(initialState: [])
@@ -249,9 +251,9 @@ final class JournalRequestLocaleTests: XCTestCase {
             )
         }
 
-        let xa = await HomePulsePoller(localeLanguage: { "en-XA" }).fetch(localPort: 7071)
+        let xa = await HomePulsePoller(localeLanguage: { "en-XA" }, session: session).fetch(localPort: 7071)
         XCTAssertEqual(xa, "hello")
-        let en = await HomePulsePoller(localeLanguage: { "en-US" }).fetch(localPort: 7071)
+        let en = await HomePulsePoller(localeLanguage: { "en-US" }, session: session).fetch(localPort: 7071)
         XCTAssertEqual(en, "hello")
 
         XCTAssertEqual(captured.withLock { $0 }, ["en-XA", nil])

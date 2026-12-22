@@ -232,7 +232,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         deviceTokenRefresher: DeviceTokenRefresher = DeviceTokenRefresher(clientInfo: SPLRuntime.clientInfo),
         connectDeadline: Duration = .seconds(15),
         clock: any TunnelClock = LiveTunnelClock(),
-        probeSession: URLSession = .shared,
+        probeSession: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession,
         probeURLBuilder: @escaping @Sendable (Int) -> URL? = { localPort in
             URL(string: "http://127.0.0.1:\(localPort)/app/network/api/status")
         },
@@ -4272,6 +4272,113 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertNil(manager.lastHeardAt)
     }
 
+    @MainActor
+    func testProbeConnectionLogsTransitionsAndFailuresWithoutRedundantHealthyLogs() async throws {
+        TunnelProbeURLProtocol.reset()
+        let responseIndex = OSAllocatedUnfairLock<Int>(initialState: 0)
+        TunnelProbeURLProtocol.handler = { request in
+            let step = responseIndex.withLock { count -> Int in
+                defer { count += 1 }
+                return count
+            }
+            switch step {
+            case 0, 1, 3:
+                return (
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                    Data("ok".utf8)
+                )
+            case 2:
+                return (
+                    HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!,
+                    Data("not ready".utf8)
+                )
+            default:
+                throw URLError(.timedOut)
+            }
+        }
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+
+        let log = DiagnosticLog()
+        let manager = makeManager(
+            transport: MockCFTunnelTransport(),
+            probeSession: session,
+            diagnosticLog: log
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+
+        // 200 -> 200 -> 503 -> 200 -> thrown error
+        let firstOK = await manager.probeConnection()
+        XCTAssertEqual(firstOK?.alive, true)
+        XCTAssertEqual(log.events.count, 1)
+        XCTAssertEqual(log.events[0].message, AppStrings.ios_tunnel_probeconnection2_native())
+        XCTAssertTrue(log.events[0].detail?.contains(AppStrings.ios_tunnel_detail4("200")) == true)
+
+        let secondOK = await manager.probeConnection()
+        XCTAssertEqual(secondOK?.alive, true)
+        XCTAssertEqual(log.events.count, 1, "consecutive healthy tick must not append a duplicate diagnostic entry")
+
+        let failed503 = await manager.probeConnection()
+        XCTAssertEqual(failed503?.alive, false)
+        XCTAssertEqual(log.events.count, 2)
+        XCTAssertEqual(log.events[1].message, AppStrings.ios_tunnel_probenotreachable())
+        XCTAssertTrue(log.events[1].detail?.contains(AppStrings.ios_tunnel_detail4("503")) == true)
+
+        let recoveredOK = await manager.probeConnection()
+        XCTAssertEqual(recoveredOK?.alive, true)
+        XCTAssertEqual(log.events.count, 3)
+        XCTAssertEqual(log.events[2].message, AppStrings.ios_tunnel_probeconnection2_native())
+        XCTAssertTrue(log.events[2].detail?.contains(AppStrings.ios_tunnel_detail4("200")) == true)
+
+        let thrownError = await manager.probeConnection()
+        XCTAssertEqual(thrownError?.alive, false)
+        XCTAssertEqual(log.events.count, 4)
+        XCTAssertEqual(log.events[3].message, AppStrings.ios_tunnel_probenotreachable())
+        let errorTemplate = AppStrings.ios_tunnel_detail2("__ERR__")
+        let errorPrefix = errorTemplate.components(separatedBy: "__ERR__").first ?? errorTemplate
+        XCTAssertTrue(log.events[3].detail?.contains(errorPrefix) == true)
+        XCTAssertTrue(
+            log.events[3].detail?.contains("-1001") == true
+                || log.events[3].detail?.contains("timedOut") == true
+        )
+
+        // Non-HTTP URLResponse branch
+        let nonHTTPConfig = URLSessionConfiguration.ephemeral
+        nonHTTPConfig.protocolClasses = [NonHTTPProbeURLProtocol.self]
+        let nonHTTPSession = URLSession(configuration: nonHTTPConfig)
+        defer { nonHTTPSession.invalidateAndCancel() }
+        let nonHTTPLog = DiagnosticLog()
+        let nonHTTPManager = makeManager(
+            transport: MockCFTunnelTransport(),
+            probeSession: nonHTTPSession,
+            diagnosticLog: nonHTTPLog
+        )
+        nonHTTPManager.forceConnected(port: 8080, via: .lan)
+        let nonHTTPResult = await nonHTTPManager.probeConnection()
+        XCTAssertEqual(nonHTTPResult?.alive, false)
+        XCTAssertEqual(nonHTTPLog.events.count, 1)
+        XCTAssertEqual(nonHTTPLog.events[0].message, AppStrings.ios_tunnel_probenotreachable())
+        XCTAssertTrue(nonHTTPLog.events[0].detail?.contains(AppStrings.ios_tunnel_detail3()) == true)
+
+        // Nil URL branch
+        let nilURLLog = DiagnosticLog()
+        let nilURLManager = makeManager(
+            transport: MockCFTunnelTransport(),
+            probeSession: session,
+            probeURLBuilder: { _ in nil },
+            diagnosticLog: nilURLLog
+        )
+        nilURLManager.forceConnected(port: 8080, via: .lan)
+        let nilURLResult = await nilURLManager.probeConnection()
+        XCTAssertEqual(nilURLResult?.alive, false)
+        XCTAssertEqual(nilURLLog.events.count, 1)
+        XCTAssertEqual(nilURLLog.events[0].message, AppStrings.ios_tunnel_probenotreachable())
+        XCTAssertTrue(nilURLLog.events[0].detail?.contains(AppStrings.ios_tunnel_detail()) == true)
+    }
+
     /// In the background a healthy line is probed at the slower background cadence; back in
     /// the foreground it is probed at once and then at the usual cadence.
     @MainActor
@@ -5509,6 +5616,29 @@ private final class TunnelTokenRefreshURLProtocol: URLProtocol, @unchecked Senda
         )!
         self.client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         self.client?.urlProtocol(self, didLoad: current.responseData)
+        self.client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+private final class NonHTTPProbeURLProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool {
+        request.url?.host == "127.0.0.1"
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {
+        let response = URLResponse(
+            url: self.request.url!,
+            mimeType: "text/plain",
+            expectedContentLength: 0,
+            textEncodingName: nil
+        )
+        self.client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         self.client?.urlProtocolDidFinishLoading(self)
     }
 

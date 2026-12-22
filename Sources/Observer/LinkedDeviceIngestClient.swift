@@ -79,9 +79,9 @@ nonisolated enum LinkedDeviceIngestClientError: Error, Equatable, Sendable {
 }
 
 nonisolated struct LinkedDeviceIngestClient: Sendable {
-    private let session: URLSession
+    let session: URLSession
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession) {
         self.session = session
     }
 

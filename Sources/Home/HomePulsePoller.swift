@@ -18,9 +18,14 @@ private nonisolated struct HomePulseResponse: Decodable {
 
 nonisolated struct HomePulsePoller {
     private let localeLanguage: @Sendable () -> String
+    let session: URLSession
 
-    init(localeLanguage: @escaping @Sendable () -> String = { AppStrings.language }) {
+    init(
+        localeLanguage: @escaping @Sendable () -> String = { AppStrings.language },
+        session: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession
+    ) {
         self.localeLanguage = localeLanguage
+        self.session = session
     }
 
     func fetch(localPort: Int) async -> String? {
@@ -36,7 +41,7 @@ nonisolated struct HomePulsePoller {
         request.attachJournalLocale(language: self.localeLanguage())
 
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await self.session.data(for: request)
             guard let response = response as? HTTPURLResponse, 200..<300 ~= response.statusCode else {
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 log.debug("[solstone-swift] home pulse unavailable: HTTP \(status)")

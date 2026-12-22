@@ -1092,7 +1092,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         transport: MockCFTunnelTransport,
         pathSource: ChurnMockPathSource = ChurnMockPathSource(),
         connectDeadline: Duration = .seconds(5),
-        probeSession: URLSession = .shared,
+        probeSession: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession,
         probePolicy: ProbeWatchdogPolicy = ProbeWatchdogPolicy(
             healthyInterval: .seconds(60),
             silentFailureLimit: 2,

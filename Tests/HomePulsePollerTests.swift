@@ -7,15 +7,20 @@ import os
 import XCTest
 
 nonisolated final class HomePulsePollerTests: XCTestCase {
+    private var session: URLSession!
+
     override func setUp() {
         super.setUp()
-        URLProtocol.registerClass(HomePulseURLProtocol.self)
-        HomePulseURLProtocol.handler = nil
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [HomePulseURLProtocol.self]
+        self.session = URLSession(configuration: config)
+        HomePulseURLProtocol.reset()
     }
 
     override func tearDown() {
-        HomePulseURLProtocol.handler = nil
-        URLProtocol.unregisterClass(HomePulseURLProtocol.self)
+        self.session.invalidateAndCancel()
+        self.session = nil
+        HomePulseURLProtocol.reset()
         super.tearDown()
     }
 
@@ -42,8 +47,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertEqual(framing, "your journal is just getting its bearings")
     }
 
@@ -56,8 +62,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -70,8 +77,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -84,8 +92,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -98,8 +107,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -112,8 +122,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -126,8 +137,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -140,8 +152,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -154,8 +167,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             )
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 
@@ -165,8 +179,9 @@ nonisolated final class HomePulsePollerTests: XCTestCase {
             throw URLError(.timedOut)
         }
 
-        let framing = await HomePulsePoller().fetch(localPort: 7071)
+        let framing = await HomePulsePoller(session: self.session).fetch(localPort: 7071)
 
+        XCTAssertEqual(HomePulseURLProtocol.hitCount, 1)
         XCTAssertNil(framing)
     }
 }
@@ -175,9 +190,20 @@ private final class HomePulseURLProtocol: URLProtocol, @unchecked Sendable {
     typealias Handler = @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)
 
     private static let handlerBox = OSAllocatedUnfairLock<Handler?>(initialState: nil)
+    private static let hitCountBox = OSAllocatedUnfairLock<Int>(initialState: 0)
+
     static var handler: Handler? {
         get { self.handlerBox.withLock { $0 } }
         set { self.handlerBox.withLock { $0 = newValue } }
+    }
+
+    static var hitCount: Int {
+        self.hitCountBox.withLock { $0 }
+    }
+
+    static func reset() {
+        self.handlerBox.withLock { $0 = nil }
+        self.hitCountBox.withLock { $0 = 0 }
     }
 
     override class func canInit(with request: URLRequest) -> Bool {
@@ -189,6 +215,7 @@ private final class HomePulseURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func startLoading() {
+        Self.hitCountBox.withLock { $0 += 1 }
         guard let handler = Self.handler else {
             XCTFail("HomePulseURLProtocol handler not set")
             return

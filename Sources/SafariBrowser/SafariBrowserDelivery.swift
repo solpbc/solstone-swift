@@ -85,7 +85,7 @@ final class SafariPassGate {
         var states: [FileState?] = []
         states.reserveCapacity(2)
         for file in [name, name + "-wal"] {
-            let path = root.appendingPathComponent(file).path
+            let path = root.appendingPathComponent(file, isDirectory: false).path
             var st = stat()
             let rc: Int32 = path.withCString { cPath in
                 lstat(cPath, &st) == 0 ? 0 : errno

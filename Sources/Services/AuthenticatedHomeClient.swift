@@ -287,6 +287,19 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         return (data, response.statusCode)
     }
 
+    /// Process-wide ephemeral `URLSession` for internal `127.0.0.1` loopback callers that do not
+    /// require a custom delegate. Avoids disk-backed `URLCache`, cookie storage, and system proxy
+    /// lookups on frequent local requests while keeping `URLSession.shared` request semantics.
+    static let sharedEphemeralLoopbackSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.waitsForConnectivity = false
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.connectionProxyDictionary = [:]
+        return URLSession(configuration: configuration)
+    }()
+
     public static func makeReusableLoopbackSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.waitsForConnectivity = false

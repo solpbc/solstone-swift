@@ -11,7 +11,7 @@ private let unpairLog = Logger(subsystem: "app.solstone.swift", category: "owner
 
 enum OwnerUnpairTransport {
     static let live: @Sendable (URLRequest) async throws -> (Data, URLResponse) = { request in
-        try await URLSession.shared.data(for: request)
+        try await AuthenticatedHomeClient.sharedEphemeralLoopbackSession.data(for: request)
     }
 }
 
