@@ -17,7 +17,7 @@ final class GlowSession {
     private let isEnabled: () -> Bool
     private let enqueueDraft: @Sendable (URL, TransferEngine) async throws -> Void
     private var lease: (GlowIsolation, Int32)?
-    private var owner: UUID?
+    private(set) var owner: UUID?
     private var retiringOwner: UUID?
     private var pendingAcquires: Set<UUID> = []
     private var cancelledPendingAcquires: Set<UUID> = []

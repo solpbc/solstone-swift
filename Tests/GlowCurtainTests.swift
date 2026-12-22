@@ -2898,8 +2898,8 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         )
         let teardown1 = await self.hostInFreshWindow(ctrl1)
         defer { teardown1() }
-        // Yield so ctrl1.viewDidAppear's Task enters session.acquire() and claims owner.
-        try? await Task.sleep(for: .milliseconds(30))
+        // Dismissed before it owns the session, ctrl1 never acquires and has nothing to retire.
+        await self.waitUntil("ctrl1 owns the session", timeout: .seconds(10)) { session.owner != nil }
 
         // Early interactive dismiss while acquire() is still suspended.
         ctrl1.end(reason: .interactive, velocity: -500)
