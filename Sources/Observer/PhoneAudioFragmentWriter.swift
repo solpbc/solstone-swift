@@ -104,18 +104,33 @@ nonisolated final class PhoneAudioPCMQueue: Sendable {
             let frames = min(state.count / self.channels, Int(buffer.frameCapacity))
             buffer.frameLength = AVAudioFrameCount(frames)
             guard frames > 0, let data = buffer.floatChannelData else { return (0, state.isClosed) }
-            for frame in 0..<frames {
-                for channel in 0..<self.channels {
-                    let sample = state.ring[(state.head + frame * self.channels + channel) % self.capacitySamples]
-                    if buffer.format.isInterleaved {
-                        data[0][frame * self.channels + channel] = sample
-                    } else {
-                        data[channel][frame] = sample
+            let channels = self.channels
+            let capacity = self.capacitySamples
+            let samples = frames * channels
+            let head = state.head
+            let isInterleaved = buffer.format.isInterleaved
+            state.ring.withUnsafeBufferPointer { ring in
+                guard let base = ring.baseAddress else { return }
+                if isInterleaved || channels == 1 {
+                    let dest = data[0]
+                    let first = min(samples, capacity - head)
+                    dest.update(from: base.advanced(by: head), count: first)
+                    let second = samples - first
+                    if second > 0 {
+                        dest.advanced(by: first).update(from: base, count: second)
+                    }
+                } else {
+                    var idx = head
+                    for frame in 0..<frames {
+                        for channel in 0..<channels {
+                            data[channel][frame] = base[idx]
+                            idx += 1
+                            if idx == capacity { idx = 0 }
+                        }
                     }
                 }
             }
-            let samples = frames * self.channels
-            state.head = (state.head + samples) % self.capacitySamples
+            state.head = (head + samples) % capacity
             state.count -= samples
             return (frames, state.isClosed)
         }
@@ -148,9 +163,10 @@ nonisolated final class PhoneAudioPCMQueue: Sendable {
                 return (.closed, nil)
             }
 
-            guard buffer.format.commonFormat == .pcmFormatFloat32,
-                  buffer.format.sampleRate == self.sourceRate,
-                  Int(buffer.format.channelCount) == self.channels
+            let format = buffer.format
+            guard format.commonFormat == .pcmFormatFloat32,
+                  format.sampleRate == self.sourceRate,
+                  Int(format.channelCount) == self.channels
             else {
                 let reason = "audio_conversion_failed"
                 state.latchedFaultReason = reason
@@ -195,26 +211,37 @@ nonisolated final class PhoneAudioPCMQueue: Sendable {
             }
 
             // Copy samples into ring buffer
-            if buffer.format.isInterleaved || self.channels == 1 {
-                let ptr = floatData[0]
-                for i in 0..<samplesToAdd {
-                    let destIdx = (state.tail + i) % self.capacitySamples
-                    state.ring[destIdx] = ptr[i]
-                }
-            } else {
-                for f in 0..<frames {
-                    for ch in 0..<self.channels {
-                        let sample = floatData[ch][f]
-                        let destIdx = (state.tail + f * self.channels + ch) % self.capacitySamples
-                        state.ring[destIdx] = sample
+            if samplesToAdd > 0 {
+                let channels = self.channels
+                let capacity = self.capacitySamples
+                let tail = state.tail
+                let isInterleaved = format.isInterleaved
+                state.ring.withUnsafeMutableBufferPointer { ring in
+                    guard let base = ring.baseAddress else { return }
+                    if isInterleaved || channels == 1 {
+                        let src = floatData[0]
+                        let first = min(samplesToAdd, capacity - tail)
+                        base.advanced(by: tail).update(from: src, count: first)
+                        let second = samplesToAdd - first
+                        if second > 0 {
+                            base.update(from: src.advanced(by: first), count: second)
+                        }
+                    } else {
+                        var idx = tail
+                        for f in 0..<frames {
+                            for ch in 0..<channels {
+                                base[idx] = floatData[ch][f]
+                                idx += 1
+                                if idx == capacity { idx = 0 }
+                            }
+                        }
                     }
                 }
+                state.tail = (tail + samplesToAdd) % capacity
+                state.count += samplesToAdd
+                state.admittedFrames += Int64(frames)
+                state.highWaterFrames = max(state.highWaterFrames, state.count / channels)
             }
-
-            state.tail = (state.tail + samplesToAdd) % self.capacitySamples
-            state.count += samplesToAdd
-            state.admittedFrames += Int64(frames)
-            state.highWaterFrames = max(state.highWaterFrames, state.count / self.channels)
 
             let w = state.waiter
             state.waiter = nil
