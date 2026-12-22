@@ -60,7 +60,7 @@ nonisolated final class ErrorClassificationTests: XCTestCase {
     }
 
     // Falsified by mapping a stopped credential to a retrying state (it would dial again) or
-    // to the plain revoked case (the connect path would delete the pairing).
+    // to the plain revoked case (the connect path deletes the pairing for that one).
     @MainActor
     func testRefusalsExhaustedPresentsAsRevokedButIsItsOwnCase() {
         let manager = TunnelManager(transport: MockCFTunnelTransport())

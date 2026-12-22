@@ -171,6 +171,42 @@ nonisolated final class AppConfigTests: XCTestCase {
         XCTAssertEqual(mirror.snapshot()?.pairing, AppGroupMirror.PairingSnapshot(journalName: nil, isPaired: false))
     }
 
+    @MainActor
+    func testARefusedDeviceStillAsksToPairAgainAfterRelaunch() async throws {
+        let config = self.makeConfig()
+        try config.applyPairing(Self.fixturePairing())
+        let transport = MockCFTunnelTransport()
+        transport.queuedResults = [.failure(SessionError.revoked), .failure(SessionError.revoked)]
+        let manager = self.makeManager(store: config.store, transport: transport)
+
+        await manager.connect()
+
+        XCTAssertEqual(manager.state, .error(.revoked))
+        XCTAssertTrue(config.isPaired)
+
+        let relaunched = self.makeConfig()
+        XCTAssertTrue(relaunched.isPaired)
+        let next = self.makeManager(store: relaunched.store, transport: transport)
+        await next.connect()
+        XCTAssertTrue(next.state.asksToPairAgain)
+
+        let unpaired = await ownerUnpair(appConfig: relaunched, tunnelManager: next)
+        XCTAssertTrue(unpaired)
+        XCTAssertFalse(self.makeConfig().isPaired)
+    }
+
+    @MainActor private func makeManager(
+        store: PairingCredentialStore,
+        transport: MockCFTunnelTransport
+    ) -> TunnelManager {
+        TunnelManager(
+            transport: transport,
+            endpointCache: EndpointCache(fileURL: self.appGroupRoot.appendingPathComponent("endpoints.json")),
+            store: store,
+            deriveClaimedMark: { _ in nil }
+        )
+    }
+
     @MainActor private func makeConfig(confirmationStore: JournalSendConfirmationStore = JournalSendConfirmationStore.memory()) -> AppConfig {
         let pairingState = self.pairingState!
         let store = PairingCredentialStore(

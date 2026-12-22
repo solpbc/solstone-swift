@@ -520,7 +520,7 @@ final class TunnelManager {
             if challenged {
                 switch await self.refreshAfterAuthChallenge(permit: permit) {
                 case .retry(let pairing): refreshedPairing = pairing
-                case .revoked: throw SessionError.revoked
+                case .revoked: throw TunnelError.revoked
                 case .unreachable: throw SessionError.unreachable
                 }
             }
@@ -1325,7 +1325,18 @@ final class TunnelManager {
                 await Task.yield()
                 guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
                 var tunnelError = self.mapTransportError(error)
-                if tunnelError == .revoked {
+                // why: the journal's own refusal is final for this certificate and stored with it, so
+                // the pairing stays, as it does for `refusalsExhausted`. A later launch then still
+                // asks to pair again. Only a new pairing or the owner's unpair replaces it.
+                let journalRefused = snap.pairing?.isKeyed != true && (error as? SessionError) == .revoked
+                if journalRefused {
+                    let current = self.store.snapshot()
+                    if current.pairingGeneration != attemptPairingGen
+                        || current.accessMutationGeneration != attemptMutationGen {
+                        // The refusal was for a credential that has since been replaced.
+                        tunnelError = .unreachable
+                    }
+                } else if tunnelError == .revoked {
                     var shouldRevoke = true
 #if DEBUG && targetEnvironment(simulator)
                     shouldRevoke = self.integrationGateRelayOnlyCandidatePolicy == nil
@@ -1423,7 +1434,8 @@ final class TunnelManager {
                     retryPairing = updated
                     continue
                 case .revoked:
-                    throw SessionError.revoked
+                    // why: `SessionError.revoked` is the paired journal's verdict. This one is the relay's.
+                    throw TunnelError.revoked
                 case .unreachable:
                     throw SessionError.unreachable
                 }

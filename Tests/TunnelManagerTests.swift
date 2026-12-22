@@ -101,6 +101,39 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await cache.wipe()
     }
 
+    // Falsified by reading the relay's refusal of a token as the journal's refusal of this device.
+    @MainActor
+    func testRelayRefusalDuringMigrationIsNotTheJournalsRefusal() async throws {
+        let pairing = Self.fixturePairing()
+        let holder = OSAllocatedUnfairLock<StoredPairing?>(initialState: pairing)
+        let confirmation = JournalSendConfirmationStore.memory()
+        let migration = DeviceMigrationStore.memory()
+        _ = try migration.adopt(pairing: pairing, includeFreshPairOffer: false)
+        let store = PairingCredentialStore(confirmationStore: confirmation, migrationStore: migration,
+            loadPairing: { holder.withLock { $0 } }, savePairing: { updated in holder.withLock { $0 = updated } },
+            deletePairing: { holder.withLock { $0 = nil } })
+        var moved = DeviceMigrationMarker.fresh()
+        moved.adoption = .adopted(try DevicePairingIdentity.make(for: pairing))
+        try migration.saveMarker(moved)
+        let control = FailingMigrationControl()
+        control.challengeFirst = true
+        let transport = MockCFTunnelTransport()
+        let refresher = DeviceTokenRefresher(session: Self.tokenRefreshSession(
+            responseData: Data(#"{"error":"instance revoked"}"#.utf8), statusCode: 403
+        ), clientInfo: SPLRuntime.clientInfo)
+        let manager = makeManager(transport: transport, store: store, deviceTokenRefresher: refresher,
+            migrationCoordinator: DeviceMigrationCoordinator(
+                credentials: store, confirmation: confirmation, control: control))
+
+        await manager.connect()
+
+        XCTAssertEqual(control.calls, 1)
+        XCTAssertEqual(transport.connectCallCount, 0)
+        XCTAssertEqual(manager.state, .error(.revoked))
+        XCTAssertNil(store.snapshot().pairing)
+        XCTAssertNil(holder.withLock { $0 })
+    }
+
     /// A process that finds a stopped or held launch check, foreground or not, never dials.
     @MainActor
     func testAStoppedOrHeldLaunchCheckKeepsTheTunnelFromDialling() async throws {
@@ -2571,9 +2604,10 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs().count, 0)
         XCTAssertEqual(transport.connectCallCount, 1)
         XCTAssertNil(manager.reconnectCountdown)
-        // The same handling a refresh-confirmed revocation gets.
-        XCTAssertTrue(didDelete.withLock { $0 })
-        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+        // Only a new pairing or the owner's unpair ends a refused pairing.
+        XCTAssertFalse(didDelete.withLock { $0 })
+        XCTAssertNotNil(manager.store.snapshot().pairing)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
     // Falsified by deleting the pairing on a refusal stop (only a new pairing ends it, and the
@@ -5339,8 +5373,19 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
     @MainActor
     func testReadyDuringRevokedTeardownPreservesPairingAndReconnects() async throws {
+        try await self.assertReadyDuringRevokedTeardownReconnects(TunnelError.revoked)
+    }
+
+    // Falsified by letting a refusal of the old credential stop the one that replaced it.
+    @MainActor
+    func testReadyDuringJournalRefusalTeardownPreservesPairingAndReconnects() async throws {
+        try await self.assertReadyDuringRevokedTeardownReconnects(SessionError.revoked)
+    }
+
+    @MainActor
+    private func assertReadyDuringRevokedTeardownReconnects(_ refusal: any Error) async throws {
         let transport = MockCFTunnelTransport()
-        transport.nextResult = .failure(.revoked)
+        transport.queuedResults = [.failure(refusal)]
         let entered = expectation(description: "revoked teardown entered")
         let gate = OSAllocatedUnfairLock<CheckedContinuation<Void, Never>?>(initialState: nil)
         transport.onDisconnectAwaited = {
