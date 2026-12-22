@@ -15,6 +15,10 @@ import XCTest
 /// that WebKit and its delegate actually carry this sequence end to end.
 @MainActor
 final class JournalWKWebViewRuntimeTests: XCTestCase {
+    /// WebKit derives `performance.timeOrigin` from the current clocks on every read and rounds it to
+    /// 1 ms, so two reads of one document can differ by 1. A reload moves it by far more than this.
+    private static let timeOriginTolerance = 2.0
+
     func testOpenPaneRestoresDocumentAddressAfterTunnelReconnect() async throws {
         let address = "/app/recovered/?q=a%26b#part%2F2"
         let first = try LoopbackJournalFixture(reportDocument: true, pushAddress: address)
@@ -156,7 +160,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         let stored = try await currentWebView.evaluateJavaScript("window.sessionStorage.getItem('oauth_pending')") as? String
         XCTAssertEqual(stored, "keep-me")
         let timeOrigin = try await currentWebView.evaluateJavaScript("performance.timeOrigin") as? Double
-        XCTAssertEqual(timeOrigin ?? -1, initial.timeOrigin, accuracy: 0.001)
+        XCTAssertEqual(timeOrigin ?? -1, initial.timeOrigin, accuracy: Self.timeOriginTolerance)
     }
 
     func testLoadedPaneStaysVisibleAndInteractiveAcrossBriefReconnectWithNegativeTwins() async throws {
@@ -276,7 +280,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         let code = try await currentWebView.evaluateJavaScript("window.sessionStorage.getItem('pairing_code')") as? String
         XCTAssertEqual(code, "A85BF5BM")
         let timeOrigin = try await currentWebView.evaluateJavaScript("performance.timeOrigin") as? Double
-        XCTAssertEqual(timeOrigin ?? -1, initial.timeOrigin, accuracy: 0.001)
+        XCTAssertEqual(timeOrigin ?? -1, initial.timeOrigin, accuracy: Self.timeOriginTolerance)
 
         // Negative twin 3: cold-opening a fresh pane while disconnected must show waitingView.
         let coldTunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
@@ -1096,7 +1100,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         }
         XCTAssertTrue(flippedOn, "mounted InAppJournalView should advertise tile.open after real TilePinsStore flip without reload")
         let timeOriginAfterFlip = try await webView.evaluateJavaScript("performance.timeOrigin") as? Double
-        XCTAssertEqual(timeOriginAfterFlip ?? -1, initialReport.timeOrigin, accuracy: 0.001)
+        XCTAssertEqual(timeOriginAfterFlip ?? -1, initialReport.timeOrigin, accuracy: Self.timeOriginTolerance)
 
         // Open succeeds through real WebTileOpener.openFromDashboard.
         let openedReply = try await webView.callAsyncJavaScript(
