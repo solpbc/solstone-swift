@@ -1087,7 +1087,8 @@ final class TunnelManager {
         case .error(let error) where !error.isRetryable:
             return false
         case .disconnected, .error:
-            if let connectTask = self.connectTask {
+            // why: retryNow() waits for a dial that was cancelled, so that one wait decides who dials.
+            if let connectTask = self.connectTask, !connectTask.isCancelled {
                 await connectTask.value
             }
             guard !Task.isCancelled else { return false }
@@ -1711,6 +1712,26 @@ final class TunnelManager {
         if case .waitingForHome = self.state {
             await self.redriveFromWaitingForHome(reason: .manual)
             return
+        }
+        if let closing = self.connectTask, closing.isCancelled {
+            // why: connect() skips while a dial the watchdog ended is still closing, and the armed
+            // retry is already gone. A caller that is cancelled meanwhile still owes that dial.
+            let epoch = self.activeAttemptEpoch
+            await closing.value
+            guard self.activeAttemptEpoch == epoch else {
+                // The app disconnected, or another dial went first. That one keeps its own backoff,
+                // and a source refresh needs its result.
+                if case .connecting = self.state { await self.connectTask?.value }
+                return
+            }
+            // The pairing or a background grant can go during the wait. connect() checks the age gate.
+            // why: the owner ID goes as soon as a removal begins, before the pairing does. Not
+            // hasActiveOwner, which is also false when a dial ends while saving its first admission.
+            guard self.store.snapshot().deviceOwnerID != nil,
+                  self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else { return }
+            // A path change can have armed a retry meanwhile. This dial replaces it.
+            self.cancelReconnect()
+            self.reconnectBackoff.reset()
         }
         await self.connect()
     }
@@ -2439,7 +2460,7 @@ final class TunnelManager {
             }
             guard let self, !Task.isCancelled else { return }
             let standsBehindDial = self.armedRetry?.standsBehindDial == true
-            if standsBehindDial, let closing = self.connectTask, closing.isCancelled {
+            if let closing = self.connectTask, closing.isCancelled {
                 // why: connect() skips while a dial the watchdog ended is still closing, and a
                 // skipped retry is lost.
                 await closing.value

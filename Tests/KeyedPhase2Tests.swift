@@ -10,7 +10,7 @@ import os
 @testable import SolstoneSPL
 @testable import solstone_swift
 
-private final class Phase2SlotItems: KeyedItems {
+final class Phase2SlotItems: KeyedItems {
     struct Storage {
         var rows: [KeyedItem: Data] = [:]
         var beforeFailure: Int?
@@ -213,7 +213,7 @@ nonisolated final class KeyedPhase2Tests: XCTestCase {
         )
     }
 
-    private static func makeConfirmedSlot(
+    static func makeConfirmedSlot(
         relay: Bool = false,
         handleByte: UInt8 = 0x15,
         confirm: Bool = true,

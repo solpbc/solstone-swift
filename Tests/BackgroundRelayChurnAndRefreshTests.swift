@@ -821,7 +821,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         let manager = self.makeManager(
             transport: transport,
             connectDeadline: .milliseconds(40),
-            isBackgroundAutoReconnectAllowed: { false }
+            isBackgroundAutoReconnectAllowed: { true }
         )
         manager.receiveScenePhase(.background)
 
