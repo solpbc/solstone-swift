@@ -438,6 +438,9 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         try await Self.waitUntil("waitingForHome observed wifi without redriving") {
             manager.currentPathStatus?.isWiFi == true
         }
+        // The wifi event's redrive decision runs just after the path is applied. Join it before
+        // `allowed` flips, or it can redial here and swallow the cellular switch below.
+        await manager.redriveFromWaitingForHome(reason: .networkChanged)
         XCTAssertEqual(transport.connectCallCount, 3)
         XCTAssertEqual(manager.state, .waitingForHome)
 
