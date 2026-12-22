@@ -6,11 +6,13 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.43 (199)] - 2026-12-21
+
 ### Changed
 
-- on apple watch, the notes you can tap in a glow now follow your watch's language. anything not yet translated stays in english. your own people, places and projects stay as they are in your journal.
 - on apple watch, home now tells you when a glow is still waiting for your iphone to take it.
-- the solstone app icon is now a flat sun on a plain cream background. on iphone and ipad it has a dark version and follows your clear and tinted icon settings, and on apple watch it sits on black.
+- the solstone app icon is now a flat sun. on iphone and ipad it sits on plain cream, has a dark version and follows your clear and tinted icon settings. on apple watch it sits on black.
+- on iphone and ipad, if you use another language, a few pairing and connection instructions show in english for now.
 
 ### Fixed
 
@@ -18,11 +20,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - removing glows your journal refused now says how many will be removed. before, it asked about one glow and removed all of them.
 - if a restriction on your iphone blocks Bluetooth for solstone, the Garmin watch page now says so instead of sending you to settings.
 - when your journal refuses a glow and sending it again wouldn't help, glow settings no longer offers "try again". the glow stays on your device until a journal takes it or you remove it.
-- on iphone and ipad, when your journal has stopped accepting this device, home's status button now says "pair again", and status and your journal's screen say why and offer it, instead of saying "connecting…" or "can't reach your journal".
+- on iphone and ipad, when your journal has stopped accepting this device, home's status button now says "pair again", and status and your journal's screen say why and let you pair again, instead of saying "connecting…" or "can't reach your journal".
 - in status, "confirm the mark" now sits right under the message when your journal's mark is waiting for you.
 - on iphone and ipad, the green banner asking you to "re-pair" is gone. it covered home's menu and status buttons.
 - at the largest text sizes, home's status button no longer cuts off how many are waiting when it says "confirm the mark".
-- when your device can't reach your journal, status now suggests checking that your journal is running and not blocked by a firewall. if you connect directly, it also asks you to check that your journal is on the same network as your device.
+- when your device can't reach your journal, status now suggests checking that your journal is running and not blocked by a firewall, and, if you connect directly, that it's on the same network as your device.
 
 ## [2.0.42 (198)] - 2026-12-21
 
