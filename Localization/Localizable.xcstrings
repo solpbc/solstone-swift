@@ -19056,7 +19056,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已放下“⁨%1$@⁩”。"
+            "value": "已去掉“⁨%1$@⁩”。"
           }
         }
       }
@@ -20592,7 +20592,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从 ⁨%1$@⁩"
+            "value": "来自 ⁨%1$@⁩"
           }
         }
       }
@@ -20656,7 +20656,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从 ⁨%1$@⁩ · ⁨%2$@⁩"
+            "value": "来自 ⁨%1$@⁩ · ⁨%2$@⁩"
           }
         }
       }
@@ -43680,7 +43680,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "    ⁨%1$@⁩ × 未修复日期前缀名称, ⁨%2$@⁩"
+            "value": "    ⁨%1$@⁩ × 未修复日期前缀名称 — ⁨%2$@⁩"
           }
         }
       }
@@ -54584,7 +54584,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有你选择的文件类型会进入你的 journal。对于无法识别的文件，例如无法读取的转录稿，应用会跳过。如果所选类型的文件太大，或你的 journal 无法读取文件内容，文件夹更新记录里就只有文件名和详细信息。"
+            "value": "只有你选择的文件类型会进入你的 journal。对于无法识别的文件，例如无法读取的转写文件，应用会跳过。如果所选类型的文件太大，或你的 journal 无法读取文件内容，文件夹更新记录里就只有文件名和详细信息。"
           }
         }
       }
@@ -71496,7 +71496,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "我刚出去转了一圈"
+            "value": "我刚去骑车了"
           }
         }
       }
@@ -95944,7 +95944,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已发送。稍候会显示在这台设备上。"
+            "value": "已发送。稍后会显示在这台设备上。"
           }
         }
       }
@@ -115124,7 +115124,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会在你启用音频时以及你打开 glow 期间接收音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
+            "value": "solstone 应用会在你打开音频时以及你打开 glow 期间收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }
@@ -116724,7 +116724,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "附属文件不可用"
+            "value": "配套文件不可用"
           }
         }
       }
@@ -151792,7 +151792,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台设备保存的内容没有通过这个连接传到那个 journal。你可能扫描了错误的码，或是有地方不对。重试，或联系我们，我们会帮助。"
+            "value": "这台设备保存的内容没有通过这个连接传到那个 journal。你可能扫描了错误的码，或是有地方不对。重试，或联系我们，我们会提供帮助。"
           }
         }
       }

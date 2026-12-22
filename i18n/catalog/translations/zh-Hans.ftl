@@ -272,7 +272,7 @@ ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }条记�
 
 ios.app.onthisphonedropscreencastdescriptor = 屏幕视频
 
-ios.app.onthisphonedropsnackbar = 已放下“{ $descriptor }”。
+ios.app.onthisphonedropsnackbar = 已去掉“{ $descriptor }”。
 
 ios.app.onthisphoneempty = 这里还没有内容。打开一个来源后，solstone 应用会收下你分享的内容，这些内容会送到你的 journal。
 
@@ -320,9 +320,9 @@ ios.app.onthisphonescopeconnected = 你分享的一切正在进入你的 journal
 
 ios.app.onthisphonescopeofflinepaired = 你分享的一切已准备好，等你的 journal 重新连接。
 
-ios.app.onthisphonesharesummary = 从 { $origin }
+ios.app.onthisphonesharesummary = 来自 { $origin }
 
-ios.app.onthisphonesharesummary2 = 从 { $origin } · { $datePhrase }
+ios.app.onthisphonesharesummary2 = 来自 { $origin } · { $datePhrase }
 
 ios.app.onthisphonetruthline = 你的记忆在这台设备上，在你连接 journal 之前不会被处理。
 
@@ -954,7 +954,7 @@ ios.diagnostics.itemfields2 = 未记录
 
 ios.diagnostics.journallinksection = 最近的 journal 链接事件
 
-ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× 未修复日期前缀名称,{ $slot2 }{ $value1 }
+ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× 未修复日期前缀名称 —{ $slot2 }{ $value1 }
 
 ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } 拒绝原因：无
 
@@ -1090,7 +1090,7 @@ ios.home.message = 无法发送测试通知。稍后再试。
 
 ios.home.message2 = 正在发送…
 
-ios.home.message3 = 已发送。稍候会显示在这台设备上。
+ios.home.message3 = 已发送。稍后会显示在这台设备上。
 
 ios.home.opensettings = 打开设置
 
@@ -1448,7 +1448,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solsto
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 应用会收下你分享的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会在你启用音频时以及你打开 glow 期间接收音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会在你打开音频时以及你打开 glow 期间收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 应用会读取你开启的照片来源的详细信息，只收下截图或你的 journal 所选照片的小尺寸副本，并添加到你的 journal。照片图库中的内容不会改变，隐藏的照片也不会被读取。
 
@@ -1496,7 +1496,7 @@ ios.observer.message4 = 已同步到你的 journal
 
 ios.observer.message5 = 上传失败
 
-ios.observer.migratedirectory = 附属文件不可用
+ios.observer.migratedirectory = 配套文件不可用
 
 ios.observer.migratedirectory2 = source={ $path } reason=入队失败
 
@@ -1978,7 +1978,7 @@ ios.sourcevocabularyswift.ialreadyhaveone = 我已经有一个 journal 了
 
 ios.sourcevocabularyswift.memoriesareonthisdevice.native = { $value0 }{ $slot0 }条记忆在这台设备上。准备好后即可连接 journal。
 
-ios.sourcevocabularyswift.nothingthisdevicehaskept = 这台设备保存的内容没有通过这个连接传到那个 journal。你可能扫描了错误的码，或是有地方不对。重试，或联系我们，我们会帮助。
+ios.sourcevocabularyswift.nothingthisdevicehaskept = 这台设备保存的内容没有通过这个连接传到那个 journal。你可能扫描了错误的码，或是有地方不对。重试，或联系我们，我们会提供帮助。
 
 ios.sourcevocabularyswift.openthesetuppage = 打开首次设置页面
 
@@ -3417,7 +3417,7 @@ ios.folders.stays = 如果你从文件夹删除文件、暂停或关闭此项，
 
 ios.folders.otheron = 对于你未选择的文件类型或应用无法识别的文件，只有文件名和详细信息会进入你的 journal。如果文件太大，或你的 journal 无法读取文件内容，文件夹更新记录里就只有文件名和详细信息。
 
-ios.folders.otheroff = 只有你选择的文件类型会进入你的 journal。对于无法识别的文件，例如无法读取的转录稿，应用会跳过。如果所选类型的文件太大，或你的 journal 无法读取文件内容，文件夹更新记录里就只有文件名和详细信息。
+ios.folders.otheroff = 只有你选择的文件类型会进入你的 journal。对于无法识别的文件，例如无法读取的转写文件，应用会跳过。如果所选类型的文件太大，或你的 journal 无法读取文件内容，文件夹更新记录里就只有文件名和详细信息。
 
 ios.folders.needattentionmany = { $count } 个文件夹需要处理
 
@@ -4334,7 +4334,7 @@ ios.glow.watch.note.body.iwasactive.stretch.note = 我刚做了拉伸
 ios.glow.watch.note.body.iwasactive.yoga.label = 瑜伽
 ios.glow.watch.note.body.iwasactive.yoga.note = 我刚做了瑜伽
 ios.glow.watch.note.body.iwasactive.bikeride.label = 骑车
-ios.glow.watch.note.body.iwasactive.bikeride.note = 我刚出去转了一圈
+ios.glow.watch.note.body.iwasactive.bikeride.note = 我刚去骑车了
 ios.glow.watch.note.body.iwasactive.swim.label = 游泳
 ios.glow.watch.note.body.iwasactive.swim.note = 我刚去游泳了
 ios.glow.watch.note.body.iwasactive.sport.label = 体育运动

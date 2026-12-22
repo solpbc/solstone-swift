@@ -189,7 +189,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会在你启用音频时以及你打开 glow 期间接收音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
+            "value": "solstone 应用会在你打开音频时以及你打开 glow 期间收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }
