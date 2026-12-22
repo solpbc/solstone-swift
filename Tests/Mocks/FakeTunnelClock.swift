@@ -41,6 +41,12 @@ final class FakeTunnelClock: TunnelClock, @unchecked Sendable {
     }
 
     func advance(by duration: Duration) async {
+        self.elapse(by: duration)
+        await Task.yield()
+    }
+
+    /// Moves the time without yielding, so the caller runs before anything it woke.
+    func elapse(by duration: Duration) {
         let sleepers = self.state.withLock { state -> [Sleeper] in
             state.now += duration
             let ready = state.sleepers.filter { $0.deadline <= state.now }
@@ -50,6 +56,5 @@ final class FakeTunnelClock: TunnelClock, @unchecked Sendable {
         for sleeper in sleepers {
             sleeper.continuation.resume()
         }
-        await Task.yield()
     }
 }

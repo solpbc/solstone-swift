@@ -91,6 +91,7 @@ struct ShellMenuCommands: Commands {
     let onboardingFlow: OnboardingFlow
     let appConfig: AppConfig
     let connectionSyncModel: ConnectionSyncModel
+    let tunnelManager: TunnelManager
 
     private var journalState: DayHomeJournalState {
         dayHomeJournalState(
@@ -132,6 +133,9 @@ struct ShellMenuCommands: Commands {
     }
 
     private func perform(_ target: ShellMenuTarget) {
+        if target == .journal, self.journalState.opensJournal {
+            Task { await self.tunnelManager.wakeForOpen() }
+        }
         if let destination = target.destination {
             self.nav.selectFromDeck(target == .journal && self.journalState == .noJournal ? .journalSetup : destination)
             return

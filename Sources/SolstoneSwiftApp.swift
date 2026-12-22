@@ -2025,7 +2025,8 @@ struct SolstoneSwiftApp: App {
                     nav: self.shellNav,
                     onboardingFlow: self.onboardingFlow,
                     appConfig: self.appConfig,
-                    connectionSyncModel: self.connectionSyncModel
+                    connectionSyncModel: self.connectionSyncModel,
+                    tunnelManager: self.tunnelManager
                 )
             }
         }

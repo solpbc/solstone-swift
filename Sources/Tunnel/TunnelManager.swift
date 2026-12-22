@@ -11,6 +11,9 @@ private let log = Logger(subsystem: "app.solstone.swift", category: "tunnel")
 private let brokerWaitCadence = Duration.seconds(30)
 private let maximumSnapshotCandidateLines = 6
 private let notEntitledAutoReconnectLimit = 3
+private let openWakeSpacing = Duration.milliseconds(1_500)
+private let openWakeWindow = Duration.seconds(10)
+private let openWakeLimit = 3
 
 private enum PathInterfaceBucket: String, Sendable {
     case wifi
@@ -157,6 +160,14 @@ private enum ReactiveTokenRefreshDecision: Sendable {
     case retry(StoredPairing)
     case noPairing
     case unreachable
+}
+
+/// The retry the timer is asleep on: the attempt it follows, and when it is due.
+private struct ArmedRetry: Sendable {
+    var epoch: UInt64?
+    let dueAt: ContinuousClock.Instant
+    /// Set when a dial starts ahead of this retry, which then still stands if that dial fails.
+    var standsBehindDial = false
 }
 
 private struct BrokerWaitEpisode: Sendable {
@@ -345,6 +356,9 @@ final class TunnelManager {
     @ObservationIgnored private var connectTask: Task<Void, Never>?
     @ObservationIgnored private var pairingReconnectTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
+    /// Describes `retryTask`, and means nothing once that is nil.
+    @ObservationIgnored private var armedRetry: ArmedRetry?
+    @ObservationIgnored private var recentOpenWakes: [ContinuousClock.Instant] = []
     @ObservationIgnored private var connectWatchdogTask: Task<Void, Never>?
     @ObservationIgnored private var brokerWaitCadenceTask: Task<Void, Never>?
     @ObservationIgnored private var waitingRedriveTask: Task<Void, Never>?
@@ -1116,7 +1130,8 @@ final class TunnelManager {
         return !Task.isCancelled && self.activeConnection != nil
     }
 
-    func connect() async {
+    /// `aheadOfRetry` leaves the armed retry asleep behind this dial instead of retiring it.
+    func connect(aheadOfRetry: Bool = false) async {
         // A launch check that stopped or held the app keeps it from reaching the journal at all.
         guard self.ageGate.allowsActivity() else { return }
         if self.connectTask != nil {
@@ -1149,6 +1164,10 @@ final class TunnelManager {
         self.diagnosticLog?.append(category: .tunnel, message: AppStrings.ios_presentation_tunnelmanager_n36())
         self.connectionStages = []
         let epoch = self.beginAttempt()
+        if aheadOfRetry {
+            self.armedRetry?.epoch = epoch
+            self.armedRetry?.standsBehindDial = true
+        }
 
         let task = Task { [weak self] in
             guard let self else { return }
@@ -1376,6 +1395,8 @@ final class TunnelManager {
                     self.integrationGateLastReconnectReasonBucket = .connectFailed
 #endif
                     self.scheduleReconnect(for: tunnelError, epoch: epoch)
+                } else {
+                    self.cancelReconnect()
                 }
             }
         }
@@ -1692,6 +1713,37 @@ final class TunnelManager {
             return
         }
         await self.connect()
+    }
+
+    /// The owner opened the journal. Dials now if a retry is asleep, and leaves a dial that is
+    /// already running to finish. Unlike `retryNow()` it keeps the backoff and the not-entitled
+    /// count. The retry stays asleep behind the dial, so if the dial fails first the retry is still
+    /// due when it was. A dial still running at that time takes the retry's place, and a later
+    /// failure backs off as usual.
+    func wakeForOpen() async {
+        guard self.ageGate.allowsActivity(),
+              // why: a tap can still be queued when the app stops being active; the retry covers it.
+              self.effectiveScenePhase == .active,
+              self.isNetworkSatisfied != false,
+              self.connectTask == nil,
+              self.retryTask != nil,
+              let retry = self.armedRetry,
+              self.isArmedRetryCurrent else { return }
+        switch self.state {
+        case .disconnected:
+            break
+        case .error(let error) where error.isRetryable:
+            break
+        case .connecting, .waitingForHome, .connected, .error:
+            return
+        }
+        let now = self.clock.monotonicNow()
+        self.recentOpenWakes.removeAll { $0.duration(to: now) >= openWakeWindow }
+        if let last = self.recentOpenWakes.last, last.duration(to: now) < openWakeSpacing { return }
+        guard self.recentOpenWakes.count < openWakeLimit else { return }
+        self.recentOpenWakes.append(now)
+        log.notice("[solstone-swift] open woke a sleeping retry due in \(max(Self.milliseconds(for: now.duration(to: retry.dueAt)), 0), privacy: .public) ms")
+        await self.connect(aheadOfRetry: true)
     }
 
     func redriveFromWaitingForHome(reason: RedriveTrigger) async {
@@ -2334,21 +2386,30 @@ final class TunnelManager {
     /// Arms the retry timer. Each failed attempt advances the backoff once; re-arming a
     /// timer that is already pending (`advancingBackoff: false`) keeps the delay it earned.
     private func scheduleReconnect(for error: TunnelError, epoch: UInt64? = nil, advancingBackoff: Bool = true) {
-        guard error.isRetryable, self.isNetworkSatisfied != false else { return }
         if let epoch, !self.isCurrentAttempt(epoch) { return }
+        guard error.isRetryable else {
+            self.cancelReconnect()
+            return
+        }
+        guard self.isNetworkSatisfied != false else { return }
         guard self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else {
             self.cancelReconnect()
             return
         }
         let scheduledEpoch = epoch ?? self.activeAttemptEpoch
-        self.cancelReconnect()
+        if advancingBackoff, self.retryTask != nil,
+           let retry = self.armedRetry, retry.standsBehindDial, retry.epoch == scheduledEpoch {
+            return
+        }
         let delay: Duration
         if !advancingBackoff, let earned = self.lastScheduledReconnectDelay {
             delay = earned
         } else {
             delay = self.reconnectBackoff.nextDelay().delay
+            self.lastScheduledReconnectDelay = delay
         }
-        self.lastScheduledReconnectDelay = delay
+        self.cancelReconnect()
+        self.armedRetry = ArmedRetry(epoch: scheduledEpoch, dueAt: self.clock.monotonicNow() + delay)
         let displaySeconds = Self.displaySeconds(for: delay)
         let components = delay.components
         let wholeSeconds = max(Int(components.seconds), 0)
@@ -2360,29 +2421,45 @@ final class TunnelManager {
             detail: AppStrings.ios_tunnel_schedulereconnect("\(Self.milliseconds(for: delay))", "\(error.diagnosticLabel)")
         )
         self.reconnectCountdown = displaySeconds
+        let clock = self.clock
         self.retryTask = Task { [weak self] in
             if fractional > .zero {
-                try? await Task.sleep(for: fractional)
+                await clock.sleep(for: fractional)
                 if Task.isCancelled { return }
             }
             for remaining in stride(from: wholeSeconds, through: 1, by: -1) {
                 guard let self, !Task.isCancelled else { return }
-                if let scheduledEpoch, !self.isCurrentAttempt(scheduledEpoch) {
+                if !self.isArmedRetryCurrent {
                     self.retryTask = nil
                     return
                 }
                 self.reconnectCountdown = remaining
-                try? await Task.sleep(for: .seconds(1))
+                await clock.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
             }
             guard let self, !Task.isCancelled else { return }
+            let standsBehindDial = self.armedRetry?.standsBehindDial == true
+            if standsBehindDial, let closing = self.connectTask, closing.isCancelled {
+                // why: connect() skips while a dial the watchdog ended is still closing, and a
+                // skipped retry is lost.
+                await closing.value
+                if Task.isCancelled { return }
+            }
             // why: the timer has fired, so nothing is pending; the path handler reads this.
             self.retryTask = nil
-            if let scheduledEpoch, !self.isCurrentAttempt(scheduledEpoch) { return }
+            if !self.isArmedRetryCurrent { return }
             self.reconnectCountdown = nil
             guard self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else { return }
+            // why: the network can go while the early dial runs. Its return arms the next retry.
+            if standsBehindDial, self.isNetworkSatisfied == false { return }
             await self.connect()
         }
+    }
+
+    /// False once another attempt has replaced the one the armed retry follows.
+    private var isArmedRetryCurrent: Bool {
+        guard let epoch = self.armedRetry?.epoch else { return true }
+        return self.isCurrentAttempt(epoch)
     }
 
     private static func displaySeconds(for duration: Duration) -> Int {

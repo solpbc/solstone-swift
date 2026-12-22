@@ -803,7 +803,7 @@ struct RootShellView: View {
             journalState: self.dayHomeJournalState,
             journalMark: self.journalMark,
             homeChrome: self.homeChrome,
-            onOpenJournal: { self.openJournal() },
+            onOpenJournal: { self.openJournalFromHome() },
             onOpenJournalSetup: { self.openJournalSetup() },
             onOpenSources: { self.openSources() },
             onOpenYourSolstone: { self.openYourSolstone() },
@@ -910,6 +910,13 @@ struct RootShellView: View {
                 if let anchor = opener.coverAnchors.last { opener.coverAnchor = anchor } else { opener.ownerClosed() }
             }
         }
+    }
+
+    /// The owner's tap on home's journal button. Only a tap wakes a sleeping retry: deferred opens,
+    /// sheet handoffs, links and launch arguments go straight to `openJournal(path:)`.
+    private func openJournalFromHome() {
+        Task { await self.tunnelManager.wakeForOpen() }
+        self.openJournal()
     }
 
     private func openJournal(path: String = "/") {
