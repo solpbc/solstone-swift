@@ -155,7 +155,7 @@ private enum ReconnectReason: Sendable, Equatable {
 
 private enum ReactiveTokenRefreshDecision: Sendable {
     case retry(StoredPairing)
-    case revoked
+    case noPairing
     case unreachable
 }
 
@@ -520,8 +520,8 @@ final class TunnelManager {
             if challenged {
                 switch await self.refreshAfterAuthChallenge(permit: permit) {
                 case .retry(let pairing): refreshedPairing = pairing
-                case .revoked: throw TunnelError.revoked
-                case .unreachable: throw SessionError.unreachable
+                case .noPairing: throw TunnelError.revoked
+                case .unreachable: throw TunnelError.unreachable
                 }
             }
             let (candidates, snapshot) = try await self.candidateList(pairingOverride: refreshedPairing, permit: permit)
@@ -1337,22 +1337,26 @@ final class TunnelManager {
                         tunnelError = .unreachable
                     }
                 } else if tunnelError == .revoked {
-                    var shouldRevoke = true
+                    var shouldSettlePairing = true
 #if DEBUG && targetEnvironment(simulator)
-                    shouldRevoke = self.integrationGateRelayOnlyCandidatePolicy == nil
+                    shouldSettlePairing = self.integrationGateRelayOnlyCandidatePolicy == nil
 #endif
-                    if shouldRevoke {
-                        _ = try? await self.store.revokeIfCurrentGeneration(
-                            pairingGen: attemptPairingGen,
-                            mutationGen: attemptMutationGen,
-                            mayPublish: { permit.isValid }
-                        )
-                        guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
+                    if shouldSettlePairing {
+                        // why: for an ordinary pairing this error means none was found, never that the
+                        // journal refused it, so one that is still stored is kept.
+                        if snap.pairing?.isKeyed == true {
+                            _ = try? await self.store.revokeIfCurrentGeneration(
+                                pairingGen: attemptPairingGen,
+                                mutationGen: attemptMutationGen,
+                                mayPublish: { permit.isValid }
+                            )
+                            guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
+                        }
                         if self.store.snapshot().pairing == nil {
                             await self.endpointCache.wipe()
                             guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
                         } else {
-                            // A newer credential revision, or a failed delete, still owns the pairing.
+                            // An ordinary pairing, a newer credential revision, or a failed delete.
                             tunnelError = .unreachable
                         }
                     }
@@ -1420,7 +1424,7 @@ final class TunnelManager {
                 // why: only the relay's own rejection is refreshed. A revoked session is the paired
                 // journal's verified access-denied, so it goes straight to the revoked handling.
                 guard !didAuthRefresh else {
-                    // why: a repeat auth challenge after one refresh is retryable unless the refresher confirms revocation.
+                    // why: a relay challenge is always retryable. One refresh per attempt, then the backoff.
                     throw SessionError.unreachable
                 }
                 didAuthRefresh = true
@@ -1433,8 +1437,7 @@ final class TunnelManager {
                 case .retry(let updated):
                     retryPairing = updated
                     continue
-                case .revoked:
-                    // why: `SessionError.revoked` is the paired journal's verdict. This one is the relay's.
+                case .noPairing:
                     throw TunnelError.revoked
                 case .unreachable:
                     throw SessionError.unreachable
@@ -1555,7 +1558,7 @@ final class TunnelManager {
     private func refreshAfterAuthChallenge(permit: PairingMutationPermit) async -> ReactiveTokenRefreshDecision {
         let snap = self.store.snapshot()
         guard let pairing = snap.pairing else {
-            return .revoked
+            return .noPairing
         }
 
         let capturedPairingGen = snap.pairingGeneration
@@ -1590,7 +1593,9 @@ final class TunnelManager {
                     return .unreachable
                 }
             }
-            return .revoked
+            // why: the relay speaks only for reach through the relay. The pairing is the journal's to
+            // end, so it stays, and a connection at a saved address can bring new relay access.
+            return .unreachable
         }
     }
 
@@ -2611,7 +2616,7 @@ final class TunnelManager {
             case .unreachable, .transportFailed, .inboundClosed, .notEntitled:
                 return .unreachable
             case .authRefreshRequired:
-                // why: relay/WAF auth challenges are retryable unless token refresh proves revocation.
+                // why: a relay or WAF auth challenge is always retryable. Neither can end the pairing.
                 return .unreachable
             case .revoked:
                 return .revoked

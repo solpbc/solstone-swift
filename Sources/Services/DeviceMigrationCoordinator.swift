@@ -346,8 +346,9 @@ final class DeviceMigrationCoordinator {
                     shouldContinue: shouldContinue, afterResponse: afterResponse
                 )
                 return
-            } catch let error as SessionError where error == .authRefreshRequired || error == .revoked {
-                // A fresh private session retries the same durable request exactly once.
+            } catch let error as SessionError where error == .authRefreshRequired {
+                // A fresh private session retries the same durable request exactly once. The journal's
+                // own refusal is final, and new relay access would not change it.
                 guard !challenged, self.prepareControl != nil, shouldContinue() else { throw error }
                 challenged = true
             }

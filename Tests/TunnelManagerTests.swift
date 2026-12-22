@@ -34,7 +34,7 @@ private enum MigrationPreflightTestError: Error {
 @MainActor
 private final class FailingMigrationControl: MigrationControlExchanging {
     private(set) var calls = 0
-    var challengeFirst = false
+    var firstError: SessionError?
     private(set) var bodies: [Data] = []
     private(set) var candidates: [[TransportEndpoint]] = []
     private(set) var pairings: [StoredPairing] = []
@@ -50,7 +50,7 @@ private final class FailingMigrationControl: MigrationControlExchanging {
         self.bodies.append(body)
         self.candidates.append(candidates)
         self.pairings.append(pairing)
-        if self.challengeFirst && self.calls == 1 { throw SessionError.authRefreshRequired }
+        if self.calls == 1, let firstError { throw firstError }
         throw MigrationPreflightTestError.refused
     }
 }
@@ -73,7 +73,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let cache = EndpointCache(fileURL: Self.tempFileURL())
         await cache.bootstrap(from: Self.fixturePairing(localEndpoints: [learned]))
         let control = FailingMigrationControl()
-        control.challengeFirst = true
+        control.firstError = .authRefreshRequired
         let coordinator = DeviceMigrationCoordinator(credentials: store, confirmation: confirmation, control: control)
         let transport = MockCFTunnelTransport()
         let freshToken = Self.makeDeviceToken(jti: "migration-refresh")
@@ -101,9 +101,50 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await cache.wipe()
     }
 
-    // Falsified by reading the relay's refusal of a token as the journal's refusal of this device.
+    // Falsified by reading the relay's refusal of a token as the journal's refusal of this device: the
+    // pairing would go, and with it the move that a connection at home can still finish.
     @MainActor
-    func testRelayRefusalDuringMigrationIsNotTheJournalsRefusal() async throws {
+    func testRelayRefusalDuringMigrationKeepsThePairingAndTheSameRequest() async throws {
+        let (manager, control, store, stored) = try self.makeMovedDevice(firstError: .authRefreshRequired)
+
+        await manager.connect()
+
+        XCTAssertEqual(control.calls, 1)
+        XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs().count, 1)
+        XCTAssertEqual(manager.state, .error(.unreachable))
+        XCTAssertEqual(manager.migrationRecoveryState, .offline)
+        XCTAssertNotNil(manager.reconnectCountdown)
+        XCTAssertNotNil(stored.withLock { $0 })
+        XCTAssertEqual(store.snapshot().pairing, stored.withLock { $0 })
+
+        await manager.connect()
+
+        XCTAssertEqual(control.calls, 2)
+        XCTAssertEqual(control.bodies.first, control.bodies.last)
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    // Falsified by asking the relay for new access when the journal refused this device: offline, or
+    // with a relay that won't renew, the owner would read a retry instead of "pair again".
+    @MainActor
+    func testJournalRefusalDuringMigrationAsksForPairingWithoutTheRelay() async throws {
+        let (manager, control, store, stored) = try self.makeMovedDevice(firstError: .revoked)
+
+        await manager.connect()
+
+        XCTAssertEqual(control.calls, 1)
+        XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs(), [])
+        XCTAssertEqual(manager.state, .error(.revoked))
+        XCTAssertNil(manager.reconnectCountdown)
+        XCTAssertNotNil(stored.withLock { $0 })
+        XCTAssertEqual(store.snapshot().pairing, stored.withLock { $0 })
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    /// A phone whose move to this device has not finished, with a relay that won't renew its access.
+    @MainActor
+    private func makeMovedDevice(firstError: SessionError) throws
+        -> (TunnelManager, FailingMigrationControl, PairingCredentialStore, OSAllocatedUnfairLock<StoredPairing?>) {
         let pairing = Self.fixturePairing()
         let holder = OSAllocatedUnfairLock<StoredPairing?>(initialState: pairing)
         let confirmation = JournalSendConfirmationStore.memory()
@@ -116,22 +157,14 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         moved.adoption = .adopted(try DevicePairingIdentity.make(for: pairing))
         try migration.saveMarker(moved)
         let control = FailingMigrationControl()
-        control.challengeFirst = true
-        let transport = MockCFTunnelTransport()
+        control.firstError = firstError
         let refresher = DeviceTokenRefresher(session: Self.tokenRefreshSession(
             responseData: Data(#"{"error":"instance revoked"}"#.utf8), statusCode: 403
         ), clientInfo: SPLRuntime.clientInfo)
-        let manager = makeManager(transport: transport, store: store, deviceTokenRefresher: refresher,
+        let manager = makeManager(transport: MockCFTunnelTransport(), store: store, deviceTokenRefresher: refresher,
             migrationCoordinator: DeviceMigrationCoordinator(
                 credentials: store, confirmation: confirmation, control: control))
-
-        await manager.connect()
-
-        XCTAssertEqual(control.calls, 1)
-        XCTAssertEqual(transport.connectCallCount, 0)
-        XCTAssertEqual(manager.state, .error(.revoked))
-        XCTAssertNil(store.snapshot().pairing)
-        XCTAssertNil(holder.withLock { $0 })
+        return (manager, control, store, holder)
     }
 
     /// A process that finds a stopped or held launch check, foreground or not, never dials.
@@ -2327,63 +2360,52 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
+    // Falsified by ending the pairing on the relay's word: only the journal, the owner or a new
+    // pairing ends one, so the next connection at a saved address must still have it.
     @MainActor
-    func testAuthRefreshRequiredBodyConfirmedRevocationDestroys() async {
-        let didDeletePairing = OSAllocatedUnfairLock(initialState: false)
-        let fileURL = Self.tempFileURL()
-        let cache = EndpointCache(fileURL: fileURL)
-        await cache.bootstrap(from: Self.fixturePairing())
-        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
-        let transport = MockCFTunnelTransport()
-        transport.queuedResults = [
-            .failure(SessionError.authRefreshRequired),
+    func testARelayThatWillNotRenewAccessKeepsThePairingForAConnectionAtHome() async {
+        let refusals: [(status: Int, body: String)] = [
+            (401, #"{"error":"invalid device_token","reason":"expired"}"#),
+            (403, #"{"error":"instance revoked"}"#),
         ]
-        let refresher = DeviceTokenRefresher(session: Self.tokenRefreshSession(
-            responseData: Data(#"{"error":"instance revoked"}"#.utf8),
-            statusCode: 403
-        ), clientInfo: SPLRuntime.clientInfo)
-        let manager = makeManager(
-            transport: transport,
-            endpointCache: cache,
-            didDeletePairing: didDeletePairing,
-            deviceTokenRefresher: refresher
-        )
+        for refusal in refusals {
+            let didDeletePairing = OSAllocatedUnfairLock(initialState: false)
+            let fileURL = Self.tempFileURL()
+            let cache = EndpointCache(fileURL: fileURL)
+            await cache.bootstrap(from: Self.fixturePairing())
+            XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+            let transport = MockCFTunnelTransport()
+            transport.queuedResults = [.failure(SessionError.authRefreshRequired), .success(9091)]
+            let refresher = DeviceTokenRefresher(session: Self.tokenRefreshSession(
+                responseData: Data(refusal.body.utf8),
+                statusCode: refusal.status
+            ), clientInfo: SPLRuntime.clientInfo)
+            let manager = makeManager(
+                transport: transport,
+                endpointCache: cache,
+                didDeletePairing: didDeletePairing,
+                deviceTokenRefresher: refresher
+            )
+            let pairing = manager.store.snapshot().pairing
 
-        await manager.connect()
+            await manager.connect()
 
-        XCTAssertEqual(manager.state, .error(.revoked))
-        XCTAssertEqual(transport.connectCallCount, 1)
-        XCTAssertTrue(didDeletePairing.withLock { $0 })
-        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
-    }
+            XCTAssertEqual(manager.state, .error(.unreachable), refusal.body)
+            XCTAssertNotNil(manager.reconnectCountdown, refusal.body)
+            XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs().count, 1, refusal.body)
+            XCTAssertFalse(didDeletePairing.withLock { $0 }, refusal.body)
+            XCTAssertNotNil(pairing)
+            XCTAssertEqual(manager.store.snapshot().pairing, pairing, refusal.body)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path), refusal.body)
 
-    @MainActor
-    func testAuthRefreshRequiredExpiredReasonRevocationDestroys() async {
-        let didDeletePairing = OSAllocatedUnfairLock(initialState: false)
-        let fileURL = Self.tempFileURL()
-        let cache = EndpointCache(fileURL: fileURL)
-        await cache.bootstrap(from: Self.fixturePairing())
-        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
-        let transport = MockCFTunnelTransport()
-        transport.queuedResults = [
-            .failure(SessionError.authRefreshRequired),
-        ]
-        let refresher = DeviceTokenRefresher(session: Self.tokenRefreshSession(
-            responseData: Data(#"{"error":"invalid device_token","reason":"expired"}"#.utf8),
-            statusCode: 401
-        ), clientInfo: SPLRuntime.clientInfo)
-        let manager = makeManager(
-            transport: transport,
-            endpointCache: cache,
-            didDeletePairing: didDeletePairing,
-            deviceTokenRefresher: refresher
-        )
+            transport.connectionMode = .plDirect
+            await manager.connect()
 
-        await manager.connect()
-
-        XCTAssertEqual(manager.state, .error(.revoked))
-        XCTAssertTrue(didDeletePairing.withLock { $0 })
-        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+            XCTAssertEqual(manager.state, .connected(localPort: 9091, via: .lan), refusal.body)
+            XCTAssertEqual(manager.store.snapshot().pairing, pairing, refusal.body)
+            await manager.disconnect(reason: .backgroundDrain)
+            await cache.wipe()
+        }
     }
 
     @MainActor
@@ -2489,6 +2511,10 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
     @MainActor
     func testMissingPairingAtConnectTerminatesRevoked() async {
+        let fileURL = Self.tempFileURL()
+        let cache = EndpointCache(fileURL: fileURL)
+        await cache.bootstrap(from: Self.fixturePairing())
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
         let transport = MockCFTunnelTransport()
         let refresher = DeviceTokenRefresher(
             session: Self.tokenRefreshSession(),
@@ -2496,6 +2522,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         )
         let manager = makeManager(
             transport: transport,
+            endpointCache: cache,
             loadPairing: { nil },
             deviceTokenRefresher: refresher
         )
@@ -2503,6 +2530,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.connect()
 
         XCTAssertEqual(manager.state, .error(.revoked))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
         XCTAssertEqual(transport.connectCallCount, 0)
         XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs().count, 0)
     }
@@ -2552,8 +2580,9 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.disconnect(reason: .backgroundDrain)
     }
 
+    // Falsified by deleting an ordinary pairing on an error that is not the journal's refusal.
     @MainActor
-    func testRevokedWipesPairingAndEndpointCache() async {
+    func testAnOrdinaryPairingStillStoredOutlivesARevokedErrorThatIsNotTheJournals() async {
         let didDelete = OSAllocatedUnfairLock(initialState: false)
         let fileURL = Self.tempFileURL()
         let cache = EndpointCache(fileURL: fileURL)
@@ -2569,9 +2598,13 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
         await manager.connect()
 
-        XCTAssertEqual(manager.state, .error(.revoked))
-        XCTAssertTrue(didDelete.withLock { $0 })
-        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+        XCTAssertEqual(manager.state, .error(.unreachable))
+        XCTAssertNotNil(manager.reconnectCountdown)
+        XCTAssertFalse(didDelete.withLock { $0 })
+        XCTAssertNotNil(manager.store.snapshot().pairing)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+        await manager.disconnect(reason: .backgroundDrain)
+        await cache.wipe()
     }
 
     // Falsified by sending the journal's verified access-denied through the relay token refresh

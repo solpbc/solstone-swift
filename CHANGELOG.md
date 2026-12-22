@@ -9,6 +9,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Fixed
 
 - on iphone and ipad, when your journal has stopped accepting this device, solstone now keeps saying "pair again" after you close and reopen it. before, it could look as if you had never paired.
+- if your iphone or ipad hasn't reached your journal for a long time, it now reconnects on its own once it can reach your journal on your home network or VPN again. before, on some setups it could forget your journal and ask you to pair again.
 
 ## [2.0.43 (199)] - 2026-12-21
 
