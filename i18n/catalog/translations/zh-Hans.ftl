@@ -180,7 +180,7 @@ ios.app.journalmarkconfirmbutton = 是的，这是我的 journal
 
 ios.app.journalmarkconfirmquestion = 这和你的 journal 一致吗？
 
-ios.app.journalmarkconfirmsubtext = 你的 journal 会在网络应用里显示同一个标记。两边的标记应完全一致。
+ios.app.journalmarkconfirmsubtext = 你的 journal 会在网络视图里显示同一个标记。两边的标记应完全一致。
 
 ios.app.journalmarkcouldnotverifybody = 你的 journal 的标记没核对完。这不表示两边的标记不一致。
 
@@ -496,7 +496,7 @@ ios.app.sourcestatereadytosetuplabel = 可以开始设置了
 
 ios.app.stalllastreached = 上次连上 { $relative }。
 
-ios.app.stallpairagaindetail = 如果你的 journal 所在的电脑开着，而且这种情况一直发生，你的 journal 可能有了新地址。再次配对会把当前地址交给这台设备。
+ios.app.stallpairagaindetail = 检查你的 journal 是否正在运行，且未被防火墙拦截。如果直接连接，确认你的 journal 和这台设备在同一个网络中。如果地址已更改，重新配对会更新地址。
 
 ios.app.stalltrieseveryaddress = 会尝试你的 journal 交给这台设备的每一个地址。
 
@@ -1654,9 +1654,9 @@ ios.pairing.pairingtitle2 = 扫描你的配对码
 
 ios.pairing.scannedlinknotrecognizedmessage = 这看起来不像配对链接。
 
-ios.pairing.subtitleformode = 在你的电脑上打开你的 journal 的仪表盘，进入网络应用，然后选择“配对设备”。
+ios.pairing.subtitleformode = 在你的电脑上打开你的 journal 的仪表盘，进入网络视图，然后选择“配对设备”。
 
-ios.pairing.subtitleformode2 = 在你的电脑上打开你的 journal 的仪表盘，进入网络应用，选择“配对设备”，然后复制链接。
+ios.pairing.subtitleformode2 = 在你的电脑上打开你的 journal 的仪表盘，进入网络视图，选择“配对设备”，然后复制链接。
 
 ios.pairing.unavailablespokenvalue = 你的 journal 标记目前不可用
 
@@ -3940,7 +3940,7 @@ ios.app.exportbgsystemdonesubtitle = 在你选择的文件夹中
 ios.app.exportbgsystempausedfallback = 打开 solstone 应用以继续
 ios.app.exportbgsystemstoppedsubtitle = 未保存
 ios.pairing.approval.checking = 正在检查连接…
-ios.pairing.approval.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。
+ios.pairing.approval.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络视图中的标记比对。
 ios.pairing.approval.connected = 你的 journal 已接受连接
 ios.pairing.approval.details = 完整标记
 ios.pairing.approval.ended = 此配对已结束
@@ -4267,9 +4267,9 @@ ios.glow.watch.note.body.islept.badly.label = 不太好
 ios.glow.watch.note.body.islept.badly.note = 我没睡好
 ios.glow.watch.note.body.islept.toolittle.label = 太少
 ios.glow.watch.note.body.islept.toolittle.note = 我没睡够
-ios.glow.watch.note.body.islept.alot.label = 睡很多
+ios.glow.watch.note.body.islept.alot.label = 很多
 ios.glow.watch.note.body.islept.alot.note = 我睡了很多
-ios.glow.watch.note.body.islept.wokeupalot.label = 醒了很多
+ios.glow.watch.note.body.islept.wokeupalot.label = 醒了很多次
 ios.glow.watch.note.body.islept.wokeupalot.note = 我昨晚醒了好几次
 ios.glow.watch.note.body.islept.hadanap.label = 小睡了一会儿
 ios.glow.watch.note.body.islept.hadanap.note = 我刚小睡了一会儿
@@ -4288,7 +4288,7 @@ ios.glow.watch.note.body.ijustate.somethinglight.label = 清淡的
 ios.glow.watch.note.body.ijustate.somethinglight.note = 我刚吃了点清淡的
 ios.glow.watch.note.body.ijustate.somethingheavy.label = 厚重的食物
 ios.glow.watch.note.body.ijustate.somethingheavy.note = 我刚吃了比较厚重的食物
-ios.glow.watch.note.body.ijustate.alot.label = 睡很多
+ios.glow.watch.note.body.ijustate.alot.label = 很多
 ios.glow.watch.note.body.ijustate.alot.note = 我吃了很多
 ios.glow.watch.note.body.ijustate.skippedameal.label = 少吃一顿
 ios.glow.watch.note.body.ijustate.skippedameal.note = 我少吃了一顿饭
@@ -4354,7 +4354,7 @@ ios.glow.watch.note.body.myperiod.cramps.label = 痛经
 ios.glow.watch.note.body.myperiod.cramps.note = 我痛经
 ios.glow.watch.note.body.myperiod.heavyday.label = 量多
 ios.glow.watch.note.body.myperiod.heavyday.note = 我今天经量较多
-ios.glow.watch.note.moment.somethinggood.tile = 好的…
+ios.glow.watch.note.moment.somethinggood.tile = 好事…
 ios.glow.watch.note.moment.somethinggood.goodnews.label = 好消息
 ios.glow.watch.note.moment.somethinggood.goodnews.note = 我刚听到好消息
 ios.glow.watch.note.moment.somethinggood.asmallwin.label = 小胜利
@@ -4443,7 +4443,7 @@ ios.glow.watch.note.moment.myday.goingtobed.note = 我要去睡了
 ios.glow.watch.note.moment.myday.startingwork.label = 开始工作
 ios.glow.watch.note.moment.myday.startingwork.note = 我开始工作了
 ios.glow.watch.note.moment.myday.takingabreak.label = 休息一下
-ios.glow.watch.note.moment.myday.takingabreak.note = 我在休息一下
+ios.glow.watch.note.moment.myday.takingabreak.note = 我在休息
 ios.glow.watch.note.moment.myday.donefortheday.label = 今天忙完了
 ios.glow.watch.note.moment.myday.donefortheday.note = 我今天忙完了
 ios.glow.watch.note.mind.anidea.label = 有了想法…
@@ -4541,3 +4541,20 @@ ios.glow.watch.note.mind.imstuck.withsomeone.label = 和某人
 ios.glow.watch.note.mind.imstuck.withsomeone.note = 跟某人的事卡住了
 ios.glow.watch.note.mind.imstuck.inafeeling.label = 某种情绪
 ios.glow.watch.note.mind.imstuck.inafeeling.note = 我困在某种情绪里
+
+ios.glow.remove.body = { $count ->
+    *[other] 这会从这台设备移除，不会送到你的 journal。此操作无法撤销。
+}
+ios.glow.remove.title.count = { $count ->
+    *[other] 移除 { $display } 个 glow？
+}
+ios.glow.state.sendconflict.count = { $count ->
+    *[other] { $display } 个 glow 无法添加到你的 journal，已留在这台设备上。
+}
+ios.glow.watch.note.body.notfeelingwell.label = 感觉不舒服…
+ios.glow.watch.note.mind.imthinkingabout.label = 我在想…
+ios.glow.watch.note.mind.imworriedabout.label = 我在担心…
+ios.glow.watch.note.moment.somethinggood.label = 好事…
+ios.glow.watch.note.moment.somethinghard.label = 艰难的事…
+ios.glow.watch.pending = 你在 glow 中分享的内容会留在这里，直到你的 iphone 收下。
+ios.source.garmin.bluetoothrestricted = 这台 iphone 上的限制阻止了 solstone 使用蓝牙，因此音频无法从你的手表传过来。

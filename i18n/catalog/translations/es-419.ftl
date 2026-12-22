@@ -180,7 +180,7 @@ ios.app.journalmarkconfirmbutton = sí, este es mi diario
 
 ios.app.journalmarkconfirmquestion = ¿esto coincide con tu diario?
 
-ios.app.journalmarkconfirmsubtext = tu diario muestra esta misma marca en su app de red. debe coincidir exactamente.
+ios.app.journalmarkconfirmsubtext = tu diario muestra esta misma marca en su vista de red. debe coincidir exactamente.
 
 ios.app.journalmarkcouldnotverifybody = la revisión de la marca de tu diario no terminó. eso no significa que las marcas discrepen.
 
@@ -496,7 +496,7 @@ ios.app.sourcestatereadytosetuplabel = listo para configurar
 
 ios.app.stalllastreached = último contacto { $relative }.
 
-ios.app.stallpairagaindetail = si la computadora de tu diario está encendida y esto sigue pasando, tu diario puede tener direcciones nuevas. volver a vincular le da a este dispositivo las actuales.
+ios.app.stallpairagaindetail = revisa que tu diario esté funcionando y que no lo bloquee un firewall. si te conectas directamente, revisa que tu diario esté en la misma red que este dispositivo. si sus direcciones cambiaron, volver a vincular las actualiza.
 
 ios.app.stalltrieseveryaddress = prueba cada dirección que tu diario le dio a este dispositivo.
 
@@ -1654,9 +1654,9 @@ ios.pairing.pairingtitle2 = escanear tu código de vinculación
 
 ios.pairing.scannedlinknotrecognizedmessage = esto no parece un enlace de vinculación.
 
-ios.pairing.subtitleformode = en tu computadora, abre el panel de tu diario, ve a la app de red y elige "vincular un dispositivo".
+ios.pairing.subtitleformode = en tu computadora, abre el panel de tu diario, ve a la vista de red y elige "vincular un dispositivo".
 
-ios.pairing.subtitleformode2 = en tu computadora, abre el panel de tu diario, ve a la app de red, elige "vincular un dispositivo" y luego copia el enlace.
+ios.pairing.subtitleformode2 = en tu computadora, abre el panel de tu diario, ve a la vista de red, elige "vincular un dispositivo" y luego copia el enlace.
 
 ios.pairing.unavailablespokenvalue = la marca de tu diario, no disponible ahora
 
@@ -4081,7 +4081,7 @@ ios.app.exportbgsystemdonesubtitle = en tu carpeta elegida
 ios.app.exportbgsystempausedfallback = abre la app de solstone para reanudar
 ios.app.exportbgsystemstoppedsubtitle = no se guardó
 ios.pairing.approval.checking = revisando la conexión…
-ios.pairing.approval.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la app de red de tu diario.
+ios.pairing.approval.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la vista de red de tu diario.
 ios.pairing.approval.connected = tu diario aceptó la conexión
 ios.pairing.approval.details = marca completa
 ios.pairing.approval.ended = esta vinculación terminó
@@ -4409,11 +4409,11 @@ ios.glow.watch.note.body.islept.well.note = dormí bien
 ios.glow.watch.note.body.islept.badly.label = mal
 ios.glow.watch.note.body.islept.badly.note = dormí mal
 ios.glow.watch.note.body.islept.toolittle.label = muy poco
-ios.glow.watch.note.body.islept.toolittle.note = no dormí suficiente
+ios.glow.watch.note.body.islept.toolittle.note = no dormí lo suficiente
 ios.glow.watch.note.body.islept.alot.label = mucho
 ios.glow.watch.note.body.islept.alot.note = dormí mucho
-ios.glow.watch.note.body.islept.wokeupalot.label = me desperté mucho
-ios.glow.watch.note.body.islept.wokeupalot.note = me desperté mucho anoche
+ios.glow.watch.note.body.islept.wokeupalot.label = me desperté muchas veces
+ios.glow.watch.note.body.islept.wokeupalot.note = me desperté muchas veces anoche
 ios.glow.watch.note.body.islept.hadanap.label = tomé una siesta
 ios.glow.watch.note.body.islept.hadanap.note = acabo de tomar una siesta
 ios.glow.watch.note.body.islept.baddreams.label = pesadillas
@@ -4451,7 +4451,7 @@ ios.glow.watch.note.body.notfeelingwell.dizzy.note = tengo mareo
 ios.glow.watch.note.body.notfeelingwell.sorethroat.label = dolor de garganta
 ios.glow.watch.note.body.notfeelingwell.sorethroat.note = me duele la garganta
 ios.glow.watch.note.body.notfeelingwell.allergies.label = alergias
-ios.glow.watch.note.body.notfeelingwell.allergies.note = mis alergias están mal
+ios.glow.watch.note.body.notfeelingwell.allergies.note = mis alergias están fuertes
 ios.glow.watch.note.body.notfeelingwell.backpain.label = dolor de espalda
 ios.glow.watch.note.body.notfeelingwell.backpain.note = me duele la espalda
 ios.glow.watch.note.body.notfeelingwell.afever.label = fiebre
@@ -4495,8 +4495,8 @@ ios.glow.watch.note.body.myperiod.ended.label = terminó
 ios.glow.watch.note.body.myperiod.ended.note = terminó mi periodo
 ios.glow.watch.note.body.myperiod.cramps.label = cólicos
 ios.glow.watch.note.body.myperiod.cramps.note = tengo cólicos
-ios.glow.watch.note.body.myperiod.heavyday.label = día pesado
-ios.glow.watch.note.body.myperiod.heavyday.note = mi periodo está fuerte hoy
+ios.glow.watch.note.body.myperiod.heavyday.label = día de flujo abundante
+ios.glow.watch.note.body.myperiod.heavyday.note = hoy tengo flujo abundante
 ios.glow.watch.note.moment.somethinggood.tile = algo bueno…
 ios.glow.watch.note.moment.somethinggood.goodnews.label = buenas noticias
 ios.glow.watch.note.moment.somethinggood.goodnews.note = acabo de recibir buenas noticias
@@ -4535,7 +4535,7 @@ ios.glow.watch.note.moment.imwith.label = estoy con…
 ios.glow.watch.note.moment.imwith.template = estoy con { $name }
 ios.glow.watch.note.moment.imwith.family.label = familia
 ios.glow.watch.note.moment.imwith.family.note = estoy con la familia
-ios.glow.watch.note.moment.imwith.afriend.label = una amistad
+ios.glow.watch.note.moment.imwith.afriend.label = un amigo
 ios.glow.watch.note.moment.imwith.afriend.note = estoy con un amigo
 ios.glow.watch.note.moment.imwith.mypartner.label = mi pareja
 ios.glow.watch.note.moment.imwith.mypartner.note = estoy con mi pareja
@@ -4568,7 +4568,7 @@ ios.glow.watch.note.moment.thisis.funny.label = gracioso
 ios.glow.watch.note.moment.thisis.funny.note = esto es gracioso
 ios.glow.watch.note.moment.thisis.beautiful.label = hermoso
 ios.glow.watch.note.moment.thisis.beautiful.note = esto es hermoso
-ios.glow.watch.note.moment.thisis.peaceful.label = en paz
+ios.glow.watch.note.moment.thisis.peaceful.label = tranquilo
 ios.glow.watch.note.moment.thisis.peaceful.note = esto da paz
 ios.glow.watch.note.moment.thisis.agoodbye.label = una despedida
 ios.glow.watch.note.moment.thisis.agoodbye.note = esto es una despedida
@@ -4594,11 +4594,11 @@ ios.glow.watch.note.mind.anidea.template = tuve una idea sobre { $name }
 ios.glow.watch.note.mind.anidea.work.label = trabajo
 ios.glow.watch.note.mind.anidea.work.note = tuve una idea sobre el trabajo
 ios.glow.watch.note.mind.anidea.home.label = casa
-ios.glow.watch.note.mind.anidea.home.note = tuve una idea sobre casa
+ios.glow.watch.note.mind.anidea.home.note = tuve una idea sobre la casa
 ios.glow.watch.note.mind.anidea.someone.label = alguien
 ios.glow.watch.note.mind.anidea.someone.note = tuve una idea sobre alguien
 ios.glow.watch.note.mind.anidea.somethingtomake.label = algo para crear
-ios.glow.watch.note.mind.anidea.somethingtomake.note = tuve una idea de algo para hacer
+ios.glow.watch.note.mind.anidea.somethingtomake.note = tuve una idea de algo para crear
 ios.glow.watch.note.mind.imthinkingabout.tile = pensando en…
 ios.glow.watch.note.mind.imthinkingabout.template = estoy pensando en { $name }
 ios.glow.watch.note.mind.imthinkingabout.someone.label = alguien
@@ -4678,9 +4678,32 @@ ios.glow.watch.note.mind.comebackto.thisfeeling.note = volver a este sentimiento
 ios.glow.watch.note.mind.imstuck.label = no puedo avanzar…
 ios.glow.watch.note.mind.imstuck.onatask.label = en una tarea
 ios.glow.watch.note.mind.imstuck.onatask.note = no logro avanzar en una tarea
-ios.glow.watch.note.mind.imstuck.onachoice.label = en una opción
+ios.glow.watch.note.mind.imstuck.onachoice.label = en una decisión
 ios.glow.watch.note.mind.imstuck.onachoice.note = no logro avanzar en una decisión
 ios.glow.watch.note.mind.imstuck.withsomeone.label = con alguien
 ios.glow.watch.note.mind.imstuck.withsomeone.note = la situación con alguien está estancada
 ios.glow.watch.note.mind.imstuck.inafeeling.label = en un sentimiento
 ios.glow.watch.note.mind.imstuck.inafeeling.note = no puedo salir de lo que siento
+
+ios.glow.remove.body = { $count ->
+    [one] esto lo quita de este dispositivo, así que no llegará a tu diario. no se puede deshacer.
+    [many] esto los quita de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
+   *[other] esto los quita de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
+}
+ios.glow.remove.title.count = { $count ->
+    [one] ¿quitar { $display } glow?
+    [many] ¿quitar { $display } de glows?
+   *[other] ¿quitar { $display } glows?
+}
+ios.glow.state.sendconflict.count = { $count ->
+    [one] no se pudo agregar { $display } glow a tu diario y se quedó en este dispositivo.
+    [many] no se pudieron agregar { $display } de glows a tu diario y se quedaron en este dispositivo.
+   *[other] no se pudieron agregar { $display } glows a tu diario y se quedaron en este dispositivo.
+}
+ios.glow.watch.note.body.notfeelingwell.label = no me siento bien…
+ios.glow.watch.note.mind.imthinkingabout.label = estoy pensando en…
+ios.glow.watch.note.mind.imworriedabout.label = me preocupa…
+ios.glow.watch.note.moment.somethinggood.label = algo bueno…
+ios.glow.watch.note.moment.somethinghard.label = algo difícil…
+ios.glow.watch.pending = lo que compartiste en glow se queda aquí hasta que tu iphone lo reciba.
+ios.source.garmin.bluetoothrestricted = una restricción en este iphone bloquea el Bluetooth para solstone, así que el audio no puede pasar desde tu reloj.

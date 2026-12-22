@@ -180,7 +180,7 @@ ios.app.journalmarkconfirmbutton = हाँ, यह मेरा जर्न�
 
 ios.app.journalmarkconfirmquestion = क्या यह आपके जर्नल से मेल खाता है?
 
-ios.app.journalmarkconfirmsubtext = आपका जर्नल अपने नेटवर्क ऐप में यही निशान दिखाता है। दोनों निशान बिल्कुल एक जैसे होने चाहिए।
+ios.app.journalmarkconfirmsubtext = आपका जर्नल अपने नेटवर्क व्यू में यही निशान दिखाता है। यह हूबहू मेल खाना चाहिए।
 
 ios.app.journalmarkcouldnotverifybody = आपके जर्नल के निशान की जाँच पूरी नहीं हुई। इसका मतलब यह नहीं कि निशान मेल नहीं खाते।
 
@@ -496,7 +496,7 @@ ios.app.sourcestatereadytosetuplabel = सेटअप के लिए तै�
 
 ios.app.stalllastreached = आखिरी कनेक्शन { $relative }।
 
-ios.app.stallpairagaindetail = अगर आपके जर्नल का कंप्यूटर चालू है और ऐसा बार-बार हो रहा है, तो शायद आपके जर्नल के पते बदल गए हैं। फिर से जोड़ी बनाने पर इस डिवाइस को मौजूदा पते मिलते हैं।
+ios.app.stallpairagaindetail = जाँचें कि आपका जर्नल चल रहा है और किसी फ़ायरवॉल से रुका नहीं है। सीधे कनेक्ट करने पर जाँचें कि आपका जर्नल और यह डिवाइस एक ही नेटवर्क पर हैं। अगर उसके पते बदल गए हैं, तो फिर से जोड़ी बनाने पर वे अपडेट हो जाते हैं।
 
 ios.app.stalltrieseveryaddress = आपके जर्नल ने इस डिवाइस को जो पते दिए हैं, उन सभी पर कोशिश होती है।
 
@@ -1654,9 +1654,9 @@ ios.pairing.pairingtitle2 = जोड़ी बनाने का कोड स
 
 ios.pairing.scannedlinknotrecognizedmessage = यह जोड़ी बनाने का लिंक नहीं लगता।
 
-ios.pairing.subtitleformode = अपने कंप्यूटर पर जर्नल का डैशबोर्ड खोलें, नेटवर्क ऐप पर जाएँ और "डिवाइस की जोड़ी बनाएँ" चुनें।
+ios.pairing.subtitleformode = अपने कंप्यूटर पर जर्नल का डैशबोर्ड खोलें, नेटवर्क व्यू पर जाएँ और "डिवाइस की जोड़ी बनाएँ" चुनें।
 
-ios.pairing.subtitleformode2 = अपने कंप्यूटर पर जर्नल का डैशबोर्ड खोलें, नेटवर्क ऐप पर जाएँ, "डिवाइस की जोड़ी बनाएँ" चुनें, फिर लिंक कॉपी करें।
+ios.pairing.subtitleformode2 = अपने कंप्यूटर पर जर्नल का डैशबोर्ड खोलें, नेटवर्क व्यू पर जाएँ, "डिवाइस की जोड़ी बनाएँ" चुनें, फिर लिंक कॉपी करें।
 
 ios.pairing.unavailablespokenvalue = आपके जर्नल का निशान, अभी उपलब्ध नहीं
 
@@ -4007,7 +4007,7 @@ ios.app.exportbgsystemdonesubtitle = आपके चुने हुए फ़�
 ios.app.exportbgsystempausedfallback = जारी रखने के लिए solstone ऐप खोलें
 ios.app.exportbgsystemstoppedsubtitle = सहेजा नहीं गया
 ios.pairing.approval.checking = कनेक्शन की जाँच जारी है…
-ios.pairing.approval.compare = दोनों तस्वीरों, उनके रंगों और कोणों, और दोनों शब्दों की तुलना अपने जर्नल के नेटवर्क ऐप के निशान से करें।
+ios.pairing.approval.compare = दोनों तस्वीरों, उनके रंगों और कोणों, और दोनों शब्दों की तुलना अपने जर्नल के नेटवर्क व्यू के निशान से करें।
 ios.pairing.approval.connected = आपके जर्नल ने कनेक्शन स्वीकार किया
 ios.pairing.approval.details = पूरा निशान
 ios.pairing.approval.ended = यह जोड़ी खत्म हो गई है
@@ -4306,7 +4306,7 @@ ios.glow.watch.note.feel.anxious.label = चिंतित
 ios.glow.watch.note.feel.anxious.note = मुझे चिंता हो रही है
 ios.glow.watch.note.feel.stressed.label = तनाव
 ios.glow.watch.note.feel.stressed.note = मुझे तनाव महसूस हो रहा है
-ios.glow.watch.note.feel.overwhelmed.label = अभिभूत
+ios.glow.watch.note.feel.overwhelmed.label = बहुत दबाव
 ios.glow.watch.note.feel.overwhelmed.note = बहुत ज़्यादा दबाव महसूस हो रहा है
 ios.glow.watch.note.feel.restless.label = बेचैन
 ios.glow.watch.note.feel.restless.note = मुझे बेचैनी हो रही है
@@ -4335,7 +4335,7 @@ ios.glow.watch.note.body.islept.badly.label = खराब
 ios.glow.watch.note.body.islept.badly.note = नींद खराब रही
 ios.glow.watch.note.body.islept.toolittle.label = बहुत कम
 ios.glow.watch.note.body.islept.toolittle.note = नींद पूरी नहीं हुई
-ios.glow.watch.note.body.islept.alot.label = बहुत ज़्यादा
+ios.glow.watch.note.body.islept.alot.label = बहुत
 ios.glow.watch.note.body.islept.alot.note = काफ़ी नींद ली
 ios.glow.watch.note.body.islept.wokeupalot.label = कई बार नींद खुली
 ios.glow.watch.note.body.islept.wokeupalot.note = बीती रात कई बार नींद खुली
@@ -4356,7 +4356,7 @@ ios.glow.watch.note.body.ijustate.somethinglight.label = कुछ हल्क�
 ios.glow.watch.note.body.ijustate.somethinglight.note = मैंने अभी कुछ हल्का खाया
 ios.glow.watch.note.body.ijustate.somethingheavy.label = कुछ भारी
 ios.glow.watch.note.body.ijustate.somethingheavy.note = मैंने अभी कुछ भारी खाया
-ios.glow.watch.note.body.ijustate.alot.label = बहुत ज़्यादा
+ios.glow.watch.note.body.ijustate.alot.label = बहुत
 ios.glow.watch.note.body.ijustate.alot.note = मैंने बहुत खाया
 ios.glow.watch.note.body.ijustate.skippedameal.label = खाना छूटा
 ios.glow.watch.note.body.ijustate.skippedameal.note = एक वक़्त का खाना छूट गया
@@ -4390,7 +4390,7 @@ ios.glow.watch.note.body.myenergyis.low.label = कम
 ios.glow.watch.note.body.myenergyis.low.note = मेरी ऊर्जा कम है
 ios.glow.watch.note.body.myenergyis.gone.label = खत्म
 ios.glow.watch.note.body.myenergyis.gone.note = मेरी ऊर्जा खत्म है
-ios.glow.watch.note.body.iwasactive.label = सक्रिय रहा …
+ios.glow.watch.note.body.iwasactive.label = गतिविधि की …
 ios.glow.watch.note.body.iwasactive.walk.label = टहलना
 ios.glow.watch.note.body.iwasactive.walk.note = अभी टहलना हुआ
 ios.glow.watch.note.body.iwasactive.run.label = दौड़
@@ -4576,7 +4576,7 @@ ios.glow.watch.note.mind.rememberto.template = { $name } को कॉल कर
 ios.glow.watch.note.mind.rememberto.row = { $name } को कॉल करें
 ios.glow.watch.note.mind.rememberto.callsomeone.label = किसी को कॉल करें
 ios.glow.watch.note.mind.rememberto.callsomeone.note = किसी को कॉल करना याद रहे
-ios.glow.watch.note.mind.rememberto.buysomething.label = कुछ खरीदना
+ios.glow.watch.note.mind.rememberto.buysomething.label = कुछ खरीदें
 ios.glow.watch.note.mind.rememberto.buysomething.note = कुछ खरीदना याद रहे
 ios.glow.watch.note.mind.rememberto.finishsomething.label = कोई काम पूरा करें
 ios.glow.watch.note.mind.rememberto.finishsomething.note = कोई काम पूरा करना याद रहे
@@ -4609,3 +4609,23 @@ ios.glow.watch.note.mind.imstuck.withsomeone.label = किसी के सा�
 ios.glow.watch.note.mind.imstuck.withsomeone.note = किसी के साथ अटकाव है
 ios.glow.watch.note.mind.imstuck.inafeeling.label = किसी एहसास में
 ios.glow.watch.note.mind.imstuck.inafeeling.note = एक एहसास में अटकाव है
+
+ios.glow.remove.body = { $count ->
+    [one] इससे यह इस डिवाइस से हट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। यह कार्रवाई पहले जैसी नहीं की जा सकती।
+   *[other] इससे ये इस डिवाइस से हट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। यह कार्रवाई पहले जैसी नहीं की जा सकती।
+}
+ios.glow.remove.title.count = { $count ->
+    [one] { $display } ग्लो हटाएँ?
+   *[other] { $display } ग्लो हटाएँ?
+}
+ios.glow.state.sendconflict.count = { $count ->
+    [one] { $display } ग्लो आपके जर्नल में जोड़ा नहीं जा सका और इस डिवाइस पर रह गया।
+   *[other] { $display } ग्लो आपके जर्नल में जोड़े नहीं जा सके और इस डिवाइस पर रह गए।
+}
+ios.glow.watch.note.body.notfeelingwell.label = तबीयत ठीक नहीं …
+ios.glow.watch.note.mind.imthinkingabout.label = मन में खयाल है …
+ios.glow.watch.note.mind.imworriedabout.label = मुझे चिंता है …
+ios.glow.watch.note.moment.somethinggood.label = कुछ अच्छा …
+ios.glow.watch.note.moment.somethinghard.label = कुछ मुश्किल …
+ios.glow.watch.pending = ग्लो में जो साझा किया, वह आपके iphone के लेने तक यहीं रहता है।
+ios.source.garmin.bluetoothrestricted = इस iphone पर लगी पाबंदी के कारण solstone के लिए Bluetooth बंद है, इसलिए आपकी घड़ी से ऑडियो नहीं आ सकता।

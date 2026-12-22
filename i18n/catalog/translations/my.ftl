@@ -180,7 +180,7 @@ ios.app.journalmarkconfirmbutton = ဟုတ်ပါသည်၊ ဤသည်�
 
 ios.app.journalmarkconfirmquestion = သင့်ဂျာနယ်နှင့် ကိုက်ညီပါသလား။
 
-ios.app.journalmarkconfirmsubtext = ဂျာနယ်၏ ကွန်ရက်အက်ပ်တွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။
+ios.app.journalmarkconfirmsubtext = ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းတွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။
 
 ios.app.journalmarkcouldnotverifybody = ဂျာနယ်အမှတ်အသားကို စစ်ဆေး၍ မပြီးသေးပါ။ အမှတ်အသားများ မကိုက်ညီဟု ဆိုလိုခြင်းမဟုတ်ပါ။
 
@@ -496,7 +496,7 @@ ios.app.sourcestatereadytosetuplabel = စီစဉ်သတ်မှတ်ရ�
 
 ios.app.stalllastreached = နောက်ဆုံး ဆက်သွယ်၍ ရခဲ့ချိန် { $relative }။
 
-ios.app.stallpairagaindetail = သင့်ဂျာနယ်၏ ကွန်ပျူတာကို ဖွင့်ထားပြီး ဤသို့ ဆက်ဖြစ်နေပါက သင့်ဂျာနယ်တွင် လိပ်စာအသစ်များ ရှိနိုင်သည်။ ပြန်တွဲချိတ်ပါက ဤစက်သည် လက်ရှိလိပ်စာများကို ရရှိမည်။
+ios.app.stallpairagaindetail = သင့်ဂျာနယ် လည်ပတ်နေပြီး firewall က ပိတ်ဆို့မထားကြောင်း စစ်ဆေးပါ။ တိုက်ရိုက် ချိတ်ဆက်ပါက သင့်ဂျာနယ်သည် ဤစက်နှင့် ကွန်ရက်တစ်ခုတည်းပေါ်တွင် ရှိကြောင်း စစ်ဆေးပါ။ လိပ်စာများ ပြောင်းသွားပါက ပြန်တွဲချိတ်ခြင်းက အပ်ဒိတ်လုပ်ပေးမည်။
 
 ios.app.stalltrieseveryaddress = သင့်ဂျာနယ်က ဤစက်သို့ ပေးထားသည့် လိပ်စာတိုင်းကို စမ်းသပ်သည်။
 
@@ -1654,9 +1654,9 @@ ios.pairing.pairingtitle2 = တွဲချိတ်ကုဒ် စကင်ဖ
 
 ios.pairing.scannedlinknotrecognizedmessage = ဤသည်မှာ တွဲချိတ်လင့်ခ်နှင့် မတူပါ။
 
-ios.pairing.subtitleformode = ကွန်ပျူတာတွင် သင့်ဂျာနယ်၏ ဒက်ရှ်ဘုတ်ကို ဖွင့်ပြီး ကွန်ရက်အက်ပ်သို့ သွားပါ။ "စက် တွဲချိတ်" ကို ရွေးပါ။
+ios.pairing.subtitleformode = ကွန်ပျူတာတွင် ဂျာနယ် ဒက်ရှ်ဘုတ်ဖွင့်၊ ကွန်ရက် မြင်ကွင်းသို့ သွားပြီး "စက် တွဲချိတ်" ရွေးပါ။
 
-ios.pairing.subtitleformode2 = ကွန်ပျူတာတွင် သင့်ဂျာနယ်၏ ဒက်ရှ်ဘုတ်ကို ဖွင့်ပြီး ကွန်ရက်အက်ပ်သို့ သွားပါ။ "စက် တွဲချိတ်" ကို ရွေးပြီး လင့်ခ်ကို ကူးယူပါ။
+ios.pairing.subtitleformode2 = ကွန်ပျူတာတွင် ဂျာနယ် ဒက်ရှ်ဘုတ်ဖွင့်၊ ကွန်ရက် မြင်ကွင်းသို့ သွားပြီး "စက် တွဲချိတ်" ရွေးကာ လင့်ခ်ကူးယူပါ။
 
 ios.pairing.unavailablespokenvalue = ဂျာနယ်အမှတ်အသား၊ ယခု မရနိုင်ပါ
 
@@ -3991,7 +3991,7 @@ ios.app.exportbgsystemdonesubtitle = သင်ရွေးထားသည့် 
 ios.app.exportbgsystempausedfallback = ဆက်လုပ်ရန် solstone အက်ပ်ကို ဖွင့်ပါ
 ios.app.exportbgsystemstoppedsubtitle = မသိမ်းထားပါ
 ios.pairing.approval.checking = ချိတ်ဆက်မှုကို စစ်ဆေးနေသည်…
-ios.pairing.approval.compare = ပုံနှစ်ပုံလုံး၊ ၎င်းတို့၏ အရောင်နှင့် ထောင့်များ၊ စကားလုံးနှစ်လုံးလုံးကို သင့်ဂျာနယ်၏ ကွန်ရက်အက်ပ်ရှိ အမှတ်အသားနှင့် နှိုင်းယှဉ်ပါ။
+ios.pairing.approval.compare = ပုံနှစ်ပုံလုံး၊ ၎င်းတို့၏ အရောင်နှင့် ထောင့်များ၊ စကားလုံးနှစ်လုံးလုံးကို သင့်ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းရှိ အမှတ်အသားနှင့် နှိုင်းယှဉ်ပါ။
 ios.pairing.approval.connected = သင့်ဂျာနယ်သည် ချိတ်ဆက်မှုကို လက်ခံခဲ့သည်
 ios.pairing.approval.details = အမှတ်အသား အပြည့်အစုံ
 ios.pairing.approval.ended = ဤတွဲချိတ်မှု ပြီးဆုံးသွားပြီ
@@ -4314,8 +4314,8 @@ ios.glow.watch.note.body.imtired.note = ပင်ပန်းနေသည်
 ios.glow.watch.note.body.islept.label = အိပ်စက်မှု …
 ios.glow.watch.note.body.islept.well.label = ကောင်းစွာ
 ios.glow.watch.note.body.islept.well.note = ကောင်းစွာ အိပ်ပျော်ခဲ့သည်
-ios.glow.watch.note.body.islept.badly.label = မကောင်းပါ
-ios.glow.watch.note.body.islept.badly.note = ကောင်းစွာ မအိပ်ရခဲ့ပါ
+ios.glow.watch.note.body.islept.badly.label = မကောင်း
+ios.glow.watch.note.body.islept.badly.note = ကောင်းစွာ မအိပ်ခဲ့ရပါ
 ios.glow.watch.note.body.islept.toolittle.label = မလုံလောက်
 ios.glow.watch.note.body.islept.toolittle.note = လုံလောက်အောင် မအိပ်ရပါ
 ios.glow.watch.note.body.islept.alot.label = အကြာကြီး
@@ -4337,9 +4337,9 @@ ios.glow.watch.note.body.ijustate.asnack.label = သရေစာ
 ios.glow.watch.note.body.ijustate.asnack.note = ခုနက သရေစာ စားလိုက်သည်
 ios.glow.watch.note.body.ijustate.somethinglight.label = ပေါ့ပါးသည့် အစားအစာ
 ios.glow.watch.note.body.ijustate.somethinglight.note = ခုနက ပေါ့ပါးသည့် အစားအစာ စားလိုက်သည်
-ios.glow.watch.note.body.ijustate.somethingheavy.label = လေးသည့် အစားအစာ
+ios.glow.watch.note.body.ijustate.somethingheavy.label = ဝမ်းလေးသည့် အစားအစာ
 ios.glow.watch.note.body.ijustate.somethingheavy.note = ခုနက ဝမ်းလေးသည့် အစားအစာ စားလိုက်သည်
-ios.glow.watch.note.body.ijustate.alot.label = အကြာကြီး
+ios.glow.watch.note.body.ijustate.alot.label = အများကြီး
 ios.glow.watch.note.body.ijustate.alot.note = အများကြီး စားခဲ့သည်
 ios.glow.watch.note.body.ijustate.skippedameal.label = အစားတစ်နပ် လွတ်
 ios.glow.watch.note.body.ijustate.skippedameal.note = ထမင်းတစ်နပ် လွတ်သွားသည်
@@ -4389,7 +4389,7 @@ ios.glow.watch.note.body.iwasactive.bikeride.note = ခုနက စက်ဘီ
 ios.glow.watch.note.body.iwasactive.swim.label = ရေကူး
 ios.glow.watch.note.body.iwasactive.swim.note = ခုနက ရေကူးလိုက်သည်
 ios.glow.watch.note.body.iwasactive.sport.label = အားကစား
-ios.glow.watch.note.body.iwasactive.sport.note = ခုနက အားကစား ကစားလိုက်သည်
+ios.glow.watch.note.body.iwasactive.sport.note = ခုနက အားကစား လုပ်လိုက်သည်
 ios.glow.watch.note.body.itookmymedicine.label = ဆေးသောက်ပြီးပြီ
 ios.glow.watch.note.body.itookmymedicine.note = ဆေးသောက်ပြီးပြီ
 ios.glow.watch.note.body.idrankwater.label = ရေသောက်လိုက်သည်
@@ -4404,7 +4404,7 @@ ios.glow.watch.note.body.myperiod.ended.note = ဓမ္မတာ ပြီး�
 ios.glow.watch.note.body.myperiod.cramps.label = ကိုက်ခဲမှု
 ios.glow.watch.note.body.myperiod.cramps.note = ကိုက်ခဲနေသည်
 ios.glow.watch.note.body.myperiod.heavyday.label = အဆင်းများသည့်နေ့
-ios.glow.watch.note.body.myperiod.heavyday.note = ယနေ့ ရာသီအဆင်းများနေသည်
+ios.glow.watch.note.body.myperiod.heavyday.note = ယနေ့ ဓမ္မတာအဆင်းများနေသည်
 ios.glow.watch.note.moment.somethinggood.tile = ကောင်းသော …
 ios.glow.watch.note.moment.somethinggood.goodnews.label = သတင်းကောင်း
 ios.glow.watch.note.moment.somethinggood.goodnews.note = ခုနက သတင်းကောင်း ရခဲ့သည်
@@ -4592,3 +4592,20 @@ ios.glow.watch.note.mind.imstuck.withsomeone.label = တစ်စုံတစ်
 ios.glow.watch.note.mind.imstuck.withsomeone.note = တစ်စုံတစ်ဦးနှင့် အခြေအနေ တစ်နေသည်
 ios.glow.watch.note.mind.imstuck.inafeeling.label = ခံစားချက်တစ်ခုထဲတွင်
 ios.glow.watch.note.mind.imstuck.inafeeling.note = ခံစားချက်တစ်ခုထဲတွင် ပိတ်မိနေသည်
+
+ios.glow.remove.body = { $count ->
+    *[other] ဤစက်မှ ဖယ်ရှားမည်ဖြစ်၍ သင့်ဂျာနယ်သို့ မရောက်ပါ။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။
+}
+ios.glow.remove.title.count = { $count ->
+    *[other] glow { $display } ခုကို ဖယ်ရှားပါမလား။
+}
+ios.glow.state.sendconflict.count = { $count ->
+    *[other] glow { $display } ခုကို သင့်ဂျာနယ်ထဲ ထည့်မရသဖြင့် ဤစက်တွင် ကျန်ရှိနေသည်။
+}
+ios.glow.watch.note.body.notfeelingwell.label = နေထိုင်မကောင်း …
+ios.glow.watch.note.mind.imthinkingabout.label = … အကြောင်း စဉ်းစားနေသည်
+ios.glow.watch.note.mind.imworriedabout.label = … အတွက် စိုးရိမ်နေသည်
+ios.glow.watch.note.moment.somethinggood.label = ကောင်းသည့်အရာ …
+ios.glow.watch.note.moment.somethinghard.label = ခက်ခဲသည့်အရာ …
+ios.glow.watch.pending = glow တွင် မျှဝေခဲ့သည့်အရာများသည် သင့် iphone က လက်ခံယူသည်အထိ ဤနေရာတွင် ရှိနေမည်။
+ios.source.garmin.bluetoothrestricted = ဤ iphone ရှိ ကန့်သတ်ချက်တစ်ခုက solstone အတွက် Bluetooth ကို ပိတ်ပင်ထားသဖြင့် အသံကို လက်ပတ်နာရီမှ ရွှေ့ပြောင်းမရပါ။

@@ -180,7 +180,7 @@ ios.app.journalmarkconfirmbutton = oui, c’est mon journal
 
 ios.app.journalmarkconfirmquestion = est-ce que ça correspond à ton journal ?
 
-ios.app.journalmarkconfirmsubtext = ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.
+ios.app.journalmarkconfirmsubtext = ton journal affiche cette même marque dans sa vue réseau. elle doit correspondre exactement.
 
 ios.app.journalmarkcouldnotverifybody = la vérification de la marque de ton journal ne s’est pas terminée. cela ne veut pas dire que les marques diffèrent.
 
@@ -496,7 +496,7 @@ ios.app.sourcestatereadytosetuplabel = à configurer
 
 ios.app.stalllastreached = dernière connexion { $relative }.
 
-ios.app.stallpairagaindetail = si l’ordinateur de ton journal est allumé et que cela continue, ton journal a peut-être de nouvelles adresses. associer de nouveau cet appareil lui donne les adresses actuelles.
+ios.app.stallpairagaindetail = vérifie que ton journal est en cours d’exécution et n’est pas bloqué par un pare-feu. si tu te connectes directement, vérifie que ton journal est sur le même réseau que cet appareil. si ses adresses ont changé, une nouvelle association les met à jour.
 
 ios.app.stalltrieseveryaddress = essaie toutes les adresses que ton journal a données à cet appareil.
 
@@ -1654,9 +1654,9 @@ ios.pairing.pairingtitle2 = scanne ton code d’association
 
 ios.pairing.scannedlinknotrecognizedmessage = ça ne ressemble pas à un lien d’association.
 
-ios.pairing.subtitleformode = sur ton ordinateur, ouvre le tableau de bord de ton journal, va dans l’app réseau et choisis "associer un appareil".
+ios.pairing.subtitleformode = sur ton ordinateur, ouvre le tableau de bord de ton journal, va dans la vue réseau et choisis "associer un appareil".
 
-ios.pairing.subtitleformode2 = sur ton ordinateur, ouvre le tableau de bord de ton journal, va dans l’app réseau, choisis "associer un appareil", puis copie le lien.
+ios.pairing.subtitleformode2 = sur ton ordinateur, ouvre le tableau de bord de ton journal, va dans la vue réseau, choisis "associer un appareil", puis copie le lien.
 
 ios.pairing.unavailablespokenvalue = la marque de ton journal, indisponible pour l’instant
 
@@ -4081,7 +4081,7 @@ ios.app.exportbgsystemdonesubtitle = dans le dossier choisi
 ios.app.exportbgsystempausedfallback = ouvre l’app solstone pour reprendre
 ios.app.exportbgsystemstoppedsubtitle = copie non enregistrée
 ios.pairing.approval.checking = vérification de la connexion en cours…
-ios.pairing.approval.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal.
+ios.pairing.approval.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans la vue réseau de ton journal.
 ios.pairing.approval.connected = ton journal a accepté la connexion
 ios.pairing.approval.details = marque complète
 ios.pairing.approval.ended = cette association a pris fin
@@ -4388,7 +4388,7 @@ ios.glow.watch.note.feel.restless.note = je ressens de l’agitation
 ios.glow.watch.note.feel.lonely.label = solitude
 ios.glow.watch.note.feel.lonely.note = je ressens de la solitude
 ios.glow.watch.note.feel.hurt.label = blessure
-ios.glow.watch.note.feel.hurt.note = je me sens blessé
+ios.glow.watch.note.feel.hurt.note = je ressens de la peine
 ios.glow.watch.note.feel.letdown.label = déception
 ios.glow.watch.note.feel.letdown.note = je ressens de la déception
 ios.glow.watch.note.feel.numb.label = engourdissement
@@ -4465,7 +4465,7 @@ ios.glow.watch.note.body.myenergyis.low.label = basse
 ios.glow.watch.note.body.myenergyis.low.note = mon énergie est basse
 ios.glow.watch.note.body.myenergyis.gone.label = à plat
 ios.glow.watch.note.body.myenergyis.gone.note = mon énergie est à plat
-ios.glow.watch.note.body.iwasactive.label = j’étais en activité…
+ios.glow.watch.note.body.iwasactive.label = j’ai bougé…
 ios.glow.watch.note.body.iwasactive.walk.label = marche
 ios.glow.watch.note.body.iwasactive.walk.note = je viens de marcher
 ios.glow.watch.note.body.iwasactive.run.label = course
@@ -4502,8 +4502,8 @@ ios.glow.watch.note.moment.somethinggood.goodnews.label = bonne nouvelle
 ios.glow.watch.note.moment.somethinggood.goodnews.note = je viens d’avoir une bonne nouvelle
 ios.glow.watch.note.moment.somethinggood.asmallwin.label = une petite victoire
 ios.glow.watch.note.moment.somethinggood.asmallwin.note = une petite victoire à l’instant
-ios.glow.watch.note.moment.somethinggood.akindmoment.label = un moment bienveillant
-ios.glow.watch.note.moment.somethinggood.akindmoment.note = un moment bienveillant à l’instant
+ios.glow.watch.note.moment.somethinggood.akindmoment.label = un moment de bienveillance
+ios.glow.watch.note.moment.somethinggood.akindmoment.note = un moment de bienveillance à l’instant
 ios.glow.watch.note.moment.somethinggood.agoodlaugh.label = un bon fou rire
 ios.glow.watch.note.moment.somethinggood.agoodlaugh.note = je viens d’avoir un bon fou rire
 ios.glow.watch.note.moment.somethinggood.anicesurprise.label = une bonne surprise
@@ -4579,7 +4579,7 @@ ios.glow.watch.note.moment.myday.wokeup.label = réveil
 ios.glow.watch.note.moment.myday.wokeup.note = je viens de me réveiller
 ios.glow.watch.note.moment.myday.headingout.label = départ
 ios.glow.watch.note.moment.myday.headingout.note = je sors
-ios.glow.watch.note.moment.myday.backhome.label = de retour
+ios.glow.watch.note.moment.myday.backhome.label = de retour chez moi
 ios.glow.watch.note.moment.myday.backhome.note = je suis de retour chez moi
 ios.glow.watch.note.moment.myday.goingtobed.label = au lit
 ios.glow.watch.note.moment.myday.goingtobed.note = je vais me coucher
@@ -4590,7 +4590,7 @@ ios.glow.watch.note.moment.myday.takingabreak.note = je fais une pause
 ios.glow.watch.note.moment.myday.donefortheday.label = fin de journée
 ios.glow.watch.note.moment.myday.donefortheday.note = j’ai fini pour aujourd’hui
 ios.glow.watch.note.mind.anidea.label = une idée…
-ios.glow.watch.note.mind.anidea.template = j’ai eu une idée au sujet de { $name }
+ios.glow.watch.note.mind.anidea.template = j’ai eu une idée en lien avec { $name }
 ios.glow.watch.note.mind.anidea.work.label = travail
 ios.glow.watch.note.mind.anidea.work.note = j’ai eu une idée pour le travail
 ios.glow.watch.note.mind.anidea.home.label = maison
@@ -4598,7 +4598,7 @@ ios.glow.watch.note.mind.anidea.home.note = j’ai eu une idée pour la maison
 ios.glow.watch.note.mind.anidea.someone.label = quelqu’un
 ios.glow.watch.note.mind.anidea.someone.note = j’ai eu une idée au sujet de quelqu’un
 ios.glow.watch.note.mind.anidea.somethingtomake.label = quelque chose à créer
-ios.glow.watch.note.mind.anidea.somethingtomake.note = j’ai eu une idée de chose à créer
+ios.glow.watch.note.mind.anidea.somethingtomake.note = j’ai eu une idée pour créer quelque chose
 ios.glow.watch.note.mind.imthinkingabout.tile = je pense à…
 ios.glow.watch.note.mind.imthinkingabout.template = je pense à { $name }
 ios.glow.watch.note.mind.imthinkingabout.someone.label = quelqu’un
@@ -4623,7 +4623,7 @@ ios.glow.watch.note.mind.idecided.work.note = j’ai pris une décision pour le 
 ios.glow.watch.note.mind.idecided.someone.label = quelqu’un
 ios.glow.watch.note.mind.idecided.someone.note = j’ai pris une décision au sujet de quelqu’un
 ios.glow.watch.note.mind.idecided.myself.label = moi-même
-ios.glow.watch.note.mind.idecided.myself.note = j’ai pris une décision sur moi-même
+ios.glow.watch.note.mind.idecided.myself.note = j’ai pris une décision à mon sujet
 ios.glow.watch.note.mind.idecided.money.label = argent
 ios.glow.watch.note.mind.idecided.money.note = j’ai pris une décision au sujet de l’argent
 ios.glow.watch.note.mind.idecided.home.label = maison
@@ -4684,3 +4684,26 @@ ios.glow.watch.note.mind.imstuck.withsomeone.label = avec quelqu’un
 ios.glow.watch.note.mind.imstuck.withsomeone.note = ça bloque avec quelqu’un
 ios.glow.watch.note.mind.imstuck.inafeeling.label = dans un ressenti
 ios.glow.watch.note.mind.imstuck.inafeeling.note = je n’arrive pas à sortir d’un ressenti
+
+ios.glow.remove.body = { $count ->
+    [one] cette action la retire de cet appareil. elle n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération.
+    [many] cette action les retire de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
+   *[other] cette action les retire de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
+}
+ios.glow.remove.title.count = { $count ->
+    [one] retirer { $display } lueur ?
+    [many] retirer { $display } de lueurs ?
+   *[other] retirer { $display } lueurs ?
+}
+ios.glow.state.sendconflict.count = { $count ->
+    [one] { $display } lueur n’a pas pu être ajoutée à ton journal et est restée sur cet appareil.
+    [many] { $display } de lueurs n’ont pas pu être ajoutées à ton journal et sont restées sur cet appareil.
+   *[other] { $display } lueurs n’ont pas pu être ajoutées à ton journal et sont restées sur cet appareil.
+}
+ios.glow.watch.note.body.notfeelingwell.label = je ne me sens pas bien…
+ios.glow.watch.note.mind.imthinkingabout.label = je pense à…
+ios.glow.watch.note.mind.imworriedabout.label = je m’inquiète pour…
+ios.glow.watch.note.moment.somethinggood.label = quelque chose de bien…
+ios.glow.watch.note.moment.somethinghard.label = quelque chose de difficile…
+ios.glow.watch.pending = ce que tu as partagé dans la lueur reste ici jusqu’à ce que ton iphone le reçoive.
+ios.source.garmin.bluetoothrestricted = une restriction sur cet iphone bloque le Bluetooth pour solstone, donc l’audio ne peut pas être transféré depuis ta montre.

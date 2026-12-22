@@ -426,7 +426,7 @@ ios.app.journalmarkconfirmbutton = ja, das ist mein Journal
 
 ios.app.journalmarkconfirmquestion = stimmt das mit deinem Journal überein?
 
-ios.app.journalmarkconfirmsubtext = dein Journal zeigt dieselbe mark in seiner Netzwerk-App. sie sollte genau übereinstimmen.
+ios.app.journalmarkconfirmsubtext = dein Journal zeigt dieselbe mark in seiner Ansicht Netzwerk. sie sollte genau übereinstimmen.
 
 ios.app.journalmarkcouldnotverifybody = Prüfung der mark deines Journals unvollständig. das heißt nicht, dass die marks abweichen.
 
@@ -742,7 +742,7 @@ ios.app.sourcestatereadytosetuplabel = bereit zum Einrichten
 
 ios.app.stalllastreached = zuletzt erreicht { $relative }.
 
-ios.app.stallpairagaindetail = wenn der Computer deines Journals an ist und das immer wieder passiert, hat dein Journal vielleicht neue Adressen. erneutes Koppeln gibt diesem Gerät die aktuellen.
+ios.app.stallpairagaindetail = prüfe, ob dein Journal läuft und nicht von einer Firewall blockiert wird. wenn du dich direkt verbindest, prüfe, ob dein Journal im selben Netzwerk ist wie dieses Gerät. wenn sich seine Adressen geändert haben, werden sie durch erneutes Koppeln aktualisiert.
 
 ios.app.stalltrieseveryaddress = probiert jede Adresse, die dein Journal diesem Gerät gegeben hat.
 
@@ -2467,9 +2467,9 @@ ios.pairing.pairingtitle2 = deinen Kopplungscode scannen
 
 ios.pairing.scannedlinknotrecognizedmessage = das sieht nicht nach einem Kopplungslink aus.
 
-ios.pairing.subtitleformode = öffne auf deinem Computer das Dashboard deines Journals, geh zur Netzwerk-App und wähle "Gerät koppeln".
+ios.pairing.subtitleformode = öffne auf deinem Computer das Dashboard deines Journals, geh zur Ansicht Netzwerk und wähle "Gerät koppeln".
 
-ios.pairing.subtitleformode2 = öffne auf deinem Computer das Dashboard deines Journals, geh zur Netzwerk-App, wähle "Gerät koppeln" und kopiere dann den Link.
+ios.pairing.subtitleformode2 = öffne auf deinem Computer das Dashboard deines Journals, geh zur Ansicht Netzwerk, wähle "Gerät koppeln" und kopiere dann den Link.
 
 ios.pairing.unavailablespokenvalue = die mark deines Journals, gerade nicht verfügbar
 
@@ -4011,7 +4011,7 @@ ios.app.exportbgsystemdonesubtitle = in deinem gewählten Ordner
 ios.app.exportbgsystempausedfallback = öffne die solstone-App zum Fortsetzen
 ios.app.exportbgsystemstoppedsubtitle = nicht gespeichert
 ios.pairing.approval.checking = Verbindung wird geprüft…
-ios.pairing.approval.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals.
+ios.pairing.approval.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Ansicht Netzwerk deines Journals.
 ios.pairing.approval.connected = dein Journal hat die Verbindung angenommen
 ios.pairing.approval.details = vollständige mark
 ios.pairing.approval.ended = diese Kopplung ist beendet
@@ -4321,7 +4321,7 @@ ios.glow.watch.note.feel.hurt.note = ich fühle mich verletzt
 ios.glow.watch.note.feel.letdown.label = enttäuscht
 ios.glow.watch.note.feel.letdown.note = ich fühle mich enttäuscht
 ios.glow.watch.note.feel.numb.label = taub
-ios.glow.watch.note.feel.numb.note = ich fühle mich taub
+ios.glow.watch.note.feel.numb.note = ich fühle mich innerlich taub
 ios.glow.watch.note.feel.ineedamoment.label = ich brauche einen Moment
 ios.glow.watch.note.feel.ineedamoment.note = ich brauche einen Moment
 ios.glow.watch.note.feel.idontknowwhatifeel.label = ich weiß nicht, was ich fühle
@@ -4380,7 +4380,7 @@ ios.glow.watch.note.body.notfeelingwell.dizzy.note = mir ist schwindelig
 ios.glow.watch.note.body.notfeelingwell.sorethroat.label = Halsschmerzen
 ios.glow.watch.note.body.notfeelingwell.sorethroat.note = ich habe Halsschmerzen
 ios.glow.watch.note.body.notfeelingwell.allergies.label = Allergien
-ios.glow.watch.note.body.notfeelingwell.allergies.note = meine Allergien sind stark
+ios.glow.watch.note.body.notfeelingwell.allergies.note = meine Allergien sind schlimm
 ios.glow.watch.note.body.notfeelingwell.backpain.label = Rückenschmerzen
 ios.glow.watch.note.body.notfeelingwell.backpain.note = mein Rücken tut weh
 ios.glow.watch.note.body.notfeelingwell.afever.label = Fieber
@@ -4461,13 +4461,13 @@ ios.glow.watch.note.moment.somethinghard.aletdown.note = etwas hat mich gerade e
 ios.glow.watch.note.moment.somethinghard.someonehurtme.label = mich hat jemand verletzt
 ios.glow.watch.note.moment.somethinghard.someonehurtme.note = mich hat gerade jemand verletzt
 ios.glow.watch.note.moment.imwith.label = ich bin mit …
-ios.glow.watch.note.moment.imwith.template = ich bin mit { $name } zusammen
+ios.glow.watch.note.moment.imwith.template = ich bin gerade mit { $name } zusammen
 ios.glow.watch.note.moment.imwith.family.label = Familie
-ios.glow.watch.note.moment.imwith.family.note = ich bin mit Familie zusammen
+ios.glow.watch.note.moment.imwith.family.note = ich bin mit meiner Familie zusammen
 ios.glow.watch.note.moment.imwith.afriend.label = ein Freund
-ios.glow.watch.note.moment.imwith.afriend.note = ich bin mit einem Freund zusammen
+ios.glow.watch.note.moment.imwith.afriend.note = ich bin gerade mit einem Freund zusammen
 ios.glow.watch.note.moment.imwith.mypartner.label = mein Partner
-ios.glow.watch.note.moment.imwith.mypartner.note = ich bin mit meinem Partner zusammen
+ios.glow.watch.note.moment.imwith.mypartner.note = ich bin gerade mit meinem Partner zusammen
 ios.glow.watch.note.moment.imwith.workpeople.label = Kollegen
 ios.glow.watch.note.moment.imwith.workpeople.note = ich bin mit Kolleginnen und Kollegen zusammen
 ios.glow.watch.note.moment.imwith.bymyself.label = allein
@@ -4490,7 +4490,7 @@ ios.glow.watch.note.moment.imat.thedoctor.label = Arzt
 ios.glow.watch.note.moment.imat.thedoctor.note = ich bin beim Arzt
 ios.glow.watch.note.moment.thisis.label = das ist …
 ios.glow.watch.note.moment.thisis.afirst.label = das erste Mal
-ios.glow.watch.note.moment.thisis.afirst.note = das ist ein erstes Mal
+ios.glow.watch.note.moment.thisis.afirst.note = das ist das erste Mal
 ios.glow.watch.note.moment.thisis.amilestone.label = ein Meilenstein
 ios.glow.watch.note.moment.thisis.amilestone.note = das ist ein Meilenstein
 ios.glow.watch.note.moment.thisis.funny.label = lustig
@@ -4526,8 +4526,8 @@ ios.glow.watch.note.mind.anidea.home.label = Zuhause
 ios.glow.watch.note.mind.anidea.home.note = ich hatte eine Idee für zu Hause
 ios.glow.watch.note.mind.anidea.someone.label = jemand
 ios.glow.watch.note.mind.anidea.someone.note = ich hatte eine Idee zu jemandem
-ios.glow.watch.note.mind.anidea.somethingtomake.label = etwas zu machen
-ios.glow.watch.note.mind.anidea.somethingtomake.note = ich hatte eine Idee, etwas zu machen
+ios.glow.watch.note.mind.anidea.somethingtomake.label = etwas zu erschaffen
+ios.glow.watch.note.mind.anidea.somethingtomake.note = ich hatte eine Idee, etwas zu erschaffen
 ios.glow.watch.note.mind.imthinkingabout.tile = denken an …
 ios.glow.watch.note.mind.imthinkingabout.template = ich denke an { $name }
 ios.glow.watch.note.mind.imthinkingabout.someone.label = jemand
@@ -4543,7 +4543,7 @@ ios.glow.watch.note.mind.imthinkingabout.money.note = ich denke an Geld
 ios.glow.watch.note.mind.imthinkingabout.myhealth.label = meine Gesundheit
 ios.glow.watch.note.mind.imthinkingabout.myhealth.note = ich denke an meine Gesundheit
 ios.glow.watch.note.mind.imthinkingabout.family.label = Familie
-ios.glow.watch.note.mind.imthinkingabout.family.note = ich denke an Familie
+ios.glow.watch.note.mind.imthinkingabout.family.note = ich denke an meine Familie
 ios.glow.watch.note.mind.imthinkingabout.home.label = Zuhause
 ios.glow.watch.note.mind.imthinkingabout.home.note = ich denke an mein Zuhause
 ios.glow.watch.note.mind.idecided.label = ich habe entschieden …
@@ -4570,7 +4570,7 @@ ios.glow.watch.note.mind.imworriedabout.myhealth.note = ich mache mir Sorgen um 
 ios.glow.watch.note.mind.imworriedabout.someone.label = jemand
 ios.glow.watch.note.mind.imworriedabout.someone.note = ich mache mir Sorgen um jemanden
 ios.glow.watch.note.mind.imworriedabout.family.label = Familie
-ios.glow.watch.note.mind.imworriedabout.family.note = ich mache mir Sorgen um Familie
+ios.glow.watch.note.mind.imworriedabout.family.note = ich mache mir Sorgen um meine Familie
 ios.glow.watch.note.mind.imworriedabout.thefuture.label = die Zukunft
 ios.glow.watch.note.mind.imworriedabout.thefuture.note = ich mache mir Sorgen um die Zukunft
 ios.glow.watch.note.mind.imworriedabout.adeadline.label = eine Frist
@@ -4589,27 +4589,47 @@ ios.glow.watch.note.mind.rememberto.adate.note = ein Datum merken
 ios.glow.watch.note.mind.mymindis.label = mein Kopf ist …
 ios.glow.watch.note.mind.mymindis.clear.label = klar
 ios.glow.watch.note.mind.mymindis.clear.note = mein Kopf ist klar
-ios.glow.watch.note.mind.mymindis.busy.label = beschäftigt
-ios.glow.watch.note.mind.mymindis.busy.note = mein Kopf ist beschäftigt
+ios.glow.watch.note.mind.mymindis.busy.label = voll
+ios.glow.watch.note.mind.mymindis.busy.note = mein Kopf ist voll
 ios.glow.watch.note.mind.mymindis.racing.label = rast
 ios.glow.watch.note.mind.mymindis.racing.note = meine Gedanken rasen
 ios.glow.watch.note.mind.mymindis.wandering.label = schweift ab
 ios.glow.watch.note.mind.mymindis.wandering.note = meine Gedanken schweifen ab
 ios.glow.watch.note.mind.comebackto.label = zurückkommen zu …
 ios.glow.watch.note.mind.comebackto.thistalk.label = dieses Gespräch
-ios.glow.watch.note.mind.comebackto.thistalk.note = zu diesem Gespräch zurückkommen
+ios.glow.watch.note.mind.comebackto.thistalk.note = auf dieses Gespräch zurückkommen
 ios.glow.watch.note.mind.comebackto.thisplace.label = dieser Ort
 ios.glow.watch.note.mind.comebackto.thisplace.note = zu diesem Ort zurückkommen
 ios.glow.watch.note.mind.comebackto.thisidea.label = diese Idee
-ios.glow.watch.note.mind.comebackto.thisidea.note = zu dieser Idee zurückkommen
+ios.glow.watch.note.mind.comebackto.thisidea.note = auf diese Idee zurückkommen
 ios.glow.watch.note.mind.comebackto.thisfeeling.label = dieses Gefühl
-ios.glow.watch.note.mind.comebackto.thisfeeling.note = zu diesem Gefühl zurückkommen
+ios.glow.watch.note.mind.comebackto.thisfeeling.note = auf dieses Gefühl zurückkommen
 ios.glow.watch.note.mind.imstuck.label = ich stecke fest …
 ios.glow.watch.note.mind.imstuck.onatask.label = bei einer Aufgabe
 ios.glow.watch.note.mind.imstuck.onatask.note = ich hänge bei einer Aufgabe fest
-ios.glow.watch.note.mind.imstuck.onachoice.label = bei einer Auswahl
+ios.glow.watch.note.mind.imstuck.onachoice.label = bei einer Entscheidung
 ios.glow.watch.note.mind.imstuck.onachoice.note = ich hänge bei einer Entscheidung fest
 ios.glow.watch.note.mind.imstuck.withsomeone.label = mit jemandem
 ios.glow.watch.note.mind.imstuck.withsomeone.note = mit jemandem geht es nicht weiter
 ios.glow.watch.note.mind.imstuck.inafeeling.label = in einem Gefühl
 ios.glow.watch.note.mind.imstuck.inafeeling.note = ich stecke in einem Gefühl fest
+
+ios.glow.remove.body = { $count ->
+    [one] damit wird er von diesem Gerät entfernt und erreicht dein Journal nicht. das lässt sich nicht rückgängig machen.
+   *[other] damit werden sie von diesem Gerät entfernt und erreichen dein Journal nicht. das lässt sich nicht rückgängig machen.
+}
+ios.glow.remove.title.count = { $count ->
+    [one] { $display } Glow entfernen?
+   *[other] { $display } Glows entfernen?
+}
+ios.glow.state.sendconflict.count = { $count ->
+    [one] { $display } Glow konnte nicht zu deinem Journal hinzugefügt werden und blieb auf diesem Gerät.
+   *[other] { $display } Glows konnten nicht zu deinem Journal hinzugefügt werden und blieben auf diesem Gerät.
+}
+ios.glow.watch.note.body.notfeelingwell.label = fühle mich unwohl …
+ios.glow.watch.note.mind.imthinkingabout.label = ich denke an …
+ios.glow.watch.note.mind.imworriedabout.label = ich mache mir Sorgen um …
+ios.glow.watch.note.moment.somethinggood.label = etwas Gutes …
+ios.glow.watch.note.moment.somethinghard.label = etwas Schweres …
+ios.glow.watch.pending = was du in Glow geteilt hast, bleibt hier, bis dein iPhone es entgegennimmt.
+ios.source.garmin.bluetoothrestricted = eine Einschränkung auf diesem iPhone blockiert Bluetooth für solstone, sodass kein Audio von deiner Uhr übertragen werden kann.

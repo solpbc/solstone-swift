@@ -414,7 +414,7 @@ ios.app.journalmarkconfirmbutton = ใช่ นี่คือ journal ขอ�
 
 ios.app.journalmarkconfirmquestion = ตรงกับ journal ของคุณไหม?
 
-ios.app.journalmarkconfirmsubtext = journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายต้องตรงกันทุกประการ
+ios.app.journalmarkconfirmsubtext = journal ของคุณแสดงเครื่องหมายเดียวกันในหน้าเครือข่าย ต้องตรงกันทุกประการ
 
 ios.app.journalmarkcouldnotverifybody = ตรวจสอบเครื่องหมายของ journal ของคุณไม่เสร็จ ยังสรุปไม่ได้ว่าเครื่องหมายไม่ตรงกัน
 
@@ -730,7 +730,7 @@ ios.app.sourcestatereadytosetuplabel = พร้อมตั้งค่า
 
 ios.app.stalllastreached = เชื่อมต่อล่าสุด { $relative }
 
-ios.app.stallpairagaindetail = หากคอมพิวเตอร์ที่มี journal ของคุณเปิดอยู่และยังเกิดปัญหานี้ journal ของคุณอาจมีที่อยู่ใหม่ จับคู่อีกครั้งเพื่อให้อุปกรณ์นี้ได้ที่อยู่ปัจจุบัน
+ios.app.stallpairagaindetail = ตรวจว่า journal ของคุณทำงานอยู่และไม่ถูกไฟร์วอลล์บล็อก หากเชื่อมต่อโดยตรง ให้ตรวจว่า journal อยู่ในเครือข่ายเดียวกับอุปกรณ์นี้ หากที่อยู่เปลี่ยนไป การจับคู่อีกครั้งจะอัปเดตที่อยู่ให้
 
 ios.app.stalltrieseveryaddress = ลองทุกที่อยู่ที่ journal ของคุณให้อุปกรณ์นี้
 
@@ -2421,9 +2421,9 @@ ios.pairing.pairingtitle2 = สแกนรหัสจับคู่ของ�
 
 ios.pairing.scannedlinknotrecognizedmessage = ดูเหมือนว่านี่จะไม่ใช่ลิงก์จับคู่
 
-ios.pairing.subtitleformode = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ของคุณ ไปที่แอปเครือข่าย แล้วเลือก "จับคู่อุปกรณ์"
+ios.pairing.subtitleformode = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ของคุณ ไปที่หน้าเครือข่าย แล้วเลือก "จับคู่อุปกรณ์"
 
-ios.pairing.subtitleformode2 = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ของคุณ ไปที่แอปเครือข่าย เลือก "จับคู่อุปกรณ์" แล้วคัดลอกลิงก์
+ios.pairing.subtitleformode2 = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ของคุณ ไปที่หน้าเครือข่าย เลือก "จับคู่อุปกรณ์" แล้วคัดลอกลิงก์
 
 ios.pairing.unavailablespokenvalue = ตอนนี้ยังแสดงเครื่องหมายของ journal ของคุณไม่ได้
 
@@ -3927,7 +3927,7 @@ ios.app.exportbgsystemdonesubtitle = ในโฟลเดอร์ที่ค�
 ios.app.exportbgsystempausedfallback = เปิดแอป solstone เพื่อทำต่อ
 ios.app.exportbgsystemstoppedsubtitle = ไม่ได้บันทึก
 ios.pairing.approval.checking = กำลังตรวจสอบการเชื่อมต่อ…
-ios.pairing.approval.compare = เปรียบเทียบรูปภาพทั้งสองรูป สีและมุมของรูป และคำทั้งสองคำ กับเครื่องหมายในแอปเครือข่ายของ journal ของคุณ
+ios.pairing.approval.compare = เปรียบเทียบรูปภาพทั้งสองรูป สีและมุมของรูป และคำทั้งสองคำ กับเครื่องหมายในหน้าเครือข่ายของ journal ของคุณ
 ios.pairing.approval.connected = journal ของคุณยอมรับการเชื่อมต่อแล้ว
 ios.pairing.approval.details = เครื่องหมายแบบเต็ม
 ios.pairing.approval.ended = การจับคู่นี้สิ้นสุดแล้ว
@@ -4254,7 +4254,7 @@ ios.glow.watch.note.body.islept.badly.label = หลับไม่สบาย
 ios.glow.watch.note.body.islept.badly.note = หลับไม่สบาย
 ios.glow.watch.note.body.islept.toolittle.label = น้อยเกินไป
 ios.glow.watch.note.body.islept.toolittle.note = นอนไม่พอ
-ios.glow.watch.note.body.islept.alot.label = นอนเยอะ
+ios.glow.watch.note.body.islept.alot.label = เยอะ
 ios.glow.watch.note.body.islept.alot.note = นอนไปเยอะ
 ios.glow.watch.note.body.islept.wokeupalot.label = ตื่นบ่อย
 ios.glow.watch.note.body.islept.wokeupalot.note = เมื่อคืนตื่นบ่อย
@@ -4275,14 +4275,14 @@ ios.glow.watch.note.body.ijustate.somethinglight.label = ของเบา ๆ
 ios.glow.watch.note.body.ijustate.somethinglight.note = เพิ่งกินของเบา ๆ
 ios.glow.watch.note.body.ijustate.somethingheavy.label = ของหนักท้อง
 ios.glow.watch.note.body.ijustate.somethingheavy.note = เพิ่งกินของหนักท้อง
-ios.glow.watch.note.body.ijustate.alot.label = นอนเยอะ
+ios.glow.watch.note.body.ijustate.alot.label = เยอะ
 ios.glow.watch.note.body.ijustate.alot.note = กินไปเยอะ
 ios.glow.watch.note.body.ijustate.skippedameal.label = ข้ามมื้ออาหาร
 ios.glow.watch.note.body.ijustate.skippedameal.note = ข้ามไปมื้อหนึ่ง
 ios.glow.watch.note.body.notfeelingwell.tile = ไม่สบาย …
 ios.glow.watch.note.body.notfeelingwell.headache.label = ปวดหัว
 ios.glow.watch.note.body.notfeelingwell.headache.note = ปวดหัว
-ios.glow.watch.note.body.notfeelingwell.stomach.label = ท้อง
+ios.glow.watch.note.body.notfeelingwell.stomach.label = ไม่สบายท้อง
 ios.glow.watch.note.body.notfeelingwell.stomach.note = ไม่สบายท้อง
 ios.glow.watch.note.body.notfeelingwell.coldorflu.label = เป็นหวัดหรือไข้หวัดใหญ่
 ios.glow.watch.note.body.notfeelingwell.coldorflu.note = คิดว่าเป็นหวัดหรือไข้หวัดใหญ่
@@ -4393,7 +4393,7 @@ ios.glow.watch.note.moment.imat.label = อยู่ที่ …
 ios.glow.watch.note.moment.imat.template = อยู่ที่ { $name }
 ios.glow.watch.note.moment.imat.home.label = บ้าน
 ios.glow.watch.note.moment.imat.home.note = อยู่บ้าน
-ios.glow.watch.note.moment.imat.work.label = งาน
+ios.glow.watch.note.moment.imat.work.label = ที่ทำงาน
 ios.glow.watch.note.moment.imat.work.note = อยู่ที่ทำงาน
 ios.glow.watch.note.moment.imat.outside.label = ข้างนอก
 ios.glow.watch.note.moment.imat.outside.note = อยู่ข้างนอก
@@ -4401,7 +4401,7 @@ ios.glow.watch.note.moment.imat.somewherenew.label = ที่ใหม่
 ios.glow.watch.note.moment.imat.somewherenew.note = อยู่ในที่ใหม่
 ios.glow.watch.note.moment.imat.ontheroad.label = ระหว่างเดินทาง
 ios.glow.watch.note.moment.imat.ontheroad.note = อยู่ระหว่างเดินทาง
-ios.glow.watch.note.moment.imat.thedoctor.label = หมอ
+ios.glow.watch.note.moment.imat.thedoctor.label = หาหมอ
 ios.glow.watch.note.moment.imat.thedoctor.note = มาหาหมอ
 ios.glow.watch.note.moment.thisis.label = นี่คือ …
 ios.glow.watch.note.moment.thisis.afirst.label = ครั้งแรก
@@ -4499,7 +4499,7 @@ ios.glow.watch.note.mind.rememberto.buysomething.label = ซื้อของ
 ios.glow.watch.note.mind.rememberto.buysomething.note = อย่าลืมซื้อของ
 ios.glow.watch.note.mind.rememberto.finishsomething.label = ทำงานบางอย่างให้เสร็จ
 ios.glow.watch.note.mind.rememberto.finishsomething.note = อย่าลืมทำงานบางอย่างให้เสร็จ
-ios.glow.watch.note.mind.rememberto.adate.label = วันที่
+ios.glow.watch.note.mind.rememberto.adate.label = วันสำคัญ
 ios.glow.watch.note.mind.rememberto.adate.note = อย่าลืมวันสำคัญ
 ios.glow.watch.note.mind.mymindis.label = ในหัว …
 ios.glow.watch.note.mind.mymindis.clear.label = ปลอดโปร่ง
@@ -4528,3 +4528,20 @@ ios.glow.watch.note.mind.imstuck.withsomeone.label = กับใครบาง
 ios.glow.watch.note.mind.imstuck.withsomeone.note = เรื่องกับใครบางคนติดขัด
 ios.glow.watch.note.mind.imstuck.inafeeling.label = ในความรู้สึก
 ios.glow.watch.note.mind.imstuck.inafeeling.note = ติดอยู่ในความรู้สึก
+
+ios.glow.remove.body = { $count ->
+   *[other] การดำเนินการนี้จะนำออกจากอุปกรณ์นี้ จึงจะส่งไม่ถึง journal ของคุณ และเลิกทำไม่ได้
+}
+ios.glow.remove.title.count = { $count ->
+   *[other] นำ glow { $display } รายการออกไหม?
+}
+ios.glow.state.sendconflict.count = { $count ->
+   *[other] เพิ่ม glow { $display } รายการลงใน journal ของคุณไม่ได้ และยังอยู่บนอุปกรณ์นี้
+}
+ios.glow.watch.note.body.notfeelingwell.label = ไม่สบาย …
+ios.glow.watch.note.mind.imthinkingabout.label = คิดถึง …
+ios.glow.watch.note.mind.imworriedabout.label = กังวลเรื่อง …
+ios.glow.watch.note.moment.somethinggood.label = เรื่องดี ๆ …
+ios.glow.watch.note.moment.somethinghard.label = เรื่องยาก …
+ios.glow.watch.pending = สิ่งที่คุณแชร์ใน glow จะอยู่ที่นี่จนกว่า iphone ของคุณจะรับไป
+ios.source.garmin.bluetoothrestricted = มีการจำกัดสิทธิ์บน iphone เครื่องนี้ที่บล็อก Bluetooth สำหรับ solstone เสียงจึงส่งออกจากนาฬิกาไม่ได้

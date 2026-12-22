@@ -180,7 +180,7 @@ ios.app.journalmarkconfirmbutton = అవును, ఇది నా జర్�
 
 ios.app.journalmarkconfirmquestion = ఇది మీ జర్నల్‌తో సరిపోతుందా?
 
-ios.app.journalmarkconfirmsubtext = మీ జర్నల్ తన నెట్‌వర్క్ యాప్‌లో ఇదే మార్క్ చూపిస్తుంది. అది కచ్చితంగా సరిపోవాలి.
+ios.app.journalmarkconfirmsubtext = మీ జర్నల్ నెట్‌వర్క్ వీక్షణలో ఇదే మార్క్ చూపిస్తుంది. అది కచ్చితంగా సరిపోవాలి.
 
 ios.app.journalmarkcouldnotverifybody = మీ జర్నల్ మార్క్‌ను సరిచూడడం పూర్తి కాలేదు. అంతమాత్రాన రెండు మార్క్‌లు సరిపోలడం లేదని కాదు.
 
@@ -496,7 +496,7 @@ ios.app.sourcestatereadytosetuplabel = సెటప్ చేయడానిక�
 
 ios.app.stalllastreached = చివరిసారి చేరింది { $relative }.
 
-ios.app.stallpairagaindetail = మీ జర్నల్ కంప్యూటర్ ఆన్‌లో ఉండి ఇది జరుగుతూనే ఉంటే, మీ జర్నల్‌కు కొత్త చిరునామాలు ఉండవచ్చు. మళ్ళీ పెయిరింగ్ చేయడం వల్ల ఈ పరికరానికి ఇప్పటి చిరునామాలు వస్తాయి.
+ios.app.stallpairagaindetail = మీ జర్నల్ నడుస్తోందని, ఫైర్‌వాల్ దాన్ని అడ్డుకోవడం లేదని సరిచూడండి. మీరు నేరుగా కనెక్ట్ అవుతుంటే, మీ జర్నల్ ఈ పరికరం ఉన్న నెట్‌వర్క్‌లోనే ఉందో సరిచూడండి. దాని చిరునామాలు మారితే, మళ్ళీ పెయిరింగ్ చేస్తే అవి అప్‌డేట్ అవుతాయి.
 
 ios.app.stalltrieseveryaddress = మీ జర్నల్ ఈ పరికరానికి ఇచ్చిన ప్రతి చిరునామాను ప్రయత్నిస్తుంది.
 
@@ -1652,9 +1652,9 @@ ios.pairing.pairingtitle2 = మీ పెయిరింగ్ కోడ్‌�
 
 ios.pairing.scannedlinknotrecognizedmessage = ఇది పెయిరింగ్ లింక్ లాగా లేదు.
 
-ios.pairing.subtitleformode = మీ కంప్యూటర్‌లో మీ జర్నల్ డాష్‌బోర్డ్‌ను తెరిచి, నెట్‌వర్క్ యాప్‌కు వెళ్లి, "పరికరాన్ని పెయిరింగ్ చేయండి" ఎంచుకోండి.
+ios.pairing.subtitleformode = కంప్యూటర్‌లో జర్నల్ డాష్‌బోర్డ్, నెట్‌వర్క్ వీక్షణ తెరిచి "పరికరాన్ని పెయిరింగ్ చేయండి" ఎంచుకోండి.
 
-ios.pairing.subtitleformode2 = మీ కంప్యూటర్‌లో మీ జర్నల్ డాష్‌బోర్డ్‌ను తెరిచి, నెట్‌వర్క్ యాప్‌కు వెళ్లి, "పరికరాన్ని పెయిరింగ్ చేయండి" ఎంచుకుని, ఆపై లింక్‌ను కాపీ చేయండి.
+ios.pairing.subtitleformode2 = కంప్యూటర్‌లో జర్నల్ డాష్‌బోర్డ్, నెట్‌వర్క్ వీక్షణ తెరిచి "పరికరాన్ని పెయిరింగ్ చేయండి" ఎంచుకుని, లింక్ కాపీ చేయండి.
 
 ios.pairing.unavailablespokenvalue = మీ జర్నల్ మార్క్, ఇప్పుడు అందుబాటులో లేదు
 
@@ -4016,7 +4016,7 @@ ios.app.exportbgsystemdonesubtitle = మీరు ఎంచుకున్న �
 ios.app.exportbgsystempausedfallback = కొనసాగించడానికి solstone యాప్‌ను తెరవండి
 ios.app.exportbgsystemstoppedsubtitle = సేవ్ కాలేదు
 ios.pairing.approval.checking = కనెక్షన్‌ను సరిచూస్తోంది…
-ios.pairing.approval.compare = రెండు చిత్రాలను, వాటి రంగులు, కోణాలను, అలాగే రెండు పదాలను మీ జర్నల్ నెట్‌వర్క్ యాప్‌లోని మార్క్‌తో పోల్చండి.
+ios.pairing.approval.compare = రెండు చిత్రాలను, వాటి రంగులు, కోణాలను, అలాగే రెండు పదాలను మీ జర్నల్ నెట్‌వర్క్ వీక్షణలోని మార్క్‌తో పోల్చండి.
 ios.pairing.approval.connected = మీ జర్నల్ కనెక్షన్‌ను అంగీకరించింది
 ios.pairing.approval.details = పూర్తి మార్క్
 ios.pairing.approval.ended = ఈ పెయిరింగ్ ముగిసింది
@@ -4321,7 +4321,7 @@ ios.glow.watch.note.feel.restless.label = అశాంతిగా
 ios.glow.watch.note.feel.restless.note = నాకు అశాంతిగా ఉంది
 ios.glow.watch.note.feel.lonely.label = ఒంటరిగా
 ios.glow.watch.note.feel.lonely.note = నాకు ఒంటరిగా అనిపిస్తోంది
-ios.glow.watch.note.feel.hurt.label = నొప్పిగా
+ios.glow.watch.note.feel.hurt.label = మనసు బాధగా
 ios.glow.watch.note.feel.hurt.note = నాకు మనసు బాధగా ఉంది
 ios.glow.watch.note.feel.letdown.label = నిరాశగా
 ios.glow.watch.note.feel.letdown.note = నాకు నిరాశ కలిగింది
@@ -4340,7 +4340,7 @@ ios.glow.watch.note.body.imtired.note = నేను అలసిపోయాన
 ios.glow.watch.note.body.islept.label = నేను నిద్రపోయాను …
 ios.glow.watch.note.body.islept.well.label = బాగా
 ios.glow.watch.note.body.islept.well.note = నేను బాగా నిద్రపోయాను
-ios.glow.watch.note.body.islept.badly.label = సరిగా పట్టలేదు
+ios.glow.watch.note.body.islept.badly.label = నిద్ర సరిగా పట్టలేదు
 ios.glow.watch.note.body.islept.badly.note = నాకు నిద్ర సరిగా పట్టలేదు
 ios.glow.watch.note.body.islept.toolittle.label = చాలా తక్కువ
 ios.glow.watch.note.body.islept.toolittle.note = నేను సరిపడా నిద్రపోలేదు
@@ -4429,7 +4429,7 @@ ios.glow.watch.note.body.myperiod.ended.label = ముగిసింది
 ios.glow.watch.note.body.myperiod.ended.note = నా పీరియడ్ ముగిసింది
 ios.glow.watch.note.body.myperiod.cramps.label = కడుపు తిమ్మిర్లు
 ios.glow.watch.note.body.myperiod.cramps.note = నాకు కడుపు తిమ్మిర్లు ఉన్నాయి
-ios.glow.watch.note.body.myperiod.heavyday.label = భారమైన రోజు
+ios.glow.watch.note.body.myperiod.heavyday.label = ఎక్కువగా ఉన్న రోజు
 ios.glow.watch.note.body.myperiod.heavyday.note = ఈ రోజు నా పీరియడ్ ఎక్కువగా ఉంది
 ios.glow.watch.note.moment.somethinggood.tile = మంచిది …
 ios.glow.watch.note.moment.somethinggood.goodnews.label = మంచి వార్త
@@ -4458,7 +4458,7 @@ ios.glow.watch.note.moment.somethinghard.asetback.note = ఇప్పుడే �
 ios.glow.watch.note.moment.somethinghard.ascare.label = కంగారు
 ios.glow.watch.note.moment.somethinghard.ascare.note = ఇప్పుడే బాగా కంగారుపడ్డాను
 ios.glow.watch.note.moment.somethinghard.amistake.label = ఒక పొరపాటు
-ios.glow.watch.note.moment.somethinghard.amistake.note = ఇప్పుడే ఒక పొరపాటు జరిగింది
+ios.glow.watch.note.moment.somethinghard.amistake.note = ఇప్పుడే ఒక పొరపాటు చేశాను
 ios.glow.watch.note.moment.somethinghard.ahardtalk.label = కఠినమైన సంభాషణ
 ios.glow.watch.note.moment.somethinghard.ahardtalk.note = ఇప్పుడే కఠినమైన సంభాషణ జరిగింది
 ios.glow.watch.note.moment.somethinghard.aletdown.label = నిరాశ
@@ -4473,8 +4473,8 @@ ios.glow.watch.note.moment.imwith.afriend.label = ఒక ఫ్రెండ్
 ios.glow.watch.note.moment.imwith.afriend.note = నేను ఒక ఫ్రెండ్‌తో ఉన్నాను
 ios.glow.watch.note.moment.imwith.mypartner.label = నా పార్ట్‌నర్
 ios.glow.watch.note.moment.imwith.mypartner.note = నేను నా పార్ట్‌నర్‌తో ఉన్నాను
-ios.glow.watch.note.moment.imwith.workpeople.label = పని చేసే వాళ్ళు
-ios.glow.watch.note.moment.imwith.workpeople.note = నేను పని చేసే వాళ్ళతో ఉన్నాను
+ios.glow.watch.note.moment.imwith.workpeople.label = నాతో పని చేసే వాళ్ళు
+ios.glow.watch.note.moment.imwith.workpeople.note = నాతో పని చేసే వాళ్ళతో ఉన్నాను
 ios.glow.watch.note.moment.imwith.bymyself.label = ఒంటరిగా
 ios.glow.watch.note.moment.imwith.bymyself.note = నేను ఒంటరిగా ఉన్నాను
 ios.glow.watch.note.moment.imwith.acrowd.label = ఒక గుంపు
@@ -4533,7 +4533,7 @@ ios.glow.watch.note.mind.anidea.someone.label = ఒకరు
 ios.glow.watch.note.mind.anidea.someone.note = ఒకరి గురించి నాకు ఒక ఆలోచన వచ్చింది
 ios.glow.watch.note.mind.anidea.somethingtomake.label = తయారు చేయాల్సింది
 ios.glow.watch.note.mind.anidea.somethingtomake.note = తయారు చేయడానికి ఒక ఆలోచన వచ్చింది
-ios.glow.watch.note.mind.imthinkingabout.tile = గురించి ఆలోచిస్తున్నాను …
+ios.glow.watch.note.mind.imthinkingabout.tile = ఆలోచిస్తున్నాను …
 ios.glow.watch.note.mind.imthinkingabout.template = నేను { $name } గురించి ఆలోచిస్తున్నాను
 ios.glow.watch.note.mind.imthinkingabout.someone.label = ఒకరు
 ios.glow.watch.note.mind.imthinkingabout.someone.note = నేను ఒకరి గురించి ఆలోచిస్తున్నాను
@@ -4618,3 +4618,23 @@ ios.glow.watch.note.mind.imstuck.withsomeone.label = ఒకరితో
 ios.glow.watch.note.mind.imstuck.withsomeone.note = ఒకరితో విషయం ముందుకు సాగడం లేదు
 ios.glow.watch.note.mind.imstuck.inafeeling.label = ఒక భావనలో
 ios.glow.watch.note.mind.imstuck.inafeeling.note = నేను ఒక భావనలో చిక్కుకున్నాను
+
+ios.glow.remove.body = { $count ->
+    [one] ఇది దీన్ని ఈ పరికరం నుండి తీసివేస్తుంది, కాబట్టి ఇది మీ జర్నల్‌కు చేరదు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
+   *[other] ఇది వీటిని ఈ పరికరం నుండి తీసివేస్తుంది, కాబట్టి ఇవి మీ జర్నల్‌కు చేరవు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
+}
+ios.glow.remove.title.count = { $count ->
+    [one] { $display } గ్లోను తీసివేయాలా?
+   *[other] { $display } గ్లోలను తీసివేయాలా?
+}
+ios.glow.state.sendconflict.count = { $count ->
+    [one] { $display } గ్లోను మీ జర్నల్‌కు చేర్చడం సాధ్యం కాలేదు, అది ఈ పరికరంలోనే ఉంది.
+   *[other] { $display } గ్లోలను మీ జర్నల్‌కు చేర్చడం సాధ్యం కాలేదు, అవి ఈ పరికరంలోనే ఉన్నాయి.
+}
+ios.glow.watch.note.body.notfeelingwell.label = ఒంట్లో బాగా లేదు …
+ios.glow.watch.note.mind.imthinkingabout.label = నేను ఆలోచిస్తున్న విషయం …
+ios.glow.watch.note.mind.imworriedabout.label = నాకు ఆందోళనగా ఉంది …
+ios.glow.watch.note.moment.somethinggood.label = మంచి విషయం …
+ios.glow.watch.note.moment.somethinghard.label = కఠినమైన విషయం …
+ios.glow.watch.pending = మీ iphone తీసుకునే వరకు మీరు గ్లోలో పంచుకున్నది ఇక్కడే ఉంటుంది.
+ios.source.garmin.bluetoothrestricted = ఈ iphone లోని పరిమితి solstone కు Bluetooth ను బ్లాక్ చేస్తోంది, కాబట్టి మీ వాచ్ నుండి ఆడియో రావడం సాధ్యం కాదు.
