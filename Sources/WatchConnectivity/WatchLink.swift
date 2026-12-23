@@ -35,7 +35,8 @@ final class WatchLink {
     @ObservationIgnored var journalVersionProvider: (@MainActor () -> (
         identity: String?, version: String?, current: Bool, versionObservedAt: TimeInterval?,
         journalOS: String?, journalOSVersion: String?, journalArch: String?, journalBuild: String?,
-        glowSupported: Bool?, watchGlowSupported: Bool?, glowCapabilitiesLive: Bool?
+        glowSupported: Bool?, watchGlowSupported: Bool?, glowCapabilitiesLive: Bool?,
+        glowScene: String?
     ))?
     @ObservationIgnored var typedWordsProvider: (@MainActor () -> GlowTypedWordsPayload?)?
     @ObservationIgnored private var journalVersionNonce: String?
@@ -81,7 +82,8 @@ final class WatchLink {
             journalBuild: values.journalBuild,
             glowSupported: values.glowSupported,
             watchGlowSupported: values.watchGlowSupported,
-            glowCapabilitiesLive: values.glowCapabilitiesLive
+            glowCapabilitiesLive: values.glowCapabilitiesLive,
+            glowScene: values.glowScene
         )
         guard let data = try? JSONEncoder().encode(payload) else { return }
         let context: [String: Any] = [WatchJournalVersionPayload.contextKey: data]

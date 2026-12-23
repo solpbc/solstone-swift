@@ -356,10 +356,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.watchPresenceNeverHeard, "haven't heard from your watch yet")
         XCTAssertEqual(SourceVocabulary.watchPresenceLastHeard(relative: "1m ago"), "last heard from your watch · 1m ago")
         XCTAssertEqual(SourceVocabulary.watchTodayHandedLine(2), "today · handed 2 to your journal")
-        XCTAssertEqual(
-            SourceVocabulary.watchSteadyDetailsSummary(watchWaiting: 2, phoneWaiting: 3),
-            "details · watch 2 · iphone 3 waiting"
-        )
         XCTAssertEqual(SourceVocabulary.watchSetupHeader, "the solstone app on your watch")
         XCTAssertEqual(
             SourceVocabulary.watchSetupValueLine,

@@ -998,6 +998,18 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertNil(corrupt.lastMode)
         XCTAssertEqual(corrupt.preferredMode, .voice)
 
+        // The pick the watch follows. A file that can't be read, as while the device is locked,
+        // is not a new pick: the last one still stands.
+        let suite = "GlowCurtainTests-picked-\(UUID().uuidString)"
+        let picks = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { picks.removePersistentDomain(forName: suite) }
+        XCTAssertNil(GlowPreferences.pickedScene(from: file, defaults: picks))
+        XCTAssertEqual(GlowPreferences.pickedScene(from: root.appendingPathComponent("none.json"), defaults: picks), .stars)
+        try Data(legacyJSON.utf8).write(to: file)
+        XCTAssertEqual(GlowPreferences.pickedScene(from: file, defaults: picks), .garden)
+        try Data("{corrupt".utf8).write(to: file)
+        XCTAssertEqual(GlowPreferences.pickedScene(from: file, defaults: picks), .garden)
+
         // save(to: nonNil) does not post didChangeNotification.
         var notifications = 0
         let token = NotificationCenter.default.addObserver(

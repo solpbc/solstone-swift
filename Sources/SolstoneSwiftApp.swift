@@ -161,11 +161,24 @@ struct SolstoneSwiftApp: App {
                 journalBuild: metadata.journalBuild,
                 glowSupported: glow.flatMap { $0.hasObservedSupport ? $0.supported : nil },
                 watchGlowSupported: glow.flatMap { $0.hasObservedSupport ? $0.watchGlowSupported : nil },
-                glowCapabilitiesLive: glow?.glowCapabilitiesLive
+                glowCapabilitiesLive: glow?.glowCapabilitiesLive,
+                glowScene: GlowPreferences.pickedScene()?.rawValue
             )
         }
         watchLink.typedWordsProvider = { [weak glow] in
             glow?.typedWords
+        }
+        let sentScene = OSAllocatedUnfairLock(initialState: GlowPreferences.pickedScene())
+        NotificationCenter.default.addObserver(
+            forName: GlowPreferences.didChangeNotification, object: nil, queue: .main
+        ) { [weak watchLink] _ in
+            MainActor.assumeIsolated {
+                // Glow saves its controls often; only a new pick is the watch's business.
+                guard let scene = GlowPreferences.pickedScene(),
+                      sentScene.withLock({ last in defer { last = scene }; return last != scene })
+                else { return }
+                watchLink?.publishJournalVersion()
+            }
         }
         glow?.onSupportChanged = { [weak watchLink] in
             watchLink?.publishJournalVersion()

@@ -14,6 +14,8 @@ nonisolated enum WatchGlowMicPillState: Equatable, Sendable {
 struct WatchGlowTapPanel: View {
     let session: WatchGlowTapSession
     let size: CGSize
+    /// The height of the clock's row, which the first four choices start below.
+    let topInset: CGFloat
     let voiceAvailable: Bool
     let micPillState: WatchGlowMicPillState?
     @Binding var showingDeniedHelp: Bool
@@ -27,7 +29,7 @@ struct WatchGlowTapPanel: View {
 
     private let gap = 6.0
     private var isRoot: Bool { self.session.isAtRoot }
-    private var heading: CGFloat { self.isRoot ? 32 : 44 }
+    private var heading: CGFloat { self.isRoot ? min(max(32, self.topInset), 42) : 44 }
     private var cardHeight: CGFloat {
         max(52, floor((self.size.height - self.heading - (self.isRoot ? 69 : 46)) / 2))
     }
@@ -50,8 +52,8 @@ struct WatchGlowTapPanel: View {
                                     .background(.white.opacity(0.16), in: Circle())
                                 Text(verbatim: backTitle)
                                     .font(.caption)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.8)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.65)
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
@@ -102,7 +104,7 @@ struct WatchGlowTapPanel: View {
                                         }
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
-                                        .frame(maxWidth: .infinity, minHeight: 40)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
                                     }
                                     .padding(.top, 4)
                                     .accessibilityIdentifier("watchGlow.tap.returnToVoice")
@@ -155,7 +157,7 @@ struct WatchGlowTapPanel: View {
                                         }
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
-                                        .frame(maxWidth: .infinity, minHeight: 40)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
                                     }
                                     .padding(.top, 6)
                                     .accessibilityIdentifier("watchGlow.tap.returnToVoice")
@@ -262,6 +264,7 @@ struct WatchGlowTapPanel: View {
             .minimumScaleFactor(0.82)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
+            .frame(minHeight: 44)
             .background(.black.opacity(0.48), in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
             .padding(.horizontal, 10)

@@ -1,6 +1,6 @@
 {
-  "description": "how to update it",
-  "context": "the solstone app, speaking to the owner.",
+  "description": "Heading over the steps for a watch that still runs an older version.",
+  "context": "Apple Watch page on iPhone, version card.",
   "surfaces": [
     "sourcevocabularyswift"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 16,
-  "source_revision": "2ee000aa98bcfc868a42f58c90017fc0230d01da235c3d9c2ce298e2485accc2",
+  "max_length": 48,
+  "source_revision": "c34ebd1c8ef40a57f5a333f13bf8ee521a4fa653dfce08fba870fb89250381e2",
   "risk": "routine",
   "auto_merge": true
 }

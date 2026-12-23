@@ -293,13 +293,8 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         XCTAssertEqual(verdict.headline, SourceVocabulary.watchAppUpdateReason)
         XCTAssertEqual(verdict.sentence, SourceVocabulary.watchAppUpdateSentence)
         XCTAssertNil(verdict.nextStep)
-        XCTAssertEqual(
-            verdict.howTo,
-            WatchSetupDisclosure(
-                summary: SourceVocabulary.watchAppUpdateHowToSummary,
-                body: SourceVocabulary.watchAppUpdateHowToBody
-            )
-        )
+        XCTAssertEqual(WatchAppVersions(skewed).state, .behind)
+        XCTAssertEqual(WatchAppVersions(skewed).latest?.contains("134"), true)
 
         // A build skew alone is ordinary while an update installs: this device still reaching the watch app is not a problem.
         let stillInstalled = Self.input(
@@ -309,6 +304,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             iphoneAppBuild: .available("134")
         )
         XCTAssertEqual(WatchPipelineReducer.reduce(stillInstalled).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchAppVersions(stillInstalled).state, .behind, "the page still says which version is older")
 
         // Not seeing a watch app that is already as new as this one is not an update to ask for.
         let sameBuild = Self.input(
@@ -318,6 +314,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             iphoneAppBuild: .available("132")
         )
         XCTAssertEqual(WatchPipelineReducer.reduce(sameBuild).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchAppVersions(sameBuild).state, .current)
 
         let noWatchBuild = Self.input(
             watchStatus: Self.context(queuedCount: 0, asOf: Self.now),
@@ -325,6 +322,8 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             iphoneAppBuild: .available("134")
         )
         XCTAssertEqual(WatchPipelineReducer.reduce(noWatchBuild).stuck, WatchPipelineStuck.none)
+        XCTAssertEqual(WatchAppVersions(noWatchBuild).state, .unknown, "a watch that hasn't reported is never called current")
+        XCTAssertNil(WatchAppVersions(noWatchBuild).watch)
     }
 
     func testHandoffStuckBoundariesAndReachabilityStayDiagnosticOnly() {

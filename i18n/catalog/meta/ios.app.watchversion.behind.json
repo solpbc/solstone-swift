@@ -1,0 +1,16 @@
+{
+  "description": "Shown when the watch runs an older version than this iPhone has for it. What to do follows.",
+  "context": "Apple Watch page on iPhone, version card.",
+  "surfaces": [
+    "watchsourcedetailviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 90,
+  "source_revision": "1faba2b280e31d6a6f68c8e55b66aade8e96bac8b8c357ce6a8cc36d5c041ea6",
+  "risk": "routine",
+  "auto_merge": true
+}

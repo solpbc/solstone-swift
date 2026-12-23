@@ -563,9 +563,9 @@ ios.app.watchactivationlabel = activation
 
 ios.app.watchactivationnotactivated = not activated
 
-ios.app.watchappupdatehowtobody = if it's on, tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your watch finishes the update. open solstone and tap start again.
+ios.app.watchappupdatehowtobody = keep your watch near this iphone. if solstone is on, tap stop on your watch. if it still hasn't updated, turn your watch off and on again. once it's updated, open solstone and tap start again. anything it hasn't sent yet stays on it.
 
-ios.app.watchappupdatehowtosummary = how to update it
+ios.app.watchappupdatehowtosummary = if it doesn't update by itself
 
 ios.app.watchappupdatereason = update solstone on your watch
 
@@ -807,7 +807,7 @@ ios.app.watchstatusunreadable = status could not be read
 
 ios.app.watchsteadycaughtupsentence = everything from your watch is in your journal.
 
-ios.app.watchsteadydetailssummary = details · watch { $watchWaiting } · iphone { $phoneWaiting } waiting
+ios.app.watchsteadydetailssummary = waiting to sync: { $watchWaiting } on your watch, { $phoneWaiting } on this iphone
 
 ios.app.watchsteadyobservingheadline = on right now
 
@@ -4322,6 +4322,20 @@ ios.app.exportbgsystemdonesubtitle = in your chosen folder
 ios.app.exportbgsystempausedfallback = open the solstone app to resume
 
 ios.app.exportbgsystemstoppedsubtitle = not saved
+
+ios.app.watchversion.behind = your watch doesn't have the latest version yet.
+
+ios.app.watchversion.current = your watch has the latest version.
+
+ios.app.watchversion.latest = latest for this iphone
+
+ios.app.watchversion.notreported = not reported yet
+
+ios.app.watchversion.title = version
+
+ios.app.watchversion.unknown = open solstone on your watch and its version shows up here.
+
+ios.app.watchversion.watch = on your watch
 
 ios.pairing.approval.details = full mark
 

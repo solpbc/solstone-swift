@@ -1036,6 +1036,20 @@ nonisolated enum AppStrings {
     static func ios_app_watchtechnicaldetailtitle() -> String { render("m696f732e6170702e7761746368746563686e6963616c64657461696c7469746c65", []) }
     static func ios_app_watchtechnicaldetailtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e7761746368746563686e6963616c64657461696c7469746c65") }
     static func ios_app_watchtodayhandedline_native(_ value0: String) -> String { render("m696f732e6170702e7761746368746f64617968616e6465646c696e652e6e6174697665", [value0]) }
+    static func ios_app_watchversion_behind() -> String { render("m696f732e6170702e776174636876657273696f6e2e626568696e64", []) }
+    static func ios_app_watchversion_behind_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636876657273696f6e2e626568696e64") }
+    static func ios_app_watchversion_current() -> String { render("m696f732e6170702e776174636876657273696f6e2e63757272656e74", []) }
+    static func ios_app_watchversion_current_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636876657273696f6e2e63757272656e74") }
+    static func ios_app_watchversion_latest() -> String { render("m696f732e6170702e776174636876657273696f6e2e6c6174657374", []) }
+    static func ios_app_watchversion_latest_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636876657273696f6e2e6c6174657374") }
+    static func ios_app_watchversion_notreported() -> String { render("m696f732e6170702e776174636876657273696f6e2e6e6f747265706f72746564", []) }
+    static func ios_app_watchversion_notreported_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636876657273696f6e2e6e6f747265706f72746564") }
+    static func ios_app_watchversion_title() -> String { render("m696f732e6170702e776174636876657273696f6e2e7469746c65", []) }
+    static func ios_app_watchversion_title_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636876657273696f6e2e7469746c65") }
+    static func ios_app_watchversion_unknown() -> String { render("m696f732e6170702e776174636876657273696f6e2e756e6b6e6f776e", []) }
+    static func ios_app_watchversion_unknown_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636876657273696f6e2e756e6b6e6f776e") }
+    static func ios_app_watchversion_watch() -> String { render("m696f732e6170702e776174636876657273696f6e2e7761746368", []) }
+    static func ios_app_watchversion_watch_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636876657273696f6e2e7761746368") }
     static func ios_app_watchwaitingforphone() -> String { render("m696f732e6170702e776174636877616974696e67666f7270686f6e65", []) }
     static func ios_app_watchwaitingforphone_resource() -> LocalizedStringResource { resource("m696f732e6170702e776174636877616974696e67666f7270686f6e65") }
     static func ios_app_watchwaitingtosyncfromwatch_native(_ value0: String) -> String { render("m696f732e6170702e776174636877616974696e67746f73796e6366726f6d77617463682e6e6174697665", [value0]) }

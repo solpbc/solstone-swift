@@ -61,16 +61,24 @@ nonisolated struct WatchHomeTopOverscrollGate: Sendable {
     }
 }
 
-/// Coordinates Watch Glow lifecycle, scene alternation, first-use guide gating, race-safe
+/// Coordinates Watch Glow lifecycle, the last-used mode, first-use guide gating, race-safe
 /// ordinary-capture handoff, per-window note tracking, rollover, and owner error surfacing.
 @MainActor
 @Observable
 final class WatchGlowController {
+    static let lastModeKey = "watch.glow.lastMode"
+    /// How long after a wake the screen still counts as waking, so the tap that woke it does nothing else.
+    @ObservationIgnored var wakeGrace = Duration.milliseconds(700)
+
     var motion = WatchGlowCurtainMotion()
-    private(set) var scene: WatchGlowScene
+    /// Always the drawing picked on the iPhone.
+    private(set) var scene = WatchGlowScene.stars
+    /// True while the screen is dimmed and for a moment after it wakes.
+    private(set) var ignoresTouches = false
     private(set) var isSessionOpen = false
     private(set) var showingGuide = false
     private(set) var guideIsReplay = false
+    @ObservationIgnored private var startsWhenGuideLeaves = false
     private(set) var voiceAvailable = false
     private(set) var micPillState: WatchGlowMicPillState?
     var showingDeniedHelp = false
@@ -96,7 +104,6 @@ final class WatchGlowController {
     let wristMonitor: WatchGlowWristMonitor
 
     @ObservationIgnored private let captureModel: WatchCaptureModel
-    @ObservationIgnored private let sceneAlternator: WatchGlowSceneAlternator
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let monotonicSeconds: @Sendable () -> Double
@@ -114,6 +121,8 @@ final class WatchGlowController {
     @ObservationIgnored private var noteIDsByWindow: [Int: [String]] = [:]
     @ObservationIgnored private var lastNoteAtMsByWindow: [Int: Int] = [:]
     @ObservationIgnored private var onsetCounter = 0
+    @ObservationIgnored private var lastTouchAt = 0.0
+    @ObservationIgnored private var wakeTask: Task<Void, Never>?
 
     init(
         captureModel: WatchCaptureModel,
@@ -140,8 +149,6 @@ final class WatchGlowController {
         self.clock = clock
         self.monotonicSeconds = monotonicSeconds
         self.playHaptic = playHaptic
-        self.sceneAlternator = WatchGlowSceneAlternator(defaults: defaults)
-        self.scene = self.sceneAlternator.peekNextScene()
         self.taps = WatchGlowTapSession(catalogue: catalogue, wordsStore: wordsStore)
     }
 
@@ -150,8 +157,26 @@ final class WatchGlowController {
         set { self.defaults.set(newValue, forKey: WatchGlowWordsStore.guideSeenKey) }
     }
 
+    /// The mode the owner last chose. A microphone that is denied or lost also shows the notes,
+    /// but that isn't a choice, so it never changes this.
+    private var opensInTapMode: Bool {
+        get { self.defaults.string(forKey: Self.lastModeKey) == "tap" }
+        set { self.defaults.set(newValue ? "tap" : "voice", forKey: Self.lastModeKey) }
+    }
+
     var isPresented: Bool {
         self.motion.open || self.showingGuide
+    }
+
+    func usePickedScene(_ picked: String?) {
+        let next = WatchGlowScene(picked: picked)
+        if self.scene != next { self.scene = next }
+    }
+
+    /// The owner is touching the watch, so they are looking at it.
+    func noteOwnerTouch() {
+        self.lastTouchAt = self.monotonicSeconds()
+        self.wristMonitor.markViewing()
     }
 
     var reveal: Double {
@@ -169,13 +194,13 @@ final class WatchGlowController {
     /// Opens the read-only guide replay from Home's below-the-fold details panel (night, mic OFF).
     func openGuideReplay() {
         guard !self.isPresented else { return }
-        self.scene = self.sceneAlternator.peekNextScene()
         self.began = self.clock.now()
         self.previewPaper = false
         self.signal = .silentNight
         self.showingGuide = true
         self.guideIsReplay = true
         self.motion.openNow(at: self.monotonicSeconds())
+        self.noteOwnerTouch()
         self.wristMonitor.start { [weak self] in
             self?.close(isForeground: false, animated: false)
         }
@@ -194,20 +219,39 @@ final class WatchGlowController {
 
     /// Owner tapped `got it` on the guide card.
     func confirmGuide() {
-        guard self.showingGuide else { return }
+        guard self.showingGuide, !self.ignoresTouches else { return }
+        self.noteOwnerTouch()
         if self.guideIsReplay {
             self.close(isForeground: true, animated: true)
             return
         }
         self.guideSeen = true
-        self.showingGuide = false
         self.guideIsReplay = false
+        self.startsWhenGuideLeaves = true
+        self.showingGuide = false
+    }
+
+    /// The guide has left the screen. Only now can the owner see the paper that says the
+    /// microphone is on, so only now does it open.
+    func guideDidLeave() {
+        guard self.startsWhenGuideLeaves else { return }
+        self.startsWhenGuideLeaves = false
+        guard self.motion.open else { return }
         self.startLiveCaptureSession()
+    }
+
+    /// A tap on the drawing in voice mode. The tap that woke the screen does nothing else.
+    func voiceTapped(at point: CGPoint, inTheMiddle: Bool) {
+        guard !self.ignoresTouches else { return }
+        self.noteOwnerTouch()
+        self.taps.ripple(at: point, time: self.monotonicSeconds())
+        if inTheMiddle { self.enterTapMode() }
     }
 
     /// Switches from voice mode to tap mode (center tap or VoiceOver action).
     func enterTapMode() {
         guard self.isSessionOpen, !self.showingGuide, !self.taps.active else { return }
+        self.opensInTapMode = true
         self.voiceStartGeneration &+= 1
         self.recorder.pauseForTapMode()
         self.signal = .silentNight
@@ -219,6 +263,7 @@ final class WatchGlowController {
     /// Returns from tap mode to voice mode when the microphone is still available.
     func returnToVoice() {
         guard self.isSessionOpen, !self.showingGuide, self.taps.active, self.voiceAvailable else { return }
+        self.opensInTapMode = false
         let generation = self.openGeneration
         self.voiceStartGeneration &+= 1
         let voiceGen = self.voiceStartGeneration
@@ -303,6 +348,7 @@ final class WatchGlowController {
         let wasGuide = self.showingGuide
         self.isSessionOpen = false
         self.showingGuide = false
+        self.startsWhenGuideLeaves = false
         self.guideIsReplay = false
         self.wristMonitor.stop()
         self.signal = .silentNight
@@ -364,13 +410,29 @@ final class WatchGlowController {
             : AppStrings.ios_glow_state_savefailed_generic()
     }
 
+    /// The screen dims when the wrist drops, when a hand covers the watch, and when nobody has
+    /// touched it for a while. The first two end the glow; the last one doesn't.
     func handleLuminanceReducedChanged(_ reducedLuminance: Bool) {
-        guard reducedLuminance, self.isPresented else { return }
-        self.wristMonitor.checkOnDim()
+        self.wakeTask?.cancel()
+        if reducedLuminance {
+            self.ignoresTouches = true
+            guard self.isPresented else { return }
+            self.wristMonitor.checkOnDim(secondsSinceTouch: self.monotonicSeconds() - self.lastTouchAt)
+        } else {
+            self.noteOwnerTouch()
+            self.wakeTask = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: self?.wakeGrace ?? .zero) } catch { return }
+                self?.ignoresTouches = false
+            }
+        }
     }
 
     func waitForOpenTaskForTesting() async {
         await self.openTask?.value
+    }
+
+    func waitForWakeForTesting() async {
+        await self.wakeTask?.value
     }
 
     func queuedNoteIDs(forWindow windowIndex: Int) -> [String] {
@@ -378,14 +440,14 @@ final class WatchGlowController {
     }
 
     private func preparePreviewForReveal() {
-        self.scene = self.sceneAlternator.peekNextScene()
         self.began = self.clock.now()
-        self.previewPaper = self.guideSeen
+        // Paper means the microphone is about to listen, so a glow that opens on the notes stays on night.
+        self.previewPaper = self.guideSeen && !self.opensInTapMode
     }
 
     private func handleOpenStateTransition(opened: Bool) {
         if opened {
-            self.scene = self.sceneAlternator.nextScene()
+            self.noteOwnerTouch()
             self.began = self.clock.now()
             self.playHaptic(.click)
             if !self.guideSeen {
@@ -416,8 +478,12 @@ final class WatchGlowController {
         self.showingDeniedHelp = false
         self.voiceAvailable = false
         self.signal = .silentNight
-        self.previewPaper = true
+        self.previewPaper = !self.opensInTapMode
         self.taps.syncWithWordsStore()
+        if self.opensInTapMode {
+            // Already in tap mode when the hold below resolves, so the microphone never opens.
+            self.taps.enter()
+        }
 
         let sessionID = UUID().uuidString.lowercased()
         self.activeSessionID = sessionID
@@ -543,10 +609,9 @@ final class WatchGlowController {
         if level.onset {
             self.onsetCounter &+= 1
         }
-        let scaled = min(1.0, max(0.0, Double(level.rms) * 3.8))
         self.signal = WatchGlowVoiceSignal(
             paper: true,
-            level: scaled,
+            level: level.level,
             onsetSeq: self.onsetCounter
         )
     }
@@ -579,12 +644,22 @@ struct WatchGlowCurtain<HomeContent: View>: View {
     @State private var crown = 0.0
     @State private var previousCrown = 0.0
     @State private var dragActiveFromHome = false
-    @GestureState private var touching = false
+    @GestureState private var pulling = false
+    @GestureState private var closing = false
     @FocusState private var crownFocused: Bool
 
     private var interactive: Bool { self.scenePhase != .background }
+    private var touching: Bool { self.pulling || self.closing }
 
     var body: some View {
+        // Glow draws edge to edge, so the inner reader ignores the safe area. Home doesn't: it gets
+        // these insets back, which keep its control off the bottom edge and its text off the clock.
+        GeometryReader { safeArea in
+            self.curtain(homeInsets: safeArea.safeAreaInsets)
+        }
+    }
+
+    private func curtain(homeInsets: EdgeInsets) -> some View {
         GeometryReader { box in
             let height = max(1, box.size.height)
             let reveal = self.controller.reveal
@@ -641,7 +716,11 @@ struct WatchGlowCurtain<HomeContent: View>: View {
                         self.controller.openFromHome()
                     }
                 )
+                .safeAreaPadding(homeInsets)
                 .frame(width: box.size.width, height: height, alignment: .top)
+                // Home stays mounted under an open glow. Disabled, its scroll view lets go of the
+                // Digital Crown, so the list or the guide on top can scroll with it.
+                .disabled(reveal >= 1)
                 .offset(y: self.reducedMotion ? 0 : reveal * height)
                 .opacity(reveal >= 1 ? 0 : (self.reducedMotion ? 1 - reveal : 1))
                 .allowsHitTesting(!self.controller.isPresented && reveal == 0)
@@ -652,14 +731,14 @@ struct WatchGlowCurtain<HomeContent: View>: View {
                         .contentShape(Rectangle())
                         .onTapGesture { point in
                             guard self.interactive else { return }
-                            let now = WatchCaptureMonotonicClock.seconds()
-                            self.controller.taps.ripple(at: point, time: now)
-                            if hypot(point.x / box.size.width - 0.5, point.y / height - 0.5) < 0.32 {
-                                self.controller.enterTapMode()
-                            }
+                            self.controller.voiceTapped(
+                                at: point,
+                                inTheMiddle: hypot(point.x / box.size.width - 0.5, point.y / height - 0.5) < 0.32
+                            )
                         }
                         .accessibilityElement()
                         .accessibilityLabel(AppStrings.ios_glow_watch_mode_tap_a11y())
+                        .accessibilityIdentifier("watchGlow.voice")
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { self.controller.enterTapMode() }
                         .accessibilityAction(named: AppStrings.ios_glow_close_a11y()) {
@@ -689,19 +768,13 @@ struct WatchGlowCurtain<HomeContent: View>: View {
             )
             .digitalCrownAccessory(.hidden)
             .simultaneousGesture(self.homePullDownGesture(height: height))
-            .gesture(self.openCloseSwipeGesture(height: height))
+            .simultaneousGesture(self.closeSwipeGesture(height: height))
             .overlay(alignment: .top) {
-                if self.controller.showingGuide {
-                    WatchGlowGuideCard(
-                        isReplay: self.controller.guideIsReplay,
-                        onConfirm: { self.controller.confirmGuide() },
-                        onDismiss: { self.controller.close(isForeground: true, animated: true) }
-                    )
-                    .frame(width: box.size.width, height: height)
-                } else if self.controller.taps.active {
+                if self.controller.taps.active {
                     WatchGlowTapPanel(
                         session: self.controller.taps,
                         size: box.size,
+                        topInset: homeInsets.top,
                         voiceAvailable: self.controller.voiceAvailable,
                         micPillState: self.controller.micPillState,
                         showingDeniedHelp: Binding(
@@ -727,12 +800,15 @@ struct WatchGlowCurtain<HomeContent: View>: View {
                             endPoint: .bottom
                         )
                         .frame(height: height * 0.09)
-                        .contentShape(Rectangle())
-                        .gesture(self.openCloseSwipeGesture(height: height))
+                        .allowsHitTesting(false)
                     }
                     .contentShape(Rectangle())
+                    // Alongside the list, not over it: a tap there still reaches the button under it.
+                    .simultaneousGesture(self.closeSwipeGesture(height: height))
+                    .allowsHitTesting(!self.controller.ignoresTouches)
                     .simultaneousGesture(SpatialTapGesture().onEnded { tap in
                         guard self.interactive, self.controller.isSessionOpen else { return }
+                        self.controller.noteOwnerTouch()
                         let p = tap.location
                         let top = p.y < 24 && (self.controller.taps.isAtRoot || p.x > box.size.width - 54)
                         if self.controller.voiceAvailable && (top || p.x < 12 || p.x > box.size.width - 12) {
@@ -753,18 +829,33 @@ struct WatchGlowCurtain<HomeContent: View>: View {
                 }
             }
             .onChange(of: self.touching) { _, down in
-                if !down {
+                if down {
+                    self.controller.noteOwnerTouch()
+                } else {
                     self.dragActiveFromHome = false
-                    if self.controller.motion.dragging {
+                    self.crownFocused = takeCrownFocus
+                    // `onEnded` carries the finger's speed, so it settles the curtain first. Whatever
+                    // is still dragging after it was cancelled, as when watchOS takes an edge swipe.
+                    Task { @MainActor in
+                        guard !self.touching, self.controller.motion.dragging else { return }
                         self.controller.updateMotion {
                             $0.release(velocity: nil, at: WatchCaptureMonotonicClock.seconds())
                         }
                     }
-                    self.crownFocused = takeCrownFocus
                 }
             }
         }
         .ignoresSafeArea()
+        .sheet(isPresented: Binding(
+            get: { self.controller.showingGuide },
+            set: { shown in
+                // The sheet's own close button. `got it` has already cleared `showingGuide`.
+                guard !shown, self.controller.showingGuide else { return }
+                self.controller.close(isForeground: true, animated: true)
+            }
+        ), onDismiss: { self.controller.guideDidLeave() }) {
+            WatchGlowGuideCard { self.controller.confirmGuide() }
+        }
         .task(id: self.controller.motion.moving) {
             while !Task.isCancelled && self.controller.motion.moving {
                 do { try await Task.sleep(for: .milliseconds(16)) }
@@ -789,6 +880,9 @@ struct WatchGlowCurtain<HomeContent: View>: View {
             self.controller.handleLuminanceReducedChanged(reducedLuminance)
         }
         .onDisappear {
+            // watchOS also calls this when the guide's sheet covers the curtain. The microphone is
+            // never on behind the guide, so there is nothing to close.
+            guard !self.controller.showingGuide else { return }
             self.controller.close(isForeground: false, animated: false)
         }
         .alert(
@@ -817,6 +911,7 @@ struct WatchGlowCurtain<HomeContent: View>: View {
               !self.controller.taps.active,
               !self.controller.showingGuide
         else { return }
+        self.controller.noteOwnerTouch()
         self.controller.updateMotion {
             $0.turn(delta, velocity: event.velocity, at: WatchCaptureMonotonicClock.seconds())
         }
@@ -826,7 +921,7 @@ struct WatchGlowCurtain<HomeContent: View>: View {
     /// stays completely native inside `WatchHomeView`'s `ScrollView`.
     private func homePullDownGesture(height: Double) -> some Gesture {
         DragGesture(minimumDistance: 10)
-            .updating(self.$touching) { _, state, _ in state = true }
+            .updating(self.$pulling) { _, state, _ in state = true }
             .onChanged { event in
                 guard self.watchGlowSupported,
                       self.interactive,
@@ -854,27 +949,34 @@ struct WatchGlowCurtain<HomeContent: View>: View {
             }
     }
 
-    /// Swipe-up gesture to close Glow while open (or from tap panel's bottom edge).
-    private func openCloseSwipeGesture(height: Double) -> some Gesture {
-        DragGesture(minimumDistance: 3)
-            .updating(self.$touching) { _, state, _ in state = true }
+    /// How far up from the bottom edge a swipe can start and still close the notes.
+    private var closeEdge: Double { 44 }
+
+    /// A swipe up closes the glow: from anywhere in voice mode, or from the bottom edge over the
+    /// notes, where a swipe that starts higher scrolls the list.
+    private func closeSwipeGesture(height: Double) -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .updating(self.$closing) { _, state, _ in state = true }
             .onChanged { event in
-                guard self.interactive,
-                      self.controller.isPresented,
-                      !self.controller.showingGuide
-                else { return }
+                guard self.closes(event, height: height) else { return }
                 self.controller.updateMotion {
                     $0.drag(event.translation.height / height, at: WatchCaptureMonotonicClock.seconds())
                 }
             }
             .onEnded { event in
-                guard self.interactive,
-                      self.controller.isPresented,
-                      !self.controller.showingGuide
-                else { return }
+                guard self.closes(event, height: height) else { return }
                 self.controller.updateMotion {
                     $0.release(velocity: event.velocity.height / height, at: WatchCaptureMonotonicClock.seconds())
                 }
             }
+    }
+
+    private func closes(_ event: DragGesture.Value, height: Double) -> Bool {
+        self.interactive
+            && self.controller.isPresented
+            && !self.controller.showingGuide
+            && event.startLocation.y >= (self.controller.taps.active ? height - self.closeEdge : 0)
+            && (self.controller.motion.dragging
+                || event.translation.height < 0 && abs(event.translation.height) > abs(event.translation.width))
     }
 }

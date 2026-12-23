@@ -96,9 +96,10 @@ nonisolated final class WatchGlowFoundationTests: XCTestCase {
             revision: 1, identity: "journal-A", version: "2.0.0", current: true,
             nonce: nil, versionObservedAt: 100, journalOS: nil, journalOSVersion: nil,
             journalArch: nil, journalBuild: nil, glowSupported: true, watchGlowSupported: true,
-            glowCapabilitiesLive: true
+            glowCapabilitiesLive: true, glowScene: "garden"
         )
         sessionModel.journalVersion.receive(try JSONEncoder().encode(initialVersion), live: false)
+        XCTAssertEqual(sessionModel.journalVersion.glowScene, "garden")
         // First-pair transition (nil -> journal-A) MUST preserve words that arrived over transferFile first.
         XCTAssertEqual(reloaded.rev, Self.sampleRev)
         XCTAssertEqual(reloaded.people.count, 1)
@@ -111,6 +112,9 @@ nonisolated final class WatchGlowFoundationTests: XCTestCase {
             glowCapabilitiesLive: false
         )
         sessionModel.journalVersion.receive(try JSONEncoder().encode(offlineNotLive), live: false)
+        // An iPhone that couldn't read its pick sends none, and the watch keeps the last one.
+        XCTAssertEqual(sessionModel.journalVersion.glowScene, "garden")
+        XCTAssertEqual(WatchJournalVersionState(defaults: defaults).glowScene, "garden", "the pick survives a relaunch")
         XCTAssertEqual(reloaded.rev, Self.sampleRev)
         XCTAssertTrue(defaults.bool(forKey: WatchGlowWordsStore.guideSeenKey))
 

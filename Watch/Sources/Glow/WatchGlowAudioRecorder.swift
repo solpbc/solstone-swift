@@ -18,8 +18,38 @@ nonisolated enum WatchGlowAudioState: Equatable, Sendable {
 }
 
 nonisolated struct WatchGlowAudioLevel: Equatable, Sendable {
-    let rms: Float
+    /// How far the voice stands above the room, from 0 to 1.
+    let level: Double
     let onset: Bool
+}
+
+/// Turns microphone loudness into the level the drawing moves to.
+///
+/// Glow records in measurement mode, which has no automatic gain, so a voice at arm's length is a
+/// small number: often under 0.02 of full scale. Loudness is judged in decibels above the room,
+/// so an ordinary voice moves the drawing and a steady hum doesn't.
+nonisolated struct WatchGlowVoiceMeter: Sendable {
+    private static let floorRange = -62.0 ... -40.0
+    private static let margin = 5.0
+    private static let span = 18.0
+    private static let floorRisePerSecond = 1.0
+
+    private var floor: Double?
+    private var smoothed = 0.0
+
+    mutating func ingest(rms: Float, seconds: Double) -> WatchGlowAudioLevel {
+        let decibels = 20 * log10(max(Double(rms), 1e-6))
+        var floor = self.floor ?? decibels
+        floor = decibels < floor
+            ? floor + (decibels - floor) * 0.35
+            : floor + Self.floorRisePerSecond * min(1, max(0, seconds))
+        floor = min(Self.floorRange.upperBound, max(Self.floorRange.lowerBound, floor))
+        self.floor = floor
+        let level = min(1, max(0, (decibels - floor - Self.margin) / Self.span))
+        let onset = level > 0.3 && level - self.smoothed > 0.18
+        self.smoothed = self.smoothed * 0.72 + level * 0.28
+        return WatchGlowAudioLevel(level: level, onset: onset)
+    }
 }
 
 @MainActor
@@ -180,7 +210,7 @@ final class WatchGlowAudioRecorder {
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var lastMeterEmitMonotonic: Double = 0
     @ObservationIgnored private var peakRMSInMeterWindow: Float = 0
-    @ObservationIgnored private var smoothedRMS: Float = 0
+    @ObservationIgnored private var meter = WatchGlowVoiceMeter()
 
     init(
         activeRootURL: URL = URL.applicationSupportDirectory.appendingPathComponent("WatchGlowAudioActive", isDirectory: true),
@@ -295,7 +325,7 @@ final class WatchGlowAudioRecorder {
         self.activeStretchEmittedClipIDs = []
         self.lastMeterEmitMonotonic = 0
         self.peakRMSInMeterWindow = 0
-        self.smoothedRMS = 0
+        self.meter = WatchGlowVoiceMeter()
         self.installInterruptionObservers()
 
         do {
@@ -686,12 +716,11 @@ final class WatchGlowAudioRecorder {
         }
         let now = self.monotonicSeconds()
         guard now - self.lastMeterEmitMonotonic >= Self.meterIntervalSeconds else { return }
+        let elapsed = self.lastMeterEmitMonotonic > 0 ? now - self.lastMeterEmitMonotonic : 0
         self.lastMeterEmitMonotonic = now
         let peak = self.peakRMSInMeterWindow
         self.peakRMSInMeterWindow = 0
-        let onset = peak > 0.035 && (peak - self.smoothedRMS) > 0.025
-        self.smoothedRMS = self.smoothedRMS * 0.72 + peak * 0.28
-        self.onLevel?(WatchGlowAudioLevel(rms: peak, onset: onset))
+        self.onLevel?(self.meter.ingest(rms: peak, seconds: elapsed))
     }
 
     private func installInterruptionObservers() {

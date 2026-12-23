@@ -27407,7 +27407,7 @@
     },
     {
       "id": "ios.app.watchappupdatehowtobody",
-      "source": "c75f9943a14ac641a9cc947433f39b29635c101e920b224bb95f646d466b1171",
+      "source": "6e195e220df331033023818b1933212f00c3dd05395b7bdc6dce406147b43576",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -27475,7 +27475,7 @@
     },
     {
       "id": "ios.app.watchappupdatehowtosummary",
-      "source": "2ee000aa98bcfc868a42f58c90017fc0230d01da235c3d9c2ce298e2485accc2",
+      "source": "c34ebd1c8ef40a57f5a333f13bf8ee521a4fa653dfce08fba870fb89250381e2",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -35703,7 +35703,7 @@
     },
     {
       "id": "ios.app.watchsteadydetailssummary",
-      "source": "8b44ba0640a66eb9c8d7f8c63377da589d81b707116cea49cbf7ec81a93b7664",
+      "source": "62f8f3b92892b1a65968cd3c5462593e97de3b082f9628401eb89ea4eb226364",
       "contract": "880cce91c3175bca3565cac2194d9bb166153130747436db6079a5ebe55fb065",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -36312,6 +36312,55 @@
           "protected": "2f968c9beae430e2dfc9bcfadac4c62a0ceb01e7fbdf54a8fdafe7ad5480ebf5"
         }
       ]
+    },
+    {
+      "id": "ios.app.watchversion.behind",
+      "source": "1faba2b280e31d6a6f68c8e55b66aade8e96bac8b8c357ce6a8cc36d5c041ea6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.app.watchversion.current",
+      "source": "e59065bc644b1a444119a0c96ed71f86769995be69c1d1efe72f12e3aec4d6cf",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.app.watchversion.latest",
+      "source": "f954d0eeeb172cdce1e2fd576931b2a496a93dd082022253c357804bbcfe674b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.app.watchversion.notreported",
+      "source": "7e3ee78831767c3150ae741114547e67ac84727c9fa4ab2d8dce311f055f7989",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.app.watchversion.title",
+      "source": "777c588e96629de4fb0015ee266470a2039121581208c3248e43a8d5d4bca9af",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.app.watchversion.unknown",
+      "source": "4d66c5e86256155ef3b13478f103f76e36730a65775547d6d7431d9b9e22a0c5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.app.watchversion.watch",
+      "source": "ecf408b3ea7fd7e865e2493b381a3ba36b1c890f980e7134334ae5e695a8098d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.app.watchwaitingforphone",

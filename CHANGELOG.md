@@ -6,8 +6,21 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on iphone, the watch page now shows which solstone version is on your watch, the latest one this iphone has for it, and whether your watch is up to date.
+- on iphone, the watch page has new steps for when your watch doesn't update by itself. if the old ones didn't help, try these.
+- on apple watch, glow now uses the scene you picked on your iphone. before, it switched between stars and garden each time.
+- on apple watch, glow now opens the way you left it, in voice or in notes. when it opens in notes, the microphone stays off.
+- on apple watch, you can now end a glow by covering the watch with your hand, soon after you touch or wake it.
+
 ### Fixed
 
+- on apple watch, the start button is back up from the bottom edge, where it's easier to tap.
+- on apple watch, glow now moves with your voice at an ordinary speaking level. before, it hardly ever did.
+- on apple watch, a short swipe up now closes a glow, and over the notes you can start it a little higher.
+- on apple watch, tapping a dimmed screen during a glow now only wakes it. before, the tap could also switch you to notes.
+- on apple watch, the guide to how glow works now opens as its own page, with larger text and a close button.
 - on iphone and ipad, the app now does less work updating status during large uploads to your journal.
 - on iphone and ipad, home and status now do less work while the app is open or in the background.
 - on iphone and ipad, the night sky background now takes less work to refresh each minute when the aurora is visible.

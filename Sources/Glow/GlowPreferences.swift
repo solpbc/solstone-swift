@@ -72,6 +72,23 @@ struct GlowPreferences: Equatable, Codable {
         }
     }
 
+    private static let pickedSceneKey = "glow.pickedScene"
+
+    /// The picked scene, for the watch. The saved controls can't be read while the device is
+    /// locked, so the last pick that could be read stands in for them. Nil when none ever was.
+    static func pickedScene(from file: URL? = nil, defaults: UserDefaults = .standard) -> GlowScene? {
+        do {
+            let data = try Data(contentsOf: file ?? Self.controls)
+            let scene = try JSONDecoder().decode(Self.self, from: data).scene ?? .stars
+            defaults.set(scene.rawValue, forKey: Self.pickedSceneKey)
+            return scene
+        } catch CocoaError.fileReadNoSuchFile {
+            return .stars
+        } catch {
+            return defaults.string(forKey: Self.pickedSceneKey).flatMap(GlowScene.init(rawValue:))
+        }
+    }
+
     @discardableResult
     func save(to file: URL? = nil) -> Bool {
         let url = file ?? Self.controls

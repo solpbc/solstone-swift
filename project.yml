@@ -13,9 +13,11 @@ schemes:
       targets:
         SolstoneWatch: all
         SolstoneWatchTests: [test]
+        SolstoneWatchUITests: [test]
     test:
       targets:
         - SolstoneWatchTests
+        - SolstoneWatchUITests
 
 settings:
   base:
@@ -605,6 +607,22 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: app.solstone.swift.watch.tests
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_VERSION: "6.0"
+  SolstoneWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    deploymentTarget: "26.0"
+    sources:
+      - WatchUITests
+    dependencies:
+      - target: SolstoneWatch
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.solstone.swift.watch.uitests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        TEST_TARGET_NAME: SolstoneWatch
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_VERSION: "6.0"
   solstone-swiftTests:

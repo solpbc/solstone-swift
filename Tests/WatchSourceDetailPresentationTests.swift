@@ -308,7 +308,7 @@ nonisolated final class WatchSourceDetailPresentationTests: XCTestCase {
             of: "SourceDetailBlock(title: SourceVocabulary.watchDiagnosticsBlockTitle)"
         ))
         let verdictBlockRange = try XCTUnwrap(viewText.range(of: "self.verdictBlock(verdict)"))
-        let detailsDisclosureRange = try XCTUnwrap(viewText.range(of: "self.steadyDetailsDisclosure(verdict)"))
+        let detailsDisclosureRange = try XCTUnwrap(viewText.range(of: "self.steadyDetailsDisclosure(self.watchSteadyVerdict)"))
         XCTAssertLessThan(stateBlockRange.lowerBound, diagnosticsBlockRange.lowerBound)
         XCTAssertLessThan(verdictBlockRange.lowerBound, detailsDisclosureRange.lowerBound)
         XCTAssertFalse(viewText.contains("SourceDetailBlock(title: \"watch\")"))
@@ -446,7 +446,6 @@ private extension WatchSourceDetailPresentationTests {
             headline: "headline",
             sentence: "sentence",
             nextStep: nil,
-            howTo: nil,
             presenceLine: nil,
             todayLine: nil,
             detailsSummary: "summary",

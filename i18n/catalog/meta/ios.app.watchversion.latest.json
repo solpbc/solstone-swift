@@ -1,0 +1,16 @@
+{
+  "description": "Row label. The value beside it is the newest watch version this iPhone's solstone app carries.",
+  "context": "Apple Watch page on iPhone, version card.",
+  "surfaces": [
+    "watchsourcedetailviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "f954d0eeeb172cdce1e2fd576931b2a496a93dd082022253c357804bbcfe674b",
+  "risk": "routine",
+  "auto_merge": true
+}

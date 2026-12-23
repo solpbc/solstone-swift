@@ -20,6 +20,8 @@ nonisolated struct WatchJournalVersionPayload: Codable {
     let glowSupported: Bool?
     let watchGlowSupported: Bool?
     let glowCapabilitiesLive: Bool?
+    /// The drawing picked for Glow on the iPhone. Nil when the iPhone couldn't read it.
+    let glowScene: String?
 
     init(
         revision: Int,
@@ -34,7 +36,8 @@ nonisolated struct WatchJournalVersionPayload: Codable {
         journalBuild: String?,
         glowSupported: Bool? = nil,
         watchGlowSupported: Bool? = nil,
-        glowCapabilitiesLive: Bool? = nil
+        glowCapabilitiesLive: Bool? = nil,
+        glowScene: String? = nil
     ) {
         self.revision = revision
         self.identity = identity
@@ -49,6 +52,7 @@ nonisolated struct WatchJournalVersionPayload: Codable {
         self.glowSupported = glowSupported
         self.watchGlowSupported = watchGlowSupported
         self.glowCapabilitiesLive = glowCapabilitiesLive
+        self.glowScene = glowScene
     }
 }
 
@@ -66,6 +70,7 @@ final class WatchJournalVersionState {
     private(set) var journalBuild: String?
     private(set) var glowSupported = false
     private(set) var watchGlowSupported = false
+    private(set) var glowScene: String?
     private(set) var pairingIdentity: String?
     @ObservationIgnored var onPairingIdentityChanged: (@MainActor (_ previous: String?, _ current: String?) -> Void)?
     @ObservationIgnored var onGlowSupportWithdrawn: (@MainActor () -> Void)?
@@ -131,6 +136,8 @@ final class WatchJournalVersionState {
             journalBuild = payload.identity == nil ? nil : payload.journalBuild
             glowSupported = nextGlowSupported
             watchGlowSupported = nextWatchGlowSupported
+            // The pick belongs to the iPhone, not to a journal, so it outlives a pairing change.
+            glowScene = payload.glowScene ?? glowScene
             isCurrent = false
             // Persist merged glow capability values so a later payload omitting nil fields
             // never drops cached Watch Glow availability across a Watch relaunch.
@@ -147,7 +154,8 @@ final class WatchJournalVersionState {
                 journalBuild: payload.journalBuild,
                 glowSupported: payload.identity == nil ? nil : nextGlowSupported,
                 watchGlowSupported: payload.identity == nil ? nil : nextWatchGlowSupported,
-                glowCapabilitiesLive: nil
+                glowCapabilitiesLive: nil,
+                glowScene: glowScene
             )
             let bytesToStore = (try? JSONEncoder().encode(persisted)) ?? data
             defaults.set(bytesToStore, forKey: Self.storageKey)

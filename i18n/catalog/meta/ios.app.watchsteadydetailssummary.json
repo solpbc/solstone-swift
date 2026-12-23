@@ -1,5 +1,5 @@
 {
-  "description": "details · watch {watchWaiting} · iphone {phoneWaiting} waiting",
+  "description": "Row that opens to show what is waiting. Each number can be a dash when it isn't known.",
   "context": "the solstone app, speaking to the owner. these pieces are one message. join them before extraction.",
   "surfaces": [
     "sourcevocabularyswift"
@@ -18,8 +18,8 @@
     }
   ],
   "format_intent": "text",
-  "max_length": 62,
-  "source_revision": "8b44ba0640a66eb9c8d7f8c63377da589d81b707116cea49cbf7ec81a93b7664",
+  "max_length": 110,
+  "source_revision": "62f8f3b92892b1a65968cd3c5462593e97de3b082f9628401eb89ea4eb226364",
   "risk": "routine",
   "auto_merge": true
 }

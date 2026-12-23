@@ -1,0 +1,16 @@
+{
+  "description": "Shown when the watch runs the same version this iPhone has for it.",
+  "context": "Apple Watch page on iPhone, version card.",
+  "surfaces": [
+    "watchsourcedetailviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "e59065bc644b1a444119a0c96ed71f86769995be69c1d1efe72f12e3aec4d6cf",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -88,7 +88,8 @@ struct SolstoneWatchApp: App {
                 journalArch: nil,
                 journalBuild: nil,
                 glowSupported: enableWatchGlowDemo ? true : nil,
-                watchGlowSupported: enableWatchGlowDemo ? true : nil
+                watchGlowSupported: enableWatchGlowDemo ? true : nil,
+                glowScene: ProcessInfo.processInfo.arguments.contains("--watch-glow-scene-garden") ? "garden" : "stars"
             )
             if let data = try? JSONEncoder().encode(version) {
                 model.journalVersion.receive(data, live: isReachable)
@@ -240,15 +241,14 @@ struct SolstoneWatchApp: App {
                 captureModel: self.captureModel
             )
         }
+        .onChange(of: self.sessionModel.journalVersion.glowScene, initial: true) { _, picked in
+            self.glowController.usePickedScene(picked)
+        }
 #if DEBUG && targetEnvironment(simulator)
         .task {
             let args = ProcessInfo.processInfo.arguments
             guard args.contains("--watch-glow-demo") else { return }
-            if args.contains("--watch-glow-scene-stars") {
-                UserDefaults.standard.set(WatchGlowScene.garden.rawValue, forKey: "watch.glow.lastOpenedScene")
-            } else if args.contains("--watch-glow-scene-garden") {
-                UserDefaults.standard.set(WatchGlowScene.stars.rawValue, forKey: "watch.glow.lastOpenedScene")
-            }
+            UserDefaults.standard.removeObject(forKey: WatchGlowController.lastModeKey)
             if args.contains("--watch-glow-guide") || args.contains("--watch-glow-reset-guide") {
                 self.glowController.guideSeen = false
             } else if args.contains("--watch-glow-open") || args.contains("--watch-glow-tap") || args.contains("--watch-glow-tap-people") {

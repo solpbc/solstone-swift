@@ -61,7 +61,7 @@ struct WatchHomeView: View {
                     .padding(.horizontal, 8)
                 }
                 .onScrollPhaseChange { _, newPhase, context in
-                    let relativeOffset = context.geometry.contentOffset.y - context.geometry.contentInsets.top
+                    let relativeOffset = context.geometry.contentOffset.y + context.geometry.contentInsets.top
                     let mapped: WatchHomeScrollPhase = switch newPhase {
                     case .idle: .idle
                     case .tracking, .interacting: .interacting
@@ -71,7 +71,7 @@ struct WatchHomeView: View {
                     self.onScrollPhaseChanged?(mapped, relativeOffset)
                 }
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    geometry.contentOffset.y - geometry.contentInsets.top
+                    geometry.contentOffset.y + geometry.contentInsets.top
                 } action: { _, relativeOffset in
                     self.onScrollOffsetChanged?(relativeOffset)
                 }
@@ -132,8 +132,9 @@ private extension WatchHomeView {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .padding(.vertical, 5)
+            .frame(minHeight: 44)
             .background { self.underlay(Capsule()) }
         }
         .buttonStyle(.plain)
@@ -211,7 +212,7 @@ private extension WatchHomeView {
                         Text(AppStrings.ios_glow_settings_guide_button())
                             .font(.caption.weight(.medium))
                             .foregroundStyle(Color(watchHex: WatchHomePalette.calm))
-                            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
                     .buttonStyle(.plain)
                     .id("watchHome.glowGuideButton")

@@ -266,6 +266,205 @@ nonisolated final class WatchGlowLifecycleTests: XCTestCase {
     }
 
     @MainActor
+    private struct GlowRig {
+        let controller: WatchGlowController
+        let pcmEngine: WatchGlowCountingPCMEngine
+        let seconds: OSAllocatedUnfairLock<Double>
+    }
+
+    @MainActor
+    private func makeRig(permission: WatchMicrophonePermission = .granted) async throws -> GlowRig {
+        let root = try self.scratch()
+        let suite = "watch-glow-rig-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        self.addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: WatchGlowWordsStore.guideSeenKey)
+        let clock = WatchGlowManualClock(now: Date(timeIntervalSince1970: 1_797_850_000))
+        let seconds = OSAllocatedUnfairLock<Double>(initialState: 1_000)
+        let (captureModel, _) = try self.makeCaptureModel(root: root, clock: clock)
+        await captureModel.settled()
+        let session = WatchGlowStubConnectivitySession()
+        session.activationState = .activated
+        let outbox = WatchGlowOutbox(
+            directoryURL: root.appendingPathComponent("outbox", isDirectory: true), session: session, clock: clock
+        )
+        let pcmEngine = WatchGlowCountingPCMEngine()
+        let controller = WatchGlowController(
+            captureModel: captureModel,
+            wordsStore: WatchGlowWordsStore(
+                directoryURL: root.appendingPathComponent("words", isDirectory: true), defaults: defaults
+            ),
+            outbox: outbox,
+            recorder: WatchGlowAudioRecorder(
+                activeRootURL: root.appendingPathComponent("active", isDirectory: true),
+                outbox: outbox,
+                audioSession: WatchGlowStubAudioSession(),
+                pcmEngine: pcmEngine,
+                permissionStatus: { permission },
+                clock: clock,
+                monotonicSeconds: { seconds.withLock { $0 } }
+            ),
+            defaults: defaults,
+            clock: clock,
+            monotonicSeconds: { seconds.withLock { $0 } },
+            playHaptic: { _ in }
+        )
+        return GlowRig(controller: controller, pcmEngine: pcmEngine, seconds: seconds)
+    }
+
+    @MainActor
+    func testGlowReopensInTheModeTheOwnerLeftAndNotesNeverOpenTheMicrophone() async throws {
+        let rig = try await self.makeRig()
+        let glow = rig.controller
+
+        glow.openFromHome()
+        await glow.waitForOpenTaskForTesting()
+        XCTAssertFalse(glow.taps.active, "the first glow opens in voice")
+        XCTAssertEqual(rig.pcmEngine.startCount, 1)
+        glow.enterTapMode()
+        glow.close(isForeground: true, animated: false)
+
+        glow.openFromHome()
+        XCTAssertTrue(glow.taps.active)
+        XCTAssertFalse(glow.previewPaper, "paper means the microphone is listening")
+        await glow.waitForOpenTaskForTesting()
+        XCTAssertTrue(glow.taps.active)
+        XCTAssertEqual(rig.pcmEngine.startCount, 1, "a glow that opens on the notes never opens the microphone")
+        XCTAssertTrue(glow.voiceAvailable, "return to voice stays offered")
+
+        glow.returnToVoice()
+        await glow.waitForOpenTaskForTesting()
+        glow.close(isForeground: true, animated: false)
+        glow.openFromHome()
+        await glow.waitForOpenTaskForTesting()
+        XCTAssertFalse(glow.taps.active)
+        XCTAssertEqual(rig.pcmEngine.startCount, 3)
+        glow.close(isForeground: true, animated: false)
+    }
+
+    @MainActor
+    func testADeniedMicrophoneShowsTheNotesWithoutChangingTheRememberedMode() async throws {
+        let rig = try await self.makeRig(permission: .denied)
+        rig.controller.openFromHome()
+        await rig.controller.waitForOpenTaskForTesting()
+        XCTAssertTrue(rig.controller.taps.active)
+        rig.controller.close(isForeground: true, animated: false)
+        rig.controller.openFromHome()
+        XCTAssertFalse(rig.controller.taps.active, "still opens for voice, so a granted microphone works again")
+        rig.controller.close(isForeground: true, animated: false)
+    }
+
+    @MainActor
+    func testAHandOverTheWatchClosesTheGlowAndTheIdleDimDoesNot() async throws {
+        let rig = try await self.makeRig()
+        let glow = rig.controller
+        let held = WatchGlowWristPose.Gravity(x: 0.1, y: -0.4, z: -0.9)
+
+        glow.openFromHome()
+        await glow.waitForOpenTaskForTesting()
+        glow.wristMonitor.ingest(held)
+        rig.seconds.withLock { $0 += 15 }
+        glow.handleLuminanceReducedChanged(true)
+        XCTAssertTrue(glow.isSessionOpen, "the idle dim leaves the glow open")
+
+        glow.handleLuminanceReducedChanged(false)
+        rig.seconds.withLock { $0 += 4 }
+        glow.wristMonitor.ingest(held)
+        glow.handleLuminanceReducedChanged(true)
+        XCTAssertFalse(glow.isSessionOpen, "a dim this soon after a wake, with the watch still, is a hand")
+    }
+
+    func testRaisingTheWatchToSpeakIsNotACover() {
+        let viewing = WatchGlowWristPose.Gravity(x: 0.1, y: -0.4, z: -0.9)
+        let atTheMouth = WatchGlowWristPose.Gravity(x: 0.1, y: -0.85, z: -0.5)
+        XCTAssertFalse(WatchGlowWristPose.isCovered(current: atTheMouth, viewing: viewing, secondsSinceTouch: 3))
+        XCTAssertTrue(WatchGlowWristPose.isCovered(current: viewing, viewing: viewing, secondsSinceTouch: 3))
+        XCTAssertFalse(WatchGlowWristPose.isCovered(current: viewing, viewing: viewing, secondsSinceTouch: 15))
+    }
+
+    @MainActor
+    func testTheTapThatWakesTheScreenDoesNothingElse() async throws {
+        let rig = try await self.makeRig()
+        let glow = rig.controller
+        glow.openFromHome()
+        await glow.waitForOpenTaskForTesting()
+        glow.wakeGrace = .zero
+        rig.seconds.withLock { $0 += 15 }
+        glow.handleLuminanceReducedChanged(true)
+        glow.voiceTapped(at: .zero, inTheMiddle: true)
+        XCTAssertFalse(glow.taps.active)
+        glow.handleLuminanceReducedChanged(false)
+        glow.voiceTapped(at: .zero, inTheMiddle: true)
+        XCTAssertFalse(glow.taps.active, "watchOS can deliver the waking tap just after the screen wakes")
+        await glow.waitForWakeForTesting()
+        glow.voiceTapped(at: .zero, inTheMiddle: true)
+        XCTAssertTrue(glow.taps.active)
+        glow.close(isForeground: true, animated: false)
+    }
+
+    @MainActor
+    func testTheMicrophoneWaitsUntilTheGuideHasLeft() async throws {
+        let rig = try await self.makeRig()
+        let glow = rig.controller
+        glow.guideSeen = false
+        glow.openFromHome()
+        glow.confirmGuide()
+        XCTAssertFalse(glow.isSessionOpen, "the guide still covers the paper")
+        glow.guideDidLeave()
+        XCTAssertTrue(glow.isSessionOpen)
+        await glow.waitForOpenTaskForTesting()
+        glow.close(isForeground: true, animated: false)
+
+        glow.guideSeen = false
+        glow.openFromHome()
+        glow.confirmGuide()
+        glow.close(isForeground: false, animated: false)
+        glow.guideDidLeave()
+        XCTAssertFalse(glow.isSessionOpen, "a glow closed on the way out of the guide stays closed")
+    }
+
+    func testAnUnhurriedOrCancelledSwipeUpClosesButACancelledPullNeverOpens() {
+        func open() -> WatchGlowCurtainMotion {
+            var motion = WatchGlowCurtainMotion()
+            motion.openNow(at: 0)
+            return motion
+        }
+        var unhurried = open()
+        unhurried.drag(-0.3, at: 1)
+        unhurried.release(velocity: -0.3, at: 1.4)
+        XCTAssertFalse(unhurried.open)
+
+        var cancelled = open()
+        cancelled.drag(-0.2, at: 1)
+        cancelled.release(velocity: nil, at: 1.2)
+        XCTAssertFalse(cancelled.open)
+
+        var brushed = open()
+        brushed.drag(-0.06, at: 1)
+        brushed.release(velocity: -0.2, at: 1.2)
+        XCTAssertTrue(brushed.open, "a brush of the glass leaves the glow open")
+
+        var pull = WatchGlowCurtainMotion()
+        pull.drag(0.8, at: 1)
+        pull.release(velocity: nil, at: 1.2)
+        XCTAssertFalse(pull.open, "a cancelled pull never opens the microphone")
+    }
+
+    func testAnOrdinaryVoiceMovesTheDrawingAndARoomDoesNot() {
+        var room = WatchGlowVoiceMeter()
+        var loudestRoom = 0.0
+        for step in 0..<200 {
+            loudestRoom = max(loudestRoom, room.ingest(rms: 0.0026 + 0.0004 * Float(step % 3), seconds: 0.1).level)
+        }
+        XCTAssertLessThan(loudestRoom, 0.18, "a steady hum must not draw waves")
+
+        // Speech at arm's length without automatic gain: about 0.015 of full scale.
+        let voice = room.ingest(rms: 0.015, seconds: 0.1)
+        XCTAssertGreaterThan(voice.level, 0.3)
+        XCTAssertTrue(voice.onset)
+    }
+
+    @MainActor
     func testMicInterruptionFlipsToTapModeAndStorageErrorsSurfaceCorrectNotice() async throws {
         let root = try self.scratch()
         let suite = "watch-glow-errors-\(UUID().uuidString)"

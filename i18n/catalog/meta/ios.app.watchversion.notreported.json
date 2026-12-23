@@ -1,0 +1,16 @@
+{
+  "description": "Value shown when the watch hasn't told the iPhone its solstone version.",
+  "context": "Apple Watch page on iPhone, version card.",
+  "surfaces": [
+    "watchsourcedetailviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "7e3ee78831767c3150ae741114547e67ac84727c9fa4ab2d8dce311f055f7989",
+  "risk": "routine",
+  "auto_merge": true
+}

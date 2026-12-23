@@ -31,13 +31,26 @@ nonisolated struct WatchGlowWristPose: Sendable {
         guard let cur = current.normalized else { return false }
         if cur.z > 0.25 { return true }
         if let base = openedAt?.normalized {
-            let cosine = min(1.0, max(-1.0, cur.dot(base)))
-            let angleDeg = acos(cosine) * 180.0 / .pi
-            if angleDeg > 38.0 && cur.z > -0.35 {
+            if Self.angle(cur, base) > 38.0 && cur.z > -0.35 {
                 return true
             }
         }
         return false
+    }
+
+    /// watchOS reports a hand over the watch the same way as its idle dim. What separates them is
+    /// time: the screen stays on for at least 15 seconds after a touch or a wake, so a sooner dim
+    /// with the watch still held where the owner was looking at it is a hand over the glass. A
+    /// watch that has moved, such as up to the mouth to speak, is not covered.
+    static func isCovered(current: Gravity, viewing: Gravity?, secondsSinceTouch: Double) -> Bool {
+        guard secondsSinceTouch < 12, let cur = current.normalized, let base = viewing?.normalized else {
+            return false
+        }
+        return Self.angle(cur, base) < 20
+    }
+
+    private static func angle(_ a: Gravity, _ b: Gravity) -> Double {
+        acos(min(1.0, max(-1.0, a.dot(b)))) * 180.0 / .pi
     }
 }
 
@@ -55,6 +68,8 @@ final class WatchGlowWristMonitor {
         return q
     }()
     @ObservationIgnored private var openedAt: WatchGlowWristPose.Gravity?
+    /// Where the watch was held when the owner last touched it.
+    @ObservationIgnored private var viewing: WatchGlowWristPose.Gravity?
     @ObservationIgnored private var latest: WatchGlowWristPose.Gravity?
     @ObservationIgnored private var consecutiveDown = 0
     @ObservationIgnored private var onWristDown: (@MainActor () -> Void)?
@@ -76,8 +91,8 @@ final class WatchGlowWristMonitor {
     func start(onWristDown: @escaping @MainActor () -> Void) {
         self.stop()
         self.onWristDown = onWristDown
-        guard self.manager.isDeviceMotionAvailable else { return }
         self.active = true
+        guard self.manager.isDeviceMotionAvailable else { return }
         self.manager.deviceMotionUpdateInterval = 0.2
         let handler = Self.makeDeviceMotionHandler { [weak self] sample in
             Task { @MainActor [weak self] in
@@ -87,9 +102,16 @@ final class WatchGlowWristMonitor {
         self.manager.startDeviceMotionUpdates(to: self.queue, withHandler: handler)
     }
 
-    func checkOnDim() {
+    func markViewing() {
+        self.viewing = self.latest
+    }
+
+    func checkOnDim(secondsSinceTouch: Double) {
         guard self.active, let latest = self.latest else { return }
-        if WatchGlowWristPose.isWristDown(current: latest, openedAt: self.openedAt) {
+        if WatchGlowWristPose.isWristDown(current: latest, openedAt: self.openedAt)
+            || WatchGlowWristPose.isCovered(
+                current: latest, viewing: self.viewing ?? self.openedAt, secondsSinceTouch: secondsSinceTouch
+            ) {
             self.triggerDown()
         }
     }
@@ -97,6 +119,7 @@ final class WatchGlowWristMonitor {
     func stop() {
         self.active = false
         self.openedAt = nil
+        self.viewing = nil
         self.latest = nil
         self.consecutiveDown = 0
         self.onWristDown = nil

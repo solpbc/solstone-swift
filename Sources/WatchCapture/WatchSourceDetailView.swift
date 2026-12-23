@@ -143,6 +143,7 @@ private extension WatchSourceDetailView {
             SourceDetailBlock(title: card.header) {
                 self.setupCardBlock(card)
             }
+            self.shareDiagnosticsLink(summary: self.summary)
         case .celebrate:
             self.celebrationBanner
             self.steadyContent
@@ -154,15 +155,18 @@ private extension WatchSourceDetailView {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            self.shareDiagnosticsLink(summary: self.summary)
         }
-
-        self.shareDiagnosticsLink(summary: self.summary)
     }
 
     @ViewBuilder
     var steadyContent: some View {
         SourceDetailBlock(title: SourceVocabulary.watchStateBlockTitle) {
             self.stateBlock
+        }
+
+        SourceDetailBlock(title: AppStrings.ios_app_watchversion_title()) {
+            self.versionBlock
         }
 
         SourceDetailBlock(title: SourceVocabulary.watchDiagnosticsBlockTitle) {
@@ -189,7 +193,44 @@ private extension WatchSourceDetailView {
                 .buttonStyle(BrandQuietButtonStyle())
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .accessibilityIdentifier("watch.stoppedItself.dismiss")
-            } else if case .installedActive(.stuck(.watchAppUpdate)) = lane {
+            }
+        }
+    }
+
+    /// Which solstone the watch runs, beside the one this iPhone has for it.
+    var versionBlock: some View {
+        let versions = WatchAppVersions(self.pipelineInput)
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                LabeledContent(
+                    AppStrings.ios_app_watchversion_watch(),
+                    value: versions.watch ?? AppStrings.ios_app_watchversion_notreported()
+                )
+                if let latest = versions.latest {
+                    LabeledContent(AppStrings.ios_app_watchversion_latest(), value: latest)
+                }
+            }
+            .monospacedDigit()
+
+            switch versions.state {
+            case .current:
+                Label(AppStrings.ios_app_watchversion_current(), systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            case .unknown:
+                Text(AppStrings.ios_app_watchversion_unknown())
+                    .foregroundStyle(.secondary)
+            case .behind:
+                Text(AppStrings.ios_app_watchversion_behind())
+                    .fontWeight(.semibold)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(SourceVocabulary.watchAppUpdateHowToSummary)
+                        .fontWeight(.semibold)
+                    Text(SourceVocabulary.watchAppUpdateHowToBody)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if case .installedActive(.stuck(.watchAppUpdate)) = self.watchPipelineAssembly.lane {
                 Button(AppStrings.ios_watch_removedapp_action()) {
                     self.watchLink.resetUninstalledWatchApp()
                 }
@@ -197,19 +238,9 @@ private extension WatchSourceDetailView {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .accessibilityIdentifier("watch.watchAppUpdate.removedApp")
             }
-            if let howTo = verdict.howTo {
-                DisclosureGroup {
-                    Text(howTo.body)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 4)
-                } label: {
-                    Text(howTo.summary)
-                        .font(.subheadline.weight(.semibold))
-                }
-            }
-            self.steadyDetailsDisclosure(verdict)
         }
+        .font(.subheadline)
+        .accessibilityIdentifier("watch.versions")
     }
 
     func verdictBlock(_ verdict: WatchSteadyVerdict) -> some View {
@@ -251,7 +282,7 @@ private extension WatchSourceDetailView {
             self.watchBlock
         } label: {
             Text(verdict.detailsSummary)
-                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.leading)
         }
         .accessibilityLabel(verdict.detailsSummary)
     }
@@ -286,7 +317,8 @@ private extension WatchSourceDetailView {
     var diagnosticsBlock: some View {
         let summary = self.summary
         let rows = summary.diagnosticsRows
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 14) {
+            self.steadyDetailsDisclosure(self.watchSteadyVerdict)
             DisclosureGroup(SourceVocabulary.watchTechnicalDetailTitle) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(rows) { row in
@@ -294,6 +326,7 @@ private extension WatchSourceDetailView {
                     }
                 }
             }
+            self.shareDiagnosticsLink(summary: summary)
         }
         .font(.subheadline)
     }

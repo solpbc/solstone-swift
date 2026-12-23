@@ -20,7 +20,6 @@ nonisolated struct WatchSteadyVerdict: Equatable, Sendable {
     let headline: String
     let sentence: String
     let nextStep: String?
-    let howTo: WatchSetupDisclosure?
     let presenceLine: String?
     let todayLine: String?
     let detailsSummary: String
@@ -79,7 +78,6 @@ nonisolated enum WatchSteadyVerdictReducer {
                 headline: stuck == .watchAppUpdate ? reason : SourceVocabulary.watchStuckNoticeTitle,
                 sentence: stuck == .watchAppUpdate ? SourceVocabulary.watchAppUpdateSentence : reason,
                 nextStep: stuck.nextStep,
-                howTo: stuck.howTo,
                 presenceLine: presenceLine,
                 todayLine: todayLine,
                 detailsSummary: detailsSummary
@@ -174,7 +172,6 @@ private extension WatchSteadyVerdictReducer {
         headline: String,
         sentence: String,
         nextStep: String?,
-        howTo: WatchSetupDisclosure? = nil,
         presenceLine: String?,
         todayLine: String?,
         detailsSummary: String
@@ -185,7 +182,6 @@ private extension WatchSteadyVerdictReducer {
             headline: headline,
             sentence: sentence,
             nextStep: nextStep,
-            howTo: howTo,
             presenceLine: presenceLine,
             todayLine: todayLine,
             detailsSummary: detailsSummary,
@@ -294,14 +290,40 @@ private extension WatchPipelineStuck {
             SourceVocabulary.watchPipelineOrphanStuckNextStep
         }
     }
+}
 
-    nonisolated var howTo: WatchSetupDisclosure? {
-        guard self == .watchAppUpdate else {
-            return nil
+/// The solstone version on the watch beside the one this iPhone has for it. The watch app ships
+/// inside the iPhone app, so the iPhone's own build is the newest a watch can get from it.
+nonisolated struct WatchAppVersions: Equatable, Sendable {
+    enum State: Equatable, Sendable {
+        case current
+        case behind
+        case unknown
+    }
+
+    let watch: String?
+    let latest: String?
+    let state: State
+
+    init(_ input: WatchPipelineInput) {
+        let payload = input.watchDiagnostics.payload
+        let watchBuild = payload?.watchAppBuild.value
+        let latestBuild = input.iphoneAppBuild.value
+        self.watch = Self.text(version: payload?.watchAppMarketingVersion.value, build: watchBuild)
+        self.latest = Self.text(version: input.iphoneAppMarketingVersion.value, build: latestBuild)
+        if let watch = watchBuild.flatMap({ Int($0) }), let latest = latestBuild.flatMap({ Int($0) }) {
+            self.state = watch < latest ? .behind : .current
+        } else {
+            self.state = .unknown
         }
-        return WatchSetupDisclosure(
-            summary: SourceVocabulary.watchAppUpdateHowToSummary,
-            body: SourceVocabulary.watchAppUpdateHowToBody
-        )
+    }
+
+    private static func text(version: String?, build: String?) -> String? {
+        switch (version, build) {
+        case let (version?, build?): "\(version) (\(build))"
+        case let (version?, nil): version
+        case let (nil, build?): build
+        case (nil, nil): nil
+        }
     }
 }

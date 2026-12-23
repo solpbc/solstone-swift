@@ -3,36 +3,13 @@
 
 import Foundation
 
+/// The drawing picked for Glow on the iPhone. The watch has no picker of its own.
 nonisolated enum WatchGlowScene: String, CaseIterable, Codable, Hashable, Sendable {
     case stars
     case garden
 
-    var next: Self {
-        self == .stars ? .garden : .stars
-    }
-}
-
-/// Alternates between the two built-in watch drawings (`stars` and `garden`) on each open.
-/// Watch Glow has no scene picker and does not copy the phone's scene choice.
-@MainActor
-final class WatchGlowSceneAlternator {
-    private static let storageKey = "watch.glow.lastOpenedScene"
-    private let defaults: UserDefaults
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-    }
-
-    func nextScene() -> WatchGlowScene {
-        let last = self.defaults.string(forKey: Self.storageKey).flatMap(WatchGlowScene.init(rawValue:))
-        let next: WatchGlowScene = last?.next ?? .stars
-        self.defaults.set(next.rawValue, forKey: Self.storageKey)
-        return next
-    }
-
-    func peekNextScene() -> WatchGlowScene {
-        let last = self.defaults.string(forKey: Self.storageKey).flatMap(WatchGlowScene.init(rawValue:))
-        return last?.next ?? .stars
+    init(picked: String?) {
+        self = picked.flatMap(Self.init(rawValue:)) ?? .stars
     }
 }
 

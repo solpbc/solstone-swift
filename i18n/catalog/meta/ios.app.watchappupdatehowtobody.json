@@ -1,6 +1,6 @@
 {
-  "description": "tap stop on your watch. then, still in solstone, press and hold the side button until the sliders appear, and press and hold the Digital Crown until the watch face appears. your wa",
-  "context": "the solstone app, speaking to the owner.",
+  "description": "Under 'if it doesn't update by itself': what helps when the watch still runs an older version.",
+  "context": "Apple Watch page on iPhone, version card.",
   "surfaces": [
     "sourcevocabularyswift"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 239,
-  "source_revision": "c75f9943a14ac641a9cc947433f39b29635c101e920b224bb95f646d466b1171",
+  "source_revision": "6e195e220df331033023818b1933212f00c3dd05395b7bdc6dce406147b43576",
   "risk": "routine",
   "auto_merge": true
 }

@@ -85,19 +85,11 @@ nonisolated final class WatchGlowTapAndCatalogueTests: XCTestCase {
         XCTAssertGreaterThan(leafCount, 50)
     }
 
-    @MainActor
-    func testSceneAlternatorAlternatesStarsAndGardenWithoutPicker() throws {
-        let suite = "watch-glow-scene-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        let alternator = WatchGlowSceneAlternator(defaults: defaults)
-        XCTAssertEqual(alternator.peekNextScene(), .stars)
-        XCTAssertEqual(alternator.nextScene(), .stars)
-        XCTAssertEqual(alternator.peekNextScene(), .garden)
-        XCTAssertEqual(alternator.nextScene(), .garden)
-        XCTAssertEqual(alternator.nextScene(), .stars)
-        XCTAssertEqual(alternator.nextScene(), .garden)
+    func testSceneIsThePhonePickAndFallsBackToThePhoneDefault() {
+        XCTAssertEqual(WatchGlowScene(picked: "garden"), .garden)
+        XCTAssertEqual(WatchGlowScene(picked: "stars"), .stars)
+        XCTAssertEqual(WatchGlowScene(picked: nil), .stars)
+        XCTAssertEqual(WatchGlowScene(picked: "a drawing from a newer iphone"), .stars)
     }
 
     @MainActor

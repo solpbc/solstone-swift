@@ -77,8 +77,13 @@ nonisolated struct WatchGlowCurtainMotion: Sendable {
         if self.position <= 0 && !self.open { return }
         let distance = self.open ? 1 - self.position : self.position
         let speed = (self.open ? -1.0 : 1.0) * (velocity ?? 0)
-        let flick = origin >= 0 && distance > 0.1 && speed > 1.5
-        let commit = velocity != nil && (distance > 0.42 || flick)
+        // Closing takes less than opening. A thumb slows before it lifts and starts at the edge, so
+        // a swipe up of a quarter of the face is a decision; a pull that opens a microphone needs more.
+        let far = self.open ? 0.22 : 0.42
+        let fast = self.open ? 0.6 : 1.5
+        let flick = origin >= 0 && distance > 0.1 && speed > fast
+        // A cancelled pull never opens a microphone. A cancelled swipe up still meant to close.
+        let commit = velocity == nil ? self.open && distance > 0.15 : distance > far || flick
         self.settle(commit: commit, at: now)
     }
 
