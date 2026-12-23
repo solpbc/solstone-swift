@@ -10,6 +10,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - on iphone and ipad, lines that count things now read right when there is only one, such as "1 of 1 note in your journal".
 - on iphone and ipad, in languages other than English, lines that count things, such as how many folders are on, now use the right form when there is only one, and lines about alerts now read as one natural sentence.
+- on iphone and ipad, in languages other than English, the note that a folder overlaps with another folder or your Obsidian vault now reads right.
 
 ## [2.0.44 (200)] - 2026-12-22
 
