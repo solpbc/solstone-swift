@@ -610,9 +610,9 @@ ios.app.watchdiagnosticsomittedobservationslabel = మినహాయించ�
 
 ios.app.watchdiagnosticsphoneledgerdroppedlabel = ఫోన్ లెడ్జర్‌లో వదిలేసినవి
 
-ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = ఫోన్ లెడ్జర్‌లో హ్యాండాఫ్ చేసి వదిలేసినవి
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = ఫోన్ లెడ్జర్‌లో చేరవేసి వదిలేసినవి
 
-ios.app.watchdiagnosticsphoneledgerhandedlabel = ఫోన్ లెడ్జర్‌లో హ్యాండాఫ్ అయినవి
+ios.app.watchdiagnosticsphoneledgerhandedlabel = ఫోన్ లెడ్జర్‌లో చేరవేసినవి
 
 ios.app.watchdiagnosticsphoneledgerlabel = ఫోన్ లెడ్జర్
 
@@ -1110,9 +1110,9 @@ ios.home.panecontent4 = నెట్‌వర్క్
 
 ios.home.panecontent5 = నెట్‌వర్క్: { $hole1 }
 
-ios.home.panecontent6 = టన్నెల్ మళ్లీ కనెక్ట్ అయిన సార్లు: { $reconnectCount }
+ios.home.panecontent6 = టన్నెల్ మళ్ళీ కనెక్ట్ చేసే ప్రయత్నాలు: { $reconnectCount }
 
-ios.home.panecontent7 = టన్నెల్ మళ్లీ కనెక్ట్ అయిన సార్లు
+ios.home.panecontent7 = టన్నెల్ మళ్ళీ కనెక్ట్ చేసే ప్రయత్నాలు
 
 ios.home.panecontent8 = అప్‌టైమ్
 
@@ -1446,7 +1446,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = మీ
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, మీరు తెరిచే గ్లోల సమయంలో solstone యాప్ ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, అలాగే మీరు తెరిచే గ్లోల సమయంలో solstone యాప్ ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = మీరు ఆన్ చేసిన ఫోటో మూలాల వివరాలను solstone యాప్ చదువుతుంది. స్క్రీన్‌షాట్‌లు లేదా మీ జర్నల్ ఎంచుకున్న ఫోటోల చిన్న కాపీలను మాత్రమే స్వీకరించి మీ జర్నల్‌లో చేర్చుతుంది. మీ ఫోటో లైబ్రరీలో ఏదీ మారదు. దాచిన ఫోటోలను ఎప్పుడూ చదవదు.
 
@@ -1732,7 +1732,7 @@ ios.safarisource.insafariopenthepage = Safariలో పేజీ మెనూ �
 
 ios.safarisource.insafaritaptheextensions = Safariలో చిరునామా బార్‌లోని ఎక్స్‌టెన్షన్‌ల బటన్‌ను ట్యాప్ చేసి solstoneను ఆన్ చేయండి.
 
-ios.safarisource.insettingsgotoapps = సెట్టింగ్‌లలో యాప్‌లు, Safari, ఎక్స్‌టెన్షన్‌లు, solstoneకు వెళ్లండి. "ఎక్స్‌టెన్షన్‌ను అనుమతించండి" ఆన్‌లో ఉంటే, "అన్ని వెబ్‌సైట్‌లు" (లేదా "ఇతర వెబ్‌సైట్‌లు") అనే దాన్ని "అనుమతించండి" అని సెట్ చేయండి. అది ప్రతి వెబ్‌సైట్, మీరు తర్వాత సందర్శించేవి కూడా. సైట్‌లను మినహాయించవచ్చు.
+ios.safarisource.insettingsgotoapps = సెట్టింగ్‌లలో యాప్‌లు, Safari, ఎక్స్‌టెన్షన్‌లు, solstoneకు వెళ్లండి. "ఎక్స్‌టెన్షన్‌ను అనుమతించండి" ఆన్‌లో ఉంచి, "అన్ని వెబ్‌సైట్‌లు" (లేదా "ఇతర వెబ్‌సైట్‌లు") అనే దాన్ని "అనుమతించండి" అని సెట్ చేయండి. అంటే మీరు తర్వాత సందర్శించేవాటితో సహా ప్రతి వెబ్‌సైట్. సైట్‌లను మినహాయించవచ్చు.
 
 ios.safarisource.itsworking = పని చేస్తోంది.
 
@@ -1746,9 +1746,9 @@ ios.safarisource.notonyetifsettings = ఇంకా ఆన్ కాలేదు.
 
 ios.safarisource.notpaired = మీరు పెయిరింగ్ చేసే వరకు యాప్ ఏదీ స్వీకరించదు.
 
-ios.safarisource.onceitssetopenany = సెట్ అయాక, Safariలో ఏదైనా సైట్ తెరవండి, తర్వాత పేజీ మెనూ నుండి solstone తెరిచి అది ఆన్‌లో ఉందో సరిచూడండి.
+ios.safarisource.onceitssetopenany = సెట్ అయ్యాక, Safariలో ఏదైనా సైట్ తెరవండి, తర్వాత పేజీ మెనూ నుండి solstone తెరిచి అది ఆన్‌లో ఉందో సరిచూడండి.
 
-ios.safarisource.onceitssetopenany2 = సెట్ అయాక, Safariలో ఏదైనా సైట్ తెరవండి, తర్వాత చిరునామా బార్‌లోని ఎక్స్‌టెన్షన్‌ల బటన్ నుండి solstone తెరిచి అది ఆన్‌లో ఉందో సరిచూడండి.
+ios.safarisource.onceitssetopenany2 = సెట్ అయ్యాక, Safariలో ఏదైనా సైట్ తెరవండి, తర్వాత చిరునామా బార్‌లోని ఎక్స్‌టెన్షన్‌ల బటన్ నుండి solstone తెరిచి అది ఆన్‌లో ఉందో సరిచూడండి.
 
 ios.safarisource.oneswitchinsettingsflip = సెట్టింగ్‌లలో ఒక స్విచ్. దాన్ని ఆన్ చేయండి, తర్వాత ఇక్కడికి తిరిగి రండి.
 
@@ -1794,7 +1794,7 @@ ios.safarisource.whichsitesdoyouwant = మీ జర్నల్‌లో ఏ �
 
 ios.safarisource.whileclosed = ఇది ఆన్‌లో ఉన్నప్పుడు, ఈ యాప్ మూసి ఉన్నా, మీరు అనుమతించిన సైట్‌ల నుండి solstone ఎక్స్‌టెన్షన్ పేజీలను స్వీకరిస్తూనే ఉంటుంది. పేజీలు ఈ పరికరంలో వేచి ఉంటాయి, మీరు ఈ యాప్‌ను తర్వాత తెరిచినప్పుడు మీ జర్నల్‌లోకి వెళ్తాయి.
 
-ios.safarisource.withallowextensiononset = "ఎక్స్‌టెన్షన్‌ను అనుమతించండి" ఆన్‌లో ఉంటే, సెట్టింగ్‌లలో "అన్ని వెబ్‌సైట్‌లు" (లేదా "ఇతర వెబ్‌సైట్‌లు") అనే దాన్ని "అనుమతించండి" అని సెట్ చేయండి. అది ప్రతి వెబ్‌సైట్, మీరు తర్వాత సందర్శించేవి కూడా. సైట్‌లను మినహాయించవచ్చు.
+ios.safarisource.withallowextensiononset = "ఎక్స్‌టెన్షన్‌ను అనుమతించండి" ఆన్‌లో ఉంచి, సెట్టింగ్‌లలో "అన్ని వెబ్‌సైట్‌లు" (లేదా "ఇతర వెబ్‌సైట్‌లు") అనే దాన్ని "అనుమతించండి" అని సెట్ చేయండి. అంటే మీరు తర్వాత సందర్శించేవాటితో సహా ప్రతి వెబ్‌సైట్. సైట్‌లను మినహాయించవచ్చు.
 
 ios.safarisource.yourfirstpagejustcame = మీ మొదటి పేజీ ఇప్పుడే వచ్చింది. అది మీ జర్నల్‌కు వెళ్తోంది.
 
@@ -2374,15 +2374,15 @@ ios.watch.lastfactrows8 = ఇంకా ఏమీ లేదు
 
 ios.watch.lastfacts = చివరి వాస్తవాలు
 
-ios.watch.ledgertimestampparts = వదిలిన కాలం { $hole1 }
+ios.watch.ledgertimestampparts = వదిలిన తర్వాత గడిచిన సమయం { $hole1 }
 
 ios.watch.ledgertimestampparts2 = వదిలిన సమయం { $hole1 }
 
-ios.watch.ledgertimestampparts3 = చేరవేత కాలం { $hole1 }
+ios.watch.ledgertimestampparts3 = చేరవేత తర్వాత గడిచిన సమయం { $hole1 }
 
 ios.watch.ledgertimestampparts4 = చేరవేత సమయం { $hole1 }
 
-ios.watch.ledgertimestampparts5 = అందిన కాలం { $hole1 }
+ios.watch.ledgertimestampparts5 = అందిన తర్వాత గడిచిన సమయం { $hole1 }
 
 ios.watch.ledgertimestampparts6 = అందిన సమయం { $hole1 }
 
@@ -2462,7 +2462,7 @@ ios.watch.pruneandpersist = వాచ్ లెడ్జర్‌ను సే�
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; Apple వరుసలో { $observedFileTransferCount }; యాక్టివ్ { $activeManifestCount }
 
-ios.watch.reconciliationtext = సరిపోలినవి { $matched }, యాప్‌లో యాక్టివ్‌గా ఉండి Apple వరుసలో లేనివి { $appActiveNotObserved }, నకళ్లు { $duplicate }, సరిపోలే రికార్డు లేనివి { $orphaned }, చదవలేనివి { $unparseable }
+ios.watch.reconciliationtext = సరిపోలినవి { $matched }, యాప్‌లో యాక్టివ్‌గా ఉండి Apple వరుసలో లేనివి { $appActiveNotObserved }, నకళ్లు { $duplicate }, సరిపోలే యాక్టివ్ నమోదు లేనివి { $orphaned }, చదవలేనివి { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = బ్యాక్‌గ్రౌండ్ మేల్కొలుపు
 
@@ -2961,7 +2961,7 @@ ios.presentation.watchpipelinereducer.n158 = యాప్‌లో యాక్�
 
 ios.presentation.watchpipelinereducer.n159 = నకలు
 
-ios.presentation.watchpipelinereducer.n160 = సరిపోలే రికార్డు లేదు
+ios.presentation.watchpipelinereducer.n160 = సరిపోలే యాక్టివ్ నమోదు లేదు
 
 ios.presentation.watchpipelinereducer.n161 = పార్స్ కాలేదు
 
@@ -3225,7 +3225,7 @@ ios.app.importholdmark = మీరు మీ జర్నల్ మార్క�
 
 ios.app.importholdrefused = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
 
-ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు దిగుమతులు వేచి ఉంటాయి.
+ios.app.importholdupdate = మీ జర్నల్ అప్‌డేట్ అయ్యే వరకు దిగుమతులు వేచి ఉంటాయి.
 
 ios.app.importholdoffline = మీ జర్నల్ మళ్ళీ కనెక్ట్ అవ్వడానికి వేచి ఉంది.
 
@@ -3341,7 +3341,7 @@ ios.photos.tile.choose = స్కాన్ అయింది. స్వీక�
 
 ios.photos.tile.progress = మొత్తం { $total }లో { $done } సరిచూసింది
 
-ios.photos.tile.paused = పాజ్ అయి ఉంది. ఫోటోలు ఏవీ స్వీకరించబడటం లేదు.
+ios.photos.tile.paused = పాజ్ అయి ఉంది. ఫోటోలు ఏవీ రావడం లేదు.
 
 ios.photos.tile.albumcheck = ఫోటోల సింక్ ఆగింది. solstone అప్‌డేట్ ఉందో సరిచూడండి.
 
@@ -3381,11 +3381,11 @@ ios.photos.fact.keepswhatsin = మీరు పాజ్ చేసినా ల�
 
 ios.photos.reason.unpaired = మీ లైబ్రరీని స్కాన్ చేసి, ఏ ఫోటోలు స్వీకరించాలో ఎంచుకోవడానికి ముందు జర్నల్‌ను కనెక్ట్ చేయండి.
 
-ios.photos.reason.limitedprompt = మీరు ఎంచుకున్న ఫోటోలను మాత్రమే ios పంచుకుంటోంది. అందువల్ల solstone యాప్ మీ లైబ్రరీని స్కాన్ చేయలేకపోతోంది. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ ఇవ్వండి.
+ios.photos.reason.limitedprompt = మీరు ఎంచుకున్న ఫోటోలను మాత్రమే ios పంచుకుంటోంది. అందువల్ల solstone యాప్ మీ లైబ్రరీని స్కాన్ చేయలేకపోతోంది. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్‌ను అనుమతించండి.
 
-ios.photos.reason.declined = solstone యాప్ మీ ఫోటోలను చదవలేకపోతోంది. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ ఇవ్వండి.
+ios.photos.reason.declined = solstone యాప్ మీ ఫోటోలను చదవలేకపోతోంది. దీన్ని ఆన్ చేయడానికి ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్‌ను అనుమతించండి.
 
-ios.photos.reason.limitedlater = మీరు ఎంచుకున్న ఫోటోలను మాత్రమే ios పంచుకుంటోంది. అందువల్ల కొత్త ఫోటోలు రావు. ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్ ఇవ్వండి.
+ios.photos.reason.limitedlater = మీరు ఎంచుకున్న ఫోటోలను మాత్రమే ios పంచుకుంటోంది. అందువల్ల కొత్త ఫోటోలు రావు. ios సెట్టింగ్‌లలో పూర్తి యాక్సెస్‌ను అనుమతించండి.
 
 ios.photos.reason.offlater = ios సెట్టింగ్‌లలో ఫోటో యాక్సెస్ ఆఫ్‌లో ఉంది. అందువల్ల కొత్తవి రావు. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
@@ -3561,9 +3561,9 @@ ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
 ios.folders.estgloss = 5 నిమిషాల్లో మారిన ఫైళ్లు ఒకే సెగ్మెంట్‌లోకి వస్తాయి. వివరాలు మాత్రమే ఉన్న ఫైళ్లకు ఆలోచనలు అవసరం లేదు.
 
-ios.folders.estunpaired = అంచనా చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఇప్పుడే నిర్ధారించవచ్చు. ఫైళ్లు ఈ పరికరంలో వేచి ఉంటాయి.
+ios.folders.estunpaired = అంచనా చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి. అయినా నిర్ధారించవచ్చు. ఫైళ్లు ఈ పరికరంలో వేచి ఉంటాయి.
 
-ios.folders.estoffline = మీ జర్నల్ ఆఫ్‌లైన్‌లో ఉండగా అంచనా అందుబాటులో ఉండదు. ఇప్పుడే నిర్ధారించవచ్చు. ఫైళ్లు ఈ పరికరంలో వేచి ఉంటాయి.
+ios.folders.estoffline = మీ జర్నల్ ఆఫ్‌లైన్‌లో ఉండగా అంచనా అందుబాటులో ఉండదు. అయినా నిర్ధారించవచ్చు. ఫైళ్లు ఈ పరికరంలో వేచి ఉంటాయి.
 
 ios.folders.cloud.heading = iCloud
 
@@ -4160,13 +4160,13 @@ ios.home.taprecoverytitle = "{ $title }" తెరవడం సాధ్యం �
 ios.home.testrequested = { $device } కోసం పరీక్ష అభ్యర్థించబడింది.
 ios.home.tile.a11y.hint = ఈ టైల్‌ను తెరుస్తుంది
 ios.home.tile.a11y.kind = టైల్
-ios.home.tile.a11y.moved = { $count } లో { $position } స్థానానికి తరలింది
+ios.home.tile.a11y.moved = { $count }లో { $position }వ స్థానానికి తరలింది
 ios.home.tile.menu.earlier = ముందుకు తరలించండి
 ios.home.tile.menu.later = వెనుకకు తరలించండి
 ios.home.tile.menu.unpin = హోమ్ నుండి తీసివేయండి
 ios.home.tile.offline = కనెక్ట్ అయ్యాక తెరుచుకుంటుంది
 ios.home.tile.origin.agent = { $agent } తయారు చేసింది
-ios.home.tile.origin.file = ఫైల్ నుండి చేర్చారు
+ios.home.tile.origin.file = ఫైల్ నుండి చేర్చినది
 ios.home.tile.origin.record = @{ $handle } నుండి
 ios.home.tile.origin.record.nohandle = పబ్లిక్ టైల్
 ios.intents.glowmode = దీనితో స్టార్ట్ చేయండి
@@ -4344,7 +4344,7 @@ ios.glow.watch.note.body.islept.badly.label = చెడుగా
 ios.glow.watch.note.body.islept.badly.note = నాకు నిద్ర సరిగా పట్టలేదు
 ios.glow.watch.note.body.islept.toolittle.label = చాలా తక్కువ
 ios.glow.watch.note.body.islept.toolittle.note = నేను సరిపడా నిద్రపోలేదు
-ios.glow.watch.note.body.islept.alot.label = చాలా ఎక్కువ
+ios.glow.watch.note.body.islept.alot.label = చాలా
 ios.glow.watch.note.body.islept.alot.note = నేను చాలా నిద్రపోయాను
 ios.glow.watch.note.body.islept.wokeupalot.label = చాలాసార్లు లేచాను
 ios.glow.watch.note.body.islept.wokeupalot.note = నిన్న రాత్రి చాలాసార్లు నిద్ర లేచాను
@@ -4365,7 +4365,7 @@ ios.glow.watch.note.body.ijustate.somethinglight.label = తేలికపా�
 ios.glow.watch.note.body.ijustate.somethinglight.note = ఇప్పుడే తేలికపాటిది తిన్నాను
 ios.glow.watch.note.body.ijustate.somethingheavy.label = బరువైనది
 ios.glow.watch.note.body.ijustate.somethingheavy.note = ఇప్పుడే బరువైనది తిన్నాను
-ios.glow.watch.note.body.ijustate.alot.label = చాలా ఎక్కువ
+ios.glow.watch.note.body.ijustate.alot.label = చాలా
 ios.glow.watch.note.body.ijustate.alot.note = నేను చాలా తిన్నాను
 ios.glow.watch.note.body.ijustate.skippedameal.label = ఒక పూట భోజనం మానేశాను
 ios.glow.watch.note.body.ijustate.skippedameal.note = నేను ఒక పూట భోజనం మానేశాను
