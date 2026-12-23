@@ -804,7 +804,7 @@ ios.app.watchactivationlabel = Aktivierung
 
 ios.app.watchactivationnotactivated = nicht aktiviert
 
-ios.app.watchappupdatehowtobody = halte deine Uhr in der Nähe dieses iPhones. wenn solstone an ist, tippe auf deiner Uhr auf Stopp. falls es sich noch nicht aktualisiert hat, schalte deine Uhr aus und wieder ein. sobald es aktualisiert ist, öffne solstone und tippe erneut auf Start. alles, was noch nicht gesendet wurde, bleibt darauf.
+ios.app.watchappupdatehowtobody = halte deine Uhr in der Nähe dieses iPhones. wenn solstone an ist, tippe auf deiner Uhr auf stoppen. falls es sich noch nicht aktualisiert hat, schalte deine Uhr aus und wieder ein. sobald es aktualisiert ist, öffne solstone und tippe erneut auf starten. alles, was noch nicht gesendet wurde, bleibt darauf.
 
 ios.app.watchappupdatehowtosummary = falls es sich nicht von selbst aktualisiert
 
@@ -4636,8 +4636,8 @@ ios.home.testrequested.ipad = Test für dieses iPad angefordert.
 ios.home.testrequested.iphone = Test für dieses iPhone angefordert.
 
 ios.home.unreadcount = { $count ->
-    [one] { $count } ungelesen in deinem Journal. funktioniert auch, wenn Hinweise aus sind.
-   *[other] { $count } ungelesen in deinem Journal. funktioniert auch, wenn Hinweise aus sind.
+    [one] { $count } ungelesen in deinem Journal. funktioniert auch, wenn Mitteilungen aus sind.
+   *[other] { $count } ungelesen in deinem Journal. funktioniert auch, wenn Mitteilungen aus sind.
     }
 
 ios.home.waitingtosynccount = { $count ->

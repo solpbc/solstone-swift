@@ -4553,7 +4553,7 @@ ios.home.testrequested.ipad = 已为这台 ipad 请求发送测试通知。
 ios.home.testrequested.iphone = 已为这台 iphone 请求发送测试通知。
 
 ios.home.unreadcount = { $count ->
-   *[other] 你的 journal 里有 { $count } 条未读。即使提醒关闭也有效。
+   *[other] 你的 journal 里有 { $count } 条未读。即使关闭提醒也可用。
     }
 
 ios.home.waitingtosynccount = { $count ->
@@ -4569,7 +4569,7 @@ ios.photos.page.progresscount = { $count ->
     }
 
 ios.photos.page.scanning.progresscount = { $count ->
-   *[other] 正在扫描 { $checked }/{ $total } 项…仅读取详细信息，尚未迁入照片。扫描完成前保持 solstone 应用打开。
+   *[other] 正在扫描 { $checked }/{ $total } 项…仅读取详细信息，还未导入照片。扫描完成前保持 solstone 应用打开。
     }
 
 ios.photos.tile.progresscount = { $count ->

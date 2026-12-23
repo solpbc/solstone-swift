@@ -4742,9 +4742,9 @@ ios.photos.page.progresscount = { $count ->
     }
 
 ios.photos.page.scanning.progresscount = { $count ->
-    [one] examinando { $checked } de { $total } elemento… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen.
-    [many] examinando { $checked } de { $total } de elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen.
-   *[other] examinando { $checked } de { $total } elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen.
+    [one] examinando { $checked } de { $total } elemento… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine la revisión.
+    [many] examinando { $checked } de { $total } de elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine la revisión.
+   *[other] examinando { $checked } de { $total } elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine la revisión.
     }
 
 ios.photos.tile.progresscount = { $count ->

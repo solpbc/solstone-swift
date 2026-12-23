@@ -28154,7 +28154,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "halte deine Uhr in der Nähe dieses iPhones. wenn solstone an ist, tippe auf deiner Uhr auf Stopp. falls es sich noch nicht aktualisiert hat, schalte deine Uhr aus und wieder ein. sobald es aktualisiert ist, öffne solstone und tippe erneut auf Start. alles, was noch nicht gesendet wurde, bleibt darauf."
+            "value": "halte deine Uhr in der Nähe dieses iPhones. wenn solstone an ist, tippe auf deiner Uhr auf stoppen. falls es sich noch nicht aktualisiert hat, schalte deine Uhr aus und wieder ein. sobald es aktualisiert ist, öffne solstone und tippe erneut auf starten. alles, was noch nicht gesendet wurde, bleibt darauf."
           }
         },
         "en-US": {
@@ -28196,7 +28196,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ వాచ్‌ను ఈ iphone దగ్గర ఉంచండి. solstone ఆన్‌లో ఉంటే, మీ వాచ్‌లో ఆపండి నొక్కండి. అది ఇంకా అప్‌డేట్ కాకపోతే, మీ వాచ్‌ను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి. అప్‌డేట్ అయ్యాక, solstone తెరిచి మళ్ళీ స్టార్ట్ చేయండి నొక్కండి. అది ఇంకా పంపనివి అన్నీ దానిపైనే ఉంటాయి."
+            "value": "మీ వాచ్‌ను ఈ iphone దగ్గర ఉంచండి. solstone ఆన్‌లో ఉంటే, మీ వాచ్‌లో \"ఆపండి\" నొక్కండి. అది ఇంకా అప్‌డేట్ కాకపోతే, మీ వాచ్‌ను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి. అప్‌డేట్ అయ్యాక, solstone తెరిచి మళ్ళీ \"స్టార్ట్ చేయండి\" నొక్కండి. అది ఇంకా పంపనివి అన్నీ దానిపైనే ఉంటాయి."
           }
         },
         "th": {
@@ -101877,13 +101877,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ ungelesen in deinem Journal. funktioniert auch, wenn Hinweise aus sind."
+                      "value": "⁨%2$@⁩ ungelesen in deinem Journal. funktioniert auch, wenn Mitteilungen aus sind."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ ungelesen in deinem Journal. funktioniert auch, wenn Hinweise aus sind."
+                      "value": "⁨%2$@⁩ ungelesen in deinem Journal. funktioniert auch, wenn Mitteilungen aus sind."
                     }
                   }
                 }
@@ -102135,7 +102135,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "你的 journal 里有 ⁨%2$@⁩ 条未读。即使提醒关闭也有效。"
+                      "value": "你的 journal 里有 ⁨%2$@⁩ 条未读。即使关闭提醒也可用。"
                     }
                   }
                 }
@@ -128745,13 +128745,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%3$@⁩ ఫోటోలో ⁨%2$@⁩ తనిఖీ"
+                      "value": "⁨%3$@⁩ ఫోటోలో ⁨%2$@⁩ తనిఖీ పూర్తి"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%3$@⁩ ఫోటోలలో ⁨%2$@⁩ తనిఖీ"
+                      "value": "⁨%3$@⁩ ఫోటోలలో ⁨%2$@⁩ తనిఖీ పూర్తి"
                     }
                   }
                 }
@@ -128941,19 +128941,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "examinando ⁨%2$@⁩ de ⁨%3$@⁩ de elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen."
+                      "value": "examinando ⁨%2$@⁩ de ⁨%3$@⁩ de elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine la revisión."
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "examinando ⁨%2$@⁩ de ⁨%3$@⁩ elemento… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen."
+                      "value": "examinando ⁨%2$@⁩ de ⁨%3$@⁩ elemento… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine la revisión."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "examinando ⁨%2$@⁩ de ⁨%3$@⁩ elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen."
+                      "value": "examinando ⁨%2$@⁩ de ⁨%3$@⁩ elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine la revisión."
                     }
                   }
                 }
@@ -129143,7 +129143,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "正在扫描 ⁨%2$@⁩/⁨%3$@⁩ 项…仅读取详细信息，尚未迁入照片。扫描完成前保持 solstone 应用打开。"
+                      "value": "正在扫描 ⁨%2$@⁩/⁨%3$@⁩ 项…仅读取详细信息，还未导入照片。扫描完成前保持 solstone 应用打开。"
                     }
                   }
                 }
@@ -130529,13 +130529,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%3$@⁩ లో ⁨%2$@⁩ తనిఖీ అయింది"
+                      "value": "⁨%3$@⁩ లో ⁨%2$@⁩ తనిఖీ పూర్తి"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%3$@⁩ లో ⁨%2$@⁩ తనిఖీ అయ్యాయి"
+                      "value": "⁨%3$@⁩ లో ⁨%2$@⁩ తనిఖీ పూర్తి"
                     }
                   }
                 }
@@ -170521,13 +170521,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ మీ వాచ్‌లో రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గర ఉంచండి."
+                      "value": "మీ వాచ్‌లో ⁨%2$@⁩ ఇక్కడికి రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గర ఉంచండి."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ మీ వాచ్‌లో రావడానికి వేచి ఉన్నాయి. మీ వాచ్‌ను దగ్గర ఉంచండి."
+                      "value": "మీ వాచ్‌లో ⁨%2$@⁩ ఇక్కడికి రావడానికి వేచి ఉన్నాయి. మీ వాచ్‌ను దగ్గర ఉంచండి."
                     }
                   }
                 }

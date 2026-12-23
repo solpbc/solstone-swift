@@ -558,7 +558,7 @@ ios.app.watchactivationlabel = యాక్టివేషన్
 
 ios.app.watchactivationnotactivated = యాక్టివేట్ కాలేదు
 
-ios.app.watchappupdatehowtobody = మీ వాచ్‌ను ఈ iphone దగ్గర ఉంచండి. solstone ఆన్‌లో ఉంటే, మీ వాచ్‌లో ఆపండి నొక్కండి. అది ఇంకా అప్‌డేట్ కాకపోతే, మీ వాచ్‌ను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి. అప్‌డేట్ అయ్యాక, solstone తెరిచి మళ్ళీ స్టార్ట్ చేయండి నొక్కండి. అది ఇంకా పంపనివి అన్నీ దానిపైనే ఉంటాయి.
+ios.app.watchappupdatehowtobody = మీ వాచ్‌ను ఈ iphone దగ్గర ఉంచండి. solstone ఆన్‌లో ఉంటే, మీ వాచ్‌లో "ఆపండి" నొక్కండి. అది ఇంకా అప్‌డేట్ కాకపోతే, మీ వాచ్‌ను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి. అప్‌డేట్ అయ్యాక, solstone తెరిచి మళ్ళీ "స్టార్ట్ చేయండి" నొక్కండి. అది ఇంకా పంపనివి అన్నీ దానిపైనే ఉంటాయి.
 
 ios.app.watchappupdatehowtosummary = అది దానంతట అదే అప్‌డేట్ కాకపోతే
 
@@ -4656,8 +4656,8 @@ ios.obsidian.notesprogresscount = { $count ->
     }
 
 ios.photos.page.progresscount = { $count ->
-    [one] { $total } ఫోటోలో { $done } తనిఖీ
-   *[other] { $total } ఫోటోలలో { $done } తనిఖీ
+    [one] { $total } ఫోటోలో { $done } తనిఖీ పూర్తి
+   *[other] { $total } ఫోటోలలో { $done } తనిఖీ పూర్తి
     }
 
 ios.photos.page.scanning.progresscount = { $count ->
@@ -4666,8 +4666,8 @@ ios.photos.page.scanning.progresscount = { $count ->
     }
 
 ios.photos.tile.progresscount = { $count ->
-    [one] { $total } లో { $done } తనిఖీ అయింది
-   *[other] { $total } లో { $done } తనిఖీ అయ్యాయి
+    [one] { $total } లో { $done } తనిఖీ పూర్తి
+   *[other] { $total } లో { $done } తనిఖీ పూర్తి
     }
 
 ios.screenshots.pageprogresscount = { $count ->
@@ -4711,6 +4711,6 @@ ios.watch.count.waitingfromwatch = { $count ->
     }
 
 ios.watch.count.waitingtocomeover = { $count ->
-    [one] { $count } మీ వాచ్‌లో రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గర ఉంచండి.
-   *[other] { $count } మీ వాచ్‌లో రావడానికి వేచి ఉన్నాయి. మీ వాచ్‌ను దగ్గర ఉంచండి.
+    [one] మీ వాచ్‌లో { $count } ఇక్కడికి రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గర ఉంచండి.
+   *[other] మీ వాచ్‌లో { $count } ఇక్కడికి రావడానికి వేచి ఉన్నాయి. మీ వాచ్‌ను దగ్గర ఉంచండి.
     }
