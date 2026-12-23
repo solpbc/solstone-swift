@@ -1344,7 +1344,7 @@ ios.lookup.migration.decision.unknown.title = memeriksa pilihan Anda
 
 ios.lookup.migration.key.refused.action = pasangkan lagi
 
-ios.lookup.migration.key.refused.body = perangkat ini tidak dapat membuka koneksi tersimpannya ke jurnal Anda. apa pun yang menunggu dikirim masih ada di sini. pasangkan lagi untuk menghubungkan kembali.
+ios.lookup.migration.key.refused.body = perangkat ini tidak dapat membuka koneksi tersimpannya ke jurnal Anda. apa pun yang menunggu dikirim masih ada di sini. pasangkan perangkat ini lagi agar terhubung kembali.
 
 ios.lookup.migration.key.refused.title = pasangkan lagi
 
@@ -1396,7 +1396,7 @@ ios.lookup.migration.replace.offer.title = apakah ini menggantikan salah satu pe
 
 ios.lookup.migration.storage.unavailable.action = detail teknis
 
-ios.lookup.migration.storage.unavailable.body = perangkat ini tidak dapat membaca koneksi tersimpannya. apa pun yang menunggu dikirim belum dihapus.
+ios.lookup.migration.storage.unavailable.body = perangkat ini tidak dapat membaca koneksi tersimpannya. apa pun yang menunggu dikirim tidak dihapus.
 
 ios.lookup.migration.storage.unavailable.title = koneksi tersimpan tidak tersedia
 
@@ -1416,7 +1416,7 @@ ios.lookup.pair.flow.not.changed.body = pemasangan Anda tetap seperti semula. ti
 
 ios.lookup.pair.flow.not.changed.title = tidak berubah
 
-ios.lookup.unknown.journal.body.direct.arguments = sesuatu menjawab perangkat ini di { $address }, dan itu bukan jurnal yang dipasangkan dengan perangkat ini. hal ini dapat berupa perangkat lain yang sekarang memakai alamat tersebut, atau jurnal Anda, jika identitasnya diatur ulang. jika tanda di bawah "yang menjawab" cocok dengan yang ditampilkan jurnal Anda sekarang, pasangkan ulang perangkat ini.
+ios.lookup.unknown.journal.body.direct.arguments = sesuatu menjawab perangkat ini di { $address }, dan itu bukan jurnal yang dipasangkan dengan perangkat ini. ini mungkin perangkat lain yang sekarang memakai alamat tersebut, atau jurnal Anda, jika identitasnya diatur ulang. jika tanda di bawah "yang menjawab" cocok dengan yang ditampilkan jurnal Anda sekarang, pasangkan ulang perangkat ini.
 
 ios.lookup.unknown.journal.body.relay = sesuatu menjawab perangkat ini melalui relai, dan itu bukan jurnal yang dipasangkan dengan perangkat ini. ini kurang pasti dibandingkan koneksi langsung.
 
@@ -1456,7 +1456,7 @@ ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = aplikasi solstone menggunakan Bluetooth untuk menerima audio suara dari jam tangan Garmin yang Anda tautkan, termasuk di latar belakang, dan semuanya masuk ke jurnal Anda.
 
-ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = aplikasi solstone menambahkan acara di kalender Anda ke jurnal Anda. tidak ada yang pergi ke tempat lain.
+ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = aplikasi solstone menambahkan acara di kalender Anda ke jurnal Anda. tidak ada yang dikirim ke tempat lain.
 
 ios.metadata.solstoneswift.nscamerausagedescription = aplikasi solstone menggunakan kamera Anda untuk memindai kode pemasangan jurnal Anda dan selama glow yang Anda buka. apa yang Anda bagikan masuk ke jurnal Anda, atau tetap di perangkat ini sampai Anda menghubungkan jurnal.
 
@@ -1528,7 +1528,7 @@ ios.observer.title = sesi langsung Anda segera berakhir
 
 ios.obsidian.avaultwiththisname = vault dengan nama ini sudah ada di jurnal Anda
 
-ios.obsidian.cantreadthisvaultchoose = tidak dapat membaca vault ini. pilih lagi untuk memulihkan akses.
+ios.obsidian.cantreadthisvaultchoose = tidak dapat membaca vault ini. pilih vault ini lagi untuk memulihkan akses.
 
 ios.obsidian.changesfromanothervaultstay = perubahan dari vault lain tetap di perangkat ini. pilih vault tersebut untuk mengirimnya.
 
@@ -1564,7 +1564,7 @@ ios.obsidian.notonthisdevice = tidak ada di perangkat ini
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.savedobsidianchangescantbe = perubahan Obsidian yang tersimpan tidak dapat dibaca saat ini. coba lagi untuk memuat ulang.
+ios.obsidian.savedobsidianchangescantbe = perubahan Obsidian yang tersimpan tidak dapat dibaca saat ini. coba lagi untuk memuat ulang perubahan tersebut.
 
 ios.obsidian.somenotesneedattentionbefore = beberapa catatan perlu perhatian sebelum dapat sampai ke jurnal Anda.
 
@@ -1826,7 +1826,7 @@ ios.safarisource.onceitssetopenany = setelah diatur, buka situs apa pun di Safar
 
 ios.safarisource.onceitssetopenany2 = setelah diatur, buka situs apa pun di Safari, lalu buka solstone dari tombol ekstensi di bilah alamat untuk memastikan fitur ini aktif.
 
-ios.safarisource.oneswitchinsettingsflip = satu sakelar di Pengaturan. nyalakan, lalu kembali ke sini.
+ios.safarisource.oneswitchinsettingsflip = satu sakelar di Pengaturan. nyalakan sakelarnya, lalu kembali ke sini.
 
 ios.safarisource.openinsafari = buka di Safari
 
@@ -1842,21 +1842,21 @@ ios.safarisource.shareeverysite = bagikan semua situs
 
 ios.safarisource.solstoneisfurtherdownthe = solstone ada di bagian bawah menu halaman. pilih Selalu Izinkan agar tetap berfungsi saat Anda kembali.
 
-ios.safarisource.theextensionisoffturn = ekstensi nonaktif. nyalakan di Pengaturan untuk memulai penerimaan.
+ios.safarisource.theextensionisoffturn = ekstensi nonaktif. nyalakan ekstensinya di Pengaturan untuk memulai penerimaan.
 
 ios.safarisource.toturnitonor = untuk menyalakan atau mematikannya, di Safari, buka menu halaman, lalu Kelola Ekstensi.
 
 ios.safarisource.toturnitonor2 = untuk menyalakan atau mematikannya, di Safari, ketuk tombol ekstensi di bilah alamat, lalu Kelola Ekstensi.
 
-ios.safarisource.turnitonoroff = nyalakan atau matikan di Pengaturan. untuk memasukkan setiap situs ke jurnal Anda, atur Semua Situs Web (atau Situs Web Lainnya) ke Izinkan di sana. untuk mengubah satu situs, buka situs itu, lalu buka solstone dari menu halaman Safari.
+ios.safarisource.turnitonoroff = nyalakan atau matikan ekstensinya di Pengaturan. untuk memasukkan setiap situs ke jurnal Anda, atur Semua Situs Web (atau Situs Web Lainnya) ke Izinkan di sana. untuk mengubah satu situs, buka situs itu, lalu buka solstone dari menu halaman Safari.
 
-ios.safarisource.turnitonoroff2 = nyalakan atau matikan di Pengaturan. untuk memasukkan setiap situs ke jurnal Anda, atur Semua Situs Web (atau Situs Web Lainnya) ke Izinkan di sana. untuk mengubah satu situs, buka situs itu, lalu buka solstone dari tombol ekstensi di bilah alamat Safari.
+ios.safarisource.turnitonoroff2 = nyalakan atau matikan ekstensinya di Pengaturan. untuk memasukkan setiap situs ke jurnal Anda, atur Semua Situs Web (atau Situs Web Lainnya) ke Izinkan di sana. untuk mengubah satu situs, buka situs itu, lalu buka solstone dari tombol ekstensi di bilah alamat Safari.
 
 ios.safarisource.turnontheextension = nyalakan ekstensi
 
 ios.safarisource.unreadable = aplikasi ini tidak dapat memeriksa halaman Safari di perangkat ini saat ini.
 
-ios.safarisource.unreadablecompact = tidak dapat memeriksa saat ini.
+ios.safarisource.unreadablecompact = tidak dapat diperiksa saat ini.
 
 ios.safarisource.valueline = di situs yang Anda izinkan di Safari, ekstensi solstone menerima teks halaman dan tata letak kasarnya, dan semuanya masuk ke jurnal Anda.
 
@@ -1880,7 +1880,7 @@ ios.screenshots.ascreenshotalreadyinyour = tangkapan layar yang sudah ada di jur
 
 ios.screenshots.asksiosforaccessto = meminta akses ke foto Anda kepada iOS.
 
-ios.screenshots.choosehowfarbackto = pilih seberapa jauh ke belakang untuk memulai, lalu masukkan.
+ios.screenshots.choosehowfarbackto = pilih seberapa jauh ke belakang untuk memulai, lalu masukkan tangkapan layarnya.
 
 ios.screenshots.couldntcountyourscreenshots = tidak dapat menghitung tangkapan layar Anda.
 
@@ -2010,7 +2010,7 @@ ios.social.join.needsupdate.body = undangan ini memerlukan versi jurnal Anda yan
 
 ios.social.join.needsupdate.title = jurnal Anda belum dapat membuka undangan ini
 
-ios.social.join.notready.body = jurnal Anda masih disiapkan atau dipulihkan. undangan tetap tersimpan di perangkat ini, sehingga Anda tidak perlu meminta dikirim ulang. selesaikan di jurnal Anda, lalu coba lagi.
+ios.social.join.notready.body = jurnal Anda masih disiapkan atau dipulihkan. undangan tetap tersimpan di perangkat ini, sehingga Anda tidak perlu meminta dikirim ulang. selesaikan prosesnya di jurnal Anda, lalu coba lagi.
 
 ios.social.join.notready.title = jurnal Anda belum siap
 
