@@ -74,7 +74,7 @@ ios.app.addmoretitle = adicionar mais
 
 ios.app.agesignalaskagain = pedir de novo
 
-ios.app.agesignalhold = um pai ou uma mãe, ou um responsável legal, precisa aprovar esta versão do solstone antes que você possa continuar usando.
+ios.app.agesignalhold = um pai ou uma mãe, ou um responsável legal, precisa aprovar esta versão do solstone antes de você continuar usando.
 
 ios.app.agesignalunder13 = o solstone é para pessoas de 13 anos ou mais.
 
@@ -232,7 +232,7 @@ ios.app.gethelp = obter ajuda
 
 ios.app.gettingready = preparando…
 
-ios.app.givethisatileonhome = dar um tile a isto no início
+ios.app.givethisatileonhome = criar um tile para isto no início
 
 ios.app.greetingafternoon = boa tarde
 
@@ -310,7 +310,7 @@ ios.app.importremoveactionlabel = remover { $name }
 
 ios.app.importremovebodylocal = isto remove a cópia neste dispositivo, então ela não chega ao seu diário.
 
-ios.app.importremovebodymissing = a cópia já não está aqui, então isto só tira o item daqui.
+ios.app.importremovebodymissing = a cópia já não está aqui, então isto só a tira daqui.
 
 ios.app.importremovebodyreview = isto remove a cópia neste dispositivo. a cópia que aguarda no seu diário fica lá até você descartar ou ela expirar.
 
@@ -324,7 +324,7 @@ ios.app.importreviewactionlabel = revisar { $name } no seu diário
 
 ios.app.importreviewdetail = salva no seu diário. veja a prévia e confirme para começar.
 
-ios.app.importreviewdetailexpiry = salva no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
+ios.app.importreviewdetailexpiry = salvo no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
 
 ios.app.importreviewexpired = a cópia que aguardava no seu diário expirou. este dispositivo ainda guarda o arquivo.
 
@@ -334,7 +334,7 @@ ios.app.importrowpaused = em pausa em { $sent } de { $total }. continua daqui qu
 
 ios.app.importrowprogress = { $sent } de { $total } ({ $percent }%)
 
-ios.app.importrowresuming = retomando de { $sent } de { $total }
+ios.app.importrowresuming = retomando a partir de { $sent } de { $total }
 
 ios.app.importsendagainaction = enviar de novo para revisão
 
@@ -412,7 +412,7 @@ ios.app.importtrynowactionlabel = tentar { $name } novamente
 
 ios.app.importwaitingdetail = aguardando envio ao seu diário
 
-ios.app.importwaitingforreviewheading = aguardando a sua revisão
+ios.app.importwaitingforreviewheading = aguardando sua revisão
 
 ios.app.init = histórico de compartilhamento rotacionado
 
@@ -436,11 +436,11 @@ ios.app.journallivesconnectaction = conectar
 
 ios.app.journallivesownbody = pareie com o seu diário no seu computador. tudo o que você compartilhou até agora entra.
 
-ios.app.journallivestitle = onde o seu diário fica
+ios.app.journallivestitle = onde seu diário fica
 
 ios.app.journalmarkconfirmbutton = sim, este é o meu diário
 
-ios.app.journalmarkconfirmquestion = este é o seu diário?
+ios.app.journalmarkconfirmquestion = corresponde ao seu diário?
 
 ios.app.journalmarkconfirmsubtext = o seu diário mostra esta mesma marca na página de rede. ela deve corresponder, exatamente.
 
@@ -456,7 +456,7 @@ ios.app.journalmarkcouldnotverifycontinueaccessibility = continuar o pareamento 
 
 ios.app.journalmarkcouldnotverifytitle = não foi possível verificar
 
-ios.app.journalmarkmismatchbutton = não é o seu diário
+ios.app.journalmarkmismatchbutton = não corresponde
 
 ios.app.journalmarkmismatchemailsupport = enviar e-mail para { $url1 }
 
@@ -760,7 +760,7 @@ ios.app.sourcestatereadytosetuplabel = pronta para configurar
 
 ios.app.stalllastreached = último contato { $relative }.
 
-ios.app.stallpairagaindetail = confira se o seu diário está em execução e não está bloqueado por um firewall. se você conecta diretamente, confira se o seu diário está na mesma rede que este dispositivo. se os endereços dele mudaram, parear de novo atualiza esses endereços.
+ios.app.stallpairagaindetail = confira se o seu diário está em execução e não está bloqueado por um firewall. se você se conecta diretamente, confira se o seu diário está na mesma rede que este dispositivo. se os endereços dele mudaram, parear de novo atualiza esses endereços.
 
 ios.app.stalltrieseveryaddress = tenta cada endereço que o seu diário deu a este dispositivo.
 
@@ -864,7 +864,7 @@ ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Watch ACK ma
 
 ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch user info sem ACK
 
-ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → Watch ACK analisável
+ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → Watch ACK interpretável
 
 ios.app.watchdiagnosticsiphonerecognizedacklabel = iPhone → Watch ACK reconhecido
 
@@ -872,17 +872,17 @@ ios.app.watchdiagnosticsomittedactivelabel = ativos omitidos
 
 ios.app.watchdiagnosticsomittedobservationslabel = linhas omitidas
 
-ios.app.watchdiagnosticsphoneledgerdroppedlabel = registro contábil do celular descartado
+ios.app.watchdiagnosticsphoneledgerdroppedlabel = registro de transferências do celular descartado
 
-ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = registro contábil do celular entregue + descartado
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = registro de transferências do celular entregue + descartado
 
-ios.app.watchdiagnosticsphoneledgerhandedlabel = registro contábil do celular entregue
+ios.app.watchdiagnosticsphoneledgerhandedlabel = registro de transferências do celular entregue
 
-ios.app.watchdiagnosticsphoneledgerlabel = registro contábil do celular
+ios.app.watchdiagnosticsphoneledgerlabel = registro de transferências do celular
 
-ios.app.watchdiagnosticsphoneledgerreceivedlabel = registro contábil do celular recebido
+ios.app.watchdiagnosticsphoneledgerreceivedlabel = registro de transferências do celular recebido
 
-ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = registro contábil do celular, entradas retidas
+ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = registro de transferências do celular, entradas retidas
 
 ios.app.watchdiagnosticsrelayassessmentlabel = avaliação do retransmissor
 
@@ -916,7 +916,7 @@ ios.app.watchinstalledlabel = instalado
 
 ios.app.watchinstalledneveropenedsubtext = instalado. agora abra o app solstone no seu relógio.
 
-ios.app.watchlastledgerdetaillabel = último detalhe do registro contábil
+ios.app.watchlastledgerdetaillabel = último detalhe do registro de transferências
 
 ios.app.watchlastreceivedlabel = último recebimento
 
@@ -1134,9 +1134,9 @@ ios.dashboard.passcode = desbloquear com o seu código
 
 ios.dashboard.passcodenote = usa o código do seu dispositivo antes de abrir o painel neste dispositivo. funciona com ou sem um PIN do diário.
 
-ios.dashboard.paused = a trava do painel está em pausa
+ios.dashboard.paused = o bloqueio do painel está em pausa
 
-ios.dashboard.pausednote = a trava do painel está ativada, mas este dispositivo não tem código agora, então este app não pode bloquear o seu painel. o PIN do seu diário ainda bloqueia, se você definiu um. configure um código nos Ajustes, ou desative a trava do painel aqui.
+ios.dashboard.pausednote = o bloqueio do painel está ativado, mas este dispositivo não tem código agora, então este app não pode bloquear o seu painel. o PIN do seu diário ainda bloqueia, se você definiu um. configure um código nos Ajustes, ou desative o bloqueio do painel aqui.
 
 ios.dashboard.permission = desbloquear o painel do seu diário neste dispositivo.
 
@@ -1150,9 +1150,9 @@ ios.dashboard.setup = o desbloqueio do dispositivo ainda não está configurado
 
 ios.dashboard.setupnote = configure um código nos Ajustes para usar o desbloqueio do dispositivo aqui. você também pode definir um PIN do diário nas configurações do seu diário.
 
-ios.dashboard.title = trava do painel
+ios.dashboard.title = bloqueio do painel
 
-ios.dashboard.turnoff = desativar a trava do painel
+ios.dashboard.turnoff = desativar o bloqueio do painel
 
 ios.diagnostics.age.hours = { $hours }h{ $minutes }m
 
@@ -1176,7 +1176,7 @@ ios.diagnostics.body7.native = toque para recolher
 
 ios.diagnostics.copied = copiado
 
-ios.diagnostics.detail = um pedido foi recusado porque o seu diário estava lidando com pedidos demais ao mesmo tempo. o envio tenta de novo automaticamente. se uma página não carregou, tente abri-la de novo.
+ios.diagnostics.detail = uma solicitação foi recusada porque o seu diário estava lidando com solicitações demais ao mesmo tempo. o envio tenta de novo automaticamente. se uma página não carregou, tente abri-la de novo.
 
 ios.diagnostics.detail2 = o solstone vai tentar reconectar. se isto continuar, confira se o seu diário está em execução e se a sua rede está disponível.
 
@@ -1282,9 +1282,9 @@ ios.diagnostics.stuck.retried.items = { $count ->
 
 ios.diagnostics.summary = a conexão com o seu diário terminou
 
-ios.diagnostics.summary2 = o seu diário encerrou um pedido antes do fim
+ios.diagnostics.summary2 = o seu diário encerrou uma solicitação antes do fim
 
-ios.diagnostics.summary3 = o seu diário estava ocupado com outros pedidos
+ios.diagnostics.summary3 = o seu diário estava ocupado com outras solicitações
 
 ios.diagnostics.sync.heading = --- estado da sincronização por fonte ---
 
@@ -1328,7 +1328,7 @@ ios.folders.attention.reason = o app solstone não consegue mais abrir { $folder
 
 ios.folders.attention.tile = não é possível abrir { $folder }.
 
-ios.folders.backfillstatus = os dias mais antigos são processados depois dos dias recentes. acompanhe o andamento no estado, no seu diário.
+ios.folders.backfillstatus = os dias mais antigos são processados depois dos recentes. acompanhe o progresso no estado, no seu diário.
 
 ios.folders.bringinmany = importar { $count } itens
 
@@ -1394,7 +1394,7 @@ ios.folders.estdays = { $count ->
    *[other] { $display } dias
 }
 
-ios.folders.estgloss = arquivos alterados dentro de 5 minutos compartilham um segmento. arquivos só de detalhes não consomem pensamentos.
+ios.folders.estgloss = arquivos alterados em até 5 minutos compartilham um segmento. arquivos só de detalhes não consomem pensamentos.
 
 ios.folders.estheading = trabalho estimado no seu diário
 
@@ -1528,7 +1528,7 @@ ios.folders.photos.interpretationnote = coleções pessoais de fotos deixam o se
 
 ios.folders.photos.keeporiginals = manter os arquivos originais das fotos
 
-ios.folders.photos.keeporiginalsnote = cópias pequenas das fotos escolhidas entram por padrão. ativar isto mantém os arquivos originais (até 64 MB nos formatos compatíveis) daqui para a frente, para fotos escolhidas a partir de agora. fotos que já estão no seu diário ficam como estão.
+ios.folders.photos.keeporiginalsnote = cópias pequenas das fotos escolhidas entram por padrão. ativar isto mantém os arquivos originais (até 64 MB, em formatos aceitos) daqui para a frente, para fotos escolhidas a partir de agora. as fotos que já estão no seu diário continuam como estão.
 
 ios.folders.photos.mixed = pasta mista
 
@@ -1540,7 +1540,7 @@ ios.folders.photos.scanolder = analisar fotos mais antigas
 
 ios.folders.photos.setupintro = o app solstone analisa os detalhes das fotos primeiro para o seu diário poder contar o que há aqui. nenhuma foto entra até você escolher até onde voltar, no seu diário.
 
-ios.folders.photos.statuschoose = análise concluída. abra o seu diário para ver as contagens e escolher o que chega.
+ios.folders.photos.statuschoose = análise concluída. abra o seu diário para ver as contagens e escolher o que entra.
 
 ios.folders.photos.statuscounts = { $selected ->
     [one] { $inJournal } de { $selectedDisplay } foto escolhida no seu diário
@@ -1632,7 +1632,7 @@ ios.folders.refusedprovider = esse app de armazenamento não deixa o app solston
 
 ios.folders.remove = remover a pasta
 
-ios.folders.removebody = nada mais desta pasta vai entrar no seu diário. o que já está no seu diário fica, e nada em { $folder } muda.
+ios.folders.removebody = nada mais desta pasta vai entrar no seu diário. o que já está no seu diário continua lá, e nada em { $folder } muda.
 
 ios.folders.removeheading = remover { $folder } do app solstone?
 
@@ -1840,7 +1840,7 @@ ios.liveactivity.unavailablelabel = não é possível ver o que aguarda
 
 ios.liveactivity.waitingtosync = aguardando sincronizar
 
-ios.liveactivity.yourjournalsection = o seu diário
+ios.liveactivity.yourjournalsection = seu diário
 
 ios.location.activesubtextpaired = adiciona ao seu diário onde o seu dia acontece, enquanto isto está ativado.
 
@@ -2130,7 +2130,7 @@ ios.pairing.pairingtitle = cole o seu link de pareamento
 
 ios.pairing.pairingtitle2 = escaneie o seu código de pareamento
 
-ios.pairing.pasteplaceholder = colar o link de pareamento
+ios.pairing.pasteplaceholder = cole o link de pareamento
 
 ios.pairing.scancode = escanear um código
 
@@ -2192,9 +2192,9 @@ ios.photos.page.steady.widen = em dia. amplie o intervalo, veja as contagens do 
 
 ios.photos.page.whatittakesin = enquanto isto está ativado, o app solstone lê os detalhes dos itens visíveis na sua biblioteca para o seu diário poder escolher quais fotos pertencem aos seus dias. o app solstone então recebe cópias pequenas só dessas e as adiciona ao seu diário. os originais ficam na sua biblioteca, fotos ocultas nunca são lidas, e nada na sua biblioteca é alterado.
 
-ios.photos.reason.albumcheck = o seu diário não conseguiu confirmar quais fotos você tirou, então a sincronização de fotos parou em vez de deixar as suas fotos de fora. verifique se há uma atualização do solstone.
+ios.photos.reason.albumcheck = seu diário não conseguiu confirmar quais fotos você tirou, então a sincronização de fotos parou em vez de correr o risco de deixar fotos suas de fora. verifique se há uma atualização do solstone.
 
-ios.photos.reason.checkfailed = o app solstone não conseguiu verificar se há fotos novas. ele tenta de novo na próxima verificação. o que já está no seu diário fica.
+ios.photos.reason.checkfailed = o app solstone não conseguiu verificar se há fotos novas. ele tenta de novo na próxima verificação. o que já está no seu diário continua lá.
 
 ios.photos.reason.declined = o app solstone não consegue ler as suas fotos. permita o Acesso Total nos Ajustes do ios para ativar isto.
 
@@ -2584,9 +2584,9 @@ ios.tunnel.recent.header = conexões recentes:
 
 ios.tunnel.recent.notrecorded = não registrado
 
-ios.tunnel.recent.openrow = conectado { $connected } · último sinal { $alive } · { $route } · { $network } · ainda aberto
+ios.tunnel.recent.openrow = conectado { $connected } · último sinal de vida { $alive } · { $route } · { $network } · ainda aberto
 
-ios.tunnel.recent.row = conectado { $connected } · último sinal { $alive } · fim notado { $ended } · { $route } · { $network } · end={ $reason }
+ios.tunnel.recent.row = conectado { $connected } · último sinal de vida { $alive } · fim notado { $ended } · { $route } · { $network } · end={ $reason }
 
 ios.tunnel.route = direta fixada
 
@@ -2632,10 +2632,10 @@ ios.webtile.busy = há tiles demais abertos no seu diário. feche um que você n
 
 ios.webtile.cantopen = este tile não pode abrir agora. tente novamente em instantes.
 
-ios.webtile.closed = este tile fechou. abra de novo no início se ele ainda estiver lá.
+ios.webtile.closed = este tile fechou. abra de novo no início, se ainda estiver lá.
 
 ios.webtile.menu.manage = gerenciar nos tiles
 
 ios.webtile.menu.reload = recarregar o tile
 
-ios.webtile.offline = o seu diário não está acessível agora. reconecte para abrir este tile.
+ios.webtile.offline = seu diário não está acessível agora. reconecte para abrir este tile.

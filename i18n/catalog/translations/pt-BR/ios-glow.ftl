@@ -226,7 +226,7 @@ ios.glow.guide.watch.finish = abaixe o pulso ou deslize de baixo para cima para 
 
 ios.glow.guide.watch.open.apple = para abrir um glow, puxe para baixo ou gire a Digital Crown para cima no app solstone.
 
-ios.glow.guide.watch.tap = toque no meio para desativar o microfone e, em vez disso, escolher notas.
+ios.glow.guide.watch.tap = toque no meio para desativar o microfone e escolher notas no lugar.
 
 ios.glow.home.action.a11y = abrir um glow
 
@@ -284,7 +284,7 @@ ios.glow.settings.scene.heading = cena
 
 ios.glow.settings.scene.stars = estrelas
 
-ios.glow.settings.sensitivity.heading = sensibilidade da voz
+ios.glow.settings.sensitivity.heading = sensibilidade à voz
 
 ios.glow.settings.sensitivity.help = o quanto a cena responde a uma voz baixa.
 
@@ -408,7 +408,7 @@ ios.glow.watch.note.body.islept.well.note = dormi bem
 
 ios.glow.watch.note.body.islept.wokeupalot.label = acordei várias vezes
 
-ios.glow.watch.note.body.islept.wokeupalot.note = acordei várias vezes na noite passada
+ios.glow.watch.note.body.islept.wokeupalot.note = acordei várias vezes ontem à noite
 
 ios.glow.watch.note.body.itookmymedicine.label = tomei meu remédio
 
@@ -448,7 +448,7 @@ ios.glow.watch.note.body.iwasactive.yoga.label = yoga
 
 ios.glow.watch.note.body.iwasactive.yoga.note = acabei de fazer yoga
 
-ios.glow.watch.note.body.myenergyis.gone.label = acabou
+ios.glow.watch.note.body.myenergyis.gone.label = esgotada
 
 ios.glow.watch.note.body.myenergyis.gone.note = minha energia acabou
 
@@ -794,7 +794,7 @@ ios.glow.watch.note.mind.mymindis.wandering.note = minha mente está dispersa
 
 ios.glow.watch.note.mind.rememberto.adate.label = uma data
 
-ios.glow.watch.note.mind.rememberto.adate.note = lembrar uma data
+ios.glow.watch.note.mind.rememberto.adate.note = lembrar de uma data
 
 ios.glow.watch.note.mind.rememberto.buysomething.label = comprar algo
 
@@ -904,9 +904,9 @@ ios.glow.watch.note.moment.somethinggood.agoodlaugh.label = uma boa risada
 
 ios.glow.watch.note.moment.somethinggood.agoodlaugh.note = acabei de dar uma boa risada
 
-ios.glow.watch.note.moment.somethinggood.akindmoment.label = um momento gentil
+ios.glow.watch.note.moment.somethinggood.akindmoment.label = um momento de gentileza
 
-ios.glow.watch.note.moment.somethinggood.akindmoment.note = um momento gentil agora há pouco
+ios.glow.watch.note.moment.somethinggood.akindmoment.note = um momento de gentileza agora há pouco
 
 ios.glow.watch.note.moment.somethinggood.anicesurprise.label = uma surpresa boa
 
@@ -928,7 +928,7 @@ ios.glow.watch.note.moment.somethinggood.label = algo bom …
 
 ios.glow.watch.note.moment.somethinggood.madeprogress.label = avancei
 
-ios.glow.watch.note.moment.somethinggood.madeprogress.note = acabei de avançar
+ios.glow.watch.note.moment.somethinggood.madeprogress.note = acabei de fazer progresso
 
 ios.glow.watch.note.moment.somethinggood.someonehelpedme.label = alguém me ajudou
 
@@ -988,9 +988,9 @@ ios.glow.watch.note.moment.thisis.aturningpoint.label = ponto de virada
 
 ios.glow.watch.note.moment.thisis.aturningpoint.note = isto é um ponto de virada
 
-ios.glow.watch.note.moment.thisis.beautiful.label = bonito
+ios.glow.watch.note.moment.thisis.beautiful.label = lindo
 
-ios.glow.watch.note.moment.thisis.beautiful.note = isto é bonito
+ios.glow.watch.note.moment.thisis.beautiful.note = isto é lindo
 
 ios.glow.watch.note.moment.thisis.funny.label = engraçado
 
@@ -1174,20 +1174,20 @@ ios.home.quietfold.collapsed = recolhido
 
 ios.home.quietfold.expanded = expandido
 
-ios.home.quietfold.hint.collapsed = mostra as fontes em execução, em silêncio, neste dispositivo.
+ios.home.quietfold.hint.collapsed = mostra as fontes em execução silenciosa, neste dispositivo.
 
-ios.home.quietfold.hint.expanded = oculta as fontes em execução, em silêncio, neste dispositivo.
+ios.home.quietfold.hint.expanded = oculta as fontes em execução silenciosa, neste dispositivo.
 
 ios.home.quietfold.label = { $count ->
-    [one] em execução, em silêncio ({ $count })
-    [many] em execução, em silêncio ({ $count })
-   *[other] em execução, em silêncio ({ $count })
+    [one] em execução silenciosa ({ $count })
+    [many] em execução silenciosa ({ $count })
+   *[other] em execução silenciosa ({ $count })
 }
 
 ios.home.quietfold.spoken = { $count ->
-    [one] em execução, em silêncio, { $count } fonte
-    [many] em execução, em silêncio, { $count } de fontes
-   *[other] em execução, em silêncio, { $count } fontes
+    [one] em execução silenciosa, { $count } fonte
+    [many] em execução silenciosa, { $count } de fontes
+   *[other] em execução silenciosa, { $count } fontes
 }
 
 ios.home.reinstallnoticeforget = esquecer este diário
@@ -1364,7 +1364,7 @@ ios.lookup.migration.decision.unknown.title = verificando a sua escolha
 
 ios.lookup.migration.key.refused.action = parear novamente
 
-ios.lookup.migration.key.refused.body = este dispositivo não conseguiu abrir a conexão salva com o seu diário. o que espera para ser enviado continua aqui. pareie novamente para reconectar.
+ios.lookup.migration.key.refused.body = este dispositivo não conseguiu abrir a conexão salva com o seu diário. o que aguarda envio continua aqui. pareie novamente para reconectar.
 
 ios.lookup.migration.key.refused.title = parear novamente
 
@@ -1416,7 +1416,7 @@ ios.lookup.migration.replace.offer.title = este substitui um dos seus dispositiv
 
 ios.lookup.migration.storage.unavailable.action = detalhes técnicos
 
-ios.lookup.migration.storage.unavailable.body = este dispositivo não conseguiu ler a conexão salva. nada do que espera para ser enviado foi removido.
+ios.lookup.migration.storage.unavailable.body = este dispositivo não conseguiu ler a conexão salva. nada do que aguarda envio foi removido.
 
 ios.lookup.migration.storage.unavailable.title = conexão salva indisponível
 
@@ -1428,7 +1428,7 @@ ios.lookup.migration.target.missing.title = dispositivo não está mais disponí
 
 ios.lookup.migration.unsupported.action = tentar novamente
 
-ios.lookup.migration.unsupported.body = o seu diário ainda não aceita esta mudança. o que espera para ser enviado fica neste dispositivo. atualize o seu diário e tente novamente.
+ios.lookup.migration.unsupported.body = o seu diário ainda não aceita esta mudança. o que aguarda envio fica neste dispositivo. atualize o seu diário e tente novamente.
 
 ios.lookup.migration.unsupported.title = atualização do diário necessária
 
@@ -1450,11 +1450,11 @@ ios.lookup.unknown.journal.heading = algo respondeu no lugar do seu diário
 
 ios.lookup.unknown.journal.label.what.answered = o que respondeu
 
-ios.lookup.unknown.journal.label.your.journal = o seu diário
+ios.lookup.unknown.journal.label.your.journal = seu diário
 
 ios.lookup.unknown.journal.row.direct.arguments = diário desconhecido visto em { $address }
 
-ios.lookup.unknown.journal.row.relay = diário desconhecido visto pelo retransmissor
+ios.lookup.unknown.journal.row.relay = diário desconhecido visto por meio do retransmissor
 
 ios.lookup.unknown.journal.slot.spoken = nenhuma identidade apresentada
 
@@ -1530,7 +1530,7 @@ ios.observer.migratedirectory2 = source={ $path } reason=falha ao enfileirar
 
 ios.observer.resolve = endpoint inválido
 
-ios.observer.resolve2 = endpoint não suportado
+ios.observer.resolve2 = endpoint não aceito
 
 ios.observer.rotate = o áudio não conseguiu trocar de arquivo. tente iniciar novamente.
 
@@ -1810,17 +1810,17 @@ ios.presentation.watchpipelinereducer.n16 = nenhuma
 
 ios.presentation.watchpipelinereducer.n160 = sem registro
 
-ios.presentation.watchpipelinereducer.n161 = não analisável
+ios.presentation.watchpipelinereducer.n161 = não interpretável
 
 ios.presentation.watchpipelinereducer.n19 = nenhum
 
 ios.presentation.watchpipelinereducer.n20 = nenhum
 
-ios.presentation.watchpipelinereducer.n93 = não analisável
+ios.presentation.watchpipelinereducer.n93 = não interpretável
 
-ios.presentation.watchpipelinereducer.n94 = não analisável
+ios.presentation.watchpipelinereducer.n94 = não interpretável
 
-ios.presentation.watchpipelinereducer.n95 = não analisável
+ios.presentation.watchpipelinereducer.n95 = não interpretável
 
 ios.presentation.watchtransferspoolmigrator.n27 = precisa de atenção
 
@@ -1982,7 +1982,7 @@ ios.screenshots.setupscreenshots = configurar capturas de tela
 
 ios.screenshots.thescreenshotsyoutakewait = as capturas de tela que você faz esperam neste dispositivo até você conectar um diário.
 
-ios.screenshots.thesolstoneappcantread = o app solstone não consegue ler as suas fotos. permita Acesso Total nos Ajustes do ios para ativar isto.
+ios.screenshots.thesolstoneappcantread = o app solstone não consegue ler as suas fotos. permita o Acesso Total nos Ajustes do ios para ativar isto.
 
 ios.screenshots.thesolstoneapptakesin = o app solstone lê detalhes das fontes de fotos que você ativa, e recebe só capturas de tela ou cópias pequenas das fotos que o seu diário escolhe, adicionando-as ao seu diário. nada na sua biblioteca é alterado, e fotos ocultas nunca são lidas.
 
@@ -2040,7 +2040,7 @@ ios.share.batchstatus3.native = salvos:{ $slot0 }{ $value0 } ·{ $slot1 }não sa
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
-ios.share.detail2 = source={ $self_ledgerURL_path } reason=registro contábil ilegível error={ $String_describing_error }
+ios.share.detail2 = source={ $self_ledgerURL_path } reason=registro de transferências ilegível error={ $String_describing_error }
 
 ios.share.failuremessage = não foi possível salvar isto — { $plainReason }. nada foi adicionado.
 
@@ -2056,7 +2056,7 @@ ios.share.plainreason3 = espaço insuficiente
 
 ios.share.plainreason4 = arquivo protegido
 
-ios.share.plainreason5 = tipo de arquivo não suportado
+ios.share.plainreason5 = tipo de arquivo não aceito
 
 ios.share.plainreasontoolarge = é grande demais para importar deste dispositivo
 
@@ -2126,7 +2126,7 @@ ios.transfer.appendaudio2 = erro de início desconhecido
 
 ios.transfer.applypolicypause = política retomada
 
-ios.transfer.attentionreason = pedido de salvamento não suportado
+ios.transfer.attentionreason = solicitação de salvamento não aceita
 
 ios.transfer.attentionreason2 = arquivo de origem
 
@@ -2260,11 +2260,11 @@ ios.transfer.receiptshortdetail5 = o seu diário não confirmou os arquivos dest
 
 ios.transfer.receiptshortdetail6 = o seu diário tem esta gravação, mas não guardou o arquivo. ele continua neste dispositivo.
 
-ios.transfer.receiptshortdetail7 = o recibo do seu diário está sem um arquivo desta gravação. ele continua neste dispositivo.
+ios.transfer.receiptshortdetail7 = o comprovante do seu diário está sem um arquivo desta gravação. ele continua neste dispositivo.
 
-ios.transfer.receiptshortdetail8 = o recibo do seu diário nomeia um arquivo que esta gravação não enviou. ele continua neste dispositivo.
+ios.transfer.receiptshortdetail8 = o comprovante do seu diário nomeia um arquivo que esta gravação não enviou. ele continua neste dispositivo.
 
-ios.transfer.receiptshortdetail9 = o recibo do seu diário nomeia o mesmo arquivo mais de uma vez. ele continua neste dispositivo.
+ios.transfer.receiptshortdetail9 = o comprovante do seu diário nomeia o mesmo arquivo mais de uma vez. ele continua neste dispositivo.
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=falha ao reclassificar
 
@@ -2302,7 +2302,7 @@ ios.transfer.sourcereasonlistfailed = source={ $hole1 } reason=falha na listagem
 
 ios.transfer.sourcereasonquarantinefailed = source={ $path } reason=falha na quarentena
 
-ios.transfer.unsupportedsavepayload = carga de salvamento não suportada
+ios.transfer.unsupportedsavepayload = carga de salvamento não aceita
 
 ios.watch.backgroundwaketext = { $hole1 }; motivo { $reason }; retidos { $heldTaskCount }; concluídos { $completedTaskCount }; prazos { $deadlineCount }
 
@@ -2310,7 +2310,7 @@ ios.watch.classificationtext = relação da apple { $hole1 }
 
 ios.watch.classificationtext2 = coleção { $hole1 }
 
-ios.watch.classificationtext3 = registro contábil { $hole1 }
+ios.watch.classificationtext3 = registro de transferências { $hole1 }
 
 ios.watch.classificationtext4 = áudio original { $hole1 }
 
@@ -2366,7 +2366,7 @@ ios.watch.duration.join = { $hours }, { $minutes }
 
 ios.watch.failurereason = áudio indisponível após reinício
 
-ios.watch.initialerror = registro contábil do relógio indisponível: { $String_describing_error }
+ios.watch.initialerror = registro de transferências do relógio indisponível: { $String_describing_error }
 
 ios.watch.iphonereceiptrows = idade mais antiga em espera
 
@@ -2434,7 +2434,7 @@ ios.watch.noappactivemanifest = sem manifesto app-active
 
 ios.watch.notavailableoffwatch = indisponível fora do relógio
 
-ios.watch.notpresentinretainedphoneledger = ausente no registro contábil retido do celular
+ios.watch.notpresentinretainedphoneledger = ausente no registro de transferências retido do celular
 
 ios.watch.notprovided = não informado
 
@@ -2474,7 +2474,7 @@ ios.watch.parts3 = segmento { $uuidString }
 
 ios.watch.phoneoutcometext = já entregue ao diário / atraso da limpeza de retenção do Watch; ack na fila { $hole1 }
 
-ios.watch.phoneoutcometext2 = registro contábil do celular indisponível
+ios.watch.phoneoutcometext2 = registro de transferências do celular indisponível
 
 ios.watch.phoneoutcometext3 = recebido/em espera, transferência ao diário não comprovada
 
@@ -2484,11 +2484,11 @@ ios.watch.progresstext = fração do progresso { $fraction }, unidades { $comple
 
 ios.watch.progresstext2 = progresso { $hole1 }
 
-ios.watch.pruneandpersist = falha ao persistir o registro contábil do relógio: { $String_describing_error }
+ios.watch.pruneandpersist = falha ao persistir o registro de transferências do relógio: { $String_describing_error }
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; na fila da Apple { $observedFileTransferCount }; ativos { $activeManifestCount }
 
-ios.watch.reconciliationtext = correspondidos { $matched }, ativos no app mas não na fila da Apple { $appActiveNotObserved }, duplicados { $duplicate }, sem registro { $orphaned }, não analisáveis { $unparseable }
+ios.watch.reconciliationtext = correspondidos { $matched }, ativos no app mas não na fila da Apple { $appActiveNotObserved }, duplicados { $duplicate }, sem registro { $orphaned }, não interpretáveis { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = despertar em segundo plano
 
@@ -2512,7 +2512,7 @@ ios.watch.relayassessmenttext14 = divergência pontual entre a fila do app e a d
 
 ios.watch.relayassessmenttext15 = falha de transferência estruturada recente: { $domain } { $code } { $hole3 }
 
-ios.watch.relayassessmenttext16 = entradas não analisáveis na fila da Apple
+ios.watch.relayassessmenttext16 = entradas não interpretáveis na fila da Apple
 
 ios.watch.relayassessmenttext2 = a Apple tem as transferências pendentes correspondentes, com progresso indeterminado
 
@@ -2526,7 +2526,7 @@ ios.watch.relayassessmenttext6 = evidência de diagnóstico desatualizada
 
 ios.watch.relayassessmenttext7 = evidência de diagnóstico indisponível: { $reason }
 
-ios.watch.relayassessmenttext8 = versão não suportada da evidência de diagnóstico
+ios.watch.relayassessmenttext8 = versão não aceita da evidência de diagnóstico
 
 ios.watch.relayassessmenttext9 = falha na publicação do diagnóstico
 
@@ -2590,7 +2590,7 @@ ios.watch.staleprogresstext = progresso não mostrado - o instantâneo está des
 
 ios.watch.start = áudio indisponível
 
-ios.watch.store = falha ao carregar o registro contábil do relógio: { $String_describing_error }
+ios.watch.store = falha ao carregar o registro de transferências do relógio: { $String_describing_error }
 
 ios.watch.structuredfailuretext = { $hole1 }; domínio { $domain }; código { $code }; { $hole4 }
 
