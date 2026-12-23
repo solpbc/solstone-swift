@@ -68,7 +68,7 @@ ios.calendar.resumehint = retoma as atualizações de calendário para o seu di�
 
 ios.calendar.span.native = os últimos 30 dias
 
-ios.calendar.spanfootnote = você vê quantos eventos há antes de qualquer um entrar.
+ios.calendar.spanfootnote = você vê quantos eventos há antes de qualquer um deles entrar.
 
 ios.calendar.spanheader = de antes de hoje
 
@@ -84,7 +84,7 @@ ios.calendar.valuelineunpaired = os eventos do seu calendário. eles ficam neste
 
 ios.calendar.waitingforjournalupdate = seu diário precisa de uma atualização antes que os eventos de calendário possam ir para ele. eles esperam neste dispositivo até lá.
 
-ios.calendar.writeonly = o acesso ao calendário está só para adicionar eventos, então o app solstone não consegue lê-lo. permita Acesso Total nos Ajustes para manter o seu diário em dia.
+ios.calendar.writeonly = o acesso ao calendário está configurado só para adicionar eventos, então o app solstone não consegue lê-lo. permita Acesso Total nos Ajustes para manter o seu diário em dia.
 
 ios.calendarvocabulary.allofit = tudo
 
@@ -120,7 +120,7 @@ ios.delivery.screen.sending = { $count ->
 
 ios.display.diagnosticcategory.diagnostics = diagnósticos
 
-ios.display.diagnosticcategory.journal = journal
+ios.display.diagnosticcategory.journal = diário
 
 ios.display.diagnosticcategory.network = rede
 
@@ -170,13 +170,13 @@ ios.glow.guide.mic.muted.a11y = som do microfone desligado
 
 ios.glow.guide.mic.on.a11y = microfone ativado
 
-ios.glow.guide.mobile.body.both = seu microfone está ativado no modo de voz, e as duas câmeras estão ativadas enquanto um glow está aberto. o que você compartilha vai direto para o seu diário. os glows também ensinam ao seu diário a sua voz e o seu rosto.
+ios.glow.guide.mobile.body.both = seu microfone está ativado no modo de voz, e as duas câmeras estão ativadas enquanto um glow está aberto. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer a sua própria voz e o seu rosto.
 
-ios.glow.guide.mobile.body.camerasoff = seu microfone está ativado no modo de voz, e as suas câmeras estão desativadas. o que você compartilha vai direto para o seu diário. os glows também ensinam ao seu diário a sua voz, e o seu rosto se você ativar a câmera frontal.
+ios.glow.guide.mobile.body.camerasoff = seu microfone está ativado no modo de voz, e as suas câmeras estão desativadas. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer a sua própria voz, e o seu rosto se você ativar a câmera frontal.
 
-ios.glow.guide.mobile.body.front = seu microfone está ativado no modo de voz, e a sua câmera frontal está ativada enquanto um glow está aberto. o que você compartilha vai direto para o seu diário. os glows também ensinam ao seu diário a sua voz e o seu rosto.
+ios.glow.guide.mobile.body.front = seu microfone está ativado no modo de voz, e a sua câmera frontal está ativada enquanto um glow está aberto. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer a sua própria voz e o seu rosto.
 
-ios.glow.guide.mobile.body.rear = seu microfone está ativado no modo de voz, e a sua câmera traseira está ativada enquanto um glow está aberto. o que você compartilha vai direto para o seu diário. os glows também ensinam ao seu diário a sua voz, e o seu rosto quando a câmera frontal está ativada.
+ios.glow.guide.mobile.body.rear = seu microfone está ativado no modo de voz, e a sua câmera traseira está ativada enquanto um glow está aberto. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer a sua própria voz, e o seu rosto quando a câmera frontal está ativada.
 
 ios.glow.guide.mobile.cta = entendi
 
@@ -198,9 +198,9 @@ ios.glow.guide.tile.cameraresize.caption = junte os dedos para redimensionar ou 
 
 ios.glow.guide.tile.cameraresize.title = redimensionar ou desativar
 
-ios.glow.guide.tile.cameraswitch.caption.dual = toque em uma para dividir · toque na metade para escolher
+ios.glow.guide.tile.cameraswitch.caption.dual = toque em uma para dividir · toque em uma das metades para escolher
 
-ios.glow.guide.tile.cameraswitch.caption.single = toque para trocar frontal ou traseira
+ios.glow.guide.tile.cameraswitch.caption.single = toque para alternar entre frontal e traseira
 
 ios.glow.guide.tile.cameraswitch.title = trocar de câmeras
 
@@ -220,13 +220,13 @@ ios.glow.guide.tile.open.caption.iphone = puxe para baixo no início
 
 ios.glow.guide.tile.open.title = abrir um glow
 
-ios.glow.guide.watch.body = seu microfone está ativado no modo de voz. o que você compartilha vai para o seu diário. os glows também ensinam ao seu diário a sua voz.
+ios.glow.guide.watch.body = seu microfone está ativado no modo de voz. o que você compartilha vai para o seu diário. os glows também ensinam o seu diário a reconhecer a sua própria voz.
 
 ios.glow.guide.watch.finish = abaixe o pulso ou deslize de baixo para cima para concluir.
 
 ios.glow.guide.watch.open.apple = para abrir um glow, puxe para baixo ou gire a Digital Crown para cima no app solstone.
 
-ios.glow.guide.watch.tap = toque no meio para desativar o microfone e escolher notas no lugar.
+ios.glow.guide.watch.tap = toque no meio para desativar o microfone e, em vez disso, escolher notas.
 
 ios.glow.home.action.a11y = abrir um glow
 
@@ -376,9 +376,9 @@ ios.glow.watch.note.body.imhungry.label = estou com fome
 
 ios.glow.watch.note.body.imhungry.note = estou com fome
 
-ios.glow.watch.note.body.imtired.label = cansei
+ios.glow.watch.note.body.imtired.label = estou com cansaço
 
-ios.glow.watch.note.body.imtired.note = cansei
+ios.glow.watch.note.body.imtired.note = estou com cansaço
 
 ios.glow.watch.note.body.islept.alot.label = bastante
 
@@ -516,7 +516,7 @@ ios.glow.watch.note.body.notfeelingwell.label = não estou bem …
 
 ios.glow.watch.note.body.notfeelingwell.nauseous.label = enjoo
 
-ios.glow.watch.note.body.notfeelingwell.nauseous.note = estou passando mal
+ios.glow.watch.note.body.notfeelingwell.nauseous.note = estou com enjoo
 
 ios.glow.watch.note.body.notfeelingwell.sorethroat.label = dor de garganta
 
@@ -540,9 +540,9 @@ ios.glow.watch.note.feel.confused.label = confusão
 
 ios.glow.watch.note.feel.confused.note = estou com a mente confusa
 
-ios.glow.watch.note.feel.excited.label = animação
+ios.glow.watch.note.feel.excited.label = empolgação
 
-ios.glow.watch.note.feel.excited.note = estou com animação
+ios.glow.watch.note.feel.excited.note = sinto empolgação
 
 ios.glow.watch.note.feel.grateful.label = gratidão
 
@@ -572,9 +572,9 @@ ios.glow.watch.note.feel.letdown.label = decepção
 
 ios.glow.watch.note.feel.letdown.note = me decepcionei
 
-ios.glow.watch.note.feel.lonely.label = só
+ios.glow.watch.note.feel.lonely.label = solidão
 
-ios.glow.watch.note.feel.lonely.note = estou só
+ios.glow.watch.note.feel.lonely.note = sinto solidão
 
 ios.glow.watch.note.feel.loved.label = me amam
 
@@ -584,11 +584,11 @@ ios.glow.watch.note.feel.mad.label = raiva
 
 ios.glow.watch.note.feel.mad.note = estou com raiva
 
-ios.glow.watch.note.feel.numb.label = dormente
+ios.glow.watch.note.feel.numb.label = sem sentir nada
 
 ios.glow.watch.note.feel.numb.note = não estou sentindo nada
 
-ios.glow.watch.note.feel.overwhelmed.label = demais
+ios.glow.watch.note.feel.overwhelmed.label = demais para mim
 
 ios.glow.watch.note.feel.overwhelmed.note = está demais para mim
 
@@ -732,9 +732,9 @@ ios.glow.watch.note.mind.imthinkingabout.thepast.note = estou pensando no passad
 
 ios.glow.watch.note.mind.imthinkingabout.tile = pensando em …
 
-ios.glow.watch.note.mind.imthinkingabout.whatsnext.label = o que vem
+ios.glow.watch.note.mind.imthinkingabout.whatsnext.label = o que vem depois
 
-ios.glow.watch.note.mind.imthinkingabout.whatsnext.note = estou pensando no que vem
+ios.glow.watch.note.mind.imthinkingabout.whatsnext.note = estou pensando no que vem depois
 
 ios.glow.watch.note.mind.imthinkingabout.work.label = trabalho
 
@@ -824,9 +824,9 @@ ios.glow.watch.note.moment.imat.ontheroad.label = na estrada
 
 ios.glow.watch.note.moment.imat.ontheroad.note = estou na estrada
 
-ios.glow.watch.note.moment.imat.outside.label = fora
+ios.glow.watch.note.moment.imat.outside.label = lá fora
 
-ios.glow.watch.note.moment.imat.outside.note = estou fora
+ios.glow.watch.note.moment.imat.outside.note = estou lá fora
 
 ios.glow.watch.note.moment.imat.somewherenew.label = um lugar novo
 
@@ -852,7 +852,7 @@ ios.glow.watch.note.moment.imwith.afriend.note = estou com um amigo
 
 ios.glow.watch.note.moment.imwith.bymyself.label = sem ninguém
 
-ios.glow.watch.note.moment.imwith.bymyself.note = estou sem ninguém
+ios.glow.watch.note.moment.imwith.bymyself.note = estou só
 
 ios.glow.watch.note.moment.imwith.family.label = família
 
@@ -934,7 +934,7 @@ ios.glow.watch.note.moment.somethinggood.someonehelpedme.label = alguém me ajud
 
 ios.glow.watch.note.moment.somethinggood.someonehelpedme.note = alguém acabou de me ajudar
 
-ios.glow.watch.note.moment.somethinggood.tile = bom …
+ios.glow.watch.note.moment.somethinggood.tile = algo bom …
 
 ios.glow.watch.note.moment.somethinghard.ahardtalk.label = uma conversa difícil
 
@@ -1022,7 +1022,7 @@ ios.glow.watch.tap.mind = mente
 
 ios.glow.watch.tap.moment = momento
 
-ios.glow.watch.tap.recent = recente
+ios.glow.watch.tap.recent = recentes
 
 ios.glow.watch.tap.voice = voltar à voz
 
@@ -1072,7 +1072,7 @@ ios.home.body59 = sol pbc · agpl-3.0
 
 ios.home.body6 = conectado por
 
-ios.home.body60 = isto esquece o diário atual primeiro. o que ainda espera vai para o diário que você parear em seguida.
+ios.home.body60 = isto esquece o diário atual primeiro. o que ainda estiver aguardando vai para o diário que você parear em seguida.
 
 ios.home.body61 = desparear
 
@@ -1114,7 +1114,7 @@ ios.home.historypair = parear um diário
 
 ios.home.historyunpaired = pareie um diário primeiro para ler o histórico de notificações.
 
-ios.home.historyunread = { $count } não lidas no seu diário. funciona mesmo com os alertas desativados.
+ios.home.historyunread = { $count } sem ler no seu diário. funciona mesmo com os alertas desativados.
 
 ios.home.historyzero = tudo em dia. funciona mesmo com os alertas desativados.
 
@@ -1122,7 +1122,7 @@ ios.home.localdenied = os alertas estão desativados nos ajustes do sistema. abr
 
 ios.home.localoff = desativadas. você ainda pode ler cada notificação no histórico de notificações.
 
-ios.home.localon = ativadas. novas notificações aparecem em { $device } e somem na próxima sincronização depois que você as lê em outro lugar.
+ios.home.localon = ativadas. { $device } mostra as notificações novas, que somem na próxima sincronização depois que você as lê em outro lugar.
 
 ios.home.localsectionipad = notificações neste ipad
 
@@ -1144,7 +1144,7 @@ ios.home.noticeunknown = este alerta não disse qual aviso era.
 
 ios.home.notificationhistory = histórico de notificações
 
-ios.home.opensettings = abrir configurações
+ios.home.opensettings = abrir Ajustes
 
 ios.home.opensyourjournalinsidethesolstoneapp = abre o seu diário dentro do app solstone.
 
@@ -1232,7 +1232,7 @@ ios.home.tile.a11y.hint = abre este tile
 
 ios.home.tile.a11y.kind = tile
 
-ios.home.tile.a11y.moved = foi para { $position } de { $count }
+ios.home.tile.a11y.moved = movido para a posição { $position } de { $count }
 
 ios.home.tile.menu.earlier = mover para antes
 
