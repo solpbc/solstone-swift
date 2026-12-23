@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+import Darwin
+import Foundation
+
+/// Tells whether a loopback port is still served by this app.
+///
+/// iOS can take a suspended app's listener, and another app can then hold the same port. An
+/// answer from the port proves nothing, since anyone can answer. So this connects to the port and
+/// looks for the other end of that connection among the app's own sockets. Nothing is sent.
+nonisolated enum LoopbackPort {
+    static func isServedByThisApp(_ port: Int, within limit: Duration = .milliseconds(250)) async -> Bool {
+        guard let port = UInt16(exactly: port), port != 0 else { return false }
+        return await Task.detached(priority: .userInitiated) {
+            await self.connectionArrivesHere(port: port, limit: limit)
+        }.value
+    }
+
+    private static func connectionArrivesHere(port: UInt16, limit: Duration) async -> Bool {
+        let client = socket(AF_INET, SOCK_STREAM, 0)
+        guard client >= 0 else { return false }
+        defer { close(client) }
+        guard fcntl(client, F_SETFL, O_NONBLOCK) == 0 else { return false }
+
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.s_addr = INADDR_LOOPBACK.bigEndian
+        let started = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(client, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard started == 0 || errno == EINPROGRESS else { return false }
+        guard let clientPort = self.port(of: client, using: getsockname) else { return false }
+
+        let deadline = ContinuousClock.now + limit
+        repeat {
+            var failure: Int32 = 0
+            var length = socklen_t(MemoryLayout<Int32>.size)
+            guard getsockopt(client, SOL_SOCKET, SO_ERROR, &failure, &length) == 0, failure == 0 else { return false }
+            if self.holdsSocket(localPort: port, peerPort: clientPort, besides: client) { return true }
+            try? await Task.sleep(for: .milliseconds(3))
+        } while ContinuousClock.now < deadline
+        return false
+    }
+
+    private static func holdsSocket(localPort: UInt16, peerPort: UInt16, besides client: Int32) -> Bool {
+        for descriptor in 0..<min(getdtablesize(), 10_240) where descriptor != client {
+            guard self.port(of: descriptor, using: getpeername) == peerPort,
+                  self.port(of: descriptor, using: getsockname) == localPort else { continue }
+            return true
+        }
+        return false
+    }
+
+    private static func port(
+        of descriptor: Int32,
+        using read: (Int32, UnsafeMutablePointer<sockaddr>?, UnsafeMutablePointer<socklen_t>?) -> Int32
+    ) -> UInt16? {
+        var address = sockaddr_in()
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let status = withUnsafeMutablePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { read(descriptor, $0, &length) }
+        }
+        guard status == 0, address.sin_family == sa_family_t(AF_INET),
+              address.sin_addr.s_addr == INADDR_LOOPBACK.bigEndian else { return nil }
+        return UInt16(bigEndian: address.sin_port)
+    }
+}

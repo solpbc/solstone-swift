@@ -231,6 +231,9 @@ final class CFTunnelTransport: Transporting {
     private let origins: JournalWebOriginStore
     @ObservationIgnored
     private let orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier
+    /// Returns once no journal page can ask the loopback port for anything.
+    @ObservationIgnored
+    private let quietPages: @MainActor () async -> Void
     @ObservationIgnored
     private var inBackground = false
 
@@ -241,7 +244,8 @@ final class CFTunnelTransport: Transporting {
         makeSession: @escaping @Sendable (StoredPairing) -> any TunnelSessioning & LoopbackBridging = CFTunnelTransport.makeProductionSession,
         attemptUpdatesDrainDeadline: Duration = CFTunnelTransport.defaultAttemptUpdatesDrainDeadline,
         origins: JournalWebOriginStore = .shared,
-        orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier = .shared
+        orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier = .shared,
+        quietPages: @escaping @MainActor () async -> Void = { await JournalPageFence.shared.block() }
     ) {
         self.appConfig = appConfig
         self.diagnosticLog = diagnosticLog
@@ -250,6 +254,7 @@ final class CFTunnelTransport: Transporting {
         self.attemptUpdatesDrainDeadline = attemptUpdatesDrainDeadline
         self.origins = origins
         self.orphanPurgeBarrier = orphanPurgeBarrier
+        self.quietPages = quietPages
     }
 
     public func connect(
@@ -477,6 +482,8 @@ final class CFTunnelTransport: Transporting {
                 lastClosedGeneration: closingGeneration
             )
         }
+        // The port is ours until this bridge stops, so no page may still be asking it for anything.
+        if closingSession != nil { await self.quietPages() }
         await closingSession?.stopLoopbackBridge()
         await closingSession?.disconnect()
         await self.drainAttemptUpdates(task: closingUpdates)
@@ -522,6 +529,10 @@ final class CFTunnelTransport: Transporting {
             return 0
         }
         return await session.inboundActivitySnapshot()
+    }
+
+    public func servesLoopbackPort(_ port: Int) async -> Bool {
+        await LoopbackPort.isServedByThisApp(port)
     }
 
     func observeConnectionModeUpdates(_ updates: AsyncStream<ConnectionMode?>) {

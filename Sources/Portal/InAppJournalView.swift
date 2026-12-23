@@ -43,6 +43,10 @@ struct JournalWebView: UIViewRepresentable {
     var onTilesRouteVisit: (@MainActor () -> Void)? = nil
     var tileDismissCount: Int = 0
     var canRefreshTilesOnDismiss: Bool = true
+    /// The page was cut off from the journal partway through loading and may ask again now.
+    var onPageNeedsReload: (@MainActor () -> Void)? = nil
+    /// This web view has been ended for good and the pane needs a new one.
+    var onPageRetired: (@MainActor () -> Void)? = nil
 
     /// Stable identity keyed on origin + journal instance so navigating between paths on the
     /// same journal (e.g. `/app/import/` -> `/app/import/<id>`) reuses the existing `WKWebView`
@@ -123,6 +127,19 @@ struct JournalWebView: UIViewRepresentable {
         webView.allowsBackForwardNavigationGestures = false
         context.coordinator.observeForeground(of: webView)
         context.coordinator.observeURL(of: webView)
+        if self.url.host == "127.0.0.1", let port = self.url.port {
+            let onPageNeedsReload = self.onPageNeedsReload
+            let onPageRetired = self.onPageRetired
+            JournalPageFence.shared.add(webView, port: port, handlers: .init(
+                isLoading: { [weak coordinator = context.coordinator] in coordinator?.isLoadingPage == true },
+                reload: { onPageNeedsReload?() },
+                retire: { [weak webView, weak coordinator = context.coordinator] in
+                    guard let webView, let coordinator, !coordinator.isTornDown else { return }
+                    Self.end(webView, coordinator: coordinator)
+                    onPageRetired?()
+                }
+            ))
+        }
         let resumeURL = self.reconnectLocation.attach(webView, entryURL: self.url, ownerID: self.pairingOwnerID)
         context.coordinator.requestLoad(
             url: self.url,
@@ -170,6 +187,12 @@ struct JournalWebView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        // The fence may have ended it already.
+        if !coordinator.isTornDown { self.end(uiView, coordinator: coordinator) }
+        JournalPageFence.shared.finish(uiView)
+    }
+
+    private static func end(_ uiView: WKWebView, coordinator: Coordinator) {
         NoticeJournalSurface.detach(uiView)
         if let script = coordinator.noticeResignScript {
             uiView.evaluateJavaScript(script, completionHandler: nil)
@@ -192,7 +215,7 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor private var session: JournalWebNavigationSession?
         @MainActor private var activationRouter: JournalWebActivationRouter?
         @MainActor private var latestLoad: (url: URL, reloadToken: Int, navigationToken: Int)?
-        @MainActor private var isTornDown = false
+        @MainActor private(set) var isTornDown = false
         @MainActor private var foregroundObserver: (any NSObjectProtocol)?
         @MainActor private var urlObservation: NSKeyValueObservation?
         @MainActor var importHost: JournalImportHost?
@@ -311,7 +334,11 @@ struct JournalWebView: UIViewRepresentable {
             let cookieStore = webView.configuration.websiteDataStore.httpCookieStore
             Task { @MainActor [weak self, weak webView] in
                 if targetURL.host == "127.0.0.1", let cookie = LoopbackCapability.process.httpCookie() {
-                    await cookieStore.setCookie(cookie)
+                    await JournalPageFence.shared.prepare()
+                    repeat {
+                        if let webView, await !JournalPageFence.shared.waitUntilOpen(webView) { return }
+                        await cookieStore.setCookie(cookie)
+                    } while webView.map(JournalPageFence.shared.isBlocked) == true
                 }
                 // A newer load or a teardown may have arrived while the cookie
                 // was being set; only the latest request proceeds.
@@ -484,6 +511,12 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor
         private var existingSession: JournalWebNavigationSession? {
             self.session
+        }
+
+        /// A load has been handed to WebKit and has not finished. False for one still waiting to go.
+        @MainActor
+        var isLoadingPage: Bool {
+            self.session.map { !$0.isLoaded } ?? false
         }
 
         @MainActor
@@ -1000,6 +1033,8 @@ struct InAppJournalView: View {
     @State private var noticePageLeft = false
     @State private var noticeCoverSceneID = ""
     @State private var journalVisibilityID = UUID()
+    /// Rises when a page had to be ended, so SwiftUI builds a new one.
+    @State private var pageGeneration = 0
 
     private var effectiveReconnectLocation: JournalWebReconnectLocation {
         self.sharedReconnectLocation ?? self.reconnectLocation
@@ -1417,7 +1452,16 @@ struct InAppJournalView: View {
                                 tilePins?.check()
                             },
                             tileDismissCount: WebTileOpener.shared.dismissCount,
-                            canRefreshTilesOnDismiss: !self.dashboard.covered && self.tunnelManager.activeConnection != nil
+                            canRefreshTilesOnDismiss: !self.dashboard.covered && self.tunnelManager.activeConnection != nil,
+                            onPageNeedsReload: {
+                                self.loadState = .loading
+                                self.reloadToken += 1
+                            },
+                            onPageRetired: {
+                                self.loadState = .loading
+                                self.previousWebMount = self.activeWebMount
+                                self.pageGeneration += 1
+                            }
                         )
                         .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
                             if !id.isEmpty {
@@ -1452,7 +1496,7 @@ struct InAppJournalView: View {
                         // and staying mounted through a same-port reconnect keeps the document alive.
                         .id(
                             "\(JournalWebView.webViewIdentity(for: mount.url, journalInstanceID: self.appConfig.deviceID))|"
-                                + "\(mount.ownerID?.uuidString ?? "")"
+                                + "\(mount.ownerID?.uuidString ?? "")|\(self.pageGeneration)"
                         )
                         .allowsHitTesting(overlay != .waiting)
                         .accessibilityHidden(overlay == .waiting)

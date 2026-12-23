@@ -144,14 +144,169 @@ nonisolated final class SolstoneSwiftAppForegroundRevalidationTests: XCTestCase 
         await manager.disconnect(reason: .backgroundDrain)
     }
 
+    /// iOS can take a suspended app's listener. Whoever holds the port then must not be sent the
+    /// probe, which carries the capability, and pages must stay blocked.
+    @MainActor
+    func testAPortLostInTheBackgroundIsNeitherProbedNorOpenedToPages() async {
+        TunnelProbeURLProtocol.reset()
+        TunnelProbeURLProtocol.handler = { request in
+            (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("ok".utf8)
+            )
+        }
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        let manager = self.makeManager(transport: transport, probeSession: session)
+        var opened: [Int] = []
+        manager.onPortHeld = { opened.append($0) }
+        manager.receiveScenePhase(.active)
+        manager.forceConnected(port: 8080, via: .lan)
+        XCTAssertEqual(opened, [8080])
+
+        manager.receiveScenePhase(.background)
+        manager.receiveScenePhase(.active)
+        let isStillHeld = await manager.revalidateConnectedTunnelForForeground()
+        XCTAssertTrue(isStillHeld)
+        XCTAssertEqual(opened, [8080, 8080])
+        let probes = TunnelProbeURLProtocol.capturedRequests.count
+        XCTAssertGreaterThanOrEqual(probes, 1)
+
+        transport.servesPort = { _ in false }
+        manager.receiveScenePhase(.background)
+        manager.receiveScenePhase(.active)
+        let isHeld = await manager.revalidateConnectedTunnelForForeground()
+        XCTAssertFalse(isHeld)
+        XCTAssertEqual(opened, [8080, 8080], "pages were opened onto a port that is not ours")
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, probes, "the capability went to a port that is not ours")
+        XCTAssertGreaterThanOrEqual(transport.disconnectCallCount, 1)
+        manager.cancelReconnect()
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    /// What was learned about the port holds only while nothing changed. Each case changes
+    /// something while the answer is on its way, and the answer must be thrown away.
+    @MainActor
+    func testAnAnswerAboutThePortFromBeforeAChangeIsNotUsed() async {
+        enum Change: CaseIterable { case left, cameBack, wasSuspended }
+        for change in Change.allCases {
+            TunnelProbeURLProtocol.reset()
+            TunnelProbeURLProtocol.handler = { request in
+                (
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                    Data("ok".utf8)
+                )
+            }
+            let session = Self.probeSession()
+            defer {
+                session.invalidateAndCancel()
+                TunnelProbeURLProtocol.reset()
+            }
+            let transport = MockCFTunnelTransport()
+            let manager = self.makeManager(transport: transport, probeSession: session)
+            manager.receiveScenePhase(.active)
+            manager.forceConnected(port: 8080, via: .lan)
+            var opened: [Int] = []
+            manager.onPortHeld = { opened.append($0) }
+            manager.receiveScenePhase(.background)
+            if change != .cameBack { manager.receiveScenePhase(.active) }
+
+            // Ours when first asked. By the time the answer is in, it no longer is.
+            transport.servesPort = { _ in
+                guard transport.portChecks.count == 1 else { return false }
+                switch change {
+                case .left: manager.receiveScenePhase(.background)
+                case .cameBack: manager.receiveScenePhase(.active)
+                case .wasSuspended: try? await Task.sleep(for: .milliseconds(1_100))
+                }
+                return true
+            }
+            let result = await manager.probeConnection()
+            XCTAssertEqual(result?.alive, false, "\(change)")
+            XCTAssertEqual(transport.portChecks.count, 2, "\(change)")
+            XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 0, "the capability was sent on an old answer: \(change)")
+            XCTAssertEqual(opened, [], "pages were opened on an old answer: \(change)")
+            manager.cancelReconnect()
+            await manager.disconnect(reason: .backgroundDrain)
+        }
+    }
+
+    /// In the background the app can be suspended between any two probes, so each asks anew.
+    @MainActor
+    func testEveryProbeInTheBackgroundLooksAtThePortAgainAndOpensNothing() async {
+        TunnelProbeURLProtocol.reset()
+        TunnelProbeURLProtocol.handler = { request in
+            (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("ok".utf8)
+            )
+        }
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        let manager = self.makeManager(transport: transport, probeSession: session)
+        manager.receiveScenePhase(.active)
+        manager.forceConnected(port: 8080, via: .lan)
+        var opened: [Int] = []
+        manager.onPortHeld = { opened.append($0) }
+        manager.receiveScenePhase(.background)
+        _ = await manager.probeConnection()
+        _ = await manager.probeConnection()
+        XCTAssertEqual(transport.portChecks, [8080, 8080])
+        XCTAssertEqual(opened, [])
+
+        manager.receiveScenePhase(.active)
+        _ = await manager.probeConnection()
+        _ = await manager.probeConnection()
+        XCTAssertEqual(transport.portChecks, [8080, 8080, 8080], "in front, one look lasts until the app leaves")
+        XCTAssertEqual(opened, [8080])
+        manager.cancelReconnect()
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    /// A listener bound before the app was away may be gone by the time the dial finishes.
+    @MainActor
+    func testAPortBoundWhileTheAppWasAwayIsLookedAtBeforePagesAreOpened() async throws {
+        for wasAway in [false, true] {
+            let transport = MockCFTunnelTransport()
+            transport.nextResult = .success(8081)
+            let manager = self.makeManager(transport: transport, probeSession: .shared, pairing: Self.pairing())
+            manager.receiveScenePhase(.active)
+            var bound: [Int] = []
+            var opened: [Int] = []
+            manager.onPortBound = { bound.append($0); XCTAssertNotEqual(manager.state, .connected(localPort: $0, via: .lan)) }
+            manager.onPortHeld = { opened.append($0) }
+            transport.onConnectInvoked = {
+                guard wasAway else { return }
+                await manager.receiveScenePhase(.background)
+                await manager.receiveScenePhase(.active)
+            }
+            await manager.connect()
+            let isOpened = await Self.waitUntil { opened == [8081] }
+            XCTAssertTrue(isOpened)
+            XCTAssertEqual(bound, [8081])
+            XCTAssertEqual(transport.portChecks.isEmpty, !wasAway)
+            manager.cancelReconnect()
+            await manager.disconnect(reason: .backgroundDrain)
+        }
+    }
+
     @MainActor
     private func makeManager(
         transport: MockCFTunnelTransport,
-        probeSession: URLSession
+        probeSession: URLSession,
+        pairing: StoredPairing? = nil
     ) -> TunnelManager {
         TunnelManager(
             transport: transport,
-            loadPairing: { nil },
+            loadPairing: { pairing },
             savePairing: { _ in },
             deletePairing: {},
             probeSession: probeSession,
@@ -161,6 +316,21 @@ nonisolated final class SolstoneSwiftAppForegroundRevalidationTests: XCTestCase 
                 activeInboundFailureLimit: 6
             ),
             random: { _ in 1.0 }
+        )
+    }
+
+    private static func pairing() -> StoredPairing {
+        StoredPairing(
+            instanceID: "test-journal",
+            homeLabel: "sol",
+            relayEndpoint: "wss://relay.example/relay",
+            fingerprint: "test-fingerprint",
+            clientCertPEM: "certificate",
+            clientKeyPEM: "key",
+            caChainPEM: "ca",
+            relayEnrollment: .unavailable,
+            localEndpoints: [LocalEndpoint(host: "192.0.2.10", port: 7657, scope: "lan")],
+            pairedAt: Date(timeIntervalSince1970: 1_776_144_000)
         )
     }
 

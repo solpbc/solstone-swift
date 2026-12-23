@@ -2168,9 +2168,33 @@ struct SolstoneSwiftApp: App {
             if Self.isIntegrationMode || Self.isUITest {
                 return
             }
+            Self.blockJournalPages()
             self.observerBackgroundTunnelCoordinator.startBackgroundDrain()
         default:
             break
+        }
+    }
+
+    /// iOS may take the loopback listener from a suspended app, so journal pages stop asking first.
+    private static func blockJournalPages() {
+        let application = UIApplication.shared
+        let fence = JournalPageFence.shared
+        let closing = fence.beginClosing()
+        var assertion = UIBackgroundTaskIdentifier.invalid
+        let end: @MainActor () -> Void = {
+            guard assertion != .invalid else { return }
+            application.endBackgroundTask(assertion)
+            assertion = .invalid
+        }
+        assertion = application.beginBackgroundTask(withName: "journal-page-block") {
+            fence.retireUnproven(during: closing)
+            end()
+        }
+        // Without background time the app can be suspended before anything is shown to be blocked.
+        guard assertion != .invalid else { return fence.retireUnproven(during: closing) }
+        Task {
+            await fence.block(during: closing, afterHiding: true)
+            end()
         }
     }
 

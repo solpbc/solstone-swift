@@ -39,6 +39,8 @@ final class MockCFTunnelTransport: Transporting {
     var inboundActivitySnapshotValue: UInt64 = 0
     var inboundActivitySnapshots: [UInt64] = []
     var inBackgroundCalls: [Bool] = []
+    var servesPort: @MainActor (Int) async -> Bool = { _ in true }
+    var portChecks: [Int] = []
     private var suspendedConnects: [Int: CheckedContinuation<Int, Error>] = [:]
     private var disconnectCallbacks: [Int: @Sendable (Error?) -> Void] = [:]
     private var stageCallbacks: [Int: @Sendable (TransportStage) -> Void] = [:]
@@ -145,6 +147,11 @@ final class MockCFTunnelTransport: Transporting {
         }
         inboundActivitySnapshotValue = inboundActivitySnapshots.removeFirst()
         return inboundActivitySnapshotValue
+    }
+
+    func servesLoopbackPort(_ port: Int) async -> Bool {
+        portChecks.append(port)
+        return await servesPort(port)
     }
 
     func setInBackground(_ inBackground: Bool) async {
