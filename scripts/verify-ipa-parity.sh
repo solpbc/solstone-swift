@@ -54,7 +54,7 @@ def executables(archive, scratch):
             if app in path.parents:
                 bundles.update(
                     p for p in (*path.parents, path)
-                    if p.suffix == ".framework"
+                    if p.suffix in (".framework", ".appex")
                     or (p.suffix == ".app" and p.parent == app / "Watch")
                 )
         hashes = {}
@@ -87,5 +87,5 @@ with tempfile.TemporaryDirectory() as work:
     if store != device:
         changed = sorted(k for k in store.keys() | device.keys() if store.get(k) != device.get(k))
         sys.exit("IPA PARITY FAILED: " + ", ".join(changed))
-print("IPA PARITY OK: main and framework executables match after removing signatures.")
+print("IPA PARITY OK: app, extension and framework executables match after removing signatures.")
 PYTHON
