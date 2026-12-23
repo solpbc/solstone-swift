@@ -70,6 +70,9 @@ def executables(archive, scratch):
                 raise ValueError(f"{archive}: expected one {member}")
             scratch.write_bytes(ipa.read(str(member)))
             subprocess.run(["codesign", "--remove-signature", str(scratch)], check=True)
+            # Removing a signature leaves __LINKEDIT vmsize sized for the old one, and the
+            # two signatures differ in size. Signing both the same ad-hoc way recomputes it.
+            subprocess.run(["codesign", "--force", "--sign", "-", "--identifier", "parity", str(scratch)], check=True)
             key = str(member.relative_to(app))
             hashes[key] = hashlib.sha256(scratch.read_bytes()).hexdigest()
             print(f"{archive}: {key} {hashes[key]}")
