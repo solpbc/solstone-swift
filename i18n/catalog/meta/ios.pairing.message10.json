@@ -1,6 +1,6 @@
 {
-  "description": "the pairing window closed. show a new pairing code on your journal, then try again.",
-  "context": "the solstone app, speaking to the owner. Android counterpart: android.pairing.pairing.window.closed.show.new. Keep translations consistent.",
+  "description": "Pairing failed because the code on the journal is no longer open.",
+  "context": "the solstone app, speaking to the owner. \"the pairing window\" is the length of time a pairing code stays open on the journal, not a window on a screen. \"closed\" means that time ran out or ended. Say it in words for time where \"window\" would only mean a screen or a wall. Android counterpart: android.pairing.pairing.window.closed.show.new. Keep translations consistent.",
   "surfaces": [
     "pairing"
   ],
