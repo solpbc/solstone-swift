@@ -17009,6 +17009,76 @@
         }
       }
     },
+    "m696f732e6170702e6a6f75726e616c67617073696e6365796573746572646179": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "some of what you shared since yesterday didn't reach it."
+          }
+        }
+      }
+    },
     "m696f732e6170702e6a6f75726e616c676170746f646179": {
       "localizations": {
         "de": {

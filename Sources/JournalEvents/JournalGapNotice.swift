@@ -64,13 +64,11 @@ nonisolated enum JournalGapNotice: Equatable, Sendable {
             return SourceVocabulary.journalGapOn(weekday: Self.weekdayName(only, calendar: calendar))
         }
         let earliest = days.min() ?? only
-        let word: String
+        // "yesterday" is its own message: a language can need an article before a weekday that "yesterday" can't take.
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: today), earliest == yesterday {
-            word = AppStrings.ios_app_relativedaylabel()
-        } else {
-            word = Self.weekdayName(earliest, calendar: calendar)
+            return SourceVocabulary.journalGapSinceYesterday
         }
-        return SourceVocabulary.journalGapSince(earliest: word)
+        return SourceVocabulary.journalGapSince(weekday: Self.weekdayName(earliest, calendar: calendar))
     }
 
     private static func weekdayName(_ day: Date, calendar: Calendar) -> String {

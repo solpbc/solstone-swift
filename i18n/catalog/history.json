@@ -3613,6 +3613,18 @@
       "selector": null
     },
     {
+      "id": "ios.app.journalgapsinceyesterday",
+      "resource": "m696f732e6170702e6a6f75726e616c67617073696e6365796573746572646179",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.journalgaptoday",
       "resource": "m696f732e6170702e6a6f75726e616c676170746f646179",
       "namespace": "ios.app",

@@ -580,14 +580,15 @@ nonisolated enum SourceVocabulary {
     static let journalGapHeadline = AppStrings.ios_app_journalgapheadline()
     static let journalGapToday = AppStrings.ios_app_journalgaptoday()
     static let journalGapYesterday = AppStrings.ios_app_journalgapyesterday()
+    static let journalGapSinceYesterday = AppStrings.ios_app_journalgapsinceyesterday()
     static let journalGapUndated = AppStrings.ios_app_journalgapundated()
 
     static func journalGapOn(weekday: String) -> String {
         AppStrings.ios_app_journalgapon("\(weekday)")
     }
 
-    static func journalGapSince(earliest: String) -> String {
-        AppStrings.ios_app_journalgapsince("\(earliest)")
+    static func journalGapSince(weekday: String) -> String {
+        AppStrings.ios_app_journalgapsince("\(weekday)")
     }
     static let offlineSafeLine = AppStrings.ios_app_onthisdevice()
     static let magicMomentShownHeadline = AppStrings.ios_app_magicmomentshownheadline()

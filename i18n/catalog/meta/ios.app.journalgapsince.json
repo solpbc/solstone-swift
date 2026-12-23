@@ -1,6 +1,6 @@
 {
   "description": "some of what you shared since {earliest} didn't reach it.",
-  "context": "the solstone app, speaking to the owner. Android counterpart: android.gap.some.what.shared.since.weekdayname. Keep translations consistent.",
+  "context": "the solstone app, speaking to the owner. $earliest is always a weekday, like \"monday\", never \"yesterday\", which has its own message: ios.app.journalgapsinceyesterday. Android counterpart: android.gap.some.what.shared.since.weekdayname. Keep translations consistent.",
   "surfaces": [
     "sourcevocabularyswift"
   ],

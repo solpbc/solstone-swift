@@ -164,6 +164,8 @@ ios.app.journalgapon = some of what you shared on { $weekday } didn't reach it.
 
 ios.app.journalgapsince = some of what you shared since { $earliest } didn't reach it.
 
+ios.app.journalgapsinceyesterday = some of what you shared since yesterday didn't reach it.
+
 ios.app.journalgaptoday = some of what you shared today didn't reach it.
 
 ios.app.journalgapundated = some of what you shared didn't reach it.

@@ -400,6 +400,8 @@ nonisolated enum AppStrings {
     static func ios_app_journalgapheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c676170686561646c696e65") }
     static func ios_app_journalgapon(_ weekday: String) -> String { render("m696f732e6170702e6a6f75726e616c6761706f6e", [weekday]) }
     static func ios_app_journalgapsince(_ earliest: String) -> String { render("m696f732e6170702e6a6f75726e616c67617073696e6365", [earliest]) }
+    static func ios_app_journalgapsinceyesterday() -> String { render("m696f732e6170702e6a6f75726e616c67617073696e6365796573746572646179", []) }
+    static func ios_app_journalgapsinceyesterday_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c67617073696e6365796573746572646179") }
     static func ios_app_journalgaptoday() -> String { render("m696f732e6170702e6a6f75726e616c676170746f646179", []) }
     static func ios_app_journalgaptoday_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c676170746f646179") }
     static func ios_app_journalgapundated() -> String { render("m696f732e6170702e6a6f75726e616c676170756e6461746564", []) }

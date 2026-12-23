@@ -136,10 +136,11 @@ final class JournalGapNoticeTests: XCTestCase {
         XCTAssertEqual(weekdayNotice.dayLine, SourceVocabulary.journalGapOn(weekday: "monday"))
 
         let sinceWeekday = try self.notice(found: now, captures: [monday, yesterday], now: now, calendar: calendar)
-        XCTAssertEqual(sinceWeekday.dayLine, SourceVocabulary.journalGapSince(earliest: "monday"))
+        XCTAssertEqual(sinceWeekday.dayLine, SourceVocabulary.journalGapSince(weekday: "monday"))
 
         let sinceYesterday = try self.notice(found: now, captures: [yesterday, now], now: now, calendar: calendar)
-        XCTAssertEqual(sinceYesterday.dayLine, SourceVocabulary.journalGapSince(earliest: "yesterday"))
+        XCTAssertEqual(sinceYesterday.dayLine, SourceVocabulary.journalGapSinceYesterday)
+        XCTAssertEqual(sinceYesterday.dayLine, "some of what you shared since yesterday didn't reach it.")
 
         let undated = try self.notice(found: now, captures: [nil], now: now, calendar: calendar)
         XCTAssertEqual(undated.dayLine, SourceVocabulary.journalGapUndated)

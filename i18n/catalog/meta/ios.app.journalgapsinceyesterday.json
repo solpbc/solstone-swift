@@ -1,0 +1,16 @@
+{
+  "description": "Status line: some of what the owner shared from yesterday on didn't reach their journal.",
+  "context": "the solstone app, speaking to the owner. Shown on the status screen under \"there's a gap in your journal\"; \"it\" is the journal. A weekday has its own message, ios.app.journalgapsince. Android counterpart: android.gap.some.what.shared.since.yesterday. Keep translations consistent.",
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "cc3e4c4a125e0277fc67754d3f37e5ed2ff3d2ff97f234c0427d3b2567d34fbd",
+  "max_length": 80,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "sourcevocabularyswift"
+  ]
+}
