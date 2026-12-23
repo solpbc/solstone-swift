@@ -445,7 +445,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用摄像头。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
+            "value": "solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用相机。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }

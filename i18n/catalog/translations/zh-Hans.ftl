@@ -1090,7 +1090,7 @@ ios.home.message = 无法发送测试通知。稍后再试。
 
 ios.home.message2 = 正在发送…
 
-ios.home.message3 = 已发送。稍后会显示在这台设备上。
+ios.home.message3 = 已发送。应该很快就会显示在这台设备上。
 
 ios.home.opensettings = 打开设置
 
@@ -1440,7 +1440,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = solstone 应用�
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = solstone 应用会把你日历上的日程添加到你的 journal。不会发到其他任何地方。
 
-ios.metadata.solstoneswift.nscamerausagedescription = solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用摄像头。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
+ios.metadata.solstoneswift.nscamerausagedescription = solstone 应用会在扫描你的 journal 配对码时以及你打开 glow 期间使用相机。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = 当这台 iphone 或 ipad 和你的 journal 在同一网络上时，可直接连接。
 
@@ -1970,7 +1970,7 @@ ios.sourcevocabularyswift.addspdfsaudioandtext = 添加你在这里选择的文�
 
 ios.sourcevocabularyswift.beforeiosasks = 在 ios 询问前
 
-ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = 还无法断开这台设备的连接。它保存的内容没有通过这个连接传到那个 journal。重试。
+ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = 还无法断开这台设备的连接。它保存的任何内容都没有通过这个连接传到那个 journal。重试。
 
 ios.sourcevocabularyswift.couldntsaveyouranswertry = 无法保存你的答案。重试。
 
@@ -1978,7 +1978,7 @@ ios.sourcevocabularyswift.ialreadyhaveone = 我已经有一个 journal 了
 
 ios.sourcevocabularyswift.memoriesareonthisdevice.native = { $value0 }{ $slot0 }条记忆在这台设备上。准备好后即可连接 journal。
 
-ios.sourcevocabularyswift.nothingthisdevicehaskept = 这台设备保存的内容没有通过这个连接传到那个 journal。你可能扫描了错误的码，或是有地方不对。重试，或联系我们，我们会提供帮助。
+ios.sourcevocabularyswift.nothingthisdevicehaskept = 这台设备保存的任何内容都没有通过这个连接传到那个 journal。你可能扫描了错误的配对码，或是有地方不对。重试，或联系我们，我们会提供帮助。
 
 ios.sourcevocabularyswift.openthesetuppage = 打开首次设置页面
 
@@ -1990,7 +1990,7 @@ ios.sourcevocabularyswift.setupajournal = 设置 journal
 
 ios.sourcevocabularyswift.thisdevicescertificate = 这台设备的证书
 
-ios.sourcevocabularyswift.todayitlivesona = 今天，它在一台你拥有的电脑上。
+ios.sourcevocabularyswift.todayitlivesona = 目前，它在一台你拥有的电脑上。
 
 ios.sourcevocabularyswift.whatyousharestayson = 你分享的内容留在这台设备上，在你连接 journal 之前不会被处理。
 
@@ -4084,7 +4084,7 @@ ios.home.taprecoverytitle = 无法打开“{ $title }”
 ios.home.testrequested = 已为 { $device } 请求测试。
 ios.home.tile.a11y.hint = 打开这张卡片
 ios.home.tile.a11y.kind = 卡片
-ios.home.tile.a11y.moved = 已移动到第 { $position } 位，共 { $count } 位
+ios.home.tile.a11y.moved = 已移到第 { $position } 位，共 { $count } 张
 ios.home.tile.menu.earlier = 往前移
 ios.home.tile.menu.later = 往后移
 ios.home.tile.menu.unpin = 从主页移除
