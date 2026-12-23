@@ -12,7 +12,7 @@ ios.addmore.fallback.unpaired.action = conectar seu diário
 
 ios.addmore.fallback.unpaired.body = sincronizações do diário, importadores de apps e fontes nos seus outros dispositivos aparecem aqui quando este dispositivo estiver pareado.
 
-ios.addmore.fallback.unpaired.title = conectar um diário para mais
+ios.addmore.fallback.unpaired.title = conectar um diário para ver mais
 
 ios.addmore.fallback.unsupported.body = atualize o seu diário para ver sincronizações e importadores aqui. você ainda pode abri-los no seu diário.
 
@@ -58,11 +58,11 @@ ios.addmore.section.thisiphone = adicionar neste iphone
 
 ios.addmore.sync.hint = abre { $name } no seu diário.
 
-ios.app.addmorealreadyonhome = já no início
+ios.app.addmorealreadyonhome = já está no início
 
 ios.app.addmorefooter = abra qualquer fonte para mudar o que ela faz e para adicionar ou remover o tile dela.
 
-ios.app.addmorenotonhome = não no início
+ios.app.addmorenotonhome = não está no início
 
 ios.app.addmoresubline = fontes
 
@@ -72,7 +72,7 @@ ios.app.addmoresuggestionstitle = sugestões
 
 ios.app.addmoretitle = adicionar mais
 
-ios.app.agesignalaskagain = perguntar de novo
+ios.app.agesignalaskagain = pedir de novo
 
 ios.app.agesignalhold = um pai ou uma mãe, ou um responsável legal, precisa aprovar esta versão do solstone antes que você possa continuar usando.
 
@@ -94,11 +94,11 @@ ios.app.audiocouldnotbesaved = não foi possível salvar o áudio
 
 ios.app.audioenrollmentvalue = o que você diz e o som ao seu redor, neste dispositivo até você conectar um diário. ative só quando quiser compartilhar áudio.
 
-ios.app.audioenrollmentvaluepaired = o que você diz e o som ao seu redor, guardado no seu diário. ative só quando quiser compartilhar áudio.
+ios.app.audioenrollmentvaluepaired = o que você diz e o som ao seu redor, guardados no seu diário. ative só quando quiser compartilhar áudio.
 
 ios.app.audioplaybackhint = reproduz este áudio neste dispositivo.
 
-ios.app.audioplaybackobserveractivehint = pausar para reproduzir isto
+ios.app.audioplaybackobserveractivehint = pause para reproduzir isto
 
 ios.app.audioplaybackpauselabel = pausar áudio
 
@@ -126,7 +126,7 @@ ios.app.bootstraptransfer2 = falha na migração
 
 ios.app.bootstraptransfer3 = falha na conciliação
 
-ios.app.bootstraptransfer4 = fonte=transferência motivo={ $reason }
+ios.app.bootstraptransfer4 = source=transfer reason={ $reason }
 
 ios.app.bootstraptransfer5 = falha ao iniciar
 
@@ -148,9 +148,9 @@ ios.app.decktoggletitle = alternar o deck
 
 ios.app.details = detalhes
 
-ios.app.diagnostic = armazenamento de segmentos do celular indisponível, source=app-group
+ios.app.diagnostic = armazenamento de segmentos do celular indisponível source=app-group
 
-ios.app.diagnostic2 = fila em disco da transferência indisponível, source=app-group
+ios.app.diagnostic2 = fila em disco da transferência indisponível source=app-group
 
 ios.app.dismiss = dispensar
 
@@ -196,7 +196,7 @@ ios.app.finishsyncinginprogress = você pode sair. a sincronização continua pe
 
 ios.app.finishsyncinginprogressheadline = sincronizando em segundo plano
 
-ios.app.finishsyncinginterruptedfallback = o que falta fica neste dispositivo, e a sincronização retoma enquanto o app solstone estiver aberto.
+ios.app.finishsyncinginterruptedfallback = o que falta fica neste dispositivo, e a sincronização é retomada enquanto o app solstone estiver aberto.
 
 ios.app.finishsyncingpausedheadline = sincronização em segundo plano em pausa
 
@@ -206,7 +206,7 @@ ios.app.finishsyncingsystemchecking = verificando a transferência
 
 ios.app.finishsyncingsystemdonesubtitle = chegou ao seu diário
 
-ios.app.finishsyncingsystemdonetitle = sincronizou
+ios.app.finishsyncingsystemdonetitle = sincronizado
 
 ios.app.finishsyncingsystempausedfallback = neste dispositivo
 
@@ -232,7 +232,7 @@ ios.app.gethelp = obter ajuda
 
 ios.app.gettingready = preparando…
 
-ios.app.givethisatileonhome = dar um tile no início
+ios.app.givethisatileonhome = dar um tile a isto no início
 
 ios.app.greetingafternoon = boa tarde
 
@@ -248,7 +248,7 @@ ios.app.importcancelaction = cancelar
 
 ios.app.importcancelactionlabel = cancelar { $name }
 
-ios.app.importcancelbody = isto para o envio, remove a cópia neste dispositivo e exclui a importação inacabada do seu diário, se ele estiver acessível.
+ios.app.importcancelbody = isto interrompe o envio, remove a cópia neste dispositivo e exclui a importação inacabada do seu diário, se ele estiver acessível.
 
 ios.app.importcancelconfirm = cancelar a importação
 
@@ -310,7 +310,7 @@ ios.app.importremoveactionlabel = remover { $name }
 
 ios.app.importremovebodylocal = isto remove a cópia neste dispositivo, então ela não chega ao seu diário.
 
-ios.app.importremovebodymissing = a cópia já não está aqui, então isto só limpa o item daqui.
+ios.app.importremovebodymissing = a cópia já não está aqui, então isto só tira o item daqui.
 
 ios.app.importremovebodyreview = isto remove a cópia neste dispositivo. a cópia que aguarda no seu diário fica lá até você descartar ou ela expirar.
 
@@ -330,7 +330,7 @@ ios.app.importreviewexpired = a cópia que aguardava no seu diário expirou. est
 
 ios.app.importrowchecking = verificando o arquivo completo
 
-ios.app.importrowpaused = em pausa em { $sent } de { $total }. retoma daqui quando o seu diário reconectar.
+ios.app.importrowpaused = em pausa em { $sent } de { $total }. continua daqui quando o seu diário reconectar.
 
 ios.app.importrowprogress = { $sent } de { $total } ({ $percent }%)
 
@@ -422,7 +422,7 @@ ios.app.journalconnected = seu diário · conectado
 
 ios.app.journalgapheadline = há um intervalo em falta no seu diário
 
-ios.app.journalgapon = parte do que você compartilhou em { $weekday } não chegou até ele.
+ios.app.journalgapon = parte do que você compartilhou { $weekday } não chegou até ele.
 
 ios.app.journalgapsince = parte do que você compartilhou desde { $earliest } não chegou até ele.
 
@@ -444,7 +444,7 @@ ios.app.journalmarkconfirmquestion = este é o seu diário?
 
 ios.app.journalmarkconfirmsubtext = o seu diário mostra esta mesma marca na página de rede. ela deve corresponder, exatamente.
 
-ios.app.journalmarkcouldnotverifybody = a verificação da marca do seu diário não terminou. isso não significa que as marcas discordam.
+ios.app.journalmarkcouldnotverifybody = a verificação da marca do seu diário não terminou. isso não significa que as marcas sejam diferentes.
 
 ios.app.journalmarkcouldnotverifycancel = cancelar o pareamento
 
@@ -458,7 +458,7 @@ ios.app.journalmarkcouldnotverifytitle = não foi possível verificar
 
 ios.app.journalmarkmismatchbutton = não é o seu diário
 
-ios.app.journalmarkmismatchemailsupport = e-mail { $url1 }
+ios.app.journalmarkmismatchemailsupport = enviar e-mail para { $url1 }
 
 ios.app.journalmarkmismatchscanagain = escanear de novo
 
@@ -536,7 +536,7 @@ ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }lembran�
 
 ios.app.onthisphonedropscreencastdescriptor = vídeo da tela
 
-ios.app.onthisphonedropsnackbar = descartou "{ $descriptor }".
+ios.app.onthisphonedropsnackbar = você descartou "{ $descriptor }".
 
 ios.app.onthisphoneempty = ainda não há nada aqui. ative uma fonte e o app solstone recebe o que você compartilha com ele, e isso entra no seu diário.
 
@@ -552,9 +552,9 @@ ios.app.onthisphonefailurereasonserver = o seu diário não conseguiu aceitar
 
 ios.app.onthisphonefailurereasontimeout = a conexão demorou demais
 
-ios.app.onthisphonefailurereasonunknown = algo ficou no caminho
+ios.app.onthisphonefailurereasonunknown = algo atrapalhou
 
-ios.app.onthisphonefailurerowhint = precisa tentar de novo
+ios.app.onthisphonefailurerowhint = precisa de nova tentativa
 
 ios.app.onthisphonefilelabel = arquivo
 
@@ -618,7 +618,7 @@ ios.app.pairingreconnected = conexão do diário atualizada
 
 ios.app.pairingstilltrying = ainda tentando conectar ao seu diário.
 
-ios.app.pausedsubtext = você pausou isto. retome para receber de novo.
+ios.app.pausedsubtext = você pausou isto. retome para iniciar a recepção de novo.
 
 ios.app.pausedsubtextcompact = você pausou isto.
 
@@ -628,7 +628,7 @@ ios.app.positionrow = atual
 
 ios.app.probechecked.native = verificado{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
 
-ios.app.problemreportkindappexit = resumo de saída do app
+ios.app.problemreportkindappexit = resumo de encerramento do app
 
 ios.app.problemreportkindapplaunch = o app demorou demais para abrir
 
@@ -636,7 +636,7 @@ ios.app.problemreportkindcpuexception = o app usou tempo de processamento demais
 
 ios.app.problemreportkindcrash = o app encerrou de forma inesperada
 
-ios.app.problemreportkinddiskwriteexception = o app escreveu demais no armazenamento
+ios.app.problemreportkinddiskwriteexception = o app salvou dados demais no armazenamento
 
 ios.app.problemreportkindhang = o app travou
 
@@ -688,7 +688,7 @@ ios.app.raworiginalunavailable = o original não está mais neste dispositivo.
 
 ios.app.reachable = acessível
 
-ios.app.recent = recente
+ios.app.recent = recentes
 
 ios.app.recentempty = nada recente ainda
 
@@ -772,7 +772,7 @@ ios.app.start = iniciar
 
 ios.app.state = estado
 
-ios.app.status = status
+ios.app.status = estado
 
 ios.app.statusblock = abre os diagnósticos
 
@@ -786,7 +786,7 @@ ios.app.syncinglabel = sincronizando
 
 ios.app.syncingtoyourjournal = sincronizando com o seu diário…
 
-ios.app.transferrateidle = ocioso
+ios.app.transferrateidle = inativo
 
 ios.app.transferratelabel = taxa de transferência
 
@@ -848,7 +848,7 @@ ios.app.watchdetailnone = nenhum
 
 ios.app.watchdiagnosticsactivebackloglabel = backlog ativo
 
-ios.app.watchdiagnosticsevidenceunavailablelabel = evidência indisponível
+ios.app.watchdiagnosticsevidenceunavailablelabel = indício indisponível
 
 ios.app.watchdiagnosticsexporttitle = diagnósticos do relógio
 
@@ -888,9 +888,9 @@ ios.app.watchdiagnosticsrelayassessmentlabel = avaliação do retransmissor
 
 ios.app.watchdiagnosticsstageiphonestaging = recebimento no iphone + preparação
 
-ios.app.watchdiagnosticsstagejournalhandoff = entrega ao diário
+ios.app.watchdiagnosticsstagejournalhandoff = transferência ao diário
 
-ios.app.watchdiagnosticsstagereportenvironment = relato + ambiente do iphone
+ios.app.watchdiagnosticsstagereportenvironment = relatório + ambiente do iphone
 
 ios.app.watchdiagnosticsstageretentionapplequeue = retenção do relógio + fila da Apple
 
@@ -958,7 +958,7 @@ ios.app.watchnoticemicrophoneaccessbody = permita o acesso ao microfone no seu r
 
 ios.app.watchnoticemicrophoneaccesstitle = acesso ao microfone necessário
 
-ios.app.watchnotyetinjournallabel = ainda não no seu diário
+ios.app.watchnotyetinjournallabel = ainda não está no seu diário
 
 ios.app.watchnowatchpairedsubtext = nenhum relógio pareado com este dispositivo.
 
@@ -984,17 +984,17 @@ ios.app.watchpipelinehandoffstuckreason = os segmentos estão neste dispositivo,
 
 ios.app.watchpipelineknowngrouplabel = conhecido neste dispositivo
 
-ios.app.watchpipelineorphanstucknextstep = abra o app solstone no seu relógio e mantenha-o perto deste dispositivo para que eles possam vir de novo.
+ios.app.watchpipelineorphanstucknextstep = abra o app solstone no seu relógio e mantenha-o perto deste dispositivo para que eles possam passar para cá de novo.
 
 ios.app.watchpipelineorphanstuckreason = alguns segmentos pararam antes de chegar ao seu diário.
 
 ios.app.watchpipelinerelaystucknextstep = mantenha o seu relógio perto deste dispositivo. abra o app solstone no seu relógio se isto não avançar.
 
-ios.app.watchpipelinerelaystuckreason = o seu relógio tem segmentos salvos, mas este dispositivo não recebeu nada há um tempo.
+ios.app.watchpipelinerelaystuckreason = o seu relógio tem segmentos salvos, mas este dispositivo não recebe nada há algum tempo.
 
 ios.app.watchpipelinereportedgrouplabel = relatado pelo seu relógio
 
-ios.app.watchpipelinestaleasof = em { $relative }
+ios.app.watchpipelinestaleasof = atualizado { $relative }
 
 ios.app.watchpreparediagnosticshint = prepara os diagnósticos do relógio.
 
@@ -1012,7 +1012,7 @@ ios.app.watchreceivingnowsubtext = recebendo do seu relógio
 
 ios.app.watchrelativejustnow = agora há pouco
 
-ios.app.watchsetupcelebration = a primeira lembrança do seu relógio acabou de chegar neste dispositivo.
+ios.app.watchsetupcelebration = a primeira lembrança do seu relógio acabou de chegar a este dispositivo.
 
 ios.app.watchsetupfirstmomenttitle = toque em iniciar para o seu primeiro momento
 
@@ -1050,21 +1050,21 @@ ios.app.watchsourcedisplayname = relógio
 
 ios.app.watchstartleftbeforemicrophone = saiu cedo demais. toque em iniciar e espere o toque no pulso
 
-ios.app.watchstatusasof = status do relógio em { $relative }
+ios.app.watchstatusasof = estado do relógio atualizado { $relative }
 
 ios.app.watchstatusaudiooutcomelabel = resultado do áudio
 
 ios.app.watchstatusaudiooutcomeownerstopped = parado por você
 
-ios.app.watchstatuslabel = status do relógio
+ios.app.watchstatuslabel = estado do relógio
 
-ios.app.watchstatussavefailed = não foi possível salvar o status
+ios.app.watchstatussavefailed = não foi possível salvar o estado
 
-ios.app.watchstatusunknownreason = ainda sem status do seu relógio
+ios.app.watchstatusunknownreason = o seu relógio ainda não informou o estado
 
 ios.app.watchstatusunknownsubtext = aguardando o seu relógio dar sinal
 
-ios.app.watchstatusunreadable = não foi possível ler o status
+ios.app.watchstatusunreadable = não foi possível ler o estado
 
 ios.app.watchsteadycaughtupsentence = tudo do seu relógio está no seu diário.
 
@@ -1084,7 +1084,7 @@ ios.app.watchstucknoticetitle = a sincronização precisa de atenção
 
 ios.app.watchtechnicaldetailtitle = detalhe técnico
 
-ios.app.watchtodayhandedline.native = hoje · entregue{ $slot0 }{ $value0 }{ $slot1 }ao seu diário
+ios.app.watchtodayhandedline.native = hoje · entrega de{ $slot0 }{ $value0 }{ $slot1 }ao seu diário
 
 ios.app.watchwaitingforphone = aguardando o seu iphone
 
@@ -1134,9 +1134,9 @@ ios.dashboard.passcode = desbloquear com o seu código
 
 ios.dashboard.passcodenote = usa o código do seu dispositivo antes de abrir o painel neste dispositivo. funciona com ou sem um PIN do diário.
 
-ios.dashboard.paused = o bloqueio do painel está em pausa
+ios.dashboard.paused = a trava do painel está em pausa
 
-ios.dashboard.pausednote = o bloqueio do painel está ativado, mas este dispositivo não tem código agora, então este app não pode bloquear o seu painel. o PIN do seu diário ainda bloqueia, se você definiu um. configure um código nos Ajustes, ou desative o bloqueio do painel aqui.
+ios.dashboard.pausednote = a trava do painel está ativada, mas este dispositivo não tem código agora, então este app não pode bloquear o seu painel. o PIN do seu diário ainda bloqueia, se você definiu um. configure um código nos Ajustes, ou desative a trava do painel aqui.
 
 ios.dashboard.permission = desbloquear o painel do seu diário neste dispositivo.
 
@@ -1184,7 +1184,7 @@ ios.diagnostics.detail3 = a conexão ainda estava aberta. o envio tenta de novo 
 
 ios.diagnostics.emptyeventsview = nenhum evento ainda
 
-ios.diagnostics.emptyeventsview2 = eles vão aparecer conforme as coisas acontecem.
+ios.diagnostics.emptyeventsview2 = eles vão aparecer conforme as coisas acontecerem.
 
 ios.diagnostics.event.detail = { $record } — { $detail }
 
@@ -1200,15 +1200,15 @@ ios.diagnostics.journallinksection = eventos recentes de link do diário
 
 ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× nome com prefixo de data não reparado,{ $slot2 }{ $value1 }
 
-ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } recusado por motivo: nenhum
+ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } itens recusados por motivo: nenhum
 
 ios.diagnostics.lines11 = { $whitespace1 }{ $sourceName } itens recusados: nenhum
 
 ios.diagnostics.lines12 = com prefixo de data { $legacy }
 
-ios.diagnostics.lines13 = primeiro { $age_from_first_to_now } atrás
+ios.diagnostics.lines13 = primeiro há { $age_from_first_to_now }
 
-ios.diagnostics.lines14 = último { $age_from_last_to_now } atrás
+ios.diagnostics.lines14 = último há { $age_from_last_to_now }
 
 ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × falhas de reparo entre aberturas
 
@@ -1216,13 +1216,13 @@ ios.diagnostics.lines4 = { $whitespace1 }{ $legacySanityCheckFailed } × nome co
 
 ios.diagnostics.lines5 = { $whitespace1 }{ $noTwelveHourMatch } × não reparado, nome armazenado não suportado
 
-ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × reparados
+ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × reparado
 
 ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × não reparado, a verificação de integridade falhou
 
 ios.diagnostics.lines8 = { $whitespace1 }reparos de nome de segmento:
 
-ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } recusado por motivo:
+ios.diagnostics.lines9 = { $whitespace1 }{ $sourceName } itens recusados por motivo:
 
 ios.diagnostics.network = rede: { $network }
 
@@ -1328,7 +1328,7 @@ ios.folders.attention.reason = o app solstone não consegue mais abrir { $folder
 
 ios.folders.attention.tile = não é possível abrir { $folder }.
 
-ios.folders.backfillstatus = os dias mais antigos são processados depois dos dias recentes. acompanhe o andamento no status, no seu diário.
+ios.folders.backfillstatus = os dias mais antigos são processados depois dos dias recentes. acompanhe o andamento no estado, no seu diário.
 
 ios.folders.bringinmany = importar { $count } itens
 
