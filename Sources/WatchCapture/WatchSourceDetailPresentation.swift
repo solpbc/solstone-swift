@@ -140,6 +140,13 @@ nonisolated enum WatchSourceDetailPresentation {
         )
     }
 
+    /// Setup lasts until a first watch recording arrives, which may be never for someone who
+    /// only uses glow. Once the watch app has checked in, its version is worth showing anyway.
+    static func setupShowsVersions(lane: PhoneWatchSourceLane, installed: Bool) -> Bool {
+        if case .installedActive = lane { return installed }
+        return false
+    }
+
     static func noWatchSetupCard() -> WatchSetupCard {
         WatchSetupCard(
             header: SourceVocabulary.watchSetupHeader,

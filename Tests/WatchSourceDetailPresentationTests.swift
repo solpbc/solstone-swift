@@ -101,6 +101,24 @@ nonisolated final class WatchSourceDetailPresentationTests: XCTestCase {
         )
     }
 
+    func testSetupShowsVersionsOnceTheInstalledWatchAppHasCheckedIn() {
+        // The state of someone who only uses glow: still in setup, because no recording has arrived.
+        XCTAssertNotNil(Self.setupCard(from: Self.contentMode(
+            lane: .installedActive(.idle(.unknown)),
+            installed: true,
+            checkedIn: true
+        )))
+        XCTAssertTrue(WatchSourceDetailPresentation.setupShowsVersions(
+            lane: .installedActive(.idle(.unknown)), installed: true))
+
+        // A removed watch app may still have an old report. Setup is asking to install it again.
+        XCTAssertFalse(WatchSourceDetailPresentation.setupShowsVersions(
+            lane: .installedActive(.idle(.unknown)), installed: false))
+        for lane in [PhoneWatchSourceLane.noWatchPaired, .readyToSetUp(.installApp), .installedNeverOpened] {
+            XCTAssertFalse(WatchSourceDetailPresentation.setupShowsVersions(lane: lane, installed: true))
+        }
+    }
+
     func testStepStatesClampFirstSegmentWithoutPromotingInstallFromCheckIn() {
         let incoherent = WatchSourceDetailPresentation.stepStates(
             lane: .installedActive(.idle(.unknown)),

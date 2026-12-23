@@ -143,6 +143,12 @@ private extension WatchSourceDetailView {
             SourceDetailBlock(title: card.header) {
                 self.setupCardBlock(card)
             }
+            if WatchSourceDetailPresentation.setupShowsVersions(
+                lane: self.watchPipelineAssembly.lane,
+                installed: self.watchPipelineAssembly.input.isWatchAppInstalled
+            ) {
+                self.versionSection
+            }
             self.shareDiagnosticsLink(summary: self.summary)
         case .celebrate:
             self.celebrationBanner
@@ -165,12 +171,16 @@ private extension WatchSourceDetailView {
             self.stateBlock
         }
 
-        SourceDetailBlock(title: AppStrings.ios_app_watchversion_title()) {
-            self.versionBlock
-        }
+        self.versionSection
 
         SourceDetailBlock(title: SourceVocabulary.watchDiagnosticsBlockTitle) {
             self.diagnosticsBlock
+        }
+    }
+
+    var versionSection: some View {
+        SourceDetailBlock(title: AppStrings.ios_app_watchversion_title()) {
+            self.versionBlock
         }
     }
 
