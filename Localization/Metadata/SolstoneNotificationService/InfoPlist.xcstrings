@@ -46,6 +46,12 @@
             "value": "SolstoneNotificationService"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneNotificationService"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",

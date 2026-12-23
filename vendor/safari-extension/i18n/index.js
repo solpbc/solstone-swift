@@ -33,8 +33,13 @@
     if (typeof globalThis.SOLSTONE_LOCALE === "string" && globalThis.SOLSTONE_LOCALE.trim()) {
       rawCandidates.push(globalThis.SOLSTONE_LOCALE);
     }
+    const primaryPreference = globalThis.navigator?.languages?.[0] || globalThis.navigator?.language;
     try {
       const ui = globalThis.chrome?.i18n?.getUILanguage?.();
+      // Chromium has no Burmese UI pack and can report English in a Burmese profile.
+      if (parseLocale(ui)?.language === "en" && parseLocale(primaryPreference)?.language === "my") {
+        rawCandidates.push(primaryPreference);
+      }
       if (typeof ui === "string" && ui.trim()) rawCandidates.push(ui);
     } catch {}
     if (typeof navigator !== "undefined") {
@@ -85,6 +90,9 @@
         const bareMax = parseLocale(lang)?.maximize();
         if (bareMax && bareMax.script === max.script) return lang;
       }
+      // Brazilian Portuguese is the only Portuguese we ship, so every
+      // Latin-script Portuguese preference reads it.
+      if (lang === "pt" && max.script === "Latn" && hasPackagedLocale("pt-BR")) return "pt-BR";
       if (!loc.script || loc.script === "Latn") {
         const sibling = SIBLING_LOCALES[loc.baseName.toLowerCase()];
         if (sibling && hasPackagedLocale(sibling)) return sibling;

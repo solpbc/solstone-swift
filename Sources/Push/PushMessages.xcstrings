@@ -211,6 +211,40 @@
             }
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ de itens estão prontos."
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ item está pronto."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ itens estão prontos."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -329,6 +363,12 @@
             "value": "စမ်းသပ်စာ အသစ်တစ်စောင် အဆင်သင့်ဖြစ်သည်။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uma nova mensagem de teste está pronta."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -391,6 +431,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "စမ်းသပ်ရန် အဆင်သင့်ဖြစ်သည်။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pronto para o teste."
           }
         },
         "te": {
@@ -457,6 +503,12 @@
             "value": "စမ်းသပ်မှုကို စောင့်နေသည်။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aguardando o teste."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -521,6 +573,12 @@
             "value": "ဂျာနယ်မှ စမ်းသပ် အသိပေးချက်။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notificação de teste do seu diário."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -580,6 +638,12 @@
           }
         },
         "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"

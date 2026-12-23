@@ -212,8 +212,8 @@ import XCTest
 
     func testLocaleFallbackToPackagedLocalization() throws {
         let bundle = Bundle(for: PushEnvelope.self)
-        // pt-BR is unpackaged and selects `one` for zero in CLDR; fallback English must still use `other`.
-        let unpackagedLocale = Locale(identifier: "pt_BR")
+        // bn-BD is unpackaged and selects `one` for zero in CLDR; fallback English must still use `other`.
+        let unpackagedLocale = Locale(identifier: "bn_BD")
 
         let json = """
         {

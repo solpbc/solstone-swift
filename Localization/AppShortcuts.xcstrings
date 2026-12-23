@@ -46,6 +46,12 @@
             "value": "${applicationName} တွင် အသံ စတင် သို့မဟုတ် ရပ်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iniciar ou parar o áudio no ${applicationName}"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -108,6 +114,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} တွင် အသံ အဖွင့်အပိတ် ပြောင်း"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alternar o áudio no ${applicationName}"
           }
         },
         "te": {
@@ -174,6 +186,12 @@
             "value": "${applicationName} တွင် အသံ စတင်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iniciar o áudio no ${applicationName}"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -236,6 +254,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} တွင် အသံ ဖွင့်"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ativar o áudio no ${applicationName}"
           }
         },
         "te": {
@@ -302,6 +326,12 @@
             "value": "${applicationName} အသံ ဖွင့်ထားသည်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} áudio ativado"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -364,6 +394,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} တွင် အသံ ရပ်"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "parar o áudio no ${applicationName}"
           }
         },
         "te": {
@@ -430,6 +466,12 @@
             "value": "${applicationName} တွင် အသံ ပိတ်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "desativar o áudio no ${applicationName}"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -492,6 +534,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} အသံ ပိတ်ထားသည်"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} áudio desativado"
           }
         },
         "te": {
@@ -558,6 +606,12 @@
             "value": "${applicationName} တွင် သင့်ဂျာနယ် ဖွင့်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abrir o seu diário no ${applicationName}"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -620,6 +674,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} ဂျာနယ် ဖွင့်"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abrir o diário do ${applicationName}"
           }
         },
         "te": {
@@ -686,6 +746,12 @@
             "value": "${applicationName} တွင် glow ဖွင့်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abrir um glow no ${applicationName}"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -748,6 +814,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} တွင် glow စတင်"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iniciar um glow no ${applicationName}"
           }
         },
         "te": {
@@ -814,6 +886,12 @@
             "value": "${applicationName} တွင် glow စာရိုက်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "digitar um glow no ${applicationName}"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -876,6 +954,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} တွင် ကီးဘုတ်ဖြင့် glow ဖွင့်"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abrir um glow com o teclado no ${applicationName}"
           }
         },
         "te": {

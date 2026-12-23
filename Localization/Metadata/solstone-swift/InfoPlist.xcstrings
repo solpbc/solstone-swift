@@ -46,6 +46,12 @@
             "value": "solstone"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -105,6 +111,12 @@
           }
         },
         "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"
@@ -174,6 +186,12 @@
             "value": "သင် အသံဖွင့်သည့်အခါနှင့် glow ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o app solstone recebe áudio quando você ativa o áudio e durante os glows que você abre. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -236,6 +254,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "iphone သို့မဟုတ် ipad နှင့် ဂျာနယ်တို့ ကွန်ရက်တစ်ခုတည်းပေါ်တွင် ရှိချိန် ဤစက်ကို သင့်ဂျာနယ်နှင့် တိုက်ရိုက် ချိတ်ဆက်ပါ။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conecte este iphone ou ipad diretamente ao seu diário quando estiverem na mesma rede."
           }
         },
         "te": {
@@ -302,6 +326,12 @@
             "value": "solstone အက်ပ်က မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် တည်နေရာကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။ မျှဝေမည့်ပမာဏကို ကိုယ်တိုင် ရွေးနိုင်ပြီး အချိန်မရွေး ပြောင်းနိုင်သည်။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o app solstone recebe a informação de onde você está, como parte do que você compartilha com ele. o que você compartilha fica neste dispositivo até você conectar um diário para que isso chegue até ele. você escolhe o quanto, e pode mudar isso quando quiser."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -364,6 +394,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "solstone အက်ပ်က မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် တည်နေရာကို နောက်ကွယ်တွင်ပါ လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။ မျှဝေမည့်ပမာဏကို ကိုယ်တိုင် ရွေးနိုင်ပြီး အချိန်မရွေး ပြောင်းနိုင်သည်။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o app solstone recebe a informação de onde você está, como parte do que você compartilha com ele, inclusive em segundo plano. o que você compartilha fica neste dispositivo até você conectar um diário para que isso chegue até ele. você escolhe o quanto, e pode mudar isso quando quiser."
           }
         },
         "te": {
@@ -430,6 +466,12 @@
             "value": "solstone အက်ပ်သည် သင့်ဂျာနယ်၏ တွဲချိတ်ကုဒ်ကို စကင်ဖတ်ရန်နှင့် သင် glow ဖွင့်ထားစဉ်တွင် ကင်မရာကို သုံးသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o app solstone usa a câmera para escanear o código de pareamento do seu diário e durante os glows que você abre. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -492,6 +534,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "solstone အက်ပ်က ဖွင့်ထားသည့် ဓာတ်ပုံရင်းမြစ်များ၏ အသေးစိတ်ကို ဖတ်သည်။ မျက်နှာပြင်ပုံများ သို့မဟုတ် ဂျာနယ်က ရွေးထားသည့် ဓာတ်ပုံများ၏ မိတ္တူအသေးများကိုသာ လက်ခံပြီး သင့်ဂျာနယ်ထဲ ထည့်သည်။ ဓာတ်ပုံစုထဲမှ မည်သည့်အရာကိုမျှ မပြောင်းလဲဘဲ ဝှက်ထားသည့် ဓာတ်ပုံများကို လုံးဝ မဖတ်ပါ။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o app solstone lê detalhes das fontes de fotos que você ativa, e recebe só capturas de tela ou cópias pequenas das fotos que o seu diário escolhe, adicionando-as ao seu diário. nada na sua biblioteca é alterado, e fotos ocultas nunca são lidas."
           }
         },
         "te": {
@@ -558,6 +606,12 @@
             "value": "solstone အက်ပ်က ပြက္ခဒိန်များပေါ်ရှိ အစီအစဉ်များကို သင့်ဂျာနယ်ထဲ ထည့်သည်။ အခြားမည်သည့်နေရာကိုမျှ ဘာကိုမျှ မပို့ပါ။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o app solstone adiciona os eventos dos seus calendários ao seu diário. nada vai para outro lugar."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -622,6 +676,12 @@
             "value": "ဤစက်ပေါ်ရှိ ဂျာနယ် ဒက်ရှ်ဘုတ်ကို လော့ခ်ဖွင့်ရန်။"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "desbloquear o painel do seu diário neste dispositivo."
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",
@@ -684,6 +744,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "solstone အက်ပ်က ချိတ်ဆက်ထားသည့် Garmin လက်ပတ်နာရီမှ စကားသံကို နောက်ကွယ်တွင်ပါ လက်ခံရန် Bluetooth ကို အသုံးပြုပြီး အားလုံး သင့်ဂျာနယ်ထဲ ရောက်မည်။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o app solstone usa Bluetooth para receber o áudio de voz de um relógio Garmin que você pareia, inclusive em segundo plano, e tudo isso vai para o seu diário."
           }
         },
         "te": {

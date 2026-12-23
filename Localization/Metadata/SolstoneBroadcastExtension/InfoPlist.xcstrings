@@ -46,6 +46,12 @@
             "value": "မျက်နှာပြင်"
           }
         },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tela"
+          }
+        },
         "te": {
           "stringUnit": {
             "state": "translated",

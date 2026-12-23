@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- the solstone app on iphone, ipad and apple watch, and its Safari extension, now come in Brazilian Portuguese.
+
 ### Changed
 
 - on iphone, ipad and apple watch, wording in Spanish, French, German and Italian is corrected and reads more naturally. a few lines in Simplified Chinese, Burmese and Telugu are corrected too.

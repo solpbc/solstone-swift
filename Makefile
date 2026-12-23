@@ -1116,12 +1116,12 @@ push-catalog:
 		exit 1; \
 	fi; \
 	commit=$$(git -C "$$PUSH_CATALOG_COMPILER" rev-parse HEAD 2>/dev/null || true); \
-	if [ "$$commit" != "25f02d67e1a58131feda0c133f8d666c347a5366" ]; then \
-		echo "error: PUSH_CATALOG_COMPILER HEAD must be 25f02d67e1a58131feda0c133f8d666c347a5366, got $$commit" >&2; \
+	if [ "$$commit" != "72ea644ac98a535d92208380aedb4263028b6583" ]; then \
+		echo "error: PUSH_CATALOG_COMPILER HEAD must be 72ea644ac98a535d92208380aedb4263028b6583, got $$commit" >&2; \
 		exit 1; \
 	fi; \
 	locales_sha=$$(shasum -a 256 "$$PUSH_CATALOG_COMPILER/tools/i18n/locales.json" | awk '{print $$1}'); \
-	if [ "$$locales_sha" != "e234f0e88445ef1c082dbc2e58f2f7556b7063983d675a8b179a9d04c82f6c48" ]; then \
+	if [ "$$locales_sha" != "9103db8aea3e0ad850bf42bd4ff6389282fe5646a2fe263e10065f3e1a96b4f2" ]; then \
 		echo "error: locales.json sha256 mismatch: $$locales_sha" >&2; \
 		exit 1; \
 	fi; \
@@ -1135,9 +1135,9 @@ push-catalog:
 	import_dir="$$work/import"; \
 	apple_dir="$$work/apple"; \
 	mkdir "$$apple_dir"; \
-	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r4" --dest "$$import_dir"; \
+	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r5" --dest "$$import_dir"; \
 	lock_manifest=$$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("manifest_sha256", ""))' "$$import_dir/import-lock.json"); \
-	if [ "$$lock_manifest" != "eb1a53eb37f4b67951f523b3c5669dbaca68552c780d42d52c1cdc0ab7f899f8" ]; then \
+	if [ "$$lock_manifest" != "1d9bd61e993a4adbe57cf5871265cfcde1b92f21d10fe04dd7f229f317192b9c" ]; then \
 		echo "error: import-lock manifest_sha256 mismatch: $$lock_manifest" >&2; \
 		exit 1; \
 	fi; \
@@ -1181,8 +1181,8 @@ push-catalog-dev:
 	import_dir="$$work/import"; \
 	apple_dir="$$work/apple"; \
 	mkdir "$$apple_dir"; \
-	locale_flags="--locale en-US --locale es-419 --locale de --locale it --locale fr --locale th --locale hi --locale te --locale my --locale zh-Hans"; \
-	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r4" --dest "$$import_dir"; \
+	locale_flags="--locale en-US --locale es-419 --locale de --locale it --locale fr --locale th --locale hi --locale te --locale my --locale zh-Hans --locale pt-BR"; \
+	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r5" --dest "$$import_dir"; \
 	"$$binary" compile "$$import_dir" --channel development --fallback-stale $$locale_flags; \
 	"$$binary" emit "$$import_dir" --channel development --fallback-stale $$locale_flags --out "$$import_dir/ir.json"; \
 	"$$binary" targets "$$import_dir" --channel development --fallback-stale $$locale_flags --target apple --out "$$apple_dir"; \
@@ -1196,7 +1196,7 @@ push-catalog-dev:
 	cp "$$apple_dir/apple/PushMessages.swift" Sources/Push/PushMessages.swift; \
 	cp "$$apple_dir/apple/PushMessages.xcstrings" Sources/Push/PushMessages.xcstrings; \
 	python3 scripts/embed-push-catalog.py; \
-	echo "push-catalog-dev updated (en-US, es-419, de, it, fr, th, hi, te, my, zh-Hans)"
+	echo "push-catalog-dev updated (en-US, es-419, de, it, fr, th, hi, te, my, zh-Hans, pt-BR)"
 
 # Catalog source is canonical; normal builds consume committed generated resources.
 .PHONY: i18n-check i18n-generate i18n-dev
