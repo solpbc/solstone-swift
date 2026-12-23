@@ -804,9 +804,9 @@ ios.app.watchactivationlabel = Aktivierung
 
 ios.app.watchactivationnotactivated = nicht aktiviert
 
-ios.app.watchappupdatehowtobody = falls es an ist, tippe auf deiner Uhr auf Stopp. dann, noch in solstone, halte die Seitentaste gedrückt, bis die Schieberegler erscheinen, und halte die Digital Crown gedrückt, bis das Zifferblatt erscheint. deine Uhr schließt die Aktualisierung ab. öffne solstone und tippe erneut auf Start.
+ios.app.watchappupdatehowtobody = lasse deine Uhr in der Nähe dieses iPhone. wenn solstone an ist, tippe auf deiner Uhr auf Stopp. falls es sich noch nicht aktualisiert hat, schalte deine Uhr aus und wieder ein. sobald es aktualisiert ist, öffne solstone und tippe erneut auf Start. alles, was noch nicht gesendet wurde, bleibt darauf.
 
-ios.app.watchappupdatehowtosummary = wie du es aktualisierst
+ios.app.watchappupdatehowtosummary = falls es sich nicht von selbst aktualisiert
 
 ios.app.watchappupdatereason = aktualisiere solstone auf deiner Uhr
 
@@ -1048,7 +1048,7 @@ ios.app.watchstatusunreadable = Status war nicht lesbar
 
 ios.app.watchsteadycaughtupsentence = alles von deiner Uhr ist in deinem Journal.
 
-ios.app.watchsteadydetailssummary = Details · Uhr { $watchWaiting } · iPhone { $phoneWaiting } wartet
+ios.app.watchsteadydetailssummary = wartet auf den Abgleich: { $watchWaiting } auf deiner Uhr, { $phoneWaiting } auf diesem iPhone
 
 ios.app.watchsteadyobservingheadline = gerade an
 
@@ -4580,3 +4580,140 @@ ios.glow.watch.note.moment.somethinggood.label = etwas Gutes …
 ios.glow.watch.note.moment.somethinghard.label = etwas Schwieriges …
 ios.glow.watch.pending = was du in Glow geteilt hast, bleibt hier, bis dein iPhone es entgegennimmt.
 ios.source.garmin.bluetoothrestricted = eine Einschränkung auf diesem iPhone blockiert Bluetooth für solstone, sodass kein Audio von deiner Uhr übertragen werden kann.
+
+ios.app.watchversion.behind = deine Uhr hat noch nicht die neueste Version.
+
+ios.app.watchversion.current = deine Uhr hat die neueste Version.
+
+ios.app.watchversion.latest = neueste für dieses iPhone
+
+ios.app.watchversion.notreported = noch nicht gemeldet
+
+ios.app.watchversion.title = Version
+
+ios.app.watchversion.unknown = öffne solstone auf deiner Uhr, dann erscheint die Version hier.
+
+ios.app.watchversion.watch = auf deiner Uhr
+
+ios.folders.oncount = { $count ->
+    [one] { $display } an
+   *[other] { $display } an
+    }
+
+ios.folders.pageprogresscount = { $count ->
+    [one] { $done } von { $total } Element in deinem Journal
+   *[other] { $done } von { $total } Elementen in deinem Journal
+    }
+
+ios.folders.pausedcount = { $count ->
+    [one] { $display } pausiert
+   *[other] { $display } pausiert
+    }
+
+ios.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } von { $total } in deinem Journal
+   *[other] { $folder } · { $done } von { $total } in deinem Journal
+    }
+
+ios.folders.waitingcount = { $count ->
+    [one] { $display } wartet auf den Abgleich
+   *[other] { $display } warten auf den Abgleich
+    }
+
+ios.folders.waitingfoldercount = { $count ->
+    [one] { $folder } · { $display } wartet auf den Abgleich
+   *[other] { $folder } · { $display } warten auf den Abgleich
+    }
+
+ios.home.localon.ipad = an. neue Benachrichtigungen erscheinen auf diesem iPad und verschwinden beim nächsten Abgleich, nachdem du sie anderswo gelesen hast.
+
+ios.home.localon.iphone = an. neue Benachrichtigungen erscheinen auf diesem iPhone und verschwinden beim nächsten Abgleich, nachdem du sie anderswo gelesen hast.
+
+ios.home.pillwaitingcount = { $count ->
+    [one] { $label } · { $count } wartet
+   *[other] { $label } · { $count } warten
+    }
+
+ios.home.syncingcount = { $count ->
+    [one] { $count } wird abgeglichen
+   *[other] { $count } werden abgeglichen
+    }
+
+ios.home.testrequested.ipad = Test für dieses iPad angefordert.
+
+ios.home.testrequested.iphone = Test für dieses iPhone angefordert.
+
+ios.home.unreadcount = { $count ->
+    [one] { $count } ungelesen in deinem Journal. funktioniert auch, wenn Hinweise aus sind.
+   *[other] { $count } ungelesen in deinem Journal. funktioniert auch, wenn Hinweise aus sind.
+    }
+
+ios.home.waitingtosynccount = { $count ->
+    [one] { $count } wartet auf den Abgleich
+   *[other] { $count } warten auf den Abgleich
+    }
+
+ios.obsidian.notesprogresscount = { $count ->
+    [one] { $done } von { $count } Notiz in deinem Journal
+   *[other] { $done } von { $count } Notizen in deinem Journal
+    }
+
+ios.photos.page.progresscount = { $count ->
+    [one] { $done } von { $total } Foto geprüft
+   *[other] { $done } von { $total } Fotos geprüft
+    }
+
+ios.photos.page.scanning.progresscount = { $count ->
+    [one] { $checked } von { $total } Element in Prüfung… bisher nur Angaben, noch keine Fotos übernommen. lass die solstone-App geöffnet, bis die Prüfung abgeschlossen ist.
+   *[other] { $checked } von { $total } Elementen in Prüfung… bisher nur Angaben, noch keine Fotos übernommen. lass die solstone-App geöffnet, bis die Prüfung abgeschlossen ist.
+    }
+
+ios.photos.tile.progresscount = { $count ->
+    [one] { $done } von { $total } geprüft
+   *[other] { $done } von { $total } geprüft
+    }
+
+ios.screenshots.pageprogresscount = { $count ->
+    [one] { $done } von { $count } Bildschirmfoto in deinem Journal
+   *[other] { $done } von { $count } Bildschirmfotos in deinem Journal
+    }
+
+ios.screenshots.tileprogresscount = { $count ->
+    [one] { $count } von { $total } in deinem Journal
+   *[other] { $count } von { $total } in deinem Journal
+    }
+
+ios.share.couldntcount = { $count ->
+    [one] { $count } fehlgeschlagen
+   *[other] { $count } fehlgeschlagen
+    }
+
+ios.share.savedcount = { $count ->
+    [one] { $count } gespeichert
+   *[other] { $count } gespeichert
+    }
+
+ios.sourceintakeformatting.minutesago = { $count ->
+    [one] vor { $count } min
+   *[other] vor { $count } min
+    }
+
+ios.watch.count.handedtoday = { $count ->
+    [one] heute · { $count } an dein Journal übergeben
+   *[other] heute · { $count } an dein Journal übergeben
+    }
+
+ios.watch.count.syncingtojournal = { $count ->
+    [one] { $count } wird mit deinem Journal abgeglichen…
+   *[other] { $count } werden mit deinem Journal abgeglichen…
+    }
+
+ios.watch.count.waitingfromwatch = { $count ->
+    [one] { $count } wartet auf den Abgleich von deiner Uhr
+   *[other] { $count } warten auf den Abgleich von deiner Uhr
+    }
+
+ios.watch.count.waitingtocomeover = { $count ->
+    [one] { $count } auf deiner Uhr, wartet darauf, herüberzukommen. behalte deine Uhr in der Nähe.
+   *[other] { $count } auf deiner Uhr, warten darauf, herüberzukommen. behalte deine Uhr in der Nähe.
+    }

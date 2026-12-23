@@ -2609,3 +2609,77 @@ ios.webtile.menu.manage = gerenciar nos tiles
 ios.webtile.menu.reload = recarregar o tile
 
 ios.webtile.offline = seu diário não está acessível agora. reconecte para abrir este tile.
+
+ios.app.watchversion.behind = seu relógio ainda não tem a versão mais recente.
+
+ios.app.watchversion.current = seu relógio está com a versão mais recente.
+
+ios.app.watchversion.latest = mais recente para este iphone
+
+ios.app.watchversion.notreported = ainda não informada
+
+ios.app.watchversion.title = versão
+
+ios.app.watchversion.unknown = abra o solstone no seu relógio e a versão aparece aqui.
+
+ios.app.watchversion.watch = no seu relógio
+
+ios.folders.oncount = { $count ->
+    [one] { $display } ativada
+    [many] { $display } ativadas
+   *[other] { $display } ativadas
+    }
+
+ios.folders.pageprogresscount = { $count ->
+    [one] { $done } de { $total } item no seu diário
+    [many] { $done } de { $total } de itens no seu diário
+   *[other] { $done } de { $total } itens no seu diário
+    }
+
+ios.folders.pausedcount = { $count ->
+    [one] { $display } em pausa
+    [many] { $display } em pausa
+   *[other] { $display } em pausa
+    }
+
+ios.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } de { $total } no seu diário
+    [many] { $folder } · { $done } de { $total } no seu diário
+   *[other] { $folder } · { $done } de { $total } no seu diário
+    }
+
+ios.folders.waitingcount = { $count ->
+    [one] { $display } aguardando sincronizar
+    [many] { $display } aguardando sincronizar
+   *[other] { $display } aguardando sincronizar
+    }
+
+ios.folders.waitingfoldercount = { $count ->
+    [one] { $folder } · { $display } aguardando sincronizar
+    [many] { $folder } · { $display } aguardando sincronizar
+   *[other] { $folder } · { $display } aguardando sincronizar
+    }
+
+ios.photos.page.progresscount = { $count ->
+    [one] { $done } de { $total } foto verificada
+    [many] { $done } de { $total } de fotos verificadas
+   *[other] { $done } de { $total } fotos verificadas
+    }
+
+ios.photos.page.scanning.progresscount = { $count ->
+    [one] analisando { $checked } de { $total } item… só detalhes, nenhuma foto foi importada ainda. mantenha o app solstone aberto até a análise terminar.
+    [many] analisando { $checked } de { $total } de itens… só detalhes, nenhuma foto foi importada ainda. mantenha o app solstone aberto até a análise terminar.
+   *[other] analisando { $checked } de { $total } itens… só detalhes, nenhuma foto foi importada ainda. mantenha o app solstone aberto até a análise terminar.
+    }
+
+ios.photos.tile.progresscount = { $count ->
+    [one] { $done } de { $total } verificada
+    [many] { $done } de { $total } verificadas
+   *[other] { $done } de { $total } verificadas
+    }
+
+ios.sourceintakeformatting.minutesago = { $count ->
+    [one] há { $count } min
+    [many] há { $count } min
+   *[other] há { $count } min
+    }

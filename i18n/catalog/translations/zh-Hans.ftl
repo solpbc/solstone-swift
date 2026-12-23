@@ -558,9 +558,9 @@ ios.app.watchactivationlabel = 激活
 
 ios.app.watchactivationnotactivated = 未激活
 
-ios.app.watchappupdatehowtobody = 如果处于开启状态，在手表上轻点“停止”。然后留在 solstone 中，按住侧边按钮直到滑块出现，再按住数码表冠直到表盘出现。手表会完成更新。打开 solstone，再次轻点“开始”。
+ios.app.watchappupdatehowtobody = 让手表靠近这台 iphone。如果 solstone 正在运行，在手表上轻点“停止”。如果仍未更新，将手表关机后再开机。更新完成后，打开 solstone 并再次轻点“开始”。尚未发送的内容会留在手表上。
 
-ios.app.watchappupdatehowtosummary = 如何更新
+ios.app.watchappupdatehowtosummary = 如果没有自动更新
 
 ios.app.watchappupdatereason = 在手表上更新 solstone
 
@@ -802,7 +802,7 @@ ios.app.watchstatusunreadable = 无法读取状态
 
 ios.app.watchsteadycaughtupsentence = 你手表上的所有内容都在你的 journal 里。
 
-ios.app.watchsteadydetailssummary = 详细信息 · 等待中：手表 { $watchWaiting } · iphone { $phoneWaiting }
+ios.app.watchsteadydetailssummary = 等待同步：手表上有 { $watchWaiting } 项，这台 iphone 上有 { $phoneWaiting } 项
 
 ios.app.watchsteadyobservingheadline = 现在开着
 
@@ -4505,3 +4505,117 @@ ios.glow.watch.note.moment.somethinggood.label = 好事…
 ios.glow.watch.note.moment.somethinghard.label = 艰难的事…
 ios.glow.watch.pending = 你在 glow 中分享的内容会留在这里，直到你的 iphone 收下。
 ios.source.garmin.bluetoothrestricted = 这台 iphone 上的限制阻止了 solstone 使用蓝牙，因此音频无法从你的手表传过来。
+
+ios.app.watchversion.behind = 你的手表还没有装上最新版本。
+
+ios.app.watchversion.current = 你的手表已是最新版本。
+
+ios.app.watchversion.latest = 此 iphone 携带的最新版本
+
+ios.app.watchversion.notreported = 尚未上报
+
+ios.app.watchversion.title = 版本
+
+ios.app.watchversion.unknown = 在手表上打开 solstone，它的版本会显示在这里。
+
+ios.app.watchversion.watch = 手表上
+
+ios.folders.oncount = { $count ->
+   *[other] { $display } 个已开启
+    }
+
+ios.folders.pageprogresscount = { $count ->
+   *[other] 你的 journal 中已有 { $done }/{ $total } 项
+    }
+
+ios.folders.pausedcount = { $count ->
+   *[other] { $display } 个已暂停
+    }
+
+ios.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · 你的 journal 中已有 { $done }/{ $total }
+    }
+
+ios.folders.waitingcount = { $count ->
+   *[other] { $display } 项等待同步
+    }
+
+ios.folders.waitingfoldercount = { $count ->
+   *[other] { $folder } · { $display } 项等待同步
+    }
+
+ios.home.localon.ipad = 已开启。新通知会显示在这台 ipad 上；你在其他地方阅读后，会在下次同步时清除。
+
+ios.home.localon.iphone = 已开启。新通知会显示在这台 iphone 上；你在其他地方阅读后，会在下次同步时清除。
+
+ios.home.pillwaitingcount = { $count ->
+   *[other] { $label } · { $count } 项等待
+    }
+
+ios.home.syncingcount = { $count ->
+   *[other] { $count } 项正在同步
+    }
+
+ios.home.testrequested.ipad = 已为这台 ipad 请求发送测试通知。
+
+ios.home.testrequested.iphone = 已为这台 iphone 请求发送测试通知。
+
+ios.home.unreadcount = { $count ->
+   *[other] 你的 journal 里有 { $count } 条未读。即使提醒关闭也有效。
+    }
+
+ios.home.waitingtosynccount = { $count ->
+   *[other] { $count } 项等待同步
+    }
+
+ios.obsidian.notesprogresscount = { $count ->
+   *[other] 你的 journal 中已有 { $done }/{ $count } 条笔记
+    }
+
+ios.photos.page.progresscount = { $count ->
+   *[other] 已检查 { $done }/{ $total } 张照片
+    }
+
+ios.photos.page.scanning.progresscount = { $count ->
+   *[other] 正在扫描 { $checked }/{ $total } 项…仅读取详细信息，尚未迁入照片。扫描完成前保持 solstone 应用打开。
+    }
+
+ios.photos.tile.progresscount = { $count ->
+   *[other] 已检查 { $done }/{ $total }
+    }
+
+ios.screenshots.pageprogresscount = { $count ->
+   *[other] 你的 journal 中已有 { $done }/{ $count } 张截图
+    }
+
+ios.screenshots.tileprogresscount = { $count ->
+   *[other] 你的 journal 中已有 { $count }/{ $total } 张
+    }
+
+ios.share.couldntcount = { $count ->
+   *[other] { $count } 项失败
+    }
+
+ios.share.savedcount = { $count ->
+   *[other] { $count } 项已保存
+    }
+
+ios.sourceintakeformatting.minutesago = { $count ->
+   *[other] { $count } 分钟前
+    }
+
+ios.watch.count.handedtoday = { $count ->
+   *[other] 今天 · 已送到你的 journal { $count } 项
+    }
+
+ios.watch.count.syncingtojournal = { $count ->
+   *[other] 正在将 { $count } 项同步到你的 journal…
+    }
+
+ios.watch.count.waitingfromwatch = { $count ->
+   *[other] 手表上有 { $count } 项等待同步
+    }
+
+ios.watch.count.waitingtocomeover = { $count ->
+   *[other] 手表上有 { $count } 项等待传过来。让手表保持在附近。
+    }

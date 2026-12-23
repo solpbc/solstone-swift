@@ -558,9 +558,9 @@ ios.app.watchactivationlabel = activación
 
 ios.app.watchactivationnotactivated = sin activar
 
-ios.app.watchappupdatehowtobody = si está activado, toca detener en tu reloj. después, todavía en solstone, mantén presionado el botón lateral hasta que aparezcan los deslizadores y mantén presionada la Digital Crown hasta que aparezca la carátula. tu reloj termina la actualización. abre solstone y toca iniciar de nuevo.
+ios.app.watchappupdatehowtobody = mantén tu reloj cerca de este iphone. si solstone está activado, toca detener en tu reloj. si todavía no se actualizó, apaga y vuelve a encender tu reloj. cuando se actualice, abre solstone y toca iniciar de nuevo. todo lo que todavía no envió se queda ahí.
 
-ios.app.watchappupdatehowtosummary = cómo se actualiza
+ios.app.watchappupdatehowtosummary = si no se actualiza por sí solo
 
 ios.app.watchappupdatereason = actualiza solstone en tu reloj
 
@@ -802,7 +802,7 @@ ios.app.watchstatusunreadable = no se pudo leer el estado
 
 ios.app.watchsteadycaughtupsentence = todo lo de tu reloj está en tu diario.
 
-ios.app.watchsteadydetailssummary = detalles · reloj { $watchWaiting } · iphone { $phoneWaiting } en espera
+ios.app.watchsteadydetailssummary = en espera de sincronizar: { $watchWaiting } en tu reloj, { $phoneWaiting } en este iphone
 
 ios.app.watchsteadyobservingheadline = activado ahora
 
@@ -4654,3 +4654,163 @@ ios.glow.watch.note.moment.somethinggood.label = algo bueno…
 ios.glow.watch.note.moment.somethinghard.label = algo difícil…
 ios.glow.watch.pending = lo que compartiste en glow se queda aquí hasta que tu iphone lo reciba.
 ios.source.garmin.bluetoothrestricted = una restricción en este iphone bloquea el Bluetooth para solstone, así que el audio no puede pasar desde tu reloj.
+
+ios.app.watchversion.behind = tu reloj todavía no tiene la última versión.
+
+ios.app.watchversion.current = tu reloj tiene la última versión.
+
+ios.app.watchversion.latest = más reciente para este iphone
+
+ios.app.watchversion.notreported = todavía no informada
+
+ios.app.watchversion.title = versión
+
+ios.app.watchversion.unknown = abre solstone en tu reloj y su versión aparecerá aquí.
+
+ios.app.watchversion.watch = en tu reloj
+
+ios.folders.oncount = { $count ->
+    [one] { $display } activada
+    [many] { $display } activadas
+   *[other] { $display } activadas
+    }
+
+ios.folders.pageprogresscount = { $count ->
+    [one] { $done } de { $total } elemento en tu diario
+    [many] { $done } de { $total } de elementos en tu diario
+   *[other] { $done } de { $total } elementos en tu diario
+    }
+
+ios.folders.pausedcount = { $count ->
+    [one] { $display } en pausa
+    [many] { $display } en pausa
+   *[other] { $display } en pausa
+    }
+
+ios.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } de { $total } en tu diario
+    [many] { $folder } · { $done } de { $total } en tu diario
+   *[other] { $folder } · { $done } de { $total } en tu diario
+    }
+
+ios.folders.waitingcount = { $count ->
+    [one] { $display } en espera de sincronizarse
+    [many] { $display } en espera de sincronizarse
+   *[other] { $display } en espera de sincronizarse
+    }
+
+ios.folders.waitingfoldercount = { $count ->
+    [one] { $folder } · { $display } en espera de sincronizarse
+    [many] { $folder } · { $display } en espera de sincronizarse
+   *[other] { $folder } · { $display } en espera de sincronizarse
+    }
+
+ios.home.localon.ipad = activado. las notificaciones nuevas aparecen en este ipad y desaparecen en tu próxima sincronización después de leerlas en otro lado.
+
+ios.home.localon.iphone = activado. las notificaciones nuevas aparecen en este iphone y desaparecen en tu próxima sincronización después de leerlas en otro lado.
+
+ios.home.pillwaitingcount = { $count ->
+    [one] { $label } · { $count } en espera
+    [many] { $label } · { $count } en espera
+   *[other] { $label } · { $count } en espera
+    }
+
+ios.home.syncingcount = { $count ->
+    [one] { $count } sincronizándose
+    [many] { $count } sincronizándose
+   *[other] { $count } sincronizándose
+    }
+
+ios.home.testrequested.ipad = se solicitó una prueba para este ipad.
+
+ios.home.testrequested.iphone = se solicitó una prueba para este iphone.
+
+ios.home.unreadcount = { $count ->
+    [one] { $count } no leída en tu diario. funciona aunque las alertas estén desactivadas.
+    [many] { $count } no leídas en tu diario. funciona aunque las alertas estén desactivadas.
+   *[other] { $count } no leídas en tu diario. funciona aunque las alertas estén desactivadas.
+    }
+
+ios.home.waitingtosynccount = { $count ->
+    [one] { $count } en espera de sincronizarse
+    [many] { $count } en espera de sincronizarse
+   *[other] { $count } en espera de sincronizarse
+    }
+
+ios.obsidian.notesprogresscount = { $count ->
+    [one] { $done } de { $count } nota en tu diario
+    [many] { $done } de { $count } de notas en tu diario
+   *[other] { $done } de { $count } notas en tu diario
+    }
+
+ios.photos.page.progresscount = { $count ->
+    [one] { $done } de { $total } foto revisada
+    [many] { $done } de { $total } de fotos revisadas
+   *[other] { $done } de { $total } fotos revisadas
+    }
+
+ios.photos.page.scanning.progresscount = { $count ->
+    [one] examinando { $checked } de { $total } elemento… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen.
+    [many] examinando { $checked } de { $total } de elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen.
+   *[other] examinando { $checked } de { $total } elementos… solo detalles, todavía no se trajeron fotos. mantén abierta la app de solstone hasta que termine el examen.
+    }
+
+ios.photos.tile.progresscount = { $count ->
+    [one] { $done } de { $total } revisada
+    [many] { $done } de { $total } revisadas
+   *[other] { $done } de { $total } revisadas
+    }
+
+ios.screenshots.pageprogresscount = { $count ->
+    [one] { $done } de { $count } captura de pantalla en tu diario
+    [many] { $done } de { $count } de capturas de pantalla en tu diario
+   *[other] { $done } de { $count } capturas de pantalla en tu diario
+    }
+
+ios.screenshots.tileprogresscount = { $count ->
+    [one] { $count } de { $total } en tu diario
+    [many] { $count } de { $total } en tu diario
+   *[other] { $count } de { $total } en tu diario
+    }
+
+ios.share.couldntcount = { $count ->
+    [one] { $count } no se pudo
+    [many] { $count } no se pudieron
+   *[other] { $count } no se pudieron
+    }
+
+ios.share.savedcount = { $count ->
+    [one] { $count } guardado
+    [many] { $count } guardados
+   *[other] { $count } guardados
+    }
+
+ios.sourceintakeformatting.minutesago = { $count ->
+    [one] hace { $count } min
+    [many] hace { $count } min
+   *[other] hace { $count } min
+    }
+
+ios.watch.count.handedtoday = { $count ->
+    [one] hoy · se entregó { $count } a tu diario
+    [many] hoy · se entregaron { $count } a tu diario
+   *[other] hoy · se entregaron { $count } a tu diario
+    }
+
+ios.watch.count.syncingtojournal = { $count ->
+    [one] { $count } sincronizándose con tu diario…
+    [many] { $count } sincronizándose con tu diario…
+   *[other] { $count } sincronizándose con tu diario…
+    }
+
+ios.watch.count.waitingfromwatch = { $count ->
+    [one] { $count } en espera de sincronizarse desde tu reloj
+    [many] { $count } en espera de sincronizarse desde tu reloj
+   *[other] { $count } en espera de sincronizarse desde tu reloj
+    }
+
+ios.watch.count.waitingtocomeover = { $count ->
+    [one] { $count } en tu reloj, en espera de pasar. mantén tu reloj cerca.
+    [many] { $count } en tu reloj, en espera de pasar. mantén tu reloj cerca.
+   *[other] { $count } en tu reloj, en espera de pasar. mantén tu reloj cerca.
+    }

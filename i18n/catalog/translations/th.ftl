@@ -792,9 +792,9 @@ ios.app.watchactivationlabel = การเปิดใช้งาน
 
 ios.app.watchactivationnotactivated = ยังไม่เปิดใช้งาน
 
-ios.app.watchappupdatehowtobody = หากเปิดอยู่ ให้แตะ "หยุด" บนนาฬิกา จากนั้นขณะที่ยังอยู่ใน solstone ให้กดปุ่มด้านข้างค้างไว้จนแถบเลื่อนปรากฏ แล้วกด Digital Crown ค้างไว้จนหน้าปัดนาฬิกาปรากฏ นาฬิกาจะอัปเดตจนเสร็จ เปิด solstone แล้วแตะ "เริ่ม" อีกครั้ง
+ios.app.watchappupdatehowtobody = วางนาฬิกาไว้ใกล้ iphone เครื่องนี้ หาก solstone เปิดอยู่ ให้แตะ "หยุด" บนนาฬิกา หากยังไม่อัปเดต ให้ปิดแล้วเปิดนาฬิกาใหม่ เมื่ออัปเดตแล้ว ให้เปิด solstone แล้วแตะ "เริ่ม" อีกครั้ง ข้อมูลที่ยังไม่ได้ส่งจะยังอยู่บนนาฬิกา
 
-ios.app.watchappupdatehowtosummary = วิธีอัปเดต
+ios.app.watchappupdatehowtosummary = หากไม่อัปเดตเอง
 
 ios.app.watchappupdatereason = อัปเดต solstone บนนาฬิกาของคุณ
 
@@ -1036,7 +1036,7 @@ ios.app.watchstatusunreadable = อ่านสถานะไม่ได้
 
 ios.app.watchsteadycaughtupsentence = ทุกอย่างจากนาฬิกาของคุณอยู่ใน journal ของคุณแล้ว
 
-ios.app.watchsteadydetailssummary = รายละเอียด · นาฬิการอ { $watchWaiting } · iphone รอ { $phoneWaiting }
+ios.app.watchsteadydetailssummary = รอซิงก์: บนนาฬิกา { $watchWaiting } · บน iphone เครื่องนี้ { $phoneWaiting }
 
 ios.app.watchsteadyobservingheadline = เปิดอยู่ตอนนี้
 
@@ -4492,3 +4492,117 @@ ios.glow.watch.note.moment.somethinggood.label = เรื่องดี ๆ �
 ios.glow.watch.note.moment.somethinghard.label = เรื่องยาก …
 ios.glow.watch.pending = สิ่งที่คุณแชร์ใน glow จะอยู่ที่นี่จนกว่า iphone ของคุณจะรับไป
 ios.source.garmin.bluetoothrestricted = มีการจำกัดสิทธิ์บน iphone เครื่องนี้ที่บล็อก Bluetooth สำหรับ solstone เสียงจึงส่งออกจากนาฬิกาไม่ได้
+
+ios.app.watchversion.behind = นาฬิกาของคุณยังไม่ใช่เวอร์ชันล่าสุด
+
+ios.app.watchversion.current = นาฬิกาของคุณเป็นเวอร์ชันล่าสุดแล้ว
+
+ios.app.watchversion.latest = ล่าสุดสำหรับ iphone เครื่องนี้
+
+ios.app.watchversion.notreported = ยังไม่ได้รายงาน
+
+ios.app.watchversion.title = เวอร์ชัน
+
+ios.app.watchversion.unknown = เปิด solstone บนนาฬิกาเพื่อแสดงเวอร์ชันที่นี่
+
+ios.app.watchversion.watch = บนนาฬิกาของคุณ
+
+ios.folders.oncount = { $count ->
+   *[other] เปิดอยู่ { $display } โฟลเดอร์
+    }
+
+ios.folders.pageprogresscount = { $count ->
+   *[other] { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
+    }
+
+ios.folders.pausedcount = { $count ->
+   *[other] พักอยู่ { $display } โฟลเดอร์
+    }
+
+ios.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
+    }
+
+ios.folders.waitingcount = { $count ->
+   *[other] รอซิงก์ { $display } รายการ
+    }
+
+ios.folders.waitingfoldercount = { $count ->
+   *[other] { $folder } · รอซิงก์ { $display } รายการ
+    }
+
+ios.home.localon.ipad = เปิดอยู่ การแจ้งเตือนใหม่จะแสดงบน ipad เครื่องนี้และจะล้างออกในการซิงก์ครั้งถัดไปหลังจากคุณอ่านจากที่อื่นแล้ว
+
+ios.home.localon.iphone = เปิดอยู่ การแจ้งเตือนใหม่จะแสดงบน iphone เครื่องนี้และจะล้างออกในการซิงก์ครั้งถัดไปหลังจากคุณอ่านจากที่อื่นแล้ว
+
+ios.home.pillwaitingcount = { $count ->
+   *[other] { $label } · รออยู่ { $count } รายการ
+    }
+
+ios.home.syncingcount = { $count ->
+   *[other] กำลังซิงก์ { $count } รายการ
+    }
+
+ios.home.testrequested.ipad = ส่งคำขอทดสอบสำหรับ ipad เครื่องนี้แล้ว
+
+ios.home.testrequested.iphone = ส่งคำขอทดสอบสำหรับ iphone เครื่องนี้แล้ว
+
+ios.home.unreadcount = { $count ->
+   *[other] ยังไม่ได้อ่าน { $count } รายการใน journal ของคุณ ใช้ได้แม้ปิดการแจ้งเตือนไว้
+    }
+
+ios.home.waitingtosynccount = { $count ->
+   *[other] รอซิงก์ { $count } รายการ
+    }
+
+ios.obsidian.notesprogresscount = { $count ->
+   *[other] โน้ต { $done } จาก { $count } รายการอยู่ใน journal ของคุณ
+    }
+
+ios.photos.page.progresscount = { $count ->
+   *[other] ตรวจสอบรูปภาพแล้ว { $done } จาก { $total } รูป
+    }
+
+ios.photos.page.scanning.progresscount = { $count ->
+   *[other] กำลังสแกน { $checked } จาก { $total } รายการ… เฉพาะรายละเอียด ยังไม่ได้นำเข้ารูปภาพ เปิดแอป solstone ค้างไว้จนกว่าจะสแกนเสร็จ
+    }
+
+ios.photos.tile.progresscount = { $count ->
+   *[other] ตรวจสอบแล้ว { $done } จาก { $total } รูป
+    }
+
+ios.screenshots.pageprogresscount = { $count ->
+   *[other] ภาพหน้าจอ { $done } จาก { $count } ภาพอยู่ใน journal ของคุณ
+    }
+
+ios.screenshots.tileprogresscount = { $count ->
+   *[other] { $count } จาก { $total } ภาพอยู่ใน journal ของคุณ
+    }
+
+ios.share.couldntcount = { $count ->
+   *[other] เก็บไม่ได้ { $count } รายการ
+    }
+
+ios.share.savedcount = { $count ->
+   *[other] เก็บแล้ว { $count } รายการ
+    }
+
+ios.sourceintakeformatting.minutesago = { $count ->
+   *[other] { $count } นาทีที่แล้ว
+    }
+
+ios.watch.count.handedtoday = { $count ->
+   *[other] วันนี้ · ส่งถึง journal ของคุณแล้ว { $count } รายการ
+    }
+
+ios.watch.count.syncingtojournal = { $count ->
+   *[other] กำลังซิงก์ { $count } รายการไปยัง journal ของคุณ…
+    }
+
+ios.watch.count.waitingfromwatch = { $count ->
+   *[other] รอซิงก์จากนาฬิกา { $count } รายการ
+    }
+
+ios.watch.count.waitingtocomeover = { $count ->
+   *[other] รอส่งจากนาฬิกา { $count } รายการ วางนาฬิกาไว้ใกล้เครื่อง
+    }

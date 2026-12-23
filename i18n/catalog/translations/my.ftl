@@ -558,9 +558,9 @@ ios.app.watchactivationlabel = အသက်သွင်းမှု
 
 ios.app.watchactivationnotactivated = အသက်မသွင်းရသေးပါ
 
-ios.app.watchappupdatehowtobody = ဖွင့်ထားပါက လက်ပတ်နာရီပေါ်တွင် "ရပ်" ကို နှိပ်ပါ။ ထို့နောက် solstone ထဲတွင်ပင် ဆလိုက်ဒါများ ပေါ်လာသည်အထိ ဘေးခလုတ်ကို ဖိထားပြီး နာရီမျက်နှာပြင် ပေါ်လာသည်အထိ Digital Crown ကို ဖိထားပါ။ လက်ပတ်နာရီက အပ်ဒိတ်ကို အပြီးသတ်မည်။ solstone ကို ဖွင့်ပြီး "စတင်" ကို ထပ်နှိပ်ပါ။
+ios.app.watchappupdatehowtobody = သင့်လက်ပတ်နာရီကို ဤ iphone အနီးတွင် ထားပါ။ solstone ဖွင့်ထားပါက လက်ပတ်နာရီပေါ်တွင် ရပ် ကို နှိပ်ပါ။ အပ်ဒိတ် မဖြစ်သေးပါက လက်ပတ်နာရီကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။ အပ်ဒိတ်ပြီးသည်နှင့် solstone ကို ဖွင့်ပြီး စတင် ကို ပြန်နှိပ်ပါ။ မပို့ရသေးသမျှ လက်ပတ်နာရီပေါ်တွင် ဆက်ရှိနေမည်။
 
-ios.app.watchappupdatehowtosummary = အပ်ဒိတ်လုပ်နည်း
+ios.app.watchappupdatehowtosummary = အလိုအလျောက် အပ်ဒိတ်မလုပ်ပါက
 
 ios.app.watchappupdatereason = လက်ပတ်နာရီတွင် solstone ကို အပ်ဒိတ်လုပ်ပါ
 
@@ -802,7 +802,7 @@ ios.app.watchstatusunreadable = အခြေအနေ ဖတ်မရ
 
 ios.app.watchsteadycaughtupsentence = လက်ပတ်နာရီမှ အရာအားလုံး သင့်ဂျာနယ်ထဲတွင် ရှိသည်။
 
-ios.app.watchsteadydetailssummary = အသေးစိတ် · လက်ပတ်နာရီ { $watchWaiting } · iphone { $phoneWaiting } စောင့်နေသည်
+ios.app.watchsteadydetailssummary = ထပ်တူညှိရန် စောင့်နေသည်: လက်ပတ်နာရီတွင် { $watchWaiting }၊ ဤ iphone တွင် { $phoneWaiting }
 
 ios.app.watchsteadyobservingheadline = ယခု ဖွင့်ထားသည်
 
@@ -4556,3 +4556,117 @@ ios.glow.watch.note.moment.somethinggood.label = ကောင်းသည့်�
 ios.glow.watch.note.moment.somethinghard.label = ခက်ခဲသည့်အရာ …
 ios.glow.watch.pending = glow တွင် မျှဝေခဲ့သည့်အရာများသည် သင့် iphone က လက်ခံယူသည်အထိ ဤနေရာတွင် ရှိနေမည်။
 ios.source.garmin.bluetoothrestricted = ဤ iphone ရှိ ကန့်သတ်ချက်တစ်ခုက solstone အတွက် Bluetooth ကို ပိတ်ပင်ထားသဖြင့် အသံကို လက်ပတ်နာရီမှ ရွှေ့ပြောင်းမရပါ။
+
+ios.app.watchversion.behind = သင့်လက်ပတ်နာရီတွင် နောက်ဆုံးဗားရှင်း မရှိသေးပါ။
+
+ios.app.watchversion.current = သင့်လက်ပတ်နာရီတွင် နောက်ဆုံးဗားရှင်း ရှိနေသည်။
+
+ios.app.watchversion.latest = ဤ iphone အတွက် နောက်ဆုံးဗားရှင်း
+
+ios.app.watchversion.notreported = မပို့ရသေးပါ
+
+ios.app.watchversion.title = ဗားရှင်း
+
+ios.app.watchversion.unknown = သင့်လက်ပတ်နာရီတွင် solstone ကို ဖွင့်ပါက ၎င်း၏ ဗားရှင်း ဤနေရာတွင် ပေါ်လာမည်။
+
+ios.app.watchversion.watch = သင့်လက်ပတ်နာရီတွင်
+
+ios.folders.oncount = { $count ->
+   *[other] { $display } ခု ဖွင့်ထားသည်
+    }
+
+ios.folders.pageprogresscount = { $count ->
+   *[other] { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+ios.folders.pausedcount = { $count ->
+   *[other] { $display } ခု ခဏရပ်ထားသည်
+    }
+
+ios.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+ios.folders.waitingcount = { $count ->
+   *[other] { $display } ခု ထပ်တူညှိရန် စောင့်နေသည်
+    }
+
+ios.folders.waitingfoldercount = { $count ->
+   *[other] { $folder } · { $display } ခု ထပ်တူညှိရန် စောင့်နေသည်
+    }
+
+ios.home.localon.ipad = ဖွင့်ထားသည်။ အသိပေးချက်အသစ်များ ဤ ipad ပေါ်တွင် ပေါ်လာပြီး အခြားနေရာတွင် ဖတ်ပြီးပါက နောက်တစ်ကြိမ် ထပ်တူညှိချိန်တွင် ရှင်းလင်းသွားမည်။
+
+ios.home.localon.iphone = ဖွင့်ထားသည်။ အသိပေးချက်အသစ်များ ဤ iphone ပေါ်တွင် ပေါ်လာပြီး အခြားနေရာတွင် ဖတ်ပြီးပါက နောက်တစ်ကြိမ် ထပ်တူညှိချိန်တွင် ရှင်းလင်းသွားမည်။
+
+ios.home.pillwaitingcount = { $count ->
+   *[other] { $label } · { $count } ခု စောင့်နေသည်
+    }
+
+ios.home.syncingcount = { $count ->
+   *[other] { $count } ခု ဂျာနယ်ထဲ ပို့နေသည်
+    }
+
+ios.home.testrequested.ipad = ဤ ipad အတွက် စမ်းသပ် အသိပေးချက် တောင်းဆိုပြီးပါပြီ။
+
+ios.home.testrequested.iphone = ဤ iphone အတွက် စမ်းသပ် အသိပေးချက် တောင်းဆိုပြီးပါပြီ။
+
+ios.home.unreadcount = { $count ->
+   *[other] သင့်ဂျာနယ်တွင် မဖတ်ရသေး { $count } ခု ရှိသည်။ သတိပေးချက်များ ပိတ်ထားလျှင်လည်း အလုပ်လုပ်သည်။
+    }
+
+ios.home.waitingtosynccount = { $count ->
+   *[other] { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+    }
+
+ios.obsidian.notesprogresscount = { $count ->
+   *[other] မှတ်စု { $count } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+ios.photos.page.progresscount = { $count ->
+   *[other] ဓာတ်ပုံ { $total } ပုံအနက် { $done } ပုံ စစ်ဆေးပြီး
+    }
+
+ios.photos.page.scanning.progresscount = { $count ->
+   *[other] { $total } ခုအနက် { $checked } ခု စကင်ဖတ်နေသည်… အသေးစိတ်သာ ဖတ်နေပြီး ဓာတ်ပုံများ မထည့်သွင်းရသေးပါ။ စကင်ဖတ်မှု ပြီးဆုံးသည်အထိ solstone အက်ပ်ကို ဖွင့်ထားပါ။
+    }
+
+ios.photos.tile.progresscount = { $count ->
+   *[other] { $total } ပုံအနက် { $done } ပုံ စစ်ဆေးပြီး
+    }
+
+ios.screenshots.pageprogresscount = { $count ->
+   *[other] မျက်နှာပြင်ပုံ { $count } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+ios.screenshots.tileprogresscount = { $count ->
+   *[other] { $total } ပုံအနက် { $count } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+ios.share.couldntcount = { $count ->
+   *[other] { $count } ခု မသိမ်းနိုင်ခဲ့ပါ
+    }
+
+ios.share.savedcount = { $count ->
+   *[other] { $count } ခု သိမ်းပြီး
+    }
+
+ios.sourceintakeformatting.minutesago = { $count ->
+   *[other] { $count } မိနစ်က
+    }
+
+ios.watch.count.handedtoday = { $count ->
+   *[other] ယနေ့ · { $count } ခု သင့်ဂျာနယ်ထဲ လွှဲပေးပြီး
+    }
+
+ios.watch.count.syncingtojournal = { $count ->
+   *[other] { $count } ခု သင့်ဂျာနယ်ထဲ ပို့နေသည်…
+    }
+
+ios.watch.count.waitingfromwatch = { $count ->
+   *[other] လက်ပတ်နာရီမှ { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+    }
+
+ios.watch.count.waitingtocomeover = { $count ->
+   *[other] လက်ပတ်နာရီတွင် { $count } ခု ရွှေ့ယူရန် စောင့်နေသည်။ လက်ပတ်နာရီကို အနီးတွင် ထားပါ။
+    }

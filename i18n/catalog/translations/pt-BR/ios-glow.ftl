@@ -2631,3 +2631,89 @@ ios.watchelapsedduration.m = { $value0 } min
 ios.watchelapsedduration.s = { $value0 } s
 
 ios.watchhomeview.turnsthesolstoneappon = inicia o áudio
+
+ios.home.localon.ipad = ativadas. este ipad mostra as notificações novas, que somem na próxima sincronização depois que você as lê em outro lugar.
+
+ios.home.localon.iphone = ativadas. este iphone mostra as notificações novas, que somem na próxima sincronização depois que você as lê em outro lugar.
+
+ios.home.pillwaitingcount = { $count ->
+    [one] { $label } · { $count } aguardando
+    [many] { $label } · { $count } aguardando
+   *[other] { $label } · { $count } aguardando
+    }
+
+ios.home.syncingcount = { $count ->
+    [one] { $count } sincronizando
+    [many] { $count } sincronizando
+   *[other] { $count } sincronizando
+    }
+
+ios.home.testrequested.ipad = teste pedido para este ipad.
+
+ios.home.testrequested.iphone = teste pedido para este iphone.
+
+ios.home.unreadcount = { $count ->
+    [one] { $count } não lida no seu diário. funciona mesmo com os alertas desativados.
+    [many] { $count } não lidas no seu diário. funciona mesmo com os alertas desativados.
+   *[other] { $count } não lidas no seu diário. funciona mesmo com os alertas desativados.
+    }
+
+ios.home.waitingtosynccount = { $count ->
+    [one] { $count } aguardando sincronizar
+    [many] { $count } aguardando sincronizar
+   *[other] { $count } aguardando sincronizar
+    }
+
+ios.obsidian.notesprogresscount = { $count ->
+    [one] { $done } de { $count } nota no seu diário
+    [many] { $done } de { $count } de notas no seu diário
+   *[other] { $done } de { $count } notas no seu diário
+    }
+
+ios.screenshots.pageprogresscount = { $count ->
+    [one] { $done } de { $count } captura de tela no seu diário
+    [many] { $done } de { $count } de capturas de tela no seu diário
+   *[other] { $done } de { $count } capturas de tela no seu diário
+    }
+
+ios.screenshots.tileprogresscount = { $count ->
+    [one] { $count } de { $total } no seu diário
+    [many] { $count } de { $total } no seu diário
+   *[other] { $count } de { $total } no seu diário
+    }
+
+ios.share.couldntcount = { $count ->
+    [one] { $count } não salvo
+    [many] { $count } não salvos
+   *[other] { $count } não salvos
+    }
+
+ios.share.savedcount = { $count ->
+    [one] { $count } salvo
+    [many] { $count } salvos
+   *[other] { $count } salvos
+    }
+
+ios.watch.count.handedtoday = { $count ->
+    [one] hoje · { $count } entregue ao seu diário
+    [many] hoje · { $count } entregues ao seu diário
+   *[other] hoje · { $count } entregues ao seu diário
+    }
+
+ios.watch.count.syncingtojournal = { $count ->
+    [one] { $count } sincronizando com o seu diário…
+    [many] { $count } sincronizando com o seu diário…
+   *[other] { $count } sincronizando com o seu diário…
+    }
+
+ios.watch.count.waitingfromwatch = { $count ->
+    [one] { $count } aguardando sincronizar do seu relógio
+    [many] { $count } aguardando sincronizar do seu relógio
+   *[other] { $count } aguardando sincronizar do seu relógio
+    }
+
+ios.watch.count.waitingtocomeover = { $count ->
+    [one] { $count } no seu relógio, aguardando transferência. mantenha seu relógio por perto.
+    [many] { $count } no seu relógio, aguardando transferência. mantenha seu relógio por perto.
+   *[other] { $count } no seu relógio, aguardando transferência. mantenha seu relógio por perto.
+    }

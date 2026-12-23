@@ -558,9 +558,9 @@ ios.app.watchactivationlabel = యాక్టివేషన్
 
 ios.app.watchactivationnotactivated = యాక్టివేట్ కాలేదు
 
-ios.app.watchappupdatehowtobody = అది ఆన్‌లో ఉంటే, మీ వాచ్‌లో "ఆపండి" నొక్కండి. తర్వాత, solstone యాప్‌లోనే ఉండి, స్లైడర్‌లు కనిపించే వరకు పక్క బటన్‌ను నొక్కి పట్టుకోండి, ఆపై వాచ్ ఫేస్ కనిపించే వరకు Digital Crown నొక్కి పట్టుకోండి. మీ వాచ్ అప్‌డేట్‌ను పూర్తి చేస్తుంది. solstone తెరిచి మళ్ళీ "స్టార్ట్ చేయండి" నొక్కండి.
+ios.app.watchappupdatehowtobody = మీ వాచ్‌ను ఈ iphone దగ్గర ఉంచండి. solstone ఆన్‌లో ఉంటే, మీ వాచ్‌లో ఆపండి నొక్కండి. అది ఇంకా అప్‌డేట్ కాకపోతే, మీ వాచ్‌ను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి. అప్‌డేట్ అయ్యాక, solstone తెరిచి మళ్ళీ స్టార్ట్ చేయండి నొక్కండి. అది ఇంకా పంపనివి అన్నీ దానిపైనే ఉంటాయి.
 
-ios.app.watchappupdatehowtosummary = దాన్ని ఎలా అప్‌డేట్ చేయాలి
+ios.app.watchappupdatehowtosummary = అది దానంతట అదే అప్‌డేట్ కాకపోతే
 
 ios.app.watchappupdatereason = మీ వాచ్‌లో solstone అప్‌డేట్ చేయండి
 
@@ -802,7 +802,7 @@ ios.app.watchstatusunreadable = స్థితిని చదవలేకప�
 
 ios.app.watchsteadycaughtupsentence = మీ వాచ్ నుండి వచ్చినదంతా మీ జర్నల్‌లో ఉంది.
 
-ios.app.watchsteadydetailssummary = వివరాలు · వాచ్ { $watchWaiting } · iphone { $phoneWaiting } వేచి ఉంది
+ios.app.watchsteadydetailssummary = సింక్ కోసం వేచి ఉన్నాయి: మీ వాచ్‌లో { $watchWaiting }, ఈ iphone లో { $phoneWaiting }
 
 ios.app.watchsteadyobservingheadline = ఇప్పుడు ఆన్
 
@@ -4585,3 +4585,140 @@ ios.glow.watch.note.moment.somethinggood.label = మంచి విషయం �
 ios.glow.watch.note.moment.somethinghard.label = కష్టమైన విషయం …
 ios.glow.watch.pending = మీ iphone స్వీకరించే వరకు మీరు గ్లోలో పంచుకున్నది ఇక్కడే ఉంటుంది.
 ios.source.garmin.bluetoothrestricted = ఈ iphone లోని పరిమితి solstone కు Bluetooth ను బ్లాక్ చేస్తోంది, కాబట్టి మీ వాచ్ నుండి ఆడియో రావడం సాధ్యం కాదు.
+
+ios.app.watchversion.behind = మీ వాచ్‌లో ఇంకా తాజా వెర్షన్ లేదు.
+
+ios.app.watchversion.current = మీ వాచ్‌లో తాజా వెర్షన్ ఉంది.
+
+ios.app.watchversion.latest = ఈ iphone కోసం తాజా వెర్షన్
+
+ios.app.watchversion.notreported = ఇంకా నివేదించలేదు
+
+ios.app.watchversion.title = వెర్షన్
+
+ios.app.watchversion.unknown = మీ వాచ్‌లో solstone తెరవండి, అప్పుడు దాని వెర్షన్ ఇక్కడ కనిపిస్తుంది.
+
+ios.app.watchversion.watch = మీ వాచ్‌లో
+
+ios.folders.oncount = { $count ->
+    [one] { $display } ఆన్‌లో
+   *[other] { $display } ఆన్‌లో
+    }
+
+ios.folders.pageprogresscount = { $count ->
+    [one] { $total } అంశంలో { $done } మీ జర్నల్‌లో
+   *[other] { $total } అంశాలలో { $done } మీ జర్నల్‌లో
+    }
+
+ios.folders.pausedcount = { $count ->
+    [one] { $display } పాజ్‌లో
+   *[other] { $display } పాజ్‌లో
+    }
+
+ios.folders.tileprogresscount = { $count ->
+    [one] { $folder } · మొత్తం { $total } లో { $done } మీ జర్నల్‌లో ఉంది
+   *[other] { $folder } · మొత్తం { $total } లో { $done } మీ జర్నల్‌లో ఉన్నాయి
+    }
+
+ios.folders.waitingcount = { $count ->
+    [one] { $display } సింక్ కోసం వేచి ఉంది
+   *[other] { $display } సింక్ కోసం వేచి ఉన్నాయి
+    }
+
+ios.folders.waitingfoldercount = { $count ->
+    [one] { $folder } · { $display } సింక్ కోసం వేచి ఉంది
+   *[other] { $folder } · { $display } సింక్ కోసం వేచి ఉన్నాయి
+    }
+
+ios.home.localon.ipad = ఆన్. కొత్త నోటిఫికేషన్‌లు ఈ ipad లో కనిపిస్తాయి, వేరే చోట చదివిన తర్వాత మీ తదుపరి సింక్‌లో క్లియర్ అవుతాయి.
+
+ios.home.localon.iphone = ఆన్. కొత్త నోటిఫికేషన్‌లు ఈ iphone లో కనిపిస్తాయి, వేరే చోట చదివిన తర్వాత మీ తదుపరి సింక్‌లో క్లియర్ అవుతాయి.
+
+ios.home.pillwaitingcount = { $count ->
+    [one] { $label } · { $count } వేచి ఉంది
+   *[other] { $label } · { $count } వేచి ఉన్నాయి
+    }
+
+ios.home.syncingcount = { $count ->
+    [one] { $count } సింక్ అవుతోంది
+   *[other] { $count } సింక్ అవుతున్నాయి
+    }
+
+ios.home.testrequested.ipad = ఈ ipad కోసం పరీక్ష అభ్యర్థించబడింది.
+
+ios.home.testrequested.iphone = ఈ iphone కోసం పరీక్ష అభ్యర్థించబడింది.
+
+ios.home.unreadcount = { $count ->
+    [one] మీ జర్నల్‌లో { $count } చదవనిది. అలర్ట్‌లు ఆఫ్‌లో ఉన్నా పని చేస్తుంది.
+   *[other] మీ జర్నల్‌లో { $count } చదవనివి. అలర్ట్‌లు ఆఫ్‌లో ఉన్నా పని చేస్తుంది.
+    }
+
+ios.home.waitingtosynccount = { $count ->
+    [one] { $count } సింక్ కోసం వేచి ఉంది
+   *[other] { $count } సింక్ కోసం వేచి ఉన్నాయి
+    }
+
+ios.obsidian.notesprogresscount = { $count ->
+    [one] { $count } నోట్‌లో { $done } మీ జర్నల్‌లో
+   *[other] { $count } నోట్‌లలో { $done } మీ జర్నల్‌లో
+    }
+
+ios.photos.page.progresscount = { $count ->
+    [one] { $total } ఫోటోలో { $done } తనిఖీ అయింది
+   *[other] { $total } ఫోటోలలో { $done } తనిఖీ అయ్యాయి
+    }
+
+ios.photos.page.scanning.progresscount = { $count ->
+    [one] { $total } అంశంలో { $checked } స్కాన్ చేస్తోంది… వివరాలు మాత్రమే, ఇంకా ఫోటోలేవీ తీసుకురాలేదు. స్కాన్ పూర్తయ్యే వరకు solstone యాప్‌ను తెరిచి ఉంచండి.
+   *[other] { $total } అంశాలలో { $checked } స్కాన్ చేస్తోంది… వివరాలు మాత్రమే, ఇంకా ఫోటోలేవీ తీసుకురాలేదు. స్కాన్ పూర్తయ్యే వరకు solstone యాప్‌ను తెరిచి ఉంచండి.
+    }
+
+ios.photos.tile.progresscount = { $count ->
+    [one] { $total } లో { $done } తనిఖీ అయింది
+   *[other] { $total } లో { $done } తనిఖీ అయ్యాయి
+    }
+
+ios.screenshots.pageprogresscount = { $count ->
+    [one] { $count } స్క్రీన్‌షాట్‌లో { $done } మీ జర్నల్‌లో
+   *[other] { $count } స్క్రీన్‌షాట్‌లలో { $done } మీ జర్నల్‌లో
+    }
+
+ios.screenshots.tileprogresscount = { $count ->
+    [one] మొత్తం { $total } లో { $count } మీ జర్నల్‌లో ఉంది
+   *[other] మొత్తం { $total } లో { $count } మీ జర్నల్‌లో ఉన్నాయి
+    }
+
+ios.share.couldntcount = { $count ->
+    [one] { $count } సేవ్ కాలేదు
+   *[other] { $count } సేవ్ కాలేదు
+    }
+
+ios.share.savedcount = { $count ->
+    [one] { $count } సేవ్ అయింది
+   *[other] { $count } సేవ్ అయ్యాయి
+    }
+
+ios.sourceintakeformatting.minutesago = { $count ->
+    [one] { $count } ని క్రితం
+   *[other] { $count } ని క్రితం
+    }
+
+ios.watch.count.handedtoday = { $count ->
+    [one] ఈ రోజు · { $count } మీ జర్నల్‌కు చేరింది
+   *[other] ఈ రోజు · { $count } మీ జర్నల్‌కు చేరాయి
+    }
+
+ios.watch.count.syncingtojournal = { $count ->
+    [one] { $count } మీ జర్నల్‌కు సింక్ అవుతోంది…
+   *[other] { $count } మీ జర్నల్‌కు సింక్ అవుతున్నాయి…
+    }
+
+ios.watch.count.waitingfromwatch = { $count ->
+    [one] మీ వాచ్ నుండి { $count } సింక్ కోసం వేచి ఉంది
+   *[other] మీ వాచ్ నుండి { $count } సింక్ కోసం వేచి ఉన్నాయి
+    }
+
+ios.watch.count.waitingtocomeover = { $count ->
+    [one] { $count } మీ వాచ్‌లో రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గర ఉంచండి.
+   *[other] { $count } మీ వాచ్‌లో రావడానికి వేచి ఉన్నాయి. మీ వాచ్‌ను దగ్గర ఉంచండి.
+    }
