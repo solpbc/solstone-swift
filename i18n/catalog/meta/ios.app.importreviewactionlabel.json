@@ -1,6 +1,6 @@
 {
   "description": "Accessible label for reviewing a named import in the journal.",
-  "context": "the solstone app, speaking to the owner.",
+  "context": "The solstone app. The name VoiceOver reads and Voice Control listens for on a button that shows \"review in your journal\". It must begin with exactly the words the button shows (\"ios.app.importreviewaction\"), then the file name.",
   "surfaces": [
     "importviewswift"
   ],
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 120,
-  "source_revision": "3599f7010c4b07f95ead133dcf180da2d239a199c8d99a205b66d7be037308a8",
+  "source_revision": "cf52e786ea4f51d6ce05c9115e47734060a0829a187bc3154073a2e2e95a3749",
   "risk": "routine",
   "auto_merge": true
 }

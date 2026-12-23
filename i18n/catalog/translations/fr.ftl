@@ -1436,7 +1436,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = l’ap
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l’app solstone reçoit tes données de localisation parmi ce que tu partages avec elle. ce que tu partages reste sur cet appareil tant que tu n’as pas connecté de journal où le recevoir. tu choisis le niveau de détail et tu peux en changer à tout moment.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone reçoit le son quand tu actives l’audio et pendant les lueurs que tu ouvres. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone reçoit le son quand tu actives l’audio et pendant les lueurs en mode voix. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = l’app solstone lit les détails des sources de photos que tu actives. elle reçoit uniquement les captures d’écran ou de petites copies des photos que ton journal choisit et les ajoute à ton journal. rien ne change dans ta photothèque et les photos masquées ne sont jamais lues.
 
@@ -1444,7 +1444,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = l’app solstone reçoit tes données de localisation parmi ce que tu partages avec elle pendant un moment que tu démarres sur ta montre. ce que tu partages reste sur la montre jusqu’au transfert vers ton iphone, puis de là dans ton journal.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = l’app solstone reçoit l’audio d’un moment que tu démarres sur ta montre et pendant les lueurs que tu ouvres. ce que tu partages reste sur la montre jusqu’à ce qu’il puisse passer sur ton iphone, puis de là dans ton journal.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = l’app solstone reçoit l’audio d’un moment que tu démarres sur ta montre. elle en reçoit aussi pendant les lueurs en mode voix. le contenu que tu partages reste sur la montre jusqu’à ce qu’il puisse passer sur ton iphone, puis de là dans ton journal.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -3236,17 +3236,17 @@ ios.app.importreviewexpired = la copie en attente dans ton journal a expiré. ce
 
 ios.app.importreviewaction = vérifier dans ton journal
 
-ios.app.importreviewactionlabel = vérifier { $name } dans ton journal
+ios.app.importreviewactionlabel = vérifier dans ton journal : { $name }
 
 ios.app.importsendagainaction = renvoyer pour vérification
 
-ios.app.importsendagainactionlabel = renvoyer { $name } pour vérification
+ios.app.importsendagainactionlabel = renvoyer pour vérification : { $name }
 
 ios.app.importremoveaction = retirer
 
 ios.app.importremoveactionlabel = retirer { $name }
 
-ios.app.importtrynowactionlabel = réessayer { $name }
+ios.app.importtrynowactionlabel = essayer maintenant : { $name }
 
 ios.app.importholdunpaired = les importations restent en attente sur cet appareil jusqu’à ce que tu connectes un journal.
 

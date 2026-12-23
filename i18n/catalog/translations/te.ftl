@@ -1434,7 +1434,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = మీ
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, అలాగే మీరు తెరిచే గ్లోల సమయంలో solstone యాప్ ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, అలాగే వాయిస్ మోడ్‌లో ఉన్న గ్లోల సమయంలో solstone యాప్ ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = మీరు ఆన్ చేసిన ఫోటో మూలాల వివరాలను solstone యాప్ చదువుతుంది. స్క్రీన్‌షాట్‌లు లేదా మీ జర్నల్ ఎంచుకున్న ఫోటోల చిన్న కాపీలను మాత్రమే స్వీకరించి మీ జర్నల్‌లో చేర్చుతుంది. మీ ఫోటో లైబ్రరీలో ఏదీ మారదు. దాచిన ఫోటోలను ఎప్పుడూ చదవదు.
 
@@ -1442,7 +1442,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలో పంచుకునే వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని, మీరు తెరిచే గ్లోలలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphoneకు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది, అక్కడి నుండి మీ జర్నల్‌లోకి వెళ్తుంది.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని, వాయిస్ మోడ్‌లో ఉన్న గ్లోలలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphoneకు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది, అక్కడి నుండి మీ జర్నల్‌లోకి వెళ్తుంది.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -3177,17 +3177,17 @@ ios.app.importreviewexpired = మీ జర్నల్‌లో వేచి �
 
 ios.app.importreviewaction = మీ జర్నల్‌లో సమీక్షించండి
 
-ios.app.importreviewactionlabel = మీ జర్నల్‌లో { $name } సమీక్షించండి
+ios.app.importreviewactionlabel = మీ జర్నల్‌లో సమీక్షించండి: { $name }
 
 ios.app.importsendagainaction = సమీక్షకు మళ్ళీ పంపండి
 
-ios.app.importsendagainactionlabel = సమీక్షకు { $name } మళ్ళీ పంపండి
+ios.app.importsendagainactionlabel = సమీక్షకు మళ్ళీ పంపండి: { $name }
 
 ios.app.importremoveaction = తీసివేయండి
 
 ios.app.importremoveactionlabel = { $name } తీసివేయండి
 
-ios.app.importtrynowactionlabel = { $name } మళ్ళీ ప్రయత్నించండి
+ios.app.importtrynowactionlabel = ఇప్పుడు ప్రయత్నించండి: { $name }
 
 ios.app.importholdunpaired = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు దిగుమతులు ఈ పరికరంలో వేచి ఉంటాయి.
 

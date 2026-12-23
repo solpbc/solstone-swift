@@ -310,7 +310,7 @@ ios.app.importremovetitle = { $name } entfernen?
 
 ios.app.importreviewaction = in deinem Journal prüfen
 
-ios.app.importreviewactionlabel = { $name } in deinem Journal prüfen
+ios.app.importreviewactionlabel = in deinem Journal prüfen: { $name }
 
 ios.app.importreviewdetail = in deinem Journal gespeichert. Vorschau anzeigen und bestätigen, um zu starten.
 
@@ -328,7 +328,7 @@ ios.app.importrowresuming = weiter ab { $sent } von { $total }
 
 ios.app.importsendagainaction = erneut zum Prüfen senden
 
-ios.app.importsendagainactionlabel = { $name } erneut zum Prüfen senden
+ios.app.importsendagainactionlabel = erneut zum Prüfen senden: { $name }
 
 ios.app.importsendingdetail = wird an dein Journal gesendet…
 
@@ -392,7 +392,7 @@ ios.app.importtilewaitingforjournal = wartet auf dein Journal
 
 ios.app.importtitle = Import
 
-ios.app.importtrynowactionlabel = { $name } erneut versuchen
+ios.app.importtrynowactionlabel = jetzt versuchen: { $name }
 
 ios.app.importwaitingdetail = wartet auf dein Journal
 
@@ -2223,7 +2223,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = die so
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = die solstone-App nimmt deinen Standort entgegen, als Teil dessen, was du mit ihr teilst. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest, sowie während Glows, die du öffnest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest, sowie während Glows im Sprachmodus. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = die solstone-App liest Details zu den Fotoquellen, die du einschaltest. sie nimmt nur Bildschirmfotos oder kleine Kopien der Fotos entgegen, die dein Journal auswählt, und fügt sie deinem Journal hinzu. in deiner Fotomediathek wird nichts geändert, und ausgeblendete Fotos werden nie gelesen.
 
@@ -2231,7 +2231,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = die solstone-App nimmt deinen Standort entgegen, als Teil dessen, was du mit ihr teilst, während eines Moments, den du auf deiner Uhr startest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = die solstone-App nimmt das Audio aus einem Moment entgegen, den du auf deiner Uhr startest, sowie während Glows, die du öffnest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = die solstone-App nimmt das Audio aus einem Moment entgegen, den du auf deiner Uhr startest. auch während Glows im Sprachmodus nimmt sie Audio entgegen. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone übertragen werden kann, und kommt von dort in dein Journal.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -4363,7 +4363,7 @@ ios.glow.watch.note.body.myperiod.ended.label = vorbei
 ios.glow.watch.note.body.myperiod.ended.note = meine Periode ist vorbei
 ios.glow.watch.note.body.myperiod.cramps.label = Krämpfe
 ios.glow.watch.note.body.myperiod.cramps.note = ich habe Krämpfe
-ios.glow.watch.note.body.myperiod.heavyday.label = starker Tag
+ios.glow.watch.note.body.myperiod.heavyday.label = starke Blutung
 ios.glow.watch.note.body.myperiod.heavyday.note = meine Periode ist heute stark
 ios.glow.watch.note.moment.somethinggood.tile = gut …
 ios.glow.watch.note.moment.somethinggood.goodnews.label = gute Nachricht

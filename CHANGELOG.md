@@ -20,6 +20,9 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, in languages other than English, lines that count things, such as how many folders are on, now use the right form when there is only one, and lines about alerts now read as one natural sentence.
 - on iphone and ipad, in languages other than English, the note that a folder overlaps with another folder or your Obsidian vault now reads right.
 - on iphone, the watch page now shows the solstone version on your watch as soon as you've opened the app there. before, it waited for a first watch recording, so it never showed if you only used glow on apple watch.
+- on iphone and ipad, the "try now", "send again to review" and "review in your journal" buttons for a file now have spoken names that start with the words you see, so VoiceOver reads them the same way.
+- the message asking to use your microphone now says glows use it in voice mode. typing on your iphone or ipad, or tapping the middle of your watch screen, already turned it off.
+- on apple watch, in German and Hindi, "heavy day" under "my period" now clearly means heavy flow.
 
 ## [2.0.44 (200)] - 2026-12-22
 

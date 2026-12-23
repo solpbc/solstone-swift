@@ -1,6 +1,6 @@
 {
   "description": "Accessible label for re-sending a named expired import for review.",
-  "context": "the solstone app, speaking to the owner.",
+  "context": "The solstone app. The name VoiceOver reads and Voice Control listens for on a button that shows \"send again to review\". It must begin with exactly the words the button shows (\"ios.app.importsendagainaction\"), then the file name.",
   "surfaces": [
     "importviewswift"
   ],
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 120,
-  "source_revision": "b45f29ad663c514f157606db365cce4b6fccd7b9fbc0ab9f77703db91519e855",
+  "source_revision": "8e98706705d0580231c3b480d78a35a4ba231c687d104ec20c62d4e2a752c7bf",
   "risk": "routine",
   "auto_merge": true
 }

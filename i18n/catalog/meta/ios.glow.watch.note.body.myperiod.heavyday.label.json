@@ -1,6 +1,6 @@
 {
   "description": "A short choice in the tap menu under \"body > my period …\".",
-  "context": "Glow on Apple Watch. A short choice in the tap menu under \"body > my period …\". Choosing it opens more choices or leaves a note.",
+  "context": "Glow on Apple Watch. This tap choice sits inside \"my period …\", beside \"started\", \"ended\" and \"cramps\". Tapping it adds the note \"my period is heavy today\" to the journal. It means heavy menstrual flow today. It does not mean a hard, busy or emotional day.",
   "surfaces": [
     "watch"
   ],

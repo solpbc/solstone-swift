@@ -1,6 +1,6 @@
 {
   "description": "Accessible label for retrying a named failed import.",
-  "context": "the solstone app, speaking to the owner.",
+  "context": "The solstone app. The name VoiceOver reads and Voice Control listens for on a button that shows \"try now\". It must begin with exactly the words the button shows (\"ios.app.trynow\"), then the file name.",
   "surfaces": [
     "importviewswift"
   ],
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 100,
-  "source_revision": "75e6601fac886055b372d7f54bc27927f4f756285019bfa5e1dd8cd1d99b2d32",
+  "source_revision": "48b25c611a941cd4d71a8c49737cc5d0b425a1a8c5bad48d8ec4afcad66e9c24",
   "risk": "routine",
   "auto_merge": true
 }

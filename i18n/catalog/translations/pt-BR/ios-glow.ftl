@@ -474,7 +474,7 @@ ios.glow.watch.note.body.myperiod.ended.label = acabou
 
 ios.glow.watch.note.body.myperiod.ended.note = minha menstruação acabou
 
-ios.glow.watch.note.body.myperiod.heavyday.label = dia intenso
+ios.glow.watch.note.body.myperiod.heavyday.label = fluxo intenso
 
 ios.glow.watch.note.body.myperiod.heavyday.note = minha menstruação está intensa hoje
 

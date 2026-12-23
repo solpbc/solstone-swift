@@ -37,7 +37,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>the solstone app takes in where you are, as part of what you share with it during a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal.</string>
+	<string>the solstone app takes in audio from a moment you start on your watch and during glows in voice mode. what you share stays on the watch until it can go to your iphone, and from there into your journal.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

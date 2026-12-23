@@ -1436,7 +1436,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solsto
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone အက်ပ်က မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် တည်နေရာကို လက်ခံသည်။ မျှဝေသည့်အရာများ လက်ခံမည့် ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင်သာ ရှိနေမည်။ မျှဝေမည့်ပမာဏကို ကိုယ်တိုင် ရွေးနိုင်ပြီး အချိန်မရွေး ပြောင်းနိုင်သည်။
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = သင် အသံဖွင့်သည့်အခါနှင့် glow ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = သင် အသံဖွင့်သည့်အခါနှင့် glow ကို အသံမုဒ်ဖြင့် ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone အက်ပ်က ဖွင့်ထားသည့် ဓာတ်ပုံရင်းမြစ်များ၏ အသေးစိတ်ကို ဖတ်သည်။ မျက်နှာပြင်ပုံများ သို့မဟုတ် ဂျာနယ်က ရွေးထားသည့် ဓာတ်ပုံများ၏ မိတ္တူအသေးများကိုသာ လက်ခံပြီး သင့်ဂျာနယ်ထဲ ထည့်သည်။ ဓာတ်ပုံစုထဲမှ မည်သည့်အရာကိုမျှ မပြောင်းလဲဘဲ ဝှက်ထားသည့် ဓာတ်ပုံများကို လုံးဝ မဖတ်ပါ။
 
@@ -1444,7 +1444,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = လက်ပတ်နာရီတွင် ကိုယ်တိုင် စတင်သည့် အခိုက်အတန့်အတွင်း မျှဝေသည့်အရာများ၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် solstone အက်ပ်က တည်နေရာကို လက်ခံသည်။ မျှဝေသည်များကို iphone သို့ ပို့ပြီး ထိုမှ သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီတွင် သိမ်းထားသည်။
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone အက်ပ်သည် လက်ပတ်နာရီပေါ်တွင် သင်စတင်သည့် အခိုက်အတန့်နှင့် သင်ဖွင့်သည့် glow များအတွင်းမှ အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့် iphone သို့ ပို့နိုင်သည်အထိ၊ ထိုမှတစ်ဆင့် သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီပေါ်တွင် ဆက်ရှိနေသည်။
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone အက်ပ်သည် လက်ပတ်နာရီပေါ်တွင် သင်စတင်သည့် အခိုက်အတန့်တစ်ခုမှ အသံကို လက်ခံသည်။ glow တွင် အသံမုဒ်ကို သုံးနေစဉ်လည်း အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့် iphone သို့ ပို့နိုင်သည်အထိ လက်ပတ်နာရီပေါ်တွင် ဆက်ရှိနေမည်။ ထို့နောက် iphone မှတစ်ဆင့် သင့်ဂျာနယ်သို့ ပို့မည်။
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -3184,17 +3184,17 @@ ios.app.importreviewexpired = ဂျာနယ်ထဲရှိ စောင့�
 
 ios.app.importreviewaction = ဂျာနယ်ထဲတွင် ပြန်စစ်
 
-ios.app.importreviewactionlabel = { $name } ကို ဂျာနယ်ထဲတွင် ပြန်စစ်
+ios.app.importreviewactionlabel = ဂျာနယ်ထဲတွင် ပြန်စစ်: { $name }
 
 ios.app.importsendagainaction = ပြန်စစ်ရန် ထပ်ပို့
 
-ios.app.importsendagainactionlabel = ပြန်စစ်ရန် { $name } ကို ထပ်ပို့
+ios.app.importsendagainactionlabel = ပြန်စစ်ရန် ထပ်ပို့: { $name }
 
 ios.app.importremoveaction = ဖယ်ရှား
 
 ios.app.importremoveactionlabel = { $name } ကို ဖယ်ရှား
 
-ios.app.importtrynowactionlabel = { $name } ကို ထပ်စမ်းပါ
+ios.app.importtrynowactionlabel = ယခု စမ်းပါ: { $name }
 
 ios.app.importholdunpaired = ဂျာနယ် မချိတ်ဆက်မချင်း ထည့်သွင်းမည့်အရာများ ဤစက်ပေါ်တွင် စောင့်နေသည်။
 

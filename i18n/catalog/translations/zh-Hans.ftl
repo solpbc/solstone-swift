@@ -1436,7 +1436,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solsto
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 应用会收下你分享的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会在你打开音频时以及你打开 glow 期间收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会在你打开音频时以及 glow 处于语音模式时收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 应用会读取你开启的照片来源的详细信息，只收下截图或你的 journal 所选照片的小尺寸副本，并添加到你的 journal。照片图库中的内容不会改变，隐藏的照片也不会被读取。
 
@@ -1444,7 +1444,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = 当你在手表上开始一个时刻时，solstone 应用会收下你在这段时间分享的位置信息。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 应用会收下你在手表上开始的时刻以及你打开的 glow 期间的音频。你分享的内容会先留在手表上，等能传到你的 iphone 时再传过去，随后送到你的 journal。
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 应用会收下你在手表上开始的时刻中的音频，也会在 glow 处于语音模式时收下音频。你分享的内容会先留在手表上，等能传到你的 iphone 时再传过去，随后送到你的 journal。
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -3143,17 +3143,17 @@ ios.app.importreviewexpired = 你的 journal 里等待处理的副本已过期�
 
 ios.app.importreviewaction = 在你的 journal 里检查
 
-ios.app.importreviewactionlabel = 在你的 journal 里检查 { $name }
+ios.app.importreviewactionlabel = 在你的 journal 里检查：{ $name }
 
 ios.app.importsendagainaction = 再次发送以供检查
 
-ios.app.importsendagainactionlabel = 再次发送 { $name } 以供检查
+ios.app.importsendagainactionlabel = 再次发送以供检查：{ $name }
 
 ios.app.importremoveaction = 移除
 
 ios.app.importremoveactionlabel = 移除 { $name }
 
-ios.app.importtrynowactionlabel = 重试 { $name }
+ios.app.importtrynowactionlabel = 立即重试：{ $name }
 
 ios.app.importholdunpaired = 连接 journal 之前，待导入内容会留在这台设备上。
 

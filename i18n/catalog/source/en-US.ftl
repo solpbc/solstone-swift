@@ -1510,7 +1510,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = the so
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = the solstone app takes in where you are, as part of what you share with it. what you share stays on this device until you connect a journal for it to land in. you choose how much, and you can change that any time.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = the solstone app takes in audio when you turn audio on and during glows in voice mode. what you share goes into your journal, or stays on this device until you connect one.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = the solstone app reads details for the photo sources you turn on, and takes in only screenshots or small copies of the photos your journal picks, adding them to your journal. nothing in your library is changed, and hidden photos are never read.
 
@@ -1518,7 +1518,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = the solstone app takes in where you are, as part of what you share with it during a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = the solstone app takes in audio from a moment you start on your watch and during glows in voice mode. what you share stays on the watch until it can go to your iphone, and from there into your journal.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -3417,17 +3417,17 @@ ios.app.importreviewexpired = the waiting copy in your journal expired. this dev
 
 ios.app.importreviewaction = review in your journal
 
-ios.app.importreviewactionlabel = review { $name } in your journal
+ios.app.importreviewactionlabel = review in your journal: { $name }
 
 ios.app.importsendagainaction = send again to review
 
-ios.app.importsendagainactionlabel = send { $name } again to review
+ios.app.importsendagainactionlabel = send again to review: { $name }
 
 ios.app.importremoveaction = remove
 
 ios.app.importremoveactionlabel = remove { $name }
 
-ios.app.importtrynowactionlabel = try { $name } again
+ios.app.importtrynowactionlabel = try now: { $name }
 
 ios.app.importholdunpaired = imports wait on this device until you connect a journal.
 

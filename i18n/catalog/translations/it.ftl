@@ -214,7 +214,7 @@ ios.app.importremovetitle = rimuovere { $name }?
 
 ios.app.importreviewaction = rivedi nel tuo diario
 
-ios.app.importreviewactionlabel = rivedi { $name } nel tuo diario
+ios.app.importreviewactionlabel = rivedi nel tuo diario: { $name }
 
 ios.app.importreviewdetail = salvato nel tuo diario. mostra l'anteprima e conferma per iniziare.
 
@@ -224,7 +224,7 @@ ios.app.importreviewexpired = la copia in attesa nel tuo diario è scaduta. ques
 
 ios.app.importsendagainaction = invia di nuovo per rivedere
 
-ios.app.importsendagainactionlabel = invia di nuovo { $name } per rivederlo
+ios.app.importsendagainactionlabel = invia di nuovo per rivedere: { $name }
 
 ios.app.importsendingdetail = invio al tuo diario in corso…
 
@@ -282,7 +282,7 @@ ios.app.importtilewaitingforjournal = in attesa del tuo diario
 
 ios.app.importtitle = importazione
 
-ios.app.importtrynowactionlabel = riprova { $name }
+ios.app.importtrynowactionlabel = prova ora: { $name }
 
 ios.app.importwaitingdetail = in attesa di invio al tuo diario
 
@@ -1820,7 +1820,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = l'app 
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = l'app di solstone prende l'audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = l'app di solstone prende l'audio quando lo attivi e durante i glow in modalità voce. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = l'app di solstone legge i dettagli delle fonti di foto che attivi. prende solo gli screenshot o piccole copie delle foto che il tuo diario sceglie e li aggiunge al tuo diario. nella tua libreria foto non cambia nulla e le foto nascoste non vengono mai lette.
 
@@ -1828,7 +1828,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei durante un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = l'app di solstone prende l'audio di un momento che avvii sul tuo orologio e durante i glow che apri. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = l'app di solstone prende l'audio sia durante un momento che avvii sul tuo orologio sia durante i glow in modalità voce. ciò che condividi resta sull'orologio finché non può passare al tuo iphone e da lì arrivare nel tuo diario.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 

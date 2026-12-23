@@ -1436,7 +1436,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = आप
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपके डिवाइस का स्थान लेता है। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = जब आप ऑडियो चालू करते हैं और जब आपका ग्लो खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = जब आप ऑडियो चालू करते हैं और जब आपका ग्लो आवाज़ मोड में होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone ऐप आपके चालू किए गए फ़ोटो डेटा स्रोतों का विवरण पढ़ता है। यह सिर्फ़ स्क्रीनशॉट या आपके जर्नल की चुनी हुई फ़ोटो की छोटी कॉपियाँ लेता है और उन्हें आपके जर्नल में जोड़ता है। आपकी लाइब्रेरी में कुछ नहीं बदला जाता और छिपी हुई फ़ोटो कभी नहीं पढ़ी जातीं।
 
@@ -1444,7 +1444,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = आप अपनी घड़ी पर जो पल शुरू करें, उसमें आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपकी घड़ी का स्थान लेता है। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone ऐप आपकी घड़ी पर शुरू किए गए पल का और आपके खोले हुए ग्लो के दौरान का ऑडियो लेता है। आप जो साझा करें, वह तब तक घड़ी पर रहता है जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करते हैं। ग्लो के दौरान भी ऐप ऑडियो लेता है, जब ग्लो आवाज़ मोड में हो। आप जो साझा करते हैं, वह तब तक घड़ी पर रहता है जब तक वह आपके iphone पर न जा सके; वहाँ से वह आपके जर्नल में जाता है।
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -3186,17 +3186,17 @@ ios.app.importreviewexpired = आपके जर्नल में प्र�
 
 ios.app.importreviewaction = अपने जर्नल में समीक्षा करें
 
-ios.app.importreviewactionlabel = अपने जर्नल में { $name } की समीक्षा करें
+ios.app.importreviewactionlabel = अपने जर्नल में समीक्षा करें: { $name }
 
 ios.app.importsendagainaction = समीक्षा के लिए फिर भेजें
 
-ios.app.importsendagainactionlabel = { $name } को समीक्षा के लिए फिर भेजें
+ios.app.importsendagainactionlabel = समीक्षा के लिए फिर भेजें: { $name }
 
 ios.app.importremoveaction = हटाएँ
 
 ios.app.importremoveactionlabel = { $name } हटाएँ
 
-ios.app.importtrynowactionlabel = { $name } के लिए फिर कोशिश करें
+ios.app.importtrynowactionlabel = अभी कोशिश करें: { $name }
 
 ios.app.importholdunpaired = इंपोर्ट इस डिवाइस पर तब तक रहते हैं जब तक आप किसी जर्नल से कनेक्ट नहीं करते।
 
@@ -4359,7 +4359,7 @@ ios.glow.watch.note.body.myperiod.ended.label = खत्म हुआ
 ios.glow.watch.note.body.myperiod.ended.note = मेरा पीरियड खत्म हुआ
 ios.glow.watch.note.body.myperiod.cramps.label = ऐंठन
 ios.glow.watch.note.body.myperiod.cramps.note = मुझे ऐंठन हो रही है
-ios.glow.watch.note.body.myperiod.heavyday.label = तेज़ दिन
+ios.glow.watch.note.body.myperiod.heavyday.label = ज़्यादा फ़्लो
 ios.glow.watch.note.body.myperiod.heavyday.note = आज पीरियड तेज़ है
 ios.glow.watch.note.moment.somethinggood.tile = अच्छा …
 ios.glow.watch.note.moment.somethinggood.goodnews.label = अच्छी खबर

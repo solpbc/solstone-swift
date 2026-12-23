@@ -306,7 +306,7 @@ ios.app.importremovetitle = นำ { $name } ออกไหม?
 
 ios.app.importreviewaction = ตรวจทานใน journal ของคุณ
 
-ios.app.importreviewactionlabel = ตรวจทาน { $name } ใน journal ของคุณ
+ios.app.importreviewactionlabel = ตรวจทานใน journal ของคุณ: { $name }
 
 ios.app.importreviewdetail = เก็บไว้ใน journal ของคุณแล้ว ดูตัวอย่างและยืนยันเพื่อเริ่ม
 
@@ -324,7 +324,7 @@ ios.app.importrowresuming = กำลังส่งต่อ จุดที่
 
 ios.app.importsendagainaction = ส่งอีกครั้งเพื่อตรวจทาน
 
-ios.app.importsendagainactionlabel = ส่ง { $name } อีกครั้งเพื่อตรวจทาน
+ios.app.importsendagainactionlabel = ส่งอีกครั้งเพื่อตรวจทาน: { $name }
 
 ios.app.importsendingdetail = กำลังส่งเข้า journal ของคุณ…
 
@@ -380,7 +380,7 @@ ios.app.importtilewaitingforjournal = กำลังรอ journal ของค
 
 ios.app.importtitle = นำเข้า
 
-ios.app.importtrynowactionlabel = ลอง { $name } อีกครั้ง
+ios.app.importtrynowactionlabel = ลองตอนนี้: { $name }
 
 ios.app.importwaitingdetail = รอส่งเข้า journal ของคุณ
 
@@ -2177,7 +2177,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = แอ
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอป สิ่งที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เพื่อส่งข้อมูลเข้าไป คุณเลือกได้ว่าจะแชร์มากแค่ไหนและเปลี่ยนได้ทุกเมื่อ
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = แอป solstone รับเสียงเมื่อคุณเปิดเสียงและขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = แอป solstone รับเสียงเมื่อคุณเปิดเสียงและระหว่าง glow ในโหมดเสียง สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = แอป solstone อ่านรายละเอียดของแหล่งข้อมูลรูปภาพที่คุณเปิด และรับเฉพาะภาพหน้าจอหรือสำเนาขนาดเล็กของรูปภาพที่ journal ของคุณเลือกเพื่อเพิ่มเข้า journal คลังรูปภาพของคุณจะไม่ถูกเปลี่ยนแปลง และแอปจะไม่อ่านรูปภาพที่ซ่อนอยู่
 
@@ -2185,7 +2185,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอปในช่วงเวลาที่คุณเริ่มบนนาฬิกา สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกาและระหว่าง glow ที่คุณเปิด สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกาและระหว่าง glow ในโหมดเสียง สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 

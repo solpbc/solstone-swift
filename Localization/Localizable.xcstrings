@@ -12548,67 +12548,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ in deinem Journal prüfen"
+            "value": "in deinem Journal prüfen: ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "review %1$@ in your journal"
+            "value": "review in your journal: %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "revisar ⁨%1$@⁩ en tu diario"
+            "value": "revisar en tu diario: ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "vérifier ⁨%1$@⁩ dans ton journal"
+            "value": "vérifier dans ton journal : ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अपने जर्नल में ⁨%1$@⁩ की समीक्षा करें"
+            "value": "अपने जर्नल में समीक्षा करें: ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "rivedi ⁨%1$@⁩ nel tuo diario"
+            "value": "rivedi nel tuo diario: ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ ကို ဂျာနယ်ထဲတွင် ပြန်စစ်"
+            "value": "ဂျာနယ်ထဲတွင် ပြန်စစ်: ⁨%1$@⁩"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "revisar ⁨%1$@⁩ no seu diário"
+            "value": "review in your journal: ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ జర్నల్‌లో ⁨%1$@⁩ సమీక్షించండి"
+            "value": "మీ జర్నల్‌లో సమీక్షించండి: ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ตรวจทาน ⁨%1$@⁩ ใน journal ของคุณ"
+            "value": "ตรวจทานใน journal ของคุณ: ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的 journal 里检查 ⁨%1$@⁩"
+            "value": "在你的 journal 里检查：⁨%1$@⁩"
           }
         }
       }
@@ -13178,67 +13178,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ erneut zum Prüfen senden"
+            "value": "erneut zum Prüfen senden: ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "send %1$@ again to review"
+            "value": "send again to review: %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "enviar ⁨%1$@⁩ de nuevo para revisar"
+            "value": "enviar de nuevo para revisar: ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "renvoyer ⁨%1$@⁩ pour vérification"
+            "value": "renvoyer pour vérification : ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ को समीक्षा के लिए फिर भेजें"
+            "value": "समीक्षा के लिए फिर भेजें: ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "invia di nuovo ⁨%1$@⁩ per rivederlo"
+            "value": "invia di nuovo per rivedere: ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ပြန်စစ်ရန် ⁨%1$@⁩ ကို ထပ်ပို့"
+            "value": "ပြန်စစ်ရန် ထပ်ပို့: ⁨%1$@⁩"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "enviar ⁨%1$@⁩ de novo para revisão"
+            "value": "send again to review: ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "సమీక్షకు ⁨%1$@⁩ మళ్ళీ పంపండి"
+            "value": "సమీక్షకు మళ్ళీ పంపండి: ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ส่ง ⁨%1$@⁩ อีกครั้งเพื่อตรวจทาน"
+            "value": "ส่งอีกครั้งเพื่อตรวจทาน: ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "再次发送 ⁨%1$@⁩ 以供检查"
+            "value": "再次发送以供检查：⁨%1$@⁩"
           }
         }
       }
@@ -16384,67 +16384,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ erneut versuchen"
+            "value": "jetzt versuchen: ⁨%1$@⁩"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "try %1$@ again"
+            "value": "try now: %1$@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "reintentar ⁨%1$@⁩"
+            "value": "intentar ahora: ⁨%1$@⁩"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "réessayer ⁨%1$@⁩"
+            "value": "essayer maintenant : ⁨%1$@⁩"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ के लिए फिर कोशिश करें"
+            "value": "अभी कोशिश करें: ⁨%1$@⁩"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "riprova ⁨%1$@⁩"
+            "value": "prova ora: ⁨%1$@⁩"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ ကို ထပ်စမ်းပါ"
+            "value": "ယခု စမ်းပါ: ⁨%1$@⁩"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "tentar ⁨%1$@⁩ novamente"
+            "value": "try now: ⁨%1$@⁩"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ మళ్ళీ ప్రయత్నించండి"
+            "value": "ఇప్పుడు ప్రయత్నించండి: ⁨%1$@⁩"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ลอง ⁨%1$@⁩ อีกครั้ง"
+            "value": "ลองตอนนี้: ⁨%1$@⁩"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重试 ⁨%1$@⁩"
+            "value": "立即重试：⁨%1$@⁩"
           }
         }
       }
@@ -82070,7 +82070,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "starker Tag"
+            "value": "starke Blutung"
           }
         },
         "en-US": {
@@ -82094,7 +82094,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तेज़ दिन"
+            "value": "ज़्यादा फ़्लो"
           }
         },
         "it": {
@@ -82112,7 +82112,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "dia intenso"
+            "value": "fluxo intenso"
           }
         },
         "te": {
@@ -128986,67 +128986,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest, sowie während Glows, die du öffnest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
+            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest, sowie während Glows im Sprachmodus. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one."
+            "value": "the solstone app takes in audio when you turn audio on and during glows in voice mode. what you share goes into your journal, or stays on this device until you connect one."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la app de solstone recibe audio cuando activas el audio y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno."
+            "value": "la app de solstone recibe audio cuando activas el audio y durante los glows en modo de voz. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone reçoit le son quand tu actives l’audio et pendant les lueurs que tu ouvres. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
+            "value": "l’app solstone reçoit le son quand tu actives l’audio et pendant les lueurs en mode voix. ce que tu partages va dans ton journal ou reste sur cet appareil jusqu’à ce que tu en connectes un."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जब आप ऑडियो चालू करते हैं और जब आपका ग्लो खुला होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
+            "value": "जब आप ऑडियो चालू करते हैं और जब आपका ग्लो आवाज़ मोड में होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende l'audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
+            "value": "l'app di solstone prende l'audio quando lo attivi e durante i glow in modalità voce. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင် အသံဖွင့်သည့်အခါနှင့် glow ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
+            "value": "သင် အသံဖွင့်သည့်အခါနှင့် glow ကို အသံမုဒ်ဖြင့် ဖွင့်ထားစဉ်တွင် solstone အက်ပ်သည် အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်သို့ ရောက်သွားမည် သို့မဟုတ် ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ဤစက်ပေါ်တွင်သာ ရှိနေမည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "o app solstone recebe áudio quando você ativa o áudio e durante os glows que você abre. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um."
+            "value": "the solstone app takes in audio when you turn audio on and during glows in voice mode. what you share goes into your journal, or stays on this device until you connect one."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, అలాగే మీరు తెరిచే గ్లోల సమయంలో solstone యాప్ ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
+            "value": "మీరు ఆడియో ఆన్ చేసినప్పుడు, అలాగే వాయిస్ మోడ్‌లో ఉన్న గ్లోల సమయంలో solstone యాప్ ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แอป solstone รับเสียงเมื่อคุณเปิดเสียงและขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal"
+            "value": "แอป solstone รับเสียงเมื่อคุณเปิดเสียงและระหว่าง glow ในโหมดเสียง สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会在你打开音频时以及你打开 glow 期间收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
+            "value": "solstone 应用会在你打开音频时以及 glow 处于语音模式时收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。"
           }
         }
       }
@@ -129266,67 +129266,67 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt das Audio aus einem Moment entgegen, den du auf deiner Uhr startest, sowie während Glows, die du öffnest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal."
+            "value": "die solstone-App nimmt das Audio aus einem Moment entgegen, den du auf deiner Uhr startest. auch während Glows im Sprachmodus nimmt sie Audio entgegen. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone übertragen werden kann, und kommt von dort in dein Journal."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows in voice mode. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la app de solstone recibe el audio de un momento que inicias en tu reloj y durante los glows que abres. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario."
+            "value": "la app de solstone recibe el audio de un momento que inicias en tu reloj. también recibe audio durante los glows en modo de voz. lo que compartes se queda en el reloj hasta que pueda pasar a tu iphone y de ahí a tu diario."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone reçoit l’audio d’un moment que tu démarres sur ta montre et pendant les lueurs que tu ouvres. ce que tu partages reste sur la montre jusqu’à ce qu’il puisse passer sur ton iphone, puis de là dans ton journal."
+            "value": "l’app solstone reçoit l’audio d’un moment que tu démarres sur ta montre. elle en reçoit aussi pendant les lueurs en mode voix. le contenu que tu partages reste sur la montre jusqu’à ce qu’il puisse passer sur ton iphone, puis de là dans ton journal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ऐप आपकी घड़ी पर शुरू किए गए पल का और आपके खोले हुए ग्लो के दौरान का ऑडियो लेता है। आप जो साझा करें, वह तब तक घड़ी पर रहता है जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।"
+            "value": "solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करते हैं। ग्लो के दौरान भी ऐप ऑडियो लेता है, जब ग्लो आवाज़ मोड में हो। आप जो साझा करते हैं, वह तब तक घड़ी पर रहता है जब तक वह आपके iphone पर न जा सके; वहाँ से वह आपके जर्नल में जाता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende l'audio di un momento che avvii sul tuo orologio e durante i glow che apri. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario."
+            "value": "l'app di solstone prende l'audio sia durante un momento che avvii sul tuo orologio sia durante i glow in modalità voce. ciò che condividi resta sull'orologio finché non può passare al tuo iphone e da lì arrivare nel tuo diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone အက်ပ်သည် လက်ပတ်နာရီပေါ်တွင် သင်စတင်သည့် အခိုက်အတန့်နှင့် သင်ဖွင့်သည့် glow များအတွင်းမှ အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့် iphone သို့ ပို့နိုင်သည်အထိ၊ ထိုမှတစ်ဆင့် သင့်ဂျာနယ်ထဲ ရောက်သည်အထိ လက်ပတ်နာရီပေါ်တွင် ဆက်ရှိနေသည်။"
+            "value": "solstone အက်ပ်သည် လက်ပတ်နာရီပေါ်တွင် သင်စတင်သည့် အခိုက်အတန့်တစ်ခုမှ အသံကို လက်ခံသည်။ glow တွင် အသံမုဒ်ကို သုံးနေစဉ်လည်း အသံကို လက်ခံသည်။ သင်မျှဝေသည့်အရာများသည် သင့် iphone သို့ ပို့နိုင်သည်အထိ လက်ပတ်နာရီပေါ်တွင် ဆက်ရှိနေမည်။ ထို့နောက် iphone မှတစ်ဆင့် သင့်ဂျာနယ်သို့ ပို့မည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "o app solstone recebe áudio de um momento que você começa no seu relógio e durante os glows que você abre. o que você compartilha fica no relógio até poder ir para o seu iphone, e de lá para o seu diário."
+            "value": "the solstone app takes in audio from a moment you start on your watch and during glows in voice mode. what you share stays on the watch until it can go to your iphone, and from there into your journal."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని, మీరు తెరిచే గ్లోలలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphoneకు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది, అక్కడి నుండి మీ జర్నల్‌లోకి వెళ్తుంది."
+            "value": "మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని, వాయిస్ మోడ్‌లో ఉన్న గ్లోలలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphoneకు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది, అక్కడి నుండి మీ జర్నల్‌లోకి వెళ్తుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกาและระหว่าง glow ที่คุณเปิด สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ"
+            "value": "แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกาและระหว่าง glow ในโหมดเสียง สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用会收下你在手表上开始的时刻以及你打开的 glow 期间的音频。你分享的内容会先留在手表上，等能传到你的 iphone 时再传过去，随后送到你的 journal。"
+            "value": "solstone 应用会收下你在手表上开始的时刻中的音频，也会在 glow 处于语音模式时收下音频。你分享的内容会先留在手表上，等能传到你的 iphone 时再传过去，随后送到你的 journal。"
           }
         }
       }

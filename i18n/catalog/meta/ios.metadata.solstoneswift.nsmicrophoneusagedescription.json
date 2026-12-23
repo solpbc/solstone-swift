@@ -1,6 +1,6 @@
 {
-  "description": "the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one.",
-  "context": "Bundle metadata for solstone-swift: NSMicrophoneUsageDescription. Permission wording requires review before translation. Wording requires review before translation.",
+  "description": "the solstone app takes in audio when you turn audio on and during glows in voice mode. what you share goes into your journal, or stays on this device until you connect one.",
+  "context": "The reason iOS shows when it asks for the microphone. The microphone is on only while a glow is in voice mode; typing turns it off. Use the same name for voice mode as \"ios.glow.guide.mobile.body.both\". Never widen this to every glow.",
   "surfaces": [
     "native-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "ea708757ce5d44eddd99f7f2bfd3914fe9c41bdd224d317f0793a62d658a9788",
+  "source_revision": "f6a9f638ef90df8aacf31855e7a794096b7da77d98d3dfab57b74bc547256b92",
   "risk": "consent",
   "auto_merge": false
 }

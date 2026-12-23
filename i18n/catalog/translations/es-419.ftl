@@ -1436,7 +1436,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = la app
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = la app de solstone recibe dónde estás, como parte de lo que compartes con ella. lo que compartes se queda en este dispositivo hasta que conectes un diario para que llegue ahí. tú eliges cuánto, y puedes cambiar eso en cualquier momento.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = la app de solstone recibe audio cuando activas el audio y mientras tengas un glow abierto. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = la app de solstone recibe audio cuando activas el audio y durante los glows en modo de voz. lo que compartes va a tu diario o se queda en este dispositivo hasta que conectes uno.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = la app de solstone lee información de las fuentes de fotos que activas. solo recibe capturas de pantalla o copias pequeñas de las fotos que elige tu diario, y las agrega a tu diario. no se modifica nada en tu fototeca y nunca se leen las fotos ocultas.
 
@@ -1444,7 +1444,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = la app de solstone recibe dónde estás, como parte de lo que compartes con ella durante un momento que inicias en tu reloj. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = la app de solstone recibe el audio de un momento que inicias en tu reloj y durante los glows que abres. lo que compartes se queda en el reloj hasta que pueda ir a tu iphone, y de ahí a tu diario.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = la app de solstone recibe el audio de un momento que inicias en tu reloj. también recibe audio durante los glows en modo de voz. lo que compartes se queda en el reloj hasta que pueda pasar a tu iphone y de ahí a tu diario.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -3236,17 +3236,17 @@ ios.app.importreviewexpired = la copia en espera en tu diario venció. este disp
 
 ios.app.importreviewaction = revisar en tu diario
 
-ios.app.importreviewactionlabel = revisar { $name } en tu diario
+ios.app.importreviewactionlabel = revisar en tu diario: { $name }
 
 ios.app.importsendagainaction = enviar de nuevo para revisar
 
-ios.app.importsendagainactionlabel = enviar { $name } de nuevo para revisar
+ios.app.importsendagainactionlabel = enviar de nuevo para revisar: { $name }
 
 ios.app.importremoveaction = quitar
 
 ios.app.importremoveactionlabel = quitar { $name }
 
-ios.app.importtrynowactionlabel = reintentar { $name }
+ios.app.importtrynowactionlabel = intentar ahora: { $name }
 
 ios.app.importholdunpaired = las importaciones esperan en este dispositivo hasta que conectes un diario.
 

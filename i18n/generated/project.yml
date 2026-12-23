@@ -11,7 +11,7 @@ targets:
       base:
         INFOPLIST_KEY_CFBundleDisplayName: solstone
         INFOPLIST_KEY_CFBundleName: solstone
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "the solstone app takes in audio when you turn audio on and during glows in voice mode. what you share goes into your journal, or stays on this device until you connect one."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "connect this iphone or ipad directly to your journal when they're on the same network."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "the solstone app takes in where you are, as part of what you share with it. what you share stays on this device until you connect a journal for it to land in. you choose how much, and you can change that any time."
         INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "the solstone app takes in where you are, as part of what you share with it, including in the background. what you share stays on this device until you connect a journal for it to land in. you choose how much, and you can change that any time."
@@ -26,7 +26,7 @@ targets:
         CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "pt-BR", "te", "th", "zh-Hans"]
         CFBundleDisplayName: solstone
         CFBundleName: solstone
-        NSMicrophoneUsageDescription: "the solstone app takes in audio when you turn audio on and during glows you open. what you share goes into your journal, or stays on this device until you connect one."
+        NSMicrophoneUsageDescription: "the solstone app takes in audio when you turn audio on and during glows in voice mode. what you share goes into your journal, or stays on this device until you connect one."
         NSLocalNetworkUsageDescription: "connect this iphone or ipad directly to your journal when they're on the same network."
         NSLocationWhenInUseUsageDescription: "the solstone app takes in where you are, as part of what you share with it. what you share stays on this device until you connect a journal for it to land in. you choose how much, and you can change that any time."
         NSLocationAlwaysAndWhenInUseUsageDescription: "the solstone app takes in where you are, as part of what you share with it, including in the background. what you share stays on this device until you connect a journal for it to land in. you choose how much, and you can change that any time."
@@ -84,14 +84,14 @@ targets:
     settings:
       base:
         INFOPLIST_KEY_CFBundleDisplayName: solstone
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "the solstone app takes in audio from a moment you start on your watch and during glows in voice mode. what you share stays on the watch until it can go to your iphone, and from there into your journal."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "the solstone app takes in where you are, as part of what you share with it during a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal."
     info:
       properties:
         CFBundleDevelopmentRegion: en-US
         CFBundleLocalizations: ["de", "en-US", "es-419", "fr", "hi", "it", "my", "pt-BR", "te", "th", "zh-Hans"]
         CFBundleDisplayName: solstone
-        NSMicrophoneUsageDescription: "the solstone app takes in audio from a moment you start on your watch and during glows you open. what you share stays on the watch until it can go to your iphone, and from there into your journal."
+        NSMicrophoneUsageDescription: "the solstone app takes in audio from a moment you start on your watch and during glows in voice mode. what you share stays on the watch until it can go to your iphone, and from there into your journal."
         NSLocationWhenInUseUsageDescription: "the solstone app takes in where you are, as part of what you share with it during a moment you start on your watch. what you share stays on the watch until it can go to your iphone, and from there into your journal."
   SolstoneWatchComplication:
     settings:
