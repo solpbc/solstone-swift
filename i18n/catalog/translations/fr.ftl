@@ -818,7 +818,7 @@ ios.app.watchwaitingforphone = en attente de ton iphone
 
 ios.app.whatiswaitingsection = ce qui est en attente
 
-ios.app.whatitadds = ajoute tes paroles et les sons à proximité tant que c’est activé.
+ios.app.whatitadds = l’app ajoute tes paroles et les sons à proximité tant que c’est activé.
 
 ios.app.whatitaddstitle = ce qui est ajouté
 
@@ -828,7 +828,7 @@ ios.brand.broadcastname = écran
 
 ios.calendar.accessrevoked = l’accès au calendrier est désactivé dans les Réglages ios. plus rien de nouveau n’arrive et ce qui est déjà dans ton journal y reste.
 
-ios.calendar.activesubtextpaired = ajoute les évènements de ton calendrier à ton journal tant que c’est activé.
+ios.calendar.activesubtextpaired = l’app ajoute les évènements de ton calendrier à ton journal tant que c’est activé.
 
 ios.calendar.activesubtextunpaired = les évènements de ton calendrier attendent sur cet appareil jusqu’à la connexion à un journal.
 
@@ -1186,7 +1186,7 @@ ios.liveactivity.waitingtosync = en attente de synchronisation
 
 ios.liveactivity.yourjournalsection = ton journal
 
-ios.location.activesubtextpaired = ajoute à ton journal les lieux où se déroule ta journée tant que c’est activé.
+ios.location.activesubtextpaired = l’app ajoute à ton journal les lieux où se déroule ta journée tant que c’est activé.
 
 ios.location.activesubtextunpaired = l’app ajoute sur cet appareil les lieux où se déroule ta journée tant que c’est activé.
 
@@ -1688,7 +1688,7 @@ ios.push.test.title = solstone
 
 ios.safaribrowser.paused = en pause
 
-ios.safarisource.activesubtextpaired = ajoute à ton journal les pages des sites que tu autorises.
+ios.safarisource.activesubtextpaired = l’app ajoute à ton journal les pages des sites que tu autorises.
 
 ios.safarisource.addorleaveouta = ajouter ou exclure un site
 
@@ -1788,7 +1788,7 @@ ios.safarisource.yourfirstpagejustcame = ta première page vient d’arriver. el
 
 ios.screencast.body = enregistrement de l’écran
 
-ios.screenshots.addsthescreenshotsyoutake = ajoute à ton journal les captures d’écran que tu prends tant que cette source est activée.
+ios.screenshots.addsthescreenshotsyoutake = l’app ajoute à ton journal les captures d’écran que tu prends tant que cette source est activée.
 
 ios.screenshots.ascreenshotalreadyinyour = une capture d’écran déjà dans ton journal y reste si tu la supprimes de Photos.
 
@@ -1934,7 +1934,7 @@ ios.sourceintakeformatting.october = octobre
 
 ios.sourceintakeformatting.september = septembre
 
-ios.sourceintakeformatting.since = { $value0 }, depuis{ $slot0 }{ $value1 }
+ios.sourceintakeformatting.since = { $value0 }, depuis le{ $slot0 }{ $value1 }
 
 ios.sourceintakeformatting.sofar = jusqu’ici
 
@@ -1944,7 +1944,7 @@ ios.sourcevocabulary.on = activé.
 
 ios.sourcevocabularyconnectionprobe.checked = vérification{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
-ios.sourcevocabularyswift.addspdfsaudioandtext = ajoute tout fichier que tu choisis ici ou envoies depuis le menu de partage. ton journal détermine de quel type de fichier il s’agit.
+ios.sourcevocabularyswift.addspdfsaudioandtext = l’app ajoute tout fichier que tu choisis ici ou envoies depuis le menu de partage. ton journal détermine de quel type de fichier il s’agit.
 
 ios.sourcevocabularyswift.beforeiosasks = avant la demande d’ios
 
@@ -2310,9 +2310,9 @@ ios.watch.classificationtext4 = audio d’origine { $hole1 }
 
 ios.watch.classificationtext5 = localisation d’origine { $hole1 }
 
-ios.watch.classificationtext6 = taille de l’ensemble de relais en octets { $hole1 }
+ios.watch.classificationtext6 = taille du lot à relayer en octets { $hole1 }
 
-ios.watch.classificationtext7 = ensemble de relais présent { $hole1 }
+ios.watch.classificationtext7 = lot à relayer présent { $hole1 }
 
 ios.watch.classificationtext8 = source { $rawValue }
 
@@ -3364,7 +3364,7 @@ ios.intake.count.photos = { $count ->
 
 ios.photos.label = photos
 
-ios.photos.tile.steady = ajoute à ton journal des photos choisies de ta photothèque tant que c’est activé.
+ios.photos.tile.steady = l’app ajoute à ton journal les photos choisies dans ta photothèque tant que c’est activé.
 
 ios.photos.tile.scanning = analyse de ta photothèque…
 

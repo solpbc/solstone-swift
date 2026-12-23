@@ -168,7 +168,7 @@ ios.app.diagnostic = mobiler Segmentspeicher nicht verfügbar source=app-group
 
 ios.app.diagnostic2 = Transfer-Spool nicht verfügbar source=app-group
 
-ios.app.dismiss = verwerfen
+ios.app.dismiss = schließen
 
 ios.app.drop = entfernen
 
@@ -678,7 +678,7 @@ ios.app.recentunavailablepaired = erscheint hier, wenn dein Journal sich wieder 
 
 ios.app.recentunavailableunpaired = erscheint hier, sobald du ein Journal verbindest.
 
-ios.app.reinstallnoticebody = wenn du die solstone-App löschst, bleibt dieses Gerät verbunden. vergiss zum Trennen dieses Journal.
+ios.app.reinstallnoticebody = wenn du die solstone-App löschst, bleibt dieses Gerät verbunden. um es zu trennen, vergiss dieses Journal.
 
 ios.app.reinstallnoticekeep = verbunden bleiben
 
@@ -3246,9 +3246,9 @@ ios.transfer.initialize = reason=Eigentumskonflikt
 
 ios.transfer.manifestunreadable = Manifest unlesbar
 
-ios.transfer.markendpointavailable = fortgesetzt: endpoint verfügbar
+ios.transfer.markendpointavailable = fortgesetzt: Endpoint verfügbar
 
-ios.transfer.markendpointheld = zurückgehalten: endpoint nicht verfügbar
+ios.transfer.markendpointheld = zurückgehalten: Endpoint nicht verfügbar
 
 ios.transfer.migrate = source={ $path } reason=remove-root fehlgeschlagen
 
@@ -3365,13 +3365,13 @@ ios.tunnel.connectionidentitydetail.native = port={ $value0 }{ $slot0 }epoch={ $
 
 ios.tunnel.description = verbunden(port:{ $port }, { $ep })
 
-ios.tunnel.detail = endpoint nicht verfügbar
+ios.tunnel.detail = Endpoint nicht verfügbar
 
-ios.tunnel.detail2 = endpoint: /app/network/api/status; Fehler: { $String_describing_error }
+ios.tunnel.detail2 = Endpoint: /app/network/api/status; Fehler: { $String_describing_error }
 
-ios.tunnel.detail3 = endpoint: /app/network/api/status; nicht-http-Antwort
+ios.tunnel.detail3 = Endpoint: /app/network/api/status; Nicht-HTTP-Antwort
 
-ios.tunnel.detail4 = endpoint: /app/network/api/status; Status: { $statusCode }
+ios.tunnel.detail4 = Endpoint: /app/network/api/status; Status: { $statusCode }
 
 ios.tunnel.diagnosticlabel = widerrufen
 
@@ -4203,7 +4203,7 @@ ios.glow.watch.tap.feel = Gefühl
 ios.glow.watch.tap.mind = Gedanken
 ios.glow.watch.tap.moment = Moment
 ios.glow.watch.tap.recent = zuletzt
-ios.glow.watch.tap.voice = zurück zur Stimme
+ios.glow.watch.tap.voice = zurück zum Sprechen
 ios.home.tile.subline.audio = Ton aus deinem Mikrofon
 ios.home.tile.subline.location = wohin du gehst
 ios.home.tile.subline.screen = was auf deinem Bildschirm ist
@@ -4400,13 +4400,13 @@ ios.glow.watch.note.moment.somethinghard.aletdown.note = etwas hat mich gerade e
 ios.glow.watch.note.moment.somethinghard.someonehurtme.label = mich hat jemand verletzt
 ios.glow.watch.note.moment.somethinghard.someonehurtme.note = mich hat gerade jemand verletzt
 ios.glow.watch.note.moment.imwith.label = ich bin mit …
-ios.glow.watch.note.moment.imwith.template = ich bin gerade mit { $name } zusammen
+ios.glow.watch.note.moment.imwith.template = ich bin gerade mit { $name } hier
 ios.glow.watch.note.moment.imwith.family.label = Familie
-ios.glow.watch.note.moment.imwith.family.note = ich bin mit meiner Familie zusammen
+ios.glow.watch.note.moment.imwith.family.note = ich bin gerade mit meiner Familie hier
 ios.glow.watch.note.moment.imwith.afriend.label = ein Freund
-ios.glow.watch.note.moment.imwith.afriend.note = ich bin gerade mit einem Freund zusammen
+ios.glow.watch.note.moment.imwith.afriend.note = ich bin gerade mit einem Freund hier
 ios.glow.watch.note.moment.imwith.mypartner.label = mein Partner
-ios.glow.watch.note.moment.imwith.mypartner.note = ich bin gerade mit meinem Partner zusammen
+ios.glow.watch.note.moment.imwith.mypartner.note = ich bin gerade mit meinem Partner hier
 ios.glow.watch.note.moment.imwith.workpeople.label = Kollegen
 ios.glow.watch.note.moment.imwith.workpeople.note = ich bin mit Kolleginnen und Kollegen zusammen
 ios.glow.watch.note.moment.imwith.bymyself.label = allein

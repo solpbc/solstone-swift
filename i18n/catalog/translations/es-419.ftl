@@ -142,7 +142,7 @@ ios.app.greetingevening = buenas noches
 
 ios.app.greetingmorning = buenos días
 
-ios.app.hidingthisneverturnsitoff = quitar una ficha de inicio no desactiva la fuente. solo deja en inicio lo que de verdad miras.
+ios.app.hidingthisneverturnsitoff = quitar un mosaico de inicio no desactiva la fuente. solo deja en inicio lo que de verdad miras.
 
 ios.app.importfileshint = elige archivos para importar.
 
@@ -1934,7 +1934,7 @@ ios.sourceintakeformatting.october = octubre
 
 ios.sourceintakeformatting.september = septiembre
 
-ios.sourceintakeformatting.since = { $value0 }, desde{ $slot0 }{ $value1 }
+ios.sourceintakeformatting.since = { $value0 }, desde el{ $slot0 }{ $value1 }
 
 ios.sourceintakeformatting.sofar = hasta ahora
 
@@ -3794,25 +3794,25 @@ ios.dashboard.permission = desbloquear el panel de tu diario en este dispositivo
 
 ios.home.quietfold.label =
     { $count ->
-        [one] en curso discretamente ({ $count })
-        [many] en curso discretamente ({ $count })
-       *[other] en curso discretamente ({ $count })
+        [one] funcionando en segundo plano ({ $count })
+        [many] funcionando en segundo plano ({ $count })
+       *[other] funcionando en segundo plano ({ $count })
     }
 
 ios.home.quietfold.spoken =
     { $count ->
-        [one] en curso discretamente, { $count } fuente
-        [many] en curso discretamente, { $count } de fuentes
-       *[other] en curso discretamente, { $count } fuentes
+        [one] funcionando en segundo plano, { $count } fuente
+        [many] funcionando en segundo plano, { $count } de fuentes
+       *[other] funcionando en segundo plano, { $count } fuentes
     }
 
 ios.home.quietfold.collapsed = contraído
 
 ios.home.quietfold.expanded = expandido
 
-ios.home.quietfold.hint.collapsed = muestra las fuentes en curso discretamente en este dispositivo.
+ios.home.quietfold.hint.collapsed = muestra las fuentes que funcionan en segundo plano en este dispositivo.
 
-ios.home.quietfold.hint.expanded = oculta las fuentes en curso discretamente en este dispositivo.
+ios.home.quietfold.hint.expanded = oculta las fuentes que funcionan en segundo plano en este dispositivo.
 
 ios.addmore.search.placeholder = buscar dispositivos, apps o exportaciones…
 

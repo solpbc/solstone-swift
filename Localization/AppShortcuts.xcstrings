@@ -485,7 +485,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "${applicationName} audio disattivo"
+            "value": "${applicationName} audio disattivato"
           }
         },
         "my": {

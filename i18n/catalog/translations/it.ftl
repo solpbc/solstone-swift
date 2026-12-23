@@ -48,7 +48,7 @@ ios.app.at = { $relativeDay } alle { $shortTime }
 
 ios.app.audio = audio
 
-ios.app.audioattentionmicrophoneoff = l'accesso al microfono è disattivo.
+ios.app.audioattentionmicrophoneoff = l'accesso al microfono è disattivato.
 
 ios.app.audioattentionnotrunning = l'audio non è attivo.
 
@@ -380,9 +380,9 @@ ios.app.notreachable = non raggiungibile
 
 ios.app.ofaudio = { $duration } di audio
 
-ios.app.off = disattivo
+ios.app.off = disattivato
 
-ios.app.offsubtextpaired = la ricezione è disattiva. attivala quando vuoi.
+ios.app.offsubtextpaired = la ricezione è disattivata. attivala quando vuoi.
 
 ios.app.on = attivo
 
@@ -538,7 +538,7 @@ ios.app.problemreportsmissingtitle = segnalazione di problema non disponibile
 
 ios.app.problemreportsoptedoutbody = attivale per conservare su questo dispositivo un riepilogo giornaliero dell'app e una segnalazione se si chiude all'improvviso o si blocca.
 
-ios.app.problemreportsoptedouttitle = le segnalazioni di problemi sono disattive
+ios.app.problemreportsoptedouttitle = le segnalazioni di problemi sono disattivate
 
 ios.app.problemreportsreportrowhint = apre i dettagli della segnalazione.
 
@@ -626,7 +626,7 @@ ios.app.shelfdismisslabel = chiudi le impostazioni
 
 ios.app.sourcestatecheckinglabel = controllo in corso…
 
-ios.app.sourcestatereadytosetuplabel = pronto per configurare
+ios.app.sourcestatereadytosetuplabel = pronta da configurare
 
 ios.app.stalllastreached = ultima connessione { $relative }.
 
@@ -672,7 +672,7 @@ ios.app.unavailable = non disponibile
 
 ios.app.undo = annulla
 
-ios.app.voiceovertext = disattivo. { $hole1 }
+ios.app.voiceovertext = disattivato. { $hole1 }
 
 ios.app.voiceovertext2 = in pausa. { $pausedSubtext }
 
@@ -718,7 +718,7 @@ ios.app.watchdetailnone = nessuno
 
 ios.app.watchdiagnosticsactivebackloglabel = arretrato attivo
 
-ios.app.watchdiagnosticsevidenceunavailablelabel = prova non disponibile
+ios.app.watchdiagnosticsevidenceunavailablelabel = dati diagnostici non disponibili
 
 ios.app.watchdiagnosticsexporttitle = diagnostica dell'orologio
 
@@ -848,7 +848,7 @@ ios.app.watchpipelineconfirming = conferma in corso con il tuo iphone
 
 ios.app.watchpipelinehandedoff = passato al tuo iphone
 
-ios.app.watchpipelinehandoffstucknextstep = tieni aperta l'app di solstone qui mentre il tuo diario si sta aggiornando.
+ios.app.watchpipelinehandoffstucknextstep = tieni aperta l'app di solstone qui mentre il tuo diario si sta mettendo in pari.
 
 ios.app.watchpipelinehandoffstuckreason = i segmenti sono su questo dispositivo e in attesa di arrivare nel tuo diario.
 
@@ -962,7 +962,7 @@ ios.app.yourownjournal = il tuo diario
 
 ios.brand.broadcastname = screen
 
-ios.calendar.accessrevoked = l'accesso al calendario è disattivo nelle Impostazioni di ios, quindi non arriva niente di nuovo. ciò che è già nel tuo diario resta.
+ios.calendar.accessrevoked = l'accesso al calendario è disattivato nelle Impostazioni di ios, quindi non arriva niente di nuovo. ciò che è già nel tuo diario resta.
 
 ios.calendar.activesubtextpaired = aggiunge ciò che c'è nel tuo calendario al tuo diario mentre questo è attivo.
 
@@ -1336,7 +1336,7 @@ ios.home.body49 = notifiche dal tuo diario
 
 ios.home.body5 = build
 
-ios.home.body50 = disattivo finché non lo attivi. il tuo diario cifra ogni notifica con la chiave di questo dispositivo.
+ios.home.body50 = disattivato finché non lo attivi. il tuo diario cifra ogni notifica con la chiave di questo dispositivo.
 
 ios.home.body51 = attivo · { $hole1 }
 
@@ -1606,7 +1606,7 @@ ios.location.lightlabel = solo luoghi
 
 ios.location.locationattentionbelowchosen = ios consente meno di quanto hai scelto.
 
-ios.location.locationattentiondenied = l'accesso alla posizione è disattivo.
+ios.location.locationattentiondenied = l'accesso alla posizione è disattivato.
 
 ios.location.locationattentionnotallowedyet = l'accesso alla posizione non è ancora stato consentito.
 
@@ -1614,7 +1614,7 @@ ios.location.locationattentionnotrunning = la rilevazione della posizione non è
 
 ios.location.locationattentionrestricted = una restrizione su questo dispositivo blocca la posizione.
 
-ios.location.locationattentionservicesoff = i servizi di localizzazione sono disattivi.
+ios.location.locationattentionservicesoff = i servizi di localizzazione sono disattivati.
 
 ios.location.matchtoallowedaction = adattalo a ciò che è consentito
 
@@ -1636,9 +1636,9 @@ ios.location.sharingstatus2 = condivisione della posizione: sempre · precisione
 
 ios.location.sharingstatus3 = condivisione della posizione: non ancora decisa
 
-ios.location.sharingstatus4 = condivisione della posizione: disattiva
+ios.location.sharingstatus4 = condivisione della posizione: disattivata
 
-ios.location.sharingstatus5 = condivisione della posizione: disattiva · servizi di localizzazione disabilitati
+ios.location.sharingstatus5 = condivisione della posizione: disattivata · servizi di localizzazione disabilitati
 
 ios.location.sharingstatus6 = condivisione della posizione: limitata
 
@@ -1958,7 +1958,7 @@ ios.pairing.back = indietro
 
 ios.pairing.body3 = punta questo dispositivo verso il codice
 
-ios.pairing.cameraunavailablemessage = l'accesso alla fotocamera è disattivo per solstone. attivalo nelle Impostazioni oppure incolla un link di abbinamento.
+ios.pairing.cameraunavailablemessage = l'accesso alla fotocamera è disattivato per solstone. attivalo nelle Impostazioni oppure incolla un link di abbinamento.
 
 ios.pairing.cameraunavailablemessage2 = l'accesso alla fotocamera non è consentito su questo dispositivo. incolla invece un link di abbinamento.
 
@@ -2043,9 +2043,9 @@ ios.photolibrary.pause = pausa
 ios.photolibrary.resume = riprendi
 
 ios.plural.calendarvocabulary.n62 = { $count ->
-    [one] porta 1 evento
-    [many] porta { $value0 } di eventi
-   *[other] porta { $value0 } eventi
+    [one] importa 1 evento
+    [many] importa { $value0 } di eventi
+   *[other] importa { $value0 } eventi
 }
 
 ios.plural.calendarvocabulary.n83 = { $count ->
@@ -2073,9 +2073,9 @@ ios.plural.locationvocabulary.n90 = { $count ->
 }
 
 ios.plural.screenshotsvocabulary.n96 = { $count ->
-    [one] porta 1 screenshot
-    [many] porta { $value0 } di screenshot
-   *[other] porta { $value0 } screenshot
+    [one] importa 1 screenshot
+    [many] importa { $value0 } di screenshot
+   *[other] importa { $value0 } screenshot
 }
 
 ios.plural.sourceintakeformatting.n124 = { $count ->
@@ -2284,7 +2284,7 @@ ios.problemreports.problemreportcouldnotbeshared = non è stato possibile condiv
 
 ios.problemreports.supportstate.native = nessuna segnalazione recente
 
-ios.problemreportsview.ondevicereportsoff = segnalazioni sul dispositivo disattive
+ios.problemreportsview.ondevicereportsoff = segnalazioni sul dispositivo disattivate
 
 ios.push.fallbackbody.native = hai una nuova notifica.
 
@@ -2362,7 +2362,7 @@ ios.safarisource.shareeverysite = condividi ogni sito
 
 ios.safarisource.solstoneisfurtherdownthe = solstone è più in basso nel menu della pagina. scegli Consenti sempre, così continua a funzionare quando torni.
 
-ios.safarisource.theextensionisoffturn = l'estensione è disattiva. attivala in Impostazioni per avviare la ricezione.
+ios.safarisource.theextensionisoffturn = l'estensione è disattivata. attivala in Impostazioni per avviare la ricezione.
 
 ios.safarisource.toturnitonor = per attivarla o disattivarla, in Safari, apri il menu della pagina, poi Gestisci estensioni.
 
@@ -2416,9 +2416,9 @@ ios.screenshots.openscreenshots = apri gli screenshot
 
 ios.screenshots.photoaccessislimitedto = l'accesso alle foto è limitato alle foto che hai scelto.
 
-ios.screenshots.photoaccessisoff = l'accesso alle foto è disattivo.
+ios.screenshots.photoaccessisoff = l'accesso alle foto è disattivato.
 
-ios.screenshots.photoaccessisoffin = l'accesso alle foto è disattivo nelle impostazioni di ios, quindi non arriva niente di nuovo. ciò che è già nel tuo diario resta.
+ios.screenshots.photoaccessisoffin = l'accesso alle foto è disattivato nelle impostazioni di ios, quindi non arriva niente di nuovo. ciò che è già nel tuo diario resta.
 
 ios.screenshots.photosareturnedofffor = una restrizione su questo dispositivo blocca l'accesso alle foto per l'app di solstone.
 
@@ -2558,7 +2558,7 @@ ios.sourceintakeformatting.october = ottobre
 
 ios.sourceintakeformatting.september = settembre
 
-ios.sourceintakeformatting.since = { $value0 }, da{ $slot0 }{ $value1 }
+ios.sourceintakeformatting.since = { $value0 }, dal giorno{ $slot0 }{ $value1 }
 
 ios.sourceintakeformatting.sofar = finora
 
@@ -3148,13 +3148,13 @@ ios.watch.relayassessmenttext3 = Apple gestisce i trasferimenti in sospeso corri
 
 ios.watch.relayassessmenttext4 = riepilogo dell'arretrato incoerente: { $reason }
 
-ios.watch.relayassessmenttext5 = prova diagnostica malformata
+ios.watch.relayassessmenttext5 = dati diagnostici malformati
 
-ios.watch.relayassessmenttext6 = prova diagnostica non aggiornata
+ios.watch.relayassessmenttext6 = dati diagnostici non aggiornati
 
-ios.watch.relayassessmenttext7 = prova diagnostica non disponibile: { $reason }
+ios.watch.relayassessmenttext7 = dati diagnostici non disponibili: { $reason }
 
-ios.watch.relayassessmenttext8 = versione non supportata della prova diagnostica
+ios.watch.relayassessmenttext8 = versione non supportata dei dati diagnostici
 
 ios.watch.relayassessmenttext9 = pubblicazione diagnostica non riuscita
 
@@ -3264,7 +3264,7 @@ ios.watch.watchsnapshotrows11 = stato termico dell'orologio al momento dell'ista
 
 ios.watch.watchsnapshotrows12 = versione di watchOS
 
-ios.watch.watchsnapshotrows2 = prova diagnostica
+ios.watch.watchsnapshotrows2 = dati diagnostici
 
 ios.watch.watchsnapshotrows3 = sblocco dell'iphone necessario dopo il riavvio per la raggiungibilità
 
@@ -3290,7 +3290,7 @@ ios.watchelapsedduration.s = { $value0 } s
 
 ios.watchhomeview.turnsthesolstoneappon = avvia l'audio
 
-ios.pairing.localnetworkoff = l'accesso alla rete locale è disattivo per l'app di solstone, che non ha potuto connettersi al tuo diario. attiva solstone in Impostazioni › Privacy e sicurezza › Rete locale, poi riprova.
+ios.pairing.localnetworkoff = l'accesso alla rete locale è disattivato per l'app di solstone, che non ha potuto connettersi al tuo diario. attiva solstone in Impostazioni › Privacy e sicurezza › Rete locale, poi riprova.
 
 ios.share.plainreasontoolarge = troppo grande da importare da questo dispositivo
 
@@ -3404,7 +3404,7 @@ ios.photos.reason.declined = l'app di solstone non può leggere le tue foto. con
 
 ios.photos.reason.limitedlater = ios condivide solo le foto che hai scelto, quindi non possono arrivarne di nuove. consenti l'accesso completo nelle impostazioni di ios.
 
-ios.photos.reason.offlater = l'accesso alle foto è disattivo nelle impostazioni di ios, quindi non arriva niente di nuovo. quello che è già nel tuo diario resta.
+ios.photos.reason.offlater = l'accesso alle foto è disattivato nelle impostazioni di ios, quindi non arriva niente di nuovo. quello che è già nel tuo diario resta.
 
 ios.photos.reason.albumcheck = il tuo diario non ha potuto confermare quali foto hai scattato e ha interrotto la sincronizzazione per non perderne. cerca un aggiornamento di solstone.
 
@@ -3444,7 +3444,7 @@ ios.folders.finishsetup = completa la configurazione di { $folder }.
 
 ios.folders.pausedfolder = hai messo in pausa la sincronizzazione di questa cartella. le modifiche aspettano su questo dispositivo finché riprendi.
 
-ios.folders.off = questa cartella è disattiva. quello che è già nel tuo diario resta.
+ios.folders.off = questa cartella è disattivata. quello che è già nel tuo diario resta.
 
 ios.folders.stays = quello che è già nel tuo diario resta se elimini un file dalla cartella, metti in pausa o disattivi questa fonte.
 
@@ -3658,11 +3658,11 @@ ios.source.garmin.connectmissing = l'app di solstone trova il tuo orologio Garmi
 
 ios.source.garmin.getconnect = scarica Garmin Connect
 
-ios.source.garmin.bluetoothdenied = l'accesso a Bluetooth è disattivo per solstone. attivalo in Impostazioni per trasferire l'audio dall'orologio a questo iphone.
+ios.source.garmin.bluetoothdenied = L'accesso a Bluetooth è disattivato per solstone. attivalo in Impostazioni per trasferire l'audio dall'orologio a questo iphone.
 
 ios.source.garmin.opensettings = apri Impostazioni
 
-ios.source.garmin.bluetoothoff = Bluetooth è disattivo su questo iphone. attivalo per trasferire l'audio dal tuo orologio.
+ios.source.garmin.bluetoothoff = Bluetooth è disattivato su questo iphone. attivalo per trasferire l'audio dal tuo orologio.
 
 ios.source.garmin.notpaired = scegli il tuo orologio Garmin in Garmin Connect per trasferire l'audio su questo iphone.
 
@@ -4053,7 +4053,7 @@ ios.glow.guide.footer.shortcuts.iphone = puoi aprire un glow anche con Comandi R
 ios.glow.guide.mic.muted.a11y = microfono disattivato
 ios.glow.guide.mic.on.a11y = microfono attivo
 ios.glow.guide.mobile.body.both = il microfono è attivo in modalità voce ed entrambe le fotocamere sono attive mentre un glow è aperto. ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario la tua voce e il tuo volto.
-ios.glow.guide.mobile.body.camerasoff = il microfono è attivo in modalità voce e le fotocamere sono disattive. ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario la tua voce, e il tuo volto se attivi la fotocamera anteriore.
+ios.glow.guide.mobile.body.camerasoff = il microfono è attivo in modalità voce e le fotocamere sono disattivate. ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario la tua voce, e il tuo volto se attivi la fotocamera anteriore.
 ios.glow.guide.mobile.body.front = il microfono è attivo in modalità voce e la fotocamera anteriore è attiva mentre un glow è aperto. ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario la tua voce e il tuo volto.
 ios.glow.guide.mobile.body.rear = il microfono è attivo in modalità voce e la fotocamera posteriore è attiva mentre un glow è aperto. ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario la tua voce, e il tuo volto quando la fotocamera anteriore è attiva.
 ios.glow.guide.mobile.cta = ho capito
@@ -4082,15 +4082,15 @@ ios.glow.home.action.hint.mobile = apre uno spazio privato per parlare, usare le
 ios.glow.mode.type.a11y = passa alla scrittura
 ios.glow.mode.voice.a11y = passa alla voce
 ios.glow.settings.cameras.both = entrambe le fotocamere
-ios.glow.settings.cameras.denied = l'accesso alla fotocamera è disattivo
+ios.glow.settings.cameras.denied = l'accesso alla fotocamera è disattivato
 ios.glow.settings.cameras.front = fotocamera anteriore
 ios.glow.settings.cameras.label = fotocamere
-ios.glow.settings.cameras.off = disattive
+ios.glow.settings.cameras.off = disattivate
 ios.glow.settings.cameras.rear = fotocamera posteriore
 ios.glow.settings.guide.button = mostra come funziona glow
 ios.glow.settings.inputs.heading = ingressi
 ios.glow.settings.mic.auto = automatico
-ios.glow.settings.mic.denied = l'accesso al microfono è disattivo
+ios.glow.settings.mic.denied = l'accesso al microfono è disattivato
 ios.glow.settings.mic.label = microfono
 ios.glow.settings.openossettings = apri impostazioni
 ios.glow.settings.savefailed = non è stato possibile salvare le impostazioni di glow. riprova tra un momento.
@@ -4101,12 +4101,12 @@ ios.glow.settings.sensitivity.heading = sensibilità alla voce
 ios.glow.settings.sensitivity.help = quanto intensamente la scena risponde a una voce bassa.
 ios.glow.settings.sensitivity.reset = reimposta a 3x
 ios.glow.settings.title = glow
-ios.glow.state.bothdenied = microfono e fotocamera disattivi · solo scrittura
+ios.glow.state.bothdenied = microfono e fotocamera disattivati · solo scrittura
 ios.glow.state.camerabusy = fotocamera non disponibile · un'altra app la sta usando
-ios.glow.state.cameradeniedsheet = l'accesso alla fotocamera è disattivo per solstone. attivalo nelle Impostazioni per usare le fotocamere in un glow.
+ios.glow.state.cameradeniedsheet = l'accesso alla fotocamera è disattivato per solstone. attivalo nelle Impostazioni per usare le fotocamere in un glow.
 ios.glow.state.cameraunavailable = fotocamera non disponibile
-ios.glow.state.micdenied.desktop = microfono disattivo · solo scrittura
-ios.glow.state.micdenied.mobile = microfono disattivo · modalità scrittura
+ios.glow.state.micdenied.desktop = microfono disattivato · solo scrittura
+ios.glow.state.micdenied.mobile = microfono disattivato · modalità scrittura
 ios.glow.state.miclost = microfono disconnesso · passaggio alla scrittura
 ios.glow.state.micselectedmissing = microfono selezionato non connesso · solo scrittura
 ios.glow.state.micselectedmissing.mobile = microfono selezionato non connesso · modalità scrittura
@@ -4147,9 +4147,9 @@ ios.home.historyolder = aggiorna il tuo diario per leggere la cronologia delle n
 ios.home.historyopen = apri la cronologia delle notifiche
 ios.home.historypair = abbina un diario
 ios.home.historyunpaired = abbina prima un diario per leggere la cronologia delle notifiche.
-ios.home.historyzero = tutto in pari. funziona anche con gli avvisi disattivi.
-ios.home.localdenied = gli avvisi sono disattivi nelle impostazioni di sistema. apri Impostazioni > Notifiche > solstone per riattivarli.
-ios.home.localoff = disattivo. puoi comunque leggere ogni notifica nella cronologia delle notifiche.
+ios.home.historyzero = tutto in pari. funziona anche con gli avvisi disattivati.
+ios.home.localdenied = gli avvisi sono disattivati nelle impostazioni di sistema. apri Impostazioni > Notifiche > solstone per riattivarli.
+ios.home.localoff = disattivato. puoi comunque leggere ogni notifica nella cronologia delle notifiche.
 ios.home.localsectionipad = notifiche su questo ipad
 ios.home.localsectioniphone = notifiche su questo iphone
 ios.home.localtest = invia notifica di prova
@@ -4202,7 +4202,7 @@ ios.onboarding.newjournal = crea il tuo diario
 ios.onboarding.ondevice = su questo dispositivo
 ios.onboarding.range = connetti prima il tuo diario, così dovrai scegliere una sola volta quanto indietro andare.
 ios.onboarding.replay = riproduci di nuovo l'animazione
-ios.onboarding.starthint = apre inizio senza connettere un diario
+ios.onboarding.starthint = apre la schermata di inizio senza connettere un diario
 ios.onboarding.startlocal = iniziamo a ricordare
 ios.onboarding.syncmark = quando confermi, i ricordi in attesa andranno in questo diario.
 ios.onboarding.windows = windows
@@ -4210,7 +4210,7 @@ ios.photos.action.turnoff = disattiva le foto
 ios.photos.turnoff.body = interrompe le foto per il tuo diario e rimuove i dettagli della libreria scansionata. le foto già nel tuo diario restano e non cambia nulla nella tua libreria di foto.
 ios.photos.turnoff.title = disattivare le foto?
 ios.safarisource.deliveryattention = non è stato possibile far arrivare alcune pagine di Safari nel tuo diario e sono rimaste su questo dispositivo.
-ios.shortcuts.audio.afteroff = { $applicationName } audio disattivo
+ios.shortcuts.audio.afteroff = { $applicationName } audio disattivato
 ios.shortcuts.audio.off = disattiva l'audio in { $applicationName }
 ios.shortcuts.audio.stop = ferma l'audio in { $applicationName }
 ios.shortcuts.audio.toggle = avvia o ferma l'audio in { $applicationName }
@@ -4221,7 +4221,7 @@ ios.shortcuts.glow.start = avvia un glow in { $applicationName }
 ios.shortcuts.glow.type = scrivi un glow in { $applicationName }
 ios.shortcuts.journal.open = apri il tuo diario in { $applicationName }
 ios.shortcuts.journal.show = apri il diario { $applicationName }
-ios.source.garmin.status.bluetoothoff = Bluetooth è disattivo
+ios.source.garmin.status.bluetoothoff = Bluetooth è disattivato
 ios.tunnel.attempt.candidate = candidato { $ordinal }: { $route }{ $address } { $phase }
 ios.tunnel.attempt.dialcount = chiamate: { $count } (ultima mostrata)
 ios.tunnel.attempt.dialstarted = chiamata avviata { $time }
@@ -4264,7 +4264,7 @@ ios.glow.guide.watch.tap = tocca al centro per disattivare il microfono e scegli
 ios.glow.remove.title = rimuovere questo glow?
 ios.glow.settings.cameras.restricted = l'accesso alla fotocamera non è consentito su questo dispositivo.
 ios.glow.watch.mode.tap.a11y = passa al tocco
-ios.glow.watch.state.micdenied = microfono disattivo · solo tocco
+ios.glow.watch.state.micdenied = microfono disattivato · solo tocco
 ios.glow.watch.state.micdenied.help = consenti l'accesso al microfono nelle impostazioni dell'orologio per usare la tua voce in un glow.
 ios.glow.watch.state.miclost = microfono interrotto · passaggio al tocco
 ios.glow.watch.state.micunavailable = microfono non disponibile · solo tocco
@@ -4718,9 +4718,9 @@ ios.home.testrequested.ipad = prova richiesta per questo ipad.
 ios.home.testrequested.iphone = prova richiesta per questo iphone.
 
 ios.home.unreadcount = { $count ->
-    [one] { $count } non letta nel tuo diario. funziona anche quando gli avvisi sono disattivi.
-    [many] { $count } non lette nel tuo diario. funziona anche quando gli avvisi sono disattivi.
-   *[other] { $count } non lette nel tuo diario. funziona anche quando gli avvisi sono disattivi.
+    [one] { $count } non letta nel tuo diario. funziona anche quando gli avvisi sono disattivati.
+    [many] { $count } non lette nel tuo diario. funziona anche quando gli avvisi sono disattivati.
+   *[other] { $count } non lette nel tuo diario. funziona anche quando gli avvisi sono disattivati.
     }
 
 ios.home.waitingtosynccount = { $count ->

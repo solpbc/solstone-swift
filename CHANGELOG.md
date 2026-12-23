@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on iphone, ipad and apple watch, wording in Spanish, French, German and Italian is corrected and reads more naturally. a few lines in Simplified Chinese, Burmese and Telugu are corrected too.
+
 ### Fixed
 
 - on iphone and ipad, lines that count things now read right when there is only one, such as "1 of 1 note in your journal".
