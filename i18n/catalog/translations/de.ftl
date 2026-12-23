@@ -1573,14 +1573,6 @@ ios.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können do
 
 ios.folders.overlapchoose = anderen Ordner wählen
 
-ios.folders.overlapfact = überschneidet sich mit { $other }.
-
-ios.folders.overlapfolder = deinem Ordner { $name }
-
-ios.folders.overlapheading = dieser Ordner überschneidet sich mit { $other }.
-
-ios.folders.overlapobsidian = deinem Obsidian-Vault ({ $name })
-
 ios.folders.overlapoverride = diesen Ordner trotzdem verwenden
 
 ios.folders.pausedfolder = du hast den Abgleich für diesen Ordner pausiert. Änderungen warten auf diesem Gerät, bis du den Abgleich fortsetzt.

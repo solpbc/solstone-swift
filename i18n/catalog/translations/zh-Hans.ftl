@@ -3385,19 +3385,11 @@ ios.folders.removeheading = 从 solstone 应用移除 { $folder }？
 
 ios.folders.removebody = 此文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留着，{ $folder } 里的内容也不会改变。
 
-ios.folders.overlapheading = 这个文件夹与 { $other } 重叠。
-
 ios.folders.overlapbody = 两处都有的文件可能会进入你的 journal 两次。你可以另选一个文件夹，或仍然使用这个。
 
 ios.folders.overlapchoose = 选择另一个文件夹
 
 ios.folders.overlapoverride = 仍然使用这个文件夹
-
-ios.folders.overlapfact = 与 { $other } 重叠。
-
-ios.folders.overlapobsidian = 你的 Obsidian 仓库（{ $name }）
-
-ios.folders.overlapfolder = 你的 { $name } 文件夹
 
 ios.folders.whatcomesin = 会进来的内容
 

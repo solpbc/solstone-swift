@@ -250,8 +250,7 @@ struct FoldersListView: View {
                 .accessibilityIdentifier("folders.notice.openExisting")
 
             case .overlap(let probe, let target):
-                let otherLabel = FoldersVocabulary.overlapTargetLabel(target)
-                Text(FoldersVocabulary.overlapHeading(other: otherLabel))
+                Text(FoldersVocabulary.overlapHeading(target))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                 Text(FoldersVocabulary.overlapBody)

@@ -3411,19 +3411,11 @@ ios.folders.removeheading = solstone యాప్ నుండి ఈ ఫోల�
 
 ios.folders.removebody = ఈ ఫోల్డర్ నుండి ఇక ఏదీ మీ జర్నల్‌కు చేరదు. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది. { $folder }లో ఏదీ మారదు.
 
-ios.folders.overlapheading = ఈ ఫోల్డర్‌కు { $other }తో ఉమ్మడి భాగం ఉంది.
-
 ios.folders.overlapbody = రెండు చోట్లా ఉన్న ఫైళ్లు మీ జర్నల్‌కు రెండుసార్లు చేరవచ్చు. మీరు మరో ఫోల్డర్‌ను ఎంచుకోవచ్చు లేదా దీన్నే వాడవచ్చు.
 
 ios.folders.overlapchoose = మరో ఫోల్డర్‌ను ఎంచుకోండి
 
 ios.folders.overlapoverride = ఈ ఫోల్డర్‌నే వాడండి
-
-ios.folders.overlapfact = { $other }తో ఉమ్మడి భాగం ఉంది.
-
-ios.folders.overlapobsidian = మీ Obsidian వాల్ట్ ({ $name })
-
-ios.folders.overlapfolder = మీ ఫోల్డర్: { $name }
 
 ios.folders.whatcomesin = స్వీకరించేవి
 

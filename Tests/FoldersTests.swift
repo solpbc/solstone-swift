@@ -421,6 +421,15 @@ final class FoldersTests: XCTestCase {
         XCTAssertTrue(diff!.contains("+ fourth\n"))
     }
 
+    func testOverlapLinesAreChosenByTargetAndCarryItsName() {
+        let folder = FolderOverlapTarget.folder(id: "downloads-12345678", name: "Downloads")
+        let vault = FolderOverlapTarget.obsidian(name: "field notes")
+        XCTAssertEqual(FoldersVocabulary.overlapHeading(folder), AppStrings.ios_folders_overlapheading_folder("Downloads"))
+        XCTAssertEqual(FoldersVocabulary.overlapHeading(vault), AppStrings.ios_folders_overlapheading_obsidian("field notes"))
+        XCTAssertEqual(FoldersVocabulary.overlapFact(folder), AppStrings.ios_folders_overlapfact_folder("Downloads"))
+        XCTAssertEqual(FoldersVocabulary.overlapFact(vault), AppStrings.ios_folders_overlapfact_obsidian("field notes"))
+    }
+
     func testOverlapDetectionAndFolderIDFormat() {
         let outcomeObsidian = FoldersClassifier.detectOverlap(
             candidateCanonicalPath: "/var/mobile/Vault/sub",

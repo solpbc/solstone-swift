@@ -14080,8 +14080,8 @@
       "resource": "m696f732e666f6c646572732e6f7665726c617066616374",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.overlapfact.folder",
       "format_intent": "text",
       "arguments": [
         {
@@ -14096,12 +14096,52 @@
       "selector": null
     },
     {
+      "id": "ios.folders.overlapfact.folder",
+      "resource": "m696f732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+      "namespace": "ios.folders.overlapfact",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.overlapfact.obsidian",
+      "resource": "m696f732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+      "namespace": "ios.folders.overlapfact",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.folders.overlapfolder",
       "resource": "m696f732e666f6c646572732e6f7665726c6170666f6c646572",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.overlapheading.folder",
       "format_intent": "text",
       "arguments": [
         {
@@ -14120,8 +14160,8 @@
       "resource": "m696f732e666f6c646572732e6f7665726c617068656164696e67",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.overlapheading.folder",
       "format_intent": "text",
       "arguments": [
         {
@@ -14136,12 +14176,52 @@
       "selector": null
     },
     {
+      "id": "ios.folders.overlapheading.folder",
+      "resource": "m696f732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "namespace": "ios.folders.overlapheading",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.folders.overlapheading.obsidian",
+      "resource": "m696f732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "namespace": "ios.folders.overlapheading",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.folders.overlapobsidian",
       "resource": "m696f732e666f6c646572732e6f7665726c61706f6273696469616e",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.overlapheading.obsidian",
       "format_intent": "text",
       "arguments": [
         {

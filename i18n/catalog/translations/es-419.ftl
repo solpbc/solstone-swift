@@ -3486,19 +3486,11 @@ ios.folders.removeheading = ¿quitar { $folder } de la app de solstone?
 
 ios.folders.removebody = no se agregará nada más de esta carpeta a tu diario. lo que ya está en tu diario se queda y nada cambia en { $folder }.
 
-ios.folders.overlapheading = esta carpeta se superpone con { $other }.
-
 ios.folders.overlapbody = los archivos que estén en ambos lugares podrían llegar dos veces a tu diario. puedes elegir otra carpeta o usar esta de todos modos.
 
 ios.folders.overlapchoose = elegir otra carpeta
 
 ios.folders.overlapoverride = usar esta carpeta de todos modos
-
-ios.folders.overlapfact = se superpone con { $other }.
-
-ios.folders.overlapobsidian = tu bóveda de Obsidian ({ $name })
-
-ios.folders.overlapfolder = tu carpeta { $name }
 
 ios.folders.whatcomesin = qué se recibe
 

@@ -1540,14 +1540,6 @@ ios.folders.overlapbody = ไฟล์ในทั้งสองตำแหน
 
 ios.folders.overlapchoose = เลือกโฟลเดอร์อื่น
 
-ios.folders.overlapfact = ทับซ้อนกับ { $other }
-
-ios.folders.overlapfolder = โฟลเดอร์ { $name } ของคุณ
-
-ios.folders.overlapheading = โฟลเดอร์นี้ทับซ้อนกับ { $other }
-
-ios.folders.overlapobsidian = vault ของ Obsidian ของคุณ ({ $name })
-
 ios.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่อ
 
 ios.folders.pausedfolder = คุณพักการซิงก์โฟลเดอร์นี้ไว้ การเปลี่ยนแปลงจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะให้ซิงก์ต่อ

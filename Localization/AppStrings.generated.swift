@@ -1442,10 +1442,10 @@ nonisolated enum AppStrings {
     static func ios_folders_overlapbody_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e6f7665726c6170626f6479") }
     static func ios_folders_overlapchoose() -> String { render("m696f732e666f6c646572732e6f7665726c617063686f6f7365", []) }
     static func ios_folders_overlapchoose_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e6f7665726c617063686f6f7365") }
-    static func ios_folders_overlapfact(_ other: String) -> String { render("m696f732e666f6c646572732e6f7665726c617066616374", [other]) }
-    static func ios_folders_overlapfolder(_ name: String) -> String { render("m696f732e666f6c646572732e6f7665726c6170666f6c646572", [name]) }
-    static func ios_folders_overlapheading(_ other: String) -> String { render("m696f732e666f6c646572732e6f7665726c617068656164696e67", [other]) }
-    static func ios_folders_overlapobsidian(_ name: String) -> String { render("m696f732e666f6c646572732e6f7665726c61706f6273696469616e", [name]) }
+    static func ios_folders_overlapfact_folder(_ name: String) -> String { render("m696f732e666f6c646572732e6f7665726c6170666163742e666f6c646572", [name]) }
+    static func ios_folders_overlapfact_obsidian(_ name: String) -> String { render("m696f732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e", [name]) }
+    static func ios_folders_overlapheading_folder(_ name: String) -> String { render("m696f732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572", [name]) }
+    static func ios_folders_overlapheading_obsidian(_ name: String) -> String { render("m696f732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e", [name]) }
     static func ios_folders_overlapoverride() -> String { render("m696f732e666f6c646572732e6f7665726c61706f76657272696465", []) }
     static func ios_folders_overlapoverride_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e6f7665726c61706f76657272696465") }
     static func ios_folders_pageprogresscount(_ count: Int, _ done: String, _ total: String) -> String { render("m696f732e666f6c646572732e7061676570726f6772657373636f756e74", [Int64(count), done, total, String(count)]) }

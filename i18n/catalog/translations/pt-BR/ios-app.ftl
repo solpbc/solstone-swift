@@ -1484,14 +1484,6 @@ ios.folders.overlapbody = arquivos nos dois lugares podem entrar no seu diário 
 
 ios.folders.overlapchoose = escolher outra pasta
 
-ios.folders.overlapfact = sobrepõe-se a { $other }.
-
-ios.folders.overlapfolder = a sua pasta { $name }
-
-ios.folders.overlapheading = esta pasta se sobrepõe a { $other }.
-
-ios.folders.overlapobsidian = o seu cofre do Obsidian ({ $name })
-
 ios.folders.overlapoverride = usar esta pasta mesmo assim
 
 ios.folders.pausedfolder = você pausou a sincronização desta pasta. as mudanças aguardam neste dispositivo até você retomar.

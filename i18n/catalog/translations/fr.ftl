@@ -3486,19 +3486,11 @@ ios.folders.removeheading = retirer { $folder } de l’app solstone ?
 
 ios.folders.removebody = plus rien de ce dossier n’ira dans ton journal. ton journal garde ce qu’il contient déjà, et rien ne change dans { $folder }.
 
-ios.folders.overlapheading = ce dossier chevauche { $other }.
-
 ios.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
 
 ios.folders.overlapchoose = choisir un autre dossier
 
 ios.folders.overlapoverride = utiliser ce dossier quand même
-
-ios.folders.overlapfact = chevauche { $other }.
-
-ios.folders.overlapobsidian = ton coffre Obsidian ({ $name })
-
-ios.folders.overlapfolder = ton dossier { $name }
 
 ios.folders.whatcomesin = ce qui entre dans ton journal
 

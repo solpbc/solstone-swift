@@ -1179,7 +1179,7 @@ struct FolderDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let overlap = folder.overlap {
-                    Text(FoldersVocabulary.overlapFact(other: FoldersVocabulary.overlapTargetLabel(overlap)))
+                    Text(FoldersVocabulary.overlapFact(overlap))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

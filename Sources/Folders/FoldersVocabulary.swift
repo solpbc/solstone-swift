@@ -48,17 +48,19 @@ nonisolated enum FoldersVocabulary {
     static func removeBody(folder: String) -> String { AppStrings.ios_folders_removebody(folder) }
 
     // Overlap
-    static func overlapHeading(other: String) -> String { AppStrings.ios_folders_overlapheading(other) }
+    static func overlapHeading(_ target: FolderOverlapTarget) -> String {
+        switch target {
+        case .folder(_, let name): AppStrings.ios_folders_overlapheading_folder(name)
+        case .obsidian(let name): AppStrings.ios_folders_overlapheading_obsidian(name)
+        }
+    }
     static var overlapBody: String { AppStrings.ios_folders_overlapbody() }
     static var overlapChoose: String { AppStrings.ios_folders_overlapchoose() }
     static var overlapOverride: String { AppStrings.ios_folders_overlapoverride() }
-    static func overlapFact(other: String) -> String { AppStrings.ios_folders_overlapfact(other) }
-    static func overlapTargetLabel(_ target: FolderOverlapTarget) -> String {
+    static func overlapFact(_ target: FolderOverlapTarget) -> String {
         switch target {
-        case .obsidian(let name):
-            AppStrings.ios_folders_overlapobsidian(name)
-        case .folder(_, let name):
-            AppStrings.ios_folders_overlapfolder(name)
+        case .folder(_, let name): AppStrings.ios_folders_overlapfact_folder(name)
+        case .obsidian(let name): AppStrings.ios_folders_overlapfact_obsidian(name)
         }
     }
 

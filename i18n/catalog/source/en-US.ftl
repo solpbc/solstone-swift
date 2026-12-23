@@ -3726,7 +3726,9 @@ ios.folders.removeheading = remove { $folder } from the solstone app?
 
 ios.folders.removebody = nothing more from this folder will go into your journal. what's already in your journal stays, and nothing in { $folder } changes.
 
-ios.folders.overlapheading = this folder overlaps with { $other }.
+ios.folders.overlapheading.folder = this folder overlaps with your { $name } folder.
+
+ios.folders.overlapheading.obsidian = this folder overlaps with your Obsidian vault ({ $name }).
 
 ios.folders.overlapbody = files in both places may come into your journal twice. you can pick another folder or use this one anyway.
 
@@ -3734,11 +3736,9 @@ ios.folders.overlapchoose = choose another folder
 
 ios.folders.overlapoverride = use this folder anyway
 
-ios.folders.overlapfact = overlaps with { $other }.
+ios.folders.overlapfact.folder = overlaps with your { $name } folder.
 
-ios.folders.overlapobsidian = your Obsidian vault ({ $name })
-
-ios.folders.overlapfolder = your { $name } folder
+ios.folders.overlapfact.obsidian = overlaps with your Obsidian vault ({ $name }).
 
 ios.folders.whatcomesin = what comes in
 

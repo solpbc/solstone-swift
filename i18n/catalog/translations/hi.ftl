@@ -3432,19 +3432,11 @@ ios.folders.removeheading = { $folder } को solstone ऐप से हटा�
 
 ios.folders.removebody = इस फ़ोल्डर से अब आपके जर्नल में कुछ और नहीं जाएगा। आपके जर्नल में पहले से मौजूद डेटा वहीं रहेगा, और { $folder } में कुछ नहीं बदलेगा।
 
-ios.folders.overlapheading = इस फ़ोल्डर और { $other } में कुछ हिस्सा साझा है।
-
 ios.folders.overlapbody = दोनों जगह मौजूद फ़ाइलें आपके जर्नल में दो बार आ सकती हैं। कोई दूसरा फ़ोल्डर चुनें या यही फ़ोल्डर इस्तेमाल करें।
 
 ios.folders.overlapchoose = दूसरा फ़ोल्डर चुनें
 
 ios.folders.overlapoverride = फिर भी यह फ़ोल्डर इस्तेमाल करें
-
-ios.folders.overlapfact = { $other } से कुछ हिस्सा साझा है।
-
-ios.folders.overlapobsidian = आपका Obsidian वॉल्ट ({ $name })
-
-ios.folders.overlapfolder = आपका { $name } फ़ोल्डर
 
 ios.folders.whatcomesin = क्या आता है
 
