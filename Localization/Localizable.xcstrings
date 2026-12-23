@@ -11638,7 +11638,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die wartende Kopie in deinem Journal ist abgelaufen. dieses Gerät hält die Datei noch."
+            "value": "die wartende Kopie in deinem Journal ist abgelaufen. die Datei ist noch auf diesem Gerät."
           }
         },
         "en-US": {
@@ -16058,7 +16058,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prüfung der mark deines Journals unvollständig. das heißt nicht, dass die marks abweichen."
+            "value": "Prüfung der mark deines Journals unvollständig. das heißt nicht, dass die marks voneinander abweichen."
           }
         },
         "en-US": {
@@ -30726,7 +30726,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "traspaso a tu diario"
+            "value": "traspasado a tu diario"
           }
         },
         "fr": {
@@ -41877,19 +41877,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ di intervalli di schermo richiedono attenzione."
+                      "value": "⁨%2$@⁩ di intervalli di registrazione dello schermo richiedono attenzione."
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ intervallo di schermo richiede attenzione."
+                      "value": "⁨%2$@⁩ intervallo di registrazione dello schermo richiede attenzione."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ intervalli di schermo richiedono attenzione."
+                      "value": "⁨%2$@⁩ intervalli di registrazione dello schermo richiedono attenzione."
                     }
                   }
                 }
@@ -42161,19 +42161,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ di intervalli di schermo in viaggio verso il tuo diario."
+                      "value": "⁨%2$@⁩ di intervalli di registrazione dello schermo in viaggio verso il tuo diario."
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ intervallo di schermo in viaggio verso il tuo diario."
+                      "value": "⁨%2$@⁩ intervallo di registrazione dello schermo in viaggio verso il tuo diario."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ intervalli di schermo in viaggio verso il tuo diario."
+                      "value": "⁨%2$@⁩ intervalli di registrazione dello schermo in viaggio verso il tuo diario."
                     }
                   }
                 }
@@ -65958,7 +65958,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "fertig"
+            "value": "beenden"
           }
         },
         "en-US": {
@@ -76696,7 +76696,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sento calma"
+            "value": "provo calma"
           }
         },
         "my": {
@@ -77976,7 +77976,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sento solitudine"
+            "value": "provo solitudine"
           }
         },
         "my": {
@@ -78488,7 +78488,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "provo un sovraccarico"
+            "value": "è tutto troppo per me"
           }
         },
         "my": {
@@ -98664,7 +98664,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "affiche les sources en cours discrètement sur cet appareil."
+            "value": "affiche les sources actives en arrière-plan sur cet appareil."
           }
         },
         "hi": {
@@ -98728,7 +98728,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "masque les sources en cours discrètement sur cet appareil."
+            "value": "masque les sources actives en arrière-plan sur cet appareil."
           }
         },
         "hi": {
@@ -98875,19 +98875,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "en cours discrètement (⁨%2$@⁩)"
+                      "value": "actives en arrière-plan (⁨%2$@⁩)"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "en cours discrètement (⁨%2$@⁩)"
+                      "value": "active en arrière-plan (⁨%2$@⁩)"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "en cours discrètement (⁨%2$@⁩)"
+                      "value": "actives en arrière-plan (⁨%2$@⁩)"
                     }
                   }
                 }
@@ -99159,19 +99159,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "en cours discrètement, ⁨%2$@⁩ de sources"
+                      "value": "actives en arrière-plan, ⁨%2$@⁩ de sources"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "en cours discrètement, ⁨%2$@⁩ source"
+                      "value": "active en arrière-plan, ⁨%2$@⁩ source"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "en cours discrètement, ⁨%2$@⁩ sources"
+                      "value": "actives en arrière-plan, ⁨%2$@⁩ sources"
                     }
                   }
                 }
@@ -113622,7 +113622,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple erneut, um wieder zu verbinden."
+            "value": "dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple das Gerät erneut, um die Verbindung wiederherzustellen."
           }
         },
         "en-US": {
@@ -121808,7 +121808,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ultima condivisione di ⁨%1$@⁩ da ⁨%2$@⁩ il ⁨%3$@⁩. continuare con questo vault?"
+            "value": "ultima condivisione di ⁨%1$@⁩ da ⁨%2$@⁩ il giorno ⁨%3$@⁩. continuare con questo vault?"
           }
         },
         "my": {
@@ -121872,7 +121872,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ultima condivisione di ⁨%1$@⁩ il ⁨%2$@⁩. continuare con questo vault?"
+            "value": "ultima condivisione di ⁨%1$@⁩ il giorno ⁨%2$@⁩. continuare con questo vault?"
           }
         },
         "my": {
@@ -125420,7 +125420,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "il tempo per l'abbinamento è scaduto. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova."
+            "value": "la finestra di abbinamento si è chiusa. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova."
           }
         },
         "my": {
@@ -156366,7 +156366,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "heute lebt es auf einem Computer, der dir gehört."
+            "value": "heute liegt es auf einem Computer, der dir gehört."
           }
         },
         "en-US": {
@@ -185382,7 +185382,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple erneut, um wieder zu verbinden."
+            "value": "dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple das Gerät erneut, um die Verbindung wiederherzustellen."
           }
         },
         "en-US": {

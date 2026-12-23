@@ -1067,15 +1067,15 @@ ios.delivery.audio.sending = { $count ->
 }
 
 ios.delivery.screen.attention = { $count ->
-    [one] { $count } intervallo di schermo richiede attenzione.
-    [many] { $count } di intervalli di schermo richiedono attenzione.
-   *[other] { $count } intervalli di schermo richiedono attenzione.
+    [one] { $count } intervallo di registrazione dello schermo richiede attenzione.
+    [many] { $count } di intervalli di registrazione dello schermo richiedono attenzione.
+   *[other] { $count } intervalli di registrazione dello schermo richiedono attenzione.
 }
 
 ios.delivery.screen.sending = { $count ->
-    [one] { $count } intervallo di schermo in viaggio verso il tuo diario.
-    [many] { $count } di intervalli di schermo in viaggio verso il tuo diario.
-   *[other] { $count } intervalli di schermo in viaggio verso il tuo diario.
+    [one] { $count } intervallo di registrazione dello schermo in viaggio verso il tuo diario.
+    [many] { $count } di intervalli di registrazione dello schermo in viaggio verso il tuo diario.
+   *[other] { $count } intervalli di registrazione dello schermo in viaggio verso il tuo diario.
 }
 
 ios.diagnostics.age.hours = { $hours } h { $minutes } min
@@ -1942,9 +1942,9 @@ ios.obsidian.waitingtocheckyourjournal = in attesa di controllare il tuo diario
 
 ios.obsidian.waitingtogotoyour = in attesa di invio al tuo diario
 
-ios.obsidian.waslastsharedfromon = ultima condivisione di { $vault } da { $device } il { $date }. continuare con questo vault?
+ios.obsidian.waslastsharedfromon = ultima condivisione di { $vault } da { $device } il giorno { $date }. continuare con questo vault?
 
-ios.obsidian.waslastsharedoncontinue = ultima condivisione di { $vault } il { $date }. continuare con questo vault?
+ios.obsidian.waslastsharedoncontinue = ultima condivisione di { $vault } il giorno { $date }. continuare con questo vault?
 
 ios.onboarding.body2 = apre la tua giornata senza connettere un diario
 
@@ -1976,7 +1976,7 @@ ios.pairing.mark = marca
 
 ios.pairing.message.native.bytes = questo dispositivo e il tuo diario sono su reti diverse.{ $slot0 }questo dispositivo:{ $slot1 }{ $value0 }{ $slot2 }il tuo diario:{ $slot3 }{ $value1 }{ $slot4 }connetti entrambi alla stessa wi-fi, poi riprova.{ $slot5 }attivare la rete privata sul tuo diario permette ai tuoi dispositivi di connettersi a esso da qualsiasi luogo.
 
-ios.pairing.message10 = il tempo per l'abbinamento è scaduto. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova.
+ios.pairing.message10 = la finestra di abbinamento si è chiusa. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova.
 
 ios.pairing.message11 = il relay si è connesso al diario sbagliato.
 
@@ -4303,7 +4303,7 @@ ios.glow.watch.note.feel.confused.note = provo confusione
 ios.glow.watch.note.feel.mad.label = rabbia
 ios.glow.watch.note.feel.mad.note = provo rabbia
 ios.glow.watch.note.feel.calm.label = calma
-ios.glow.watch.note.feel.calm.note = sento calma
+ios.glow.watch.note.feel.calm.note = provo calma
 ios.glow.watch.note.feel.grateful.label = gratitudine
 ios.glow.watch.note.feel.grateful.note = provo gratitudine
 ios.glow.watch.note.feel.proud.label = orgoglio
@@ -4321,11 +4321,11 @@ ios.glow.watch.note.feel.anxious.note = provo ansia
 ios.glow.watch.note.feel.stressed.label = stress
 ios.glow.watch.note.feel.stressed.note = sono sotto stress
 ios.glow.watch.note.feel.overwhelmed.label = sovraccarico
-ios.glow.watch.note.feel.overwhelmed.note = provo un sovraccarico
+ios.glow.watch.note.feel.overwhelmed.note = è tutto troppo per me
 ios.glow.watch.note.feel.restless.label = irrequietezza
 ios.glow.watch.note.feel.restless.note = provo irrequietezza
 ios.glow.watch.note.feel.lonely.label = solitudine
-ios.glow.watch.note.feel.lonely.note = sento solitudine
+ios.glow.watch.note.feel.lonely.note = provo solitudine
 ios.glow.watch.note.feel.hurt.label = ferita
 ios.glow.watch.note.feel.hurt.note = sento dolore dentro
 ios.glow.watch.note.feel.letdown.label = delusione

@@ -3794,25 +3794,25 @@ ios.dashboard.permission = déverrouiller le tableau de bord de ton journal sur 
 
 ios.home.quietfold.label =
     { $count ->
-        [one] en cours discrètement ({ $count })
-        [many] en cours discrètement ({ $count })
-       *[other] en cours discrètement ({ $count })
+        [one] active en arrière-plan ({ $count })
+        [many] actives en arrière-plan ({ $count })
+       *[other] actives en arrière-plan ({ $count })
     }
 
 ios.home.quietfold.spoken =
     { $count ->
-        [one] en cours discrètement, { $count } source
-        [many] en cours discrètement, { $count } de sources
-       *[other] en cours discrètement, { $count } sources
+        [one] active en arrière-plan, { $count } source
+        [many] actives en arrière-plan, { $count } de sources
+       *[other] actives en arrière-plan, { $count } sources
     }
 
 ios.home.quietfold.collapsed = replié
 
 ios.home.quietfold.expanded = déplié
 
-ios.home.quietfold.hint.collapsed = affiche les sources en cours discrètement sur cet appareil.
+ios.home.quietfold.hint.collapsed = affiche les sources actives en arrière-plan sur cet appareil.
 
-ios.home.quietfold.hint.expanded = masque les sources en cours discrètement sur cet appareil.
+ios.home.quietfold.hint.expanded = masque les sources actives en arrière-plan sur cet appareil.
 
 ios.addmore.search.placeholder = rechercher des appareils, des apps ou des exports…
 

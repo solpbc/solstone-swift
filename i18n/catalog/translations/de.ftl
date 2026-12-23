@@ -316,7 +316,7 @@ ios.app.importreviewdetail = in deinem Journal gespeichert. Vorschau anzeigen un
 
 ios.app.importreviewdetailexpiry = in deinem Journal gespeichert. prüfe innerhalb einer Stunde, bevor dein Journal die wartende Kopie entfernt.
 
-ios.app.importreviewexpired = die wartende Kopie in deinem Journal ist abgelaufen. dieses Gerät hält die Datei noch.
+ios.app.importreviewexpired = die wartende Kopie in deinem Journal ist abgelaufen. die Datei ist noch auf diesem Gerät.
 
 ios.app.importrowchecking = die vollständige Datei wird geprüft
 
@@ -428,7 +428,7 @@ ios.app.journalmarkconfirmquestion = stimmt das mit deinem Journal überein?
 
 ios.app.journalmarkconfirmsubtext = dein Journal zeigt dieselbe mark in seiner Netzwerkansicht. sie sollte genau übereinstimmen.
 
-ios.app.journalmarkcouldnotverifybody = Prüfung der mark deines Journals unvollständig. das heißt nicht, dass die marks abweichen.
+ios.app.journalmarkcouldnotverifybody = Prüfung der mark deines Journals unvollständig. das heißt nicht, dass die marks voneinander abweichen.
 
 ios.app.journalmarkcouldnotverifycancel = Kopplung abbrechen
 
@@ -2101,7 +2101,7 @@ ios.lookup.migration.decision.unknown.title = deine Auswahl wird geprüft
 
 ios.lookup.migration.key.refused.action = erneut koppeln
 
-ios.lookup.migration.key.refused.body = dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple erneut, um wieder zu verbinden.
+ios.lookup.migration.key.refused.body = dieses Gerät konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was aufs Senden wartet, ist noch hier. kopple das Gerät erneut, um die Verbindung wiederherzustellen.
 
 ios.lookup.migration.key.refused.title = erneut koppeln
 
@@ -3144,7 +3144,7 @@ ios.sourcevocabularyswift.setupajournal = Journal einrichten
 
 ios.sourcevocabularyswift.thisdevicescertificate = Zertifikat dieses Geräts
 
-ios.sourcevocabularyswift.todayitlivesona = heute lebt es auf einem Computer, der dir gehört.
+ios.sourcevocabularyswift.todayitlivesona = heute liegt es auf einem Computer, der dir gehört.
 
 ios.sourcevocabularyswift.whatyousharestayson = was du teilst, bleibt auf diesem Gerät und wird nicht verarbeitet, bis du ein Journal verbindest.
 
@@ -4001,7 +4001,7 @@ ios.glow.guide.tile.cameraswitch.caption.single = tippen für Front- oder Rückk
 ios.glow.guide.tile.cameraswitch.title = Kameras wechseln
 ios.glow.guide.tile.finish.caption.ipad = nach oben wischen · esc oder ⌘W
 ios.glow.guide.tile.finish.caption.iphone = nach oben wischen zum Beenden
-ios.glow.guide.tile.finish.title = fertig
+ios.glow.guide.tile.finish.title = beenden
 ios.glow.guide.tile.mode.caption.ios = Mitte zum Tippen · Rand zum Sprechen
 ios.glow.guide.tile.mode.title = sprechen oder tippen
 ios.glow.guide.tile.open.caption.ipad = auf Start herunterziehen oder ⌘G

@@ -638,7 +638,7 @@ ios.app.watchdiagnosticswatchuserinfoqueuelabel = Watch → iPhone
 
 ios.app.watchgenericunavailable = algo salió mal
 
-ios.app.watchhandedtojournallabel = traspaso a tu diario
+ios.app.watchhandedtojournallabel = traspasado a tu diario
 
 ios.app.watchheadlineenrolling = configurando
 
