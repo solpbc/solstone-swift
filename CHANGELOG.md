@@ -23,6 +23,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, the "try now", "send again to review" and "review in your journal" buttons for a file now have spoken names that start with the words you see, so VoiceOver reads them the same way.
 - the message asking to use your microphone now says glows use it in voice mode. typing on your iphone or ipad, or tapping the middle of your watch screen, already turned it off.
 - on apple watch, in German and Hindi, "heavy day" under "my period" now clearly means heavy flow.
+- on iphone and ipad, when an Obsidian vault has the same name as one you shared from another device, the "continue with this vault?" question now shows the day the other one was last shared, such as "november 8". it used to show a long timestamp.
 
 ## [2.0.44 (200)] - 2026-12-22
 

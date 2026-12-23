@@ -1,6 +1,6 @@
 {
-  "description": "Owner-facing text added since the 11-03 census.",
-  "context": "the solstone app, speaking to the owner.",
+  "description": "When this vault last went into the journal, and whether to go on with it here.",
+  "context": "the solstone app, speaking to the owner. Asked before a vault with the same name as one another device already shared goes into the journal. $date is always a calendar date, like \"March 3\" or \"March 3, 2025\". In Italian it starts with the day number, which can be 8 or 11 (\"8 marzo\", \"11 marzo\"), so the words before it have to read right there too.",
   "surfaces": [
     "obsidian"
   ],

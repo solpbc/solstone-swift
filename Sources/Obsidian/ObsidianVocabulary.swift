@@ -45,12 +45,27 @@ nonisolated enum ObsidianVocabulary {
         isPad ? PICKER_GUIDANCE_IPAD : PICKER_GUIDANCE_IPHONE
     }
 
-    static func sameNameBody(vault: String, device: String?, date: String) -> String {
+    /// `lastSyncedAt` is the journal's timestamp. The owner sees the day it fell on here, like "March 3".
+    static func sameNameBody(vault: String, device: String?, lastSyncedAt: String, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let date = self.syncedDay(lastSyncedAt, now: now, calendar: calendar)
         if let device, !device.isEmpty {
             return AppStrings.ios_obsidian_waslastsharedfromon("\(vault)", "\(device)", "\(date)")
         } else {
             return AppStrings.ios_obsidian_waslastsharedoncontinue("\(vault)", "\(date)")
         }
+    }
+
+    private static func syncedDay(_ timestamp: String, now: Date, calendar: Calendar) -> String {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = ISO8601DateFormatter().date(from: timestamp) ?? fractional.date(from: timestamp) else {
+            return timestamp
+        }
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let day = gregorian.dateComponents([.year, .month, .day], from: date)
+        guard let year = day.year, let month = day.month, let dayOfMonth = day.day else { return timestamp }
+        return SourceIntakeFormat.started("\(year)-\(month)-\(dayOfMonth)", now: now, calendar: gregorian)
     }
 
     static func progress(delivered: Int, found: Int) -> String {

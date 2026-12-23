@@ -187,7 +187,7 @@ struct ObsidianSourceDetailView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(ObsidianVocabulary.SAME_NAME_TITLE)
                             .font(.subheadline.weight(.semibold))
-                        Text(ObsidianVocabulary.sameNameBody(vault: adv.vault, device: adv.device, date: adv.lastSyncedAt ?? ""))
+                        Text(ObsidianVocabulary.sameNameBody(vault: adv.vault, device: adv.device, lastSyncedAt: adv.lastSyncedAt ?? ""))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
 

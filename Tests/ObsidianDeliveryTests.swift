@@ -431,6 +431,19 @@ final class ObsidianDeliveryTests: XCTestCase {
         throw CancellationError()
     }
 
+    func testSameNameQuestionShowsTheDayNotTheJournalsTimestamp() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 23)))
+        func body(_ timestamp: String, device: String? = "studio") -> String {
+            ObsidianVocabulary.sameNameBody(vault: "Notes", device: device, lastSyncedAt: timestamp, now: now, calendar: calendar)
+        }
+        XCTAssertEqual(body("2026-11-08T09:44:33-07:00"), "Notes was last shared from studio on november 8. continue with this vault?")
+        // Just after midnight UTC is still the day before here.
+        XCTAssertEqual(body("2026-11-10T01:00:00.250Z", device: nil), "Notes was last shared on november 9. continue with this vault?")
+        XCTAssertEqual(body("2025-11-08T17:00:00Z", device: nil), "Notes was last shared on november 8, 2025. continue with this vault?")
+    }
+
     func testSameNameCheckSurvivesReconnectRelaunchAndAVersionUpdateButNotANewPairing() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("obsidian-same-name-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
