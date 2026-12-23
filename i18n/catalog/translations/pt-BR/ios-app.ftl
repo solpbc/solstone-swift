@@ -8,7 +8,7 @@ ios.addmore.fallback.openimports = abrir importações no seu diário
 
 ios.addmore.fallback.opensources = abrir fontes no seu diário
 
-ios.addmore.fallback.unpaired.action = conectar seu diário
+ios.addmore.fallback.unpaired.action = conectar o seu diário
 
 ios.addmore.fallback.unpaired.body = sincronizações do diário, importadores de apps e fontes nos seus outros dispositivos aparecem aqui quando este dispositivo estiver pareado.
 
@@ -340,7 +340,7 @@ ios.app.importsendagainaction = enviar de novo para revisão
 
 ios.app.importsendagainactionlabel = enviar { $name } de novo para revisão
 
-ios.app.importsendingdetail = enviando ao seu diário…
+ios.app.importsendingdetail = enviando para o seu diário…
 
 ios.app.importstatusleadattention = importações precisam de você
 
@@ -642,47 +642,47 @@ ios.app.problemreportkindhang = o app travou
 
 ios.app.problemreportkindmetrics = resumo diário do app
 
-ios.app.problemreportkindunknown = relato de problema do app
+ios.app.problemreportkindunknown = relatório de problema do app
 
-ios.app.problemreports = relatos de problemas
+ios.app.problemreports = relatórios de problemas
 
 ios.app.problemreportsdelete = excluir
 
 ios.app.problemreportsdeleteall = excluir todos
 
-ios.app.problemreportsdeleteallconfirmbody = isto remove os relatos guardados neste dispositivo.
+ios.app.problemreportsdeleteallconfirmbody = isto remove os relatórios guardados neste dispositivo.
 
-ios.app.problemreportsdeleteallconfirmtitle = excluir todos os relatos de problemas?
+ios.app.problemreportsdeleteallconfirmtitle = excluir todos os relatórios de problemas?
 
-ios.app.problemreportsdeleteallhint = exclui todos os relatos de problemas.
+ios.app.problemreportsdeleteallhint = exclui todos os relatórios de problemas.
 
-ios.app.problemreportsdeletehint = exclui este relato de problema.
+ios.app.problemreportsdeletehint = exclui este relatório de problema.
 
-ios.app.problemreportsemptybody = um resumo diário de como o app solstone rodou vai aparecer aqui, e um relato se ele encerrar de forma inesperada ou travar.
+ios.app.problemreportsemptybody = um resumo diário de como o app solstone rodou vai aparecer aqui, e um relatório se ele encerrar de forma inesperada ou travar.
 
-ios.app.problemreportsemptytitle = nenhum relato de problema ainda
+ios.app.problemreportsemptytitle = nenhum relatório de problema ainda
 
 ios.app.problemreportsmissingbody = pode já ter sido excluído.
 
-ios.app.problemreportsmissingtitle = relato de problema indisponível
+ios.app.problemreportsmissingtitle = relatório de problema indisponível
 
-ios.app.problemreportsoptedoutbody = ative para guardar um resumo diário de como o app rodou neste dispositivo, e um relato se ele encerrar de forma inesperada ou travar.
+ios.app.problemreportsoptedoutbody = ative para guardar um resumo diário de como o app rodou neste dispositivo, e um relatório se ele encerrar de forma inesperada ou travar.
 
-ios.app.problemreportsoptedouttitle = os relatos de problemas estão desativados
+ios.app.problemreportsoptedouttitle = os relatórios de problemas estão desativados
 
-ios.app.problemreportsreportrowhint = abre o detalhe do relato.
+ios.app.problemreportsreportrowhint = abre o detalhe do relatório.
 
-ios.app.problemreportsrowhint = abre os relatos de problemas guardados neste dispositivo.
+ios.app.problemreportsrowhint = abre os relatórios de problemas guardados neste dispositivo.
 
 ios.app.problemreportsshareall = compartilhar todos
 
-ios.app.problemreportsshareallhint = compartilha todos os relatos de problemas.
+ios.app.problemreportsshareallhint = compartilha todos os relatórios de problemas.
 
-ios.app.problemreportssharehint = compartilha este relato de problema.
+ios.app.problemreportssharehint = compartilha este relatório de problema.
 
-ios.app.problemreportstoggle = manter relatos de problemas
+ios.app.problemreportstoggle = manter relatórios de problemas
 
-ios.app.problemreportstogglehint = guarda os relatos de problemas do app neste dispositivo para você compartilhar, se quiser.
+ios.app.problemreportstogglehint = guarda os relatórios de problemas do app neste dispositivo para você compartilhar, se quiser.
 
 ios.app.raworiginalunavailable = o original não está mais neste dispositivo.
 
@@ -1214,7 +1214,7 @@ ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × falhas de reparo entre
 
 ios.diagnostics.lines4 = { $whitespace1 }{ $legacySanityCheckFailed } × nome com prefixo de data não reparado, a data ou a hora de início não confere
 
-ios.diagnostics.lines5 = { $whitespace1 }{ $noTwelveHourMatch } × não reparado, nome armazenado não suportado
+ios.diagnostics.lines5 = { $whitespace1 }{ $noTwelveHourMatch } × não reparado, nome armazenado não compatível
 
 ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × reparado
 
@@ -1241,7 +1241,7 @@ ios.diagnostics.refused.field.reason = motivo { $value }
 ios.diagnostics.refused.field.segment = segmento { $value }
 
 ios.diagnostics.refused.heading = { $count ->
-    [one] { $space1 }{ $source } itens recusados ({ $listed } mais recentemente recusados de { $count } recusa):
+    [one] { $space1 }{ $source } itens recusados ({ $listed } mais recentemente recusado de { $count } recusa):
     [many] { $space2 }{ $source } itens recusados ({ $listed } mais recentemente recusados de { $count } de recusas):
    *[other] { $space2 }{ $source } itens recusados ({ $listed } mais recentemente recusados de { $count } recusas):
 }
@@ -1262,7 +1262,7 @@ ios.diagnostics.reporthead4 = eventos recentes de link do diário (últimos 7 di
 
 ios.diagnostics.reporthead5 = instantâneo de diagnóstico do solstone-swift
 
-ios.diagnostics.reporthead6 = falhas de túnel inbound-closed: { $inboundFaultBreakdown }
+ios.diagnostics.reporthead6 = falhas inbound-closed do túnel: { $inboundFaultBreakdown }
 
 ios.diagnostics.reporthead7 = reconexões de túnel (últimos 5m): { $hole1 }
 
@@ -1282,13 +1282,13 @@ ios.diagnostics.stuck.retried.items = { $count ->
 
 ios.diagnostics.summary = a conexão com o seu diário terminou
 
-ios.diagnostics.summary2 = o seu diário encerrou um pedido mais cedo
+ios.diagnostics.summary2 = o seu diário encerrou um pedido antes do fim
 
 ios.diagnostics.summary3 = o seu diário estava ocupado com outros pedidos
 
 ios.diagnostics.sync.heading = --- estado da sincronização por fonte ---
 
-ios.diagnostics.sync.recent = { $space0 }{ $name } erro de nova tentativa recente: { $detail } { $age }atrás ({ $count } recentes)
+ios.diagnostics.sync.recent = { $space0 }{ $name } erro de nova tentativa recente: { $detail } { $age }atrás ({ $count } no período recente)
 
 ios.diagnostics.sync.source.audio = áudio
 
@@ -1300,11 +1300,11 @@ ios.diagnostics.sync.source.watch = relógio
 
 ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered={ $last }atrás
 
-ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=never
+ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=nunca
 
 ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered={ $last }atrás
 
-ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=never
+ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=nunca
 
 ios.diagnostics.syncstatesummarylines = (nada aguardando em nenhuma fonte)
 
@@ -1376,7 +1376,7 @@ ios.folders.cloud.previewoff = { $count ->
 
 ios.folders.cloud.previewon = { $count ->
     [one] { $display } destes baixa do iCloud primeiro ({ $size })
-    [many] { $display } de arquivos destes baixam do iCloud primeiro ({ $size })
+    [many] { $display } destes arquivos baixam do iCloud primeiro ({ $size })
    *[other] { $display } destes baixam do iCloud primeiro ({ $size })
 }
 
@@ -1438,9 +1438,9 @@ ios.folders.fallbackone = não foi possível adicionar o conteúdo de 1 arquivo,
 
 ios.folders.finishsetup = termine de configurar { $folder }.
 
-ios.folders.honesty.ipad = verifica enquanto este app está aberto. o ipados também pode permitir uma verificação em segundo plano, então as mudanças podem demorar para chegar ao seu diário.
+ios.folders.honesty.ipad = a verificação acontece enquanto este app está aberto. o ipados também pode permitir uma verificação em segundo plano, então as mudanças podem demorar para chegar ao seu diário.
 
-ios.folders.honesty.iphone = verifica enquanto este app está aberto. o ios também pode permitir uma verificação em segundo plano, então as mudanças podem demorar para chegar ao seu diário.
+ios.folders.honesty.iphone = a verificação acontece enquanto este app está aberto. o ios também pode permitir uma verificação em segundo plano, então as mudanças podem demorar para chegar ao seu diário.
 
 ios.folders.intro = enquanto isto está ativado, o app solstone recebe as mudanças das pastas que você escolhe e as adiciona ao seu diário em segmentos de cinco minutos.
 
@@ -1496,7 +1496,7 @@ ios.folders.overlapbody = arquivos nos dois lugares podem entrar no seu diário 
 
 ios.folders.overlapchoose = escolher outra pasta
 
-ios.folders.overlapfact = se sobrepõe a { $other }.
+ios.folders.overlapfact = sobrepõe-se a { $other }.
 
 ios.folders.overlapfolder = a sua pasta { $name }
 
@@ -1514,9 +1514,9 @@ ios.folders.photos.chooseinjournal = escolher o que entra
 
 ios.folders.photos.chooseolderinjournal = escolher fotos mais antigas no seu diário
 
-ios.folders.photos.exportgeneric = isto parece uma exportação de fotos. abra o seu diário para os detalhes.
+ios.folders.photos.exportgeneric = isto parece uma exportação de fotos. abra o seu diário para ver os detalhes.
 
-ios.folders.photos.exporttakeout = isto parece uma exportação do Google Takeout. abra o seu diário para os detalhes.
+ios.folders.photos.exporttakeout = isto parece uma exportação do Google Takeout. abra o seu diário para ver os detalhes.
 
 ios.folders.photos.futureonlynote = vale para fotos novas adicionadas daqui para a frente. as fotos mais antigas ficam como estão, a menos que você as analise para escolher no seu diário.
 
@@ -1528,7 +1528,7 @@ ios.folders.photos.interpretationnote = coleções pessoais de fotos deixam o se
 
 ios.folders.photos.keeporiginals = manter os arquivos originais das fotos
 
-ios.folders.photos.keeporiginalsnote = cópias pequenas das fotos escolhidas entram por padrão. ativar isto mantém os arquivos originais (até 64 MB nos formatos suportados) daqui para a frente, para fotos escolhidas a partir de agora. fotos que já estão no seu diário ficam como estão.
+ios.folders.photos.keeporiginalsnote = cópias pequenas das fotos escolhidas entram por padrão. ativar isto mantém os arquivos originais (até 64 MB nos formatos compatíveis) daqui para a frente, para fotos escolhidas a partir de agora. fotos que já estão no seu diário ficam como estão.
 
 ios.folders.photos.mixed = pasta mista
 
@@ -1578,8 +1578,8 @@ ios.folders.photos.statusunavailable = { $count ->
 
 ios.folders.photos.statusundated = { $count ->
     [one] { $display } foto sem a data em que foi tirada. revise no seu diário.
-    [many] { $display } de fotos sem a data em que foi tirada. revise no seu diário.
-   *[other] { $display } fotos sem a data em que foi tirada. revise no seu diário.
+    [many] { $display } de fotos sem a data em que foram tiradas. revise no seu diário.
+   *[other] { $display } fotos sem a data em que foram tiradas. revise no seu diário.
 }
 
 ios.folders.photos.statuswaiting.ipad = { $count ->
@@ -1628,7 +1628,7 @@ ios.folders.previewspan = { $items } · { $start } a { $end }
 
 ios.folders.refusedlocal = o app solstone não consegue abrir esta pasta. escolha outra pasta.
 
-ios.folders.refusedprovider = aquele app de armazenamento não deixa o app solstone abrir esta pasta. escolha uma pasta neste dispositivo.
+ios.folders.refusedprovider = esse app de armazenamento não deixa o app solstone abrir esta pasta. escolha uma pasta neste dispositivo.
 
 ios.folders.remove = remover a pasta
 
@@ -1640,7 +1640,7 @@ ios.folders.rowsubline = { $items } · { $when }
 
 ios.folders.scopenote = inclui subpastas. downloads inacabados aguardam até terminar. arquivos ocultos são ignorados.
 
-ios.folders.split = { $on } ativadas · { $paused } em pausa
+ios.folders.split = ativadas: { $on } · em pausa: { $paused }
 
 ios.folders.startfromtoday = começar a partir de hoje
 
@@ -1722,7 +1722,7 @@ ios.heldaudio.frames = o arquivo não informa duração, tem quadros de áudio
 
 ios.heldaudio.limit = há áudio demais para um arquivo zip. a cópia deixou os originais intactos.
 
-ios.heldaudio.mixed = sem uma única taxa de entrada
+ios.heldaudio.mixed = sem taxa de entrada única
 
 ios.heldaudio.none = não há áudio mais antigo aguardando aqui agora.
 
@@ -1730,7 +1730,7 @@ ios.heldaudio.partial = arquivos de áudio nesta cópia · { $ready } de { $tota
 
 ios.heldaudio.rate24 = compatível com uma entrada de 24 kHz
 
-ios.heldaudio.rate44 = compatível com uma entrada de 44.1 kHz
+ios.heldaudio.rate44 = compatível com uma entrada de 44,1 kHz
 
 ios.heldaudio.rate48 = corresponde a uma entrada de 48 kHz
 
@@ -1742,7 +1742,7 @@ ios.heldaudio.save = salvar uma cópia
 
 ios.heldaudio.sharefailed = não foi possível compartilhar a cópia. escolha outro destino.
 
-ios.heldaudio.shorter = áudio mais curto que o armazenado
+ios.heldaudio.shorter = áudio mais curto que a duração armazenada
 
 ios.heldaudio.space = não há espaço suficiente para a cópia. libere espaço neste dispositivo primeiro.
 
@@ -1818,7 +1818,7 @@ ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $v
 
 ios.liveactivity.body = áudio, localização, tela e relógio, com o quanto aguarda sincronizar.
 
-ios.liveactivity.body2 = ir direto ao seu diário.
+ios.liveactivity.body2 = vá direto ao seu diário.
 
 ios.liveactivity.body3 = quanto aguarda sincronizar.
 
@@ -1842,7 +1842,7 @@ ios.liveactivity.waitingtosync = aguardando sincronizar
 
 ios.liveactivity.yourjournalsection = o seu diário
 
-ios.location.activesubtextpaired = adiciona onde o seu dia acontece ao seu diário enquanto isto está ativado.
+ios.location.activesubtextpaired = adiciona ao seu diário onde o seu dia acontece, enquanto isto está ativado.
 
 ios.location.activesubtextunpaired = adiciona onde o seu dia acontece, neste dispositivo enquanto isto está ativado.
 
@@ -1920,7 +1920,7 @@ ios.location.preenrollmentvaluepaired = onde o seu dia acontece — guardado no 
 
 ios.location.preenrollmentvalueunpaired = onde o seu dia acontece. neste dispositivo, e não é processado até você conectar um diário. tão leve ou completo quanto você quiser.
 
-ios.location.restrictedbody = a localização está desativada para o app solstone por uma restrição neste dispositivo. o app solstone não pode receber a localização até isso ser retirado.
+ios.location.restrictedbody = a localização está desativada para o app solstone por uma restrição neste dispositivo. o app solstone não pode receber a localização até que a restrição seja removida.
 
 ios.location.sharingstatus = compartilhando localização: sempre · precisa
 
@@ -2012,13 +2012,13 @@ ios.onboarding.localwaiting = { $count ->
 
 ios.onboarding.mac = mac
 
-ios.onboarding.more = num celular, comece por mais.
+ios.onboarding.more = num celular, comece por "mais".
 
 ios.onboarding.newjournal = criar o seu diário
 
 ios.onboarding.ondevice = neste dispositivo
 
-ios.onboarding.range = conecte o seu diário primeiro para escolher até onde voltar uma vez só.
+ios.onboarding.range = conecte o seu diário primeiro, para você ter que escolher só uma vez até onde voltar.
 
 ios.onboarding.replay = repetir a animação
 
@@ -2080,7 +2080,7 @@ ios.pairing.mark = marca
 
 ios.pairing.message.native.bytes = este dispositivo e o seu diário estão em redes diferentes.{ $slot0 }este dispositivo:{ $slot1 }{ $value0 }{ $slot2 }o seu diário:{ $slot3 }{ $value1 }{ $slot4 }conecte os dois ao mesmo wi-fi e tente novamente.{ $slot5 }ativar a rede privada no seu diário permite que os seus dispositivos conectem a ele de qualquer lugar.
 
-ios.pairing.message10 = a janela de pareamento fechou. mostre um novo código de pareamento no seu diário e tente novamente.
+ios.pairing.message10 = o tempo para parear acabou. mostre um novo código de pareamento no seu diário e tente novamente.
 
 ios.pairing.message11 = o retransmissor conectou ao diário errado.
 
@@ -2090,9 +2090,9 @@ ios.pairing.message13 = este link de pareamento está danificado.
 
 ios.pairing.message14 = este link de pareamento é de uma versão mais nova do seu diário.
 
-ios.pairing.message15 = este link de pareamento usa um formato de endereço não suportado.
+ios.pairing.message15 = este link de pareamento usa um formato de endereço não compatível.
 
-ios.pairing.message16 = este link de pareamento usa um formato de verificação não suportado.
+ios.pairing.message16 = este link de pareamento usa um formato de verificação não compatível.
 
 ios.pairing.message17 = o seu diário não está acessível daqui. você está na rede celular, e o pareamento precisa conectar ao seu diário diretamente. entre no mesmo wi-fi do seu diário, ou tente novamente quando estiver em casa. tudo o que o app solstone recebeu está neste dispositivo e sincroniza quando você reconectar.
 
@@ -2196,13 +2196,13 @@ ios.photos.reason.albumcheck = o seu diário não conseguiu confirmar quais foto
 
 ios.photos.reason.checkfailed = o app solstone não conseguiu verificar se há fotos novas. ele tenta de novo na próxima verificação. o que já está no seu diário fica.
 
-ios.photos.reason.declined = o app solstone não consegue ler as suas fotos. permita o acesso completo nos Ajustes do ios para ativar isto.
+ios.photos.reason.declined = o app solstone não consegue ler as suas fotos. permita o Acesso Total nos Ajustes do ios para ativar isto.
 
 ios.photos.reason.journaltooold = aguardando uma atualização do diário.
 
-ios.photos.reason.limitedlater = o ios está compartilhando só as fotos que você escolheu, então fotos novas não podem entrar. permita o acesso completo nos Ajustes do ios.
+ios.photos.reason.limitedlater = o ios está compartilhando só as fotos que você escolheu, então fotos novas não podem entrar. permita o Acesso Total nos Ajustes do ios.
 
-ios.photos.reason.limitedprompt = o ios está compartilhando só as fotos que você escolheu, então o app solstone não consegue analisar a sua biblioteca. permita o acesso completo nos Ajustes do ios para ativar isto.
+ios.photos.reason.limitedprompt = o ios está compartilhando só as fotos que você escolheu, então o app solstone não consegue analisar a sua biblioteca. permita o Acesso Total nos Ajustes do ios para ativar isto.
 
 ios.photos.reason.offlater = o acesso às fotos está desativado nos Ajustes do ios, então nada novo entra. o que já está no seu diário fica.
 
@@ -2256,7 +2256,7 @@ ios.push.test.title = solstone
 
 ios.screencast.body = tela
 
-ios.sharedsources.also = também ativado
+ios.sharedsources.also = também em
 
 ios.sharedsources.heading = { $count ->
     [one] de outro dispositivo
@@ -2278,29 +2278,29 @@ ios.shortcuts.audio.after = { $applicationName } áudio ativado
 
 ios.shortcuts.audio.afteroff = { $applicationName } áudio desativado
 
-ios.shortcuts.audio.off = desativar o áudio em { $applicationName }
+ios.shortcuts.audio.off = desativar o áudio no { $applicationName }
 
-ios.shortcuts.audio.on = ativar o áudio em { $applicationName }
+ios.shortcuts.audio.on = ativar o áudio no { $applicationName }
 
-ios.shortcuts.audio.start = iniciar o áudio em { $applicationName }
+ios.shortcuts.audio.start = iniciar o áudio no { $applicationName }
 
-ios.shortcuts.audio.stop = parar o áudio em { $applicationName }
+ios.shortcuts.audio.stop = parar o áudio no { $applicationName }
 
-ios.shortcuts.audio.toggle = iniciar ou parar o áudio em { $applicationName }
+ios.shortcuts.audio.toggle = iniciar ou parar o áudio no { $applicationName }
 
-ios.shortcuts.audio.togglealt = alternar o áudio em { $applicationName }
+ios.shortcuts.audio.togglealt = alternar o áudio no { $applicationName }
 
-ios.shortcuts.glow.keyboard = abrir um glow com o teclado em { $applicationName }
+ios.shortcuts.glow.keyboard = abrir um glow com o teclado no { $applicationName }
 
-ios.shortcuts.glow.open = abrir um glow em { $applicationName }
+ios.shortcuts.glow.open = abrir um glow no { $applicationName }
 
-ios.shortcuts.glow.start = iniciar um glow em { $applicationName }
+ios.shortcuts.glow.start = iniciar um glow no { $applicationName }
 
-ios.shortcuts.glow.type = digitar um glow em { $applicationName }
+ios.shortcuts.glow.type = digitar um glow no { $applicationName }
 
-ios.shortcuts.journal.open = abrir o seu diário em { $applicationName }
+ios.shortcuts.journal.open = abrir o seu diário no { $applicationName }
 
-ios.shortcuts.journal.show = abrir o diário de { $applicationName }
+ios.shortcuts.journal.show = abrir o diário do { $applicationName }
 
 ios.source.attention.spoken = precisa de atenção.
 
@@ -2452,7 +2452,7 @@ ios.tunnel.attempt.routesheard = rotas informadas ao fim: { $heard } de { $diale
 
 ios.tunnel.attempt.sincelaunch = tentativas de conexão desde a abertura: { $breakdown }
 
-ios.tunnel.attempt.started = iniciou { $time }
+ios.tunnel.attempt.started = começou { $time }
 
 ios.tunnel.candidate.count = { $count ->
     [one] { $count } candidato
@@ -2472,7 +2472,7 @@ ios.tunnel.completestage = etapa: { $rawValue } concluída{ $durationSegment }{ 
 
 ios.tunnel.connect2.native = conectado pela rede local na porta{ $slot0 }{ $value0 }
 
-ios.tunnel.connectedthroughrelay = o relay
+ios.tunnel.connectedthroughrelay = o retransmissor
 
 ios.tunnel.connectedthroughtherelayon = conectado pelo retransmissor na porta { $localPort }
 
@@ -2504,9 +2504,9 @@ ios.tunnel.diagnosticsnapshotlines3 = conectado por: { $connectedAddress }
 
 ios.tunnel.diagnosticsnapshotlines4 = endereços do diário:
 
-ios.tunnel.diagnosticsnapshotlines5 = último ouvinte conhecido do diário: indisponível
+ios.tunnel.diagnosticsnapshotlines5 = último listener conhecido do diário: indisponível
 
-ios.tunnel.diagnosticsnapshotlines6 = último ouvinte conhecido do diário: { $generation } visto há { $age }s
+ios.tunnel.diagnosticsnapshotlines6 = último listener conhecido do diário: { $generation } visto há { $age }s
 
 ios.tunnel.diagnosticsnapshotlines7.native = relay:{ $slot0 }{ $value0 }
 
@@ -2520,7 +2520,7 @@ ios.tunnel.exportlabel = conexão falhou
 
 ios.tunnel.exportlabel2 = outro
 
-ios.tunnel.exportlabel3 = restaurar caminho
+ios.tunnel.exportlabel3 = restauração do caminho
 
 ios.tunnel.exportlabel4 = tempo esgotado do watchdog
 
@@ -2588,9 +2588,9 @@ ios.tunnel.recent.openrow = conectado { $connected } · último sinal { $alive }
 
 ios.tunnel.recent.row = conectado { $connected } · último sinal { $alive } · fim notado { $ended } · { $route } · { $network } · end={ $reason }
 
-ios.tunnel.route = direto fixado
+ios.tunnel.route = direta fixada
 
-ios.tunnel.route2 = direto não fixado
+ios.tunnel.route2 = direta não fixada
 
 ios.tunnel.schedulereconnect = delayMs={ $hole1 } error={ $diagnosticLabel }
 
@@ -2628,7 +2628,7 @@ ios.webtile.bar.more = mais opções
 
 ios.webtile.bar.reload = recarregar
 
-ios.webtile.busy = há tiles demais abertos no seu diário. feche um que você não está usando, ou tente novamente mais tarde.
+ios.webtile.busy = há tiles demais abertos no seu diário. feche um que você não esteja usando, ou tente novamente mais tarde.
 
 ios.webtile.cantopen = este tile não pode abrir agora. tente novamente em instantes.
 
