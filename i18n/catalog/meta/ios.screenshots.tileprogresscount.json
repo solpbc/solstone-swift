@@ -1,0 +1,31 @@
+{
+  "description": "How many of the owner's screenshots are in the journal so far. The count is how many are there, and any verb agrees with it.",
+  "context": "Native app presentation. Screenshots home tile. Mac counterpart: macos.screenshot.ofinyourjournal. Keep translations consistent.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    },
+    {
+      "name": "total",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "fe452f6702cda25487793cd93a86ac3ed8f41a2c35ff5288568c272cbd275850",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

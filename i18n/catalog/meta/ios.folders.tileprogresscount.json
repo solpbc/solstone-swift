@@ -1,0 +1,39 @@
+{
+  "description": "How far one folder's files have got, on the home tile. The count is how many files are in the journal so far, printed as done; any verb or adjective agrees with it.",
+  "context": "Native app presentation. Folder source.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    },
+    {
+      "name": "folder",
+      "type": "string"
+    },
+    {
+      "name": "done",
+      "type": "string"
+    },
+    {
+      "name": "total",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "e10ed242eb98d8e3a9f8fa71896d2ad2a657f73fd6eb4118331d2a3cfb4b51ec",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

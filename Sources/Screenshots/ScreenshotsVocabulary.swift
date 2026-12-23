@@ -89,7 +89,7 @@ nonisolated enum ScreenshotsVocabulary {
 
     /// S5 on the tile, S6 on the page.
     static func progress(done: Int, total: Int, onPage: Bool) -> String {
-        onPage ? AppStrings.ios_screenshots_ofscreenshotsinyourjournal_native("\(done)", "\(total)") : AppStrings.ios_screenshots_ofinyourjournal_native("\(done)", "\(total)")
+        onPage ? AppStrings.ios_screenshots_pageprogresscount(total, "\(done)") : AppStrings.ios_screenshots_tileprogresscount(done, "\(total)")
     }
 
     /// S10. `start from today` for that choice, or a count of zero.

@@ -268,8 +268,6 @@ ios.app.onthisphonedropconfirmtitle = retirer cet élément de cet appareil ?
 
 ios.app.onthisphonedropfromphone = retirer de cet appareil
 
-ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }souvenirs
-
 ios.app.onthisphonedropscreencastdescriptor = vidéo de l’écran
 
 ios.app.onthisphonedropsnackbar = retrait de "{ $descriptor }" effectué.
@@ -808,23 +806,15 @@ ios.app.watchsteadydetailssummary = détails · { $watchWaiting } en attente sur
 
 ios.app.watchsteadyobservingheadline = actif en ce moment
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }en cours de synchronisation vers ton journal…
-
 ios.app.watchsteadyquietheadline = calme pour le moment
 
 ios.app.watchsteadyreceivingheadline = réception en cours
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }sur ta montre, en attente de transfert. garde ta montre à proximité.
 
 ios.app.watchstucknoticetitle = synchronisation à vérifier
 
 ios.app.watchtechnicaldetailtitle = détail technique
 
-ios.app.watchtodayhandedline.native = aujourd’hui · remise de{ $slot0 }{ $value0 }{ $slot1 }à ton journal
-
 ios.app.watchwaitingforphone = en attente de ton iphone
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }en attente de synchronisation depuis ta montre
 
 ios.app.whatiswaitingsection = ce qui est en attente
 
@@ -1077,8 +1067,6 @@ ios.home.body7 = copier
 ios.home.body8 = impossible de copier. sélectionne le texte et copie-le.
 
 ios.home.body9 = appareil
-
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }en attente
 
 ios.home.done = terminé
 
@@ -1552,8 +1540,6 @@ ios.obsidian.notonthisdevice = absent de cet appareil
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = { $value0 }{ $slot0 }sur{ $slot1 }{ $value1 }{ $slot2 }notes dans ton journal
-
 ios.obsidian.savedobsidianchangescantbe = impossible de lire les changements Obsidian enregistrés pour le moment. réessaie pour les recharger.
 
 ios.obsidian.somenotesneedattentionbefore = certaines notes sont à vérifier avant de pouvoir arriver dans ton journal.
@@ -1818,10 +1804,6 @@ ios.screenshots.iosissharingonlythe2 = ios partage seulement les photos que tu a
 
 ios.screenshots.iosletsthesolstoneapp = ios laisse l’app solstone chercher les nouvelles captures d’écran seulement quand elle tourne. une capture peut donc mettre du temps à arriver dans ton journal.
 
-ios.screenshots.ofinyourjournal.native = { $value0 }{ $slot0 }sur{ $slot1 }{ $value1 }{ $slot2 }dans ton journal
-
-ios.screenshots.ofscreenshotsinyourjournal.native = { $value0 }{ $slot0 }sur{ $slot1 }{ $value1 }{ $slot2 }captures d’écran dans ton journal
-
 ios.screenshots.openscreenshots = ouvrir les captures d’écran
 
 ios.screenshots.photoaccessislimitedto = l’accès aux photos se limite à celles que tu as choisies.
@@ -1892,8 +1874,6 @@ ios.share.batchstatus.native = impossible d’enregistrer{ $slot0 }{ $value0 }{ 
 
 ios.share.batchstatus2.native = enregistrés{ $slot0 }{ $value0 }{ $slot1 }sur{ $slot2 }{ $value1 }
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }enregistrés ·{ $slot1 }{ $value1 }{ $slot2 }en échec
-
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=registre illisible error={ $String_describing_error }
@@ -1947,8 +1927,6 @@ ios.sourceintakeformatting.lessthanaminute = moins d’une minute
 ios.sourceintakeformatting.march = mars
 
 ios.sourceintakeformatting.may = mai
-
-ios.sourceintakeformatting.minago = il y a { $value0 }{ $slot0 }min
 
 ios.sourceintakeformatting.november = novembre
 
@@ -2978,12 +2956,6 @@ ios.presentation.shareimporttransferspoolmigrator.n6 = à vérifier
 
 ios.presentation.watchtransferspoolmigrator.n27 = à vérifier
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
-
 ios.presentation.watchpipelinereducer.n11 = découvert
 
 ios.presentation.watchpipelinereducer.n12 = terminé
@@ -3017,8 +2989,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n24 = échec de la sonde
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = à vérifier
 
 ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.diagnostics.refused.heading = { $count ->
     [one] { $space1 }{ $source } · éléments refusés ({ $listed } parmi { $count } refus, du plus récent au plus ancien) :
@@ -3400,8 +3370,6 @@ ios.photos.tile.scanning = analyse de ta photothèque…
 
 ios.photos.tile.choose = analyse terminée. ouvre ton journal pour choisir ce qui sera ajouté.
 
-ios.photos.tile.progress = { $done } sur { $total } vérifiées
-
 ios.photos.tile.paused = en pause. aucune photo n’est reçue.
 
 ios.photos.tile.albumcheck = synchronisation des photos arrêtée. vérifie si une mise à jour de solstone est disponible.
@@ -3418,15 +3386,11 @@ ios.photos.action.scan = analyser ta photothèque
 
 ios.photos.hint.scan = analyse les détails de ta photothèque pour que tu puisses ouvrir ton journal et choisir les photos à ajouter.
 
-ios.photos.page.scanning.progress = analyse de { $checked } éléments sur { $total }… seuls les détails sont lus. aucune photo n’a encore été ajoutée. garde l’app solstone ouverte jusqu’à la fin de l’analyse.
-
 ios.photos.page.scanning.starting = analyse de ta photothèque… seuls les détails sont lus. aucune photo n’a encore été ajoutée. garde l’app solstone ouverte jusqu’à la fin de l’analyse.
 
 ios.photos.page.scandone = analyse terminée. aucune photo n’est ajoutée tant que tu n’as pas choisi dans ton journal jusqu’où remonter.
 
 ios.photos.action.choose = choisir les photos à ajouter
-
-ios.photos.page.progress = { $done } photos vérifiées sur { $total }
 
 ios.photos.page.steady.widen = à jour. dans ton journal, tu peux étendre la période, voir combien de photos sont exclues, mettre en pause ou désactiver la source.
 
@@ -3493,16 +3457,6 @@ ios.folders.oneintro = tant que cette source est activée, l’app solstone reç
 ios.folders.two = { $first }, { $second }
 
 ios.folders.many = { $count } dossiers
-
-ios.folders.split = actifs : { $on } · en pause : { $paused }
-
-ios.folders.tileprogress = { $folder } · { $done } sur { $total } dans ton journal
-
-ios.folders.pageprogress = éléments dans ton journal : { $done } sur { $total }
-
-ios.folders.waiting = { $count } en attente de synchronisation
-
-ios.folders.waitingfolder = { $folder } · { $count } en attente de synchronisation
 
 ios.folders.unpaired = les modifications restent sur cet appareil jusqu’à ce que tu connectes un journal.
 
@@ -3825,8 +3779,6 @@ ios.dashboard.heading = le tableau de bord de ton journal est verrouillé
 ios.dashboard.method = déverrouiller avec { $biometric }
 
 ios.dashboard.passcode = déverrouiller avec ton code d’accès
-
-ios.dashboard.note = utilise { $biometric } ou le code d’accès de ton { $device } avant d’ouvrir le tableau de bord sur cet { $device }. fonctionne avec ou sans code PIN du journal.
 
 ios.dashboard.passcodenote = utilise le code d’accès de ton appareil avant d’ouvrir le tableau de bord sur cet appareil. fonctionne avec ou sans code PIN du journal.
 
@@ -4196,8 +4148,6 @@ ios.heldaudio.shorter = audio plus court que la durée enregistrée
 ios.heldaudio.space = l’espace est insuffisant pour la copie. libère d’abord de l’espace sur cet appareil.
 ios.heldaudio.stored = durée enregistrée invalide
 ios.heldaudio.title = audio plus ancien
-ios.home.deviceipad = cet ipad
-ios.home.deviceiphone = cet iphone
 ios.home.historyconnection = détails de connexion
 ios.home.historylocked = ton journal est verrouillé.
 ios.home.historyoffline = ton journal n’est pas joignable pour le moment.
@@ -4205,11 +4155,9 @@ ios.home.historyolder = mets à jour ton journal pour lire l’historique des no
 ios.home.historyopen = ouvrir l’historique des notifications
 ios.home.historypair = associer un journal
 ios.home.historyunpaired = associe d’abord un journal pour lire l’historique des notifications.
-ios.home.historyunread = { $count } sans lecture dans ton journal. l’historique fonctionne même quand les alertes sont désactivées.
 ios.home.historyzero = tout est à jour. l’historique fonctionne même quand les alertes sont désactivées.
 ios.home.localdenied = les alertes sont désactivées dans les réglages système. ouvre Réglages > Notifications > solstone pour les réactiver.
 ios.home.localoff = désactivées. tu peux encore lire chaque notification dans l’historique des notifications.
-ios.home.localon = activées. les nouvelles notifications apparaissent sur { $device } et s’effacent à la prochaine synchronisation après lecture ailleurs.
 ios.home.localsectionipad = notifications sur cet ipad
 ios.home.localsectioniphone = notifications sur cet iphone
 ios.home.localtest = envoyer une notification de test
@@ -4222,7 +4170,6 @@ ios.home.taprecoveryoffline = ton journal n’est pas joignable pour le moment. 
 ios.home.taprecoveryolder = ton journal doit être mis à jour avant que cette notification puisse s’ouvrir.
 ios.home.taprecoveryretry = réessayer
 ios.home.taprecoverytitle = impossible d’ouvrir "{ $title }"
-ios.home.testrequested = test demandé pour { $device }.
 ios.home.tile.a11y.hint = ça ouvre cette tuile
 ios.home.tile.a11y.kind = tuile
 ios.home.tile.a11y.moved = déplacée en { $position } sur { $count }

@@ -268,8 +268,6 @@ ios.app.onthisphonedropconfirmtitle = ဤစက်မှ ပယ်ပါသလ�
 
 ios.app.onthisphonedropfromphone = ဤစက်မှ ပယ်
 
-ios.app.onthisphonedroplocationdescriptor.native = အမှတ်တရ { $value0 }{ $slot0 }ခု
-
 ios.app.onthisphonedropscreencastdescriptor = မျက်နှာပြင်ဗီဒီယို
 
 ios.app.onthisphonedropsnackbar = "{ $descriptor }" ကို ပယ်ပြီး။
@@ -808,23 +806,15 @@ ios.app.watchsteadydetailssummary = အသေးစိတ် · လက်ပတ�
 
 ios.app.watchsteadyobservingheadline = ယခု ဖွင့်ထားသည်
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }သင့်ဂျာနယ်ထဲ ပို့နေသည်…
-
 ios.app.watchsteadyquietheadline = ယခု ငြိမ်နေသည်
 
 ios.app.watchsteadyreceivingheadline = ယခု လက်ခံနေသည်
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }လက်ပတ်နာရီတွင် ရှိပြီး ပို့ရန် စောင့်နေသည်။ လက်ပတ်နာရီကို အနီးတွင် ထားပါ။
 
 ios.app.watchstucknoticetitle = ထပ်တူညှိမှု စစ်ဆေးရန်လိုသည်
 
 ios.app.watchtechnicaldetailtitle = နည်းပညာ အသေးစိတ်
 
-ios.app.watchtodayhandedline.native = ယနေ့ ·{ $slot0 }{ $value0 }{ $slot1 }ခု သင့်ဂျာနယ်သို့ လွှဲပို့ပြီး
-
 ios.app.watchwaitingforphone = iphone ကို စောင့်နေသည်
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }လက်ပတ်နာရီမှ ထပ်တူညှိရန် စောင့်နေသည်
 
 ios.app.whatiswaitingsection = စောင့်နေသည့်အရာများ
 
@@ -1077,8 +1067,6 @@ ios.home.body7 = ကူးယူ
 ios.home.body8 = ကူးယူမရပါ။ စာသားကို ရွေးပြီး ကူးယူပါ။
 
 ios.home.body9 = စက်
-
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }ခု စောင့်နေသည်
 
 ios.home.done = ပြီးပြီ
 
@@ -1552,8 +1540,6 @@ ios.obsidian.notonthisdevice = ဤစက်ပေါ်တွင် မရှိ
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = မှတ်စု{ $slot0 }{ $value1 } ခုအနက်{ $slot1 }{ $value0 } ခု{ $slot2 }သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
 ios.obsidian.savedobsidianchangescantbe = သိမ်းထားသည့် Obsidian အပြောင်းအလဲများကို ယခု ဖတ်မရပါ။ ၎င်းတို့ကို ပြန်ဖွင့်ရန် ထပ်စမ်းပါ။
 
 ios.obsidian.somenotesneedattentionbefore = မှတ်စုအချို့ သင့်ဂျာနယ်ထဲ မပို့မီ စစ်ဆေးရန်လိုသည်။
@@ -1818,10 +1804,6 @@ ios.screenshots.iosissharingonlythe2 = ios က ရွေးထားသည့်
 
 ios.screenshots.iosletsthesolstoneapp = ios က solstone အက်ပ် လည်ပတ်ချိန်တွင်သာ မျက်နှာပြင်ပုံအသစ်များ ရှာခွင့်ပေးသည်။ ထို့ကြောင့် ပုံတစ်ပုံ သင့်ဂျာနယ်ထဲ ရောက်ရန် ခဏကြာနိုင်သည်။
 
-ios.screenshots.ofinyourjournal.native = { $value1 } ခုအနက်{ $slot0 }{ $value0 }{ $slot1 }ခု{ $slot2 }သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-ios.screenshots.ofscreenshotsinyourjournal.native = မျက်နှာပြင်ပုံ{ $slot0 }{ $value1 } ပုံအနက်{ $slot1 }{ $value0 } ပုံ{ $slot2 }သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
 ios.screenshots.openscreenshots = မျက်နှာပြင်ပုံများ ဖွင့်
 
 ios.screenshots.photoaccessislimitedto = ရွေးထားသည့် ဓာတ်ပုံများကိုသာ အသုံးပြုခွင့် ရှိသည်။
@@ -1892,8 +1874,6 @@ ios.share.batchstatus.native = အရာ{ $slot0 }{ $value0 }{ $slot1 }ခု �
 
 ios.share.batchstatus2.native = { $value1 } ခုအနက်{ $slot0 }{ $value0 }{ $slot1 }ခု{ $slot2 }သိမ်းပြီး
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }ခု သိမ်းပြီး ·{ $slot1 }{ $value1 }{ $slot2 }ခု သိမ်းမရပါ
-
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=မှတ်တမ်းစာရင်း ဖတ်မရပါ error={ $String_describing_error }
@@ -1947,8 +1927,6 @@ ios.sourceintakeformatting.lessthanaminute = တစ်မိနစ်အော�
 ios.sourceintakeformatting.march = မတ်
 
 ios.sourceintakeformatting.may = မေ
-
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }မိနစ်က
 
 ios.sourceintakeformatting.november = နိုဝင်ဘာ
 
@@ -2938,12 +2916,6 @@ ios.presentation.shareimporttransferspoolmigrator.n6 = စစ်ဆေးရန�
 
 ios.presentation.watchtransferspoolmigrator.n27 = စစ်ဆေးရန်လိုသည်
 
-ios.presentation.dayhomeview.n2 = { $value0 } ခု { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }၊ { $value1 } ခု { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }၊ { $value1 } ခု { $value2 }၊ { $value3 }
-
 ios.presentation.watchpipelinereducer.n11 = တွေ့ရှိပြီး
 
 ios.presentation.watchpipelinereducer.n12 = ပြီးဆုံးသွားသည်
@@ -2977,8 +2949,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n24 = စမ်းသပ်�
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = စစ်ဆေးရန်လိုသည်
 
 ios.presentation.watchhomeview.n8 = { $value0 }၊ { $value1 }
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } ခု { $value1 }
 
 ios.diagnostics.refused.heading =
     { $count ->
@@ -3344,8 +3314,6 @@ ios.photos.tile.scanning = ဓာတ်ပုံစုကို စကင်ဖ�
 
 ios.photos.tile.choose = စကင်ဖတ်ပြီး။ လက်ခံမည့်အရာများကို ရွေးရန် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
 
-ios.photos.tile.progress = { $total } ခုအနက် { $done } ခု စစ်ဆေးပြီး
-
 ios.photos.tile.paused = ခဏရပ်ထားသည်။ ဓာတ်ပုံများ ဝင်မလာပါ။
 
 ios.photos.tile.albumcheck = ဓာတ်ပုံ ထပ်တူညှိမှု ရပ်သွားသည်။ solstone အပ်ဒိတ် ရှိမရှိ စစ်ဆေးပါ။
@@ -3362,15 +3330,11 @@ ios.photos.action.scan = ဓာတ်ပုံစုကို စကင်ဖတ
 
 ios.photos.hint.scan = ဓာတ်ပုံစု၏ အသေးစိတ်ကို စကင်ဖတ်သည်။ ပြီးလျှင် ဂျာနယ်ကို ဖွင့်ပြီး လက်ခံမည့်အရာကို ရွေးနိုင်သည်။
 
-ios.photos.page.scanning.progress = အရာ { $total } ခုအနက် { $checked } ခုကို စကင်ဖတ်နေသည်… အသေးစိတ်ကိုသာ ဖတ်ပြီး ဓာတ်ပုံ မထည့်သေးပါ။ စကင်ဖတ်ပြီးသည်အထိ solstone အက်ပ်ကို ဖွင့်ထားပါ။
-
 ios.photos.page.scanning.starting = ဓာတ်ပုံစုကို စကင်ဖတ်နေသည်… အသေးစိတ်ကိုသာ ဖတ်ပြီး ဓာတ်ပုံ မထည့်သေးပါ။ စကင်ဖတ်ပြီးသည်အထိ solstone အက်ပ်ကို ဖွင့်ထားပါ။
 
 ios.photos.page.scandone = စကင်ဖတ်ပြီး။ သင့်ဂျာနယ်ထဲတွင် မည်မျှ နောက်ပြန်ယူမည်ကို မရွေးမချင်း ဓာတ်ပုံ မဝင်လာပါ။
 
 ios.photos.action.choose = လက်ခံမည့်အရာ ရွေး
-
-ios.photos.page.progress = ဓာတ်ပုံ { $total } ပုံအနက် { $done } ပုံ စစ်ဆေးပြီး
 
 ios.photos.page.steady.widen = နောက်ဆုံးအခြေအနေ ရောက်နေသည်။ အချိန်အပိုင်းအခြား ချဲ့ရန်၊ ချန်ထားသည့်ပုံ အရေအတွက် ကြည့်ရန်၊ ခဏရပ်ရန် သို့မဟုတ် ပိတ်ရန် သင့်ဂျာနယ်ကို သုံးပါ။
 
@@ -3437,16 +3401,6 @@ ios.folders.oneintro = ယင်းကို ဖွင့်ထားချိ�
 ios.folders.two = { $first }၊ { $second }
 
 ios.folders.many = ဖိုင်တွဲ { $count } ခု
-
-ios.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
-
-ios.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-ios.folders.pageprogress = { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-ios.folders.waiting = { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
-
-ios.folders.waitingfolder = { $folder } · { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
 
 ios.folders.unpaired = ဂျာနယ် မချိတ်ဆက်မချင်း အပြောင်းအလဲများ ဤစက်တွင် စောင့်နေသည်။
 
@@ -3759,8 +3713,6 @@ ios.dashboard.heading = ဂျာနယ် ဒက်ရှ်ဘုတ်ကိ�
 ios.dashboard.method = { $biometric } ဖြင့် လော့ခ်ဖွင့်
 
 ios.dashboard.passcode = စက်လော့ခ်ကုဒ်ဖြင့် လော့ခ်ဖွင့်
-
-ios.dashboard.note = ဤ { $device } ပေါ်တွင် ဒက်ရှ်ဘုတ် မဖွင့်မီ { $biometric } သို့မဟုတ် { $device } စက်လော့ခ်ကုဒ်ကို သုံးသည်။ ဂျာနယ် PIN ရှိသည်ဖြစ်စေ မရှိသည်ဖြစ်စေ အလုပ်လုပ်သည်။
 
 ios.dashboard.passcodenote = ဤစက်ပေါ်တွင် ဒက်ရှ်ဘုတ် မဖွင့်မီ စက်လော့ခ်ကုဒ်ကို သုံးသည်။ ဂျာနယ် PIN ရှိသည်ဖြစ်စေ မရှိသည်ဖြစ်စေ အလုပ်လုပ်သည်။
 
@@ -4106,8 +4058,6 @@ ios.heldaudio.shorter = အသံသည် သိမ်းထားသည်ထ�
 ios.heldaudio.space = မိတ္တူအတွက် နေရာလွတ် မလောက်ပါ။ ဤစက်တွင် နေရာလွတ်အောင် အရင် လုပ်ပါ။
 ios.heldaudio.stored = သိမ်းထားသည့် အရှည် မမှန်ပါ
 ios.heldaudio.title = အသံဖိုင်အဟောင်းများ
-ios.home.deviceipad = ဤ ipad
-ios.home.deviceiphone = ဤ iphone
 ios.home.historyconnection = ချိတ်ဆက်မှု အသေးစိတ်
 ios.home.historylocked = သင့်ဂျာနယ် သော့ခတ်ထားသည်။
 ios.home.historyoffline = သင့်ဂျာနယ်သို့ ယခု ချိတ်ဆက်မရပါ။
@@ -4115,11 +4065,9 @@ ios.home.historyolder = အသိပေးချက် ယခင်မှတ်�
 ios.home.historyopen = အသိပေးချက် ယခင်မှတ်တမ်း ဖွင့်
 ios.home.historypair = ဂျာနယ် တွဲချိတ်
 ios.home.historyunpaired = အသိပေးချက် ယခင်မှတ်တမ်းကို ဖတ်ရန် ဂျာနယ် အရင် တွဲချိတ်ပါ။
-ios.home.historyunread = သင့်ဂျာနယ်တွင် မဖတ်ရသေးသည့် အသိပေးချက် { $count } ခု ရှိသည်။ အချက်ပေးချက်များ ပိတ်ထားချိန်တွင်ပင် အလုပ်လုပ်သည်။
 ios.home.historyzero = အားလုံး ပြီးပြီ။ အချက်ပေးချက်များ ပိတ်ထားချိန်တွင်ပင် အလုပ်လုပ်သည်။
 ios.home.localdenied = စနစ်ဆက်တင်များတွင် အချက်ပေးချက်များ ပိတ်ထားသည်။ ပြန်ဖွင့်ရန် Settings > Notifications > solstone ကို ဖွင့်ပါ။
 ios.home.localoff = ပိတ်ထားသည်။ အသိပေးချက် ယခင်မှတ်တမ်းတွင် အသိပေးချက်တိုင်းကို ဆက်ဖတ်နိုင်သည်။
-ios.home.localon = ဖွင့်ထားသည်။ အသိပေးချက်အသစ်များ { $device } တွင် ပေါ်မည်ဖြစ်ပြီး အခြားနေရာတွင် ဖတ်ပြီးပါက နောက်တစ်ကြိမ် ထပ်တူညှိချိန်တွင် ရှင်းလင်းမည်။
 ios.home.localsectionipad = ဤ ipad ပေါ်ရှိ အသိပေးချက်များ
 ios.home.localsectioniphone = ဤ iphone ပေါ်ရှိ အသိပေးချက်များ
 ios.home.localtest = စမ်းသပ် အသိပေးချက် ပို့
@@ -4132,7 +4080,6 @@ ios.home.taprecoveryoffline = သင့်ဂျာနယ်သို့ ယခ�
 ios.home.taprecoveryolder = ဤအသိပေးချက်ကို ဖွင့်နိုင်မီ သင့်ဂျာနယ်ကို အပ်ဒိတ်လုပ်ရန် လိုသည်။
 ios.home.taprecoveryretry = ထပ်စမ်းပါ
 ios.home.taprecoverytitle = "{ $title }" ကို ဖွင့်မရပါ
-ios.home.testrequested = { $device } အတွက် စမ်းသပ်ချက် တောင်းဆိုပြီး။
 ios.home.tile.a11y.hint = ဤ tile ကို ဖွင့်သည်
 ios.home.tile.a11y.kind = tile
 ios.home.tile.a11y.moved = { $count } ခုအနက် { $position } နေရာသို့ ရွှေ့ပြီး

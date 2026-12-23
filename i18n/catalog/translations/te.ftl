@@ -268,8 +268,6 @@ ios.app.onthisphonedropconfirmtitle = దీన్ని ఈ పరికరం 
 
 ios.app.onthisphonedropfromphone = ఈ పరికరం నుంచి తీసివేయండి
 
-ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }జ్ఞాపకాలు
-
 ios.app.onthisphonedropscreencastdescriptor = స్క్రీన్ వీడియో
 
 ios.app.onthisphonedropsnackbar = "{ $descriptor }" తీసేశాం.
@@ -808,23 +806,15 @@ ios.app.watchsteadydetailssummary = వివరాలు · వాచ్ { $wat
 
 ios.app.watchsteadyobservingheadline = ఇప్పుడు ఆన్
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }మీ జర్నల్‌కు సింక్ అవుతోంది…
-
 ios.app.watchsteadyquietheadline = ఇప్పుడు ప్రశాంతంగా ఉంది
 
 ios.app.watchsteadyreceivingheadline = ఇప్పుడు అందుతోంది
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }మీ వాచ్‌లో ఉంది, పంపడానికి వేచి ఉంది. వాచ్‌ను దగ్గరగా ఉంచండి.
 
 ios.app.watchstucknoticetitle = సింక్‌కు శ్రద్ధ కావాలి
 
 ios.app.watchtechnicaldetailtitle = సాంకేతిక వివరం
 
-ios.app.watchtodayhandedline.native = ఈ రోజు ·{ $slot0 }మీ జర్నల్‌కు చేరినవి:{ $slot1 }{ $value0 }
-
 ios.app.watchwaitingforphone = మీ iphone కోసం వేచి ఉంది
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }మీ వాచ్ నుండి సింక్ కోసం వేచి ఉంది
 
 ios.app.whatiswaitingsection = ఏమి వేచి ఉంది
 
@@ -1077,8 +1067,6 @@ ios.home.body7 = కాపీ చేయండి
 ios.home.body8 = కాపీ చేయలేకపోయింది. వచనాన్ని ఎంచుకుని కాపీ చేయండి.
 
 ios.home.body9 = పరికరం
-
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }వేచి ఉంది
 
 ios.home.done = పూర్తి
 
@@ -1550,8 +1538,6 @@ ios.obsidian.notonthisdevice = ఈ పరికరంలో లేదు
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = { $value1 }{ $slot0 }లో{ $slot1 }{ $value0 }{ $slot2 }నోట్‌లు మీ జర్నల్‌లో
-
 ios.obsidian.savedobsidianchangescantbe = సేవ్ చేసిన Obsidian మార్పులను ప్రస్తుతం చదవడం సాధ్యం కాలేదు. వాటిని మళ్ళీ లోడ్ చేయడానికి మళ్ళీ ప్రయత్నించండి.
 
 ios.obsidian.somenotesneedattentionbefore = కొన్ని నోట్‌లు మీ జర్నల్‌కు చేరే ముందు వాటికి శ్రద్ధ కావాలి.
@@ -1816,10 +1802,6 @@ ios.screenshots.iosissharingonlythe2 = ios మీరు ఎంచుకున్
 
 ios.screenshots.iosletsthesolstoneapp = solstone యాప్ నడుస్తున్నప్పుడే కొత్త స్క్రీన్‌షాట్‌లను వెతకడానికి ios అనుమతిస్తుంది. అందుకే అవి మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
 
-ios.screenshots.ofinyourjournal.native = మొత్తం{ $slot0 }{ $value1 }లో{ $slot1 }{ $value0 }{ $slot2 }మీ జర్నల్‌లో ఉన్నాయి
-
-ios.screenshots.ofscreenshotsinyourjournal.native = మొత్తం{ $slot0 }{ $value1 }{ $slot1 }స్క్రీన్‌షాట్‌లలో{ $slot2 }{ $value0 } మీ జర్నల్‌లో ఉన్నాయి
-
 ios.screenshots.openscreenshots = స్క్రీన్‌షాట్‌లు తెరవండి
 
 ios.screenshots.photoaccessislimitedto = ఫోటో యాక్సెస్ మీరు ఎంచుకున్న ఫోటోలకే పరిమితం.
@@ -1890,8 +1872,6 @@ ios.share.batchstatus.native = { $value0 }{ $slot0 }అంశాలను{ $slot
 
 ios.share.batchstatus2.native = మొత్తం{ $slot0 }{ $value1 }లో{ $slot1 }{ $value0 }{ $slot2 }సేవ్ అయ్యాయి
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }సేవ్ అయ్యాయి ·{ $slot1 }{ $value1 }{ $slot2 }సేవ్ కాలేదు
-
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=లెడ్జర్ చదవలేం error={ $String_describing_error }
@@ -1939,8 +1919,6 @@ ios.sourceintakeformatting.lessthanaminute = ఒక నిమిషం కంట
 ios.sourceintakeformatting.march = మార్చి
 
 ios.sourceintakeformatting.may = మే
-
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }నిమిషాల క్రితం
 
 ios.sourceintakeformatting.november = నవంబర్
 
@@ -2931,12 +2909,6 @@ ios.presentation.shareimporttransferspoolmigrator.n6 = శ్రద్ధ కా
 
 ios.presentation.watchtransferspoolmigrator.n27 = శ్రద్ధ కావాలి
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
-
 ios.presentation.watchpipelinereducer.n11 = కనుగొనబడింది
 
 ios.presentation.watchpipelinereducer.n12 = ముగిసింది
@@ -2970,8 +2942,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n24 = ప్రోబ్ వ
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = శ్రద్ధ కావాలి
 
 ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.diagnostics.refused.heading = { $count ->
     [one] { $space1 }{ $source } నిరాకరించిన అంశాలు ({ $count } నిరాకరణలో ఇటీవల నిరాకరించినవి { $listed }):
@@ -3339,8 +3309,6 @@ ios.photos.tile.scanning = మీ లైబ్రరీని స్కాన్
 
 ios.photos.tile.choose = స్కాన్ అయింది. స్వీకరించేవి ఎంచుకోవడానికి మీ జర్నల్‌ను తెరవండి.
 
-ios.photos.tile.progress = తనిఖీ అయినవి: { $done } / { $total }
-
 ios.photos.tile.paused = పాజ్ అయి ఉంది. ఫోటోలు ఏవీ రావడం లేదు.
 
 ios.photos.tile.albumcheck = ఫోటోల సింక్ ఆగింది. solstone అప్‌డేట్ ఉందో సరిచూడండి.
@@ -3357,15 +3325,11 @@ ios.photos.action.scan = మీ లైబ్రరీని స్కాన్ �
 
 ios.photos.hint.scan = మీ ఫోటో లైబ్రరీ వివరాలను స్కాన్ చేస్తుంది. తర్వాత మీ జర్నల్‌ను తెరిచి ఏమి స్వీకరించాలో మీరు ఎంచుకోవచ్చు.
 
-ios.photos.page.scanning.progress = మొత్తం { $total }లో { $checked } అంశాలను స్కాన్ చేస్తోంది… వివరాలు మాత్రమే, ఇంకా ఫోటోలేవీ స్వీకరించలేదు. స్కాన్ పూర్తయ్యే వరకు solstone యాప్‌ను తెరిచి ఉంచండి.
-
 ios.photos.page.scanning.starting = మీ లైబ్రరీని స్కాన్ చేస్తోంది… వివరాలు మాత్రమే, ఇంకా ఫోటోలేవీ స్వీకరించలేదు. స్కాన్ పూర్తయ్యే వరకు solstone యాప్‌ను తెరిచి ఉంచండి.
 
 ios.photos.page.scandone = స్కాన్ పూర్తయింది. ఎంత వెనక్కి వెళ్ళాలో మీ జర్నల్‌లో ఎంచుకునే వరకు ఫోటోలు రావు.
 
 ios.photos.action.choose = స్వీకరించేవి ఎంచుకోండి
-
-ios.photos.page.progress = మొత్తం { $total }లో { $done } ఫోటోలను తనిఖీ చేసింది
 
 ios.photos.page.steady.widen = తాజాగా ఉంది. మీ జర్నల్‌లో పరిధిని పెంచండి, మినహాయించిన వాటి సంఖ్యను చూడండి, పాజ్ చేయండి లేదా ఆఫ్ చేయండి.
 
@@ -3418,16 +3382,6 @@ ios.folders.oneintro = ఇది ఆన్‌లో ఉన్నప్పుడ�
 ios.folders.two = { $first }, { $second }
 
 ios.folders.many = { $count } ఫోల్డర్‌లు
-
-ios.folders.split = { $on } ఆన్‌లో · { $paused } పాజ్‌లో
-
-ios.folders.tileprogress = { $folder } · మొత్తం { $total }లో { $done } మీ జర్నల్‌లో ఉన్నాయి
-
-ios.folders.pageprogress = మొత్తం { $total }లో { $done } అంశాలు మీ జర్నల్‌లో ఉన్నాయి
-
-ios.folders.waiting = { $count } సింక్ కోసం వేచి ఉన్నాయి
-
-ios.folders.waitingfolder = { $folder } · { $count } సింక్ కోసం వేచి ఉన్నాయి
 
 ios.folders.unpaired = మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు మార్పులు ఈ పరికరంలోనే వేచి ఉంటాయి.
 
@@ -3787,8 +3741,6 @@ ios.dashboard.heading = మీ జర్నల్ డాష్‌బోర్డ
 
 ios.dashboard.method = { $biometric } తో అన్‌లాక్ చేయండి
 
-ios.dashboard.note = ఈ { $device } లో డాష్‌బోర్డ్ తెరిచే ముందు { $biometric } లేదా మీ { $device } పాస్‌కోడ్ వాడుతుంది. జర్నల్ PIN ఉన్నా లేకున్నా పనిచేస్తుంది.
-
 ios.dashboard.passcode = మీ పాస్‌కోడ్‌తో అన్‌లాక్ చేయండి
 
 ios.dashboard.passcodenote = ఈ పరికరంలో డాష్‌బోర్డ్ తెరిచే ముందు మీ పరికర పాస్‌కోడ్ వాడుతుంది. జర్నల్ PIN ఉన్నా లేకున్నా పనిచేస్తుంది.
@@ -4131,8 +4083,6 @@ ios.heldaudio.shorter = ఆడియో నిల్వ చేసిన ని�
 ios.heldaudio.space = కాపీ కోసం తగినంత చోటు లేదు. ముందుగా ఈ పరికరంలో చోటు ఖాళీ చేయండి.
 ios.heldaudio.stored = నిల్వ చేసిన నిడివి చెల్లదు
 ios.heldaudio.title = పాత ఆడియో
-ios.home.deviceipad = ఈ ipad
-ios.home.deviceiphone = ఈ iphone
 ios.home.historyconnection = కనెక్షన్ వివరాలు
 ios.home.historylocked = మీ జర్నల్ లాక్ అయి ఉంది.
 ios.home.historyoffline = ప్రస్తుతం మీ జర్నల్‌తో కనెక్ట్ కాలేదు.
@@ -4140,11 +4090,9 @@ ios.home.historyolder = నోటిఫికేషన్ చరిత్రన�
 ios.home.historyopen = నోటిఫికేషన్ చరిత్ర తెరవండి
 ios.home.historypair = జర్నల్‌ను పెయిరింగ్ చేయండి
 ios.home.historyunpaired = నోటిఫికేషన్ చరిత్రను చదవడానికి ముందుగా జర్నల్‌ను పెయిరింగ్ చేయండి.
-ios.home.historyunread = మీ జర్నల్‌లో { $count } చదవనివి ఉన్నాయి. అలర్ట్‌లు ఆఫ్‌లో ఉన్నా పనిచేస్తుంది.
 ios.home.historyzero = అన్నీ తాజాగా ఉన్నాయి. అలర్ట్‌లు ఆఫ్‌లో ఉన్నా పనిచేస్తుంది.
 ios.home.localdenied = సిస్టమ్ సెట్టింగ్‌లలో అలర్ట్‌లు ఆఫ్‌లో ఉన్నాయి. వాటిని మళ్ళీ ఆన్ చేయడానికి Settings > Notifications > solstone తెరవండి.
 ios.home.localoff = ఆఫ్. నోటిఫికేషన్ చరిత్రలో మీరు ప్రతి నోటిఫికేషన్‌ను ఇంకా చదవవచ్చు.
-ios.home.localon = ఆన్. కొత్త నోటిఫికేషన్‌లు { $device } లో కనిపిస్తాయి, వేరే చోట చదివిన తర్వాత మీ తదుపరి సింక్‌లో క్లియర్ అవుతాయి.
 ios.home.localsectionipad = ఈ ipad లో నోటిఫికేషన్‌లు
 ios.home.localsectioniphone = ఈ iphone లో నోటిఫికేషన్‌లు
 ios.home.localtest = పరీక్ష నోటిఫికేషన్ పంపండి
@@ -4157,7 +4105,6 @@ ios.home.taprecoveryoffline = ప్రస్తుతం మీ జర్నల
 ios.home.taprecoveryolder = ఈ నోటిఫికేషన్ తెరుచుకోవడానికి ముందు మీ జర్నల్‌కు అప్‌డేట్ అవసరం.
 ios.home.taprecoveryretry = మళ్ళీ ప్రయత్నించండి
 ios.home.taprecoverytitle = "{ $title }" తెరవడం సాధ్యం కాలేదు
-ios.home.testrequested = { $device } కోసం పరీక్ష అభ్యర్థించబడింది.
 ios.home.tile.a11y.hint = ఈ టైల్‌ను తెరుస్తుంది
 ios.home.tile.a11y.kind = టైల్
 ios.home.tile.a11y.moved = { $count }లో { $position }వ స్థానానికి తరలింది

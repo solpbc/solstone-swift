@@ -81,7 +81,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
     func composedText(backlog: WatchAwareBacklog) -> String {
         let count = backlog.knownCount
         if count > 0 {
-            return AppStrings.ios_home_composedtext_native("\(self.label)", "\(count)")
+            return AppStrings.ios_home_pillwaitingcount(count, self.label)
         } else {
             return self.label
         }

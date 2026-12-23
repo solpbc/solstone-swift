@@ -1,0 +1,16 @@
+{
+  "description": "Shown on iPad after the owner asks for a test notification. The sentence names the device, so its case and gender follow the sentence.",
+  "context": "the solstone app, speaking to the owner, in notification settings.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "7ab2212e720bb999a023c9298877c92f863ba93cfa390db1859a50392c080450",
+  "risk": "routine",
+  "auto_merge": true
+}

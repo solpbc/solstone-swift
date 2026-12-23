@@ -268,8 +268,6 @@ ios.app.onthisphonedropconfirmtitle = 从这台设备去掉？
 
 ios.app.onthisphonedropfromphone = 从这台设备去掉
 
-ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }条记忆
-
 ios.app.onthisphonedropscreencastdescriptor = 屏幕视频
 
 ios.app.onthisphonedropsnackbar = 已去掉“{ $descriptor }”。
@@ -808,23 +806,15 @@ ios.app.watchsteadydetailssummary = 详细信息 · 等待中：手表 { $watchW
 
 ios.app.watchsteadyobservingheadline = 现在开着
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }正在同步到你的 journal…
-
 ios.app.watchsteadyquietheadline = 目前没有传输
 
 ios.app.watchsteadyreceivingheadline = 正在接收
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }在你的手表上，等待传过来。让手表保持在附近。
 
 ios.app.watchstucknoticetitle = 同步需要处理
 
 ios.app.watchtechnicaldetailtitle = 技术详细信息
 
-ios.app.watchtodayhandedline.native = 今天 · 已有{ $slot0 }{ $value0 }{ $slot1 }项送到你的 journal
-
 ios.app.watchwaitingforphone = 正在等待你的 iphone
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }正在等待从你的手表同步
 
 ios.app.whatiswaitingsection = 等待中的内容
 
@@ -1077,8 +1067,6 @@ ios.home.body7 = 复制
 ios.home.body8 = 无法复制。选中文本再复制。
 
 ios.home.body9 = 设备
-
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }等待中
 
 ios.home.done = 完成
 
@@ -1552,8 +1540,6 @@ ios.obsidian.notonthisdevice = 不在这台设备上
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = 共 { $value1 }{ $slot1 }条笔记，已有 { $value0 }{ $slot0 }条在你的{ $slot2 }journal 里
-
 ios.obsidian.savedobsidianchangescantbe = 目前无法读取已保存的 Obsidian 更改。重试即可重新加载。
 
 ios.obsidian.somenotesneedattentionbefore = 有些笔记需要先处理，才能送入你的 journal。
@@ -1818,10 +1804,6 @@ ios.screenshots.iosissharingonlythe2 = iOS 只让 solstone 应用访问你选定
 
 ios.screenshots.iosletsthesolstoneapp = ios 只允许 solstone 应用在运行时查找新截图，所以新截图可能要过一会儿才会送入你的 journal。
 
-ios.screenshots.ofinyourjournal.native = { $value0 }{ $slot0 }／{ $slot1 }{ $value1 }{ $slot2 }在你的 journal 里
-
-ios.screenshots.ofscreenshotsinyourjournal.native = 共 { $value1 }{ $slot1 }张截图，已有 { $value0 }{ $slot0 }张在你的{ $slot2 }journal 里
-
 ios.screenshots.openscreenshots = 打开截图
 
 ios.screenshots.photoaccessislimitedto = 只能访问你选定的照片。
@@ -1892,8 +1874,6 @@ ios.share.batchstatus.native = 无法保存{ $slot0 }{ $value0 }{ $slot1 }项，
 
 ios.share.batchstatus2.native = 共{ $slot0 }{ $value1 }{ $slot1 }项，已保存{ $slot2 }{ $value0 } 项
 
-ios.share.batchstatus3.native = 已保存{ $slot0 }{ $value0 }{ $slot1 }项 ·{ $slot2 }{ $value1 } 项保存失败
-
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=账本不可读 error={ $String_describing_error }
@@ -1947,8 +1927,6 @@ ios.sourceintakeformatting.lessthanaminute = 不到 1 分钟
 ios.sourceintakeformatting.march = 3月
 
 ios.sourceintakeformatting.may = 5月
-
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }分钟前
 
 ios.sourceintakeformatting.november = 11月
 
@@ -2907,12 +2885,6 @@ ios.presentation.shareimporttransferspoolmigrator.n6 = 需要处理
 
 ios.presentation.watchtransferspoolmigrator.n27 = 需要处理
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }，{ $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }，{ $value1 } { $value2 }，{ $value3 }
-
 ios.presentation.watchpipelinereducer.n11 = 已发现
 
 ios.presentation.watchpipelinereducer.n12 = 已结束
@@ -2946,8 +2918,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n24 = 探测失败
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = 需要处理
 
 ios.presentation.watchhomeview.n8 = { $value0 }，{ $value1 }
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.diagnostics.refused.heading =
     { $count ->
@@ -3299,8 +3269,6 @@ ios.photos.tile.scanning = 正在扫描你的照片图库…
 
 ios.photos.tile.choose = 已扫描。打开你的 journal，选择要导入的照片。
 
-ios.photos.tile.progress = { $done }/{ $total } 已检查
-
 ios.photos.tile.paused = 已暂停，不会导入新照片。
 
 ios.photos.tile.albumcheck = 照片同步已停止。检查是否有 solstone 更新。
@@ -3317,15 +3285,11 @@ ios.photos.action.scan = 扫描你的图库
 
 ios.photos.hint.scan = 扫描照片图库的详细信息，让你在 journal 里选择要导入的照片。
 
-ios.photos.page.scanning.progress = 正在扫描，共 { $total } 项，已检查 { $checked } 项…目前只读取详细信息，还未导入照片。扫描完成前，保持 solstone 应用打开。
-
 ios.photos.page.scanning.starting = 正在扫描你的图库…目前只读取详细信息，还未导入照片。扫描完成前，保持 solstone 应用打开。
 
 ios.photos.page.scandone = 扫描已完成。在你的 journal 里选定导入的时间范围前，不会导入任何照片。
 
 ios.photos.action.choose = 选择要导入的照片
-
-ios.photos.page.progress = 已检查 { $done } / { $total } 张照片
 
 ios.photos.page.steady.widen = 已是最新。在你的 journal 里扩大范围、查看未纳入的数量、暂停或关闭。
 
@@ -3392,16 +3356,6 @@ ios.folders.oneintro = 此项开启时，solstone 应用会从 { $folder } 收�
 ios.folders.two = { $first }、{ $second }
 
 ios.folders.many = { $count } 个文件夹
-
-ios.folders.split = { $on } 个已开启 · { $paused } 个已暂停
-
-ios.folders.tileprogress = { $folder } · 你的 journal 里已有 { $done } / { $total }
-
-ios.folders.pageprogress = 你的 journal 里已有 { $done } / { $total } 项
-
-ios.folders.waiting = { $count } 项等待同步
-
-ios.folders.waitingfolder = { $folder } · { $count } 项等待同步
 
 ios.folders.unpaired = 更改会在这台设备上等待，直到你连接 journal。
 
@@ -3708,8 +3662,6 @@ ios.dashboard.heading = 你的 journal 仪表盘已锁定
 ios.dashboard.method = 用 { $biometric } 解锁
 
 ios.dashboard.passcode = 用密码解锁
-
-ios.dashboard.note = 在这台 { $device } 上打开仪表盘前，先使用 { $biometric } 或你的 { $device } 密码。无论是否设置了 journal PIN，都会生效。
 
 ios.dashboard.passcodenote = 在这台设备上打开仪表盘前，先使用设备密码。无论是否设置了 journal PIN，都会生效。
 
@@ -4055,8 +4007,6 @@ ios.heldaudio.shorter = 音频短于已存储时长
 ios.heldaudio.space = 没有足够的空间存放副本。先在这台设备上腾出空间。
 ios.heldaudio.stored = 已存储时长无效
 ios.heldaudio.title = 较早音频
-ios.home.deviceipad = 这台 iPad
-ios.home.deviceiphone = 这台 iPhone
 ios.home.historyconnection = 连接详细信息
 ios.home.historylocked = 你的 journal 已锁定。
 ios.home.historyoffline = 目前连不上你的 journal。
@@ -4064,11 +4014,9 @@ ios.home.historyolder = 更新你的 journal 以查看通知历史。
 ios.home.historyopen = 打开通知历史
 ios.home.historypair = 配对 journal
 ios.home.historyunpaired = 先配对 journal，再查看通知历史。
-ios.home.historyunread = 你的 journal 里有 { $count } 条未读。即使关闭提醒也可用。
 ios.home.historyzero = 已全部跟上。即使关闭提醒也可用。
 ios.home.localdenied = 提醒已在“设置”中关闭。前往“设置”›“通知”› solstone 重新开启。
 ios.home.localoff = 已关闭。你仍可在通知历史中查看每条通知。
-ios.home.localon = 已开启。新通知会显示在 { $device } 上；在别处查看后，下次同步时会清除。
 ios.home.localsectionipad = 这台 iPad 上的通知
 ios.home.localsectioniphone = 这台 iPhone 上的通知
 ios.home.localtest = 发送测试通知
@@ -4081,7 +4029,6 @@ ios.home.taprecoveryoffline = 目前连不上你的 journal。在此通知打开
 ios.home.taprecoveryolder = 你的 journal 需要更新后才能打开这条通知。
 ios.home.taprecoveryretry = 重试
 ios.home.taprecoverytitle = 无法打开“{ $title }”
-ios.home.testrequested = 已为 { $device } 请求测试。
 ios.home.tile.a11y.hint = 打开这张卡片
 ios.home.tile.a11y.kind = 卡片
 ios.home.tile.a11y.moved = 已移到第 { $position } 位，共 { $count } 张

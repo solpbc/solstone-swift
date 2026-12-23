@@ -269,8 +269,6 @@ ios.app.onthisphonedropconfirmtitle = drop this from this device?
 
 ios.app.onthisphonedropfromphone = drop from this device
 
-ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }memories
-
 ios.app.onthisphonedropscreencastdescriptor = screen video
 
 ios.app.onthisphonedropsnackbar = dropped "{ $descriptor }".
@@ -811,23 +809,35 @@ ios.app.watchsteadydetailssummary = waiting to sync: { $watchWaiting } on your w
 
 ios.app.watchsteadyobservingheadline = on right now
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }syncing to your journal…
+ios.watch.count.syncingtojournal = { $count ->
+    [one] { $count } syncing to your journal…
+   *[other] { $count } syncing to your journal…
+}
 
 ios.app.watchsteadyquietheadline = quiet right now
 
 ios.app.watchsteadyreceivingheadline = receiving now
 
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }on your watch, waiting to come over. keep your watch nearby.
+ios.watch.count.waitingtocomeover = { $count ->
+    [one] { $count } on your watch, waiting to come over. keep your watch nearby.
+   *[other] { $count } on your watch, waiting to come over. keep your watch nearby.
+}
 
 ios.app.watchstucknoticetitle = sync needs attention
 
 ios.app.watchtechnicaldetailtitle = technical detail
 
-ios.app.watchtodayhandedline.native = today · handed{ $slot0 }{ $value0 }{ $slot1 }to your journal
+ios.watch.count.handedtoday = { $count ->
+    [one] today · handed { $count } to your journal
+   *[other] today · handed { $count } to your journal
+}
 
 ios.app.watchwaitingforphone = waiting for your iphone
 
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }waiting to sync from your watch
+ios.watch.count.waitingfromwatch = { $count ->
+    [one] { $count } waiting to sync from your watch
+   *[other] { $count } waiting to sync from your watch
+}
 
 ios.app.whatiswaitingsection = what is waiting
 
@@ -1061,17 +1071,20 @@ ios.home.historyoffline = your journal isn't reachable right now.
 ios.home.historyconnection = connection details
 ios.home.historylocked = your journal is locked.
 ios.home.historyolder = update your journal to read notification history.
-ios.home.historyunread = { $count } unread in your journal. works even when alerts are off.
+ios.home.unreadcount = { $count ->
+    [one] { $count } unread in your journal. works even when alerts are off.
+   *[other] { $count } unread in your journal. works even when alerts are off.
+}
 ios.home.localsectioniphone = notifications on this iphone
 ios.home.localsectionipad = notifications on this ipad
 ios.home.localtoggle = alerts from your journal
-ios.home.localon = on. new notifications appear on { $device } and clear on your next sync after you read them elsewhere.
+ios.home.localon.iphone = on. new notifications appear on this iphone and clear on your next sync after you read them elsewhere.
+ios.home.localon.ipad = on. new notifications appear on this ipad and clear on your next sync after you read them elsewhere.
 ios.home.localoff = off. you can still read every notification in notification history.
 ios.home.localdenied = alerts are turned off in system settings. open Settings > Notifications > solstone to turn them back on.
 ios.home.localtest = send test notification
-ios.home.deviceiphone = this iphone
-ios.home.deviceipad = this ipad
-ios.home.testrequested = test requested for { $device }.
+ios.home.testrequested.iphone = test requested for this iphone.
+ios.home.testrequested.ipad = test requested for this ipad.
 ios.home.taprecoverytitle = couldn't open "{ $title }"
 ios.home.taprecoveryoffline = your journal isn't reachable right now. this notification stays unread until it opens.
 ios.home.taprecoveryolder = your journal needs an update before this notification can open.
@@ -1112,7 +1125,10 @@ ios.home.body8 = couldn't copy. select the text and copy it.
 
 ios.home.body9 = device
 
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }waiting
+ios.home.pillwaitingcount = { $count ->
+    [one] { $label } · { $count } waiting
+   *[other] { $label } · { $count } waiting
+}
 
 ios.home.done = done
 
@@ -1600,7 +1616,10 @@ ios.obsidian.notonthisdevice = not on this device
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = { $value0 }{ $slot0 }of{ $slot1 }{ $value1 }{ $slot2 }notes in your journal
+ios.obsidian.notesprogresscount = { $count ->
+    [one] { $done } of { $count } note in your journal
+   *[other] { $done } of { $count } notes in your journal
+}
 
 ios.obsidian.savedobsidianchangescantbe = saved Obsidian changes can't be read right now. try again to reload them.
 
@@ -1918,9 +1937,15 @@ ios.screenshots.iosissharingonlythe2 = ios is sharing only the photos you picked
 
 ios.screenshots.iosletsthesolstoneapp = ios lets the solstone app look for new screenshots only while it runs, so one can take a while to reach your journal.
 
-ios.screenshots.ofinyourjournal.native = { $value0 }{ $slot0 }of{ $slot1 }{ $value1 }{ $slot2 }in your journal
+ios.screenshots.tileprogresscount = { $count ->
+    [one] { $count } of { $total } in your journal
+   *[other] { $count } of { $total } in your journal
+}
 
-ios.screenshots.ofscreenshotsinyourjournal.native = { $value0 }{ $slot0 }of{ $slot1 }{ $value1 }{ $slot2 }screenshots in your journal
+ios.screenshots.pageprogresscount = { $count ->
+    [one] { $done } of { $count } screenshot in your journal
+   *[other] { $done } of { $count } screenshots in your journal
+}
 
 ios.screenshots.openscreenshots = open screenshots
 
@@ -1992,7 +2017,15 @@ ios.share.batchstatus.native = couldn't save{ $slot0 }{ $value0 }{ $slot1 }items
 
 ios.share.batchstatus2.native = saved{ $slot0 }{ $value0 }{ $slot1 }of{ $slot2 }{ $value1 }
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }saved ·{ $slot1 }{ $value1 }{ $slot2 }couldn't
+ios.share.savedcount = { $count ->
+    [one] { $count } saved
+   *[other] { $count } saved
+}
+
+ios.share.couldntcount = { $count ->
+    [one] { $count } couldn't
+   *[other] { $count } couldn't
+}
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
@@ -2048,7 +2081,10 @@ ios.sourceintakeformatting.march = march
 
 ios.sourceintakeformatting.may = may
 
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }min ago
+ios.sourceintakeformatting.minutesago = { $count ->
+    [one] { $count } min ago
+   *[other] { $count } min ago
+}
 
 ios.sourceintakeformatting.november = november
 
@@ -3103,11 +3139,15 @@ ios.presentation.shareimporttransferspoolmigrator.n6 = needs attention
 
 ios.presentation.watchtransferspoolmigrator.n27 = needs attention
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
+ios.home.waitingtosynccount = { $count ->
+    [one] { $count } waiting to sync
+   *[other] { $count } waiting to sync
+}
 
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
+ios.home.syncingcount = { $count ->
+    [one] { $count } syncing
+   *[other] { $count } syncing
+}
 
 ios.presentation.watchpipelinereducer.n11 = discovered
 
@@ -3142,8 +3182,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n24 = probe failed
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = needs attention
 
 ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.diagnostics.refused.heading = { $count ->
     [one] { $space1 }{ $source } refused items ({ $listed } most recently refused of { $count } refusal):
@@ -3521,7 +3559,10 @@ ios.photos.tile.scanning = scanning your library…
 
 ios.photos.tile.choose = scanned. open your journal to choose what comes in.
 
-ios.photos.tile.progress = { $done } of { $total } checked
+ios.photos.tile.progresscount = { $count ->
+    [one] { $done } of { $total } checked
+   *[other] { $done } of { $total } checked
+}
 
 ios.photos.tile.paused = paused. no photos are coming in.
 
@@ -3539,7 +3580,10 @@ ios.photos.action.scan = scan your library
 
 ios.photos.hint.scan = scans your photo library details so you can open your journal and choose what comes in.
 
-ios.photos.page.scanning.progress = scanning { $checked } of { $total } items… details only, no photos brought in yet. keep the solstone app open until the scan finishes.
+ios.photos.page.scanning.progresscount = { $count ->
+    [one] scanning { $checked } of { $total } item… details only, no photos brought in yet. keep the solstone app open until the scan finishes.
+   *[other] scanning { $checked } of { $total } items… details only, no photos brought in yet. keep the solstone app open until the scan finishes.
+}
 
 ios.photos.page.scanning.starting = scanning your library… details only, no photos brought in yet. keep the solstone app open until the scan finishes.
 
@@ -3547,7 +3591,10 @@ ios.photos.page.scandone = scan finished. no photos come in until you choose how
 
 ios.photos.action.choose = choose what comes in
 
-ios.photos.page.progress = { $done } of { $total } photos checked
+ios.photos.page.progresscount = { $count ->
+    [one] { $done } of { $total } photo checked
+   *[other] { $done } of { $total } photos checked
+}
 
 ios.photos.page.steady.widen = up to date. widen range, see left-out counts, pause, or turn off in your journal.
 
@@ -3621,15 +3668,35 @@ ios.folders.two = { $first }, { $second }
 
 ios.folders.many = { $count } folders
 
-ios.folders.split = { $on } on · { $paused } paused
+ios.folders.oncount = { $count ->
+    [one] { $display } on
+   *[other] { $display } on
+}
 
-ios.folders.tileprogress = { $folder } · { $done } of { $total } in your journal
+ios.folders.pausedcount = { $count ->
+    [one] { $display } paused
+   *[other] { $display } paused
+}
 
-ios.folders.pageprogress = { $done } of { $total } items in your journal
+ios.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } of { $total } in your journal
+   *[other] { $folder } · { $done } of { $total } in your journal
+}
 
-ios.folders.waiting = { $count } waiting to sync
+ios.folders.pageprogresscount = { $count ->
+    [one] { $done } of { $total } item in your journal
+   *[other] { $done } of { $total } items in your journal
+}
 
-ios.folders.waitingfolder = { $folder } · { $count } waiting to sync
+ios.folders.waitingcount = { $count ->
+    [one] { $display } waiting to sync
+   *[other] { $display } waiting to sync
+}
+
+ios.folders.waitingfoldercount = { $count ->
+    [one] { $folder } · { $display } waiting to sync
+   *[other] { $folder } · { $display } waiting to sync
+}
 
 ios.folders.unpaired = changes wait on this device until you connect a journal.
 
@@ -3944,8 +4011,6 @@ ios.dashboard.heading = your journal dashboard is locked
 ios.dashboard.method = unlock with { $biometric }
 
 ios.dashboard.passcode = unlock with your passcode
-
-ios.dashboard.note = uses { $biometric } or your { $device } passcode before opening the dashboard on this { $device }. works with or without a journal PIN.
 
 ios.dashboard.note.iphone = uses { $biometric } or your iphone passcode before opening the dashboard on this iphone. works with or without a journal PIN.
 

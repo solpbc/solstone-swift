@@ -1,0 +1,27 @@
+{
+  "description": "How many watch memories the iPhone is sending to the journal now. The verb agrees with that number of memories.",
+  "context": "Native app presentation. Apple Watch page on iPhone.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "283d9d8a4558a8f19c5836d4c55a53b3dbc769e13f9af12e5d04676b9bc629d1",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

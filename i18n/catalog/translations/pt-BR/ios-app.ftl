@@ -532,8 +532,6 @@ ios.app.onthisphonedropconfirmtitle = descartar isto deste dispositivo?
 
 ios.app.onthisphonedropfromphone = descartar deste dispositivo
 
-ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }lembranças
-
 ios.app.onthisphonedropscreencastdescriptor = vídeo da tela
 
 ios.app.onthisphonedropsnackbar = você descartou "{ $descriptor }".
@@ -1072,23 +1070,15 @@ ios.app.watchsteadydetailssummary = aguardando sincronizar: { $watchWaiting } no
 
 ios.app.watchsteadyobservingheadline = ativado agora
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }sincronizando com o seu diário…
-
 ios.app.watchsteadyquietheadline = em silêncio agora
 
 ios.app.watchsteadyreceivingheadline = recebendo agora
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }no seu relógio, aguardando passar para cá. mantenha o seu relógio por perto.
 
 ios.app.watchstucknoticetitle = a sincronização precisa de atenção
 
 ios.app.watchtechnicaldetailtitle = detalhe técnico
 
-ios.app.watchtodayhandedline.native = hoje · entrega de{ $slot0 }{ $value0 }{ $slot1 }ao seu diário
-
 ios.app.watchwaitingforphone = aguardando o seu iphone
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }aguardando sincronizar a partir do seu relógio
 
 ios.app.whatiswaitingsection = o que aguarda
 
@@ -1123,8 +1113,6 @@ ios.contentview.thisjournallinkisntvalid = este link de diário não é válido.
 ios.dashboard.heading = o painel do seu diário está bloqueado
 
 ios.dashboard.method = desbloquear com { $biometric }
-
-ios.dashboard.note = usa { $biometric } ou o código do seu { $device } antes de abrir o painel neste { $device }. funciona com ou sem um PIN do diário.
 
 ios.dashboard.note.ipad = usa { $biometric } ou o código do seu ipad antes de abrir o painel neste ipad. funciona com ou sem um PIN do diário.
 
@@ -1506,8 +1494,6 @@ ios.folders.overlapobsidian = o seu cofre do Obsidian ({ $name })
 
 ios.folders.overlapoverride = usar esta pasta mesmo assim
 
-ios.folders.pageprogress = { $done } de { $total } itens no seu diário
-
 ios.folders.pausedfolder = você pausou a sincronização desta pasta. as mudanças aguardam neste dispositivo até você retomar.
 
 ios.folders.photos.chooseinjournal = escolher o que entra
@@ -1640,21 +1626,13 @@ ios.folders.rowsubline = { $items } · { $when }
 
 ios.folders.scopenote = inclui subpastas. downloads inacabados aguardam até terminar. arquivos ocultos são ignorados.
 
-ios.folders.split = ativadas: { $on } · em pausa: { $paused }
-
 ios.folders.startfromtoday = começar a partir de hoje
 
 ios.folders.stays = o que já está no seu diário fica se você excluir um arquivo da pasta, pausar ou desativar isto.
 
-ios.folders.tileprogress = { $folder } · { $done } de { $total } no seu diário
-
 ios.folders.two = { $first }, { $second }
 
 ios.folders.unpaired = as mudanças aguardam neste dispositivo até você conectar um diário.
-
-ios.folders.waiting = { $count } aguardando sincronizar
-
-ios.folders.waitingfolder = { $folder } · { $count } aguardando sincronizar
 
 ios.folders.whatcomesin = o que entra
 
@@ -2178,11 +2156,7 @@ ios.photos.page.checkretrying = o app solstone não conseguiu verificar se há f
 
 ios.photos.page.honesty = o ios só deixa o app solstone verificar se há fotos novas enquanto ele está em execução, então as cópias escolhidas podem demorar para chegar ao seu diário.
 
-ios.photos.page.progress = { $done } de { $total } fotos verificadas
-
 ios.photos.page.scandone = análise concluída. nenhuma foto entra até você escolher até onde voltar no seu diário.
-
-ios.photos.page.scanning.progress = analisando { $checked } de { $total } itens… só detalhes, nenhuma foto importada ainda. mantenha o app solstone aberto até a análise terminar.
 
 ios.photos.page.scanning.starting = analisando a sua biblioteca… só detalhes, nenhuma foto importada ainda. mantenha o app solstone aberto até a análise terminar.
 
@@ -2219,8 +2193,6 @@ ios.photos.tile.checkretrying = não foi possível verificar se há fotos novas.
 ios.photos.tile.choose = analisado. abra o seu diário para escolher o que entra.
 
 ios.photos.tile.paused = em pausa. nenhuma foto está entrando.
-
-ios.photos.tile.progress = { $done } de { $total } verificadas
 
 ios.photos.tile.scanfailed = não foi possível terminar de analisar a sua biblioteca.
 
@@ -2405,8 +2377,6 @@ ios.sourceintakeformatting.lessthanaminute = menos de um minuto
 ios.sourceintakeformatting.march = março
 
 ios.sourceintakeformatting.may = maio
-
-ios.sourceintakeformatting.minago = há { $value0 }{ $slot0 }min
 
 ios.sourceintakeformatting.november = novembro
 

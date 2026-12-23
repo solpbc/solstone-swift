@@ -502,8 +502,6 @@ ios.app.onthisphonedropconfirmtitle = นำรายการนี้ออก
 
 ios.app.onthisphonedropfromphone = นำออกจากอุปกรณ์นี้
 
-ios.app.onthisphonedroplocationdescriptor.native = ความทรงจำ{ $slot0 }{ $value0 } รายการ
-
 ios.app.onthisphonedropscreencastdescriptor = วิดีโอหน้าจอ
 
 ios.app.onthisphonedropsnackbar = นำ "{ $descriptor }" ออกแล้ว
@@ -1042,23 +1040,15 @@ ios.app.watchsteadydetailssummary = รายละเอียด · นาฬ�
 
 ios.app.watchsteadyobservingheadline = เปิดอยู่ตอนนี้
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }รายการกำลังซิงก์ไปยัง journal ของคุณ…
-
 ios.app.watchsteadyquietheadline = ตอนนี้ไม่มีการทำงาน
 
 ios.app.watchsteadyreceivingheadline = กำลังรับข้อมูล
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }รายการอยู่บนนาฬิกาและรอส่งมา ให้นาฬิกาอยู่ใกล้ ๆ
 
 ios.app.watchstucknoticetitle = การซิงก์ต้องตรวจสอบ
 
 ios.app.watchtechnicaldetailtitle = รายละเอียดทางเทคนิค
 
-ios.app.watchtodayhandedline.native = วันนี้ · ส่งถึง journal ของคุณแล้ว{ $slot0 }{ $value0 }{ $slot1 }รายการ
-
 ios.app.watchwaitingforphone = กำลังรอ iphone ของคุณ
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }รายการรอซิงก์จากนาฬิกาของคุณ
 
 ios.app.whatiswaitingsection = รายการที่รอ
 
@@ -1165,8 +1155,6 @@ ios.contentview.thisjournallinkisntvalid = ลิงก์ journal นี้ไ�
 ios.dashboard.heading = แดชบอร์ด journal ของคุณล็อกอยู่
 
 ios.dashboard.method = ปลดล็อกด้วย { $biometric }
-
-ios.dashboard.note = ใช้ { $biometric } หรือรหัสของ { $device } ก่อนเปิดแดชบอร์ดบน { $device } เครื่องนี้ ใช้ได้ทั้งแบบมีและไม่มี PIN ของ journal
 
 ios.dashboard.passcode = ปลดล็อกด้วยรหัสของคุณ
 
@@ -1562,8 +1550,6 @@ ios.folders.overlapobsidian = vault ของ Obsidian ของคุณ ({ $na
 
 ios.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่อ
 
-ios.folders.pageprogress = { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
-
 ios.folders.pausedfolder = คุณพักการซิงก์โฟลเดอร์นี้ไว้ การเปลี่ยนแปลงจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะให้ซิงก์ต่อ
 
 ios.folders.pickerhelper.ipad = เลือกโฟลเดอร์ในแอปไฟล์ โฟลเดอร์บน ipad เครื่องนี้จะทำงานได้ดีที่สุด หากแอปอื่นไม่อนุญาตให้เข้าถึง แอป solstone จะแจ้งให้คุณทราบ
@@ -1600,21 +1586,13 @@ ios.folders.rowsubline = { $items } · { $when }
 
 ios.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่ยังดาวน์โหลดไม่เสร็จจะรอจนกว่าจะดาวน์โหลดเสร็จ ระบบจะข้ามไฟล์ที่ซ่อนอยู่
 
-ios.folders.split = เปิด { $on } · พักอยู่ { $paused }
-
 ios.folders.startfromtoday = เริ่มตั้งแต่วันนี้
 
 ios.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
 
-ios.folders.tileprogress = { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
-
 ios.folders.two = { $first }, { $second }
 
 ios.folders.unpaired = การเปลี่ยนแปลงจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal
-
-ios.folders.waiting = รอซิงก์ { $count } รายการ
-
-ios.folders.waitingfolder = { $folder } · รอซิงก์ { $count } รายการ
 
 ios.folders.whatcomesin = ข้อมูลที่จะรับ
 
@@ -1727,8 +1705,6 @@ ios.home.body7 = คัดลอก
 ios.home.body8 = คัดลอกไม่ได้ เลือกข้อความแล้วคัดลอก
 
 ios.home.body9 = อุปกรณ์
-
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }รออยู่{ $slot2 }{ $value1 } รายการ
 
 ios.home.done = เสร็จสิ้น
 
@@ -2313,8 +2289,6 @@ ios.obsidian.notonthisdevice = ไม่อยู่บนอุปกรณ์�
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = โน้ต{ $slot0 }{ $value0 } จาก{ $slot1 }{ $value1 }{ $slot2 }รายการอยู่ใน journal ของคุณ
-
 ios.obsidian.savedobsidianchangescantbe = ตอนนี้อ่านการเปลี่ยนแปลงของ Obsidian ที่บันทึกไว้ไม่ได้ ลองอีกครั้งเพื่อโหลดใหม่
 
 ios.obsidian.somenotesneedattentionbefore = บางโน้ตต้องตรวจสอบก่อนส่งเข้า journal ของคุณ
@@ -2461,11 +2435,7 @@ ios.photos.page.checkretrying = แอป solstone ตรวจสอบรู�
 
 ios.photos.page.honesty = ios ให้แอป solstone ตรวจหารูปภาพใหม่ได้เฉพาะตอนที่แอปทำงาน สำเนาที่เลือกจึงอาจใช้เวลากว่าจะถึง journal ของคุณ
 
-ios.photos.page.progress = ตรวจสอบรูปภาพแล้ว { $done } จาก { $total } รูป
-
 ios.photos.page.scandone = สแกนเสร็จแล้ว แอปจะยังไม่รับรูปภาพจนกว่าคุณจะเลือกช่วงเวลาย้อนหลังใน journal ของคุณ
-
-ios.photos.page.scanning.progress = กำลังสแกน { $checked } จาก { $total } รายการ… อ่านเฉพาะรายละเอียด ยังไม่ได้นำรูปภาพเข้า เปิดแอป solstone ค้างไว้จนกว่าจะสแกนเสร็จ
 
 ios.photos.page.scanning.starting = กำลังสแกนคลังรูปภาพ… อ่านเฉพาะรายละเอียด ยังไม่ได้นำรูปภาพเข้า เปิดแอป solstone ค้างไว้จนกว่าจะสแกนเสร็จ
 
@@ -2502,8 +2472,6 @@ ios.photos.tile.checkretrying = ตรวจสอบรูปภาพใหม
 ios.photos.tile.choose = สแกนแล้ว เปิด journal ของคุณเพื่อเลือกสิ่งที่จะรับเข้า
 
 ios.photos.tile.paused = พักอยู่ ไม่มีรูปภาพเข้ามา
-
-ios.photos.tile.progress = ตรวจสอบแล้ว { $done } จาก { $total }
 
 ios.photos.tile.scanfailed = สแกนคลังรูปภาพของคุณไม่เสร็จ
 
@@ -2617,12 +2585,6 @@ ios.portal.issueprogrammaticload = schemeClass={ $schemeClass } port={ $port } g
 
 ios.portal.schemeclasshostportmatchgeneration = schemeClass={ $schemeClass } hostPortMatch={ $hostPortMatch } generation={ $generation }
 
-ios.presentation.dayhomeview.n2 = { $value1 } { $value0 } รายการ
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value2 } { $value1 } รายการ
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value2 } { $value1 } รายการ, { $value3 }
-
 ios.presentation.diagnosticlog.n14 = (ไม่มี)
 
 ios.presentation.diagnosticlog.n18 = Wi-Fi
@@ -2640,8 +2602,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n29 = ต้องตรว�
 ios.presentation.shareimporttransferadoption.n48 = ต้องตรวจสอบ
 
 ios.presentation.shareimporttransferspoolmigrator.n6 = ต้องตรวจสอบ
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.presentation.solstoneswiftapp.n20 = ต้องตรวจสอบ
 
@@ -2845,10 +2805,6 @@ ios.screenshots.iosissharingonlythe2 = ios แชร์เฉพาะรูป�
 
 ios.screenshots.iosletsthesolstoneapp = ios ให้แอป solstone ตรวจหาภาพหน้าจอใหม่ได้เฉพาะตอนที่แอปทำงาน ภาพจึงอาจใช้เวลากว่าจะถึง journal ของคุณ
 
-ios.screenshots.ofinyourjournal.native = { $value0 }{ $slot0 }จาก{ $slot1 }{ $value1 }{ $slot2 }อยู่ใน journal ของคุณ
-
-ios.screenshots.ofscreenshotsinyourjournal.native = ภาพหน้าจอ { $value0 }{ $slot0 }จาก{ $slot1 }{ $value1 }{ $slot2 }รูปอยู่ใน journal ของคุณ
-
 ios.screenshots.openscreenshots = เปิดภาพหน้าจอ
 
 ios.screenshots.photoaccessislimitedto = เข้าถึงได้เฉพาะรูปภาพที่คุณเลือก
@@ -2920,8 +2876,6 @@ ios.share.adopt2 = source={ $path } reason=รับเข้าไม่สำ�
 ios.share.batchstatus.native = เก็บ{ $slot0 }{ $value0 }{ $slot1 }รายการไม่ได้ — ไม่มีรายการเพิ่มเข้าไป
 
 ios.share.batchstatus2.native = เก็บแล้ว{ $slot0 }{ $value0 }{ $slot1 }จาก{ $slot2 }{ $value1 }
-
-ios.share.batchstatus3.native = เก็บได้ { $value0 }{ $slot0 }รายการ ·{ $slot1 }{ $value1 }{ $slot2 }รายการเก็บไม่ได้
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
@@ -3086,8 +3040,6 @@ ios.sourceintakeformatting.lessthanaminute = ไม่ถึง 1 นาที
 ios.sourceintakeformatting.march = มีนาคม
 
 ios.sourceintakeformatting.may = พฤษภาคม
-
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }นาทีที่แล้ว
 
 ios.sourceintakeformatting.november = พฤศจิกายน
 
@@ -4042,8 +3994,6 @@ ios.heldaudio.shorter = เสียงสั้นกว่าความย�
 ios.heldaudio.space = พื้นที่ว่างไม่พอสำหรับสำเนา เพิ่มพื้นที่ว่างบนอุปกรณ์นี้ก่อน
 ios.heldaudio.stored = ความยาวที่บันทึกไว้ไม่ถูกต้อง
 ios.heldaudio.title = เสียงเก่า
-ios.home.deviceipad = ipad เครื่องนี้
-ios.home.deviceiphone = iphone เครื่องนี้
 ios.home.historyconnection = รายละเอียดการเชื่อมต่อ
 ios.home.historylocked = journal ของคุณล็อกอยู่
 ios.home.historyoffline = ตอนนี้เชื่อมต่อกับ journal ของคุณไม่ได้
@@ -4051,11 +4001,9 @@ ios.home.historyolder = อัปเดต journal ของคุณเพื�
 ios.home.historyopen = เปิดประวัติการแจ้งเตือน
 ios.home.historypair = จับคู่กับ journal
 ios.home.historyunpaired = จับคู่กับ journal ก่อนเพื่ออ่านประวัติการแจ้งเตือน
-ios.home.historyunread = ยังไม่ได้อ่าน { $count } รายการใน journal ของคุณ ใช้ได้แม้ปิดการแจ้งเตือนไว้
 ios.home.historyzero = ตามทันทั้งหมดแล้ว ใช้ได้แม้ปิดการแจ้งเตือนไว้
 ios.home.localdenied = ปิดการแจ้งเตือนอยู่ในการตั้งค่าของระบบ เปิด การตั้งค่า > การแจ้งเตือน > solstone เพื่อเปิดอีกครั้ง
 ios.home.localoff = ปิดอยู่ คุณยังอ่านทุกการแจ้งเตือนได้ในประวัติการแจ้งเตือน
-ios.home.localon = เปิดอยู่ การแจ้งเตือนใหม่จะแสดงบน { $device } และจะล้างออกในการซิงก์ครั้งถัดไปหลังจากคุณอ่านจากที่อื่นแล้ว
 ios.home.localsectionipad = การแจ้งเตือนบน ipad เครื่องนี้
 ios.home.localsectioniphone = การแจ้งเตือนบน iphone เครื่องนี้
 ios.home.localtest = ส่งการแจ้งเตือนทดสอบ
@@ -4068,7 +4016,6 @@ ios.home.taprecoveryoffline = ตอนนี้เชื่อมต่อก�
 ios.home.taprecoveryolder = ต้องอัปเดต journal ของคุณก่อนจึงจะเปิดการแจ้งเตือนนี้ได้
 ios.home.taprecoveryretry = ลองอีกครั้ง
 ios.home.taprecoverytitle = เปิด "{ $title }" ไม่ได้
-ios.home.testrequested = ส่งคำขอทดสอบสำหรับ { $device } แล้ว
 ios.home.tile.a11y.hint = เปิดไทล์นี้
 ios.home.tile.a11y.kind = ไทล์
 ios.home.tile.a11y.moved = ย้ายไปตำแหน่งที่ { $position } จาก { $count }

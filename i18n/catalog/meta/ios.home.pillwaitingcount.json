@@ -1,0 +1,31 @@
+{
+  "description": "A home status label, such as 'pair again', then how many memories are waiting to sync. The verb agrees with the number, not with the label.",
+  "context": "Native app presentation. Home status pill.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    },
+    {
+      "name": "label",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "d614ff99a53fe5a64bf4620aabcd49b09cecb68f04fc353316dabcc162107085",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

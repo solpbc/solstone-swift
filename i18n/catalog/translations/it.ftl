@@ -404,8 +404,6 @@ ios.app.onthisphonedropconfirmtitle = rimuovi da questo dispositivo?
 
 ios.app.onthisphonedropfromphone = rimuovi da questo dispositivo
 
-ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }ricordi
-
 ios.app.onthisphonedropscreencastdescriptor = video dello schermo
 
 ios.app.onthisphonedropsnackbar = rimosso "{ $descriptor }".
@@ -944,23 +942,15 @@ ios.app.watchsteadydetailssummary = dettagli · orologio { $watchWaiting } · ip
 
 ios.app.watchsteadyobservingheadline = attivo in questo momento
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }sincronizzazione in corso con il tuo diario…
-
 ios.app.watchsteadyquietheadline = tranquillo in questo momento
 
 ios.app.watchsteadyreceivingheadline = in ricezione ora
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }sul tuo orologio, in attesa di invio. tieni vicino l'orologio.
 
 ios.app.watchstucknoticetitle = la sincronizzazione richiede attenzione
 
 ios.app.watchtechnicaldetailtitle = dettaglio tecnico
 
-ios.app.watchtodayhandedline.native = oggi · passati{ $slot0 }{ $value0 }{ $slot1 }al tuo diario
-
 ios.app.watchwaitingforphone = in attesa del tuo iphone
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }in attesa di sincronizzazione dal tuo orologio
 
 ios.app.whatiswaitingsection = ciò che è in attesa
 
@@ -1381,8 +1371,6 @@ ios.home.body7 = copia
 ios.home.body8 = non è stato possibile copiare. seleziona il testo e copialo.
 
 ios.home.body9 = dispositivo
-
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }in attesa
 
 ios.home.done = fatto
 
@@ -1936,8 +1924,6 @@ ios.obsidian.notonthisdevice = non su questo dispositivo
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = { $value0 }{ $slot0 }di{ $slot1 }{ $value1 }{ $slot2 }note nel tuo diario
-
 ios.obsidian.savedobsidianchangescantbe = non è possibile leggere ora le modifiche salvate di Obsidian. riprova per ricaricarle.
 
 ios.obsidian.somenotesneedattentionbefore = alcune note richiedono attenzione prima di poter arrivare nel tuo diario.
@@ -2206,12 +2192,6 @@ ios.portal.issueprogrammaticload = schemeClass={ $schemeClass } port={ $port } g
 
 ios.portal.schemeclasshostportmatchgeneration = schemeClass={ $schemeClass } hostPortMatch={ $hostPortMatch } generation={ $generation }
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
-
 ios.presentation.diagnosticlog.n14 = (nessuno)
 
 ios.presentation.diagnosticlog.n18 = wifi
@@ -2229,8 +2209,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n29 = richiede attenzione
 ios.presentation.shareimporttransferadoption.n48 = richiede attenzione
 
 ios.presentation.shareimporttransferspoolmigrator.n6 = richiede attenzione
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.presentation.solstoneswiftapp.n20 = richiede attenzione
 
@@ -2434,10 +2412,6 @@ ios.screenshots.iosissharingonlythe2 = ios condivide solo le foto che hai scelto
 
 ios.screenshots.iosletsthesolstoneapp = ios consente all'app di solstone di cercare nuovi screenshot solo mentre è in esecuzione, quindi uno può metterci un po' ad arrivare nel tuo diario.
 
-ios.screenshots.ofinyourjournal.native = { $value0 }{ $slot0 }di{ $slot1 }{ $value1 }{ $slot2 }nel tuo diario
-
-ios.screenshots.ofscreenshotsinyourjournal.native = { $value0 }{ $slot0 }di{ $slot1 }{ $value1 }{ $slot2 }screenshot nel tuo diario
-
 ios.screenshots.openscreenshots = apri gli screenshot
 
 ios.screenshots.photoaccessislimitedto = l'accesso alle foto è limitato alle foto che hai scelto.
@@ -2508,8 +2482,6 @@ ios.share.batchstatus.native = non è stato possibile salvare{ $slot0 }{ $value0
 
 ios.share.batchstatus2.native = salvati{ $slot0 }{ $value0 }{ $slot1 }di{ $slot2 }{ $value1 }
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }salvati ·{ $slot1 }{ $value1 }{ $slot2 }non è stato possibile
-
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=registro illeggibile error={ $String_describing_error }
@@ -2579,8 +2551,6 @@ ios.sourceintakeformatting.lessthanaminute = meno di un minuto
 ios.sourceintakeformatting.march = marzo
 
 ios.sourceintakeformatting.may = maggio
-
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }min fa
 
 ios.sourceintakeformatting.november = novembre
 
@@ -3392,8 +3362,6 @@ ios.photos.tile.scanning = scansione della tua libreria…
 
 ios.photos.tile.choose = scansione completata. apri il tuo diario per scegliere cosa arriva.
 
-ios.photos.tile.progress = { $done } controllati su { $total }
-
 ios.photos.tile.paused = in pausa. non arriva nessuna foto.
 
 ios.photos.tile.albumcheck = sincronizzazione delle foto interrotta. cerca un aggiornamento di solstone.
@@ -3410,15 +3378,11 @@ ios.photos.action.scan = esamina la tua libreria
 
 ios.photos.hint.scan = esamina i dettagli della tua libreria di foto, così puoi aprire il tuo diario e scegliere cosa arriva.
 
-ios.photos.page.scanning.progress = scansione di { $checked } elementi su { $total }… solo dettagli, non è ancora arrivata nessuna foto. tieni aperta l'app di solstone fino al termine della scansione.
-
 ios.photos.page.scanning.starting = scansione della tua libreria… solo dettagli, non è ancora arrivata nessuna foto. tieni aperta l'app di solstone fino al termine della scansione.
 
 ios.photos.page.scandone = scansione completata. non arriva nessuna foto finché non scegli nel tuo diario da quando partire.
 
 ios.photos.action.choose = scegli cosa arriva
-
-ios.photos.page.progress = { $done } foto controllate su { $total }
 
 ios.photos.page.steady.widen = tutto in pari. nel tuo diario puoi estendere l'intervallo, vedere quante foto sono state escluse, mettere in pausa o disattivare la fonte.
 
@@ -3471,16 +3435,6 @@ ios.folders.oneintro = mentre è attiva, l'app di solstone prende le modifiche d
 ios.folders.two = { $first }, { $second }
 
 ios.folders.many = { $count } cartelle
-
-ios.folders.split = { $on } attive · { $paused } in pausa
-
-ios.folders.tileprogress = { $folder } · { $done } su { $total } nel tuo diario
-
-ios.folders.pageprogress = { $done } elementi su { $total } nel tuo diario
-
-ios.folders.waiting = { $count } in attesa di sincronizzazione
-
-ios.folders.waitingfolder = { $folder } · { $count } in attesa di sincronizzazione
 
 ios.folders.unpaired = le modifiche restano in attesa su questo dispositivo finché non connetti un diario.
 
@@ -3840,8 +3794,6 @@ ios.dashboard.heading = il pannello del tuo diario è bloccato
 
 ios.dashboard.method = sblocca con { $biometric }
 
-ios.dashboard.note = usa { $biometric } o il codice del tuo { $device } prima di aprire il pannello su questo { $device }. funziona con o senza PIN del diario.
-
 ios.dashboard.passcode = sblocca con il tuo codice
 
 ios.dashboard.passcodenote = usa il codice del dispositivo prima di aprire il pannello su questo dispositivo. funziona con o senza PIN del diario.
@@ -4196,8 +4148,6 @@ ios.heldaudio.shorter = audio più corto di quanto salvato
 ios.heldaudio.space = non c'è spazio sufficiente per la copia. libera prima spazio su questo dispositivo.
 ios.heldaudio.stored = durata salvata non valida
 ios.heldaudio.title = audio meno recente
-ios.home.deviceipad = questo ipad
-ios.home.deviceiphone = questo iphone
 ios.home.historyconnection = dettagli della connessione
 ios.home.historylocked = il tuo diario è bloccato.
 ios.home.historyoffline = non è possibile connettersi al tuo diario in questo momento.
@@ -4205,11 +4155,9 @@ ios.home.historyolder = aggiorna il tuo diario per leggere la cronologia delle n
 ios.home.historyopen = apri la cronologia delle notifiche
 ios.home.historypair = abbina un diario
 ios.home.historyunpaired = abbina prima un diario per leggere la cronologia delle notifiche.
-ios.home.historyunread = { $count } non letti nel tuo diario. funziona anche con gli avvisi disattivi.
 ios.home.historyzero = tutto in pari. funziona anche con gli avvisi disattivi.
 ios.home.localdenied = gli avvisi sono disattivi nelle impostazioni di sistema. apri Impostazioni > Notifiche > solstone per riattivarli.
 ios.home.localoff = disattivo. puoi comunque leggere ogni notifica nella cronologia delle notifiche.
-ios.home.localon = attivo. le nuove notifiche compaiono su { $device } e scompaiono alla sincronizzazione successiva dopo che le leggi altrove.
 ios.home.localsectionipad = notifiche su questo ipad
 ios.home.localsectioniphone = notifiche su questo iphone
 ios.home.localtest = invia notifica di prova
@@ -4222,7 +4170,6 @@ ios.home.taprecoveryoffline = non è possibile connettersi al tuo diario in ques
 ios.home.taprecoveryolder = il tuo diario ha bisogno di un aggiornamento prima che questa notifica si possa aprire.
 ios.home.taprecoveryretry = riprova
 ios.home.taprecoverytitle = non è stato possibile aprire "{ $title }"
-ios.home.testrequested = prova richiesta per { $device }.
 ios.home.tile.a11y.hint = apre questo riquadro
 ios.home.tile.a11y.kind = riquadro
 ios.home.tile.a11y.moved = spostato in posizione { $position } su { $count }

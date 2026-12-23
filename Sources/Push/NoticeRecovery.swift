@@ -779,7 +779,7 @@ nonisolated enum NoticeCopy {
             AppStrings.ios_home_noticedenied()
         case .ready(let unread):
             if let unread, unread > 0 {
-                AppStrings.ios_home_historyunread(String(unread))
+                AppStrings.ios_home_unreadcount(unread)
             } else if unread == 0 {
                 AppStrings.ios_home_historyzero()
             } else {
@@ -792,11 +792,11 @@ nonisolated enum NoticeCopy {
         historyLead: HistoryLead,
         ownerEnabled: Bool,
         registration: PushNotificationManager.RegistrationState,
-        device: String
+        isPad: Bool
     ) -> String {
         if NoticeRecovery.historyControl(historyLead) == .open {
             return ownerEnabled
-                ? AppStrings.ios_home_localon(device)
+                ? (isPad ? AppStrings.ios_home_localon_ipad() : AppStrings.ios_home_localon_iphone())
                 : AppStrings.ios_home_localoff()
         }
         guard ownerEnabled else {
@@ -827,10 +827,10 @@ nonisolated enum NoticeCopy {
         }
     }
 
-    static func testSuccessMessage(_ mode: NoticeTestMode, device: String) -> String? {
+    static func testSuccessMessage(_ mode: NoticeTestMode, isPad: Bool) -> String? {
         switch mode {
         case .paired:
-            AppStrings.ios_home_testrequested(device)
+            isPad ? AppStrings.ios_home_testrequested_ipad() : AppStrings.ios_home_testrequested_iphone()
         case .legacyBroadcast:
             AppStrings.ios_home_message3()
         case .none:

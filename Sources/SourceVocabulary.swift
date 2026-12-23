@@ -478,7 +478,7 @@ nonisolated enum SourceVocabulary {
     }
 
     static func watchWaitingToSyncFromWatch(_ n: Int) -> String {
-        AppStrings.ios_app_watchwaitingtosyncfromwatch_native("\(n)")
+        AppStrings.ios_watch_count_waitingfromwatch(n)
     }
 
     static func watchObservingSentence(elapsedMinutes: Int?) -> String {
@@ -489,11 +489,11 @@ nonisolated enum SourceVocabulary {
     }
 
     static func watchSteadyWatchWaitingSentence(_ n: Int) -> String {
-        AppStrings.ios_app_watchsteadywatchwaitingsentence_native("\(n)")
+        AppStrings.ios_watch_count_waitingtocomeover(n)
     }
 
     static func watchSteadyPhoneSyncingSentence(_ n: Int) -> String {
-        AppStrings.ios_app_watchsteadyphonesyncingsentence_native("\(n)")
+        AppStrings.ios_watch_count_syncingtojournal(n)
     }
 
     static func watchPresenceLastHeard(relative: String) -> String {
@@ -501,7 +501,7 @@ nonisolated enum SourceVocabulary {
     }
 
     static func watchTodayHandedLine(_ n: Int) -> String {
-        AppStrings.ios_app_watchtodayhandedline_native("\(n)")
+        AppStrings.ios_watch_count_handedtoday(n)
     }
 
     static func watchSteadyDetailsSummary(watchWaiting: Int?, phoneWaiting: Int) -> String {
@@ -725,7 +725,7 @@ nonisolated enum SourceVocabulary {
     }
 
     static func onThisPhoneDropLocationDescriptor(count: Int) -> String {
-        AppStrings.ios_app_onthisphonedroplocationdescriptor_native("\(count)")
+        AppStrings.ios_plural_sourcevocabulary_n710(count, "\(count)")
     }
 
     static let onThisPhoneDropScreencastDescriptor = AppStrings.ios_app_onthisphonedropscreencastdescriptor()

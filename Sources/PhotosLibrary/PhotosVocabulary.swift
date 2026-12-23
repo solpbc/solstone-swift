@@ -53,7 +53,8 @@ nonisolated enum PhotosVocabulary {
 
     static func scanningProgress(checked: Int, total: Int, locale: Locale = .current) -> String {
         guard total > 0 else { return self.scanningStarting }
-        return AppStrings.ios_photos_page_scanning_progress(
+        return AppStrings.ios_photos_page_scanning_progresscount(
+            total,
             SourceIntakeFormat.grouped(checked, locale: locale),
             SourceIntakeFormat.grouped(total, locale: locale)
         )
@@ -63,8 +64,8 @@ nonisolated enum PhotosVocabulary {
         let d = SourceIntakeFormat.grouped(done, locale: locale)
         let n = SourceIntakeFormat.grouped(total, locale: locale)
         return onPage
-            ? AppStrings.ios_photos_page_progress(d, n)
-            : AppStrings.ios_photos_tile_progress(d, n)
+            ? AppStrings.ios_photos_page_progresscount(total, d, n)
+            : AppStrings.ios_photos_tile_progresscount(total, d, n)
     }
 
     static func steadyLine(canWiden: Bool) -> String {

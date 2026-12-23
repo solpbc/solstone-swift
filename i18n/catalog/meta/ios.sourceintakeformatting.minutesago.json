@@ -1,0 +1,27 @@
+{
+  "description": "How many minutes ago something last came in. The word for minutes agrees with the number.",
+  "context": "Native app presentation. Source pages.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "368bd40508eaf2fcd1af7768e22a1170df1172dd96c3480bbb576e3c50651ba4",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

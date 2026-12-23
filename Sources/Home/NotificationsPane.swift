@@ -62,10 +62,8 @@ struct NotificationsPane: View {
         )
     }
 
-    private var deviceNoun: String {
+    private var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
-            ? AppStrings.ios_home_deviceipad()
-            : AppStrings.ios_home_deviceiphone()
     }
 
     private var historyTaskID: String {
@@ -197,7 +195,7 @@ struct NotificationsPane: View {
                 historyLead: self.historyLead,
                 ownerEnabled: self.pushManager.ownerEnabled,
                 registration: self.pushManager.registrationState,
-                device: self.deviceNoun
+                isPad: self.isPad
             ))
             .foregroundStyle(.secondary)
             .accessibilityIdentifier("shell.notifications.journalStatus")
@@ -222,7 +220,7 @@ struct NotificationsPane: View {
                         else { return }
                         self.testSend = sent ? .sent(activeMode) : .failed
                         let message = sent
-                            ? NoticeCopy.testSuccessMessage(activeMode, device: self.deviceNoun)
+                            ? NoticeCopy.testSuccessMessage(activeMode, isPad: self.isPad)
                             : self.testSend.message
                         if let message {
                             UIAccessibility.post(notification: .announcement, argument: message)
@@ -233,7 +231,7 @@ struct NotificationsPane: View {
                 .disabled(self.pushManager.activeLocalPort == nil || self.testSend == .sending)
                 .hoverEffect(.highlight)
                 if case .sent(let sentMode) = self.testSend,
-                   let message = NoticeCopy.testSuccessMessage(sentMode, device: self.deviceNoun) {
+                   let message = NoticeCopy.testSuccessMessage(sentMode, isPad: self.isPad) {
                     Text(message)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("shell.notifications.testResult")

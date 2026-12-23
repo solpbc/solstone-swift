@@ -1,0 +1,27 @@
+{
+  "description": "After sharing several items to solstone: how many were saved. The word for saved agrees with 'items'. Shown before how many could not be saved.",
+  "context": "Native app presentation. Share sheet and in-app import result.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "112a7f8774e4ef546a6af489cfaf527c5952cf1a4a39ecf6f75faf5290e2305f",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

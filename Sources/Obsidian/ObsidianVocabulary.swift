@@ -54,6 +54,6 @@ nonisolated enum ObsidianVocabulary {
     }
 
     static func progress(delivered: Int, found: Int) -> String {
-        AppStrings.ios_obsidian_ofnotesinyourjournal_native("\(delivered)", "\(found)")
+        AppStrings.ios_obsidian_notesprogresscount(found, "\(delivered)")
     }
 }

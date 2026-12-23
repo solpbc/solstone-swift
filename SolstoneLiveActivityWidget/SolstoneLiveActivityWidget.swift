@@ -89,7 +89,6 @@ struct SolstoneLiveActivityWidget: Widget {
     /// and usually one the owner asked for. It was `exclamationmark.triangle.fill`.
     fileprivate static let endedGlyph = "waveform.slash"
     fileprivate static let stopButtonTitle = AppStrings.ios_liveactivity_stopbuttontitle()
-    fileprivate static let backlogSuffix = AppStrings.ios_liveactivity_waitingtosync()
     fileprivate static let unavailableLabel = AppStrings.ios_liveactivity_unavailablelabel()
     /// "activity" is Apple's noun for the container, not ours for the thing. The owner turned
     /// audio on; this tells them it is off.
@@ -130,7 +129,7 @@ struct SolstoneLiveActivityWidget: Widget {
         guard let backlogCount else { return Self.unavailableLabel }
         guard backlogCount > 0 else { return nil }
         // Count first, matching how the deck already says it (`DayHomeView`).
-        return AppStrings.ios_presentation_solstoneliveactivitywidget_n4("\(backlogCount)", "\(Self.backlogSuffix)")
+        return AppStrings.ios_home_waitingtosynccount(backlogCount)
     }
 }
 

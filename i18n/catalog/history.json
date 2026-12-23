@@ -4444,8 +4444,8 @@
       "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f706c6f636174696f6e64657363726970746f722e6e6174697665",
       "namespace": "ios.app.onthisphonedroplocationdescriptor",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.plural.sourcevocabulary.n710",
       "format_intent": "text",
       "arguments": [
         {
@@ -8447,8 +8447,8 @@
       "resource": "m696f732e6170702e776174636873746561647970686f6e6573796e63696e6773656e74656e63652e6e6174697665",
       "namespace": "ios.app.watchsteadyphonesyncingsentence",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.watch.count.syncingtojournal",
       "format_intent": "text",
       "arguments": [
         {
@@ -8517,8 +8517,8 @@
       "resource": "m696f732e6170702e7761746368737465616479776174636877616974696e6773656e74656e63652e6e6174697665",
       "namespace": "ios.app.watchsteadywatchwaitingsentence",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.watch.count.waitingtocomeover",
       "format_intent": "text",
       "arguments": [
         {
@@ -8587,8 +8587,8 @@
       "resource": "m696f732e6170702e7761746368746f64617968616e6465646c696e652e6e6174697665",
       "namespace": "ios.app.watchtodayhandedline",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.watch.count.handedtoday",
       "format_intent": "text",
       "arguments": [
         {
@@ -8734,8 +8734,8 @@
       "resource": "m696f732e6170702e776174636877616974696e67746f73796e6366726f6d77617463682e6e6174697665",
       "namespace": "ios.app.watchwaitingtosyncfromwatch",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.watch.count.waitingfromwatch",
       "format_intent": "text",
       "arguments": [
         {
@@ -9907,8 +9907,8 @@
       "resource": "m696f732e64617368626f6172642e6e6f7465",
       "namespace": "ios.dashboard",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.dashboard.note.iphone",
       "format_intent": "text",
       "arguments": [
         {
@@ -13956,6 +13956,38 @@
       "selector": null
     },
     {
+      "id": "ios.folders.oncount",
+      "resource": "m696f732e666f6c646572732e6f6e636f756e74",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "ios.folders.oneintro",
       "resource": "m696f732e666f6c646572732e6f6e65696e74726f",
       "namespace": "ios.folders",
@@ -14140,8 +14172,8 @@
       "resource": "m696f732e666f6c646572732e7061676570726f6772657373",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.pageprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -14161,6 +14193,77 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.folders.pageprogresscount",
+      "resource": "m696f732e666f6c646572732e7061676570726f6772657373636f756e74",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.folders.pausedcount",
+      "resource": "m696f732e666f6c646572732e706175736564636f756e74",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.folders.pausedfolder",
@@ -15005,8 +15108,8 @@
       "resource": "m696f732e666f6c646572732e73706c6974",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.oncount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15056,8 +15159,8 @@
       "resource": "m696f732e666f6c646572732e74696c6570726f6772657373",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.tileprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15084,6 +15187,52 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.folders.tileprogresscount",
+      "resource": "m696f732e666f6c646572732e74696c6570726f6772657373636f756e74",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.folders.two",
@@ -15129,8 +15278,8 @@
       "resource": "m696f732e666f6c646572732e77616974696e67",
       "namespace": "ios.folders",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.folders.waitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15145,12 +15294,44 @@
       "selector": null
     },
     {
-      "id": "ios.folders.waitingfolder",
-      "resource": "m696f732e666f6c646572732e77616974696e67666f6c646572",
+      "id": "ios.folders.waitingcount",
+      "resource": "m696f732e666f6c646572732e77616974696e67636f756e74",
       "namespace": "ios.folders",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.folders.waitingfolder",
+      "resource": "m696f732e666f6c646572732e77616974696e67666f6c646572",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": true,
+      "replacement": "ios.folders.waitingfoldercount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15170,6 +15351,45 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.folders.waitingfoldercount",
+      "resource": "m696f732e666f6c646572732e77616974696e67666f6c646572636f756e74",
+      "namespace": "ios.folders",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.folders.whatcomesin",
@@ -22434,8 +22654,8 @@
       "resource": "m696f732e686f6d652e636f6d706f736564746578742e6e6174697665",
       "namespace": "ios.home.composedtext",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.pillwaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -22477,8 +22697,8 @@
       "resource": "m696f732e686f6d652e64657669636569706164",
       "namespace": "ios.home",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.localon.ipad",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
@@ -22489,8 +22709,8 @@
       "resource": "m696f732e686f6d652e6465766963656970686f6e65",
       "namespace": "ios.home",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.localon.iphone",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
@@ -22621,8 +22841,8 @@
       "resource": "m696f732e686f6d652e686973746f7279756e72656164",
       "namespace": "ios.home",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.unreadcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -22689,8 +22909,8 @@
       "resource": "m696f732e686f6d652e6c6f63616c6f6e",
       "namespace": "ios.home",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.localon.iphone",
       "format_intent": "text",
       "arguments": [
         {
@@ -22701,6 +22921,30 @@
           "max": null
         }
       ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.home.localon.ipad",
+      "resource": "m696f732e686f6d652e6c6f63616c6f6e2e69706164",
+      "namespace": "ios.home.localon",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.home.localon.iphone",
+      "resource": "m696f732e686f6d652e6c6f63616c6f6e2e6970686f6e65",
+      "namespace": "ios.home.localon",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
       "protected_slots": [],
       "selector": null
     },
@@ -23213,6 +23457,38 @@
       "selector": null
     },
     {
+      "id": "ios.home.pillwaitingcount",
+      "resource": "m696f732e686f6d652e70696c6c77616974696e67636f756e74",
+      "namespace": "ios.home",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "ios.home.presentation",
       "resource": "m696f732e686f6d652e70726573656e746174696f6e",
       "namespace": "ios.home",
@@ -23593,6 +23869,31 @@
       "selector": null
     },
     {
+      "id": "ios.home.syncingcount",
+      "resource": "m696f732e686f6d652e73796e63696e67636f756e74",
+      "namespace": "ios.home",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "ios.home.taprecoveryback",
       "resource": "m696f732e686f6d652e7461707265636f766572796261636b",
       "namespace": "ios.home",
@@ -23677,8 +23978,8 @@
       "resource": "m696f732e686f6d652e74657374726571756573746564",
       "namespace": "ios.home",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.testrequested.iphone",
       "format_intent": "text",
       "arguments": [
         {
@@ -23689,6 +23990,30 @@
           "max": null
         }
       ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.home.testrequested.ipad",
+      "resource": "m696f732e686f6d652e746573747265717565737465642e69706164",
+      "namespace": "ios.home.testrequested",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.home.testrequested.iphone",
+      "resource": "m696f732e686f6d652e746573747265717565737465642e6970686f6e65",
+      "namespace": "ios.home.testrequested",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
       "protected_slots": [],
       "selector": null
     },
@@ -23914,6 +24239,56 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.home.unreadcount",
+      "resource": "m696f732e686f6d652e756e72656164636f756e74",
+      "namespace": "ios.home",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.home.waitingtosynccount",
+      "resource": "m696f732e686f6d652e77616974696e67746f73796e63636f756e74",
+      "namespace": "ios.home",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.home.watchdiagnosticsblocktitle",
@@ -28677,6 +29052,38 @@
       "selector": null
     },
     {
+      "id": "ios.obsidian.notesprogresscount",
+      "resource": "m696f732e6f6273696469616e2e6e6f74657370726f6772657373636f756e74",
+      "namespace": "ios.obsidian",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "ios.obsidian.notestoolargetosend",
       "resource": "m696f732e6f6273696469616e2e6e6f746573746f6f6c61726765746f73656e64",
       "namespace": "ios.obsidian",
@@ -28744,8 +29151,8 @@
       "resource": "m696f732e6f6273696469616e2e6f666e6f746573696e796f75726a6f75726e616c2e6e6174697665",
       "namespace": "ios.obsidian.ofnotesinyourjournal",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.obsidian.notesprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -31576,8 +31983,8 @@
       "resource": "m696f732e70686f746f732e706167652e70726f6772657373",
       "namespace": "ios.photos.page",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.photos.page.progresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -31599,6 +32006,45 @@
       "selector": null
     },
     {
+      "id": "ios.photos.page.progresscount",
+      "resource": "m696f732e70686f746f732e706167652e70726f6772657373636f756e74",
+      "namespace": "ios.photos.page",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "ios.photos.page.scandone",
       "resource": "m696f732e70686f746f732e706167652e7363616e646f6e65",
       "namespace": "ios.photos.page",
@@ -31615,8 +32061,8 @@
       "resource": "m696f732e70686f746f732e706167652e7363616e6e696e672e70726f6772657373",
       "namespace": "ios.photos.page.scanning",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.photos.page.scanning.progresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -31636,6 +32082,45 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.photos.page.scanning.progresscount",
+      "resource": "m696f732e70686f746f732e706167652e7363616e6e696e672e70726f6772657373636f756e74",
+      "namespace": "ios.photos.page.scanning",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "checked",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.photos.page.scanning.starting",
@@ -31858,8 +32343,8 @@
       "resource": "m696f732e70686f746f732e74696c652e70726f6772657373",
       "namespace": "ios.photos.tile",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.photos.tile.progresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -31879,6 +32364,45 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.photos.tile.progresscount",
+      "resource": "m696f732e70686f746f732e74696c652e70726f6772657373636f756e74",
+      "namespace": "ios.photos.tile",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.photos.tile.scanfailed",
@@ -33107,8 +33631,8 @@
       "resource": "m696f732e70726573656e746174696f6e2e646179686f6d65766965772e6e32",
       "namespace": "ios.presentation.dayhomeview",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.waitingtosynccount",
       "format_intent": "text",
       "arguments": [
         {
@@ -33134,8 +33658,8 @@
       "resource": "m696f732e70726573656e746174696f6e2e646179686f6d65766965772e6e34",
       "namespace": "ios.presentation.dayhomeview",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.waitingtosynccount",
       "format_intent": "text",
       "arguments": [
         {
@@ -33168,8 +33692,8 @@
       "resource": "m696f732e70726573656e746174696f6e2e646179686f6d65766965772e6e35",
       "namespace": "ios.presentation.dayhomeview",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.waitingtosynccount",
       "format_intent": "text",
       "arguments": [
         {
@@ -33339,8 +33863,8 @@
       "resource": "m696f732e70726573656e746174696f6e2e736f6c73746f6e656c69766561637469766974797769646765742e6e34",
       "namespace": "ios.presentation.solstoneliveactivitywidget",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.home.waitingtosynccount",
       "format_intent": "text",
       "arguments": [
         {
@@ -35518,8 +36042,8 @@
       "resource": "m696f732e73637265656e73686f74732e6f66696e796f75726a6f75726e616c2e6e6174697665",
       "namespace": "ios.screenshots.ofinyourjournal",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.screenshots.tileprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -35588,8 +36112,8 @@
       "resource": "m696f732e73637265656e73686f74732e6f6673637265656e73686f7473696e796f75726a6f75726e616c2e6e6174697665",
       "namespace": "ios.screenshots.ofscreenshotsinyourjournal",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.screenshots.pageprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -35637,6 +36161,38 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.screenshots.pageprogresscount",
+      "resource": "m696f732e73637265656e73686f74732e7061676570726f6772657373636f756e74",
+      "namespace": "ios.screenshots",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.screenshots.photoaccessislimitedto",
@@ -35805,6 +36361,38 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.screenshots.tileprogresscount",
+      "resource": "m696f732e73637265656e73686f74732e74696c6570726f6772657373636f756e74",
+      "namespace": "ios.screenshots",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.screenshots.turnonscreenshots",
@@ -36287,8 +36875,8 @@
       "resource": "m696f732e73686172652e6261746368737461747573332e6e6174697665",
       "namespace": "ios.share.batchstatus3",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.share.savedcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -36324,6 +36912,31 @@
         }
       ],
       "selector": null
+    },
+    {
+      "id": "ios.share.couldntcount",
+      "resource": "m696f732e73686172652e636f756c646e74636f756e74",
+      "namespace": "ios.share",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.share.detail",
@@ -36506,6 +37119,31 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.share.savedcount",
+      "resource": "m696f732e73686172652e7361766564636f756e74",
+      "namespace": "ios.share",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.share.updatejournal",
@@ -37939,8 +38577,8 @@
       "resource": "m696f732e736f75726365696e74616b65666f726d617474696e672e6d696e61676f",
       "namespace": "ios.sourceintakeformatting",
       "owner": "ios",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "ios.sourceintakeformatting.minutesago",
       "format_intent": "text",
       "arguments": [
         {
@@ -37985,6 +38623,31 @@
         }
       ],
       "selector": null
+    },
+    {
+      "id": "ios.sourceintakeformatting.minutesago",
+      "resource": "m696f732e736f75726365696e74616b65666f726d617474696e672e6d696e7574657361676f",
+      "namespace": "ios.sourceintakeformatting",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.sourceintakeformatting.n1hour",
@@ -43152,6 +43815,106 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "ios.watch.count.handedtoday",
+      "resource": "m696f732e77617463682e636f756e742e68616e646564746f646179",
+      "namespace": "ios.watch.count",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.watch.count.syncingtojournal",
+      "resource": "m696f732e77617463682e636f756e742e73796e63696e67746f6a6f75726e616c",
+      "namespace": "ios.watch.count",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.watch.count.waitingfromwatch",
+      "resource": "m696f732e77617463682e636f756e742e77616974696e6766726f6d7761746368",
+      "namespace": "ios.watch.count",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "ios.watch.count.waitingtocomeover",
+      "resource": "m696f732e77617463682e636f756e742e77616974696e67746f636f6d656f766572",
+      "namespace": "ios.watch.count",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": 0.0,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "ios.watch.count.watchabandonedcount",

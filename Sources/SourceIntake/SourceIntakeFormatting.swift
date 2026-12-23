@@ -96,7 +96,7 @@ nonisolated enum SourceIntakeFormat {
             return SourceIntakePhrases.justNow
         }
         if elapsed < 3_600 {
-            return AppStrings.ios_sourceintakeformatting_minago("\(Int(elapsed / 60))")
+            return AppStrings.ios_sourceintakeformatting_minutesago(Int(elapsed / 60))
         }
         if elapsed < 86_400 {
             let hours = Int(elapsed / 3_600)

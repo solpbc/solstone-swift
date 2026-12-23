@@ -1,0 +1,27 @@
+{
+  "description": "How many notifications in the journal are unread. The word for unread agrees with 'notifications'.",
+  "context": "the solstone app, speaking to the owner, in notification settings.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "40126057553d0bf532faa9f1e3df85ce2a8f78ee57096c434c42faf553a1b87d",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

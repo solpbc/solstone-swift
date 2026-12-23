@@ -1,0 +1,16 @@
+{
+  "description": "Shown on iPhone when its notifications are on. The sentence names the device, so its case and gender follow the sentence.",
+  "context": "the solstone app, speaking to the owner, in notification settings.",
+  "surfaces": [
+    "home"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "ff875af4053fb43b2ce7e3ef9285b998a294c5eb989456cd3fba4dea2734a6c0",
+  "risk": "routine",
+  "auto_merge": true
+}

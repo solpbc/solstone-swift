@@ -1088,12 +1088,6 @@ ios.home.body8 = não foi possível copiar. selecione o texto e copie-o.
 
 ios.home.body9 = dispositivo
 
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }aguardando
-
-ios.home.deviceipad = este ipad
-
-ios.home.deviceiphone = este iphone
-
 ios.home.done = concluído
 
 ios.home.haptics = Ativa ou desativa a resposta tátil da interface
@@ -1114,15 +1108,11 @@ ios.home.historypair = parear um diário
 
 ios.home.historyunpaired = pareie um diário primeiro para ler o histórico de notificações.
 
-ios.home.historyunread = { $count } sem ler no seu diário. funciona mesmo com os alertas desativados.
-
 ios.home.historyzero = tudo em dia. funciona mesmo com os alertas desativados.
 
 ios.home.localdenied = os alertas estão desativados nos ajustes do sistema. abra Ajustes > Notificações > solstone para ativá-los de novo.
 
 ios.home.localoff = desativadas. você ainda pode ler cada notificação no histórico de notificações.
-
-ios.home.localon = ativadas. { $device } mostra as notificações novas, que somem na próxima sincronização depois que você as lê em outro lugar.
 
 ios.home.localsectionipad = notificações neste ipad
 
@@ -1223,8 +1213,6 @@ ios.home.taprecoveryretry = tentar novamente
 ios.home.taprecoverytitle = não foi possível abrir "{ $title }"
 
 ios.home.taptotestconnectionhealth = toque para testar o estado da conexão
-
-ios.home.testrequested = teste solicitado para { $device }.
 
 ios.home.throughtherelay = pelo retransmissor
 
@@ -1580,8 +1568,6 @@ ios.obsidian.notonthisdevice = não está neste dispositivo
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = { $value0 }{ $slot0 }de{ $slot1 }{ $value1 }{ $slot2 }notas no seu diário
-
 ios.obsidian.savedobsidianchangescantbe = não foi possível ler as alterações salvas do Obsidian agora. tente novamente para recarregá-las.
 
 ios.obsidian.somenotesneedattentionbefore = algumas notas precisam de atenção antes de chegar ao seu diário.
@@ -1736,12 +1722,6 @@ ios.plural.watchelapsedduration.n35 = { $count ->
    *[other] { $value0 } minutos
 }
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
-
 ios.presentation.diagnosticlog.n14 = (nenhum)
 
 ios.presentation.diagnosticlog.n18 = wifi
@@ -1759,8 +1739,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n29 = precisa de atenção
 ios.presentation.shareimporttransferadoption.n48 = precisa de atenção
 
 ios.presentation.shareimporttransferspoolmigrator.n6 = precisa de atenção
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.presentation.solstoneswiftapp.n20 = precisa de atenção
 
@@ -1960,10 +1938,6 @@ ios.screenshots.iosissharingonlythe2 = o ios está compartilhando só as fotos q
 
 ios.screenshots.iosletsthesolstoneapp = o ios só deixa o app solstone procurar capturas de tela novas enquanto ele está em execução, então uma pode demorar para chegar ao seu diário.
 
-ios.screenshots.ofinyourjournal.native = { $value0 }{ $slot0 }de{ $slot1 }{ $value1 }{ $slot2 }no seu diário
-
-ios.screenshots.ofscreenshotsinyourjournal.native = { $value0 }{ $slot0 }de{ $slot1 }{ $value1 }{ $slot2 }capturas de tela no seu diário
-
 ios.screenshots.openscreenshots = abrir capturas de tela
 
 ios.screenshots.photoaccessislimitedto = o acesso às fotos está limitado às fotos que você escolheu.
@@ -2035,8 +2009,6 @@ ios.share.adopt2 = source={ $path } reason=falha na adoção
 ios.share.batchstatus.native = não foi possível salvar{ $slot0 }{ $value0 }{ $slot1 }itens — nada foi adicionado.
 
 ios.share.batchstatus2.native = salvos{ $slot0 }{ $value0 }{ $slot1 }de{ $slot2 }{ $value1 }
-
-ios.share.batchstatus3.native = salvos:{ $slot0 }{ $value0 } ·{ $slot1 }não salvos:{ $slot2 }{ $value1 }
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 

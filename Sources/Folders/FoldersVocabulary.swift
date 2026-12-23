@@ -15,17 +15,20 @@ nonisolated enum FoldersVocabulary {
     static func twoFolders(_ first: String, _ second: String) -> String { AppStrings.ios_folders_two(first, second) }
     static func manyFolders(_ count: Int) -> String { AppStrings.ios_folders_many(Self.grouped(count)) }
     static func splitCounts(on: Int, paused: Int) -> String {
-        AppStrings.ios_folders_split(Self.grouped(on), Self.grouped(paused))
+        AppStrings.joinedMiddleDot([
+            AppStrings.ios_folders_oncount(on, Self.grouped(on)),
+            AppStrings.ios_folders_pausedcount(paused, Self.grouped(paused)),
+        ])
     }
     static func tileProgress(folder: String, done: Int, total: Int) -> String {
-        AppStrings.ios_folders_tileprogress(folder, Self.grouped(done), Self.grouped(total))
+        AppStrings.ios_folders_tileprogresscount(done, folder, Self.grouped(done), Self.grouped(total))
     }
     static func pageProgress(done: Int, total: Int) -> String {
-        AppStrings.ios_folders_pageprogress(Self.grouped(done), Self.grouped(total))
+        AppStrings.ios_folders_pageprogresscount(total, Self.grouped(done), Self.grouped(total))
     }
-    static func waiting(_ count: Int) -> String { AppStrings.ios_folders_waiting(Self.grouped(count)) }
+    static func waiting(_ count: Int) -> String { AppStrings.ios_folders_waitingcount(count, Self.grouped(count)) }
     static func waitingFolder(_ folder: String, count: Int) -> String {
-        AppStrings.ios_folders_waitingfolder(folder, Self.grouped(count))
+        AppStrings.ios_folders_waitingfoldercount(count, folder, Self.grouped(count))
     }
     static var unpaired: String { AppStrings.ios_folders_unpaired() }
     static var journalUpdate: String { AppStrings.ios_folders_journalupdate() }

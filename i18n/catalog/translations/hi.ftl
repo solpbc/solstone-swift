@@ -268,8 +268,6 @@ ios.app.onthisphonedropconfirmtitle = इसे इस डिवाइस से
 
 ios.app.onthisphonedropfromphone = इस डिवाइस से हटाएँ
 
-ios.app.onthisphonedroplocationdescriptor.native = { $value0 }{ $slot0 }यादें
-
 ios.app.onthisphonedropscreencastdescriptor = स्क्रीन वीडियो
 
 ios.app.onthisphonedropsnackbar = "{ $descriptor }" हटा दिया।
@@ -808,23 +806,15 @@ ios.app.watchsteadydetailssummary = विवरण · घड़ी पर { $wa
 
 ios.app.watchsteadyobservingheadline = अभी चालू है
 
-ios.app.watchsteadyphonesyncingsentence.native = { $value0 }{ $slot0 }आपके जर्नल में सिंक हो रहे हैं…
-
 ios.app.watchsteadyquietheadline = अभी शांत
 
 ios.app.watchsteadyreceivingheadline = अभी आ रहा है
-
-ios.app.watchsteadywatchwaitingsentence.native = { $value0 }{ $slot0 }आपकी घड़ी पर हैं और यहाँ आने की प्रतीक्षा में हैं। अपनी घड़ी पास रखें।
 
 ios.app.watchstucknoticetitle = सिंक पर ध्यान देने की ज़रूरत
 
 ios.app.watchtechnicaldetailtitle = तकनीकी विवरण
 
-ios.app.watchtodayhandedline.native = आज ·{ $slot0 }{ $value0 }{ $slot1 }आपके जर्नल तक भेजे गए
-
 ios.app.watchwaitingforphone = आपके iPhone की प्रतीक्षा है
-
-ios.app.watchwaitingtosyncfromwatch.native = { $value0 }{ $slot0 }आपकी घड़ी से सिंक होने की प्रतीक्षा में
 
 ios.app.whatiswaitingsection = क्या प्रतीक्षा में है
 
@@ -1077,8 +1067,6 @@ ios.home.body7 = कॉपी करें
 ios.home.body8 = कॉपी नहीं हो सकी। टेक्स्ट चुनें और कॉपी करें।
 
 ios.home.body9 = डिवाइस
-
-ios.home.composedtext.native = { $value0 }{ $slot0 }·{ $slot1 }{ $value1 }{ $slot2 }प्रतीक्षा में
 
 ios.home.done = हो गया
 
@@ -1552,8 +1540,6 @@ ios.obsidian.notonthisdevice = इस डिवाइस पर नहीं
 
 ios.obsidian.obsidian = Obsidian
 
-ios.obsidian.ofnotesinyourjournal.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }नोट आपके जर्नल में
-
 ios.obsidian.savedobsidianchangescantbe = Obsidian के सहेजे हुए बदलाव अभी पढ़े नहीं जा सकते। उन्हें फिर से लोड करने के लिए फिर कोशिश करें।
 
 ios.obsidian.somenotesneedattentionbefore = कुछ नोट आपके जर्नल तक पहुँच सकें, इसके लिए उन पर ध्यान देने की ज़रूरत है।
@@ -1818,10 +1804,6 @@ ios.screenshots.iosissharingonlythe2 = iOS सिर्फ़ आपकी च�
 
 ios.screenshots.iosletsthesolstoneapp = iOS, solstone ऐप को नए स्क्रीनशॉट की जाँच तभी करने देता है जब ऐप चल रहा हो। इसलिए किसी स्क्रीनशॉट को आपके जर्नल तक पहुँचने में समय लग सकता है।
 
-ios.screenshots.ofinyourjournal.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }आपके जर्नल में
-
-ios.screenshots.ofscreenshotsinyourjournal.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }स्क्रीनशॉट आपके जर्नल में
-
 ios.screenshots.openscreenshots = स्क्रीनशॉट खोलें
 
 ios.screenshots.photoaccessislimitedto = फ़ोटो की अनुमति सिर्फ़ आपकी चुनी हुई फ़ोटो तक है।
@@ -1892,8 +1874,6 @@ ios.share.batchstatus.native = { $value0 }{ $slot0 }आइटम सहेजे
 
 ios.share.batchstatus2.native = { $value1 }{ $slot0 }में से{ $slot1 }{ $value0 }{ $slot2 }सहेजे गए
 
-ios.share.batchstatus3.native = { $value0 }{ $slot0 }सहेजे गए ·{ $slot1 }{ $value1 }{ $slot2 }सहेजे नहीं जा सके
-
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=लेजर पढ़ने योग्य नहीं error={ $String_describing_error }
@@ -1947,8 +1927,6 @@ ios.sourceintakeformatting.lessthanaminute = एक मिनट से कम
 ios.sourceintakeformatting.march = मार्च
 
 ios.sourceintakeformatting.may = मई
-
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }मिनट पहले
 
 ios.sourceintakeformatting.november = नवंबर
 
@@ -2939,12 +2917,6 @@ ios.presentation.shareimporttransferspoolmigrator.n6 = ध्यान देन
 
 ios.presentation.watchtransferspoolmigrator.n27 = ध्यान देने की ज़रूरत
 
-ios.presentation.dayhomeview.n2 = { $value0 } { $value1 }
-
-ios.presentation.dayhomeview.n4 = { $value0 }, { $value1 } { $value2 }
-
-ios.presentation.dayhomeview.n5 = { $value0 }, { $value1 } { $value2 }, { $value3 }
-
 ios.presentation.watchpipelinereducer.n11 = मिला
 
 ios.presentation.watchpipelinereducer.n12 = समाप्त
@@ -2978,8 +2950,6 @@ ios.presentation.mobilesegmenttransferspoolmigrator.n24 = कनेक्शन 
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = ध्यान देने की ज़रूरत
 
 ios.presentation.watchhomeview.n8 = { $value0 }, { $value1 }
-
-ios.presentation.solstoneliveactivitywidget.n4 = { $value0 } { $value1 }
 
 ios.diagnostics.refused.heading = { $count ->
     [one] { $space1 }{ $source } के अस्वीकार किए गए आइटम ({ $count } में से हाल के { $listed }):
@@ -3346,8 +3316,6 @@ ios.photos.tile.scanning = आपकी लाइब्रेरी स्कै
 
 ios.photos.tile.choose = स्कैन हो गया। क्या आएगा यह चुनने के लिए अपना जर्नल खोलें।
 
-ios.photos.tile.progress = { $total } में से { $done } की जाँच हुई
-
 ios.photos.tile.paused = रुका है। कोई फ़ोटो नहीं आ रही है।
 
 ios.photos.tile.albumcheck = फ़ोटो सिंक रुक गया। solstone के अपडेट की जाँच करें।
@@ -3364,15 +3332,11 @@ ios.photos.action.scan = अपनी लाइब्रेरी स्कै�
 
 ios.photos.hint.scan = आपकी फ़ोटो लाइब्रेरी का विवरण स्कैन करता है, ताकि आप जर्नल खोलकर चुन सकें कि क्या आएगा।
 
-ios.photos.page.scanning.progress = { $total } में से { $checked } आइटम स्कैन हो रहे हैं… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं ली गई। स्कैन पूरा होने तक solstone ऐप खुला रखें।
-
 ios.photos.page.scanning.starting = आपकी लाइब्रेरी स्कैन हो रही है… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं ली गई। स्कैन पूरा होने तक solstone ऐप खुला रखें।
 
 ios.photos.page.scandone = स्कैन पूरा हुआ। जब तक आप अपने जर्नल में यह नहीं चुनते कि कितने पुराने समय की फ़ोटो चाहिए, कोई फ़ोटो नहीं आती।
 
 ios.photos.action.choose = चुनें कि क्या आएगा
-
-ios.photos.page.progress = { $total } में से { $done } फ़ोटो की जाँच हुई
 
 ios.photos.page.steady.widen = सब अपडेट है। अपने जर्नल में समय की सीमा बढ़ाएँ, शामिल न की गई फ़ोटो की संख्या देखें, या इसे रोकें या बंद करें।
 
@@ -3439,16 +3403,6 @@ ios.folders.oneintro = इसके चालू रहने पर solstone �
 ios.folders.two = { $first }, { $second }
 
 ios.folders.many = { $count } फ़ोल्डर
-
-ios.folders.split = { $on } चालू · { $paused } रुके
-
-ios.folders.tileprogress = { $folder } · { $total } में से { $done } आपके जर्नल में
-
-ios.folders.pageprogress = { $total } में से { $done } आइटम आपके जर्नल में
-
-ios.folders.waiting = { $count } सिंक की प्रतीक्षा में
-
-ios.folders.waitingfolder = { $folder } · { $count } सिंक की प्रतीक्षा में
 
 ios.folders.unpaired = जर्नल से कनेक्ट करने तक बदलाव इसी डिवाइस पर इंतज़ार में रहते हैं।
 
@@ -3763,8 +3717,6 @@ ios.dashboard.heading = आपका जर्नल डैशबोर्ड �
 ios.dashboard.method = { $biometric } से अनलॉक करें
 
 ios.dashboard.passcode = अपने पासकोड से अनलॉक करें
-
-ios.dashboard.note = इस { $device } पर डैशबोर्ड खुलने से पहले { $biometric } या आपके { $device } के पासकोड का इस्तेमाल करता है। यह जर्नल PIN के साथ या उसके बिना भी काम करता है।
 
 ios.dashboard.passcodenote = इस डिवाइस पर डैशबोर्ड खुलने से पहले आपके डिवाइस के पासकोड का इस्तेमाल करता है। यह जर्नल PIN के साथ या उसके बिना भी काम करता है।
 
@@ -4122,8 +4074,6 @@ ios.heldaudio.shorter = ऑडियो सहेजी गई लंबाई �
 ios.heldaudio.space = कॉपी के लिए पर्याप्त जगह नहीं है। पहले इस डिवाइस पर जगह खाली करें।
 ios.heldaudio.stored = सहेजी गई लंबाई अमान्य है
 ios.heldaudio.title = पुराना ऑडियो
-ios.home.deviceipad = यह iPad
-ios.home.deviceiphone = यह iPhone
 ios.home.historyconnection = कनेक्शन का विवरण
 ios.home.historylocked = आपका जर्नल लॉक है।
 ios.home.historyoffline = अभी आपके जर्नल से कनेक्शन नहीं बन सकता।
@@ -4131,11 +4081,9 @@ ios.home.historyolder = सूचना इतिहास पढ़ने क�
 ios.home.historyopen = सूचना इतिहास खोलें
 ios.home.historypair = जर्नल की जोड़ी बनाएँ
 ios.home.historyunpaired = सूचना इतिहास पढ़ने के लिए पहले जर्नल की जोड़ी बनाएँ।
-ios.home.historyunread = आपके जर्नल में { $count } अपठित हैं। अलर्ट बंद होने पर भी काम करता है।
 ios.home.historyzero = सब पूरा है। अलर्ट बंद होने पर भी काम करता है।
 ios.home.localdenied = सिस्टम सेटिंग्स में अलर्ट बंद हैं। इन्हें फिर चालू करने के लिए सेटिंग्स > सूचनाएँ > solstone खोलें।
 ios.home.localoff = बंद है। सूचना इतिहास में हर सूचना अब भी पढ़ी जा सकती है।
-ios.home.localon = चालू है। नई सूचनाएँ { $device } पर दिखती हैं और कहीं और पढ़े जाने के बाद अगले सिंक पर हट जाती हैं।
 ios.home.localsectionipad = इस iPad पर सूचनाएँ
 ios.home.localsectioniphone = इस iPhone पर सूचनाएँ
 ios.home.localtest = जाँच सूचना भेजें
@@ -4148,7 +4096,6 @@ ios.home.taprecoveryoffline = अभी आपके जर्नल से क�
 ios.home.taprecoveryolder = यह सूचना खुलने से पहले आपके जर्नल को अपडेट की ज़रूरत है।
 ios.home.taprecoveryretry = फिर कोशिश करें
 ios.home.taprecoverytitle = "{ $title }" खोला नहीं जा सका
-ios.home.testrequested = { $device } के लिए जाँच का अनुरोध किया गया।
 ios.home.tile.a11y.hint = इस टाइल को खोलता है
 ios.home.tile.a11y.kind = टाइल
 ios.home.tile.a11y.moved = { $count } में से स्थान { $position } पर रखा गया

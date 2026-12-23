@@ -99,7 +99,10 @@ nonisolated enum ShareImportCopy {
         case (let saved, 0) where saved > 1:
             AppStrings.ios_share_batchstatus2_native("\(saved)", "\(saved)")
         case (let saved, let failed) where saved > 0 && failed > 0:
-            AppStrings.ios_share_batchstatus3_native("\(saved)", "\(failed)")
+            AppStrings.joinedMiddleDot([
+                AppStrings.ios_share_savedcount(saved),
+                AppStrings.ios_share_couldntcount(failed),
+            ])
         case (0, 1):
             // The caller renders the single failed item's reason-rich copy directly.
             ""
