@@ -6,10 +6,11 @@ import SwiftUI
 
 /// Runs the store age check at launch and says what the app shows while it decides.
 ///
-/// Until the first check of a foreground launch settles, the app's own content is not built, so
-/// nothing it starts (the connection, a drain, a source) runs ahead of the answer. A launch iOS
-/// starts in the background shows the content the last check allowed and asks at the next
-/// foreground.
+/// A launch shows what the last check allowed and asks again when it reaches the foreground. An
+/// ordinary launch reports `.background` before `.active` (seen on iOS 27.2), so a person whom a
+/// check newly stops or holds sees the app's content until the answer arrives, about a second.
+/// That is accepted: waiting instead would put a blank screen in front of everyone at every cold
+/// start, for as long as Apple takes to answer. A saved stop or hold shows from the first frame.
 @MainActor
 @Observable
 final class AgeSignalModel {
@@ -97,8 +98,8 @@ final class AgeSignalModel {
             guard !self.isChecking, !self.checkedThisLaunch || comingBack else { return nil }
             return Task { await self.check() }
         case .background:
-            // A launch iOS starts in the background runs as the last check left it; one the person
-            // leaves mid-check waits for the answer.
+            // Any launch that starts here, ordinary ones included, runs as the last check left it;
+            // one the person leaves mid-check waits for the answer.
             if self.presentation == .waiting, !self.checkedThisLaunch, !self.isChecking {
                 self.presentation = .content
             }

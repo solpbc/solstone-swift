@@ -1966,8 +1966,8 @@ struct SolstoneSwiftApp: App {
             }
             self.handleScenePhase(oldPhase, newPhase)
         }
-        // The first foreground's work waits for the launch check; it runs once the check lets
-        // the app go, and again when a parent approves a hold.
+        // Work skipped while the app was waiting, stopped or held runs once its content is
+        // allowed, as when a parent approves a hold.
         .onChange(of: self.ageSignal.allowsActivity) { _, allowed in
             self.appDelegate.pushManager.setForegroundActive(allowed && self.scenePhase == .active)
 #if SOLSTONE_PHOTOS_LIBRARY
