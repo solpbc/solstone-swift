@@ -2366,7 +2366,7 @@ ios.watch.ledgertimestampparts6 = అందిన సమయం { $hole1 }
 
 ios.watch.legacynotprovided = లెగసీ / ఇవ్వలేదు
 
-ios.watch.line = జర్నల్ తెలియదు
+ios.watch.line = జర్నల్ వెర్షన్ తెలియదు
 
 ios.watch.makedecoder = చెల్లని మార్పు-తేదీ బిట్ నమూనా
 

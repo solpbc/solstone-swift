@@ -2374,7 +2374,7 @@ ios.watch.ledgertimestampparts6 = मिलने का समय { $hole1 }
 
 ios.watch.legacynotprovided = पुराना / नहीं दिया गया
 
-ios.watch.line = जर्नल की जानकारी नहीं है
+ios.watch.line = जर्नल का वर्शन मालूम नहीं
 
 ios.watch.makedecoder = बदलाव की तारीख का बिट पैटर्न मान्य नहीं
 

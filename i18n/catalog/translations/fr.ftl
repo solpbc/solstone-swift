@@ -2374,7 +2374,7 @@ ios.watch.ledgertimestampparts6 = réception à { $hole1 }
 
 ios.watch.legacynotprovided = ancien / non fourni
 
-ios.watch.line = journal inconnu
+ios.watch.line = version du journal inconnue
 
 ios.watch.makedecoder = représentation binaire invalide de la date de modification
 

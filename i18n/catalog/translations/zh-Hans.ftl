@@ -2374,7 +2374,7 @@ ios.watch.ledgertimestampparts6 = 收到于 { $hole1 }
 
 ios.watch.legacynotprovided = 旧版 / 未提供
 
-ios.watch.line = journal 未知
+ios.watch.line = journal 版本未知
 
 ios.watch.makedecoder = 无效的修改日期位模式
 

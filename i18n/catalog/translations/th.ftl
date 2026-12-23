@@ -3511,7 +3511,7 @@ ios.watch.ledgertimestampparts6 = รับเมื่อ { $hole1 }
 
 ios.watch.legacynotprovided = รูปแบบเดิม / ไม่ได้ระบุ
 
-ios.watch.line = ไม่ทราบว่าเป็น journal ใด
+ios.watch.line = ไม่ทราบเวอร์ชันของ journal
 
 ios.watch.makedecoder = รูปแบบบิตของวันที่แก้ไขไม่ถูกต้อง
 

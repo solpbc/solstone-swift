@@ -2374,7 +2374,7 @@ ios.watch.ledgertimestampparts6 = လက်ခံခဲ့ချိန် { $hol
 
 ios.watch.legacynotprovided = အဟောင်း / မပေးထားပါ
 
-ios.watch.line = ဂျာနယ်ကို မသိရသေးပါ
+ios.watch.line = ဂျာနယ် ဗားရှင်း မသိရသေးပါ
 
 ios.watch.makedecoder = ပြင်ဆင်သည့်ရက်စွဲ၏ bit ပုံစံ မမှန်ပါ
 

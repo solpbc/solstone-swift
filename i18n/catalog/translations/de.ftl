@@ -3588,7 +3588,7 @@ ios.watch.ledgertimestampparts6 = empfangen um { $hole1 }
 
 ios.watch.legacynotprovided = Legacy / nicht angegeben
 
-ios.watch.line = Journal unbekannt
+ios.watch.line = Journalversion unbekannt
 
 ios.watch.makedecoder = ungültiges Bitmuster des Änderungsdatums
 
