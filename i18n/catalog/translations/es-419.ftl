@@ -20,11 +20,11 @@ ios.app.agesignalunder13 = solstone es para personas de 13 años o más.
 
 ios.app.agesignalupdatedescription = la clasificación de edad de solstone en el App Store cambió.
 
-ios.app.at = { $relativeDay } a las { $shortTime }
+ios.app.at = { $relativeDay }, { $shortTime }
 
 ios.app.audio = audio
 
-ios.app.audioattentionmicrophoneoff = micrófono desactivado.
+ios.app.audioattentionmicrophoneoff = el acceso al micrófono está desactivado.
 
 ios.app.audioattentionnotrunning = el audio no está activo.
 
@@ -86,7 +86,7 @@ ios.app.decktoggletitle = mostrar u ocultar fuentes
 
 ios.app.details = detalles
 
-ios.app.diagnostic = almacenamiento de segmentos del móvil no disponible source=app-group
+ios.app.diagnostic = almacenamiento de segmentos móviles no disponible source=app-group
 
 ios.app.diagnostic2 = cola de transferencia no disponible source=app-group
 
@@ -458,7 +458,7 @@ ios.app.screencastattentionnotsaved = no se pudo guardar el video de la pantalla
 
 ios.app.screencastattentionnovideo = no se guardó el video de la pantalla.
 
-ios.app.screencastattentionstoragelow = queda poco espacio.
+ios.app.screencastattentionstoragelow = queda poco espacio en este dispositivo.
 
 ios.app.screencastdeliverytitle = entrega
 
@@ -710,7 +710,7 @@ ios.app.watchpipelineabandonedsubtext = se eliminó el audio de tu reloj
 
 ios.app.watchpipelineconfirming = confirmando con tu iphone
 
-ios.app.watchpipelinehandedoff = traspaso a tu iphone
+ios.app.watchpipelinehandedoff = traspasado a tu iphone
 
 ios.app.watchpipelinehandoffstucknextstep = mantén abierta la app de solstone aquí mientras tu diario se pone al día.
 
@@ -1088,7 +1088,7 @@ ios.home.panecontent = registro de eventos
 
 ios.home.panecontent12.native = red local
 
-ios.home.panecontent13.native = sondeo en curso
+ios.home.panecontent13.native = revisando la conexión
 
 ios.home.panecontent2 = mantén presionado para copiar la instantánea de diagnóstico
 
@@ -1150,7 +1150,7 @@ ios.intents.text3 = abrir la app de solstone
 
 ios.intents.turnonaudio = activar audio
 
-ios.journalevents.importline = Importación: completa, { $imported } importados, { $skipped } omitidos
+ios.journalevents.importline = Importación: completa, importados: { $imported }, omitidos: { $skipped }
 
 ios.journalevents.importline2 = Importación: fallida, { $reason }
 
@@ -1186,7 +1186,7 @@ ios.liveactivity.waitingtosync = en espera de sincronizar
 
 ios.liveactivity.yourjournalsection = tu diario
 
-ios.location.activesubtextpaired = agrega dónde pasa tu día a tu diario mientras esto está activado.
+ios.location.activesubtextpaired = agrega a tu diario dónde pasa tu día mientras esto está activado.
 
 ios.location.activesubtextunpaired = agrega dónde pasa tu día, en este dispositivo mientras esto está activado.
 
@@ -1294,7 +1294,7 @@ ios.location.usesthecompletepicturefrom = Usa el panorama completo de ahora en a
 
 ios.lookup.about.licenses = licencias
 
-ios.lookup.migration.choice.body.fallback = el mismo dispositivo conserva el nombre y el historial del anterior y le quita al anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos.
+ios.lookup.migration.choice.body.fallback = "el mismo dispositivo" conserva el nombre y el historial del anterior y le quita al anterior el acceso a tu diario. "dispositivo nuevo" conserva ambos dispositivos.
 
 ios.lookup.migration.choice.defer = ahora no
 
@@ -1514,7 +1514,7 @@ ios.obsidian.changesfromanothervaultstay = los cambios de otra bóveda se quedan
 
 ios.obsidian.checknow = revisar ahora
 
-ios.obsidian.checkswhilethisappis = revisa mientras esta app está abierta. ios también puede permitir una revisión en segundo plano.
+ios.obsidian.checkswhilethisappis = las revisiones se hacen mientras esta app está abierta. ios también puede permitir una revisión en segundo plano.
 
 ios.obsidian.chooseavault = elegir una bóveda
 
@@ -1576,9 +1576,9 @@ ios.pairing.body3 = apunta este dispositivo al código
 
 ios.pairing.cameraunavailablemessage = el acceso a la cámara está desactivado para solstone. actívalo en Configuración o pega un enlace de vinculación en su lugar.
 
-ios.pairing.cameraunavailablemessage2 = la cámara no está permitida en este dispositivo. pega un enlace de vinculación.
+ios.pairing.cameraunavailablemessage2 = la cámara no está permitida en este dispositivo. pega un enlace de vinculación en su lugar.
 
-ios.pairing.cameraunavailablemessage3 = la cámara no está disponible en este dispositivo. pega un enlace de vinculación.
+ios.pairing.cameraunavailablemessage3 = la cámara no está disponible en este dispositivo. pega un enlace de vinculación en su lugar.
 
 ios.pairing.errormessage = escribe un enlace de vinculación válido.
 
@@ -1588,7 +1588,7 @@ ios.pairing.localnetworkoff = el acceso a la red local está desactivado para la
 
 ios.pairing.message.native.bytes = este dispositivo y tu diario están en redes distintas.{ $slot0 }este dispositivo:{ $slot1 }{ $value0 }{ $slot2 }tu diario:{ $slot3 }{ $value1 }{ $slot4 }conecta ambos a la misma wi-fi y luego vuelve a intentarlo.{ $slot5 }activar la red privada en tu diario permite que tus dispositivos lleguen a él desde cualquier lugar.
 
-ios.pairing.message10 = la ventana de vinculación se cerró. muestra un código de vinculación nuevo en tu diario y luego vuelve a intentarlo.
+ios.pairing.message10 = se acabó el tiempo para vincular. muestra un código de vinculación nuevo en tu diario y luego vuelve a intentarlo.
 
 ios.pairing.message11 = el servidor de retransmisión se conectó al diario equivocado.
 
@@ -1736,7 +1736,7 @@ ios.safarisource.notpaired = no se recibe nada hasta que vincules.
 
 ios.safarisource.onceitssetopenany = cuando esté configurado, abre cualquier sitio en Safari y luego abre solstone desde el menú de página para revisar que esté activado.
 
-ios.safarisource.onceitssetopenany2 = cuando esté configurado, abre cualquier sitio en Safari y luego abre solstone desde el botón de extensiones en la barra de dirección para revisar que esté activado.
+ios.safarisource.onceitssetopenany2 = cuando esté configurado, abre cualquier sitio en Safari y luego abre solstone desde el botón de extensiones en la barra de direcciones para revisar que esté activado.
 
 ios.safarisource.oneswitchinsettingsflip = un interruptor en Configuración. actívalo y luego vuelve aquí.
 
@@ -1758,11 +1758,11 @@ ios.safarisource.theextensionisoffturn = la extensión está desactivada. actív
 
 ios.safarisource.toturnitonor = para activar o desactivar, en Safari, abre el menú de página y luego Administrar extensiones.
 
-ios.safarisource.toturnitonor2 = para activar o desactivar, en Safari, toca el botón de extensiones en la barra de dirección y luego Administrar extensiones.
+ios.safarisource.toturnitonor2 = para activar o desactivar, en Safari, toca el botón de extensiones en la barra de direcciones y luego Administrar extensiones.
 
 ios.safarisource.turnitonoroff = actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el menú de página de Safari.
 
-ios.safarisource.turnitonoroff2 = actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de dirección de Safari.
+ios.safarisource.turnitonoroff2 = actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de direcciones de Safari.
 
 ios.safarisource.turnontheextension = activar la extensión
 
@@ -1798,7 +1798,7 @@ ios.screenshots.choosehowfarbackto = elige desde cuándo incluir las capturas de
 
 ios.screenshots.couldntcountyourscreenshots = no se pudieron contar tus capturas de pantalla.
 
-ios.screenshots.iosissharingonlythe = ios solo comparte las fotos que elegiste. para activar las capturas nuevas, permite el acceso completo en Configuración de ios.
+ios.screenshots.iosissharingonlythe = ios solo comparte las fotos que elegiste, así que no pueden entrar capturas de pantalla nuevas. para activar esta función, permite el acceso completo en Configuración de ios.
 
 ios.screenshots.iosissharingonlythe2 = ios solo comparte las fotos que elegiste, así que no llegan capturas nuevas. permite el acceso completo en Configuración de ios.
 
@@ -1970,7 +1970,7 @@ ios.sourcevocabularyswift.thisdevicescertificate = el certificado de este dispos
 
 ios.sourcevocabularyswift.todayitlivesona = hoy está en una computadora tuya.
 
-ios.sourcevocabularyswift.whatyousharestayson = lo que compartes se queda en este dispositivo y no se procesa hasta que conectas un diario.
+ios.sourcevocabularyswift.whatyousharestayson = lo que compartes se queda en este dispositivo y no se procesa hasta que conectes un diario.
 
 ios.statuspane.na = no disponible
 
@@ -2088,7 +2088,7 @@ ios.transfer.networkdetail = reintentando: red
 
 ios.transfer.networkdetail2 = reintentando: red ({ $bounded })
 
-ios.transfer.performreconcileactivesegments = relanzamiento incompleto, fuente sin resolver
+ios.transfer.performreconcileactivesegments = reinicio tras un cierre inesperado, fuente sin resolver
 
 ios.transfer.quarantineobserverresidue = tamaño no disponible
 
@@ -2234,7 +2234,7 @@ ios.tunnel.label4 = cambió la red
 
 ios.tunnel.lines.native = huella del diario:{ $slot0 }{ $value0 }
 
-ios.tunnel.next = espera del broker: activa hace { $age } s, nuevos intentos de conexión: { $reraceCount }, siguiente en { $next }
+ios.tunnel.next = espera del broker: activa desde hace { $age } s, nuevos intentos de conexión: { $reraceCount }, siguiente en { $next }
 
 ios.tunnel.ownerlines = y { $omittedCount } más
 
@@ -2270,7 +2270,7 @@ ios.tunnel.probeconnection2.native = sonda disponible
 
 ios.tunnel.probefailed = no se pudo sondear
 
-ios.tunnel.probenotreachable = sonda no alcanzable
+ios.tunnel.probenotreachable = sonda no accesible
 
 ios.tunnel.route = directa fijada
 
@@ -2286,7 +2286,7 @@ ios.tunnel.shouldschedulereconnect2 = el servidor de retransmisión denegó el a
 
 ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
-ios.tunnel.startlivenessprobe2 = sonda no alcanzable durante subidas activas
+ios.tunnel.startlivenessprobe2 = sonda no accesible durante subidas activas
 
 ios.tunnel.transportclosed = transporte cerrado
 
@@ -2468,7 +2468,7 @@ ios.watch.relayassessmenttext12 = sin cola activa
 
 ios.watch.relayassessmenttext13 = entradas huérfanas de la cola de Apple
 
-ios.watch.relayassessmenttext14 = desacuerdo puntual entre la cola de la app y la de Apple
+ios.watch.relayassessmenttext14 = discrepancia puntual entre la cola de la app y la de Apple
 
 ios.watch.relayassessmenttext15 = falla reciente de transferencia estructurada: { $domain } { $code } { $hole3 }
 
@@ -2518,7 +2518,7 @@ ios.watch.sessionhistoryrows11 = sesiones que este dispositivo no ha recibido
 
 ios.watch.sessionhistoryrows12 = rechazo al iniciar
 
-ios.watch.sessionhistoryrows13 = térmico en la última revisión
+ios.watch.sessionhistoryrows13 = estado térmico en la última revisión
 
 ios.watch.sessionhistoryrows14 = lecturas con tiempo de audio en cero en la última revisión
 
@@ -2534,7 +2534,7 @@ ios.watch.sessionhistoryrows5 = último audio confirmado
 
 ios.watch.sessionhistoryrows6 = aviso de ubicación
 
-ios.watch.sessionhistoryrows7 = bajo consumo en la última revisión
+ios.watch.sessionhistoryrows7 = modo de bajo consumo en la última revisión
 
 ios.watch.sessionhistoryrows8 = resultado
 
@@ -2544,7 +2544,7 @@ ios.watch.sessionhistorystarttiming = tiempos de inicio
 
 ios.watch.setupstepaccessibilitylabel.native = paso{ $slot0 }{ $value0 }{ $slot1 }de{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 
-ios.watch.staleprogresstext = no se muestra el avance - la instantánea está desactualizada (al { $hole1 })
+ios.watch.staleprogresstext = no se muestra el avance - la instantánea está desactualizada ({ $hole1 })
 
 ios.watch.start = audio no disponible
 
@@ -2598,7 +2598,7 @@ ios.watch.watchsnapshotrows12 = versión de watchOS
 
 ios.watch.watchsnapshotrows2 = evidencia de diagnóstico
 
-ios.watch.watchsnapshotrows3 = hay que desbloquear el iphone después de reiniciarlo para poder conectarse
+ios.watch.watchsnapshotrows3 = desbloqueo del iphone necesario tras reiniciar para poder conectarse
 
 ios.watch.watchsnapshotrows4 = el receptor tiene contenido pendiente
 
@@ -2616,9 +2616,9 @@ ios.watchconnectivity.notavailableoniphone = no disponible en iphone
 
 ios.watchconnectivity.watchconnectivityunavailable = conectividad del reloj no disponible
 
-ios.watchelapsedduration.m = { $value0 }m
+ios.watchelapsedduration.m = { $value0 } min
 
-ios.watchelapsedduration.s = { $value0 }s
+ios.watchelapsedduration.s = { $value0 } s
 
 ios.watchhomeview.turnsthesolstoneappon = inicia el audio
 
@@ -2972,7 +2972,7 @@ ios.presentation.watchpipelinereducer.n94 = no se puede analizar
 
 ios.presentation.watchpipelinereducer.n95 = no se puede analizar
 
-ios.presentation.watchpipelinereducer.n153 = { $value0 }s
+ios.presentation.watchpipelinereducer.n153 = { $value0 } s
 
 ios.presentation.watchpipelinereducer.n157 = con coincidencia
 
@@ -3004,7 +3004,7 @@ ios.diagnostics.refused.field.segment = segmento { $value }
 
 ios.diagnostics.refused.field.reason = motivo { $value }
 
-ios.diagnostics.refused.repaired = se reparó desde { $value }
+ios.diagnostics.refused.repaired = reparado a partir de { $value }
 
 ios.diagnostics.sync.heading = --- estado de sincronización por fuente ---
 
@@ -3032,7 +3032,7 @@ ios.diagnostics.age.minutes = { $value } min
 
 ios.diagnostics.age.hours = { $hours } h { $minutes } min
 
-ios.lookup.migration.choice.body.arguments = el mismo dispositivo conserva el nombre y el historial de "{ $previous_device_label }" y le quita al dispositivo anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos.
+ios.lookup.migration.choice.body.arguments = "el mismo dispositivo" conserva el nombre y el historial de "{ $previous_device_label }" y le quita al dispositivo anterior el acceso a tu diario. "dispositivo nuevo" conserva ambos dispositivos.
 
 ios.lookup.migration.replace.confirm.title.arguments = ¿reemplazar "{ $selected_device_label }"?
 
@@ -3358,7 +3358,7 @@ ios.screenshots.whatittakesin.withphotos = mientras las capturas de pantalla est
 
 ios.intake.count.photos = { $count ->
     [one] { $display } foto
-    [many] { $display } fotos
+    [many] { $display } de fotos
    *[other] { $display } fotos
 }
 
@@ -3476,7 +3476,7 @@ ios.folders.otheroff = solo los tipos de archivo que eliges van a tu diario. la 
 
 ios.folders.needattentionmany = { $count } carpetas requieren atención
 
-ios.folders.alreadyadded = { $folder } ya está agregada.
+ios.folders.alreadyadded = la carpeta { $folder } ya está agregada.
 
 ios.folders.openfolder = abrir { $folder }
 
@@ -3676,7 +3676,7 @@ ios.folders.honesty.ipad = la app revisa si hay cambios mientras está abierta. 
 
 ios.folders.attention.tile = no se puede abrir { $folder }.
 
-ios.folders.attention.reason = la app de solstone ya no puede abrir { $folder }. vuelve a elegirla en Archivos para seguir recibiendo cambios.
+ios.folders.attention.reason = la app de solstone ya no puede abrir { $folder }. vuelve a elegir la carpeta en Archivos para seguir recibiendo cambios.
 
 ios.folders.attention.action = elegir la carpeta
 
@@ -3852,7 +3852,7 @@ ios.addmore.import.choosefiles.hint = abre el selector de archivos para traer ar
 
 ios.addmore.import.browseall = explorar todos los importadores en tu diario
 
-ios.addmore.import.browseall.detail = consulta cada app y formato que tu diario puede traer
+ios.addmore.import.browseall.detail = consulta todas las apps y formatos que tu diario puede importar
 
 ios.addmore.otherdevices.usedon = usado en { $devices }
 
@@ -4115,7 +4115,7 @@ ios.glow.state.cameradeniedsheet = el acceso a la cámara está desactivado para
 ios.glow.state.cameraunavailable = cámara no disponible
 ios.glow.state.micdenied.desktop = micrófono desactivado · solo escritura
 ios.glow.state.micdenied.mobile = micrófono desactivado · modo de escritura
-ios.glow.state.miclost = micrófono desconectado · cambió a escritura
+ios.glow.state.miclost = micrófono desconectado · ahora en modo de escritura
 ios.glow.state.micselectedmissing = el micrófono elegido no está conectado · solo escritura
 ios.glow.state.micselectedmissing.mobile = el micrófono elegido no está conectado · modo de escritura
 ios.glow.state.micunavailable = el micrófono no está disponible · solo escritura
@@ -4134,13 +4134,13 @@ ios.heldaudio.floor = duración guardada en el mínimo de 1 s
 ios.heldaudio.format = no es AAC mono de 16 kHz
 ios.heldaudio.frames = el archivo no indica duración, pero tiene tramas de audio
 ios.heldaudio.limit = hay demasiado audio para un solo archivo zip. al copiar, los originales no se tocaron.
-ios.heldaudio.mixed = sin una sola frecuencia de entrada
+ios.heldaudio.mixed = sin una frecuencia de entrada única
 ios.heldaudio.none = ahora no hay audio anterior en espera aquí.
 ios.heldaudio.partial = archivos de audio en esta copia · { $ready } de { $total }
-ios.heldaudio.rate24 = coincide con una entrada de 24 kHz
-ios.heldaudio.rate44 = coincide con una entrada de 44.1 kHz
+ios.heldaudio.rate24 = coherente con una entrada de 24 kHz
+ios.heldaudio.rate44 = coherente con una entrada de 44.1 kHz
 ios.heldaudio.rate48 = coincide con una entrada de 48 kHz
-ios.heldaudio.rate8 = coincide con una entrada de 8 kHz
+ios.heldaudio.rate8 = coherente con una entrada de 8 kHz
 ios.heldaudio.rounding = ×1, solo redondeo
 ios.heldaudio.save = guardar una copia
 ios.heldaudio.sharefailed = no se pudo compartir la copia. elige otro destino.
@@ -4194,7 +4194,7 @@ ios.onboarding.demodevices = dispositivos
 ios.onboarding.demonetwork = red
 ios.onboarding.demopair = vincular un dispositivo
 ios.onboarding.dependency = conecta tu diario para configurar esto. mientras tanto, puedes seguir reuniendo recuerdos en este dispositivo.
-ios.onboarding.devices = en la vista de red, desplázate hasta dispositivos y elige vincular un dispositivo.
+ios.onboarding.devices = en la vista de red, desplázate hasta "dispositivos" y elige "vincular un dispositivo".
 ios.onboarding.havejournal = ya tengo un diario
 ios.onboarding.help = muéstrame dónde
 ios.onboarding.linux = linux
@@ -4208,14 +4208,14 @@ ios.onboarding.mac = mac
 ios.onboarding.more = en un teléfono, empieza con "más".
 ios.onboarding.newjournal = crear tu diario
 ios.onboarding.ondevice = en este dispositivo
-ios.onboarding.range = conecta primero tu diario para elegir una sola vez cuánto hacia atrás ir.
+ios.onboarding.range = conecta primero tu diario para elegir una sola vez hasta dónde retroceder.
 ios.onboarding.replay = volver a reproducir la animación
 ios.onboarding.starthint = abre inicio sin conectar un diario
 ios.onboarding.startlocal = empecemos a recordar
 ios.onboarding.syncmark = al confirmar, tus recuerdos en espera irán a este diario.
 ios.onboarding.windows = windows
 ios.photos.action.turnoff = desactivar fotos
-ios.photos.turnoff.body = esto detiene fotos para tu diario y quita los detalles de la fototeca examinada. las fotos que ya están en tu diario se quedan y no cambia nada en tu fototeca.
+ios.photos.turnoff.body = esto detiene las fotos para tu diario y quita los detalles de la fototeca examinada. las fotos que ya están en tu diario se quedan y no cambia nada en tu fototeca.
 ios.photos.turnoff.title = ¿desactivar fotos?
 ios.safarisource.deliveryattention = algunas páginas de Safari no pudieron entrar en tu diario y se quedaron en este dispositivo.
 ios.shortcuts.audio.afteroff = { $applicationName } audio desactivado

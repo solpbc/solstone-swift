@@ -2094,7 +2094,7 @@ ios.transfer.quarantineobserverresidue = အရွယ်အစား မရန�
 
 ios.transfer.quarantineobserverresidue2 = source={ $path } reason=0-byte ဖိုင် ဖယ်ပစ်မှု မအောင်မြင်ပါ
 
-ios.transfer.quarantineobserverresidue3.native = ကျန်ရစ်သည့် အပိုင်း
+ios.transfer.quarantineobserverresidue3.native = ကျန်ရစ်သည့် အပိုင်းငယ်
 
 ios.transfer.receiptshortdetail = ဤအသံဖိုင်ထဲရှိ ဖိုင်တစ်ဖိုင်ကို ဖတ်မရခဲ့ပါ။ ဤစက်ပေါ်တွင် ရှိနေဆဲဖြစ်သည်။
 

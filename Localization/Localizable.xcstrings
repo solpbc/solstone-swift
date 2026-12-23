@@ -1224,7 +1224,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "confirme la marque de ton journal pour voir les synchronisations, les outils d’importation d’apps et les sources sur tes autres appareils."
+            "value": "confirme la marque de ton journal pour voir les synchronisations du journal, les outils d’importation d’apps et les sources sur tes autres appareils."
           }
         },
         "hi": {
@@ -1794,7 +1794,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "consulta cada app y formato que tu diario puede traer"
+            "value": "consulta todas las apps y formatos que tu diario puede importar"
           }
         },
         "fr": {
@@ -2440,7 +2440,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "rechercher sources et importations"
+            "value": "rechercher des sources et des importations"
           }
         },
         "hi": {
@@ -2504,7 +2504,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "rechercher appareils, apps ou exports…"
+            "value": "rechercher des appareils, des apps ou des exports…"
           }
         },
         "hi": {
@@ -2760,7 +2760,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "disponible sur tes autres appareils"
+            "value": "disponibles sur tes autres appareils"
           }
         },
         "hi": {
@@ -3092,7 +3092,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "già in inizio"
+            "value": "già nella schermata di inizio"
           }
         },
         "my": {
@@ -3778,7 +3778,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ a las ⁨%2$@⁩"
+            "value": "⁨%1$@⁩, ⁨%2$@⁩"
           }
         },
         "fr": {
@@ -3906,7 +3906,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "micrófono desactivado."
+            "value": "el acceso al micrófono está desactivado."
           }
         },
         "fr": {
@@ -4360,7 +4360,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "mets en pause pour lire"
+            "value": "mets en pause pour lire cet audio"
           }
         },
         "hi": {
@@ -4936,7 +4936,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app commence à recevoir l’audio sur cet appareil et il va dans ton journal."
+            "value": "l’app commence à recevoir l’audio sur cet appareil, et l’audio va dans ton journal."
           }
         },
         "hi": {
@@ -5954,7 +5954,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "almacenamiento de segmentos del móvil no disponible source=app-group"
+            "value": "almacenamiento de segmentos móviles no disponible source=app-group"
           }
         },
         "fr": {
@@ -7368,7 +7368,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu peux quitter cet écran. la synchronisation continue tant que le système le permet."
+            "value": "tu peux passer à une autre app. la synchronisation continue tant que le système le permet."
           }
         },
         "hi": {
@@ -8916,7 +8916,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "rimuovere un riquadro da inizio lascia attiva la fonte. in inizio resta solo ciò che guardi davvero."
+            "value": "rimuovere un riquadro dalla schermata di inizio non disattiva la fonte. nella schermata di inizio resta solo ciò che guardi davvero."
           }
         },
         "my": {
@@ -9462,7 +9462,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dieser unvollständige Import ist nach zu langer Wartezeit abgelaufen. Versuchs erneut, um von vorn zu beginnen."
+            "value": "dieser unvollständige Import ist nach zu langer Wartezeit abgelaufen. versuch es noch einmal, um von vorn zu beginnen."
           }
         },
         "en-US": {
@@ -9526,7 +9526,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden."
+            "value": "die Datei ist nicht unversehrt angekommen. versuche, sie erneut zu senden."
           }
         },
         "en-US": {
@@ -9590,7 +9590,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "am Speicherort deines Journals reicht der Platz für diese Datei mit ⁨%1$@⁩ nicht aus. Gib dort Speicherplatz frei oder warte, bis andere Importe abgeschlossen sind. Versuchs dann erneut."
+            "value": "am Speicherort deines Journals reicht der Platz für diese Datei mit ⁨%1$@⁩ nicht aus. gib dort Speicherplatz frei oder warte, bis andere Importe abgeschlossen sind. versuch es dann noch einmal."
           }
         },
         "en-US": {
@@ -9654,7 +9654,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "diese Datei konnte auf diesem Gerät nicht mehr gelesen werden. Entferne sie und wähle die Datei erneut aus."
+            "value": "diese Datei konnte auf diesem Gerät nicht mehr gelesen werden. entferne sie und wähle die Datei erneut aus."
           }
         },
         "en-US": {
@@ -11348,7 +11348,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "rimuovi ⁨%1$@⁩?"
+            "value": "rimuovere ⁨%1$@⁩?"
           }
         },
         "my": {
@@ -11766,7 +11766,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "bei ⁨%1$@⁩ von ⁨%2$@⁩ pausiert. Sobald dein Journal wieder verbunden ist, geht es hier weiter."
+            "value": "bei ⁨%1$@⁩ von ⁨%2$@⁩ pausiert. sobald dein Journal wieder verbunden ist, geht es hier weiter."
           }
         },
         "en-US": {
@@ -14119,19 +14119,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ prêts dans ton journal"
+                      "value": "⁨%2$@⁩ prêtes dans ton journal"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ prêt dans ton journal"
+                      "value": "⁨%2$@⁩ prête dans ton journal"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ prêts dans ton journal"
+                      "value": "⁨%2$@⁩ prêtes dans ton journal"
                     }
                   }
                 }
@@ -14924,7 +14924,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "réessayer avec ⁨%1$@⁩"
+            "value": "réessayer ⁨%1$@⁩"
           }
         },
         "hi": {
@@ -15372,7 +15372,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "une partie de ce que tu as partagé ⁨%1$@⁩ n’y est pas arrivée."
+            "value": "une partie de ce que tu as partagé ⁨%1$@⁩ n’est pas arrivée dans ton journal."
           }
         },
         "hi": {
@@ -15994,7 +15994,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal zeigt dieselbe mark in seiner Ansicht Netzwerk. sie sollte genau übereinstimmen."
+            "value": "dein Journal zeigt dieselbe mark in seiner Netzwerkansicht. sie sollte genau übereinstimmen."
           }
         },
         "en-US": {
@@ -16536,7 +16536,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "email support@solstone.app"
+            "value": "scrivi a support@solstone.app"
           }
         },
         "my": {
@@ -16844,7 +16844,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "dernière synchro"
+            "value": "dernière synchronisation"
           }
         },
         "hi": {
@@ -17018,7 +17018,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn du aufhörst, ist es auf diesem Gerät."
+            "value": "wenn du aufhörst, ist sie auf diesem Gerät."
           }
         },
         "en-US": {
@@ -17292,7 +17292,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "il est sur cet appareil"
+            "value": "il est maintenant sur cet appareil"
           }
         },
         "hi": {
@@ -17786,7 +17786,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "öffnet, wenn dein Journal sich wieder verbindet."
+            "value": "öffnet sich, wenn dein Journal sich wieder verbindet."
           }
         },
         "en-US": {
@@ -18776,7 +18776,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "rimuovi da questo dispositivo?"
+            "value": "rimuovere da questo dispositivo?"
           }
         },
         "my": {
@@ -22680,7 +22680,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "elimina tutte le segnalazioni di problemi?"
+            "value": "eliminare tutte le segnalazioni di problemi?"
           }
         },
         "my": {
@@ -22970,7 +22970,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "es wurde vielleicht schon gelöscht."
+            "value": "er wurde vielleicht schon gelöscht."
           }
         },
         "en-US": {
@@ -23610,7 +23610,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "behält App-Problemberichte auf diesem Gerät, damit du sie teilen kannst, wenn du es wählst."
+            "value": "behält App-Problemberichte auf diesem Gerät, damit du sie teilen kannst, wenn du möchtest."
           }
         },
         "en-US": {
@@ -23640,7 +23640,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "conserva le segnalazioni di problemi dell'app su questo dispositivo, così puoi condividerle se lo scegli."
+            "value": "conserva le segnalazioni di problemi dell'app su questo dispositivo, così puoi condividerle se scegli."
           }
         },
         "my": {
@@ -24122,7 +24122,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn du die solstone-App löschst, bleibt dieses Gerät verbunden. wähle zum Trennen dieses Journal ab."
+            "value": "wenn du die solstone-App löschst, bleibt dieses Gerät verbunden. vergiss zum Trennen dieses Journal."
           }
         },
         "en-US": {
@@ -24780,7 +24780,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "partage pas en cours."
+            "value": "le partage d’écran n’est pas en cours."
           }
         },
         "hi": {
@@ -24966,7 +24966,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "queda poco espacio."
+            "value": "queda poco espacio en este dispositivo."
           }
         },
         "fr": {
@@ -25624,7 +25624,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "in arrivo"
+            "value": "invio in corso"
           }
         },
         "my": {
@@ -29562,7 +29562,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ausgelassen aktiv"
+            "value": "ausgelassene aktive Elemente"
           }
         },
         "en-US": {
@@ -30330,7 +30330,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufbewahrung der Uhr + Apple-Warteschlange"
+            "value": "Aufbewahrung auf der Uhr + Apple-Warteschlange"
           }
         },
         "en-US": {
@@ -30522,7 +30522,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "sichtbar aktiv"
+            "value": "sichtbare aktive Elemente"
           }
         },
         "en-US": {
@@ -31738,7 +31738,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "auf deiner Uhr, nimmt Audio entgegen"
+            "value": "nimmt auf deiner Uhr Audio entgegen"
           }
         },
         "en-US": {
@@ -31920,7 +31920,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "部分已保存的项目需要处理"
+            "value": "部分已保存的条目需要处理"
           }
         }
       }
@@ -31984,7 +31984,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法检查已保存的项目"
+            "value": "无法检查已保存的条目"
           }
         }
       }
@@ -32716,7 +32716,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "association à cet appareil"
+            "value": "associée à cet appareil"
           }
         },
         "hi": {
@@ -33030,7 +33030,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "traspaso a tu iphone"
+            "value": "traspasado a tu iphone"
           }
         },
         "fr": {
@@ -33624,7 +33624,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "aggiornato a ⁨%1$@⁩"
+            "value": "aggiornato ⁨%1$@⁩"
           }
         },
         "my": {
@@ -35416,7 +35416,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "stato dell'orologio aggiornato a ⁨%1$@⁩"
+            "value": "stato dell'orologio aggiornato ⁨%1$@⁩"
           }
         },
         "my": {
@@ -40012,7 +40012,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "copie le lien complet de ta conversation et rouvre-le."
+            "value": "copie le lien complet depuis ta discussion et rouvre-le."
           }
         },
         "hi": {
@@ -40588,7 +40588,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "verrouillage du tableau de bord activé, sans code d’accès sur cet appareil. cette app ne peut pas le verrouiller. ton code PIN du journal fonctionne toujours s’il est défini. configure un code d’accès dans Réglages ou désactive cette option ici."
+            "value": "le verrouillage du tableau de bord est activé, mais cet appareil n’a pas de code d’accès pour l’instant, donc cette app ne peut pas verrouiller ton tableau de bord. ton code PIN du journal le verrouille toujours, si tu en as défini un. configure un code d’accès dans Réglages ou désactive ici le verrouillage du tableau de bord."
           }
         },
         "hi": {
@@ -42492,7 +42492,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "éléments refusés : la version courte de l’app ne permet pas de distinguer les builds d’une même version"
+            "value": "éléments refusés : la version de l’app n’est que la version courte et ne permet pas de distinguer les builds d’une même version"
           }
         },
         "hi": {
@@ -42528,7 +42528,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已拒绝的项目：应用版本只显示简短版本号，无法区分同一版本的不同构建"
+            "value": "拒收项：应用版本只显示简短版本号，无法区分同一版本的不同构建"
           }
         }
       }
@@ -43656,7 +43656,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "eventi recenti del link del diario"
+            "value": "eventi recenti di connessione al diario"
           }
         },
         "my": {
@@ -43872,7 +43872,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "  ⁨%1$@⁩ 已拒绝的项目：无"
+            "value": "  ⁨%1$@⁩ 拒收项：无"
           }
         }
       }
@@ -45203,7 +45203,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "  ⁨%2$@⁩ elementi rifiutati (⁨%3$@⁩ rifiutati più di recente su ⁨%4$@⁩ rifiuto):"
+                      "value": "  ⁨%2$@⁩ elementi rifiutati (⁨%3$@⁩ rifiutato più di recente su ⁨%4$@⁩ rifiuto):"
                     }
                   },
                   "other": {
@@ -45330,7 +45330,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "se reparó desde ⁨%1$@⁩"
+            "value": "reparado a partir de ⁨%1$@⁩"
           }
         },
         "fr": {
@@ -45348,7 +45348,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "riparato da ⁨%1$@⁩"
+            "value": "riparato a partire da ⁨%1$@⁩"
           }
         },
         "my": {
@@ -45732,7 +45732,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "eventi recenti del link del diario (ultimi 7 giorni):"
+            "value": "eventi recenti di connessione al diario (ultimi 7 giorni):"
           }
         },
         "my": {
@@ -45848,7 +45848,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "fermetures entrantes du tunnel : ⁨%1$@⁩"
+            "value": "défauts inbound-closed du tunnel : ⁨%1$@⁩"
           }
         },
         "hi": {
@@ -48586,7 +48586,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ ya está agregada."
+            "value": "la carpeta ⁨%1$@⁩ ya está agregada."
           }
         },
         "fr": {
@@ -48702,7 +48702,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App kann ⁨%1$@⁩ nicht mehr öffnen. Wähle den Ordner in der App Dateien erneut aus, damit Änderungen weiter übernommen werden."
+            "value": "die solstone-App kann ⁨%1$@⁩ nicht mehr öffnen. wähle den Ordner in der App Dateien erneut aus, damit Änderungen weiter übernommen werden."
           }
         },
         "en-US": {
@@ -48714,7 +48714,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la app de solstone ya no puede abrir ⁨%1$@⁩. vuelve a elegirla en Archivos para seguir recibiendo cambios."
+            "value": "la app de solstone ya no puede abrir ⁨%1$@⁩. vuelve a elegir la carpeta en Archivos para seguir recibiendo cambios."
           }
         },
         "fr": {
@@ -48732,7 +48732,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone non può più aprire ⁨%1$@⁩. sceglila di nuovo in File per continuare a ricevere le modifiche."
+            "value": "l'app di solstone non può più aprire ⁨%1$@⁩. scegli di nuovo la cartella in File per continuare a ricevere le modifiche."
           }
         },
         "my": {
@@ -48830,7 +48830,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ältere Tage werden nach den neueren verarbeitet. Den Fortschritt siehst du unter Status in deinem Journal."
+            "value": "ältere Tage werden nach den neueren verarbeitet. den Fortschritt siehst du unter Status in deinem Journal."
           }
         },
         "en-US": {
@@ -48860,7 +48860,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nello stato del tuo diario."
+            "value": "i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nella pagina stato del tuo diario."
           }
         },
         "my": {
@@ -49116,7 +49116,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossibile leggere ⁨%1$@⁩ file."
+            "value": "non è stato possibile leggere ⁨%1$@⁩ file."
           }
         },
         "my": {
@@ -49180,7 +49180,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossibile leggere 1 file."
+            "value": "non è stato possibile leggere 1 file."
           }
         },
         "my": {
@@ -49406,7 +49406,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn du das einschaltest, werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPad entfernt. Deine Dateien bleiben unverändert in iCloud. Ein großer Ordner kann viel Datenvolumen verbrauchen. Nutze dafür am besten WLAN."
+            "value": "wenn du das einschaltest, werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. jede davon wird deinem Journal hinzugefügt. danach wird der Download von diesem iPad entfernt. deine Dateien bleiben unverändert in iCloud. ein großer Ordner kann viel Datenvolumen verbrauchen. nutze dafür am besten WLAN."
           }
         },
         "en-US": {
@@ -49470,7 +49470,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn du das einschaltest, werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPhone entfernt. Deine Dateien bleiben unverändert in iCloud. Ein großer Ordner kann viel Datenvolumen verbrauchen. Nutze dafür am besten WLAN."
+            "value": "wenn du das einschaltest, werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. jede davon wird deinem Journal hinzugefügt. danach wird der Download von diesem iPhone entfernt. deine Dateien bleiben unverändert in iCloud. ein großer Ordner kann viel Datenvolumen verbrauchen. nutze dafür am besten WLAN."
           }
         },
         "en-US": {
@@ -49769,7 +49769,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 fichier à télécharger depuis iCloud. le téléchargement se fait quand cette app est ouverte."
+                      "value": "⁨%2$@⁩ fichier à télécharger depuis iCloud. le téléchargement se fait quand cette app est ouverte."
                     }
                   },
                   "other": {
@@ -50074,7 +50074,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPad entfernt."
+            "value": "es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. jede davon wird deinem Journal hinzugefügt. danach wird der Download von diesem iPad entfernt."
           }
         },
         "en-US": {
@@ -50138,7 +50138,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Jede davon wird deinem Journal hinzugefügt. Danach wird der Download von diesem iPhone entfernt."
+            "value": "es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. jede davon wird deinem Journal hinzugefügt. danach wird der Download von diesem iPhone entfernt."
           }
         },
         "en-US": {
@@ -50309,7 +50309,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 fichier de plus est uniquement dans iCloud (⁨%3$@⁩)"
+                      "value": "⁨%2$@⁩ fichier de plus est uniquement dans iCloud (⁨%3$@⁩)"
                     }
                   },
                   "other": {
@@ -50941,7 +50941,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 fichier est uniquement dans iCloud et ne peut pas encore être ajouté."
+                      "value": "⁨%2$@⁩ fichier est uniquement dans iCloud et ne peut pas encore être ajouté."
                     }
                   },
                   "other": {
@@ -51530,7 +51530,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Gerät."
+            "value": "Schätzung nicht verfügbar, solange dein Journal offline ist. du kannst trotzdem bestätigen. die Dateien warten dann auf diesem Gerät."
           }
         },
         "en-US": {
@@ -51560,7 +51560,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la stima non è disponibile mentre il tuo diario è non in linea. puoi comunque confermare e i file resteranno in attesa su questo dispositivo."
+            "value": "la stima non è disponibile mentre il tuo diario non è in linea. puoi comunque confermare e i file resteranno in attesa su questo dispositivo."
           }
         },
         "my": {
@@ -52162,7 +52162,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Gerät."
+            "value": "verbinde ein Journal, um eine Schätzung zu sehen. du kannst trotzdem bestätigen. die Dateien warten dann auf diesem Gerät."
           }
         },
         "en-US": {
@@ -52704,7 +52704,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "faccette non disponibili mentre il tuo diario è non in linea."
+            "value": "faccette non disponibili mentre il tuo diario non è in linea."
           }
         },
         "my": {
@@ -52802,7 +52802,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die Inhalte von ⁨%1$@⁩ Dateien konnten nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen."
+            "value": "die Inhalte von ⁨%1$@⁩ Dateien konnten nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen."
           }
         },
         "en-US": {
@@ -52832,7 +52832,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossibile aggiungere il contenuto di ⁨%1$@⁩ file. sono arrivati solo i loro dettagli."
+            "value": "non è stato possibile aggiungere il contenuto di ⁨%1$@⁩ file. sono arrivati solo i loro dettagli."
           }
         },
         "my": {
@@ -52866,7 +52866,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Inhalt von 1 Datei konnte nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen."
+            "value": "der Inhalt von 1 Datei konnte nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen."
           }
         },
         "en-US": {
@@ -52896,7 +52896,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli."
+            "value": "non è stato possibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli."
           }
         },
         "my": {
@@ -52994,7 +52994,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wird geprüft, solange die App geöffnet ist. iPadOS kann auch Prüfungen im Hintergrund zulassen. Deshalb kann es dauern, bis Änderungen in deinem Journal ankommen."
+            "value": "geprüft wird, solange die App geöffnet ist. iPadOS kann auch Prüfungen im Hintergrund zulassen. deshalb kann es dauern, bis Änderungen in deinem Journal ankommen."
           }
         },
         "en-US": {
@@ -53058,7 +53058,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wird geprüft, solange die App geöffnet ist. iOS kann auch Prüfungen im Hintergrund zulassen. Deshalb kann es dauern, bis Änderungen in deinem Journal ankommen."
+            "value": "geprüft wird, solange die App geöffnet ist. iOS kann auch Prüfungen im Hintergrund zulassen. deshalb kann es dauern, bis Änderungen in deinem Journal ankommen."
           }
         },
         "en-US": {
@@ -53570,7 +53570,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installationsprogramme, Audio- und Videodateien und andere Dateien. Übernommen werden nur Namen, Größen und Dateidetails. Die Dateiinhalte bleiben außen vor."
+            "value": "Installationsprogramme, Audio- und Videodateien und andere Dateien. übernommen werden nur Namen, Größen und Dateidetails, niemals die Dateiinhalte."
           }
         },
         "en-US": {
@@ -54018,7 +54018,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Änderungen an dieser Auswahl gelten ab jetzt. Was schon in deinem Journal ist, bleibt dort."
+            "value": "Änderungen an dieser Auswahl gelten ab jetzt. was schon in deinem Journal ist, bleibt dort."
           }
         },
         "en-US": {
@@ -54402,7 +54402,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort."
+            "value": "dieser Ordner ist ausgeschaltet. was schon in deinem Journal ist, bleibt dort."
           }
         },
         "en-US": {
@@ -54896,7 +54896,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "seuls les types de fichiers que tu choisis vont dans ton journal. l’appli ignore les fichiers qu’elle ne reconnaît pas, comme une transcription illisible. si un fichier d’un type que tu as choisi est trop volumineux ou si ton journal ne peut pas lire son contenu, la mise à jour du dossier ne comprend que son nom et ses détails."
+            "value": "seuls les types de fichiers que tu choisis vont dans ton journal. l’app ignore les fichiers qu’elle ne reconnaît pas, comme une transcription illisible. si un fichier d’un type que tu as choisi est trop volumineux ou si ton journal ne peut pas lire son contenu, la mise à jour du dossier ne comprend que son nom et ses détails."
           }
         },
         "hi": {
@@ -54960,7 +54960,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "pour les types de fichiers que tu ne choisis pas ou que l’appli ne reconnaît pas, seuls les noms et les détails vont dans ton journal. si un fichier est trop volumineux ou si ton journal ne peut pas lire son contenu, la mise à jour du dossier ne comprend que son nom et ses détails."
+            "value": "pour les types de fichiers que tu ne choisis pas ou que l’app ne reconnaît pas, seuls les noms et les détails vont dans ton journal. si un fichier est trop volumineux ou si ton journal ne peut pas lire son contenu, la mise à jour du dossier ne comprend que son nom et ses détails."
           }
         },
         "hi": {
@@ -55006,7 +55006,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden."
+            "value": "Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden."
           }
         },
         "en-US": {
@@ -55164,7 +55164,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "si sovrappone a ⁨%1$@⁩."
+            "value": "si sovrappone con ⁨%1$@⁩."
           }
         },
         "my": {
@@ -55292,7 +55292,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "questa cartella si sovrappone a ⁨%1$@⁩."
+            "value": "questa cartella si sovrappone con ⁨%1$@⁩."
           }
         },
         "my": {
@@ -59674,7 +59674,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wähle einen Ordner in der App Dateien. Lokale Ordner auf diesem iPad funktionieren am besten. Wenn eine andere App den Zugriff verweigert, sagt dir die solstone-App Bescheid."
+            "value": "wähle einen Ordner in der App Dateien. lokale Ordner auf diesem iPad funktionieren am besten. wenn eine andere App den Zugriff verweigert, sagt dir die solstone-App Bescheid."
           }
         },
         "en-US": {
@@ -59738,7 +59738,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wähle einen Ordner in der App Dateien. Lokale Ordner auf diesem iPhone funktionieren am besten. Wenn eine andere App den Zugriff verweigert, sagt dir die solstone-App Bescheid."
+            "value": "wähle einen Ordner in der App Dateien. lokale Ordner auf diesem iPhone funktionieren am besten. wenn eine andere App den Zugriff verweigert, sagt dir die solstone-App Bescheid."
           }
         },
         "en-US": {
@@ -60037,7 +60037,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 fichier avec son contenu (⁨%3$@⁩)"
+                      "value": "⁨%2$@⁩ fichier avec son contenu (⁨%3$@⁩)"
                     }
                   },
                   "other": {
@@ -60244,7 +60244,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossibile leggere questa cartella per contare gli elementi."
+            "value": "non è stato possibile leggere questa cartella per contare gli elementi."
           }
         },
         "my": {
@@ -60385,7 +60385,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 autre fichier (détails uniquement)"
+                      "value": "⁨%2$@⁩ autre fichier (détails uniquement)"
                     }
                   },
                   "other": {
@@ -60592,7 +60592,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩ · da ⁨%2$@⁩ a ⁨%3$@⁩"
+            "value": "⁨%1$@⁩ · ⁨%2$@⁩ – ⁨%3$@⁩"
           }
         },
         "my": {
@@ -60626,7 +60626,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App kann diesen Ordner nicht öffnen. Wähle einen anderen Ordner."
+            "value": "die solstone-App kann diesen Ordner nicht öffnen. wähle einen anderen Ordner."
           }
         },
         "en-US": {
@@ -60690,7 +60690,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "diese Speicher-App erlaubt der solstone-App nicht, den Ordner zu öffnen. Wähle einen Ordner auf diesem Gerät."
+            "value": "diese Speicher-App erlaubt der solstone-App nicht, den Ordner zu öffnen. wähle einen Ordner auf diesem Gerät."
           }
         },
         "en-US": {
@@ -60818,7 +60818,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "aus diesem Ordner gelangt nichts mehr in dein Journal. Was schon in deinem Journal ist, bleibt dort, und in ⁨%1$@⁩ ändert sich nichts."
+            "value": "aus diesem Ordner gelangt nichts mehr in dein Journal. was schon in deinem Journal ist, bleibt dort, und in ⁨%1$@⁩ ändert sich nichts."
           }
         },
         "en-US": {
@@ -61010,7 +61010,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen."
+            "value": "Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. versteckte Dateien werden übersprungen."
           }
         },
         "en-US": {
@@ -66180,7 +66180,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "trascina verso il basso in inizio, o ⌘G"
+            "value": "trascina verso il basso nella schermata di inizio, o ⌘G"
           }
         },
         "my": {
@@ -66244,7 +66244,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "trascina verso il basso in inizio"
+            "value": "trascina verso il basso nella schermata di inizio"
           }
         },
         "my": {
@@ -68604,7 +68604,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sensibilità della voce"
+            "value": "sensibilità alla voce"
           }
         },
         "my": {
@@ -69226,7 +69226,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "micrófono desconectado · cambió a escritura"
+            "value": "micrófono desconectado · ahora en modo de escritura"
           }
         },
         "fr": {
@@ -78266,7 +78266,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "taub"
+            "value": "innerlich taub"
           }
         },
         "en-US": {
@@ -84666,7 +84666,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "rast"
+            "value": "auf Hochtouren"
           }
         },
         "en-US": {
@@ -84696,7 +84696,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "corre"
+            "value": "in corsa"
           }
         },
         "my": {
@@ -84794,7 +84794,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "schweift ab"
+            "value": "woanders"
           }
         },
         "en-US": {
@@ -84824,7 +84824,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "divaga"
+            "value": "a zonzo"
           }
         },
         "my": {
@@ -86552,7 +86552,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tra la folla"
+            "value": "una folla"
           }
         },
         "my": {
@@ -92300,7 +92300,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "récent"
+            "value": "récents"
           }
         },
         "hi": {
@@ -92568,7 +92568,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "il file non riporta una durata, nessun fotogramma audio"
+            "value": "il file non riporta una durata, nessun frame audio"
           }
         },
         "my": {
@@ -92824,7 +92824,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "il file non riporta una durata, ma contiene fotogrammi audio"
+            "value": "il file non riporta una durata, ma contiene frame audio"
           }
         },
         "my": {
@@ -92922,7 +92922,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "keine einzelne Eingangsrate"
+            "value": "keine einheitliche Eingangsrate"
           }
         },
         "en-US": {
@@ -92934,7 +92934,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "sin una sola frecuencia de entrada"
+            "value": "sin una frecuencia de entrada única"
           }
         },
         "fr": {
@@ -92952,7 +92952,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "nessuna singola frequenza di ingresso"
+            "value": "frequenze di ingresso diverse"
           }
         },
         "my": {
@@ -93114,7 +93114,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "passend zu einem 24 kHz-Eingang"
+            "value": "passend zu einem 24-kHz-Eingang"
           }
         },
         "en-US": {
@@ -93126,7 +93126,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "coincide con una entrada de 24 kHz"
+            "value": "coherente con una entrada de 24 kHz"
           }
         },
         "fr": {
@@ -93178,7 +93178,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "passend zu einem 44,1 kHz-Eingang"
+            "value": "passend zu einem 44,1-kHz-Eingang"
           }
         },
         "en-US": {
@@ -93190,7 +93190,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "coincide con una entrada de 44.1 kHz"
+            "value": "coherente con una entrada de 44.1 kHz"
           }
         },
         "fr": {
@@ -93242,7 +93242,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "entspricht einem 48 kHz-Eingang"
+            "value": "entspricht einem 48-kHz-Eingang"
           }
         },
         "en-US": {
@@ -93306,7 +93306,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "passend zu einem 8 kHz-Eingang"
+            "value": "passend zu einem 8-kHz-Eingang"
           }
         },
         "en-US": {
@@ -93318,7 +93318,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "coincide con una entrada de 8 kHz"
+            "value": "coherente con una entrada de 8 kHz"
           }
         },
         "fr": {
@@ -94202,7 +94202,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Journalwurzel"
+            "value": "Journal-Basisadresse"
           }
         },
         "en-US": {
@@ -94220,7 +94220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "dossier racine du journal"
+            "value": "racine du journal"
           }
         },
         "hi": {
@@ -94970,7 +94970,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Präferenzen"
+            "value": "Einstellungen"
           }
         },
         "en-US": {
@@ -95866,7 +95866,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schaltet die Oberflächenhaptik an oder aus."
+            "value": "Schaltet die Oberflächenhaptik ein oder aus"
           }
         },
         "en-US": {
@@ -97658,7 +97658,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sondierung läuft"
+            "value": "Verbindung wird geprüft"
           }
         },
         "en-US": {
@@ -97670,7 +97670,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "sondeo en curso"
+            "value": "revisando la conexión"
           }
         },
         "fr": {
@@ -101052,7 +101052,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "déplacée en ⁨%1$@⁩ sur ⁨%2$@⁩"
+            "value": "déplacée en position ⁨%1$@⁩ sur ⁨%2$@⁩"
           }
         },
         "hi": {
@@ -101256,7 +101256,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "rimuovi da inizio"
+            "value": "rimuovi dalla schermata di inizio"
           }
         },
         "my": {
@@ -104745,7 +104745,7 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ fotos"
+                      "value": "⁨%2$@⁩ de fotos"
                     }
                   },
                   "one": {
@@ -106282,7 +106282,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importación: completa, ⁨%1$@⁩ importados, ⁨%2$@⁩ omitidos"
+            "value": "Importación: completa, importados: ⁨%1$@⁩, omitidos: ⁨%2$@⁩"
           }
         },
         "fr": {
@@ -106300,7 +106300,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importazione: completa, ⁨%1$@⁩ importati, ⁨%2$@⁩ saltati"
+            "value": "Importazione: completa, importati: ⁨%1$@⁩, saltati: ⁨%2$@⁩"
           }
         },
         "my": {
@@ -108650,7 +108650,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "agrega dónde pasa tu día a tu diario mientras esto está activado."
+            "value": "agrega a tu diario dónde pasa tu día mientras esto está activado."
           }
         },
         "fr": {
@@ -108668,7 +108668,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "aggiunge dove si svolge la tua giornata al tuo diario mentre questo è attivo."
+            "value": "aggiunge al tuo diario dove si svolge la tua giornata mentre questo è attivo."
           }
         },
         "my": {
@@ -108720,7 +108720,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ajoute les lieux où se déroule ta journée sur cet appareil tant que c’est activé."
+            "value": "l’app ajoute sur cet appareil les lieux où se déroule ta journée tant que c’est activé."
           }
         },
         "hi": {
@@ -110806,7 +110806,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gerät blockiert den Standortzugriff."
+            "value": "eine Einschränkung auf diesem Gerät blockiert den Standortzugriff."
           }
         },
         "en-US": {
@@ -111348,7 +111348,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la posizione è disattivata per l'app di solstone da una restrizione su questo dispositivo. l'app di solstone non può prendere la posizione finché questa non viene rimossa."
+            "value": "la posizione è disattivata per l'app di solstone da una restrizione su questo dispositivo. l'app di solstone non può prendere la posizione finché la restrizione non viene rimossa."
           }
         },
         "my": {
@@ -112738,7 +112738,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "el mismo dispositivo conserva el nombre y el historial de \"⁨%1$@⁩\" y le quita al dispositivo anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos."
+            "value": "\"el mismo dispositivo\" conserva el nombre y el historial de \"⁨%1$@⁩\" y le quita al dispositivo anterior el acceso a tu diario. \"dispositivo nuevo\" conserva ambos dispositivos."
           }
         },
         "fr": {
@@ -112756,7 +112756,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "stesso dispositivo mantiene il nome e la cronologia di \"⁨%1$@⁩\" e revoca al vecchio dispositivo l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi."
+            "value": "\"stesso dispositivo\" mantiene il nome e la cronologia di \"⁨%1$@⁩\" e revoca al vecchio dispositivo l'accesso al tuo diario. \"nuovo dispositivo\" mantiene entrambi i dispositivi."
           }
         },
         "my": {
@@ -112802,7 +112802,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "el mismo dispositivo conserva el nombre y el historial del anterior y le quita al anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos."
+            "value": "\"el mismo dispositivo\" conserva el nombre y el historial del anterior y le quita al anterior el acceso a tu diario. \"dispositivo nuevo\" conserva ambos dispositivos."
           }
         },
         "fr": {
@@ -112820,7 +112820,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "stesso dispositivo mantiene il nome e la cronologia del vecchio dispositivo e gli revoca l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi."
+            "value": "\"stesso dispositivo\" mantiene il nome e la cronologia del vecchio dispositivo e gli revoca l'accesso al tuo diario. \"nuovo dispositivo\" mantiene entrambi i dispositivi."
           }
         },
         "my": {
@@ -116916,7 +116916,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstoneNotificationService"
+            "value": "SolstoneNotificationService"
           }
         },
         "my": {
@@ -117300,7 +117300,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
+            "value": "l'app di solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
           }
         },
         "my": {
@@ -117398,7 +117398,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt entgegen, wo du bist, als Teil dessen, was du mit ihr teilst, einschließlich im Hintergrund. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
+            "value": "die solstone-App nimmt deinen Standort entgegen, als Teil dessen, was du mit ihr teilst, auch im Hintergrund. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
           }
         },
         "en-US": {
@@ -117428,7 +117428,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei, anche in secondo piano. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
+            "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei, anche in secondo piano. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
           }
         },
         "my": {
@@ -117462,7 +117462,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt entgegen, wo du bist, als Teil dessen, was du mit ihr teilst. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
+            "value": "die solstone-App nimmt deinen Standort entgegen, als Teil dessen, was du mit ihr teilst. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
           }
         },
         "en-US": {
@@ -117492,7 +117492,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
+            "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
           }
         },
         "my": {
@@ -117526,7 +117526,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest oder den Sprachmodus in einem Glow verwendest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
+            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest, sowie während Glows, die du öffnest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
           }
         },
         "en-US": {
@@ -117556,7 +117556,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone riceve l’audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
+            "value": "l'app di solstone prende l'audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
           }
         },
         "my": {
@@ -117718,7 +117718,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt entgegen, wo du bist, als Teil dessen, was du mit ihr teilst, während eines Moments, den du auf deiner Uhr startest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal."
+            "value": "die solstone-App nimmt deinen Standort entgegen, als Teil dessen, was du mit ihr teilst, während eines Moments, den du auf deiner Uhr startest. was du teilst, bleibt auf der Uhr, bis es auf dein iPhone gehen kann und von dort in dein Journal."
           }
         },
         "en-US": {
@@ -117748,7 +117748,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei durante un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario."
+            "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei durante un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario."
           }
         },
         "my": {
@@ -118358,7 +118358,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "tippe, damit es weiterläuft. sonst schließt es von selbst ab."
+            "value": "tippe, damit sie weiterläuft. sonst endet sie von selbst."
           }
         },
         "en-US": {
@@ -118504,7 +118504,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’audio n’a pas pu continuer. essaie de redémarrer."
+            "value": "l’audio n’a pas pu continuer. essaie de le relancer."
           }
         },
         "hi": {
@@ -118568,7 +118568,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’audio n’a pas pu continuer. essaie de redémarrer."
+            "value": "l’audio n’a pas pu continuer. essaie de le relancer."
           }
         },
         "hi": {
@@ -118632,7 +118632,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’audio n’a pas pu continuer. essaie de redémarrer."
+            "value": "l’audio n’a pas pu continuer. essaie de le relancer."
           }
         },
         "hi": {
@@ -118696,7 +118696,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’audio n’a pas pu continuer. essaie de redémarrer."
+            "value": "l’audio n’a pas pu continuer. essaie de le relancer."
           }
         },
         "hi": {
@@ -118760,7 +118760,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’audio n’a pas pu continuer. essaie de redémarrer."
+            "value": "l’audio n’a pas pu continuer. essaie de le relancer."
           }
         },
         "hi": {
@@ -119126,7 +119126,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "sidecar nicht verfügbar"
+            "value": "Sidecar nicht verfügbar"
           }
         },
         "en-US": {
@@ -119400,7 +119400,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’audio n’a pas pu changer de fichier. essaie de redémarrer."
+            "value": "l’audio n’a pas pu changer de fichier. essaie de le relancer."
           }
         },
         "hi": {
@@ -120098,7 +120098,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "revisa mientras esta app está abierta. ios también puede permitir una revisión en segundo plano."
+            "value": "las revisiones se hacen mientras esta app está abierta. ios también puede permitir una revisión en segundo plano."
           }
         },
         "fr": {
@@ -120116,7 +120116,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "controlla mentre questa app è aperta. ios può anche consentire un controllo in secondo piano."
+            "value": "i controlli avvengono mentre questa app è aperta. ios può anche consentire un controllo in secondo piano."
           }
         },
         "my": {
@@ -122192,7 +122192,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato."
+            "value": "apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato al diario."
           }
         },
         "my": {
@@ -122494,7 +122494,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "en la vista de red, desplázate hasta dispositivos y elige vincular un dispositivo."
+            "value": "en la vista de red, desplázate hasta \"dispositivos\" y elige \"vincular un dispositivo\"."
           }
         },
         "fr": {
@@ -123418,7 +123418,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "conecta primero tu diario para elegir una sola vez cuánto hacia atrás ir."
+            "value": "conecta primero tu diario para elegir una sola vez hasta dónde retroceder."
           }
         },
         "fr": {
@@ -123436,7 +123436,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "connetti prima il tuo diario, così dovrai scegliere una sola volta fino a quanto indietro andare."
+            "value": "connetti prima il tuo diario, così dovrai scegliere una sola volta quanto indietro andare."
           }
         },
         "my": {
@@ -124698,7 +124698,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la cámara no está permitida en este dispositivo. pega un enlace de vinculación."
+            "value": "la cámara no está permitida en este dispositivo. pega un enlace de vinculación en su lugar."
           }
         },
         "fr": {
@@ -124762,7 +124762,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la cámara no está disponible en este dispositivo. pega un enlace de vinculación."
+            "value": "la cámara no está disponible en este dispositivo. pega un enlace de vinculación en su lugar."
           }
         },
         "fr": {
@@ -125198,7 +125198,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Zugriff auf das lokale Netzwerk ist für die solstone-App ausgeschaltet. Deshalb konnte sie dein Journal nicht erreichen. Schalte solstone unter Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein und versuch es erneut."
+            "value": "der Zugriff auf das lokale Netzwerk ist für die solstone-App ausgeschaltet. deshalb konnte sie dein Journal nicht erreichen. schalte solstone unter Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein und versuch es erneut."
           }
         },
         "en-US": {
@@ -125326,7 +125326,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dieses Gerät und dein Journal sind in verschiedenen Netzwerken.\ndieses Gerät: ⁨%1$@⁩\ndein Journal: ⁨%2$@⁩\nverbinde beide mit demselben WLAN, dann versuch es noch einmal.\nprivates Netzwerk auf deinem Journal einzuschalten lässt deine Geräte es von überall erreichen."
+            "value": "dieses Gerät und dein Journal sind in verschiedenen Netzwerken.\ndieses Gerät: ⁨%1$@⁩\ndein Journal: ⁨%2$@⁩\nverbinde beide mit demselben WLAN, dann versuch es noch einmal.\nwenn du in deinem Journal das private Netzwerk einschaltest, können deine Geräte dein Journal von überall erreichen."
           }
         },
         "en-US": {
@@ -125390,7 +125390,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "das Kopplungsfenster ist geschlossen. zeige einen neuen Kopplungscode auf deinem Journal, dann versuch es noch einmal."
+            "value": "die Zeit zum Koppeln ist abgelaufen. zeige einen neuen Kopplungscode auf deinem Journal, dann versuch es noch einmal."
           }
         },
         "en-US": {
@@ -125402,7 +125402,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "la ventana de vinculación se cerró. muestra un código de vinculación nuevo en tu diario y luego vuelve a intentarlo."
+            "value": "se acabó el tiempo para vincular. muestra un código de vinculación nuevo en tu diario y luego vuelve a intentarlo."
           }
         },
         "fr": {
@@ -125420,7 +125420,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la finestra di abbinamento si è chiusa. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova."
+            "value": "il tempo per l'abbinamento è scaduto. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova."
           }
         },
         "my": {
@@ -125432,7 +125432,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "పెయిరింగ్ విండో మూసుకుంది. మీ జర్నల్‌లో కొత్త పెయిరింగ్ కోడ్ చూపించి, ఆపై మళ్ళీ ప్రయత్నించండి."
+            "value": "పెయిరింగ్ విండో గడువు ముగిసింది. మీ జర్నల్‌లో కొత్త పెయిరింగ్ కోడ్ చూపించి, ఆపై మళ్ళీ ప్రయత్నించండి."
           }
         },
         "th": {
@@ -125838,7 +125838,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal ist von hier nicht erreichbar. du bist im Mobilfunk, und die Kopplung muss dein Journal direkt erreichen. verbinde dich mit demselben WLAN wie dein Journal, oder versuch es noch einmal, wenn du zuhause bist. alles, was die solstone-App entgegengenommen hat, ist auf diesem Gerät und wird abgeglichen, sobald du dich wieder verbindest."
+            "value": "dein Journal ist von hier nicht erreichbar. du nutzt mobile Daten, und die Kopplung muss dein Journal direkt erreichen. verbinde dich mit demselben WLAN wie dein Journal, oder versuch es noch einmal, wenn du zuhause bist. alles, was die solstone-App entgegengenommen hat, ist auf diesem Gerät und wird abgeglichen, sobald du dich wieder verbindest."
           }
         },
         "en-US": {
@@ -125902,7 +125902,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal war unter ⁨%1$@⁩ nicht erreichbar. stelle sicher, dass es läuft und im selben WLAN ist, dann versuch es noch einmal. manche Netzwerke hindern Geräte daran, sich direkt zu verbinden. privates Netzwerk auf deinem Journal einzuschalten lässt deine Geräte es von überall erreichen."
+            "value": "dein Journal war unter ⁨%1$@⁩ nicht erreichbar. stelle sicher, dass es läuft und im selben WLAN ist, dann versuch es noch einmal. manche Netzwerke hindern Geräte daran, sich direkt zu verbinden. wenn du in deinem Journal das private Netzwerk einschaltest, können deine Geräte dein Journal von überall erreichen."
           }
         },
         "en-US": {
@@ -126030,7 +126030,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal war nicht erreichbar. stelle sicher, dass es läuft und im selben WLAN ist, dann versuch es noch einmal. privates Netzwerk auf deinem Journal einzuschalten lässt deine Geräte es von überall erreichen."
+            "value": "dein Journal war nicht erreichbar. stelle sicher, dass es läuft und im selben WLAN ist, dann versuch es noch einmal. wenn du in deinem Journal das private Netzwerk einschaltest, können deine Geräte dein Journal von überall erreichen."
           }
         },
         "en-US": {
@@ -127916,7 +127916,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "disattiva foto"
+            "value": "disattiva le foto"
           }
         },
         "my": {
@@ -128142,7 +128142,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "prüft die Angaben in deiner Fotomediathek. Dann kannst du dein Journal öffnen und auswählen, welche Fotos übernommen werden."
+            "value": "prüft die Angaben in deiner Fotomediathek. dann kannst du dein Journal öffnen und auswählen, welche Fotos übernommen werden."
           }
         },
         "en-US": {
@@ -128160,7 +128160,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "analyse les détails de ta photothèque pour que tu puisses ouvrir ton journal et choisir les photos à ajouter."
+            "value": "ça analyse les détails de ta photothèque pour que tu puisses ouvrir ton journal et choisir les photos à ajouter."
           }
         },
         "hi": {
@@ -128224,7 +128224,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "demande à ios l’accès à tes photos."
+            "value": "ça demande à ios l’accès à tes photos."
           }
         },
         "hi": {
@@ -128462,7 +128462,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS lässt die solstone-App nur dann nach neuen Fotos suchen, wenn sie läuft. Deshalb kann es dauern, bis ausgewählte Kopien in deinem Journal ankommen."
+            "value": "iOS lässt die solstone-App nur dann nach neuen Fotos suchen, wenn sie läuft. deshalb kann es dauern, bis ausgewählte Kopien in deinem Journal ankommen."
           }
         },
         "en-US": {
@@ -128810,7 +128810,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prüfung abgeschlossen. Es werden erst Fotos übernommen, wenn du im Journal auswählst, wie weit du zurückgehen möchtest."
+            "value": "Prüfung abgeschlossen. es werden erst Fotos übernommen, wenn du im Journal auswählst, wie weit du zurückgehen möchtest."
           }
         },
         "en-US": {
@@ -129158,7 +129158,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "deine Mediathek wird geprüft … bisher nur Angaben, keine Fotos. Lass die solstone-App geöffnet, bis die Prüfung abgeschlossen ist."
+            "value": "deine Mediathek wird geprüft … bisher nur Angaben, keine Fotos. lass die solstone-App geöffnet, bis die Prüfung abgeschlossen ist."
           }
         },
         "en-US": {
@@ -129222,7 +129222,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "auf dem neuesten Stand. Im Journal kannst du die Anzahl ausgelassener Fotos sehen, pausieren oder die Quelle ausschalten."
+            "value": "auf dem neuesten Stand. im Journal kannst du die Anzahl ausgelassener Fotos sehen, pausieren oder die Quelle ausschalten."
           }
         },
         "en-US": {
@@ -129286,7 +129286,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "auf dem neuesten Stand. Im Journal kannst du den Zeitraum erweitern, die Anzahl ausgelassener Fotos sehen, pausieren oder die Quelle ausschalten."
+            "value": "auf dem neuesten Stand. im Journal kannst du den Zeitraum erweitern, die Anzahl ausgelassener Fotos sehen, pausieren oder die Quelle ausschalten."
           }
         },
         "en-US": {
@@ -129350,7 +129350,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn die Quelle eingeschaltet ist, liest die solstone-App die Angaben zu den sichtbaren Elementen deiner Mediathek. So kann dein Journal auswählen, welche Fotos zu deinen Tagen gehören. Die solstone-App nimmt nur kleine Kopien dieser Fotos entgegen und fügt sie deinem Journal hinzu. Die Originale bleiben in deiner Mediathek. Ausgeblendete Fotos werden nie gelesen, und in deiner Mediathek ändert sich nichts."
+            "value": "wenn die Quelle eingeschaltet ist, liest die solstone-App die Angaben zu den sichtbaren Elementen deiner Mediathek. so kann dein Journal auswählen, welche Fotos zu deinen Tagen gehören. die solstone-App nimmt nur kleine Kopien dieser Fotos entgegen und fügt sie deinem Journal hinzu. die Originale bleiben in deiner Mediathek. ausgeblendete Fotos werden nie gelesen, und in deiner Mediathek ändert sich nichts."
           }
         },
         "en-US": {
@@ -129414,7 +129414,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein Journal konnte nicht bestätigen, welche Fotos du gemacht hast. Damit deine Fotos nicht fehlen, wurde der Fotoabgleich gestoppt. Suche nach einer Aktualisierung für solstone."
+            "value": "dein Journal konnte nicht bestätigen, welche Fotos du gemacht hast. der Fotoabgleich wurde deshalb gestoppt, statt Fotos von dir zu übersehen. suche nach einer Aktualisierung für solstone."
           }
         },
         "en-US": {
@@ -129542,7 +129542,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App kann deine Fotos nicht lesen. Erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten."
+            "value": "die solstone-App kann deine Fotos nicht lesen. erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten."
           }
         },
         "en-US": {
@@ -129670,7 +129670,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS gibt nur die Fotos frei, die du ausgewählt hast. Deshalb können keine neuen Fotos übernommen werden. Erlaube in den iOS-Einstellungen den Vollzugriff."
+            "value": "iOS gibt nur die Fotos frei, die du ausgewählt hast. deshalb können keine neuen Fotos übernommen werden. erlaube in den iOS-Einstellungen den Vollzugriff."
           }
         },
         "en-US": {
@@ -129734,7 +129734,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS gibt nur die Fotos frei, die du ausgewählt hast. Deshalb kann die solstone-App deine Mediathek nicht prüfen. Erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten."
+            "value": "iOS gibt nur die Fotos frei, die du ausgewählt hast. deshalb kann die solstone-App deine Mediathek nicht prüfen. erlaube in den iOS-Einstellungen den Vollzugriff, um die Quelle einzuschalten."
           }
         },
         "en-US": {
@@ -129798,7 +129798,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Fotozugriff ist in den iOS-Einstellungen ausgeschaltet. Deshalb kommt nichts Neues hinzu. Was schon in deinem Journal ist, bleibt dort."
+            "value": "der Fotozugriff ist in den iOS-Einstellungen ausgeschaltet. deshalb kommt nichts Neues hinzu. was schon in deinem Journal ist, bleibt dort."
           }
         },
         "en-US": {
@@ -129990,7 +129990,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Fotoabgleich wurde gestoppt. Suche nach einer Aktualisierung für solstone."
+            "value": "der Fotoabgleich wurde gestoppt. suche nach einer Aktualisierung für solstone."
           }
         },
         "en-US": {
@@ -130054,7 +130054,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "nach neuen Fotos konnte nicht geprüft werden. zum erneuten Versuchen öffnen."
+            "value": "nach neuen Fotos konnte nicht geprüft werden. öffnen, um es erneut zu versuchen."
           }
         },
         "en-US": {
@@ -130182,7 +130182,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prüfung abgeschlossen. Öffne dein Journal, um auszuwählen, welche Fotos übernommen werden."
+            "value": "Prüfung abgeschlossen. öffne dein Journal, um auszuwählen, welche Fotos übernommen werden."
           }
         },
         "en-US": {
@@ -130246,7 +130246,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "pausiert. Es werden keine Fotos übernommen."
+            "value": "pausiert. es werden keine Fotos übernommen."
           }
         },
         "en-US": {
@@ -130786,7 +130786,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dadurch wird Fotos für dein Journal gestoppt und die gescannten Mediathekdetails werden entfernt. Fotos, die bereits in deinem Journal sind, bleiben dort, und in deiner Fotomediathek ändert sich nichts."
+            "value": "dadurch werden Fotos für dein Journal gestoppt und die gescannten Mediathekdetails werden entfernt. Fotos, die bereits in deinem Journal sind, bleiben dort, und in deiner Fotomediathek ändert sich nichts."
           }
         },
         "en-US": {
@@ -130798,13 +130798,13 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "esto detiene fotos para tu diario y quita los detalles de la fototeca examinada. las fotos que ya están en tu diario se quedan y no cambia nada en tu fototeca."
+            "value": "esto detiene las fotos para tu diario y quita los detalles de la fototeca examinada. las fotos que ya están en tu diario se quedan y no cambia nada en tu fototeca."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "cela arrête les photos pour ton journal et retire les détails de la bibliothèque analysée. les photos déjà dans ton journal y restent, et rien ne change dans ta photothèque."
+            "value": "cela arrête les photos pour ton journal et retire les détails de la photothèque analysée. les photos déjà dans ton journal y restent, et rien ne change dans ta photothèque."
           }
         },
         "hi": {
@@ -130816,7 +130816,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "interrompe foto per il tuo diario e rimuove i dettagli della libreria scansionata. le foto già nel tuo diario restano e non cambia nulla nella tua libreria di foto."
+            "value": "interrompe le foto per il tuo diario e rimuove i dettagli della libreria scansionata. le foto già nel tuo diario restano e non cambia nulla nella tua libreria di foto."
           }
         },
         "my": {
@@ -130880,7 +130880,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "disattivare foto?"
+            "value": "disattivare le foto?"
           }
         },
         "my": {
@@ -131305,7 +131305,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 changement de calendrier en route vers ton journal."
+                      "value": "⁨%2$@⁩ changement de calendrier en route vers ton journal."
                     }
                   },
                   "other": {
@@ -131589,7 +131589,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 changement de calendrier à vérifier."
+                      "value": "⁨%2$@⁩ changement de calendrier à vérifier."
                     }
                   },
                   "other": {
@@ -132441,7 +132441,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "importer 1 capture d’écran"
+                      "value": "importer ⁨%2$@⁩ capture d’écran"
                     }
                   },
                   "other": {
@@ -132725,7 +132725,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 minute"
+                      "value": "⁨%2$@⁩ minute"
                     }
                   },
                   "other": {
@@ -133009,7 +133009,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 heure"
+                      "value": "⁨%2$@⁩ heure"
                     }
                   },
                   "other": {
@@ -133293,7 +133293,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 kilomètre"
+                      "value": "⁨%2$@⁩ kilomètre"
                     }
                   },
                   "other": {
@@ -133577,7 +133577,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 mile"
+                      "value": "⁨%2$@⁩ mile"
                     }
                   },
                   "other": {
@@ -133861,7 +133861,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "il y a 1 heure"
+                      "value": "il y a ⁨%2$@⁩ heure"
                     }
                   },
                   "other": {
@@ -135565,7 +135565,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "synchronisation de 1 segment vers ton journal"
+                      "value": "synchronisation de ⁨%2$@⁩ segment vers ton journal"
                     }
                   },
                   "other": {
@@ -136417,7 +136417,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 minute"
+                      "value": "⁨%2$@⁩ minute"
                     }
                   },
                   "other": {
@@ -136701,7 +136701,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 heure"
+                      "value": "⁨%2$@⁩ heure"
                     }
                   },
                   "other": {
@@ -136985,7 +136985,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 minute"
+                      "value": "⁨%2$@⁩ minute"
                     }
                   },
                   "other": {
@@ -139414,7 +139414,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩s"
+            "value": "⁨%1$@⁩ s"
           }
         },
         "fr": {
@@ -141608,7 +141608,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "scegli Consenti sempre così continua a funzionare quando torni."
+            "value": "scegli Consenti sempre, così continua a funzionare quando torni."
           }
         },
         "my": {
@@ -141770,7 +141770,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "aktiviere „Erweiterung erlauben“ in den Einstellungen. sollen alle Websites in dein Journal, wähle weiter unten auf derselben Seite bei „Alle Websites“ (oder „Andere Websites“) auch „Erlauben“. komm dann hierher zurück."
+            "value": "schalte \"Erweiterung erlauben\" in den Einstellungen ein. sollen alle Websites in dein Journal, wähle weiter unten auf derselben Seite bei \"Alle Websites\" (oder \"Andere Websites\") auch \"Erlauben\". komm dann hierher zurück."
           }
         },
         "en-US": {
@@ -141852,7 +141852,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "cet appareil n’a plus de place pour les pages Safari. libère de l’espace pour que les nouvelles pages rejoignent ton journal."
+            "value": "cet appareil n’a plus de place pour les pages Safari. libère de l’espace pour que les nouvelles pages rejoignent de nouveau ton journal."
           }
         },
         "hi": {
@@ -141980,7 +141980,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "si \"Tous les sites web\" (ou \"Autres sites web\") est réglé sur \"Autoriser\" dans Réglages, chaque site que tu n’exclus pas va dans ton journal. remets \"Demander\" pour ajouter les sites un par un."
+            "value": "si \"Tous les sites web\" (ou \"Autres sites web\") est réglé sur \"Autoriser\" dans Réglages, chaque site que tu n’exclus pas va dans ton journal. remets le réglage sur \"Demander\" pour ajouter les sites un par un."
           }
         },
         "hi": {
@@ -142154,7 +142154,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "geh in den Einstellungen zu Apps, Safari, Erweiterungen, solstone. wenn Erweiterung erlauben an ist, setze Alle Websites (oder Andere Websites) auf Erlauben. das ist jede Website, auch solche, die du später besuchst. du kannst Websites auslassen."
+            "value": "geh in den Einstellungen zu Apps, Safari, Erweiterungen, solstone. wenn \"Erweiterung erlauben\" an ist, setze \"Alle Websites\" (oder \"Andere Websites\") auf \"Erlauben\". das ist jede Website, auch solche, die du später besuchst. du kannst Websites auslassen."
           }
         },
         "en-US": {
@@ -142184,7 +142184,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "in Impostazioni, vai su App, Safari, Estensioni, solstone. con Consenti estensione attivo, imposta Tutti i siti web (o Altri siti web) su Consenti. è ogni sito, anche quelli che visiti dopo. puoi escludere dei siti."
+            "value": "in Impostazioni, vai su App, Safari, Estensioni, solstone. con Consenti estensione attivo, imposta Tutti i siti web (o Altri siti web) su Consenti. vale per tutti i siti, anche quelli che visiti in seguito. puoi escludere dei siti."
           }
         },
         "my": {
@@ -142474,7 +142474,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "noch nicht aktiv. wenn sich die Einstellungen an anderer Stelle öffnen, geh zu „Apps“, „Safari“, „Erweiterungen“ und „solstone“. der Schalter heißt „Erweiterung erlauben“."
+            "value": "noch nicht an. wenn sich die Einstellungen an anderer Stelle geöffnet haben, geh zu Apps, Safari, Erweiterungen, solstone. der Schalter heißt \"Erweiterung erlauben\"."
           }
         },
         "en-US": {
@@ -142602,7 +142602,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "sobald es gesetzt ist, öffne eine beliebige Website in Safari und öffne dann solstone aus dem Seitenmenü, um zu prüfen, ob es an ist."
+            "value": "sobald es eingestellt ist, öffne eine beliebige Website in Safari und öffne dann solstone aus dem Seitenmenü, um zu prüfen, ob es an ist."
           }
         },
         "en-US": {
@@ -142666,7 +142666,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "sobald es gesetzt ist, öffne eine beliebige Website in Safari und öffne dann solstone über die Erweiterungen-Schaltfläche in der Adressleiste, um zu prüfen, ob es an ist."
+            "value": "sobald es eingestellt ist, öffne eine beliebige Website in Safari und öffne dann solstone über die Erweiterungen-Schaltfläche in der Adressleiste, um zu prüfen, ob es an ist."
           }
         },
         "en-US": {
@@ -142678,7 +142678,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "cuando esté configurado, abre cualquier sitio en Safari y luego abre solstone desde el botón de extensiones en la barra de dirección para revisar que esté activado."
+            "value": "cuando esté configurado, abre cualquier sitio en Safari y luego abre solstone desde el botón de extensiones en la barra de direcciones para revisar que esté activado."
           }
         },
         "fr": {
@@ -143208,7 +143208,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone è più in basso nel menu della pagina. scegli Consenti sempre così continua a funzionare quando torni."
+            "value": "solstone è più in basso nel menu della pagina. scegli Consenti sempre, così continua a funzionare quando torni."
           }
         },
         "my": {
@@ -143382,7 +143382,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "para activar o desactivar, en Safari, toca el botón de extensiones en la barra de dirección y luego Administrar extensiones."
+            "value": "para activar o desactivar, en Safari, toca el botón de extensiones en la barra de direcciones y luego Administrar extensiones."
           }
         },
         "fr": {
@@ -143510,7 +143510,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de dirección de Safari."
+            "value": "actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de direcciones de Safari."
           }
         },
         "fr": {
@@ -143562,7 +143562,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die Erweiterung einschalten"
+            "value": "Erweiterung einschalten"
           }
         },
         "en-US": {
@@ -143720,7 +143720,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "verifica al momento non disponibile."
+            "value": "controllo non possibile al momento."
           }
         },
         "my": {
@@ -144138,7 +144138,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn „Erweiterung erlauben“ aktiviert ist, wähle in den Einstellungen bei „Alle Websites“ (oder „Andere Websites“) „Erlauben“. das gilt auch für Websites, die du erst später besuchst. du kannst Websites auslassen."
+            "value": "wenn \"Erweiterung erlauben\" an ist, wähle in den Einstellungen bei \"Alle Websites\" (oder \"Andere Websites\") \"Erlauben\". das gilt auch für Websites, die du erst später besuchst. du kannst Websites auslassen."
           }
         },
         "en-US": {
@@ -144662,13 +144662,13 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios solo comparte las fotos que elegiste. para activar las capturas nuevas, permite el acceso completo en Configuración de ios."
+            "value": "ios solo comparte las fotos que elegiste, así que no pueden entrar capturas de pantalla nuevas. para activar esta función, permite el acceso completo en Configuración de ios."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ios partage seulement les photos que tu as choisies. les nouvelles captures d’écran ne peuvent donc pas arriver. autorise l’accès complet dans les Réglages ios pour les activer."
+            "value": "ios partage seulement les photos que tu as choisies. les nouvelles captures d’écran ne peuvent donc pas arriver. autorise l’accès complet dans les Réglages ios pour activer cette source."
           }
         },
         "hi": {
@@ -145720,7 +145720,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone ne peut pas lire tes photos. autorise l’accès complet dans les Réglages ios pour les activer."
+            "value": "l’app solstone ne peut pas lire tes photos. autorise l’accès complet dans les Réglages ios pour activer cette source."
           }
         },
         "hi": {
@@ -145976,7 +145976,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ton journal ne peut pas conserver ce format de capture d’écran, donc elle reste dans photos."
+            "value": "ton journal ne peut pas conserver ce format de capture d’écran, donc elle reste dans Photos."
           }
         },
         "hi": {
@@ -146040,7 +146040,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "cette capture d’écran est trop volumineuse pour être reçue, donc elle reste dans photos."
+            "value": "cette capture d’écran est trop volumineuse pour être reçue, donc elle reste dans Photos."
           }
         },
         "hi": {
@@ -146498,7 +146498,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wenn die Quelle Bildschirmfotos eingeschaltet ist, nimmt die solstone-App deine Bildschirmfotos entgegen, und dein Journal behält jedes davon bei der Minute, in der du es gemacht hast. Andere Fotos bleiben, wo sie sind, sofern du Fotos nicht einschaltest."
+            "value": "wenn die Quelle Bildschirmfotos eingeschaltet ist, nimmt die solstone-App deine Bildschirmfotos entgegen, und dein Journal behält jedes davon in der Minute, in der du es gemacht hast. andere Fotos bleiben, wo sie sind, sofern du Fotos nicht einschaltest."
           }
         },
         "en-US": {
@@ -147360,7 +147360,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "app orologio"
+            "value": "app dell'orologio"
           }
         },
         "my": {
@@ -147512,7 +147512,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "项目 ID 无效"
+            "value": "条目 ID 无效"
           }
         }
       }
@@ -147540,7 +147540,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "source=⁨%1$@⁩ reason=échec adoption"
+            "value": "source=⁨%1$@⁩ reason=échec de l’adoption"
           }
         },
         "hi": {
@@ -147586,7 +147586,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "das Speichern von ⁨%1$@⁩ Elementen ist nicht gelungen — nichts wurde hinzugefügt."
+            "value": "es konnten ⁨%1$@⁩ Elemente nicht gespeichert werden — nichts wurde hinzugefügt."
           }
         },
         "en-US": {
@@ -148190,7 +148190,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "wähle einzelne Dateien zum einmaligen Teilen. für fortlaufende Updates öffne Ordner in der solstone-App und wähle den Originalordner."
+            "value": "wähle einzelne Dateien zum einmaligen Teilen. für fortlaufende Aktualisierungen öffne Ordner in der solstone-App und wähle den Originalordner."
           }
         },
         "en-US": {
@@ -148208,7 +148208,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "choisis des fichiers pour partager une fois. en continu, ouvre \"dossiers\" dans l’app solstone et le dossier d’origine."
+            "value": "choisis des fichiers individuels pour les partager une seule fois. pour des mises à jour continues, ouvre \"dossiers\" dans l’app solstone et choisis le dossier d’origine."
           }
         },
         "hi": {
@@ -148220,7 +148220,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "scegli file singoli da condividere una volta. per aggiornamenti, apri le cartelle nell'app e scegli quella originale."
+            "value": "scegli file singoli da condividere una volta. per aggiornamenti continui, apri le cartelle nell'app di solstone e scegli la cartella originale."
           }
         },
         "my": {
@@ -148254,7 +148254,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "diese Notiz konnte nicht mit allen Anhängen gespeichert werden. als Markdown exportieren und den ganzen Ordner teilen."
+            "value": "diese Notiz konnte nicht mit allen Anhängen gespeichert werden. exportiere sie als Markdown und teile den ganzen Ordner."
           }
         },
         "en-US": {
@@ -148272,7 +148272,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossible d’enregistrer cette note avec ses pièces jointes. exporte en Markdown et partage le dossier."
+            "value": "impossible d’enregistrer cette note avec toutes ses pièces jointes. exporte-la en Markdown et partage tout le dossier."
           }
         },
         "hi": {
@@ -148382,7 +148382,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "das Lesen des Bildes ist nicht gelungen"
+            "value": "das Bild konnte nicht gelesen werden"
           }
         },
         "en-US": {
@@ -148986,7 +148986,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "deine Notiz ist auf diesem Gerät gespeichert. dein Journal aktualisieren, dann erneut versuchen."
+            "value": "deine Notiz ist auf diesem Gerät gespeichert. aktualisiere dein Journal und versuch es dann noch einmal."
           }
         },
         "en-US": {
@@ -149004,7 +149004,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ta note est enregistrée ici. mets ton journal à jour, puis réessaie."
+            "value": "ta note est enregistrée sur cet appareil. mets ton journal à jour, puis réessaie."
           }
         },
         "hi": {
@@ -150900,7 +150900,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "il tuo diario è ancora in fase di configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. termina nel tuo diario, poi riprova."
+            "value": "il tuo diario è ancora in fase di configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. completa l'operazione nel tuo diario, poi riprova."
           }
         },
         "my": {
@@ -151446,7 +151446,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone ist auf deiner Uhr nicht installiert. Installiere es aus dem Connect IQ Store."
+            "value": "solstone ist auf deiner Uhr nicht installiert. installiere es aus dem Connect IQ Store."
           }
         },
         "en-US": {
@@ -151510,7 +151510,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "deine Uhr hat sich noch nicht gemeldet. Halte sie in der Nähe dieses iPhones und öffne die solstone-App auf der Uhr, damit sie sich melden kann."
+            "value": "deine Uhr hat sich noch nicht gemeldet. halte sie in der Nähe dieses iPhones und öffne die solstone-App auf der Uhr, damit sie sich melden kann."
           }
         },
         "en-US": {
@@ -151894,7 +151894,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App findet deine Garmin-Uhr über die Garmin Connect App. Installiere Garmin Connect, melde dich an und versuch es erneut."
+            "value": "die solstone-App findet deine Garmin-Uhr über die Garmin Connect App. installiere Garmin Connect, melde dich an und versuch es erneut."
           }
         },
         "en-US": {
@@ -152193,7 +152193,7 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "environ 1 min au dernier signal"
+                      "value": "environ ⁨%2$@⁩ min au dernier signal"
                     }
                   },
                   "other": {
@@ -152644,7 +152644,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "la liaison Bluetooth avec ta montre s’est bloquée. réessaie de te reconnecter pour que l’audio puisse continuer à avancer. l’audio enregistré reste sur ta montre jusque-là."
+            "value": "la liaison Bluetooth avec ta montre s’est bloquée. réessaie pour rétablir la connexion, afin que le transfert audio puisse continuer. l’audio enregistré reste sur ta montre jusque-là."
           }
         },
         "hi": {
@@ -152690,7 +152690,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "deine Uhr hat sich länger nicht gemeldet. Halte sie in der Nähe dieses iPhones und öffne die solstone-App auf der Uhr. Falls du die solstone-App auf diesem iPhone im App-Umschalter geschlossen hast, lass sie hier geöffnet, damit die Uhr sich melden kann. Gespeichertes Audio bleibt auf deiner Uhr und deinem iPhone."
+            "value": "deine Uhr hat sich länger nicht gemeldet. halte sie in der Nähe dieses iPhones und öffne die solstone-App auf der Uhr. falls du die solstone-App auf diesem iPhone im App-Umschalter geschlossen hast, lass sie hier geöffnet, damit die Uhr sich melden kann. gespeichertes Audio bleibt auf deiner Uhr und deinem iPhone."
           }
         },
         "en-US": {
@@ -153040,7 +153040,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "aggiorna l'app di solstone su questo iphone per trasferire quello che hai salvato."
+            "value": "aggiorna l'app di solstone su questo iphone per trasferire quello che è salvato."
           }
         },
         "my": {
@@ -153586,7 +153586,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App funktioniert mit einer Uhr pro iPhone. Mit diesem iPhone ist bereits eine Apple Watch gekoppelt. Deshalb kannst du hier keine Garmin-Uhr einrichten."
+            "value": "die solstone-App funktioniert mit einer Uhr pro iPhone. mit diesem iPhone ist bereits eine Apple Watch gekoppelt. deshalb kannst du hier keine Garmin-Uhr einrichten."
           }
         },
         "en-US": {
@@ -153842,7 +153842,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Speicher deiner Uhr ist voll. Halte die Uhr in der Nähe dieses iPhones und lass die solstone-App geöffnet, damit gespeichertes Audio übertragen werden kann."
+            "value": "der Speicher deiner Uhr ist voll. halte die Uhr in der Nähe dieses iPhones und lass die solstone-App geöffnet, damit gespeichertes Audio übertragen werden kann."
           }
         },
         "en-US": {
@@ -153936,7 +153936,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "aggiorna l'app di solstone sul tuo orologio per trasferire quello che hai salvato."
+            "value": "aggiorna l'app di solstone sul tuo orologio per trasferire quello che è salvato."
           }
         },
         "my": {
@@ -155436,7 +155436,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "verifica in corso."
+            "value": "controllo in corso."
           }
         },
         "my": {
@@ -156442,7 +156442,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "lo que compartes se queda en este dispositivo y no se procesa hasta que conectas un diario."
+            "value": "lo que compartes se queda en este dispositivo y no se procesa hasta que conectes un diario."
           }
         },
         "fr": {
@@ -156686,7 +156686,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio anhängen fehlgeschlagen"
+            "value": "Anhängen von Audio fehlgeschlagen"
           }
         },
         "en-US": {
@@ -157664,7 +157664,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "source=⁨%1$@⁩ reason=échec suppression"
+            "value": "source=⁨%1$@⁩ reason=échec de la suppression"
           }
         },
         "hi": {
@@ -158432,7 +158432,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "échec du masquage de l’enregistrement de l’écran segment=⁨%1$@⁩ source=screencast"
+            "value": "échec du masquage de l’enregistrement de l’écran du segment mobile segment=⁨%1$@⁩ source=screencast"
           }
         },
         "hi": {
@@ -158764,7 +158764,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossibile elencare i segmenti mobili la cui finalizzazione non è riuscita stage=finalize-failure"
+            "value": "non è stato possibile elencare i segmenti mobili la cui finalizzazione non è riuscita stage=finalize-failure"
           }
         },
         "my": {
@@ -159182,7 +159182,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "das Abschließen des Ursprungsartefakts ist nicht gelungen"
+            "value": "das Ursprungsartefakt konnte nicht abgeschlossen werden"
           }
         },
         "en-US": {
@@ -160474,7 +160474,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "relanzamiento incompleto, fuente sin resolver"
+            "value": "reinicio tras un cierre inesperado, fuente sin resolver"
           }
         },
         "fr": {
@@ -160608,7 +160608,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "source=⁨%1$@⁩ reason=échec rejet 0 octet"
+            "value": "source=⁨%1$@⁩ reason=échec du rejet d’un fichier de 0 octet"
           }
         },
         "hi": {
@@ -160690,7 +160690,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ကျန်ရစ်သည့် အပိုင်း"
+            "value": "ကျန်ရစ်သည့် အပိုင်းငယ်"
           }
         },
         "te": {
@@ -161376,7 +161376,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "source=⁨%1$@⁩ reason=échec reclassement"
+            "value": "source=⁨%1$@⁩ reason=échec du reclassement"
           }
         },
         "hi": {
@@ -161580,7 +161580,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "impossibile salvare lo stato del nuovo tentativo"
+            "value": "non è stato possibile salvare lo stato del nuovo tentativo"
           }
         },
         "my": {
@@ -161998,7 +161998,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildschirmvideo hat beim Speichern die Zeit überschritten"
+            "value": "Zeitüberschreitung beim Speichern des Bildschirmvideos"
           }
         },
         "en-US": {
@@ -162400,7 +162400,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "source=⁨%1$@⁩ reason=échec listage"
+            "value": "source=⁨%1$@⁩ reason=échec du listage"
           }
         },
         "hi": {
@@ -162464,7 +162464,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "source=⁨%1$@⁩ reason=échec quarantaine"
+            "value": "source=⁨%1$@⁩ reason=échec de la mise en quarantaine"
           }
         },
         "hi": {
@@ -166454,7 +166454,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "espera del broker: activa hace ⁨%1$@⁩ s, nuevos intentos de conexión: ⁨%2$@⁩, siguiente en ⁨%3$@⁩"
+            "value": "espera del broker: activa desde hace ⁨%1$@⁩ s, nuevos intentos de conexión: ⁨%2$@⁩, siguiente en ⁨%3$@⁩"
           }
         },
         "fr": {
@@ -167606,7 +167606,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "sonda no alcanzable"
+            "value": "sonda no accesible"
           }
         },
         "fr": {
@@ -168252,7 +168252,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "relais non habilité, répété"
+            "value": "accès au relais refusé à plusieurs reprises"
           }
         },
         "hi": {
@@ -168374,7 +168374,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "sonda no alcanzable durante subidas activas"
+            "value": "sonda no accesible durante subidas activas"
           }
         },
         "fr": {
@@ -171885,7 +171885,7 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ invio in corso"
+                      "value": "⁨%2$@⁩ di invii in corso"
                     }
                   },
                   "one": {
@@ -171897,7 +171897,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ invio in corso"
+                      "value": "⁨%2$@⁩ invii in corso"
                     }
                   }
                 }
@@ -172774,7 +172774,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sitzungen auf diesem Gerät behalten"
+            "value": "auf diesem Gerät behaltene Sitzungen"
           }
         },
         "en-US": {
@@ -173990,7 +173990,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anfang ⁨%1$@⁩, persistiert ⁨%2$@⁩, abgeschlossen ⁨%3$@⁩, in der Warteschlange ⁨%4$@⁩, übertragend ⁨%5$@⁩, zugestellt ⁨%6$@⁩, bestätigt ⁨%7$@⁩, sicher löschbar ⁨%8$@⁩"
+            "value": "anfänglich ⁨%1$@⁩, persistiert ⁨%2$@⁩, abgeschlossen ⁨%3$@⁩, in der Warteschlange ⁨%4$@⁩, in Übertragung ⁨%5$@⁩, zugestellt ⁨%6$@⁩, bestätigt ⁨%7$@⁩, sicher löschbar ⁨%8$@⁩"
           }
         },
         "en-US": {
@@ -174276,7 +174276,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "store cambiato a metà scansione"
+            "value": "archivio cambiato a metà scansione"
           }
         },
         "my": {
@@ -174886,7 +174886,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "übertragend ⁨%1$@⁩"
+            "value": "in Übertragung ⁨%1$@⁩"
           }
         },
         "en-US": {
@@ -176882,7 +176882,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "desacuerdo puntual entre la cola de la app y la de Apple"
+            "value": "discrepancia puntual entre la cola de la app y la de Apple"
           }
         },
         "fr": {
@@ -178278,7 +178278,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio-Takt bei der letzten Prüfung"
+            "value": "Audiozeit bei der letzten Prüfung"
           }
         },
         "en-US": {
@@ -178308,7 +178308,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "clock audio all'ultimo controllo"
+            "value": "tempo audio all'ultimo controllo"
           }
         },
         "my": {
@@ -178534,7 +178534,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wärme bei der letzten Prüfung"
+            "value": "Wärmezustand bei der letzten Prüfung"
           }
         },
         "en-US": {
@@ -178546,7 +178546,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "térmico en la última revisión"
+            "value": "estado térmico en la última revisión"
           }
         },
         "fr": {
@@ -178564,7 +178564,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "termico all'ultimo controllo"
+            "value": "stato termico all'ultimo controllo"
           }
         },
         "my": {
@@ -179058,7 +179058,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "bajo consumo en la última revisión"
+            "value": "modo de bajo consumo en la última revisión"
           }
         },
         "fr": {
@@ -179378,7 +179378,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se muestra el avance - la instantánea está desactualizada (al ⁨%1$@⁩)"
+            "value": "no se muestra el avance - la instantánea está desactualizada (⁨%1$@⁩)"
           }
         },
         "fr": {
@@ -179396,7 +179396,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "progresso non mostrato - l'istantanea non è aggiornata (al ⁨%1$@⁩)"
+            "value": "progresso non mostrato - l'istantanea non è aggiornata (⁨%1$@⁩)"
           }
         },
         "my": {
@@ -180228,7 +180228,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "byte della fonte conservati"
+            "value": "byte di origine conservati"
           }
         },
         "my": {
@@ -181094,7 +181094,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone nach dem Neustart entsperren, damit es erreichbar ist"
+            "value": "Entsperren des iPhone nach Neustart für Erreichbarkeit nötig"
           }
         },
         "en-US": {
@@ -181106,7 +181106,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "hay que desbloquear el iphone después de reiniciarlo para poder conectarse"
+            "value": "desbloqueo del iphone necesario tras reiniciar para poder conectarse"
           }
         },
         "fr": {
@@ -181124,7 +181124,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sblocca l'iphone dopo il riavvio per renderlo raggiungibile"
+            "value": "sblocco dell'iphone necessario dopo il riavvio per la raggiungibilità"
           }
         },
         "my": {
@@ -181682,7 +181682,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩m"
+            "value": "⁨%1$@⁩ min"
           }
         },
         "fr": {
@@ -181700,7 +181700,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩m"
+            "value": "⁨%1$@⁩ min"
           }
         },
         "my": {
@@ -181746,7 +181746,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩s"
+            "value": "⁨%1$@⁩ s"
           }
         },
         "fr": {
@@ -181764,7 +181764,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "⁨%1$@⁩s"
+            "value": "⁨%1$@⁩ s"
           }
         },
         "my": {
@@ -182340,7 +182340,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "questo riquadro si è chiuso. riaprilo da inizio se è ancora lì."
+            "value": "questo riquadro si è chiuso. riaprilo dalla schermata di inizio se è ancora lì."
           }
         },
         "my": {
@@ -182642,7 +182642,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "el mismo dispositivo conserva el nombre y el historial de \"⁨{previous_device_label}⁩\" y le quita al dispositivo anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos."
+            "value": "\"el mismo dispositivo\" conserva el nombre y el historial de \"⁨{previous_device_label}⁩\" y le quita al dispositivo anterior el acceso a tu diario. \"dispositivo nuevo\" conserva ambos dispositivos."
           }
         },
         "fr": {
@@ -182660,7 +182660,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "stesso dispositivo mantiene il nome e la cronologia di \"⁨{previous_device_label}⁩\" e revoca al vecchio dispositivo l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi."
+            "value": "\"stesso dispositivo\" mantiene il nome e la cronologia di \"⁨{previous_device_label}⁩\" e revoca al vecchio dispositivo l'accesso al tuo diario. \"nuovo dispositivo\" mantiene entrambi i dispositivi."
           }
         },
         "my": {
@@ -185522,7 +185522,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "el mismo dispositivo conserva el nombre y el historial del anterior y le quita al anterior el acceso a tu diario. un dispositivo nuevo conserva ambos dispositivos."
+            "value": "\"el mismo dispositivo\" conserva el nombre y el historial del anterior y le quita al anterior el acceso a tu diario. \"dispositivo nuevo\" conserva ambos dispositivos."
           }
         },
         "fr": {
@@ -185540,7 +185540,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "stesso dispositivo mantiene il nome e la cronologia del vecchio dispositivo e gli revoca l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi."
+            "value": "\"stesso dispositivo\" mantiene il nome e la cronologia del vecchio dispositivo e gli revoca l'accesso al tuo diario. \"nuovo dispositivo\" mantiene entrambi i dispositivi."
           }
         },
         "my": {

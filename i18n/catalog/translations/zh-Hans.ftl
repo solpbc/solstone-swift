@@ -674,9 +674,9 @@ ios.app.watchlisteningsubtext = 正在手表上收下音频
 
 ios.app.watchlocationunavailable = 位置不可用
 
-ios.app.watchmanifestcatalogpartial = 部分已保存的项目需要处理
+ios.app.watchmanifestcatalogpartial = 部分已保存的条目需要处理
 
-ios.app.watchmanifestscanfailed = 无法检查已保存的项目
+ios.app.watchmanifestscanfailed = 无法检查已保存的条目
 
 ios.app.watchmicrophoneunavailable = 麦克风不可用
 
@@ -908,7 +908,7 @@ ios.contentview.copythefulllinkfromyourchatandopenitagain = 从你的聊天里�
 
 ios.contentview.thisjournallinkisntvalid = 这个 journal 链接无效。
 
-ios.diagnostics.appversionnote = 已拒绝的项目：应用版本只显示简短版本号，无法区分同一版本的不同构建
+ios.diagnostics.appversionnote = 拒收项：应用版本只显示简短版本号，无法区分同一版本的不同构建
 
 ios.diagnostics.body = 复制数据快照
 
@@ -948,7 +948,7 @@ ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× 未修复日期
 
 ios.diagnostics.lines10 = { $whitespace1 }{ $sourceName } 拒绝原因：无
 
-ios.diagnostics.lines11 = { $whitespace1 }{ $sourceName } 已拒绝的项目：无
+ios.diagnostics.lines11 = { $whitespace1 }{ $sourceName } 拒收项：无
 
 ios.diagnostics.lines12 = 日期前缀 { $legacy }
 
@@ -1866,7 +1866,7 @@ ios.services.watchapp = 手表应用
 
 ios.services.watchline = watchOS
 
-ios.share.adopt = 项目 ID 无效
+ios.share.adopt = 条目 ID 无效
 
 ios.share.adopt2 = source={ $path } reason=接管失败
 

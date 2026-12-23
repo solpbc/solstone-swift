@@ -22,7 +22,7 @@ ios.about.relative.second = { $count ->
    *[other] { $count } secondi fa
 }
 
-ios.app.addmorealreadyonhome = già in inizio
+ios.app.addmorealreadyonhome = già nella schermata di inizio
 
 ios.app.addmorefooter = apri una fonte per cambiare cosa fa e aggiungere o rimuovere il suo riquadro.
 
@@ -166,7 +166,7 @@ ios.app.greetingevening = buonasera
 
 ios.app.greetingmorning = buongiorno
 
-ios.app.hidingthisneverturnsitoff = rimuovere un riquadro da inizio lascia attiva la fonte. in inizio resta solo ciò che guardi davvero.
+ios.app.hidingthisneverturnsitoff = rimuovere un riquadro dalla schermata di inizio non disattiva la fonte. nella schermata di inizio resta solo ciò che guardi davvero.
 
 ios.app.importallhistory = tutta la cronologia delle importazioni nel tuo diario
 
@@ -210,7 +210,7 @@ ios.app.importremovebodyreview = questo rimuove la copia su questo dispositivo. 
 
 ios.app.importremovecancel = annulla
 
-ios.app.importremovetitle = rimuovi { $name }?
+ios.app.importremovetitle = rimuovere { $name }?
 
 ios.app.importreviewaction = rivedi nel tuo diario
 
@@ -332,7 +332,7 @@ ios.app.journalmarkcouldnotverifytitle = non è stato possibile verificare
 
 ios.app.journalmarkmismatchbutton = non corrisponde
 
-ios.app.journalmarkmismatchemailsupport = email { $url1 }
+ios.app.journalmarkmismatchemailsupport = scrivi a { $url1 }
 
 ios.app.journalmarkmismatchscanagain = scansiona di nuovo
 
@@ -400,7 +400,7 @@ ios.app.onthisphonedropconfirmmessage = questo è nel tuo diario. toglierlo lo c
 
 ios.app.onthisphonedropconfirmmessage2 = questo è solo su questo dispositivo. toglierlo significa che non arriverà nel tuo diario.
 
-ios.app.onthisphonedropconfirmtitle = rimuovi da questo dispositivo?
+ios.app.onthisphonedropconfirmtitle = rimuovere da questo dispositivo?
 
 ios.app.onthisphonedropfromphone = rimuovi da questo dispositivo
 
@@ -522,7 +522,7 @@ ios.app.problemreportsdeleteall = elimina tutto
 
 ios.app.problemreportsdeleteallconfirmbody = questo rimuove le segnalazioni conservate su questo dispositivo.
 
-ios.app.problemreportsdeleteallconfirmtitle = elimina tutte le segnalazioni di problemi?
+ios.app.problemreportsdeleteallconfirmtitle = eliminare tutte le segnalazioni di problemi?
 
 ios.app.problemreportsdeleteallhint = elimina tutte le segnalazioni di problemi.
 
@@ -552,7 +552,7 @@ ios.app.problemreportssharehint = condivide questa segnalazione di problema.
 
 ios.app.problemreportstoggle = conserva le segnalazioni di problemi
 
-ios.app.problemreportstogglehint = conserva le segnalazioni di problemi dell'app su questo dispositivo, così puoi condividerle se lo scegli.
+ios.app.problemreportstogglehint = conserva le segnalazioni di problemi dell'app su questo dispositivo, così puoi condividerle se scegli.
 
 ios.app.raworiginalunavailable = l'originale non è più su questo dispositivo.
 
@@ -614,7 +614,7 @@ ios.app.screencastsystemendedsubtext = condivisione dello schermo terminata
 
 ios.app.sending = invio
 
-ios.app.sendstatecompactontheway = in arrivo
+ios.app.sendstatecompactontheway = invio in corso
 
 ios.app.settingstitle = impostazioni
 
@@ -864,7 +864,7 @@ ios.app.watchpipelinerelaystuckreason = il tuo orologio ha dei segmenti salvati,
 
 ios.app.watchpipelinereportedgrouplabel = riportati dal tuo orologio
 
-ios.app.watchpipelinestaleasof = aggiornato a { $relative }
+ios.app.watchpipelinestaleasof = aggiornato { $relative }
 
 ios.app.watchpreparediagnosticshint = prepara la diagnostica dell'orologio.
 
@@ -920,7 +920,7 @@ ios.app.watchsourcedisplayname = orologio
 
 ios.app.watchstartleftbeforemicrophone = hai lasciato l'app troppo presto. tocca avvia, aspetta il colpetto sul polso
 
-ios.app.watchstatusasof = stato dell'orologio aggiornato a { $relative }
+ios.app.watchstatusasof = stato dell'orologio aggiornato { $relative }
 
 ios.app.watchstatusaudiooutcomelabel = esito dell'audio
 
@@ -1120,7 +1120,7 @@ ios.diagnostics.itemfields = nessun metadato di ingresso
 
 ios.diagnostics.itemfields2 = non registrato
 
-ios.diagnostics.journallinksection = eventi recenti del link del diario
+ios.diagnostics.journallinksection = eventi recenti di connessione al diario
 
 ios.diagnostics.lines.native = { $slot0 }{ $value0 }{ $slot1 }× nome con prefisso di data non riparato,{ $slot2 }{ $value1 }
 
@@ -1165,12 +1165,12 @@ ios.diagnostics.refused.field.reason = motivo { $value }
 ios.diagnostics.refused.field.segment = segmento { $value }
 
 ios.diagnostics.refused.heading = { $count ->
-    [one] { $space1 }{ $source } elementi rifiutati ({ $listed } rifiutati più di recente su { $count } rifiuto):
+    [one] { $space1 }{ $source } elementi rifiutati ({ $listed } rifiutato più di recente su { $count } rifiuto):
     [many] { $space2 }{ $source } elementi rifiutati ({ $listed } rifiutati più di recente su { $count } di rifiuti):
    *[other] { $space2 }{ $source } elementi rifiutati ({ $listed } rifiutati più di recente su { $count } rifiuti):
 }
 
-ios.diagnostics.refused.repaired = riparato da { $value }
+ios.diagnostics.refused.repaired = riparato a partire da { $value }
 
 ios.diagnostics.repaired.period = { $period } { $count }
 
@@ -1182,7 +1182,7 @@ ios.diagnostics.reporthead2 = app: { $version } ({ $build }) / iOS { $iosVersion
 
 ios.diagnostics.reporthead3 = connessione: { $state }
 
-ios.diagnostics.reporthead4 = eventi recenti del link del diario (ultimi 7 giorni):
+ios.diagnostics.reporthead4 = eventi recenti di connessione al diario (ultimi 7 giorni):
 
 ios.diagnostics.reporthead5 = istantanea diagnostica di solstone-swift
 
@@ -1490,7 +1490,7 @@ ios.intents.turnonaudio = attiva l'audio
 
 ios.item.spoken = { $source }. { $payload }. { $state }
 
-ios.journalevents.importline = Importazione: completa, { $imported } importati, { $skipped } saltati
+ios.journalevents.importline = Importazione: completa, importati: { $imported }, saltati: { $skipped }
 
 ios.journalevents.importline2 = Importazione: non riuscita, { $reason }
 
@@ -1550,7 +1550,7 @@ ios.liveactivity.waitingtosync = in attesa di sincronizzazione
 
 ios.liveactivity.yourjournalsection = il tuo diario
 
-ios.location.activesubtextpaired = aggiunge dove si svolge la tua giornata al tuo diario mentre questo è attivo.
+ios.location.activesubtextpaired = aggiunge al tuo diario dove si svolge la tua giornata mentre questo è attivo.
 
 ios.location.activesubtextunpaired = aggiunge dove si svolge la tua giornata, su questo dispositivo mentre questo è attivo.
 
@@ -1628,7 +1628,7 @@ ios.location.preenrollmentvaluepaired = dove si svolge la tua giornata — resta
 
 ios.location.preenrollmentvalueunpaired = dove si svolge la tua giornata. resta su questo dispositivo e non viene elaborato finché non connetti un diario. con il livello di dettaglio che vuoi.
 
-ios.location.restrictedbody = la posizione è disattivata per l'app di solstone da una restrizione su questo dispositivo. l'app di solstone non può prendere la posizione finché questa non viene rimossa.
+ios.location.restrictedbody = la posizione è disattivata per l'app di solstone da una restrizione su questo dispositivo. l'app di solstone non può prendere la posizione finché la restrizione non viene rimossa.
 
 ios.location.sharingstatus = condivisione della posizione: sempre · precisa
 
@@ -1672,9 +1672,9 @@ ios.location.usesthecompletepicturefrom = Usa il quadro completo da ora in poi.
 
 ios.lookup.about.licenses = licenze
 
-ios.lookup.migration.choice.body.arguments = stesso dispositivo mantiene il nome e la cronologia di "{ $previous_device_label }" e revoca al vecchio dispositivo l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi.
+ios.lookup.migration.choice.body.arguments = "stesso dispositivo" mantiene il nome e la cronologia di "{ $previous_device_label }" e revoca al vecchio dispositivo l'accesso al tuo diario. "nuovo dispositivo" mantiene entrambi i dispositivi.
 
-ios.lookup.migration.choice.body.fallback = stesso dispositivo mantiene il nome e la cronologia del vecchio dispositivo e gli revoca l'accesso al tuo diario. nuovo dispositivo mantiene entrambi i dispositivi.
+ios.lookup.migration.choice.body.fallback = "stesso dispositivo" mantiene il nome e la cronologia del vecchio dispositivo e gli revoca l'accesso al tuo diario. "nuovo dispositivo" mantiene entrambi i dispositivi.
 
 ios.lookup.migration.choice.defer = non ora
 
@@ -1802,7 +1802,7 @@ ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 
 ios.metadata.solstoneliveactivitywidget.cfbundledisplayname = solstone
 
-ios.metadata.solstonenotificationservice.cfbundledisplayname = solstoneNotificationService
+ios.metadata.solstonenotificationservice.cfbundledisplayname = SolstoneNotificationService
 
 ios.metadata.solstonesafariextension.cfbundledisplayname = solstone
 
@@ -1812,21 +1812,21 @@ ios.metadata.solstoneswift.cfbundledisplayname = solstone
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = l'app di solstone aggiunge gli eventi dei tuoi calendari al tuo diario. niente va da nessun'altra parte.
 
-ios.metadata.solstoneswift.nscamerausagedescription = l’app solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno.
+ios.metadata.solstoneswift.nscamerausagedescription = l'app di solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = connetti questo iphone o ipad direttamente al tuo diario quando sono sulla stessa rete.
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei, anche in secondo piano. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi.
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei, anche in secondo piano. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi.
 
-ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi.
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = l’app solstone riceve l’audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = l'app di solstone prende l'audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = l'app di solstone legge i dettagli delle fonti di foto che attivi. prende solo gli screenshot o piccole copie delle foto che il tuo diario sceglie e li aggiunge al tuo diario. nella tua libreria foto non cambia nulla e le foto nascoste non vengono mai lette.
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei durante un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario.
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei durante un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario.
 
 ios.metadata.solstonewatch.nsmicrophoneusagedescription = l'app di solstone prende l'audio di un momento che avvii sul tuo orologio e durante i glow che apri. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario.
 
@@ -1898,7 +1898,7 @@ ios.obsidian.changesfromanothervaultstay = le modifiche di un altro vault restan
 
 ios.obsidian.checknow = controlla ora
 
-ios.obsidian.checkswhilethisappis = controlla mentre questa app è aperta. ios può anche consentire un controllo in secondo piano.
+ios.obsidian.checkswhilethisappis = i controlli avvengono mentre questa app è aperta. ios può anche consentire un controllo in secondo piano.
 
 ios.obsidian.chooseavault = scegli un vault
 
@@ -1976,7 +1976,7 @@ ios.pairing.mark = marca
 
 ios.pairing.message.native.bytes = questo dispositivo e il tuo diario sono su reti diverse.{ $slot0 }questo dispositivo:{ $slot1 }{ $value0 }{ $slot2 }il tuo diario:{ $slot3 }{ $value1 }{ $slot4 }connetti entrambi alla stessa wi-fi, poi riprova.{ $slot5 }attivare la rete privata sul tuo diario permette ai tuoi dispositivi di connettersi a esso da qualsiasi luogo.
 
-ios.pairing.message10 = la finestra di abbinamento si è chiusa. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova.
+ios.pairing.message10 = il tempo per l'abbinamento è scaduto. mostra un nuovo codice di abbinamento sul tuo diario, poi riprova.
 
 ios.pairing.message11 = il relay si è connesso al diario sbagliato.
 
@@ -2312,7 +2312,7 @@ ios.safarisource.awaitingmark = inizia quando confermi la marca del tuo diario.
 
 ios.safarisource.calendar = ultima pagina da Safari: { $hole1 }
 
-ios.safarisource.choosealwaysallowsoit = scegli Consenti sempre così continua a funzionare quando torni.
+ios.safarisource.choosealwaysallowsoit = scegli Consenti sempre, così continua a funzionare quando torni.
 
 ios.safarisource.extensions = estensioni
 
@@ -2328,7 +2328,7 @@ ios.safarisource.insafariopenthepage = in Safari, tocca Menu della pagina, poi G
 
 ios.safarisource.insafaritaptheextensions = in Safari, tocca il pulsante delle estensioni nella barra degli indirizzi e attiva solstone.
 
-ios.safarisource.insettingsgotoapps = in Impostazioni, vai su App, Safari, Estensioni, solstone. con Consenti estensione attivo, imposta Tutti i siti web (o Altri siti web) su Consenti. è ogni sito, anche quelli che visiti dopo. puoi escludere dei siti.
+ios.safarisource.insettingsgotoapps = in Impostazioni, vai su App, Safari, Estensioni, solstone. con Consenti estensione attivo, imposta Tutti i siti web (o Altri siti web) su Consenti. vale per tutti i siti, anche quelli che visiti in seguito. puoi escludere dei siti.
 
 ios.safarisource.itsworking = funziona.
 
@@ -2360,7 +2360,7 @@ ios.safarisource.safari = Safari
 
 ios.safarisource.shareeverysite = condividi ogni sito
 
-ios.safarisource.solstoneisfurtherdownthe = solstone è più in basso nel menu della pagina. scegli Consenti sempre così continua a funzionare quando torni.
+ios.safarisource.solstoneisfurtherdownthe = solstone è più in basso nel menu della pagina. scegli Consenti sempre, così continua a funzionare quando torni.
 
 ios.safarisource.theextensionisoffturn = l'estensione è disattiva. attivala in Impostazioni per avviare la ricezione.
 
@@ -2376,7 +2376,7 @@ ios.safarisource.turnontheextension = attiva l'estensione
 
 ios.safarisource.unreadable = questa app non può controllare le pagine di Safari su questo dispositivo in questo momento.
 
-ios.safarisource.unreadablecompact = verifica al momento non disponibile.
+ios.safarisource.unreadablecompact = controllo non possibile al momento.
 
 ios.safarisource.valueline = sui siti che consenti in Safari, l'estensione di solstone prende il testo e la disposizione approssimativa della pagina, e tutto va nel tuo diario.
 
@@ -2470,7 +2470,7 @@ ios.services.networkstatustext2 = wifi · non in linea
 
 ios.services.observe = sessione disconnessa durante la connessione
 
-ios.services.watchapp = app orologio
+ios.services.watchapp = app dell'orologio
 
 ios.services.watchline = watchos
 
@@ -2562,7 +2562,7 @@ ios.sourceintakeformatting.since = { $value0 }, da{ $slot0 }{ $value1 }
 
 ios.sourceintakeformatting.sofar = finora
 
-ios.sourcevocabulary.checking = verifica in corso.
+ios.sourcevocabulary.checking = controllo in corso.
 
 ios.sourcevocabulary.on = attivo.
 
@@ -2666,7 +2666,7 @@ ios.transfer.diagnostic4 = errore di finalizzazione del segmento mobile rinviato
 
 ios.transfer.diagnostic5 = errore di finalizzazione del segmento mobile rinviato segment={ $uuidString } stage=schedule
 
-ios.transfer.diagnostic6 = impossibile elencare i segmenti mobili la cui finalizzazione non è riuscita stage=finalize-failure
+ios.transfer.diagnostic6 = non è stato possibile elencare i segmenti mobili la cui finalizzazione non è riuscita stage=finalize-failure
 
 ios.transfer.diagnostic7 = rimozione del segmento mobile richiesta dal titolare non riuscita segment={ $uuidString }
 
@@ -2750,7 +2750,7 @@ ios.transfer.recordaudiofinalized = l'origine audio non è stata finalizzata
 
 ios.transfer.removedinjournaldetail = rimosso nel diario
 
-ios.transfer.retrydetail = impossibile salvare lo stato del nuovo tentativo
+ios.transfer.retrydetail = non è stato possibile salvare lo stato del nuovo tentativo
 
 ios.transfer.retrydetail2 = nuovo tentativo: annullato
 
@@ -2980,8 +2980,8 @@ ios.watch.count.watchsavedonwatchcount = { $count ->
 
 ios.watch.count.watchsendingcount = { $count ->
     [one] { $count } invio in corso
-    [many] { $count } invio in corso
-   *[other] { $count } invio in corso
+    [many] { $count } di invii in corso
+   *[other] { $count } invii in corso
 }
 
 ios.watch.diagnosticevidencetext = disponibile · { $hole1 }
@@ -3054,7 +3054,7 @@ ios.watch.membershipunavailablemembershipundetermined = appartenenza non determi
 
 ios.watch.membershipunavailablescancancelled = scansione annullata
 
-ios.watch.membershipunavailablestorechangedmidscan = store cambiato a metà scansione
+ios.watch.membershipunavailablestorechangedmidscan = archivio cambiato a metà scansione
 
 ios.watch.minutes.native = { $value0 }h{ $slot0 }{ $value1 }min
 
@@ -3178,7 +3178,7 @@ ios.watch.result = { $whitespace1 }· visto l'ultima volta { $hole1 }
 
 ios.watch.rows = rapporto generato
 
-ios.watch.sessionhistoryrows = clock audio all'ultimo controllo
+ios.watch.sessionhistoryrows = tempo audio all'ultimo controllo
 
 ios.watch.sessionhistoryrows10 = segmenti prodotti
 
@@ -3186,7 +3186,7 @@ ios.watch.sessionhistoryrows11 = sessioni che questo dispositivo non ha ricevuto
 
 ios.watch.sessionhistoryrows12 = rifiuto di avvio
 
-ios.watch.sessionhistoryrows13 = termico all'ultimo controllo
+ios.watch.sessionhistoryrows13 = stato termico all'ultimo controllo
 
 ios.watch.sessionhistoryrows14 = letture con tempo audio a zero all'ultimo controllo
 
@@ -3212,7 +3212,7 @@ ios.watch.sessionhistorystarttiming = tempi di avvio
 
 ios.watch.setupstepaccessibilitylabel.native = passo{ $slot0 }{ $value0 }{ $slot1 }di{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 
-ios.watch.staleprogresstext = progresso non mostrato - l'istantanea non è aggiornata (al { $hole1 })
+ios.watch.staleprogresstext = progresso non mostrato - l'istantanea non è aggiornata ({ $hole1 })
 
 ios.watch.start = audio non disponibile
 
@@ -3238,7 +3238,7 @@ ios.watch.watchretentionrows11 = elemento della coda { $index_1 }
 
 ios.watch.watchretentionrows12 = riconciliazione
 
-ios.watch.watchretentionrows13 = byte della fonte conservati
+ios.watch.watchretentionrows13 = byte di origine conservati
 
 ios.watch.watchretentionrows2 = coda di Apple
 
@@ -3266,7 +3266,7 @@ ios.watch.watchsnapshotrows12 = versione di watchOS
 
 ios.watch.watchsnapshotrows2 = prova diagnostica
 
-ios.watch.watchsnapshotrows3 = sblocca l'iphone dopo il riavvio per renderlo raggiungibile
+ios.watch.watchsnapshotrows3 = sblocco dell'iphone necessario dopo il riavvio per la raggiungibilità
 
 ios.watch.watchsnapshotrows4 = il ricevitore ha contenuto in sospeso
 
@@ -3284,9 +3284,9 @@ ios.watchconnectivity.notavailableoniphone = non disponibile sull'iphone
 
 ios.watchconnectivity.watchconnectivityunavailable = connettività dell'orologio non disponibile
 
-ios.watchelapsedduration.m = { $value0 }m
+ios.watchelapsedduration.m = { $value0 } min
 
-ios.watchelapsedduration.s = { $value0 }s
+ios.watchelapsedduration.s = { $value0 } s
 
 ios.watchhomeview.turnsthesolstoneappon = avvia l'audio
 
@@ -3464,7 +3464,7 @@ ios.folders.removeheading = vuoi rimuovere { $folder } dall'app di solstone?
 
 ios.folders.removebody = da questa cartella non arriverà più niente nel tuo diario. quello che c'è già nel tuo diario resta e in { $folder } non cambia niente.
 
-ios.folders.overlapheading = questa cartella si sovrappone a { $other }.
+ios.folders.overlapheading = questa cartella si sovrappone con { $other }.
 
 ios.folders.overlapbody = i file presenti in entrambe le cartelle potrebbero arrivare due volte nel tuo diario. scegli un'altra cartella o usa comunque questa.
 
@@ -3472,7 +3472,7 @@ ios.folders.overlapchoose = scegli un'altra cartella
 
 ios.folders.overlapoverride = usa comunque questa cartella
 
-ios.folders.overlapfact = si sovrappone a { $other }.
+ios.folders.overlapfact = si sovrappone con { $other }.
 
 ios.folders.overlapobsidian = il tuo vault di Obsidian ({ $name })
 
@@ -3522,13 +3522,13 @@ ios.folders.facetunpaired = connetti un diario per scegliere una faccetta.
 
 ios.folders.facetjournalupdate = aggiorna il tuo diario per scegliere una faccetta.
 
-ios.folders.facetoffline = faccette non disponibili mentre il tuo diario è non in linea.
+ios.folders.facetoffline = faccette non disponibili mentre il tuo diario non è in linea.
 
 ios.folders.preview = anteprima
 
 ios.folders.checkingfolder = controllo della cartella…
 
-ios.folders.previewspan = { $items } · da { $start } a { $end }
+ios.folders.previewspan = { $items } · { $start } – { $end }
 
 ios.folders.previewcontentpart = { $count ->
     [one] 1 file con contenuto ({ $size })
@@ -3570,7 +3570,7 @@ ios.folders.estgloss = i file modificati entro 5 minuti condividono un segmento.
 
 ios.folders.estunpaired = connetti un diario per vedere una stima. puoi comunque confermare e i file resteranno in attesa su questo dispositivo.
 
-ios.folders.estoffline = la stima non è disponibile mentre il tuo diario è non in linea. puoi comunque confermare e i file resteranno in attesa su questo dispositivo.
+ios.folders.estoffline = la stima non è disponibile mentre il tuo diario non è in linea. puoi comunque confermare e i file resteranno in attesa su questo dispositivo.
 
 ios.folders.cloud.heading = iCloud
 
@@ -3626,19 +3626,19 @@ ios.folders.bringinmany = importa { $count } elementi
 
 ios.folders.startfromtoday = inizia da oggi
 
-ios.folders.previewfailed = impossibile leggere questa cartella per contare gli elementi.
+ios.folders.previewfailed = non è stato possibile leggere questa cartella per contare gli elementi.
 
 ios.folders.bringinolder = importa i file meno recenti
 
-ios.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nello stato del tuo diario.
+ios.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nella pagina stato del tuo diario.
 
-ios.folders.cantreadone = impossibile leggere 1 file.
+ios.folders.cantreadone = non è stato possibile leggere 1 file.
 
-ios.folders.cantreadmany = impossibile leggere { $count } file.
+ios.folders.cantreadmany = non è stato possibile leggere { $count } file.
 
-ios.folders.fallbackone = impossibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli.
+ios.folders.fallbackone = non è stato possibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli.
 
-ios.folders.fallbackmany = impossibile aggiungere il contenuto di { $count } file. sono arrivati solo i loro dettagli.
+ios.folders.fallbackmany = non è stato possibile aggiungere il contenuto di { $count } file. sono arrivati solo i loro dettagli.
 
 ios.folders.refusedlocal = l'app di solstone non può aprire questa cartella. scegline un'altra.
 
@@ -3654,7 +3654,7 @@ ios.folders.honesty.ipad = il controllo avviene mentre questa app è aperta. ipa
 
 ios.folders.attention.tile = impossibile aprire { $folder }.
 
-ios.folders.attention.reason = l'app di solstone non può più aprire { $folder }. sceglila di nuovo in File per continuare a ricevere le modifiche.
+ios.folders.attention.reason = l'app di solstone non può più aprire { $folder }. scegli di nuovo la cartella in File per continuare a ricevere le modifiche.
 
 ios.folders.attention.action = scegli la cartella
 
@@ -3680,9 +3680,9 @@ ios.source.garmin.appmissing = solstone non è installato sul tuo orologio. inst
 
 ios.source.garmin.openstore = apri il Connect IQ Store
 
-ios.source.garmin.watchtooold = aggiorna l'app di solstone sul tuo orologio per trasferire quello che hai salvato.
+ios.source.garmin.watchtooold = aggiorna l'app di solstone sul tuo orologio per trasferire quello che è salvato.
 
-ios.source.garmin.phonetooold = aggiorna l'app di solstone su questo iphone per trasferire quello che hai salvato.
+ios.source.garmin.phonetooold = aggiorna l'app di solstone su questo iphone per trasferire quello che è salvato.
 
 ios.source.garmin.watchfull = lo spazio sull'orologio è esaurito. tienilo vicino a questo iphone con l'app di solstone aperta per trasferire l'audio salvato.
 
@@ -3883,7 +3883,7 @@ ios.photos.tile.checkretrying = non è stato possibile controllare se ci sono nu
 
 ios.photos.tile.scanfailed = non è stato possibile finire di scansionare la tua libreria.
 
-ios.share.folder = scegli file singoli da condividere una volta. per aggiornamenti, apri le cartelle nell'app e scegli quella originale.
+ios.share.folder = scegli file singoli da condividere una volta. per aggiornamenti continui, apri le cartelle nell'app di solstone e scegli la cartella originale.
 
 ios.share.incompletenote = non è stato possibile salvare questa nota con tutti gli allegati. esportala in Markdown e condividi l'intera cartella.
 
@@ -3895,7 +3895,7 @@ ios.social.join.needsupdate.body = questo invito richiede una versione più rece
 
 ios.social.join.needsupdate.title = il tuo diario non può ancora aprire questo invito
 
-ios.social.join.notready.body = il tuo diario è ancora in fase di configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. termina nel tuo diario, poi riprova.
+ios.social.join.notready.body = il tuo diario è ancora in fase di configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. completa l'operazione nel tuo diario, poi riprova.
 
 ios.social.join.notready.title = il tuo diario non è ancora pronto
 
@@ -4082,8 +4082,8 @@ ios.glow.guide.tile.finish.caption.iphone = scorri verso l'alto per concludere
 ios.glow.guide.tile.finish.title = concludi
 ios.glow.guide.tile.mode.caption.ios = tocca il centro per scrivere · il bordo per la voce
 ios.glow.guide.tile.mode.title = parla o scrivi
-ios.glow.guide.tile.open.caption.ipad = trascina verso il basso in inizio, o ⌘G
-ios.glow.guide.tile.open.caption.iphone = trascina verso il basso in inizio
+ios.glow.guide.tile.open.caption.ipad = trascina verso il basso nella schermata di inizio, o ⌘G
+ios.glow.guide.tile.open.caption.iphone = trascina verso il basso nella schermata di inizio
 ios.glow.guide.tile.open.title = apri un glow
 ios.glow.home.action.a11y = apri un glow
 ios.glow.home.action.hint.mobile = apre uno spazio privato per parlare, usare le fotocamere o scrivere nel tuo diario
@@ -4105,7 +4105,7 @@ ios.glow.settings.savefailed = non è stato possibile salvare le impostazioni di
 ios.glow.settings.scene.garden = giardino
 ios.glow.settings.scene.heading = scena
 ios.glow.settings.scene.stars = stelle
-ios.glow.settings.sensitivity.heading = sensibilità della voce
+ios.glow.settings.sensitivity.heading = sensibilità alla voce
 ios.glow.settings.sensitivity.help = quanto intensamente la scena risponde a una voce bassa.
 ios.glow.settings.sensitivity.reset = reimposta a 3x
 ios.glow.settings.title = glow
@@ -4128,13 +4128,13 @@ ios.glow.state.savefailed.storagefull = non è stato possibile salvare un glow p
 ios.glow.state.sendconflict = non è stato possibile aggiungere un glow al tuo diario ed è rimasto su questo dispositivo.
 ios.heldaudio.about = scegli dove salvare un file zip con l'audio meno recente che non è arrivato nel tuo diario. la copia lascia intatti gli originali.
 ios.heldaudio.busy = preparazione della copia in corso…
-ios.heldaudio.empty = il file non riporta una durata, nessun fotogramma audio
+ios.heldaudio.empty = il file non riporta una durata, nessun frame audio
 ios.heldaudio.failed = non è stato possibile creare una copia. riprova.
 ios.heldaudio.floor = durata salvata al limite minimo di 1 s
 ios.heldaudio.format = non è AAC mono a 16 kHz
-ios.heldaudio.frames = il file non riporta una durata, ma contiene fotogrammi audio
+ios.heldaudio.frames = il file non riporta una durata, ma contiene frame audio
 ios.heldaudio.limit = c'è troppo audio per un solo file zip. la copia ha lasciato intatti gli originali.
-ios.heldaudio.mixed = nessuna singola frequenza di ingresso
+ios.heldaudio.mixed = frequenze di ingresso diverse
 ios.heldaudio.none = al momento non c'è audio meno recente in attesa qui.
 ios.heldaudio.partial = file audio in questa copia · { $ready } su { $total }
 ios.heldaudio.rate24 = coerente con un ingresso a 24 kHz
@@ -4175,7 +4175,7 @@ ios.home.tile.a11y.kind = riquadro
 ios.home.tile.a11y.moved = spostato in posizione { $position } su { $count }
 ios.home.tile.menu.earlier = sposta prima
 ios.home.tile.menu.later = sposta dopo
-ios.home.tile.menu.unpin = rimuovi da inizio
+ios.home.tile.menu.unpin = rimuovi dalla schermata di inizio
 ios.home.tile.offline = si apre quando è connesso
 ios.home.tile.origin.agent = creato da { $agent }
 ios.home.tile.origin.file = aggiunto da un file
@@ -4189,7 +4189,7 @@ ios.intents.startorstopaudio = avvia o ferma l'audio
 ios.intents.typeaglow = scrivi un glow
 ios.observer.diskfull.guidance = libera spazio su questo dispositivo, poi riprova.
 ios.onboarding.computer = su quale computer sarà il tuo diario?
-ios.onboarding.dashboard = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato.
+ios.onboarding.dashboard = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato al diario.
 ios.onboarding.demodevices = dispositivi
 ios.onboarding.demonetwork = rete
 ios.onboarding.demopair = abbina un dispositivo
@@ -4208,15 +4208,15 @@ ios.onboarding.mac = mac
 ios.onboarding.more = su un telefono, inizia da "altro".
 ios.onboarding.newjournal = crea il tuo diario
 ios.onboarding.ondevice = su questo dispositivo
-ios.onboarding.range = connetti prima il tuo diario, così dovrai scegliere una sola volta fino a quanto indietro andare.
+ios.onboarding.range = connetti prima il tuo diario, così dovrai scegliere una sola volta quanto indietro andare.
 ios.onboarding.replay = riproduci di nuovo l'animazione
 ios.onboarding.starthint = apre inizio senza connettere un diario
 ios.onboarding.startlocal = iniziamo a ricordare
 ios.onboarding.syncmark = quando confermi, i ricordi in attesa andranno in questo diario.
 ios.onboarding.windows = windows
-ios.photos.action.turnoff = disattiva foto
-ios.photos.turnoff.body = interrompe foto per il tuo diario e rimuove i dettagli della libreria scansionata. le foto già nel tuo diario restano e non cambia nulla nella tua libreria di foto.
-ios.photos.turnoff.title = disattivare foto?
+ios.photos.action.turnoff = disattiva le foto
+ios.photos.turnoff.body = interrompe le foto per il tuo diario e rimuove i dettagli della libreria scansionata. le foto già nel tuo diario restano e non cambia nulla nella tua libreria di foto.
+ios.photos.turnoff.title = disattivare le foto?
 ios.safarisource.deliveryattention = non è stato possibile far arrivare alcune pagine di Safari nel tuo diario e sono rimaste su questo dispositivo.
 ios.shortcuts.audio.afteroff = { $applicationName } audio disattivo
 ios.shortcuts.audio.off = disattiva l'audio in { $applicationName }
@@ -4257,7 +4257,7 @@ ios.webtile.bar.more = altre opzioni
 ios.webtile.bar.reload = ricarica
 ios.webtile.busy = troppi riquadri sono aperti nel tuo diario. chiudine uno che non usi oppure riprova più tardi.
 ios.webtile.cantopen = non è possibile aprire questo riquadro in questo momento. riprova tra un momento.
-ios.webtile.closed = questo riquadro si è chiuso. riaprilo da inizio se è ancora lì.
+ios.webtile.closed = questo riquadro si è chiuso. riaprilo dalla schermata di inizio se è ancora lì.
 ios.webtile.menu.manage = gestisci in riquadri
 ios.webtile.menu.reload = ricarica riquadro
 ios.webtile.offline = non è possibile connettersi al tuo diario in questo momento. riconnettiti per aprire questo riquadro.
@@ -4490,7 +4490,7 @@ ios.glow.watch.note.moment.imwith.workpeople.label = colleghi
 ios.glow.watch.note.moment.imwith.workpeople.note = sono con colleghi di lavoro
 ios.glow.watch.note.moment.imwith.bymyself.label = per conto mio
 ios.glow.watch.note.moment.imwith.bymyself.note = sono per conto mio
-ios.glow.watch.note.moment.imwith.acrowd.label = tra la folla
+ios.glow.watch.note.moment.imwith.acrowd.label = una folla
 ios.glow.watch.note.moment.imwith.acrowd.note = sono in mezzo alla folla
 ios.glow.watch.note.moment.imat.label = sono a …
 ios.glow.watch.note.moment.imat.template = sono a { $name }
@@ -4609,9 +4609,9 @@ ios.glow.watch.note.mind.mymindis.clear.label = lucida
 ios.glow.watch.note.mind.mymindis.clear.note = la mia mente è lucida
 ios.glow.watch.note.mind.mymindis.busy.label = occupata
 ios.glow.watch.note.mind.mymindis.busy.note = la mia mente è occupata
-ios.glow.watch.note.mind.mymindis.racing.label = corre
+ios.glow.watch.note.mind.mymindis.racing.label = in corsa
 ios.glow.watch.note.mind.mymindis.racing.note = la mia mente corre
-ios.glow.watch.note.mind.mymindis.wandering.label = divaga
+ios.glow.watch.note.mind.mymindis.wandering.label = a zonzo
 ios.glow.watch.note.mind.mymindis.wandering.note = la mia mente divaga
 ios.glow.watch.note.mind.comebackto.label = torna a …
 ios.glow.watch.note.mind.comebackto.thistalk.label = questo discorso

@@ -135,7 +135,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest oder den Sprachmodus in einem Glow verwendest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
+            "value": "die solstone-App nimmt Audio entgegen, wenn du Audio einschaltest, sowie während Glows, die du öffnest. was du teilst, kommt in dein Journal oder bleibt auf diesem Gerät, bis du ein Journal verbindest."
           }
         },
         "en-US": {
@@ -165,7 +165,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone riceve l’audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
+            "value": "l'app di solstone prende l'audio quando lo attivi e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
           }
         },
         "my": {
@@ -263,7 +263,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt entgegen, wo du bist, als Teil dessen, was du mit ihr teilst. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
+            "value": "die solstone-App nimmt deinen Standort entgegen, als Teil dessen, was du mit ihr teilst. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
           }
         },
         "en-US": {
@@ -293,7 +293,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
+            "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
           }
         },
         "my": {
@@ -327,7 +327,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App nimmt entgegen, wo du bist, als Teil dessen, was du mit ihr teilst, einschließlich im Hintergrund. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
+            "value": "die solstone-App nimmt deinen Standort entgegen, als Teil dessen, was du mit ihr teilst, auch im Hintergrund. was du teilst, bleibt auf diesem Gerät, bis du ein Journal verbindest, damit es darin ankommt. du wählst, wie viel, und du kannst das jederzeit ändern."
           }
         },
         "en-US": {
@@ -357,7 +357,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l'app di solstone prende dove ti trovi, come parte di ciò che condividi con lei, anche in secondo piano. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
+            "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei, anche in secondo piano. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
           }
         },
         "my": {
@@ -421,7 +421,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non ne colleghi uno."
+            "value": "l'app di solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
           }
         },
         "my": {
