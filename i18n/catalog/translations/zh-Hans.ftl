@@ -4605,7 +4605,7 @@ ios.sourceintakeformatting.minutesago = { $count ->
     }
 
 ios.watch.count.handedtoday = { $count ->
-   *[other] 今天 · 已送到你的 journal { $count } 项
+   *[other] 今天 · { $count } 项已送到你的 journal
     }
 
 ios.watch.count.syncingtojournal = { $count ->

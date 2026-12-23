@@ -4664,8 +4664,8 @@ ios.obsidian.notesprogresscount = { $count ->
     }
 
 ios.photos.page.progresscount = { $count ->
-    [one] { $total } ఫోటోలో { $done } తనిఖీ అయింది
-   *[other] { $total } ఫోటోలలో { $done } తనిఖీ అయ్యాయి
+    [one] { $total } ఫోటోలో { $done } తనిఖీ
+   *[other] { $total } ఫోటోలలో { $done } తనిఖీ
     }
 
 ios.photos.page.scanning.progresscount = { $count ->

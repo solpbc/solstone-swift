@@ -804,7 +804,7 @@ ios.app.watchactivationlabel = Aktivierung
 
 ios.app.watchactivationnotactivated = nicht aktiviert
 
-ios.app.watchappupdatehowtobody = lasse deine Uhr in der Nähe dieses iPhone. wenn solstone an ist, tippe auf deiner Uhr auf Stopp. falls es sich noch nicht aktualisiert hat, schalte deine Uhr aus und wieder ein. sobald es aktualisiert ist, öffne solstone und tippe erneut auf Start. alles, was noch nicht gesendet wurde, bleibt darauf.
+ios.app.watchappupdatehowtobody = halte deine Uhr in der Nähe dieses iPhones. wenn solstone an ist, tippe auf deiner Uhr auf Stopp. falls es sich noch nicht aktualisiert hat, schalte deine Uhr aus und wieder ein. sobald es aktualisiert ist, öffne solstone und tippe erneut auf Start. alles, was noch nicht gesendet wurde, bleibt darauf.
 
 ios.app.watchappupdatehowtosummary = falls es sich nicht von selbst aktualisiert
 
@@ -4714,6 +4714,6 @@ ios.watch.count.waitingfromwatch = { $count ->
     }
 
 ios.watch.count.waitingtocomeover = { $count ->
-    [one] { $count } auf deiner Uhr, wartet darauf, herüberzukommen. behalte deine Uhr in der Nähe.
-   *[other] { $count } auf deiner Uhr, warten darauf, herüberzukommen. behalte deine Uhr in der Nähe.
+    [one] { $count } auf deiner Uhr wartet darauf, herüberzukommen. behalte deine Uhr in der Nähe.
+   *[other] { $count } auf deiner Uhr warten darauf, herüberzukommen. behalte deine Uhr in der Nähe.
     }

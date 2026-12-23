@@ -4670,9 +4670,9 @@ ios.app.watchversion.unknown = ouvre solstone sur ta montre et sa version s’af
 ios.app.watchversion.watch = sur ta montre
 
 ios.folders.oncount = { $count ->
-    [one] { $display } actif
-    [many] { $display } actifs
-   *[other] { $display } actifs
+    [one] { $display } activé
+    [many] { $display } activés
+   *[other] { $display } activés
     }
 
 ios.folders.pageprogresscount = { $count ->

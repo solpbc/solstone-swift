@@ -4563,7 +4563,7 @@ ios.app.watchversion.current = သင့်လက်ပတ်နာရီတွ�
 
 ios.app.watchversion.latest = ဤ iphone အတွက် နောက်ဆုံးဗားရှင်း
 
-ios.app.watchversion.notreported = မပို့ရသေးပါ
+ios.app.watchversion.notreported = မတင်ပြရသေးပါ
 
 ios.app.watchversion.title = ဗားရှင်း
 
@@ -4612,7 +4612,7 @@ ios.home.testrequested.ipad = ဤ ipad အတွက် စမ်းသပ် အ
 ios.home.testrequested.iphone = ဤ iphone အတွက် စမ်းသပ် အသိပေးချက် တောင်းဆိုပြီးပါပြီ။
 
 ios.home.unreadcount = { $count ->
-   *[other] သင့်ဂျာနယ်တွင် မဖတ်ရသေး { $count } ခု ရှိသည်။ သတိပေးချက်များ ပိတ်ထားလျှင်လည်း အလုပ်လုပ်သည်။
+   *[other] သင့်ဂျာနယ်တွင် မဖတ်ရသေး { $count } ခု ရှိသည်။ အချက်ပေးချက်များ ပိတ်ထားလျှင်လည်း အလုပ်လုပ်သည်။
     }
 
 ios.home.waitingtosynccount = { $count ->

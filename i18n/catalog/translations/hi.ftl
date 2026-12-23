@@ -4640,8 +4640,8 @@ ios.home.testrequested.ipad = इस iPad के लिए जाँच का �
 ios.home.testrequested.iphone = इस iPhone के लिए जाँच का अनुरोध किया गया।
 
 ios.home.unreadcount = { $count ->
-    [one] आपके जर्नल में { $count } बिना पढ़ी सूचना। अलर्ट बंद होने पर भी काम करती है।
-   *[other] आपके जर्नल में { $count } बिना पढ़ी सूचनाएँ। अलर्ट बंद होने पर भी काम करती हैं।
+    [one] आपके जर्नल में { $count } बिना पढ़ी सूचना। अलर्ट बंद होने पर भी काम करता है।
+   *[other] आपके जर्नल में { $count } बिना पढ़ी सूचनाएँ। अलर्ट बंद होने पर भी काम करता है।
     }
 
 ios.home.waitingtosynccount = { $count ->
@@ -4660,8 +4660,8 @@ ios.photos.page.progresscount = { $count ->
     }
 
 ios.photos.page.scanning.progresscount = { $count ->
-    [one] { $total } में से { $checked } आइटम स्कैन हो रहा है… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं लाई जा रही। स्कैन पूरा होने तक solstone ऐप खुला रखें।
-   *[other] { $total } में से { $checked } आइटम स्कैन हो रहे हैं… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं लाई जा रही। स्कैन पूरा होने तक solstone ऐप खुला रखें।
+    [one] { $total } में से { $checked } आइटम स्कैन हो रहा है… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं ली गई। स्कैन पूरा होने तक solstone ऐप खुला रखें।
+   *[other] { $total } में से { $checked } आइटम स्कैन हो रहे हैं… सिर्फ़ विवरण, अभी कोई फ़ोटो नहीं ली गई। स्कैन पूरा होने तक solstone ऐप खुला रखें।
     }
 
 ios.photos.tile.progresscount = { $count ->
