@@ -43,6 +43,7 @@ nonisolated final class BackgroundSyncRobustnessTests: XCTestCase {
         let payloadData = Data(repeating: 0x5A, count: payloadSize)
 
         let transport = TransferTransport(sessionConfiguration: .ephemeral)
+        defer { transport.invalidateAndCancel() }
         let endpoint = TransferResolvedEndpoint(
             baseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             port: server.port,
@@ -1423,6 +1424,480 @@ nonisolated final class BackgroundSyncRobustnessTests: XCTestCase {
             saveThenStart: TransferSaveThenStartState(phase: .savePending)
         )
     }
+
+    // MARK: - Upload Progress Throttling, Coalescing & Single Admission
+
+    func testTransferProgressThrottleSuppressesRapidChunksAndEmitsIntermediateAndFinal() {
+        let chunkSize: Int64 = 64 * 1024
+        let totalChunks = 100
+        let totalBytes = chunkSize * Int64(totalChunks)
+
+        // 1. 100 monotonic 64 KiB advances within < 250 ms -> exactly 2 emits (first + finishedBody).
+        var lastBytes: Int64 = 0
+        var lastNs: UInt64 = 0
+        var rapidEmits: [Int64] = []
+        let startNs: UInt64 = 1_000_000_000
+        for step in 1...totalChunks {
+            let sent = Int64(step) * chunkSize
+            let nowNs = startNs + UInt64(step) * 2_000_000 // 2 ms per 64 KiB (200 ms total < 250 ms)
+            if TransferProgressThrottle.shouldEmit(
+                totalBytesSent: sent,
+                totalBytesExpectedToSend: totalBytes,
+                lastEmittedBytes: lastBytes,
+                lastEmittedUptimeNs: lastNs,
+                nowNs: nowNs
+            ) {
+                rapidEmits.append(sent)
+                lastBytes = sent
+                lastNs = nowNs
+            }
+        }
+        XCTAssertEqual(rapidEmits, [chunkSize, totalBytes])
+
+        // 2. Negative twin: steady transfer spanning 650 ms emits intermediate tick(s), skips stalled repeats,
+        //    and emits finishedBody immediately even < 250 ms after the prior tick.
+        var slowLastBytes: Int64 = 0
+        var slowLastNs: UInt64 = 0
+        var slowEmits: [Int64] = []
+        let slowEvents: [(sent: Int64, nowNs: UInt64)] = [
+            (chunkSize, startNs),                       // t=0 ms -> first emit
+            (chunkSize, startNs + 300_000_000),         // stalled repeat -> suppressed
+            (chunkSize * 10, startNs + 300_000_000),    // t=300 ms (>= 250 ms) -> intermediate emit
+            (chunkSize * 20, startNs + 400_000_000),    // t=400 ms (< 250 ms) -> suppressed
+            (chunkSize * 30, startNs + 600_000_000),    // t=600 ms (>= 250 ms) -> intermediate emit
+            (totalBytes, startNs + 650_000_000),        // t=650 ms (50 ms after prior) -> finishedBody emits immediately
+        ]
+        for event in slowEvents {
+            if TransferProgressThrottle.shouldEmit(
+                totalBytesSent: event.sent,
+                totalBytesExpectedToSend: totalBytes,
+                lastEmittedBytes: slowLastBytes,
+                lastEmittedUptimeNs: slowLastNs,
+                nowNs: event.nowNs
+            ) {
+                slowEmits.append(event.sent)
+                slowLastBytes = event.sent
+                slowLastNs = event.nowNs
+            }
+        }
+        XCTAssertEqual(slowEmits, [chunkSize, chunkSize * 10, chunkSize * 30, totalBytes])
+
+        // 3. Unknown expected bytes (-1) falls back to streamed body contentLength for finishedBody.
+        XCTAssertTrue(
+            TransferProgressThrottle.shouldEmit(
+                totalBytesSent: totalBytes,
+                totalBytesExpectedToSend: -1,
+                fallbackExpectedBytes: totalBytes,
+                lastEmittedBytes: chunkSize,
+                lastEmittedUptimeNs: startNs,
+                nowNs: startNs + 10_000_000
+            )
+        )
+    }
+
+    func testFastStreamedLoopbackUploadRespectsTimeThrottleBound() async throws {
+        // 64 KiB every 4 ms (~400-600 ms total across 96 chunks) guarantees CFNetwork delivers
+        // didSendBodyData callbacks while still sending 64 KiB chunks far faster than 250 ms.
+        let server = try await ThrottledUploadLoopbackServer.start(
+            readChunkBytes: 64 * 1024,
+            delayMilliseconds: 4
+        )
+        defer { server.stop() }
+
+        let dir = try self.makeTempDir("FastStreamedThrottle")
+        let payloadSize = 6 * 1024 * 1024 // 96 x 64 KiB chunks
+        let rawPayloadURL = dir.appendingPathComponent("fast-streamed.bin")
+        try Data(repeating: 0x6B, count: payloadSize).write(to: rawPayloadURL)
+
+        let streamedBody = TransferStreamedBody(
+            prefix: Data("--boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"blob.bin\"\r\n\r\n".utf8),
+            fileURL: rawPayloadURL,
+            fileLength: Int64(payloadSize),
+            suffix: Data("\r\n--boundary--\r\n".utf8)
+        )
+        let manifest = Self.makeShareManifest(itemID: UUID(), byteCount: Int(streamedBody.contentLength))
+        let item = TransferStoredItem(manifest: manifest, directoryURL: dir)
+        let transport = TransferTransport(sessionConfiguration: .ephemeral)
+        defer { transport.invalidateAndCancel() }
+        let endpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            port: server.port,
+            dispatchOwner: TransferDispatchOwner(
+                pairingGeneration: 1,
+                ownerID: UUID(),
+                credentialCID: "fast-streamed-cid"
+            )
+        )
+        let progress = ProgressRecorderBox()
+        let start = ContinuousClock.now
+        let result = await transport.send(
+            item: item,
+            body: .streamed(streamedBody),
+            endpoint: endpoint,
+            phase: .save,
+            onBytesSent: { sent, expected in
+                progress.append(sent: sent, expected: expected)
+            }
+        )
+        let elapsed = ContinuousClock.now - start
+        let elapsedSeconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18
+
+        XCTAssertEqual(result.statusCode, 200)
+        let samples = progress.snapshot()
+        XCTAssertGreaterThanOrEqual(samples.count, 1)
+        for pair in zip(samples, samples.dropFirst()) {
+            XCTAssertGreaterThan(pair.1.sent, pair.0.sent, "progress must advance strictly monotonically")
+        }
+        XCTAssertEqual(samples.last?.sent, streamedBody.contentLength)
+        let maxExpected = max(2, Int(ceil(elapsedSeconds / 0.25)) + 2)
+        XCTAssertLessThanOrEqual(
+            samples.count,
+            maxExpected,
+            "6 MiB streamed upload must throttle by 250 ms rather than firing per 64 KiB chunk (got \(samples.count) in \(elapsedSeconds)s)"
+        )
+    }
+
+    func testNoteInFlightBytesSentBurstCoalescesAndNotifiesUploadProgressObserver() async throws {
+        let dir = try self.makeTempDir("ProgressBurstCoalesce")
+        let spool = TransferSpool(rootURL: dir.appendingPathComponent("spool", isDirectory: true))
+        let mirror = await MainActor.run { TransferStatusMirror() }
+        let gate = AdmissionGateBox()
+        defer { gate.release() }
+        let endpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "http://127.0.0.1:7099")!,
+            port: 7099,
+            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "burst-cid")
+        )
+        let transport = TransferTransport(
+            sessionConfiguration: .ephemeral,
+            admission: { _ in
+                _ = await gate.wait()
+                return false
+            }
+        )
+        defer { transport.invalidateAndCancel() }
+        let engine = TransferEngine(
+            spool: spool,
+            transport: transport,
+            endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
+            statusMirror: mirror,
+            bodyBuilder: { item, spool in
+                if item.manifest.saveThenStart?.phase == .savePending {
+                    return try ShareImportSaveBody.build(item: item, spool: spool)
+                }
+                return try DefaultTransferBodyBuilder.build(item: item, spool: spool)
+            }
+        )
+        let observerHits = OSAllocatedUnfairLock(initialState: 0)
+        await engine.setUploadProgressObserver {
+            observerHits.withLock { $0 += 1 }
+        }
+        try await engine.start()
+
+        let activeID = UUID()
+        let activeSize = 1_000_000
+        let activeData = Data(repeating: 0x22, count: activeSize)
+        let activeManifest = TransferManifest(
+            itemID: activeID,
+            source: ObserverAudioTransferSource.share,
+            createdAt: Date(),
+            priority: TransferPriorityInputs(basePriority: .high, sourceKey: ObserverAudioTransferSource.share, userInitiated: true),
+            payloadParts: [
+                TransferPayloadPartDescriptor(
+                    partID: "file",
+                    kind: .file,
+                    relativePath: "active.bin",
+                    filename: "active.bin",
+                    contentType: "application/octet-stream",
+                    byteCount: activeSize,
+                    requiredForDispatch: true
+                ),
+            ],
+            endpoint: TransferEndpointDescriptor(
+                destinationKind: .saveThenStart,
+                path: ImporterServerURL.savePath,
+                startPath: ImporterServerURL.startPath
+            ),
+            meta: ShareImportTransferMetadata.meta(fields: ShareImportTransferMetadata.Fields(
+                basis: "file",
+                contentType: "public.data",
+                targetJournal: "journal-A",
+                filename: "active.bin",
+                originApp: nil,
+                itemTime: nil,
+                bytes: Int64(activeSize),
+                requestSource: "file"
+            )),
+            saveThenStart: TransferSaveThenStartState(phase: .savePending)
+        )
+        try await engine.enqueue(manifest: activeManifest, payloads: ["file": activeData])
+        await engine.kick()
+
+        var liveToken: UUID?
+        let tokenDeadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < tokenDeadline {
+            if let token = await engine.activeAttemptToken(for: activeID), gate.isWaiting {
+                liveToken = token
+                break
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let realToken = try XCTUnwrap(liveToken)
+        await engine.flushStatusUpdate()
+
+        let baselineApplyCount = await MainActor.run { mirror.applyCount }
+        observerHits.withLock { $0 = 0 }
+
+        // Fire 50 rapid monotonic progress updates without calling flushStatusUpdate().
+        let burstCount = 50
+        let finalBytes = Int64(burstCount * 10_000)
+        for i in 1...burstCount {
+            await engine.noteInFlightBytesSent(itemID: activeID, attemptToken: realToken, bytesSent: Int64(i * 10_000))
+        }
+
+        // Wait for the scheduled coalescing timer to converge naturally.
+        let convergeDeadline = ContinuousClock.now + .seconds(3)
+        while ContinuousClock.now < convergeDeadline {
+            let current = await MainActor.run { mirror.sources[ObserverAudioTransferSource.share]?.inFlightBytesSent ?? 0 }
+            if current == finalBytes { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try await Task.sleep(for: .milliseconds(50))
+
+        let (convergedBytes, afterApplyCount) = await MainActor.run {
+            (mirror.sources[ObserverAudioTransferSource.share]?.inFlightBytesSent ?? 0, mirror.applyCount)
+        }
+        let applyDelta = afterApplyCount - baselineApplyCount
+        XCTAssertEqual(convergedBytes, finalBytes)
+        XCTAssertGreaterThanOrEqual(applyDelta, 1)
+        XCTAssertLessThanOrEqual(applyDelta, 5, "50 rapid progress ticks must coalesce instead of flushing every tick")
+        XCTAssertGreaterThanOrEqual(observerHits.withLock { $0 }, 1)
+
+        gate.release()
+        await engine.pause()
+    }
+
+    func testResumableMultiChunkProgressCoalescesWithUploadProgressObserverInstalled() async throws {
+        let dir = try self.makeTempDir("ResumableCoalesce")
+        let chunkBytes = ResumableImportDefaults.minChunkBytes
+        let server = try await MinimalResumableLoopbackServer.start(
+            thresholdBytes: Int64(chunkBytes),
+            chunkBytes: chunkBytes
+        )
+        defer { server.stop() }
+
+        let spool = TransferSpool(rootURL: dir.appendingPathComponent("spool", isDirectory: true))
+        let mirror = await MainActor.run { TransferStatusMirror() }
+        let endpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            port: server.port,
+            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "res-coalesce")
+        )
+        let transport = TransferTransport(sessionConfiguration: .ephemeral)
+        defer { transport.invalidateAndCancel() }
+        let engine = TransferEngine(
+            spool: spool,
+            transport: transport,
+            endpointResolver: TransferEndpointResolverStub(.available(endpoint)),
+            statusMirror: mirror,
+            bodyBuilder: { item, spool in
+                if item.manifest.saveThenStart?.phase == .savePending {
+                    return try ShareImportSaveBody.build(item: item, spool: spool)
+                }
+                return try DefaultTransferBodyBuilder.build(item: item, spool: spool)
+            },
+            resumableImportProbe: JournalResumableImportCapabilityProbe(transport: transport)
+        )
+        let observerHits = OSAllocatedUnfairLock(initialState: 0)
+        await engine.setUploadProgressObserver {
+            observerHits.withLock { $0 += 1 }
+        }
+        try await engine.start()
+        let baselineApplyCount = await MainActor.run { mirror.applyCount }
+
+        // 40 chunks of minChunkBytes (64 KiB) -> without coalescing, persistResumableState flushes >= 40 times.
+        let payloadData = Data(repeating: 0x45, count: 40 * chunkBytes)
+        let itemID = UUID()
+        let manifest = TransferManifest(
+            itemID: itemID,
+            source: ObserverAudioTransferSource.share,
+            createdAt: Date(),
+            priority: TransferPriorityInputs(basePriority: .high, sourceKey: ObserverAudioTransferSource.share, userInitiated: true),
+            payloadParts: [
+                TransferPayloadPartDescriptor(
+                    partID: "file",
+                    kind: .file,
+                    relativePath: "chunks.bin",
+                    filename: "chunks.bin",
+                    contentType: "application/octet-stream",
+                    byteCount: payloadData.count,
+                    contentHash: ResumableFileReader.sha256Hex(of: payloadData),
+                    requiredForDispatch: true
+                ),
+            ],
+            endpoint: TransferEndpointDescriptor(
+                destinationKind: .saveThenStart,
+                path: ImporterServerURL.savePath,
+                startPath: ImporterServerURL.startPath
+            ),
+            meta: ShareImportTransferMetadata.meta(fields: ShareImportTransferMetadata.Fields(
+                basis: "file",
+                contentType: "public.data",
+                targetJournal: "journal-A",
+                filename: "chunks.bin",
+                originApp: nil,
+                itemTime: nil,
+                bytes: Int64(payloadData.count),
+                requestSource: "file"
+            )),
+            saveThenStart: TransferSaveThenStartState(phase: .savePending)
+        )
+        try await engine.enqueue(manifest: manifest, payloads: ["file": payloadData])
+        await engine.kick()
+
+        let deadline = ContinuousClock.now + .seconds(15)
+        while ContinuousClock.now < deadline {
+            let delivered = await MainActor.run { mirror.sources[ObserverAudioTransferSource.share]?.deliveredCount ?? 0 }
+            if delivered >= 1 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let (delivered, afterApplyCount) = await MainActor.run {
+            (mirror.sources[ObserverAudioTransferSource.share]?.deliveredCount ?? 0, mirror.applyCount)
+        }
+        XCTAssertEqual(delivered, 1)
+        XCTAssertEqual(server.putChunkCount, 40, "test must exercise 40 distinct PUT chunks")
+        XCTAssertGreaterThanOrEqual(observerHits.withLock { $0 }, 1)
+        XCTAssertLessThan(
+            afterApplyCount - baselineApplyCount,
+            20,
+            "40-chunk resumable upload must coalesce per-chunk status updates even with uploadProgressObserver installed"
+        )
+        await engine.pause()
+    }
+
+    func testTransferTransportSingleAdmissionAndBothLayerDenialsForSendAndRawRequest() async throws {
+        let dir = try self.makeTempDir("SingleAdmission")
+        let bodyURL = dir.appendingPathComponent("body.bin")
+        try Data("payload".utf8).write(to: bodyURL)
+
+        let validEndpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "http://127.0.0.1:7071")!,
+            port: 7071,
+            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "adm-cid")
+        )
+        let invalidEndpoint = TransferResolvedEndpoint(
+            baseURL: URL(string: "solstone:")!,
+            port: 7071,
+            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "adm-cid")
+        )
+        let validItem = TransferStoredItem(
+            manifest: Self.makeShareManifest(itemID: UUID(), byteCount: 7),
+            directoryURL: dir
+        )
+        let invalidPathManifest = TransferManifest(
+            itemID: UUID(),
+            source: ObserverAudioTransferSource.share,
+            createdAt: Date(),
+            priority: TransferPriorityInputs(basePriority: .high, sourceKey: ObserverAudioTransferSource.share),
+            payloadParts: [],
+            endpoint: TransferEndpointDescriptor(destinationKind: .saveThenStart, path: "//bad")
+        )
+        let invalidPathItem = TransferStoredItem(manifest: invalidPathManifest, directoryURL: dir)
+
+        func makeTransport(
+            admit: Bool,
+            requestAdmit: Bool
+        ) -> (TransferTransport, OSAllocatedUnfairLock<Int>, OSAllocatedUnfairLock<Int>) {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [TransferURLProtocol.self]
+            let admissionCount = OSAllocatedUnfairLock(initialState: 0)
+            let requestAdmissionCount = OSAllocatedUnfairLock(initialState: 0)
+            let transport = TransferTransport(
+                sessionConfiguration: config,
+                admission: { _ in
+                    admissionCount.withLock { $0 += 1 }
+                    return admit
+                },
+                requestAdmission: { _, start in
+                    requestAdmissionCount.withLock { $0 += 1 }
+                    guard requestAdmit else { return false }
+                    start()
+                    return true
+                }
+            )
+            return (transport, admissionCount, requestAdmissionCount)
+        }
+
+        // (a) Admitted: admission == 1, requestAdmission == 1 for both send and sendRawRequest.
+        TransferURLProtocol.reset()
+        TransferURLProtocol.handler = { request, _ in
+            (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(#"{"status":"ok"}"#.utf8))
+        }
+        let (admitSend, admSend1, reqAdmSend1) = makeTransport(admit: true, requestAdmit: true)
+        defer { admitSend.invalidateAndCancel() }
+        let sendOK = await admitSend.send(item: validItem, bodyURL: bodyURL, endpoint: validEndpoint, phase: .save)
+        XCTAssertEqual(sendOK.statusCode, 200)
+        XCTAssertEqual(admSend1.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmSend1.withLock { $0 }, 1)
+
+        let (admitRaw, admRaw1, reqAdmRaw1) = makeTransport(admit: true, requestAdmit: true)
+        defer { admitRaw.invalidateAndCancel() }
+        let rawOK = await admitRaw.sendRawRequest(method: "POST", path: "/app/import/api/save", body: Data("ok".utf8), endpoint: validEndpoint)
+        XCTAssertEqual(rawOK.statusCode, 200)
+        XCTAssertEqual(admRaw1.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmRaw1.withLock { $0 }, 1)
+
+        // (b) Denied at initial admission: .cancelled, admission == 1, requestAdmission == 0, 0 HTTP requests.
+        TransferURLProtocol.reset()
+        let (denyPreSend, admSend2, reqAdmSend2) = makeTransport(admit: false, requestAdmit: true)
+        defer { denyPreSend.invalidateAndCancel() }
+        let sendPreDenied = await denyPreSend.send(item: validItem, bodyURL: bodyURL, endpoint: validEndpoint, phase: .save)
+        XCTAssertEqual(sendPreDenied.issue, .cancelled)
+        XCTAssertEqual(admSend2.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmSend2.withLock { $0 }, 0)
+
+        let (denyPreRaw, admRaw2, reqAdmRaw2) = makeTransport(admit: false, requestAdmit: true)
+        defer { denyPreRaw.invalidateAndCancel() }
+        let rawPreDenied = await denyPreRaw.sendRawRequest(method: "POST", path: "/app/import/api/save", body: Data("ok".utf8), endpoint: validEndpoint)
+        XCTAssertEqual(rawPreDenied.issue, .cancelled)
+        XCTAssertEqual(admRaw2.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmRaw2.withLock { $0 }, 0)
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+
+        // (c) Denied at locked requestAdmission: .cancelled, admission == 1, requestAdmission == 1, 0 HTTP requests.
+        TransferURLProtocol.reset()
+        let (denyLockSend, admSend3, reqAdmSend3) = makeTransport(admit: true, requestAdmit: false)
+        defer { denyLockSend.invalidateAndCancel() }
+        let sendLockDenied = await denyLockSend.send(item: validItem, bodyURL: bodyURL, endpoint: validEndpoint, phase: .save)
+        XCTAssertEqual(sendLockDenied.issue, .cancelled)
+        XCTAssertEqual(admSend3.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmSend3.withLock { $0 }, 1)
+
+        let (denyLockRaw, admRaw3, reqAdmRaw3) = makeTransport(admit: true, requestAdmit: false)
+        defer { denyLockRaw.invalidateAndCancel() }
+        let rawLockDenied = await denyLockRaw.sendRawRequest(method: "POST", path: "/app/import/api/save", body: Data("ok".utf8), endpoint: validEndpoint)
+        XCTAssertEqual(rawLockDenied.issue, .cancelled)
+        XCTAssertEqual(admRaw3.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmRaw3.withLock { $0 }, 1)
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+
+        // (d) Invalid URL: .transport("invalid url"), admission == 1, requestAdmission == 0.
+        TransferURLProtocol.reset()
+        let (badURLSend, admSend4, reqAdmSend4) = makeTransport(admit: true, requestAdmit: true)
+        defer { badURLSend.invalidateAndCancel() }
+        let sendBadURL = await badURLSend.send(item: invalidPathItem, bodyURL: bodyURL, endpoint: invalidEndpoint, phase: .save)
+        XCTAssertEqual(sendBadURL.issue, .transport("invalid url"))
+        XCTAssertEqual(admSend4.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmSend4.withLock { $0 }, 0)
+
+        let (badURLRaw, admRaw4, reqAdmRaw4) = makeTransport(admit: true, requestAdmit: true)
+        defer { badURLRaw.invalidateAndCancel() }
+        let rawBadURL = await badURLRaw.sendRawRequest(method: "POST", path: "//bad", body: Data("ok".utf8), endpoint: invalidEndpoint)
+        XCTAssertEqual(rawBadURL.issue, .transport("invalid url"))
+        XCTAssertEqual(admRaw4.withLock { $0 }, 1)
+        XCTAssertEqual(reqAdmRaw4.withLock { $0 }, 0)
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+    }
 }
 
 // MARK: - Test Doubles
@@ -1569,6 +2044,11 @@ private nonisolated final class MinimalResumableLoopbackServer: @unchecked Senda
     private struct State {
         var buffer = Data()
         var totalBytes: Int64 = 0
+        var putChunkCount: Int = 0
+    }
+
+    var putChunkCount: Int {
+        self.state.withLock { $0.putChunkCount }
     }
 
     var port: Int
@@ -1697,6 +2177,7 @@ private nonisolated final class MinimalResumableLoopbackServer: @unchecked Senda
             self.state.withLock {
                 $0.buffer = Data()
                 $0.totalBytes = total
+                $0.putChunkCount = 0
             }
             return Self.httpResponse(
                 status: "201 Created",
@@ -1706,6 +2187,7 @@ private nonisolated final class MinimalResumableLoopbackServer: @unchecked Senda
         if method == "PUT", pathOnly == "\(ImporterServerURL.uploadsPath)/live-1" {
             let (nextOffset, total, complete) = self.state.withLock { st -> (Int64, Int64, Bool) in
                 st.buffer.append(body)
+                st.putChunkCount += 1
                 let next = Int64(st.buffer.count)
                 return (next, st.totalBytes, next == st.totalBytes)
             }

@@ -438,8 +438,7 @@ actor TransferEngine {
         let existing = self.inFlightBytesSentByItemID[itemID] ?? 0
         guard clamped > existing else { return }
         self.inFlightBytesSentByItemID[itemID] = clamped
-        self.pendingStatusSnapshot = self.snapshot()
-        await self.flushStatusUpdate()
+        self.scheduleStatusUpdate(summary: nil)
     }
 
     func initialize() throws {

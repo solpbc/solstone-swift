@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, the app now does less work updating status during large uploads to your journal.
 - on iphone and ipad, home and status now do less work while the app is open or in the background.
 - on iphone and ipad, the night sky background now takes less work to refresh each minute when the aurora is visible.
 - on iphone and ipad, when your journal has stopped accepting this device, solstone now keeps saying "pair again" after you close and reopen it. before, it could look as if you had never paired.

@@ -134,9 +134,6 @@ nonisolated final class TransferTransport: @unchecked Sendable {
             return TransferHTTPResult(statusCode: nil, issue: .transport("invalid url"))
         }
 
-        guard await self.admission(endpoint) else {
-            return TransferHTTPResult(statusCode: nil, issue: .cancelled)
-        }
         let upload = TransferTaskContinuation()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -219,9 +216,6 @@ nonisolated final class TransferTransport: @unchecked Sendable {
         }
         guard let url = endpoint.url(path: path, queryItems: queryItems) else {
             return TransferHTTPResult(statusCode: nil, issue: .transport("invalid url"))
-        }
-        guard await self.admission(endpoint) else {
-            return TransferHTTPResult(statusCode: nil, issue: .cancelled)
         }
         let pending = TransferTaskContinuation()
         return await withTaskCancellationHandler {
@@ -319,10 +313,28 @@ private nonisolated final class TransferOutputStreamBox: @unchecked Sendable {
     }
 }
 
+nonisolated enum TransferProgressThrottle {
+    static let minIntervalNs: UInt64 = 250_000_000
+
+    static func shouldEmit(
+        totalBytesSent: Int64,
+        totalBytesExpectedToSend: Int64,
+        fallbackExpectedBytes: Int64 = 0,
+        lastEmittedBytes: Int64,
+        lastEmittedUptimeNs: UInt64,
+        nowNs: UInt64
+    ) -> Bool {
+        guard totalBytesSent > lastEmittedBytes else { return false }
+        let isFirstEmit = lastEmittedBytes == 0
+        let elapsedNs = nowNs >= lastEmittedUptimeNs ? (nowNs - lastEmittedUptimeNs) : Self.minIntervalNs
+        let expectedBytes = totalBytesExpectedToSend > 0 ? totalBytesExpectedToSend : fallbackExpectedBytes
+        let finishedBody = expectedBytes > 0 && totalBytesSent >= expectedBytes
+        return isFirstEmit || elapsedNs >= Self.minIntervalNs || finishedBody
+    }
+}
+
 private nonisolated final class TransferTransportSessionDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private static let maximumResponseBytes = 1024 * 1024
-    private static let progressMinBytesDelta: Int64 = 64 * 1024
-    private static let progressMinIntervalNs: UInt64 = 250_000_000
 
     private struct StreamedTaskEntry {
         let body: TransferStreamedBody?
@@ -363,28 +375,32 @@ private nonisolated final class TransferTransportSessionDelegate: NSObject, URLS
         totalBytesExpectedToSend: Int64
     ) {
         let nowNs = DispatchTime.now().uptimeNanoseconds
-        let callback: (@Sendable (Int64, Int64) -> Void)? = self.lock.withLock {
+        let emission: (handler: @Sendable (Int64, Int64) -> Void, expectedBytes: Int64)? = self.lock.withLock {
             guard var entry = self.streamedTasks[task.taskIdentifier],
-                  let handler = entry.onBytesSent,
-                  totalBytesSent > entry.lastEmittedBytes
+                  let handler = entry.onBytesSent
             else {
                 return nil
             }
-            let bytesDelta = totalBytesSent - entry.lastEmittedBytes
-            let elapsedNs = nowNs >= entry.lastEmittedUptimeNs ? (nowNs - entry.lastEmittedUptimeNs) : Self.progressMinIntervalNs
-            let finishedBody = totalBytesExpectedToSend > 0 && totalBytesSent >= totalBytesExpectedToSend
-            guard bytesDelta >= Self.progressMinBytesDelta
-                    || elapsedNs >= Self.progressMinIntervalNs
-                    || finishedBody
-            else {
+            let fallbackExpected = entry.body?.contentLength ?? 0
+            guard TransferProgressThrottle.shouldEmit(
+                totalBytesSent: totalBytesSent,
+                totalBytesExpectedToSend: totalBytesExpectedToSend,
+                fallbackExpectedBytes: fallbackExpected,
+                lastEmittedBytes: entry.lastEmittedBytes,
+                lastEmittedUptimeNs: entry.lastEmittedUptimeNs,
+                nowNs: nowNs
+            ) else {
                 return nil
             }
             entry.lastEmittedBytes = totalBytesSent
             entry.lastEmittedUptimeNs = nowNs
             self.streamedTasks[task.taskIdentifier] = entry
-            return handler
+            let expectedBytes = totalBytesExpectedToSend > 0 ? totalBytesExpectedToSend : fallbackExpected
+            return (handler, expectedBytes)
         }
-        callback?(totalBytesSent, totalBytesExpectedToSend)
+        if let emission {
+            emission.handler(totalBytesSent, emission.expectedBytes)
+        }
     }
 
     func urlSession(

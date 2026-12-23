@@ -1175,7 +1175,7 @@ extension TransferEngine {
         saveState.resumable = resumable
         manifest.saveThenStart = saveState
         self.persistQueuedManifest(manifest, for: item)
-        if flushImmediately || self.uploadProgressObserver != nil {
+        if flushImmediately {
             self.lastEventSummary = resumable.phase.rawValue
             self.pendingStatusSnapshot = self.snapshot()
             Task {

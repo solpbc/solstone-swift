@@ -112,12 +112,18 @@ nonisolated final class TransferTests: XCTestCase {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [TransferURLProtocol.self]
         let admissions = OSAllocatedUnfairLock(initialState: 0)
-        let transport = TransferTransport(sessionConfiguration: configuration, admission: { _ in
-            admissions.withLock {
-                $0 += 1
-                return $0 == 1
+        let requestAdmissions = OSAllocatedUnfairLock(initialState: 0)
+        let transport = TransferTransport(
+            sessionConfiguration: configuration,
+            admission: { _ in
+                admissions.withLock { $0 += 1 }
+                return true
+            },
+            requestAdmission: { _, _ in
+                requestAdmissions.withLock { $0 += 1 }
+                return false
             }
-        })
+        )
         let manifest = self.makeManifest()
         let item = TransferStoredItem(manifest: manifest, directoryURL: self.tempDirectory)
         let endpoint = TransferResolvedEndpoint(
@@ -134,7 +140,8 @@ nonisolated final class TransferTests: XCTestCase {
         )
 
         XCTAssertEqual(result.issue, .cancelled)
-        XCTAssertEqual(admissions.withLock { $0 }, 2)
+        XCTAssertEqual(admissions.withLock { $0 }, 1)
+        XCTAssertEqual(requestAdmissions.withLock { $0 }, 1)
         XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
     }
 
@@ -182,7 +189,7 @@ nonisolated final class TransferTests: XCTestCase {
                     count += 1
                     return count
                 }
-                if call == 2 { try? credentials.clearPairing() }
+                if call == 1 { try? credentials.clearPairing() }
                 return wasCurrent
             },
             requestAdmission: { endpoint, start in
@@ -203,7 +210,7 @@ nonisolated final class TransferTests: XCTestCase {
         )
 
         XCTAssertEqual(result.issue, .cancelled)
-        XCTAssertEqual(admissionCalls.withLock { $0 }, 2)
+        XCTAssertEqual(admissionCalls.withLock { $0 }, 1)
         XCTAssertEqual(requestBuilds.withLock { $0 }, 0)
         XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
         XCTAssertNil(credentials.snapshot().pairing)
