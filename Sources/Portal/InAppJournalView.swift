@@ -45,10 +45,12 @@ struct JournalWebView: UIViewRepresentable {
     var canRefreshTilesOnDismiss: Bool = true
     /// Whether the journal is within reach. `nil` offers the page no handshake.
     var isJournalReachable: Bool? = nil
-    /// The page was cut off from the journal partway through loading and may ask again now.
-    var onPageNeedsReload: (@MainActor () -> Void)? = nil
-    /// This web view has been ended for good and the pane needs a new one.
-    var onPageRetired: (@MainActor () -> Void)? = nil
+    /// Holds what outlasts this view. Without one the page ends with the view.
+    var keeper: JournalPageKeeper? = nil
+    /// A page opened for one errand, such as a shared-space invite, isn't there next time.
+    var isKeepable: Bool = true
+    /// Only here so a view that lost its page to another looks again when it is put away.
+    var vacancies: Int = 0
 
     /// Stable identity keyed on origin + journal instance so navigating between paths on the
     /// same journal (e.g. `/app/import/` -> `/app/import/<id>`) reuses the existing `WKWebView`
@@ -60,18 +62,60 @@ struct JournalWebView: UIViewRepresentable {
         return "\(origin)|\(instance)"
     }
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(
-            diagnosticLog: self.diagnosticLog,
-            reconnectLocation: self.reconnectLocation,
-            localeLanguage: self.localeLanguage,
-            setState: { state in
-                self.loadState = state
-            }
+    private var identity: JournalPageKeeper.Identity {
+        .init(
+            web: Self.webViewIdentity(for: self.url, journalInstanceID: self.journalInstanceID),
+            ownerID: self.pairingOwnerID
         )
     }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeCoordinator() -> Coordinator {
+        if let kept = self.keeper?.take(for: self.identity) { return kept.coordinator }
+        let setState: @MainActor (JournalWebPresentation.LoadState) -> Void
+        if let keeper = self.keeper {
+            // The keeper outlasts this view, and the binding may not.
+            setState = { [weak keeper] state in keeper?.loadState = state }
+        } else {
+            let loadState = self.$loadState
+            setState = { state in loadState.wrappedValue = state }
+        }
+        let coordinator = Coordinator(
+            diagnosticLog: self.diagnosticLog,
+            reconnectLocation: self.reconnectLocation,
+            localeLanguage: self.localeLanguage,
+            setState: setState
+        )
+        coordinator.keeper = self.keeper
+        return coordinator
+    }
+
+    func makeUIView(context: Context) -> JournalWebContainer {
+        let container = JournalWebContainer()
+        if self.showKeptPage(in: container, coordinator: context.coordinator) { return container }
+        let webView = self.makeWebView(context: context)
+        container.show(webView)
+        self.keeper?.note(.init(webView: webView, coordinator: context.coordinator, identity: self.identity))
+        return container
+    }
+
+    /// Puts the page this scene already has into this view, as it was left.
+    private func showKeptPage(in container: JournalWebContainer, coordinator: Coordinator) -> Bool {
+        guard let keeper = self.keeper, let kept = keeper.take(for: self.identity),
+              kept.coordinator === coordinator else { return false }
+        container.show(kept.webView)
+        _ = self.reconnectLocation.attach(kept.webView, entryURL: self.url, ownerID: self.pairingOwnerID)
+        if keeper.returnToScreen(kept, for: self.url) {
+            coordinator.stayPut(
+                url: self.url,
+                reloadToken: self.reloadToken,
+                navigationToken: self.navigationToken,
+                tileDismissCount: self.tileDismissCount
+            )
+        }
+        return true
+    }
+
+    private func makeWebView(context: Context) -> WKWebView {
         let configuration = JournalWebHostContractConfiguration.make(diagnosticLog: self.diagnosticLog)
         if let journalInstanceID, !journalInstanceID.isEmpty {
             configuration.websiteDataStore = JournalWebDataStore.store(for: journalInstanceID)
@@ -113,10 +157,15 @@ struct JournalWebView: UIViewRepresentable {
         importHost?.continuity = self.isJournalReachable.map {
             JournalContinuity(visibility: .visible, availability: $0 ? .available : .unavailable)
         }
+        let continuity = importHost?.continuity
         importHost?.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         NoticeJournalSurface.attach(webView, admission: self.admission)
         importHost?.attach(to: webView)
+        continuity?.onSettled = { [weak keeper = self.keeper, weak webView] state, answers in
+            guard let webView else { return }
+            keeper?.pageSettled(state, answers: answers, from: webView)
+        }
         importHost?.onNoticeSelection = { [weak coordinator = context.coordinator, weak webView] selection, visibleID in
             guard let coordinator, let webView else { return }
             coordinator.handleNoticeSelection(selection, visibleID: visibleID, in: webView)
@@ -133,15 +182,16 @@ struct JournalWebView: UIViewRepresentable {
         context.coordinator.observeForeground(of: webView)
         context.coordinator.observeURL(of: webView)
         if self.url.host == "127.0.0.1", let port = self.url.port {
-            let onPageNeedsReload = self.onPageNeedsReload
-            let onPageRetired = self.onPageRetired
             JournalPageFence.shared.add(webView, port: port, handlers: .init(
                 isLoading: { [weak coordinator = context.coordinator] in coordinator?.isLoadingPage == true },
-                reload: { onPageNeedsReload?() },
-                retire: { [weak webView, weak coordinator = context.coordinator] in
+                reload: { [weak keeper = self.keeper] in
+                    keeper?.loadState = .loading
+                    keeper?.reloadToken += 1
+                },
+                retire: { [weak webView, weak coordinator = context.coordinator, weak keeper = self.keeper] in
                     guard let webView, let coordinator, !coordinator.isTornDown else { return }
                     Self.end(webView, coordinator: coordinator)
-                    onPageRetired?()
+                    keeper?.pageEnded(webView)
                 }
             ))
         }
@@ -156,7 +206,14 @@ struct JournalWebView: UIViewRepresentable {
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {
+    func updateUIView(_ container: JournalWebContainer, context: Context) {
+        if self.keeper?.isClosing == true { return }
+        if container.webView == nil, self.keeper?.hasHiddenPage == true {
+            _ = self.showKeptPage(in: container, coordinator: context.coordinator)
+        }
+        // Another view is showing the page.
+        guard let uiView = container.webView else { return }
+        context.coordinator.isKeepable = self.isKeepable
         NoticeJournalSurface.attach(uiView, admission: self.admission)
         self.reconnectLocation.updateEntry(self.url, ownerID: self.pairingOwnerID)
         context.coordinator.noticeScript = self.noticeScript
@@ -194,10 +251,13 @@ struct JournalWebView: UIViewRepresentable {
         context.coordinator.publishNotice(in: uiView, force: false)
     }
 
-    static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+    static func dismantleUIView(_ container: JournalWebContainer, coordinator: Coordinator) {
+        // Another view may have taken the page already.
+        guard let webView = container.webView else { return }
+        if coordinator.keeper?.keep(webView, canReturn: coordinator.isKeepable) == true { return }
         // The fence may have ended it already.
-        if !coordinator.isTornDown { self.end(uiView, coordinator: coordinator) }
-        JournalPageFence.shared.finish(uiView)
+        if !coordinator.isTornDown { self.end(webView, coordinator: coordinator) }
+        JournalPageFence.shared.finish(webView)
     }
 
     private static func end(_ uiView: WKWebView, coordinator: Coordinator) {
@@ -227,6 +287,8 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor private var foregroundObserver: (any NSObjectProtocol)?
         @MainActor private var urlObservation: NSKeyValueObservation?
         @MainActor var importHost: JournalImportHost?
+        @MainActor weak var keeper: JournalPageKeeper?
+        @MainActor var isKeepable = true
         @MainActor var noticeScript: String?
         @MainActor var noticeResignScript: String?
         @MainActor var onNoticeSelection: ((NoticeSelection) -> Bool)?
@@ -309,6 +371,36 @@ struct JournalWebView: UIViewRepresentable {
 
         private let opener: JournalWebActivationRouter.Opener
         let panels = JournalWebPanels()
+
+        /// A kept page is back on screen. The address this open names is where the page counts as
+        /// being, so nothing is loaded.
+        @MainActor
+        func stayPut(url: URL, reloadToken: Int, navigationToken: Int, tileDismissCount: Int) {
+            self.lastTileDismissCount = tileDismissCount
+            self.latestLoad = (url, reloadToken &+ self.tileDismissReloadOffset, navigationToken)
+        }
+
+        /// The view has gone and the page stays. Ends what belonged to the view: open panels, a
+        /// web sign-in, the notice on screen and everything that reached back into that view.
+        @MainActor
+        func presentationEnded(of webView: WKWebView) {
+            if let script = self.noticeResignScript {
+                webView.evaluateJavaScript(script, completionHandler: nil)
+            }
+            self.lastNoticeScript = nil
+            self.noticeScript = nil
+            self.noticeResignScript = nil
+            self.onNoticeSelection = nil
+            self.onNoticePageFailed = nil
+            self.onNoticePageLoaded = nil
+            self.onNoticePageLeft = nil
+            self.onTilesRouteVisit = nil
+            self.watchNoticeSelection = false
+            self.panels.dismiss()
+            self.importHost?.authHost?.tearDown()
+            NoticeJournalSurface.detach(webView)
+            self.reconnectLocation?.detach(webView)
+        }
 
         /// Every programmatic load first sets the loopback capability cookie in
         /// this web view's store and waits for it, so the load and every request
@@ -755,6 +847,7 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             Task { @MainActor in
                 self.existingSession?.didCommit(navigation: navigation)
+                self.keeper?.pageReplaced(in: webView)
                 self.importHost?.syncTilesAvailability()
                 if let path = webView.url?.path {
                     self.noteTilesRouteVisitIfNeeded(path: path)
@@ -801,6 +894,8 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             Task { @MainActor in
                 self.noteWebContentProcessTerminated(in: webView)
+                // Nobody is looking, so there is nothing to recover.
+                if self.keeper?.dropHiddenPage(webView, because: "process-ended") == true { return }
                 self.importHost?.authHost?.tearDown()
                 self.importHost?.dashboardProcessTerminated()
                 self.existingSession?.webContentProcessDidTerminate()
@@ -1017,6 +1112,8 @@ struct InAppJournalView: View {
     /// Optional shell-owned location tracker so switching between the sheet and
     /// detail pane (such as folding or rotating) resumes on the same journal page.
     var sharedReconnectLocation: JournalWebReconnectLocation? = nil
+    /// The scene's page, so closing the journal and opening it again shows the same one.
+    var sharedPageKeeper: JournalPageKeeper? = nil
     @Environment(AppConfig.self) private var appConfig
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(ConnectionSyncModel.self) private var connectionSyncModel
@@ -1035,17 +1132,16 @@ struct InAppJournalView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.paneBesideDeck) private var paneBesideDeck
     @AccessibilityFocusState private var headingFocused: Bool
-    @State private var loadState: JournalWebPresentation.LoadState = .loading
-    @State private var reloadToken = 0
+    @State private var ownPageKeeper = JournalPageKeeper()
+    @State private var presenterID = UUID()
     @State private var reconnectLocation = JournalWebReconnectLocation()
-    @State private var previousWebMount: InAppJournalPresentation.WebMount?
-    @State private var dashboard = DashboardAdmission()
     @State private var socialJoinGate = SocialJoinGateModel()
     @State private var noticePageLeft = false
     @State private var noticeCoverSceneID = ""
     @State private var journalVisibilityID = UUID()
-    /// Rises when a page had to be ended, so SwiftUI builds a new one.
-    @State private var pageGeneration = 0
+
+    private var keeper: JournalPageKeeper { self.sharedPageKeeper ?? self.ownPageKeeper }
+    private var dashboard: DashboardAdmission { self.keeper.admission }
 
     private var effectiveReconnectLocation: JournalWebReconnectLocation {
         self.sharedReconnectLocation ?? self.reconnectLocation
@@ -1134,7 +1230,7 @@ struct InAppJournalView: View {
     private var webMount: InAppJournalPresentation.WebMount? {
         if let activeWebMount = self.activeWebMount { return activeWebMount }
         guard let effectiveWebPath = self.effectiveWebPath,
-              let previousWebMount = self.previousWebMount,
+              let previousWebMount = self.keeper.previousWebMount,
               previousWebMount.canWaitForReconnect(
                 confirmed: self.appConfig.journalSendConfirmed,
                 ownerID: self.pairingOwnerID,
@@ -1194,7 +1290,7 @@ struct InAppJournalView: View {
     private var mountedOverlay: InAppJournalPresentation.MountedOverlay {
         InAppJournalPresentation.mountedOverlay(
             connected: self.activeWebMount != nil,
-            loadState: self.loadState,
+            loadState: self.keeper.loadState,
             connectionStatus: self.connectionSyncModel.status,
             asksToPairAgain: self.tunnelManager.state.asksToPairAgain
         )
@@ -1255,8 +1351,10 @@ struct InAppJournalView: View {
         .onAppear {
             self.headingFocused = true
             self.appConfig.tilePins.setJournalVisible(true, id: self.journalVisibilityID)
+            self.keeper.present(as: self.presenterID)
         }
         .onDisappear {
+            self.keeper.leave(self.presenterID)
             self.appConfig.tilePins.setJournalVisible(false, id: self.journalVisibilityID)
             self.socialJoinGate.teardown()
         }
@@ -1288,8 +1386,14 @@ struct InAppJournalView: View {
         }
         .onChange(of: self.effectiveWebPath == nil) { _, gatingWeb in
             if gatingWeb {
-                self.previousWebMount = nil
+                self.keeper.previousWebMount = nil
             }
+        }
+        .onChange(of: self.tunnelManager.activeConnection?.epoch) { _, epoch in
+            if epoch != nil { self.keeper.connectionReturned() }
+        }
+        .onChange(of: self.keeper.pageGeneration) { _, _ in
+            self.keeper.previousWebMount = self.activeWebMount
         }
         .onChange(of: self.activeWebMount, initial: true) { previousActive, mount in
             // The journal can briefly lose its tunnel while Safari is in front.
@@ -1298,24 +1402,24 @@ struct InAppJournalView: View {
             switch InAppJournalPresentation.activeMountChangeAction(
                 previousActive: previousActive,
                 nextActive: mount,
-                mounted: self.previousWebMount,
-                loadState: self.loadState
+                mounted: self.keeper.previousWebMount,
+                loadState: self.keeper.loadState
             ) {
             case .keepCurrent:
                 break
             case .mountNew:
-                self.loadState = .loading
-                self.previousWebMount = mount
+                if mount.map({ self.keeper.hasReturned(for: $0.url) }) != true { self.keeper.loadState = .loading }
+                self.keeper.previousWebMount = mount
             case .retryCurrent:
-                self.loadState = .loading
-                self.reloadToken += 1
+                self.keeper.loadState = .loading
+                self.keeper.reloadToken += 1
             }
         }
         .onChange(of: self.appConfig.deviceID) { _, _ in self.dashboard.revoke() }
         .onChange(of: self.pairingOwnerID) { _, ownerID in
             self.dashboard.revoke()
-            if self.previousWebMount?.ownerID != ownerID {
-                self.previousWebMount = nil
+            if self.keeper.previousWebMount?.ownerID != ownerID {
+                self.keeper.previousWebMount = nil
             }
         }
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
@@ -1323,7 +1427,7 @@ struct InAppJournalView: View {
                 self.dashboard.revoke()
                 self.sharedReconnectLocation?.reset()
                 self.reconnectLocation = JournalWebReconnectLocation()
-                self.previousWebMount = nil
+                self.keeper.previousWebMount = nil
             }
         }
     }
@@ -1409,12 +1513,12 @@ struct InAppJournalView: View {
                     ZStack {
                         JournalWebView(
                             url: mount.url,
-                            reloadToken: self.reloadToken,
+                            reloadToken: self.keeper.reloadToken,
                             navigationToken: self.pendingJournalOpen?.navigationToken ?? 0,
                             journalInstanceID: self.appConfig.deviceID,
                             pairingOwnerID: mount.ownerID,
                             reconnectLocation: self.effectiveReconnectLocation,
-                            loadState: self.$loadState,
+                            loadState: Bindable(self.keeper).loadState,
                             diagnosticLog: self.diagnosticLog,
                             admission: self.dashboard,
                             importIntake: self.importIntake,
@@ -1465,15 +1569,9 @@ struct InAppJournalView: View {
                             tileDismissCount: WebTileOpener.shared.dismissCount,
                             canRefreshTilesOnDismiss: !self.dashboard.covered && self.tunnelManager.activeConnection != nil,
                             isJournalReachable: self.tunnelManager.activeConnection != nil,
-                            onPageNeedsReload: {
-                                self.loadState = .loading
-                                self.reloadToken += 1
-                            },
-                            onPageRetired: {
-                                self.loadState = .loading
-                                self.previousWebMount = self.activeWebMount
-                                self.pageGeneration += 1
-                            }
+                            keeper: self.keeper,
+                            isKeepable: self.activeExplicitJoinSpaceRef == nil,
+                            vacancies: self.keeper.vacancies
                         )
                         .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
                             if !id.isEmpty {
@@ -1508,10 +1606,11 @@ struct InAppJournalView: View {
                         // and staying mounted through a same-port reconnect keeps the document alive.
                         .id(
                             "\(JournalWebView.webViewIdentity(for: mount.url, journalInstanceID: self.appConfig.deviceID))|"
-                                + "\(mount.ownerID?.uuidString ?? "")|\(self.pageGeneration)"
+                                + "\(mount.ownerID?.uuidString ?? "")|\(self.keeper.pageGeneration)"
                         )
-                        .allowsHitTesting(overlay != .waiting)
-                        .accessibilityHidden(overlay == .waiting)
+                        .allowsHitTesting(overlay != .waiting && !self.keeper.isCovered)
+                        .accessibilityHidden(overlay == .waiting || self.keeper.isCovered)
+                        if self.keeper.isCovered { self.checkingView }
                         self.overlayView(for: overlay)
                     }
                 } else {
@@ -1728,6 +1827,43 @@ struct InAppJournalView: View {
         }
     }
 
+    /// Over a page that is back on screen and still checking its own lock. That normally takes no
+    /// time to speak of, so nothing moves unless it does.
+    @ViewBuilder
+    private var checkingView: some View {
+        if case .stalled = self.keeper.reveal {
+            self.stalledView
+        } else {
+            SlowProgressView()
+        }
+    }
+
+    private var stalledView: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text(ConnectionSyncStatus.connecting.statusLine)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("shell.pane.journal.waiting")
+            Button(AppStrings.ios_migration_offline_action(), action: self.retryStalledPage)
+                .buttonStyle(BrandProminentButtonStyle())
+                .accessibilityHint(AppStrings.ios_portal_attemptstoreconnecttoyourjournal())
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.deckGround)
+    }
+
+    private func retryStalledPage() {
+        // With no connection the page can't check anything. It is asked again when one returns.
+        if self.tunnelManager.activeConnection == nil {
+            Task { await self.tunnelManager.retryNow() }
+        } else if !self.keeper.askAgain() {
+            self.retry()
+        }
+    }
+
     /// The journal answered and refused this device. Trying again can't help; pairing can.
     private var refusedView: some View {
         VStack(spacing: 12) {
@@ -1847,11 +1983,11 @@ struct InAppJournalView: View {
             break
         }
         guard self.resolvedURL != nil else {
-            if self.webMount == nil { self.loadState = JournalWebPresentation.connectionLostState }
+            if self.webMount == nil { self.keeper.loadState = JournalWebPresentation.connectionLostState }
             Task { await self.tunnelManager.retryNow() }
             return
         }
-        self.reloadToken += 1
+        self.keeper.reloadToken += 1
     }
 
     @MainActor
@@ -1878,4 +2014,21 @@ struct InAppJournalView: View {
         route?.reportCovered(id: sceneID, covered: covered)
     }
 
+}
+
+/// An opaque cover that shows progress only once the wait is long enough to notice.
+private struct SlowProgressView: View {
+    @State private var isSlow = false
+
+    var body: some View {
+        ZStack {
+            Color.deckGround
+            if self.isSlow { ProgressView() }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            try? await Task.sleep(for: .milliseconds(400))
+            if !Task.isCancelled { self.isSlow = true }
+        }
+    }
 }

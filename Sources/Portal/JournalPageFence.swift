@@ -43,6 +43,8 @@ final class JournalPageFence {
         var hasRules = false
         /// Seen to be blocked. It stays so until the page is opened.
         var isProven = false
+        /// Kept behind a closed journal. Opening the port doesn't open it; `release` does.
+        var isHeld = false
         /// No view shows this page any more, so it may never ask again.
         var isFinished = false
         var needsReload = false
@@ -139,6 +141,49 @@ final class JournalPageFence {
         return closing
     }
 
+    /// Keeps a page that nobody is looking at from asking for anything, whether or not the port
+    /// is ours. It first gets a moment to send what it saves on being hidden.
+    func hold(_ webView: WKWebView) {
+        let key = ObjectIdentifier(webView)
+        guard let id = self.pages[key]?.id else { return }
+        self.pages[key]?.isHeld = true
+        Task {
+            await self.waitForHiding(webView)
+            guard let page = self.pages[key], page.id == id, page.isHeld, page.blockID == nil else { return }
+            await self.blockAndProve([key])
+        }
+    }
+
+    /// The page is being shown again. Returns true once it has its cookie and may ask, and false
+    /// if it was ended or put away again meanwhile.
+    func release(_ webView: WKWebView) async -> Bool {
+        let key = ObjectIdentifier(webView)
+        guard let id = self.pages[key]?.id else { return false }
+        self.pages[key]?.isHeld = false
+        repeat {
+            guard await self.waitForPort(key, id: id) else { return false }
+            let decision = self.decision
+            await self.writeCookie(webView)
+            guard let page = self.pages[key], page.id == id, !page.isHeld else { return false }
+            guard self.decision == decision else { continue }
+            if page.blockID != nil { self.unblock(key) }
+            return true
+        } while true
+    }
+
+    /// Waits while pages are closed. False if the page was ended or put away while it waited.
+    private func waitForPort(_ key: ObjectIdentifier, id: UInt64) async -> Bool {
+        while self.closing != nil, self.pages[key]?.id == id, self.pages[key]?.isHeld == false {
+            await withCheckedContinuation { self.waiting.append($0) }
+        }
+        return self.pages[key]?.id == id && self.pages[key]?.isHeld == false
+    }
+
+    /// Ends one page for good.
+    func retire(_ webView: WKWebView) {
+        self.retire(ObjectIdentifier(webView), reason: "ended")
+    }
+
     /// Blocks every page and returns once each one is shown to be blocked or has been retired.
     /// Call before releasing the port. A reply already on its way to a page still arrives.
     func block() async {
@@ -159,8 +204,12 @@ final class JournalPageFence {
             guard self.closing == closing else { return }
         }
 
+        await self.blockAndProve(Array(self.pages.keys))
+    }
+
+    private func blockAndProve(_ keys: [ObjectIdentifier]) async {
         var proofs: [(key: ObjectIdentifier, blockID: UInt64, task: Task<Bool, Never>)] = []
-        for key in Array(self.pages.keys) {
+        for key in keys {
             guard let page = self.pages[key], let webView = page.webView else { continue }
             guard let rules = self.rules, !page.isFinished else {
                 self.retire(key, reason: page.isFinished ? "finished" : "rules-unavailable")
@@ -234,20 +283,28 @@ final class JournalPageFence {
         guard self.decision == decision else { return }
         for key in Array(self.pages.keys) {
             // Look the page up again each time: any of this can have changed during a wait.
-            guard let page = self.pages[key], let blockID = page.blockID, let webView = page.webView else { continue }
+            guard let page = self.pages[key], !page.isHeld, let blockID = page.blockID,
+                  let webView = page.webView else { continue }
             await self.writeCookie(webView)
             guard self.decision == decision else { return }
-            guard self.pages[key]?.id == page.id, self.pages[key]?.blockID == blockID else { continue }
-            if let rules = self.rules { webView.configuration.userContentController.remove(rules) }
-            let needsReload = self.pages[key]?.needsReload == true
-            self.pages[key]?.blockID = nil
-            self.pages[key]?.hasRules = false
-            self.pages[key]?.isProven = false
-            self.pages[key]?.needsReload = false
-            if needsReload { page.handlers.reload() } else { Self.recheckAccess(webView) }
+            guard let current = self.pages[key], current.id == page.id, current.blockID == blockID,
+                  !current.isHeld else { continue }
+            self.unblock(key)
             guard self.decision == decision else { return }
         }
         self.wakeWaiting()
+    }
+
+    /// Only once the port is ours and the page's cookie is in place.
+    private func unblock(_ key: ObjectIdentifier) {
+        guard let page = self.pages[key], let webView = page.webView else { return }
+        if let rules = self.rules { webView.configuration.userContentController.remove(rules) }
+        self.pages[key]?.blockID = nil
+        self.pages[key]?.hasRules = false
+        self.pages[key]?.isProven = false
+        self.pages[key]?.needsReload = false
+        self.wakeWaiting()
+        if page.needsReload { page.handlers.reload() } else { Self.recheckAccess(webView) }
     }
 
     private func nextID() -> UInt64 {

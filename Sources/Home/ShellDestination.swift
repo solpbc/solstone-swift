@@ -144,6 +144,7 @@ struct ShellDestinationView: View {
     var journalSocialJoinRequest: PendingSocialJoinState.OpenRequest? = nil
     var journalOpenID: UUID? = nil
     var journalReconnectLocation: JournalWebReconnectLocation? = nil
+    var journalPageKeeper: JournalPageKeeper? = nil
     var onOpenJournal: (() -> Void)? = nil
 
     @Environment(ShellNavModel.self) private var nav
@@ -192,7 +193,8 @@ struct ShellDestinationView: View {
                 path: self.journalPath,
                 socialJoinRequest: self.journalSocialJoinRequest,
                 openID: self.journalOpenID,
-                sharedReconnectLocation: self.journalReconnectLocation
+                sharedReconnectLocation: self.journalReconnectLocation,
+                sharedPageKeeper: self.journalPageKeeper
             )
         case .journalSetup:
             JournalLivesPane()

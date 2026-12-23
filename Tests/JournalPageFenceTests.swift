@@ -491,10 +491,12 @@ private final class CookieGate {
 }
 
 /// A plain listener that records every request line it is sent.
-private nonisolated final class FenceServer: @unchecked Sendable {
+/// A loopback listener that writes down every request and whether it carried the cookie.
+nonisolated final class FenceServer: @unchecked Sendable {
     private struct State {
         var paths: [String] = []
         var cookies: [Bool] = []
+        var loads: [String] = []
         var totalAtMark: Int?
         var lastArrival: ContinuousClock.Instant?
         var streams: [NWConnection] = []
@@ -502,7 +504,7 @@ private nonisolated final class FenceServer: @unchecked Sendable {
         var hangsUp = false
     }
 
-    private static let page = """
+    static let page = """
         <!doctype html><html><body><script>
         setInterval(() => fetch('/ping').catch(() => {}), 50);
         new EventSource('/events');
@@ -522,8 +524,13 @@ private nonisolated final class FenceServer: @unchecked Sendable {
     var totalAtMark: Int? { self.state.withLockUnchecked { $0.totalAtMark } }
     func mark() { self.state.withLockUnchecked { $0.totalAtMark = $0.paths.count } }
     func count(of path: String) -> Int { self.paths.filter { $0 == path }.count }
+    /// Without the `HEAD` requests that check a block.
+    func loads(of path: String) -> Int { self.state.withLockUnchecked { $0.loads.filter { $0 == path }.count } }
 
-    init() throws {
+    private let page: String
+
+    init(page: String = FenceServer.page) throws {
+        self.page = page
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         self.listener = try NWListener(using: parameters)
@@ -589,6 +596,7 @@ private nonisolated final class FenceServer: @unchecked Sendable {
             let path = parts.count > 1 ? String(parts[1]) : "unreadable"
             self.state.withLockUnchecked {
                 $0.paths.append(path)
+                if parts.first == "GET" { $0.loads.append(path) }
                 $0.cookies.append(text.contains(LoopbackCapability.process.cookieHeaderValue))
                 $0.lastArrival = ContinuousClock.now
             }
@@ -604,7 +612,8 @@ private nonisolated final class FenceServer: @unchecked Sendable {
             connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in })
             return
         }
-        let body = path == "/" ? Self.page : "ok"
+        let isPage = path == "/" || path.hasPrefix("/app/")
+        let body = isPage ? self.page : "ok"
         let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n"
             + "Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
         self.queue.asyncAfter(deadline: .now() + (path == "/slow" ? 1.5 : 0)) {

@@ -88,6 +88,8 @@ struct RootShellView: View {
     /// Owned by the shell so moving the journal between the phone sheet and the split
     /// detail pane (on fold, unfold, or rotation) resumes on the same journal page.
     @State private var journalReconnectLocation = JournalWebReconnectLocation()
+    /// This scene's journal page. It stays here, hidden, while the journal is closed.
+    @State private var journalPageKeeper = JournalPageKeeper(keepsPages: true)
     /// Seeded from the store so the owner's own mark is on screen in the **first frame**,
     /// before any tunnel exists. See `JournalMarkStore` for why this is an absolute.
     @State private var journalMark: JournalMark? = RootShellView.storedJournalMark()
@@ -202,6 +204,7 @@ struct RootShellView: View {
     private var shellWithSheets: some View {
         self.shellLayers
         .modifier(WebTileCoverHost())
+        .modifier(KeptJournalPageGuard(keeper: self.journalPageKeeper))
         .sheet(isPresented: self.isJournalPresented, onDismiss: {
             self.resumePendingJournalHandoffIfNeeded()
         }) {
@@ -211,7 +214,8 @@ struct RootShellView: View {
                 path: self.journalInitialPath,
                 socialJoinRequest: self.journalSocialJoinRequest,
                 openID: self.journalOpenID,
-                sharedReconnectLocation: self.journalReconnectLocation
+                sharedReconnectLocation: self.journalReconnectLocation,
+                sharedPageKeeper: self.journalPageKeeper
             )
                 // Full height — the largest system detent, so the pane's top reaches
                 // the top of the screen instead of leaving the deck readable above it.
@@ -488,6 +492,7 @@ struct RootShellView: View {
         }
         .onChange(of: self.presentedPane) { previous, pane in
             if previous == .journal && pane != .journal && !self.isJournalOpenInNav {
+                self.journalPageKeeper.journalClosed()
                 self.journalInitialPath = "/"
                 self.journalSocialJoinRequest = nil
                 self.journalReconnectLocation.reset()
@@ -504,6 +509,7 @@ struct RootShellView: View {
         }
         .onChange(of: self.nav.paneRoot) { previous, next in
             if previous == .journal && next != .journal && self.presentedPane != .journal && !self.nav.paneStack.contains(.journal) {
+                self.journalPageKeeper.journalClosed()
                 self.journalInitialPath = "/"
                 self.journalSocialJoinRequest = nil
                 self.journalReconnectLocation.reset()
@@ -710,7 +716,8 @@ struct RootShellView: View {
                         journalPath: self.journalInitialPath,
                         journalSocialJoinRequest: self.journalSocialJoinRequest,
                         journalOpenID: self.journalOpenID,
-                        journalReconnectLocation: self.journalReconnectLocation
+                        journalReconnectLocation: self.journalReconnectLocation,
+                        journalPageKeeper: self.journalPageKeeper
                     )
                     .accessibilityHidden(self.glowCurtain.isFullyOpen)
                 }
@@ -831,7 +838,8 @@ struct RootShellView: View {
                 journalPath: self.journalInitialPath,
                 journalSocialJoinRequest: self.journalSocialJoinRequest,
                 journalOpenID: self.journalOpenID,
-                journalReconnectLocation: self.journalReconnectLocation
+                journalReconnectLocation: self.journalReconnectLocation,
+                journalPageKeeper: self.journalPageKeeper
             )
                 .environment(\.paneBesideDeck, self.nav.columnVisibility != .detailOnly)
                 .navigationDestination(for: ShellDestination.self) { destination in
@@ -841,7 +849,8 @@ struct RootShellView: View {
                         journalPath: self.journalInitialPath,
                         journalSocialJoinRequest: self.journalSocialJoinRequest,
                         journalOpenID: self.journalOpenID,
-                        journalReconnectLocation: self.journalReconnectLocation
+                        journalReconnectLocation: self.journalReconnectLocation,
+                        journalPageKeeper: self.journalPageKeeper
                     )
                         .environment(\.paneBesideDeck, false)
                 }
@@ -920,6 +929,7 @@ struct RootShellView: View {
     }
 
     private func openJournal(path: String = "/") {
+        self.journalPageKeeper.journalOpened()
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
         self.journalInitialPath = path
@@ -952,6 +962,7 @@ struct RootShellView: View {
     }
 
     private func openSocialJoin(_ request: PendingSocialJoinState.OpenRequest) {
+        self.journalPageKeeper.journalOpened()
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
         self.journalInitialPath = "/"
