@@ -3728,21 +3728,21 @@ ios.dashboard.permission = ဤစက်ပေါ်ရှိ ဂျာနယ် 
 
 ios.home.quietfold.label =
     { $count ->
-       *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $count })
+       *[other] ပုံမှန် လည်ပတ်နေသည် ({ $count })
     }
 
 ios.home.quietfold.spoken =
     { $count ->
-       *[other] တိတ်တဆိတ် လည်ပတ်နေသည်၊ ရင်းမြစ် { $count } ခု
+       *[other] ပုံမှန် လည်ပတ်နေသည်၊ ရင်းမြစ် { $count } ခု
     }
 
 ios.home.quietfold.collapsed = ကျုံ့ထားသည်
 
 ios.home.quietfold.expanded = ဖြန့်ထားသည်
 
-ios.home.quietfold.hint.collapsed = ဤစက်တွင် တိတ်တဆိတ် လည်ပတ်နေသည့် ရင်းမြစ်များကို ပြသည်။
+ios.home.quietfold.hint.collapsed = ဤစက်တွင် ပုံမှန် လည်ပတ်နေသည့် ရင်းမြစ်များကို ပြသည်။
 
-ios.home.quietfold.hint.expanded = ဤစက်တွင် တိတ်တဆိတ် လည်ပတ်နေသည့် ရင်းမြစ်များကို ဝှက်သည်။
+ios.home.quietfold.hint.expanded = ဤစက်တွင် ပုံမှန် လည်ပတ်နေသည့် ရင်းမြစ်များကို ဝှက်သည်။
 
 ios.addmore.search.placeholder = စက်များ၊ အက်ပ်များ သို့မဟုတ် ထုတ်ယူဖိုင်များ ရှာ…
 

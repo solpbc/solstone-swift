@@ -1,7 +1,7 @@
 {
   "Localization/AppShortcuts.xcstrings": "d3e7e09de9f9c8086b5a2629b13771a2e27689f2d476dd581fb939725718b8bc",
   "Localization/AppStrings.generated.swift": "4db68ed19aea6ce305b640acda5dae73edfe7fdeb0661acfbb15815534258ef1",
-  "Localization/Localizable.xcstrings": "513e046c7ab66147994b82b9e73872f051c474d45cb301c86c68d26bcb529d96",
+  "Localization/Localizable.xcstrings": "22b7af4ee9ef7507a618c9975d9e8ca72c23685368439a5381569c0242b2dc68",
   "Localization/Metadata/SolstoneBroadcastExtension/InfoPlist.xcstrings": "33bee9060d5d10f4810f40272a0fe0cf2a256dde17c8fc7bb8c40f0ca3433c4d",
   "Localization/Metadata/SolstoneLiveActivityWidget/InfoPlist.xcstrings": "69aa5b46d1868f7a879d634d8a2b5cbef1f5b73c474c837352d62c992fa184c3",
   "Localization/Metadata/SolstoneNotificationService/InfoPlist.xcstrings": "a2b47b7ff714e13429de02fb7b5cdd507aae16a68168844d07475e3371534f55",
@@ -2516,7 +2516,7 @@
   "i18n/catalog/translations/fr.ftl": "7f3a0b656f1ae3aaa0526ebf6739e7ec7b8aeb39f94075477d19a6e8c7640f15",
   "i18n/catalog/translations/hi.ftl": "f79fad5ed5314af47dddb782901b023c06b9e83b790fef3815171dc854c414b9",
   "i18n/catalog/translations/it.ftl": "02eaa502bbdfae8c454f216f8971937cc2ce0eac0ab5ffd9a541694f08ce56d0",
-  "i18n/catalog/translations/my.ftl": "9bcb869f5d95fc0f61b3cd28f976c8f1951f89a0e35ed6c4bb6be6d706b63642",
+  "i18n/catalog/translations/my.ftl": "f77ad5c7ec88ecc0504ec34e8a09abc7c3b745c211bfa80e80a61ddae751fac3",
   "i18n/catalog/translations/pt-BR/ios-app.ftl": "6e8be28d5ff390a6c4dbefa6482598b2240c374a96bde92e11bb2250dc62aa9b",
   "i18n/catalog/translations/pt-BR/ios-glow.ftl": "032096ebd25c97bf583c92e23a0ac0ced0d5fbc93f404ce472223121c38146d8",
   "i18n/catalog/translations/te.ftl": "89606faec7f86f7aaf6a7f8ec15fabc8a76aaa7df6293d44f96322f3ce1b4e5c",
