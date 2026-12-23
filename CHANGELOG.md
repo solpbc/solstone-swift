@@ -6,29 +6,34 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- on iphone and ipad, lines that count things now read right when there is only one, such as "1 of 1 note in your journal".
+- on iphone and ipad, in languages other than English, lines that count things, such as how many folders are on, now use the right form when there is only one, and lines about alerts now read as one natural sentence.
+
+## [2.0.44 (200)] - 2026-12-22
+
 ### Changed
 
 - on iphone, the watch page now shows which solstone version is on your watch, the latest one this iphone has for it, and whether your watch is up to date.
-- on iphone, the watch page has new steps for when your watch doesn't update by itself. if the old ones didn't help, try these.
+- on iphone, the watch page has new steps for when your watch doesn't update by itself.
 - on apple watch, glow now uses the scene you picked on your iphone. before, it switched between stars and garden each time.
 - on apple watch, glow now opens the way you left it, in voice or in notes. when it opens in notes, the microphone stays off.
-- on apple watch, you can now end a glow by covering the watch with your hand, soon after you touch or wake it.
+- if you use another language the app supports, the choices you tap in glow on apple watch, the notes they save, and a few pairing and connection instructions now show in your language.
+- if you use another language, the watch page's new version details, update steps and waiting-to-sync line show in English for now.
 
 ### Fixed
 
-- on apple watch, the start button is back up from the bottom edge, where it's easier to tap.
+- on apple watch, the start button sits higher again, clear of the bottom edge, where it's easier to tap.
 - on apple watch, glow now moves with your voice at an ordinary speaking level. before, it hardly ever did.
-- on apple watch, a short swipe up now closes a glow, and over the notes you can start it a little higher.
+- on apple watch, a short swipe up now closes a glow. on the notes screen, the swipe can start a little higher up.
 - on apple watch, tapping a dimmed screen during a glow now only wakes it. before, the tap could also switch you to notes.
 - on apple watch, the guide to how glow works now opens as its own page, with larger text and a close button.
-- on iphone and ipad, the app now does less work updating status during large uploads to your journal.
-- on iphone and ipad, home and status now do less work while the app is open or in the background.
-- on iphone and ipad, the night sky background now takes less work to refresh each minute when the aurora is visible.
-- on iphone and ipad, when your journal has stopped accepting this device, solstone now keeps saying "pair again" after you close and reopen it. before, it could look as if you had never paired.
+- on iphone and ipad, the app now does less work while it runs, including during large uploads to your journal.
+- on iphone and ipad, when your journal has stopped accepting this device, the app can now keep saying "pair again" after you close and reopen it. before, it could look as if you had never paired.
 - if your iphone or ipad hasn't reached your journal for a long time, it now reconnects on its own once it can reach your journal on your home network or VPN again. before, on some setups it could forget your journal and ask you to pair again.
 - on iphone and ipad, if solstone couldn't reach your journal and is waiting to try again, tapping your journal on home now tries right away. before, you could wait more than half a minute.
-- on iphone and ipad, lines that count things now read right when there is only one, such as "1 of 1 note in your journal".
-- on iphone and ipad, in languages other than English, lines that count things, such as how many folders are on, now use the right form when there is only one, and lines about alerts now read as one natural sentence.
+- on iphone and ipad, some Telugu and Simplified Chinese wording is corrected.
 
 ## [2.0.43 (199)] - 2026-12-21
 
