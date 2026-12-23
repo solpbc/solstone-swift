@@ -1,6 +1,6 @@
 {
-  "description": "1 fix",
-  "context": "Native app presentation. Translate the whole message; named values may be reordered.",
+  "description": "the number of location readings (GPS fixes) the phone recorded for this item, shown as the value of the memories row in a location item's details",
+  "context": "Native app presentation. Shown beside the label memories in the details of a location item. It counts location readings. The English word \"fix\" means one GPS fix, one reading of where the phone was. It is not a correction, a repair or a software fix, so do not translate it as one; use your language's word for a location reading. Translate the whole message; named values may be reordered. The count also arrives as text in value0.",
   "surfaces": [
     "native-app"
   ],

@@ -2147,9 +2147,9 @@ ios.plural.sourcevocabulary.n774 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] 1 correzione
-    [many] { $value0 } di correzioni
-   *[other] { $value0 } correzioni
+    [one] 1 rilevazione di posizione
+    [many] { $value0 } di rilevazioni di posizione
+   *[other] { $value0 } rilevazioni di posizione
 }
 
 ios.plural.sourcevocabulary.n801 = { $count ->
@@ -4258,7 +4258,7 @@ ios.onboarding.localwaiting = { $count ->
    *[other] { $value0 } ricordi in attesa
 }
 ios.onboarding.mac = mac
-ios.onboarding.more = su un telefono, inizia da altro.
+ios.onboarding.more = su un telefono, inizia da "altro".
 ios.onboarding.newjournal = crea il tuo diario
 ios.onboarding.ondevice = su questo dispositivo
 ios.onboarding.range = connetti prima il tuo diario, così dovrai scegliere una sola volta fino a quanto indietro andare.

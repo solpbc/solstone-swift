@@ -74,7 +74,7 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         self.attachShot(of: app, named: "local-connect")
         help.tap()
         Thread.sleep(forTimeInterval: 3.8)
-        XCTAssertTrue(app.staticTexts["on a phone, start with more."].isHittable)
+        XCTAssertTrue(app.staticTexts["on a phone, start with \"more\"."].isHittable)
         XCTAssertTrue(app.staticTexts["in the network view, scroll to devices and choose pair a device."].isHittable)
         self.attachShot(of: app, named: "local-guide")
         help.tap()

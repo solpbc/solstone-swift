@@ -2712,7 +2712,7 @@ ios.plural.sourcevocabulary.n774 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
-   *[other] { $value0 } 个修复
+   *[other] { $value0 } 个位置读数
 }
 
 ios.plural.sourcevocabulary.n801 = { $count ->

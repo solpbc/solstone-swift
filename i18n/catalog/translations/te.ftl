@@ -2719,8 +2719,8 @@ ios.plural.sourcevocabulary.n774 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] 1 పరిష్కారం
-   *[other] { $value0 } పరిష్కారాలు
+    [one] 1 లొకేషన్ కొలత
+   *[other] { $value0 } లొకేషన్ కొలతలు
 }
 
 ios.plural.sourcevocabulary.n801 = { $count ->
@@ -4192,7 +4192,7 @@ ios.onboarding.localwaiting = { $count ->
    *[other] { $value0 } జ్ఞాపకాలు వేచి ఉన్నాయి
 }
 ios.onboarding.mac = mac
-ios.onboarding.more = ఫోన్‌లో, మరిన్నితో మొదలుపెట్టండి.
+ios.onboarding.more = ఫోన్‌లో, "మరిన్ని" నుండి మొదలుపెట్టండి.
 ios.onboarding.newjournal = మీ జర్నల్‌ను సృష్టించండి
 ios.onboarding.ondevice = ఈ పరికరంలో
 ios.onboarding.range = ముందుగా మీ జర్నల్‌ను కనెక్ట్ చేయండి, అప్పుడు ఎంత వెనుకకు వెళ్ళాలో ఒక్కసారే ఎంచుకుంటే చాలు.

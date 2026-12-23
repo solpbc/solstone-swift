@@ -120992,13 +120992,13 @@
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "on a phone, start with more."
+            "value": "on a phone, start with \"more\"."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "en un teléfono, empieza con más."
+            "value": "en un teléfono, empieza con \"más\"."
           }
         },
         "fr": {
@@ -121016,25 +121016,25 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "su un telefono, inizia da altro."
+            "value": "su un telefono, inizia da \"altro\"."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဖုန်းတွင် နောက်ထပ်မှ စတင်ပါ။"
+            "value": "ဖုန်းတွင် \"နောက်ထပ်\" မှ စတင်ပါ။"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఫోన్‌లో, మరిన్నితో మొదలుపెట్టండి."
+            "value": "ఫోన్‌లో, \"మరిన్ని\" నుండి మొదలుపెట్టండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "บนโทรศัพท์ ให้เริ่มจากหน้าเพิ่มเติม"
+            "value": "บนโทรศัพท์ ให้เริ่มจาก \"เพิ่มเติม\""
           }
         },
         "zh-Hans": {
@@ -132297,13 +132297,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 Korrektur"
+                      "value": "1 Standortmesswert"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ Korrekturen"
+                      "value": "⁨%2$@⁩ Standortmesswerte"
                     }
                   }
                 }
@@ -132353,19 +132353,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ de correcciones"
+                      "value": "⁨%2$@⁩ de lecturas de ubicación"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 corrección"
+                      "value": "1 lectura de ubicación"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ correcciones"
+                      "value": "⁨%2$@⁩ lecturas de ubicación"
                     }
                   }
                 }
@@ -132449,19 +132449,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ di correzioni"
+                      "value": "⁨%2$@⁩ di rilevazioni di posizione"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 correzione"
+                      "value": "1 rilevazione di posizione"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ correzioni"
+                      "value": "⁨%2$@⁩ rilevazioni di posizione"
                     }
                   }
                 }
@@ -132483,7 +132483,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "တည်နေရာ ဖတ်ချက် ⁨%2$@⁩ ခု"
+                      "value": "တည်နေရာတိုင်းတာချက် ⁨%2$@⁩ ခု"
                     }
                   }
                 }
@@ -132505,13 +132505,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "1 పరిష్కారం"
+                      "value": "1 లొకేషన్ కొలత"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ పరిష్కారాలు"
+                      "value": "⁨%2$@⁩ లొకేషన్ కొలతలు"
                     }
                   }
                 }
@@ -132555,7 +132555,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ 个修复"
+                      "value": "⁨%2$@⁩ 个位置读数"
                     }
                   }
                 }
@@ -145510,7 +145510,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဖွင့်ထားသည့် အခြားစက်များ"
+            "value": "အခြားစက်များတွင်လည်း"
           }
         },
         "te": {

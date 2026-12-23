@@ -1,6 +1,6 @@
 {
-  "description": "Other paired devices with this source",
-  "context": "Shared Obsidian and calendar source on a paired device. The heading counts distinct other devices. Formatted parts are the device or vault, optional state and time, in that order. Spoken forms separate the parts for VoiceOver.",
+  "description": "label before the list of other paired devices that also have this source",
+  "context": "The left-hand label of a row in the details of a shared Obsidian or calendar source. To its right is a list of the other paired devices that also have this source, one device on each row, with this label on the first row only. Each row shows the device or vault name, then paused or needs attention when that applies, then when it was last seen. A listed device may have the source paused, so the label must not say the source is switched on there. Translate it as a short phrase meaning \"also on\" that leads into the list.",
   "surfaces": [
     "native-app"
   ],

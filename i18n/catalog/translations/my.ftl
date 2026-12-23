@@ -2727,7 +2727,7 @@ ios.plural.sourcevocabulary.n774 =
 
 ios.plural.sourcevocabulary.n796 =
     { $count ->
-       *[other] တည်နေရာ ဖတ်ချက် { $value0 } ခု
+       *[other] တည်နေရာတိုင်းတာချက် { $value0 } ခု
     }
 
 ios.plural.sourcevocabulary.n801 =
@@ -3162,7 +3162,7 @@ ios.sharedsources.heading =
        *[other] အခြားစက် { $count } လုံးမှ
     }
 
-ios.sharedsources.also = ဖွင့်ထားသည့် အခြားစက်များ
+ios.sharedsources.also = အခြားစက်များတွင်လည်း
 
 ios.sharedsources.pair = { $first } · { $second }
 
@@ -4166,7 +4166,7 @@ ios.onboarding.localwaiting = { $count ->
     *[other] အမှတ်တရ { $value0 } ခု စောင့်နေသည်
 }
 ios.onboarding.mac = mac
-ios.onboarding.more = ဖုန်းတွင် နောက်ထပ်မှ စတင်ပါ။
+ios.onboarding.more = ဖုန်းတွင် "နောက်ထပ်" မှ စတင်ပါ။
 ios.onboarding.newjournal = သင့်ဂျာနယ် ဖန်တီး
 ios.onboarding.ondevice = ဤစက်တွင်
 ios.onboarding.range = မည်မျှ ယခင်အထိ ယူမည်ကို တစ်ကြိမ်သာ ရွေးရန် သင့်ဂျာနယ်ကို အရင် ချိတ်ဆက်ပါ။

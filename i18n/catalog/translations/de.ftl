@@ -2633,8 +2633,8 @@ ios.plural.sourcevocabulary.n774 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n796 = { $count ->
-    [one] 1 Korrektur
-   *[other] { $value0 } Korrekturen
+    [one] 1 Standortmesswert
+   *[other] { $value0 } Standortmesswerte
 }
 
 ios.plural.sourcevocabulary.n801 = { $count ->

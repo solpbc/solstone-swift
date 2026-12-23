@@ -4102,7 +4102,7 @@ ios.onboarding.localwaiting = { $count ->
    *[other] มีความทรงจำรออยู่ { $value0 } รายการ
 }
 ios.onboarding.mac = mac
-ios.onboarding.more = บนโทรศัพท์ ให้เริ่มจากหน้าเพิ่มเติม
+ios.onboarding.more = บนโทรศัพท์ ให้เริ่มจาก "เพิ่มเติม"
 ios.onboarding.newjournal = สร้าง journal ของคุณ
 ios.onboarding.ondevice = บนอุปกรณ์นี้
 ios.onboarding.range = เชื่อมต่อกับ journal ของคุณก่อน เพื่อจะได้เลือกเพียงครั้งเดียวว่าจะย้อนกลับไปนานแค่ไหน

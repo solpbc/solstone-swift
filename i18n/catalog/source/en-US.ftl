@@ -1675,7 +1675,7 @@ ios.onboarding.help = show me where
 
 ios.onboarding.dashboard = open your journal's dashboard on the computer where it runs or on any device already paired with it.
 
-ios.onboarding.more = on a phone, start with more.
+ios.onboarding.more = on a phone, start with "more".
 
 ios.onboarding.devices = in the network view, scroll to devices and choose pair a device.
 
