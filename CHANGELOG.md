@@ -28,7 +28,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - if your iphone or ipad hasn't reached your journal for a long time, it now reconnects on its own once it can reach your journal on your home network or VPN again. before, on some setups it could forget your journal and ask you to pair again.
 - on iphone and ipad, if solstone couldn't reach your journal and is waiting to try again, tapping your journal on home now tries right away. before, you could wait more than half a minute.
 - on iphone and ipad, lines that count things now read right when there is only one, such as "1 of 1 note in your journal".
-- on iphone and ipad, if you use another language, lines that count things or name your device, such as how many folders are on, will read right once their new translations arrive. until then, those lines show in english.
+- on iphone and ipad, in languages other than English, lines that count things, such as how many folders are on, now use the right form when there is only one, and lines about alerts now read as one natural sentence.
 
 ## [2.0.43 (199)] - 2026-12-21
 
