@@ -566,6 +566,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private weak var dropView: UIView?
     private var dropInteraction: UIDropInteraction?
     var dashboard: DashboardAdmission?
+    /// Set before `install`. Nil offers the page no handshake at all.
+    var continuity: JournalContinuity? {
+        didSet { self.continuity?.onChange = { [weak self] in self?.publishContinuity() } }
+    }
+    /// The last check of which document is on screen. Each waits for the one before, so the
+    /// page's messages are taken in the order it sent them.
+    private var documentCheck: Task<Bool, Never>?
     var onNoticeSelection: (@MainActor (NoticeSelection?, String?) -> Void)?
     /// The dashboard's tile `open`, offered only while the paired journal says it has tiles.
     var tileContract: JournalTileContract? = .packaged()
@@ -664,20 +671,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             || self.installedTileScriptState?.on != currentOn
             || self.installedTileScriptState?.typesLiteral != currentTypesLiteral
         {
-            let preserved = controller.userScripts.filter { $0 !== self.installedUserScript }
-            controller.removeAllUserScripts()
-            for script in preserved {
-                controller.addUserScript(script)
-            }
-            let updated = WKUserScript(
-                source: self.adapterScript,
-                injectionTime: .atDocumentStart,
-                forMainFrameOnly: true,
-                in: .page
-            )
-            self.installedUserScript = updated
-            self.installedTileScriptState = (on: currentOn, typesLiteral: currentTypesLiteral)
-            controller.addUserScript(updated)
+            self.replaceAdapterScript(in: controller)
         }
         guard let webView = self.webView else { return }
         let origin = Self.jsString(self.originString)
@@ -688,6 +682,53 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         }
         """
         webView.evaluateJavaScript(script, in: nil, in: .page) { _ in }
+    }
+
+    /// Documents loaded from now on start with the app's present state.
+    private func replaceAdapterScript(in controller: WKUserContentController) {
+        let preserved = controller.userScripts.filter { $0 !== self.installedUserScript }
+        controller.removeAllUserScripts()
+        for script in preserved {
+            controller.addUserScript(script)
+        }
+        let updated = WKUserScript(
+            source: self.adapterScript,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true,
+            in: .page
+        )
+        self.installedUserScript = updated
+        self.installedTileScriptState = (
+            on: self.tileContract != nil && self.tilesAvailable(),
+            typesLiteral: self.packagedTileTypesLiteral
+        )
+        controller.addUserScript(updated)
+    }
+
+    /// Tells the page on screen, if it takes part, and any document loaded after it.
+    private func publishContinuity() {
+        guard !self.isTornDown, let continuity = self.continuity else { return }
+        if let controller = self.installedController { self.replaceAdapterScript(in: controller) }
+        guard let webView = self.webView, let document = continuity.documentID else { return }
+        let script = "window.solstoneDashboardDocument === " + Self.json(document)
+            + " && (window.dispatchEvent(new CustomEvent(" + Self.jsString(JournalContinuity.event)
+            + ", {detail: Object.freeze(" + Self.json(continuity.state) + ")})), true)"
+        webView.evaluateJavaScript(script, in: nil, in: .page) { _ in }
+    }
+
+    private func handleContinuity(_ message: [String: Any], document: String) async -> Result<String, Refusal> {
+        let earlier = self.documentCheck
+        let check = Task { @MainActor [weak self] in
+            _ = await earlier?.value
+            guard let self, !self.isTornDown, let webView = self.webView else { return false }
+            let script = "window.solstoneDashboardDocument === " + Self.json(document)
+            return (try? await webView.evaluateJavaScript(script)) as? Bool == true
+        }
+        self.documentCheck = check
+        guard await check.value, !self.isTornDown,
+              let reply = await self.continuity?.receive(message, from: document)
+        else { return .failure(Refusal(message: "unavailable")) }
+        return .success(Self.json(reply))
     }
 
     func attach(to webView: WKWebView) {
@@ -766,6 +807,18 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         self.pendingDrop = nil
     }
 
+    func continuityNavigationStarted() {
+        self.continuity?.navigationStarted()
+    }
+
+    func continuityNavigationFinished() {
+        guard let continuity = self.continuity, let webView = self.webView else { return }
+        let navigation = continuity.navigation
+        webView.evaluateJavaScript("window.solstoneDashboardDocument || ''") { result, _ in
+            continuity.navigationEnded(navigation, on: result as? String)
+        }
+    }
+
     func dashboardNavigationStarted() {
         guard let dashboard, dashboard.activeHost === self else { return }
         dashboardSequence += 1
@@ -825,6 +878,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     /// The page's document is gone with its process: same posture as the acknowledgement at navigation start.
     func dashboardProcessTerminated() {
+        self.continuity?.documentEnded()
         guard let dashboard, dashboard.activeHost === self else { return }
         policyDocument = nil
         dashboard.pinHandoffAcknowledged()
@@ -937,6 +991,11 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         }
         if let type = message["type"] as? String, type.hasPrefix("dashboardLock.") {
             return await handleDashboard(type, message: message, document: documentID)
+        }
+        // Before a new document is taken in below, which ends what the old one was doing. An old
+        // page's late message must not do that.
+        if let type = message["type"] as? String, type.hasPrefix("continuity.") {
+            return await self.handleContinuity(message, document: documentID)
         }
         if documentID != self.documentID {
             // A new journal document. Anything the old one was waiting on no longer has a page.
@@ -1221,9 +1280,11 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             exportContract.deviceSpace
           ] : [];
           const dashboardTypes = \(self.dashboard != nil ? "['dashboardLock.policy','dashboardLock.openSettings','dashboardLock.lock']" : "[]");
-          if (dashboardTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
+          const continuityTypes = \(self.continuity != nil ? Self.json(JournalContinuity.types) : "[]");
+          const continuity = \(self.continuity.map { Self.json($0.state) } ?? "null");
+          if (dashboardTypes.length || continuityTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
           const importTypes = \(self.intake != nil ? "[contract.pick]" : "[]");
-          const baseTypes = Object.freeze([...importTypes, ...authTypes, ...exportTypes, ...dashboardTypes]);
+          const baseTypes = Object.freeze([...importTypes, ...authTypes, ...exportTypes, ...dashboardTypes, ...continuityTypes]);
           const tileTypes = \(self.packagedTileTypesLiteral);
           const withTileTypes = Object.freeze([...baseTypes, ...tileTypes]);
           let tilesOn = \(initialTilesOn ? "true" : "false") && tileTypes.length > 0;
@@ -1284,7 +1345,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
                   if (!tilesOn) return {type:contract.unsupported, id:message.id};
                   return await post(message);
                 }
-                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type)) return await post(message);
+                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type) || continuityTypes.includes(message.type)) return await post(message);
                 if (!importTypes.includes(message.type)) return {type:contract.unsupported, id:message.id};
                 const reply = await post(message);
                 for (const item of reply.items || []) items[item.item] = {id:message.id, name:item.name};
@@ -1292,6 +1353,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
                 return reply;
               }
             };
+            if (continuity) host.continuity = Object.freeze(continuity);
             Object.defineProperty(window, contract.capability, {value:Object.freeze(host)});
           }
           window.addEventListener(\(tileEventName), event => {

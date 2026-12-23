@@ -43,6 +43,8 @@ struct JournalWebView: UIViewRepresentable {
     var onTilesRouteVisit: (@MainActor () -> Void)? = nil
     var tileDismissCount: Int = 0
     var canRefreshTilesOnDismiss: Bool = true
+    /// Whether the journal is within reach. `nil` offers the page no handshake.
+    var isJournalReachable: Bool? = nil
     /// The page was cut off from the journal partway through loading and may ask again now.
     var onPageNeedsReload: (@MainActor () -> Void)? = nil
     /// This web view has been ended for good and the pane needs a new one.
@@ -108,6 +110,9 @@ struct JournalWebView: UIViewRepresentable {
         if let tilesAvailableProvider = self.tilesAvailableProvider {
             importHost?.tilesAvailable = tilesAvailableProvider
         }
+        importHost?.continuity = self.isJournalReachable.map {
+            JournalContinuity(visibility: .visible, availability: $0 ? .available : .unavailable)
+        }
         importHost?.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         NoticeJournalSurface.attach(webView, admission: self.admission)
@@ -164,6 +169,9 @@ struct JournalWebView: UIViewRepresentable {
         context.coordinator.watchNoticeSelection = self.watchNoticeSelection
         context.coordinator.needsTilesRecheck = self.needsTilesRecheck
         context.coordinator.onTilesRouteVisit = self.onTilesRouteVisit
+        if let isJournalReachable = self.isJournalReachable {
+            context.coordinator.importHost?.continuity?.note(availability: isJournalReachable ? .available : .unavailable)
+        }
         if context.coordinator.lastTilesAvailable != self.tilesAvailable {
             context.coordinator.lastTilesAvailable = self.tilesAvailable
             context.coordinator.importHost?.syncTilesAvailability()
@@ -730,6 +738,7 @@ struct JournalWebView: UIViewRepresentable {
             Task { @MainActor in
                 NoticeJournalSurface.clearConfirmedVisibleNoticeID(for: webView)
                 self.importHost?.dashboardNavigationStarted()
+                self.importHost?.continuityNavigationStarted()
                 self.existingSession?.didStart(navigation: navigation)
             }
         }
@@ -757,6 +766,7 @@ struct JournalWebView: UIViewRepresentable {
             Task { @MainActor in
                 self.existingSession?.didFinish(navigation: navigation)
                 self.importHost?.dashboardNavigationFinished()
+                self.importHost?.continuityNavigationFinished()
                 self.importHost?.syncTilesAvailability()
                 self.importHost?.ensureDropInteraction()
                 self.publishNotice(in: webView, force: true)
@@ -772,6 +782,7 @@ struct JournalWebView: UIViewRepresentable {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
                 self.importHost?.dashboardNavigationFinished()
+                self.importHost?.continuityNavigationFinished()
                 self.noteNoticePageFailed(error)
             }
         }
@@ -1453,6 +1464,7 @@ struct InAppJournalView: View {
                             },
                             tileDismissCount: WebTileOpener.shared.dismissCount,
                             canRefreshTilesOnDismiss: !self.dashboard.covered && self.tunnelManager.activeConnection != nil,
+                            isJournalReachable: self.tunnelManager.activeConnection != nil,
                             onPageNeedsReload: {
                                 self.loadState = .loading
                                 self.reloadToken += 1
