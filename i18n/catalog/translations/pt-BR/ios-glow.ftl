@@ -202,7 +202,7 @@ ios.glow.guide.tile.cameraswitch.caption.dual = toque em uma para dividir · toq
 
 ios.glow.guide.tile.cameraswitch.caption.single = toque para alternar entre frontal e traseira
 
-ios.glow.guide.tile.cameraswitch.title = trocar de câmeras
+ios.glow.guide.tile.cameraswitch.title = trocar de câmera
 
 ios.glow.guide.tile.finish.caption.ipad = deslize para cima · esc ou ⌘W
 
@@ -226,7 +226,7 @@ ios.glow.guide.watch.finish = abaixe o pulso ou deslize de baixo para cima para 
 
 ios.glow.guide.watch.open.apple = para abrir um glow, puxe para baixo ou gire a Digital Crown para cima no app solstone.
 
-ios.glow.guide.watch.tap = toque no meio para desativar o microfone e escolher notas no lugar.
+ios.glow.guide.watch.tap = toque no meio para desativar o microfone e escolher notas em vez disso.
 
 ios.glow.home.action.a11y = abrir um glow
 
@@ -1222,9 +1222,9 @@ ios.home.taprecoveryretry = tentar novamente
 
 ios.home.taprecoverytitle = não foi possível abrir "{ $title }"
 
-ios.home.taptotestconnectionhealth = toque para testar a saúde da conexão
+ios.home.taptotestconnectionhealth = toque para testar o estado da conexão
 
-ios.home.testrequested = teste pedido para { $device }.
+ios.home.testrequested = teste solicitado para { $device }.
 
 ios.home.throughtherelay = pelo retransmissor
 
@@ -1876,13 +1876,13 @@ ios.safarisource.ifallwebsitesorother = se Todos os sites (ou Outros sites) esti
 
 ios.safarisource.insafariopenthepage = no Safari, abra o menu da página, depois Gerenciar Extensões, e ative o solstone.
 
-ios.safarisource.insafaritaptheextensions = no Safari, toque no botão de extensões na barra de endereço e ative o solstone.
+ios.safarisource.insafaritaptheextensions = no Safari, toque no botão de extensões na barra de endereços e ative o solstone.
 
 ios.safarisource.insettingsgotoapps = nos Ajustes, vá em Apps, Safari, Extensões, solstone. com Permitir Extensão ativado, defina Todos os sites (ou Outros sites) como Permitir. isso inclui todos os sites, até os que você visitar depois. você pode deixar sites de fora.
 
 ios.safarisource.itsworking = está funcionando.
 
-ios.safarisource.nopagesfromsafariyet = ainda não há páginas do Safari. num site que você quer no seu diário, abra o solstone pelo botão de extensões na barra de endereço do Safari e adicione-o.
+ios.safarisource.nopagesfromsafariyet = ainda não há páginas do Safari. num site que você quer no seu diário, abra o solstone pelo botão de extensões na barra de endereços do Safari e adicione-o.
 
 ios.safarisource.nopageyet = ainda não há páginas do Safari. num site que você quer no seu diário, abra o solstone pelo menu da página do Safari e adicione-o.
 
@@ -1894,7 +1894,7 @@ ios.safarisource.notpaired = nada é recebido até você parear.
 
 ios.safarisource.onceitssetopenany = depois de definido, abra qualquer site no Safari e depois abra o solstone pelo menu da página para conferir se está ativado.
 
-ios.safarisource.onceitssetopenany2 = depois de definido, abra qualquer site no Safari e depois abra o solstone pelo botão de extensões na barra de endereço para conferir se está ativado.
+ios.safarisource.onceitssetopenany2 = depois de definido, abra qualquer site no Safari e depois abra o solstone pelo botão de extensões na barra de endereços para conferir se está ativado.
 
 ios.safarisource.oneswitchinsettingsflip = um interruptor nos Ajustes. ative-o e depois volte aqui.
 
@@ -1916,11 +1916,11 @@ ios.safarisource.theextensionisoffturn = a extensão está desativada. ative-a n
 
 ios.safarisource.toturnitonor = para ativar ou desativar, no Safari, abra o menu da página e depois Gerenciar Extensões.
 
-ios.safarisource.toturnitonor2 = para ativar ou desativar, no Safari, toque no botão de extensões na barra de endereço e depois em Gerenciar Extensões.
+ios.safarisource.toturnitonor2 = para ativar ou desativar, no Safari, toque no botão de extensões na barra de endereços e depois em Gerenciar Extensões.
 
 ios.safarisource.turnitonoroff = ative ou desative nos Ajustes. para colocar todos os sites no seu diário, defina Todos os sites (ou Outros sites) como Permitir lá. para mudar um site, abra-o e depois abra o solstone pelo menu da página do Safari.
 
-ios.safarisource.turnitonoroff2 = ative ou desative nos Ajustes. para colocar todos os sites no seu diário, defina Todos os sites (ou Outros sites) como Permitir lá. para mudar um site, abra-o e depois abra o solstone pelo botão de extensões na barra de endereço do Safari.
+ios.safarisource.turnitonoroff2 = ative ou desative nos Ajustes. para colocar todos os sites no seu diário, defina Todos os sites (ou Outros sites) como Permitir lá. para mudar um site, abra-o e depois abra o solstone pelo botão de extensões na barra de endereços do Safari.
 
 ios.safarisource.turnontheextension = ativar a extensão
 
@@ -2088,7 +2088,7 @@ ios.social.join.status.unreachable = não foi possível verificar o seu diário 
 
 ios.sourcevocabularyconnectionprobe.checked = verificado{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
-ios.sourcevocabularyswift.addspdfsaudioandtext = adiciona qualquer arquivo que você escolher aqui ou enviar pela folha de compartilhamento. o seu diário descobre o que é.
+ios.sourcevocabularyswift.addspdfsaudioandtext = adiciona qualquer arquivo que você escolher aqui ou enviar pelo menu de compartilhamento. o seu diário descobre o que é.
 
 ios.sourcevocabularyswift.beforeiosasks = antes de o ios perguntar
 
@@ -2136,9 +2136,9 @@ ios.transfer.classify = resposta http ausente
 
 ios.transfer.classify2 = http inesperado { $statusCode }
 
-ios.transfer.classifyobserveringestsuccess = resposta de ingestão inválida
+ios.transfer.classifyobserveringestsuccess = resposta de recepção inválida
 
-ios.transfer.classifyobserveringestsuccess2 = status de ingestão desconhecido { $status }
+ios.transfer.classifyobserveringestsuccess2 = status de recepção desconhecido { $status }
 
 ios.transfer.classifysavesuccess = resposta de salvamento inválida
 
@@ -2156,7 +2156,7 @@ ios.transfer.description = falha na verificação da cópia { $lastPathComponent
 
 ios.transfer.description2 = mecanismo de transferência indisponível
 
-ios.transfer.detail = status de ingestão { $status } sem reason_code
+ios.transfer.detail = status de recepção { $status } sem reason_code
 
 ios.transfer.detail2 = estado térmico { $hole1 }
 
@@ -2428,7 +2428,7 @@ ios.watch.membershipunavailablescancancelled = varredura cancelada
 
 ios.watch.membershipunavailablestorechangedmidscan = o armazenamento mudou no meio da varredura
 
-ios.watch.minutes.native = { $value0 }h{ $slot0 }{ $value1 }m
+ios.watch.minutes.native = { $value0 } h{ $slot0 }{ $value1 } min
 
 ios.watch.noappactivemanifest = sem manifesto app-active
 
@@ -2548,7 +2548,7 @@ ios.watch.reportenvironmentrows7 = modo pouca energia do iphone na hora do relat
 
 ios.watch.reportenvironmentrows8 = estado térmico do iphone na hora do relatório
 
-ios.watch.result = { $whitespace1 }· visto por último { $hole1 }
+ios.watch.result = { $whitespace1 }· visto pela última vez { $hole1 }
 
 ios.watch.rows = relatório gerado
 

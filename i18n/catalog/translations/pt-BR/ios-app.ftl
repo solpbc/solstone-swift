@@ -110,7 +110,7 @@ ios.app.awaitingmarkconfirmationline = aguardando você confirmar a marca do seu
 
 ios.app.awaitingmarkconfirmationsubline = nada do que aguarda entra no seu diário até você fazer isso.
 
-ios.app.backgroundsynccardbody = a sincronização pode continuar depois que você sair, pelo tempo que o sistema permitir.
+ios.app.backgroundsynccardbody = a sincronização pode continuar depois que você mudar de app, pelo tempo que o sistema permitir.
 
 ios.app.body = Fecha esta mensagem.
 
@@ -178,7 +178,7 @@ ios.app.exportbgsystempausedtitle = salvamento em pausa
 
 ios.app.exportbgsystempreparing = preparando a cópia
 
-ios.app.exportbgsystemstoppedsubtitle = não salva
+ios.app.exportbgsystemstoppedsubtitle = cópia não salva
 
 ios.app.exportbgsystemstoppedtitle = salvamento interrompido
 
@@ -192,7 +192,7 @@ ios.app.finishsyncingcompleted = tudo o que aguardava aqui chegou ao seu diário
 
 ios.app.finishsyncingcompletedheadline = sincronização concluída
 
-ios.app.finishsyncinginprogress = você pode sair. a sincronização continua pelo tempo que o sistema permitir.
+ios.app.finishsyncinginprogress = você pode mudar de app. a sincronização continua pelo tempo que o sistema permitir.
 
 ios.app.finishsyncinginprogressheadline = sincronizando em segundo plano
 
@@ -226,7 +226,7 @@ ios.app.finishsyncingunavailabletoomanypending = a sincronização em segundo pl
 
 ios.app.finishsyncingunavailableunavailable = a sincronização em segundo plano não está disponível agora
 
-ios.app.formattedduration.native = { $value0 }m{ $slot0 }{ $value1 }s
+ios.app.formattedduration.native = { $value0 } min{ $slot0 }{ $value1 } s
 
 ios.app.gethelp = obter ajuda
 
@@ -324,7 +324,7 @@ ios.app.importreviewactionlabel = revisar { $name } no seu diário
 
 ios.app.importreviewdetail = salva no seu diário. veja a prévia e confirme para começar.
 
-ios.app.importreviewdetailexpiry = salvo no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
+ios.app.importreviewdetailexpiry = salva no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
 
 ios.app.importreviewexpired = a cópia que aguardava no seu diário expirou. este dispositivo ainda guarda o arquivo.
 
@@ -356,7 +356,7 @@ ios.app.importstatusleadreadysubline = abra a importação para revisar e começ
 
 ios.app.importstatuspillready = { $count ->
     [one] { $count } pronta para revisar
-    [many] { $count } de prontas para revisar
+    [many] { $count } de importações prontas para revisar
    *[other] { $count } prontas para revisar
 }
 
@@ -388,7 +388,7 @@ ios.app.importtileprogressmore = { $count ->
 
 ios.app.importtilereadycount = { $count ->
     [one] { $count } pronta no seu diário
-    [many] { $count } de prontas no seu diário
+    [many] { $count } de importações prontas no seu diário
    *[other] { $count } prontas no seu diário
 }
 
@@ -824,9 +824,9 @@ ios.app.watchactivationlabel = ativação
 
 ios.app.watchactivationnotactivated = não ativado
 
-ios.app.watchappupdatehowtobody = se estiver ativado, toque em parar no seu relógio. depois, ainda no solstone, mantenha pressionado o botão lateral até os controles aparecerem, e mantenha pressionada a Digital Crown até o mostrador aparecer. o seu relógio termina a atualização. abra o solstone e toque em iniciar de novo.
+ios.app.watchappupdatehowtobody = mantenha o seu relógio perto deste iphone. se o solstone estiver ativado, toque em parar no seu relógio. se ainda não tiver atualizado, desligue e ligue o seu relógio de novo. depois que atualizar, abra o solstone e toque em iniciar de novo. tudo o que ele ainda não enviou fica nele.
 
-ios.app.watchappupdatehowtosummary = como atualizar
+ios.app.watchappupdatehowtosummary = se não atualizar sozinho
 
 ios.app.watchappupdatereason = atualizar o solstone no seu relógio
 
@@ -1068,7 +1068,7 @@ ios.app.watchstatusunreadable = não foi possível ler o estado
 
 ios.app.watchsteadycaughtupsentence = tudo do seu relógio está no seu diário.
 
-ios.app.watchsteadydetailssummary = detalhes · relógio { $watchWaiting } · iphone { $phoneWaiting } aguardando
+ios.app.watchsteadydetailssummary = aguardando sincronizar: { $watchWaiting } no seu relógio, { $phoneWaiting } neste iphone
 
 ios.app.watchsteadyobservingheadline = ativado agora
 
@@ -1154,13 +1154,13 @@ ios.dashboard.title = bloqueio do painel
 
 ios.dashboard.turnoff = desativar o bloqueio do painel
 
-ios.diagnostics.age.hours = { $hours }h{ $minutes }m
+ios.diagnostics.age.hours = { $hours } h { $minutes } min
 
-ios.diagnostics.age.minutes = { $value }m
+ios.diagnostics.age.minutes = { $value } min
 
-ios.diagnostics.age.seconds = { $value }s
+ios.diagnostics.age.seconds = { $value } s
 
-ios.diagnostics.appversionnote = itens recusados: a versão do app é só a versão curta e não distingue compilações de uma mesma versão
+ios.diagnostics.appversionnote = itens recusados: a versão do app é só a versão curta e não distingue builds de uma mesma versão
 
 ios.diagnostics.body = copiar o instantâneo
 
@@ -1192,7 +1192,7 @@ ios.diagnostics.exporteddetail = resposta armazenada não mostrada
 
 ios.diagnostics.fields = recusado { $hole1 } atrás
 
-ios.diagnostics.itemfields = sem metadados de ingestão
+ios.diagnostics.itemfields = sem metadados de recepção
 
 ios.diagnostics.itemfields2 = não registrado
 
@@ -1850,7 +1850,7 @@ ios.location.balancedbody = as suas paradas, e o desenho de como você se move e
 
 ios.location.balanceddefaultbadge = recomendado
 
-ios.location.balancedlabel = lugares + idas e vindas
+ios.location.balancedlabel = lugares + deslocamentos
 
 ios.location.batteryhonesty = configurações mais completas rodam em segundo plano e usam mais bateria. o ios mostra a seta de localização sempre que a localização está ativada.
 
@@ -1946,7 +1946,7 @@ ios.location.tierblocktitle = nível de detalhe
 
 ios.location.tierbutton = Usa só lugares daqui para a frente.
 
-ios.location.tierbutton2.native = Usa lugares e idas e vindas daqui para a frente. Este é o padrão recomendado.
+ios.location.tierbutton2.native = Usa lugares e deslocamentos daqui para a frente. Este é o padrão recomendado.
 
 ios.location.tierchangeframing = as mudanças valem daqui para a frente — nada que já está no seu diário é alterado.
 
@@ -1956,7 +1956,7 @@ ios.location.tierdialsubhead = o seu dia, a sua escolha. você pode mudar isto q
 
 ios.location.tieroption = Escolhe só lugares para a localização.
 
-ios.location.tieroption2.native = Escolhe lugares e idas e vindas para a localização. Este é o padrão recomendado.
+ios.location.tieroption2.native = Escolhe lugares e deslocamentos para a localização. Este é o padrão recomendado.
 
 ios.location.turnonlocation = ativar a localização
 
@@ -2406,7 +2406,7 @@ ios.sourceintakeformatting.march = março
 
 ios.sourceintakeformatting.may = maio
 
-ios.sourceintakeformatting.minago = { $value0 }{ $slot0 }min atrás
+ios.sourceintakeformatting.minago = há { $value0 }{ $slot0 }min
 
 ios.sourceintakeformatting.november = novembro
 
@@ -2574,11 +2574,11 @@ ios.tunnel.phase7 = aguardando o intermediário
 
 ios.tunnel.probeconnection = latência: { $elapsed }; { $detail }; { $hole3 }
 
-ios.tunnel.probeconnection2.native = sonda disponível
+ios.tunnel.probeconnection2.native = alvo acessível na sondagem
 
-ios.tunnel.probefailed = sonda falhou
+ios.tunnel.probefailed = sondagem falhou
 
-ios.tunnel.probenotreachable = sonda inacessível
+ios.tunnel.probenotreachable = alvo inacessível na sondagem
 
 ios.tunnel.recent.header = conexões recentes:
 
@@ -2602,7 +2602,7 @@ ios.tunnel.shouldschedulereconnect2 = retransmissor sem permissão, repetido
 
 ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
-ios.tunnel.startlivenessprobe2 = sonda inacessível durante envios ativos
+ios.tunnel.startlivenessprobe2 = alvo inacessível na sondagem durante envios ativos
 
 ios.tunnel.transportclosed = transporte fechado
 

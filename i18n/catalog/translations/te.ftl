@@ -70,7 +70,7 @@ ios.app.bootstraptransfer5 = స్టార్ట్ విఫలమైంద�
 
 ios.app.buttonlabel = మళ్ళీ ప్రయత్నించండి
 
-ios.app.checkconnection = కనెక్షన్ సరిచూడండి
+ios.app.checkconnection = కనెక్షన్ తనిఖీ చేయండి
 
 ios.app.confirmthemarkaction = మార్క్‌ను నిర్ధారించండి
 
@@ -182,7 +182,7 @@ ios.app.journalmarkconfirmquestion = ఇది మీ జర్నల్‌త�
 
 ios.app.journalmarkconfirmsubtext = మీ జర్నల్ నెట్‌వర్క్ వీక్షణలో ఇదే మార్క్ చూపిస్తుంది. అది కచ్చితంగా సరిపోవాలి.
 
-ios.app.journalmarkcouldnotverifybody = మీ జర్నల్ మార్క్‌ను సరిచూడడం పూర్తి కాలేదు. అంతమాత్రాన రెండు మార్క్‌లు సరిపోలడం లేదని కాదు.
+ios.app.journalmarkcouldnotverifybody = మీ జర్నల్ మార్క్ తనిఖీ పూర్తి కాలేదు. అంతమాత్రాన రెండు మార్క్‌లు సరిపోలడం లేదని కాదు.
 
 ios.app.journalmarkcouldnotverifycancel = పెయిరింగ్ రద్దు చేయండి
 
@@ -362,7 +362,7 @@ ios.app.pendingseam = ఇప్పుడు వేచి ఉన్నది ఏ�
 
 ios.app.positionrow = ప్రస్తుతం
 
-ios.app.probechecked.native = సరిచూసింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
+ios.app.probechecked.native = తనిఖీ చేసింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
 
 ios.app.problemreportkindappexit = యాప్ మూసివేత సారాంశం
 
@@ -490,7 +490,7 @@ ios.app.sharesendingprogress = మీ జర్నల్‌కు పంపి�
 
 ios.app.shelfdismisslabel = సెట్టింగ్‌లు మూసివేయండి
 
-ios.app.sourcestatecheckinglabel = సరిచూస్తోంది…
+ios.app.sourcestatecheckinglabel = తనిఖీ చేస్తోంది…
 
 ios.app.sourcestatereadytosetuplabel = సెటప్ చేయడానికి సిద్ధంగా ఉంది
 
@@ -552,7 +552,7 @@ ios.app.waitinggoestonextjournal = ఈ పరికరం నుంచి ఇక
 
 ios.app.watchactivationactivated = యాక్టివేట్ అయింది
 
-ios.app.watchactivationfailedsubtext = ఇప్పుడు మీ వాచ్‌ను సరిచూడలేకపోతోంది.
+ios.app.watchactivationfailedsubtext = ఇప్పుడు మీ వాచ్‌ను తనిఖీ చేయలేకపోతోంది.
 
 ios.app.watchactivationinactive = ఇన్‌యాక్టివ్
 
@@ -572,7 +572,7 @@ ios.app.watchbooleanno = కాదు
 
 ios.app.watchbooleanyes = అవును
 
-ios.app.watchcheckingline = మీ వాచ్‌ను సరిచూస్తోంది…
+ios.app.watchcheckingline = మీ వాచ్‌ను తనిఖీ చేస్తోంది…
 
 ios.app.watchcomplicationunknownheadline = solstone యాప్ చెక్-ఇన్ కాలేదు
 
@@ -678,7 +678,7 @@ ios.app.watchlocationunavailable = లొకేషన్ అందుబాట�
 
 ios.app.watchmanifestcatalogpartial = సేవ్ చేసిన కొన్ని అంశాలను చూడాలి
 
-ios.app.watchmanifestscanfailed = సేవ్ అయిన అంశాలను సరిచూడలేకపోయింది
+ios.app.watchmanifestscanfailed = సేవ్ అయిన అంశాలను తనిఖీ చేయలేకపోయింది
 
 ios.app.watchmicrophoneunavailable = మైక్రోఫోన్ అందుబాటులో లేదు
 
@@ -856,11 +856,11 @@ ios.calendar.confirmhint = క్యాలెండర్ ఈవెంట్‌�
 
 ios.calendar.countfailed = మీ క్యాలెండర్ ఈవెంట్‌లను లెక్కించలేకపోయింది.
 
-ios.calendar.honestyline = solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే మీ క్యాలెండర్‌ను సరిచూడడానికి ios అనుమతిస్తుంది. అందుకే మార్పు మీ జర్నల్‌కు చేరడానికి కొంత సేపు పట్టవచ్చు.
+ios.calendar.honestyline = solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే మీ క్యాలెండర్‌ను తనిఖీ చేయడానికి ios అనుమతిస్తుంది. అందుకే మార్పు మీ జర్నల్‌కు చేరడానికి కొంత సేపు పట్టవచ్చు.
 
 ios.calendar.keepswhatsin = క్యాలెండర్‌ను పాజ్ చేసినా, ఆఫ్ చేసినా, మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అలాగే ఉంటుంది.
 
-ios.calendar.lastchecked = చివరి సరిచూపు { $time }
+ios.calendar.lastchecked = చివరి తనిఖీ { $time }
 
 ios.calendar.pausehint = మీ జర్నల్‌కు క్యాలెండర్ అప్‌డేట్‌లను పాజ్ చేస్తుంది.
 
@@ -974,7 +974,7 @@ ios.diagnostics.lines5 = { $whitespace1 }{ $noTwelveHourMatch } × రిపే�
 
 ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × రిపేర్ అయింది
 
-ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × రిపేర్ కాలేదు, వివరాలు సరిపోలుతున్నాయో సరిచూడలేకపోయింది
+ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × రిపేర్ కాలేదు, వివరాలు సరిపోలుతున్నాయో నిర్ధారించే తనిఖీ విఫలమైంది
 
 ios.diagnostics.lines8 = { $whitespace1 }సెగ్మెంట్ పేరు రిపేర్‌లు:
 
@@ -1192,7 +1192,7 @@ ios.liveactivity.stopbuttontitle = ఆడియో ఆపండి
 
 ios.liveactivity.title = మీ జర్నల్‌ను తెరవండి
 
-ios.liveactivity.unavailablelabel = వేచి ఉన్నవి ఏవో సరిచూడడం సాధ్యం కాలేదు
+ios.liveactivity.unavailablelabel = వేచి ఉన్నవి ఏవో తనిఖీ చేయడం సాధ్యం కాలేదు
 
 ios.liveactivity.waitingtosync = సింక్ కోసం వేచి ఉంది
 
@@ -1324,11 +1324,11 @@ ios.lookup.migration.decision.refused.body = మీ జర్నల్ ఈ ఎ�
 
 ios.lookup.migration.decision.refused.title = ఎంపికకు శ్రద్ధ కావాలి
 
-ios.lookup.migration.decision.unknown.action = మళ్ళీ సరిచూడండి
+ios.lookup.migration.decision.unknown.action = మళ్ళీ తనిఖీ చేయండి
 
 ios.lookup.migration.decision.unknown.body = మీ జర్నల్ ఇంకా ఫలితాన్ని నిర్ధారించలేదు.
 
-ios.lookup.migration.decision.unknown.title = మీ ఎంపికను సరిచూస్తోంది
+ios.lookup.migration.decision.unknown.title = మీ ఎంపికను తనిఖీ చేస్తోంది
 
 ios.lookup.migration.key.refused.action = మళ్ళీ పెయిరింగ్ చేయండి
 
@@ -1522,9 +1522,9 @@ ios.obsidian.cantreadthisvaultchoose = ఈ వాల్ట్‌ను చదవ
 
 ios.obsidian.changesfromanothervaultstay = మరొక వాల్ట్ మార్పులు ఈ పరికరంలోనే ఉంటాయి. వాటిని పంపడానికి ఆ వాల్ట్‌ను ఎంచుకోండి.
 
-ios.obsidian.checknow = ఇప్పుడు సరిచూడండి
+ios.obsidian.checknow = ఇప్పుడు తనిఖీ చేయండి
 
-ios.obsidian.checkswhilethisappis = ఈ యాప్ తెరిచి ఉన్నప్పుడు సరిచూస్తుంది. ios బ్యాక్‌గ్రౌండ్‌లో ఒక సరిచూపును కూడా అనుమతించవచ్చు.
+ios.obsidian.checkswhilethisappis = ఈ యాప్ తెరిచి ఉన్నప్పుడు తనిఖీ చేస్తుంది. ios బ్యాక్‌గ్రౌండ్‌లో ఒక తనిఖీని కూడా అనుమతించవచ్చు.
 
 ios.obsidian.chooseavault = ఒక వాల్ట్‌ను ఎంచుకోండి
 
@@ -1536,11 +1536,11 @@ ios.obsidian.chooseyourvaultinsidethe = On My iPhone లోని Obsidian ఫ�
 
 ios.obsidian.chooseyourvaultinsidethe2 = On My iPad లోని Obsidian ఫోల్డర్‌లో మీ వాల్ట్‌ను ఎంచుకోండి
 
-ios.obsidian.couldntfinishcheckingthevault = వాల్ట్‌ను సరిచూడడం పూర్తి కాలేదు. తర్వాతిసారి సరిచూసేటప్పుడు మళ్ళీ ప్రయత్నిస్తుంది.
+ios.obsidian.couldntfinishcheckingthevault = వాల్ట్‌ను తనిఖీ చేయడం పూర్తి కాలేదు. తదుపరి తనిఖీలో మళ్ళీ ప్రయత్నిస్తుంది.
 
-ios.obsidian.lastchecked = చివరిసారి సరిచూసింది
+ios.obsidian.lastchecked = చివరిసారి తనిఖీ చేసింది
 
-ios.obsidian.notcheckedyet = ఇంకా సరిచూడలేదు
+ios.obsidian.notcheckedyet = ఇంకా తనిఖీ చేయలేదు
 
 ios.obsidian.notesfromyourchosenvault = మీరు ఎంచుకున్న వాల్ట్ నోట్‌లు మీ జర్నల్‌లోకి వెళతాయి
 
@@ -1566,7 +1566,7 @@ ios.obsidian.vault = వాల్ట్
 
 ios.obsidian.waitingforajournalupdate = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది
 
-ios.obsidian.waitingtocheckyourjournal = మీ జర్నల్‌ను సరిచూడటానికి వేచి ఉంది
+ios.obsidian.waitingtocheckyourjournal = మీ జర్నల్‌ను తనిఖీ చేయడానికి వేచి ఉంది
 
 ios.obsidian.waitingtogotoyour = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
 
@@ -1778,9 +1778,9 @@ ios.safarisource.turnitonoroff2 = సెట్టింగ్‌లలో దీ
 
 ios.safarisource.turnontheextension = ఎక్స్‌టెన్షన్‌ను ఆన్ చేయండి
 
-ios.safarisource.unreadable = ఈ యాప్ ఇప్పుడు ఈ పరికరంలోని Safari పేజీలను సరిచూడలేకపోతోంది.
+ios.safarisource.unreadable = ఈ యాప్ ఇప్పుడు ఈ పరికరంలోని Safari పేజీల కోసం తనిఖీ చేయలేకపోతోంది.
 
-ios.safarisource.unreadablecompact = ఇప్పుడు సరిచూడలేకపోతోంది.
+ios.safarisource.unreadablecompact = ఇప్పుడు తనిఖీ చేయలేకపోతోంది.
 
 ios.safarisource.valueline = మీరు Safariలో అనుమతించిన సైట్‌లలో, solstone ఎక్స్‌టెన్షన్ పేజీ వచనాన్ని మరియు సుమారు లేఅవుట్‌ను స్వీకరిస్తుంది, అంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
@@ -1952,11 +1952,11 @@ ios.sourceintakeformatting.since = { $value0 },{ $slot0 }{ $value1 } నుం�
 
 ios.sourceintakeformatting.sofar = ఇప్పటి వరకు
 
-ios.sourcevocabulary.checking = సరిచూస్తోంది.
+ios.sourcevocabulary.checking = తనిఖీ చేస్తోంది.
 
 ios.sourcevocabulary.on = ఆన్.
 
-ios.sourcevocabularyconnectionprobe.checked = సరిచూడబడింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
+ios.sourcevocabularyconnectionprobe.checked = తనిఖీ చేసింది{ $slot0 }{ $value0 }{ $slot1 }—{ $slot2 }{ $value1 }
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = మీరు ఇక్కడ ఎంచుకున్న లేదా షేర్ షీట్ నుండి పంపిన ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏమిటో మీ జర్నల్ తేల్చుతుంది.
 
@@ -2524,7 +2524,7 @@ ios.watch.result = { $whitespace1 }· చివరిగా కనిపిం�
 
 ios.watch.rows = నివేదిక తయారైంది
 
-ios.watch.sessionhistoryrows = చివరి సరిచూపులో ఆడియో క్లాక్
+ios.watch.sessionhistoryrows = చివరి తనిఖీలో ఆడియో క్లాక్
 
 ios.watch.sessionhistoryrows10 = తయారైన సెగ్మెంట్‌లు
 
@@ -2532,23 +2532,23 @@ ios.watch.sessionhistoryrows11 = ఈ పరికరం అందుకోని
 
 ios.watch.sessionhistoryrows12 = స్టార్ట్ నిరాకరణ
 
-ios.watch.sessionhistoryrows13 = చివరి సరిచూపులో థర్మల్
+ios.watch.sessionhistoryrows13 = చివరి తనిఖీలో థర్మల్
 
 ios.watch.sessionhistoryrows14 = చివరి తనిఖీలో ఆడియో సమయం సున్నాగా ఉన్న రీడింగ్‌లు
 
 ios.watch.sessionhistoryrows16.native = { $value1 }{ $slot1 }లో{ $slot0 }{ $value0 }
 
-ios.watch.sessionhistoryrows2 = చివరి సరిచూపులో బ్యాటరీ
+ios.watch.sessionhistoryrows2 = చివరి తనిఖీలో బ్యాటరీ
 
 ios.watch.sessionhistoryrows3 = కనుగొనడానికి ముందు ఖాళీ
 
-ios.watch.sessionhistoryrows4 = చివరి సరిచూపు
+ios.watch.sessionhistoryrows4 = చివరి తనిఖీ
 
 ios.watch.sessionhistoryrows5 = చివరి నిర్ధారించిన ఆడియో
 
 ios.watch.sessionhistoryrows6 = లొకేషన్ గమనిక
 
-ios.watch.sessionhistoryrows7 = చివరి సరిచూపులో తక్కువ పవర్
+ios.watch.sessionhistoryrows7 = చివరి తనిఖీలో తక్కువ పవర్
 
 ios.watch.sessionhistoryrows8 = ఫలితం
 
@@ -3271,7 +3271,7 @@ ios.app.importstatusleadattention = దిగుమతులకు మీ శ్
 
 ios.app.importstatusleadattentionsubline = ఎందుకో చూడటానికి దిగుమతి తెరవండి.
 
-ios.app.importtilechecking = ఫైల్‌ను సరిచూస్తోంది
+ios.app.importtilechecking = ఫైల్‌ను తనిఖీ చేస్తోంది
 
 ios.app.importtilepaused = పాజ్ అయి ఉంది
 
@@ -3285,7 +3285,7 @@ ios.app.importtileprogressmore =
 
 ios.app.importrowprogress = మొత్తం { $total }లో { $sent } ({ $percent }%)
 
-ios.app.importrowchecking = పూర్తి ఫైల్‌ను సరిచూస్తోంది
+ios.app.importrowchecking = పూర్తి ఫైల్‌ను తనిఖీ చేస్తోంది
 
 ios.app.importrowpaused = మొత్తం { $total }లో { $sent } వద్ద పాజ్ అయింది. మీ జర్నల్ మళ్ళీ కనెక్ట్ అయినప్పుడు ఇక్కడి నుండే కొనసాగుతుంది.
 
@@ -3339,7 +3339,7 @@ ios.photos.tile.scanning = మీ లైబ్రరీని స్కాన్
 
 ios.photos.tile.choose = స్కాన్ అయింది. స్వీకరించేవి ఎంచుకోవడానికి మీ జర్నల్‌ను తెరవండి.
 
-ios.photos.tile.progress = మొత్తం { $total }లో { $done } సరిచూసింది
+ios.photos.tile.progress = తనిఖీ అయినవి: { $done } / { $total }
 
 ios.photos.tile.paused = పాజ్ అయి ఉంది. ఫోటోలు ఏవీ రావడం లేదు.
 
@@ -3365,7 +3365,7 @@ ios.photos.page.scandone = స్కాన్ పూర్తయింది. �
 
 ios.photos.action.choose = స్వీకరించేవి ఎంచుకోండి
 
-ios.photos.page.progress = మొత్తం { $total }లో { $done } ఫోటోలను సరిచూసింది
+ios.photos.page.progress = మొత్తం { $total }లో { $done } ఫోటోలను తనిఖీ చేసింది
 
 ios.photos.page.steady.widen = తాజాగా ఉంది. మీ జర్నల్‌లో పరిధిని పెంచండి, మినహాయించిన వాటి సంఖ్యను చూడండి, పాజ్ చేయండి లేదా ఆఫ్ చేయండి.
 
@@ -3373,7 +3373,7 @@ ios.photos.page.steady.all = తాజాగా ఉంది. మీ జర్�
 
 ios.photos.action.openjournal = మీ జర్నల్‌లో ఫోటోలను తెరవండి
 
-ios.photos.page.honesty = solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే కొత్త ఫోటోల కోసం సరిచూడటానికి ios అనుమతిస్తుంది. అందువల్ల ఎంచుకున్న కాపీలు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
+ios.photos.page.honesty = solstone యాప్ నడుస్తున్నప్పుడు మాత్రమే కొత్త ఫోటోల కోసం తనిఖీ చేయడానికి ios అనుమతిస్తుంది. అందువల్ల ఎంచుకున్న కాపీలు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
 
 ios.photos.fact.staysifdeleted = ఇప్పటికే మీ జర్నల్‌లో ఉన్న ఫోటోను Photos నుండి తొలగించినా అది జర్నల్‌లోనే ఉంటుంది.
 
@@ -3395,7 +3395,7 @@ ios.photos.reason.journaltooold = జర్నల్ అప్‌డేట్ �
 
 ios.app.exportbgsystemtitle = జర్నల్ కాపీని సేవ్ చేస్తోంది
 
-ios.app.exportbgsystemchecking = కాపీని సరిచూస్తోంది
+ios.app.exportbgsystemchecking = కాపీని తనిఖీ చేస్తోంది
 
 ios.app.exportbgsystemdonetitle = జర్నల్ కాపీ సేవ్ అయింది
 
@@ -3519,7 +3519,7 @@ ios.folders.facetoffline = మీ జర్నల్ ఆఫ్‌లైన్‌
 
 ios.folders.preview = ప్రివ్యూ
 
-ios.folders.checkingfolder = ఈ ఫోల్డర్‌ను సరిచూస్తోంది…
+ios.folders.checkingfolder = ఈ ఫోల్డర్‌ను తనిఖీ చేస్తోంది…
 
 ios.folders.previewspan = { $items } · { $start } నుండి { $end } వరకు
 
@@ -3641,9 +3641,9 @@ ios.folders.pickerhelper.iphone = Filesలో ఒక ఫోల్డర్‌న
 
 ios.folders.pickerhelper.ipad = Filesలో ఒక ఫోల్డర్‌ను ఎంచుకోండి. ఈ ipadలోని లోకల్ ఫోల్డర్‌లు బాగా పనిచేస్తాయి. మరో యాప్ యాక్సెస్ నిరాకరిస్తే solstone యాప్ మీకు చెబుతుంది.
 
-ios.folders.honesty.iphone = ఈ యాప్ తెరిచి ఉన్నప్పుడు సరిచూస్తుంది. ios బ్యాక్‌గ్రౌండ్‌లో కూడా సరిచూడటానికి అనుమతించవచ్చు. అందువల్ల మార్పులు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
+ios.folders.honesty.iphone = ఈ యాప్ తెరిచి ఉన్నప్పుడు తనిఖీ చేస్తుంది. ios బ్యాక్‌గ్రౌండ్‌లో కూడా తనిఖీ చేయడానికి అనుమతించవచ్చు. అందువల్ల మార్పులు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
 
-ios.folders.honesty.ipad = ఈ యాప్ తెరిచి ఉన్నప్పుడు సరిచూస్తుంది. ipados బ్యాక్‌గ్రౌండ్‌లో కూడా సరిచూడటానికి అనుమతించవచ్చు. అందువల్ల మార్పులు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
+ios.folders.honesty.ipad = ఈ యాప్ తెరిచి ఉన్నప్పుడు తనిఖీ చేస్తుంది. ipados బ్యాక్‌గ్రౌండ్‌లో కూడా తనిఖీ చేయడానికి అనుమతించవచ్చు. అందువల్ల మార్పులు మీ జర్నల్‌కు చేరడానికి కొంత సమయం పట్టవచ్చు.
 
 ios.folders.attention.tile = తెరవలేకపోయింది: { $folder }.
 
@@ -3725,7 +3725,7 @@ ios.source.garmin.heldminutes =
        *[other] చివరి చెక్-ఇన్‌లో సుమారు { $value0 } ని
     }
 
-ios.addmore.catalog.loading = మీ జర్నల్‌ను సరిచూస్తోంది…
+ios.addmore.catalog.loading = మీ జర్నల్‌ను తనిఖీ చేస్తోంది…
 
 ios.addmore.fallback.mark.body = జర్నల్ సింక్‌లు, యాప్ దిగుమతి సాధనాలు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి మీ జర్నల్ మార్క్‌ను నిర్ధారించండి.
 
@@ -3859,17 +3859,17 @@ ios.import.review.summary.thoughts = {
 
 ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = మీరు లింక్ చేసే Garmin వాచ్ నుండి గొంతు ఆడియోను బ్యాక్‌గ్రౌండ్‌లో సహా స్వీకరించడానికి solstone యాప్ Bluetooth వాడుతుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
-ios.photos.action.checknow = ఇప్పుడు సరిచూడండి
+ios.photos.action.checknow = ఇప్పుడు తనిఖీ చేయండి
 
-ios.photos.page.checkretrying = solstone యాప్ కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. తర్వాతి సరిచూపులో మళ్ళీ ప్రయత్నిస్తుంది.
+ios.photos.page.checkretrying = solstone యాప్ కొత్త ఫోటోల కోసం తనిఖీ చేయలేకపోయింది. తర్వాతి తనిఖీలో మళ్ళీ ప్రయత్నిస్తుంది.
 
-ios.photos.reason.checkfailed = solstone యాప్ కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. తర్వాతి సరిచూపులో మళ్ళీ ప్రయత్నిస్తుంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+ios.photos.reason.checkfailed = solstone యాప్ కొత్త ఫోటోల కోసం తనిఖీ చేయలేకపోయింది. తర్వాతి తనిఖీలో మళ్ళీ ప్రయత్నిస్తుంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
-ios.photos.reason.scanfailed = solstone యాప్ మీ లైబ్రరీని స్కాన్ చేయడం పూర్తి చేయలేకపోయింది. తర్వాతి సరిచూపులో మళ్ళీ ప్రయత్నిస్తుంది.
+ios.photos.reason.scanfailed = solstone యాప్ మీ లైబ్రరీని స్కాన్ చేయడం పూర్తి చేయలేకపోయింది. తర్వాతి తనిఖీలో మళ్ళీ ప్రయత్నిస్తుంది.
 
-ios.photos.tile.checkfailed = కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించడానికి తెరవండి.
+ios.photos.tile.checkfailed = కొత్త ఫోటోల కోసం తనిఖీ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించడానికి తెరవండి.
 
-ios.photos.tile.checkretrying = కొత్త ఫోటోల కోసం సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నిస్తుంది.
+ios.photos.tile.checkretrying = కొత్త ఫోటోల కోసం తనిఖీ చేయలేకపోయింది. మళ్ళీ ప్రయత్నిస్తుంది.
 
 ios.photos.tile.scanfailed = మీ లైబ్రరీని స్కాన్ చేయడం పూర్తి చేయలేకపోయింది.
 
@@ -3891,11 +3891,11 @@ ios.social.join.notready.title = మీ జర్నల్ ఇంకా సి�
 
 ios.social.join.openjournal = మీ జర్నల్ తెరవండి
 
-ios.social.join.status.stillneedsupdate = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
+ios.social.join.status.stillneedsupdate = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
 
-ios.social.join.status.stillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
+ios.social.join.status.stillnotready = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
 
-ios.social.join.status.unreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+ios.social.join.status.unreachable = ఇప్పుడు మీ జర్నల్‌ను తనిఖీ చేయలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
 ios.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచుకోండి
 
@@ -4007,7 +4007,7 @@ ios.app.finishsyncingcompletedheadline = సింక్ పూర్తయి�
 ios.app.finishsyncingpausedheadline = బ్యాక్‌గ్రౌండ్ సింక్ పాజ్ అయింది
 ios.app.finishsyncingunavailablebody = సింక్ పూర్తి చేయడానికి solstone యాప్‌ను తెరిచి ఉంచండి.
 ios.app.finishsyncingsystembytesubtitle = మొత్తం { $total }లో { $sent }
-ios.app.finishsyncingsystemchecking = బదిలీని సరిచూస్తోంది
+ios.app.finishsyncingsystemchecking = బదిలీని తనిఖీ చేస్తోంది
 ios.app.finishsyncingsystemdonesubtitle = మీ జర్నల్‌కు చేరింది
 ios.app.finishsyncingsystempausedfallback = ఈ పరికరంలో
 ios.app.exportbgsystembytesubtitle = మొత్తం { $total }లో { $written }
@@ -4015,7 +4015,7 @@ ios.app.exportbgsystempreparing = కాపీని సిద్ధం చే�
 ios.app.exportbgsystemdonesubtitle = మీరు ఎంచుకున్న ఫోల్డర్‌లో
 ios.app.exportbgsystempausedfallback = కొనసాగించడానికి solstone యాప్‌ను తెరవండి
 ios.app.exportbgsystemstoppedsubtitle = సేవ్ కాలేదు
-ios.pairing.approval.checking = కనెక్షన్‌ను సరిచూస్తోంది…
+ios.pairing.approval.checking = కనెక్షన్‌ను తనిఖీ చేస్తోంది…
 ios.pairing.approval.compare = రెండు చిత్రాలను, వాటి రంగులను, కోణాలను, అలాగే రెండు పదాలను మీ జర్నల్ నెట్‌వర్క్ వీక్షణలోని మార్క్‌తో పోల్చండి.
 ios.pairing.approval.connected = మీ జర్నల్ కనెక్షన్‌ను అంగీకరించింది
 ios.pairing.approval.details = పూర్తి మార్క్
@@ -4284,8 +4284,8 @@ ios.pairing.connecttitle = మీ జర్నల్‌ను కనెక్ట
 ios.pairing.pasteplaceholder = పెయిరింగ్ లింక్ పేస్ట్ చేయండి
 ios.pairing.scancode = కోడ్ స్కాన్ చేయండి
 ios.safari.remove.title = ఈ పేజీని తీసివేయాలా?
-ios.social.join.status.needsupdate = ఇప్పుడే సరిచూసాము. మీ జర్నల్ ఈ ఆహ్వానాన్ని తెరవలేదు.
-ios.social.join.status.notready = ఇప్పుడే సరిచూసాము. మీ జర్నల్ సెటప్ లేదా రీస్టోర్ అవుతోంది.
+ios.social.join.status.needsupdate = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని తెరవలేదు.
+ios.social.join.status.notready = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ సెటప్ లేదా రీస్టోర్ అవుతోంది.
 ios.transfer.missingpayload = పంపడానికి వేచి ఉన్న ఒక ఫైల్ ఇక ఈ పరికరంలో లేదు.
 ios.transfer.payloadunreadable = ఈ పరికరంలో ఈ అంశాన్ని చదవడం సాధ్యం కాలేదు.
 ios.watch.controlhint.starting = ఆడియో స్టార్ట్ చేయడం రద్దు చేస్తుంది
