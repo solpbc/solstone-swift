@@ -442,7 +442,7 @@ ios.app.journalmarkconfirmbutton = sim, este é o meu diário
 
 ios.app.journalmarkconfirmquestion = este é o seu diário?
 
-ios.app.journalmarkconfirmsubtext = o seu diário mostra esta mesma marca na visão de rede. ela deve corresponder, exatamente.
+ios.app.journalmarkconfirmsubtext = o seu diário mostra esta mesma marca na página de rede. ela deve corresponder, exatamente.
 
 ios.app.journalmarkcouldnotverifybody = a verificação da marca do seu diário não terminou. isso não significa que as marcas discordam.
 
@@ -780,7 +780,7 @@ ios.app.stop = parar
 
 ios.app.syncedbody = tudo está no seu diário
 
-ios.app.syncedheadline = em dia
+ios.app.syncedheadline = tudo em dia
 
 ios.app.syncinglabel = sincronizando
 
@@ -872,19 +872,19 @@ ios.app.watchdiagnosticsomittedactivelabel = ativos omitidos
 
 ios.app.watchdiagnosticsomittedobservationslabel = linhas omitidas
 
-ios.app.watchdiagnosticsphoneledgerdroppedlabel = registro contábil do telefone descartado
+ios.app.watchdiagnosticsphoneledgerdroppedlabel = registro contábil do celular descartado
 
-ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = registro contábil do telefone entregue + descartado
+ios.app.watchdiagnosticsphoneledgerhandedanddroppedlabel = registro contábil do celular entregue + descartado
 
-ios.app.watchdiagnosticsphoneledgerhandedlabel = registro contábil do telefone entregue
+ios.app.watchdiagnosticsphoneledgerhandedlabel = registro contábil do celular entregue
 
-ios.app.watchdiagnosticsphoneledgerlabel = registro contábil do telefone
+ios.app.watchdiagnosticsphoneledgerlabel = registro contábil do celular
 
-ios.app.watchdiagnosticsphoneledgerreceivedlabel = registro contábil do telefone recebido
+ios.app.watchdiagnosticsphoneledgerreceivedlabel = registro contábil do celular recebido
 
-ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = registro contábil do telefone, entradas retidas
+ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = registro contábil do celular, entradas retidas
 
-ios.app.watchdiagnosticsrelayassessmentlabel = avaliação do relay
+ios.app.watchdiagnosticsrelayassessmentlabel = avaliação do retransmissor
 
 ios.app.watchdiagnosticsstageiphonestaging = recebimento no iphone + preparação
 
@@ -932,9 +932,9 @@ ios.app.watchlastsyncnever = nenhuma sincronização ainda
 
 ios.app.watchlastuploaderrorlabel = último erro de envio
 
-ios.app.watchlinkconnected = link do telefone: ao alcance
+ios.app.watchlinkconnected = link do celular: ao alcance
 
-ios.app.watchlinknotconnected = link do telefone: fora de alcance
+ios.app.watchlinknotconnected = link do celular: fora de alcance
 
 ios.app.watchlisteningsubtext = no seu relógio, recebendo áudio
 
@@ -1010,7 +1010,7 @@ ios.app.watchreceivedlabel = recebido
 
 ios.app.watchreceivingnowsubtext = recebendo do seu relógio
 
-ios.app.watchrelativejustnow = agora mesmo
+ios.app.watchrelativejustnow = agora há pouco
 
 ios.app.watchsetupcelebration = a primeira lembrança do seu relógio acabou de chegar neste dispositivo.
 
@@ -1114,7 +1114,7 @@ ios.connection.statusofflinelabel = offline
 
 ios.contentview.close = fechar
 
-ios.contentview.connectedthroughtherelay = conectado pelo relay
+ios.contentview.connectedthroughtherelay = conectado pelo retransmissor
 
 ios.contentview.copythefulllinkfromyourchatandopenitagain = copie o link completo do seu chat e abra de novo.
 
@@ -1150,9 +1150,9 @@ ios.dashboard.setup = o desbloqueio do dispositivo ainda não está configurado
 
 ios.dashboard.setupnote = configure um código nos Ajustes para usar o desbloqueio do dispositivo aqui. você também pode definir um PIN do diário nas configurações do seu diário.
 
-ios.dashboard.title = bloqueio do painel
+ios.dashboard.title = trava do painel
 
-ios.dashboard.turnoff = desativar o bloqueio do painel
+ios.dashboard.turnoff = desativar a trava do painel
 
 ios.diagnostics.age.hours = { $hours }h{ $minutes }m
 
@@ -1330,11 +1330,11 @@ ios.folders.attention.tile = não é possível abrir { $folder }.
 
 ios.folders.backfillstatus = os dias mais antigos são processados depois dos dias recentes. acompanhe o andamento no status, no seu diário.
 
-ios.folders.bringinmany = trazer { $count } itens
+ios.folders.bringinmany = importar { $count } itens
 
-ios.folders.bringinolder = trazer arquivos mais antigos
+ios.folders.bringinolder = importar arquivos mais antigos
 
-ios.folders.bringinone = trazer 1 item
+ios.folders.bringinone = importar 1 item
 
 ios.folders.cantreadmany = não foi possível ler { $count } arquivos.
 
@@ -1342,7 +1342,7 @@ ios.folders.cantreadone = não foi possível ler 1 arquivo.
 
 ios.folders.checkingfolder = verificando esta pasta…
 
-ios.folders.chooseatleastone = escolha pelo menos um tipo para trazer.
+ios.folders.chooseatleastone = escolha pelo menos um tipo para importar.
 
 ios.folders.choosefolder = escolher uma pasta
 
@@ -1355,7 +1355,7 @@ ios.folders.cloud.confirmsize = cerca de { $size } para baixar.
 ios.folders.cloud.confirmtitle = baixar do iCloud?
 
 ios.folders.cloud.downloading = { $count ->
-    [one] 1 arquivo para baixar do iCloud. os downloads acontecem enquanto este app está aberto.
+    [one] { $display } arquivo para baixar do iCloud. os downloads acontecem enquanto este app está aberto.
     [many] { $display } de arquivos para baixar do iCloud. os downloads acontecem enquanto este app está aberto.
    *[other] { $display } arquivos para baixar do iCloud. os downloads acontecem enquanto este app está aberto.
 }
@@ -1369,13 +1369,13 @@ ios.folders.cloud.onnote.ipad = só os arquivos cujo conteúdo pode entrar são 
 ios.folders.cloud.onnote.iphone = só os arquivos cujo conteúdo pode entrar são baixados. cada um entra no seu diário, e depois o download é removido deste iphone.
 
 ios.folders.cloud.previewoff = { $count ->
-    [one] mais 1 está só no iCloud ({ $size })
+    [one] mais { $display } está só no iCloud ({ $size })
     [many] mais { $display } de arquivos estão só no iCloud ({ $size })
    *[other] mais { $display } estão só no iCloud ({ $size })
 }
 
 ios.folders.cloud.previewon = { $count ->
-    [one] 1 destes baixa do iCloud primeiro ({ $size })
+    [one] { $display } destes baixa do iCloud primeiro ({ $size })
     [many] { $display } de arquivos destes baixam do iCloud primeiro ({ $size })
    *[other] { $display } destes baixam do iCloud primeiro ({ $size })
 }
@@ -1383,13 +1383,13 @@ ios.folders.cloud.previewon = { $count ->
 ios.folders.cloud.toggle = baixar do iCloud
 
 ios.folders.cloud.waitingoff = { $count ->
-    [one] 1 arquivo está só no iCloud, então ainda não pode entrar.
+    [one] { $display } arquivo está só no iCloud, então ainda não pode entrar.
     [many] { $display } de arquivos estão só no iCloud, então ainda não podem entrar.
    *[other] { $display } arquivos estão só no iCloud, então ainda não podem entrar.
 }
 
 ios.folders.estdays = { $count ->
-    [one] 1 dia
+    [one] { $display } dia
     [many] { $display } de dias
    *[other] { $display } dias
 }
@@ -1401,13 +1401,13 @@ ios.folders.estheading = trabalho estimado no seu diário
 ios.folders.estoffline = a estimativa do diário não está disponível enquanto o seu diário está offline. você ainda pode confirmar, e os arquivos vão aguardar neste dispositivo.
 
 ios.folders.estsegments = { $count ->
-    [one] ~1 segmento
+    [one] ~{ $display } segmento
     [many] ~{ $display } de segmentos
    *[other] ~{ $display } segmentos
 }
 
 ios.folders.estthoughts = { $count ->
-    [one] ~1 pensamento
+    [one] ~{ $display } pensamento
     [many] ~{ $display } de pensamentos
    *[other] ~{ $display } pensamentos
 }
@@ -1478,7 +1478,7 @@ ios.folders.many = { $count } pastas
 
 ios.folders.needattentionmany = { $count } pastas precisam de atenção
 
-ios.folders.norepeat = itens que já estão no seu diário não entram de novo.
+ios.folders.norepeat = itens que já estão no seu diário não são importados de novo.
 
 ios.folders.nothinguntilconfirm = nada desta pasta entra até você confirmar.
 
@@ -1502,7 +1502,7 @@ ios.folders.overlapfolder = a sua pasta { $name }
 
 ios.folders.overlapheading = esta pasta se sobrepõe a { $other }.
 
-ios.folders.overlapobsidian = o seu vault do Obsidian ({ $name })
+ios.folders.overlapobsidian = o seu cofre do Obsidian ({ $name })
 
 ios.folders.overlapoverride = usar esta pasta mesmo assim
 
@@ -1518,7 +1518,7 @@ ios.folders.photos.exportgeneric = isto parece uma exportação de fotos. abra o
 
 ios.folders.photos.exporttakeout = isto parece uma exportação do Google Takeout. abra o seu diário para os detalhes.
 
-ios.folders.photos.futureonlynote = vale para fotos novas adicionadas daqui para a frente. as fotos mais antigas ficam como estão, a menos que você as escaneie para escolher no seu diário.
+ios.folders.photos.futureonlynote = vale para fotos novas adicionadas daqui para a frente. as fotos mais antigas ficam como estão, a menos que você as analise para escolher no seu diário.
 
 ios.folders.photos.heading = fotos nesta pasta
 
@@ -1536,60 +1536,60 @@ ios.folders.photos.openjournal = abrir no seu diário
 
 ios.folders.photos.personal = coleção pessoal de fotos
 
-ios.folders.photos.scanolder = escanear fotos mais antigas
+ios.folders.photos.scanolder = analisar fotos mais antigas
 
-ios.folders.photos.setupintro = o app solstone escaneia os detalhes das fotos primeiro para o seu diário poder contar o que há aqui. nenhuma foto entra até você escolher até onde voltar, no seu diário.
+ios.folders.photos.setupintro = o app solstone analisa os detalhes das fotos primeiro para o seu diário poder contar o que há aqui. nenhuma foto entra até você escolher até onde voltar, no seu diário.
 
-ios.folders.photos.statuschoose = escaneamento feito. abra o seu diário para ver as contagens e escolher o que entra.
+ios.folders.photos.statuschoose = análise concluída. abra o seu diário para ver as contagens e escolher o que chega.
 
 ios.folders.photos.statuscounts = { $selected ->
-    [one] { $inJournal } de 1 foto escolhida no seu diário
+    [one] { $inJournal } de { $selectedDisplay } foto escolhida no seu diário
     [many] { $inJournal } de { $selectedDisplay } de fotos escolhidas no seu diário
    *[other] { $inJournal } de { $selectedDisplay } fotos escolhidas no seu diário
 }
 
 ios.folders.photos.statusinjournal = { $count ->
-    [one] 1 foto no seu diário
+    [one] { $display } foto no seu diário
     [many] { $display } de fotos no seu diário
    *[other] { $display } fotos no seu diário
 }
 
 ios.folders.photos.statusnone = nenhuma foto escolhida ainda.
 
-ios.folders.photos.statusolderscanned = fotos mais antigas escaneadas. abra o seu diário para ver as contagens e escolher até onde voltar.
+ios.folders.photos.statusolderscanned = fotos mais antigas analisadas. abra o seu diário para ver as contagens e escolher até onde voltar.
 
 ios.folders.photos.statusoriginals = { $count ->
-    [one] 1 arquivo original escolhido
+    [one] { $display } arquivo original escolhido
     [many] { $display } de arquivos originais escolhidos
    *[other] { $display } arquivos originais escolhidos
 }
 
 ios.folders.photos.statuspaused = a seleção de fotos está em pausa. nenhuma foto está entrando.
 
-ios.folders.photos.statusscanning = escaneando os detalhes das fotos… nenhuma foto está entrando durante o escaneamento.
+ios.folders.photos.statusscanning = analisando os detalhes das fotos… nenhuma foto está entrando durante a análise.
 
-ios.folders.photos.statusscanpaused = escaneamento de fotos em pausa. mantenha o app solstone aberto para terminar de escanear os detalhes.
+ios.folders.photos.statusscanpaused = análise de fotos em pausa. mantenha o app solstone aberto para terminar de analisar os detalhes.
 
 ios.folders.photos.statusunavailable = { $count ->
-    [one] 1 foto indisponível
+    [one] { $display } foto indisponível
     [many] { $display } de fotos indisponíveis
    *[other] { $display } fotos indisponíveis
 }
 
 ios.folders.photos.statusundated = { $count ->
-    [one] 1 foto sem a data em que foi tirada. revise no seu diário.
+    [one] { $display } foto sem a data em que foi tirada. revise no seu diário.
     [many] { $display } de fotos sem a data em que foi tirada. revise no seu diário.
    *[other] { $display } fotos sem a data em que foi tirada. revise no seu diário.
 }
 
 ios.folders.photos.statuswaiting.ipad = { $count ->
-    [one] 1 foto aguardando neste ipad
+    [one] { $display } foto aguardando neste ipad
     [many] { $display } de fotos aguardando neste ipad
    *[other] { $display } fotos aguardando neste ipad
 }
 
 ios.folders.photos.statuswaiting.iphone = { $count ->
-    [one] 1 foto aguardando neste iphone
+    [one] { $display } foto aguardando neste iphone
     [many] { $display } de fotos aguardando neste iphone
    *[other] { $display } fotos aguardando neste iphone
 }
@@ -1600,7 +1600,7 @@ ios.folders.photos.useselection = escolher fotos com o seu diário
 
 ios.folders.photos.useselectionoff = as fotos que já existem ficam como estão. ativar isto vale só para fotos novas adicionadas daqui para a frente.
 
-ios.folders.photos.useselectionon = o app solstone lê os detalhes das fotos para o seu diário poder escolher quais fotos trazer antes de o app ler os arquivos completos.
+ios.folders.photos.useselectionon = o app solstone lê os detalhes das fotos para o seu diário poder escolher quais fotos importar antes de o app ler os arquivos completos.
 
 ios.folders.pickerhelper.ipad = escolha uma pasta no app Arquivos. pastas locais neste ipad funcionam melhor. se outro app recusar o acesso, o app solstone avisa você.
 
@@ -1611,7 +1611,7 @@ ios.folders.preview = prévia
 ios.folders.previewboth = { $content } · { $meta }
 
 ios.folders.previewcontentpart = { $count ->
-    [one] 1 arquivo com conteúdo ({ $size })
+    [one] { $display } arquivo com conteúdo ({ $size })
     [many] { $display } de arquivos com conteúdo ({ $size })
    *[other] { $display } arquivos com conteúdo ({ $size })
 }
@@ -1619,7 +1619,7 @@ ios.folders.previewcontentpart = { $count ->
 ios.folders.previewfailed = não foi possível ler esta pasta para contar o que há dentro.
 
 ios.folders.previewmetapart = { $count ->
-    [one] 1 outro arquivo (só detalhes)
+    [one] { $display } outro arquivo (só detalhes)
     [many] { $display } de outros arquivos (só detalhes)
    *[other] { $display } outros arquivos (só detalhes)
 }
@@ -1642,7 +1642,7 @@ ios.folders.scopenote = inclui subpastas. downloads inacabados aguardam até ter
 
 ios.folders.split = { $on } ativadas · { $paused } em pausa
 
-ios.folders.startfromtoday = começar de hoje
+ios.folders.startfromtoday = começar a partir de hoje
 
 ios.folders.stays = o que já está no seu diário fica se você excluir um arquivo da pasta, pausar ou desativar isto.
 
@@ -1751,25 +1751,25 @@ ios.heldaudio.stored = duração armazenada inválida
 ios.heldaudio.title = áudio mais antigo
 
 ios.intake.count.events = { $count ->
-    [one] 1 evento
+    [one] { $display } evento
     [many] { $display } de eventos
    *[other] { $display } eventos
 }
 
 ios.intake.count.items = { $count ->
-    [one] 1 item
+    [one] { $display } item
     [many] { $display } de itens
    *[other] { $display } itens
 }
 
 ios.intake.count.notes = { $count ->
-    [one] 1 nota
+    [one] { $display } nota
     [many] { $display } de notas
    *[other] { $display } notas
 }
 
 ios.intake.count.pages = { $count ->
-    [one] 1 página
+    [one] { $display } página
     [many] { $display } de páginas
    *[other] { $display } páginas
 }
@@ -1781,7 +1781,7 @@ ios.intake.count.photos = { $count ->
 }
 
 ios.intake.count.screenshots = { $count ->
-    [one] 1 captura de tela
+    [one] { $display } captura de tela
     [many] { $display } de capturas de tela
    *[other] { $display } capturas de tela
 }
@@ -1992,27 +1992,27 @@ ios.onboarding.demopair = parear um dispositivo
 
 ios.onboarding.dependency = conecte o seu diário para configurar isto. você pode continuar reunindo lembranças neste dispositivo enquanto isso.
 
-ios.onboarding.devices = na visão de rede, role até dispositivos e escolha parear um dispositivo.
+ios.onboarding.devices = na página de rede, role até dispositivos e escolha parear um dispositivo.
 
 ios.onboarding.havejournal = já tenho um diário
 
 ios.onboarding.help = mostrar onde
 
-ios.onboarding.journallivespromise = o seu diário é sempre privado, só seu.
+ios.onboarding.journallivespromise = seu diário continua sempre privado, e só seu.
 
 ios.onboarding.linux = linux
 
 ios.onboarding.localintro = você pode começar agora. as suas lembranças aguardam neste dispositivo até você conectar o seu diário.
 
 ios.onboarding.localwaiting = { $count ->
-    [one] 1 lembrança aguardando
+    [one] { $value0 } lembrança aguardando
     [many] { $value0 } de lembranças aguardando
    *[other] { $value0 } lembranças aguardando
 }
 
 ios.onboarding.mac = mac
 
-ios.onboarding.more = num telefone, comece por mais.
+ios.onboarding.more = num celular, comece por mais.
 
 ios.onboarding.newjournal = criar o seu diário
 
@@ -2032,7 +2032,7 @@ ios.onboarding.windows = windows
 
 ios.pairing.approval.checking = verificando a conexão…
 
-ios.pairing.approval.compare = compare as duas imagens, as cores e os ângulos, e as duas palavras com a marca na visão de rede do seu diário.
+ios.pairing.approval.compare = compare as duas imagens, as cores e os ângulos, e as duas palavras com a marca na página de rede do seu diário.
 
 ios.pairing.approval.connected = o seu diário aceitou a conexão
 
@@ -2082,7 +2082,7 @@ ios.pairing.message.native.bytes = este dispositivo e o seu diário estão em re
 
 ios.pairing.message10 = a janela de pareamento fechou. mostre um novo código de pareamento no seu diário e tente novamente.
 
-ios.pairing.message11 = o relay conectou ao diário errado.
+ios.pairing.message11 = o retransmissor conectou ao diário errado.
 
 ios.pairing.message12 = a identidade deste diário não corresponde ao código de pareamento. confira qual diário você está pareando e tente novamente com um código novo.
 
@@ -2136,9 +2136,9 @@ ios.pairing.scancode = escanear um código
 
 ios.pairing.scannedlinknotrecognizedmessage = isto não parece um link de pareamento.
 
-ios.pairing.subtitleformode = no seu computador, abra o painel do seu diário, vá à visão de rede e escolha "parear um dispositivo".
+ios.pairing.subtitleformode = no seu computador, abra o painel do seu diário, vá à página de rede e escolha "parear um dispositivo".
 
-ios.pairing.subtitleformode2 = no seu computador, abra o painel do seu diário, vá à visão de rede, escolha "parear um dispositivo" e depois copie o link.
+ios.pairing.subtitleformode2 = no seu computador, abra o painel do seu diário, vá à página de rede, escolha "parear um dispositivo" e depois copie o link.
 
 ios.pairing.unavailablespokenvalue = a marca do seu diário, indisponível agora
 
@@ -2156,7 +2156,7 @@ ios.photos.action.choose = escolher o que entra
 
 ios.photos.action.openjournal = abrir as fotos no seu diário
 
-ios.photos.action.scan = escanear a sua biblioteca
+ios.photos.action.scan = analisar a sua biblioteca
 
 ios.photos.action.turnoff = desativar as fotos
 
@@ -2166,7 +2166,7 @@ ios.photos.fact.keepswhatsin = o que já está no seu diário fica quando você 
 
 ios.photos.fact.staysifdeleted = uma foto que já está no seu diário fica lá se você a excluir do app Fotos.
 
-ios.photos.hint.scan = escaneia os detalhes da sua biblioteca de fotos para você abrir o seu diário e escolher o que entra.
+ios.photos.hint.scan = analisa os detalhes da sua biblioteca de fotos para você abrir o seu diário e escolher o que entra.
 
 ios.photos.hint.turnon = pede ao ios acesso às suas fotos.
 
@@ -2180,11 +2180,11 @@ ios.photos.page.honesty = o ios só deixa o app solstone verificar se há fotos 
 
 ios.photos.page.progress = { $done } de { $total } fotos verificadas
 
-ios.photos.page.scandone = escaneamento concluído. nenhuma foto entra até você escolher no seu diário até onde voltar.
+ios.photos.page.scandone = análise concluída. nenhuma foto entra até você escolher até onde voltar no seu diário.
 
-ios.photos.page.scanning.progress = escaneando { $checked } de { $total } itens… só detalhes, nenhuma foto recebida ainda. mantenha o app solstone aberto até o escaneamento terminar.
+ios.photos.page.scanning.progress = analisando { $checked } de { $total } itens… só detalhes, nenhuma foto importada ainda. mantenha o app solstone aberto até a análise terminar.
 
-ios.photos.page.scanning.starting = escaneando a sua biblioteca… só detalhes, nenhuma foto recebida ainda. mantenha o app solstone aberto até o escaneamento terminar.
+ios.photos.page.scanning.starting = analisando a sua biblioteca… só detalhes, nenhuma foto importada ainda. mantenha o app solstone aberto até a análise terminar.
 
 ios.photos.page.steady.all = em dia. veja as contagens do que ficou de fora, pause ou desative no seu diário.
 
@@ -2202,13 +2202,13 @@ ios.photos.reason.journaltooold = aguardando uma atualização do diário.
 
 ios.photos.reason.limitedlater = o ios está compartilhando só as fotos que você escolheu, então fotos novas não podem entrar. permita o acesso completo nos Ajustes do ios.
 
-ios.photos.reason.limitedprompt = o ios está compartilhando só as fotos que você escolheu, então o app solstone não consegue escanear a sua biblioteca. permita o acesso completo nos Ajustes do ios para ativar isto.
+ios.photos.reason.limitedprompt = o ios está compartilhando só as fotos que você escolheu, então o app solstone não consegue analisar a sua biblioteca. permita o acesso completo nos Ajustes do ios para ativar isto.
 
 ios.photos.reason.offlater = o acesso às fotos está desativado nos Ajustes do ios, então nada novo entra. o que já está no seu diário fica.
 
-ios.photos.reason.scanfailed = o app solstone não conseguiu terminar de escanear a sua biblioteca. ele tenta de novo na próxima verificação.
+ios.photos.reason.scanfailed = o app solstone não conseguiu terminar de analisar a sua biblioteca. ele tenta de novo na próxima verificação.
 
-ios.photos.reason.unpaired = conecte um diário primeiro para escanear a sua biblioteca e escolher quais fotos entram.
+ios.photos.reason.unpaired = conecte um diário primeiro para analisar a sua biblioteca e escolher quais fotos entram.
 
 ios.photos.tile.albumcheck = a sincronização de fotos parou. verifique se há uma atualização do solstone.
 
@@ -2216,19 +2216,19 @@ ios.photos.tile.checkfailed = não foi possível verificar se há fotos novas. a
 
 ios.photos.tile.checkretrying = não foi possível verificar se há fotos novas. vai tentar de novo.
 
-ios.photos.tile.choose = escaneado. abra o seu diário para escolher o que entra.
+ios.photos.tile.choose = analisado. abra o seu diário para escolher o que entra.
 
 ios.photos.tile.paused = em pausa. nenhuma foto está entrando.
 
 ios.photos.tile.progress = { $done } de { $total } verificadas
 
-ios.photos.tile.scanfailed = não foi possível terminar de escanear a sua biblioteca.
+ios.photos.tile.scanfailed = não foi possível terminar de analisar a sua biblioteca.
 
-ios.photos.tile.scanning = escaneando a sua biblioteca…
+ios.photos.tile.scanning = analisando a sua biblioteca…
 
 ios.photos.tile.steady = adiciona fotos escolhidas da sua biblioteca ao seu diário enquanto isto está ativado.
 
-ios.photos.turnoff.body = isto interrompe as fotos para o seu diário e remove os detalhes escaneados da biblioteca. as fotos que já estão no seu diário ficam, e nada muda na sua biblioteca de fotos.
+ios.photos.turnoff.body = isto interrompe as fotos para o seu diário e remove os detalhes analisados da biblioteca. as fotos que já estão no seu diário ficam, e nada muda na sua biblioteca de fotos.
 
 ios.photos.turnoff.title = desativar as fotos?
 
@@ -2256,7 +2256,7 @@ ios.push.test.title = solstone
 
 ios.screencast.body = tela
 
-ios.sharedsources.also = também em
+ios.sharedsources.also = também ativado
 
 ios.sharedsources.heading = { $count ->
     [one] de outro dispositivo
@@ -2325,7 +2325,7 @@ ios.source.garmin.deviceheader = relógio Garmin
 ios.source.garmin.getconnect = obter o Garmin Connect
 
 ios.source.garmin.heldminutes = { $count ->
-    [one] cerca de 1 min no último contato
+    [one] cerca de { $value0 } min no último contato
     [many] cerca de { $value0 } de min no último contato
    *[other] cerca de { $value0 } min no último contato
 }
@@ -2334,7 +2334,7 @@ ios.source.garmin.heldonwatch = retido no relógio
 
 ios.source.garmin.hop = o áudio sai do seu relógio pelo Bluetooth até o app solstone neste iphone e, depois, até o seu diário.
 
-ios.source.garmin.justnow = agora mesmo
+ios.source.garmin.justnow = agora há pouco
 
 ios.source.garmin.lastcontact = último contato
 
@@ -2394,7 +2394,7 @@ ios.sourceintakeformatting.july = julho
 
 ios.sourceintakeformatting.june = junho
 
-ios.sourceintakeformatting.lasttakenin = último recebido
+ios.sourceintakeformatting.lasttakenin = última recepção
 
 ios.sourceintakeformatting.lessthanakilometer = menos de um quilômetro
 
@@ -2474,7 +2474,7 @@ ios.tunnel.connect2.native = conectado pela rede local na porta{ $slot0 }{ $valu
 
 ios.tunnel.connectedthroughrelay = o relay
 
-ios.tunnel.connectedthroughtherelayon = conectado pelo relay na porta { $localPort }
+ios.tunnel.connectedthroughtherelayon = conectado pelo retransmissor na porta { $localPort }
 
 ios.tunnel.connecting = conectando
 
@@ -2598,7 +2598,7 @@ ios.tunnel.schedulereconnect2 = agendando reconexão
 
 ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
 
-ios.tunnel.shouldschedulereconnect2 = relay sem permissão, repetido
+ios.tunnel.shouldschedulereconnect2 = retransmissor sem permissão, repetido
 
 ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 

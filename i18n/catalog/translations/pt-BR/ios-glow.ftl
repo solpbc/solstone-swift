@@ -860,9 +860,9 @@ ios.glow.watch.note.moment.imwith.family.note = estou com a família
 
 ios.glow.watch.note.moment.imwith.label = estou com …
 
-ios.glow.watch.note.moment.imwith.mypartner.label = par
+ios.glow.watch.note.moment.imwith.mypartner.label = meu amor
 
-ios.glow.watch.note.moment.imwith.mypartner.note = estou com meu par
+ios.glow.watch.note.moment.imwith.mypartner.note = estou com meu amor
 
 ios.glow.watch.note.moment.imwith.template = estou com { $name }
 
@@ -906,15 +906,15 @@ ios.glow.watch.note.moment.somethinggood.agoodlaugh.note = acabei de dar uma boa
 
 ios.glow.watch.note.moment.somethinggood.akindmoment.label = um momento gentil
 
-ios.glow.watch.note.moment.somethinggood.akindmoment.note = um momento gentil agora mesmo
+ios.glow.watch.note.moment.somethinggood.akindmoment.note = um momento gentil agora há pouco
 
 ios.glow.watch.note.moment.somethinggood.anicesurprise.label = uma surpresa boa
 
-ios.glow.watch.note.moment.somethinggood.anicesurprise.note = uma surpresa boa agora mesmo
+ios.glow.watch.note.moment.somethinggood.anicesurprise.note = uma surpresa boa agora há pouco
 
 ios.glow.watch.note.moment.somethinggood.asmallwin.label = uma pequena vitória
 
-ios.glow.watch.note.moment.somethinggood.asmallwin.note = uma pequena vitória agora mesmo
+ios.glow.watch.note.moment.somethinggood.asmallwin.note = uma pequena vitória agora há pouco
 
 ios.glow.watch.note.moment.somethinggood.goodnews.label = boa notícia
 
@@ -942,7 +942,7 @@ ios.glow.watch.note.moment.somethinghard.ahardtalk.note = acabei de ter uma conv
 
 ios.glow.watch.note.moment.somethinghard.aletdown.label = uma decepção
 
-ios.glow.watch.note.moment.somethinghard.aletdown.note = algo me decepcionou agora mesmo
+ios.glow.watch.note.moment.somethinghard.aletdown.note = algo me decepcionou agora há pouco
 
 ios.glow.watch.note.moment.somethinghard.amistake.label = um erro
 
@@ -958,7 +958,7 @@ ios.glow.watch.note.moment.somethinghard.ascare.note = acabei de levar um susto
 
 ios.glow.watch.note.moment.somethinghard.asetback.label = um revés
 
-ios.glow.watch.note.moment.somethinghard.asetback.note = um revés agora mesmo
+ios.glow.watch.note.moment.somethinghard.asetback.note = um revés agora há pouco
 
 ios.glow.watch.note.moment.somethinghard.badnews.label = má notícia
 
@@ -1034,7 +1034,7 @@ ios.home.body10 = nome do dispositivo
 
 ios.home.body12 = esquecer
 
-ios.home.body13 = háptica
+ios.home.body13 = resposta tátil
 
 ios.home.body14 = o ios desativou as notificações do solstone.
 
@@ -1356,7 +1356,7 @@ ios.lookup.migration.decision.refused.body = o seu diário não conseguiu aplica
 
 ios.lookup.migration.decision.refused.title = a escolha precisa de atenção
 
-ios.lookup.migration.decision.unknown.action = verificar novamente
+ios.lookup.migration.decision.unknown.action = verificar de novo
 
 ios.lookup.migration.decision.unknown.body = o seu diário ainda não confirmou o resultado.
 
@@ -1440,7 +1440,7 @@ ios.lookup.unknown.journal.body.direct.arguments = algo respondeu a este disposi
 
 ios.lookup.unknown.journal.body.relay = algo respondeu a este dispositivo pelo retransmissor, e não é o diário com o qual este dispositivo está pareado. isto é menos certo do que uma conexão direta.
 
-ios.lookup.unknown.journal.caption.claimed = alegado, não verificado
+ios.lookup.unknown.journal.caption.claimed = declarado, não verificado
 
 ios.lookup.unknown.journal.caption.no.identity = nenhuma identidade apresentada
 
@@ -1478,7 +1478,7 @@ ios.metadata.solstoneswift.nsbluetoothalwaysusagedescription = o app solstone us
 
 ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = o app solstone adiciona os eventos dos seus calendários ao seu diário. nada vai para outro lugar.
 
-ios.metadata.solstoneswift.nscamerausagedescription = o app solstone usa a câmera para analisar o código de pareamento do seu diário e durante os glows que você abre. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um.
+ios.metadata.solstoneswift.nscamerausagedescription = o app solstone usa a câmera para escanear o código de pareamento do seu diário e durante os glows que você abre. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um.
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = conecte este iphone ou ipad diretamente ao seu diário quando estiverem na mesma rede.
 
@@ -1598,16 +1598,16 @@ ios.obsidian.waitingforajournalupdate = aguardando uma atualização do diário
 
 ios.obsidian.waitingtocheckyourjournal = aguardando verificar o seu diário
 
-ios.obsidian.waitingtogotoyour = aguardando ir para o seu diário
+ios.obsidian.waitingtogotoyour = aguardando envio ao seu diário
 
 ios.obsidian.waslastsharedfromon = o último compartilhamento de { $vault } foi de { $device } em { $date }. continuar com este cofre?
 
 ios.obsidian.waslastsharedoncontinue = o último compartilhamento de { $vault } foi em { $date }. continuar com este cofre?
 
 ios.plural.calendarvocabulary.n62 = { $count ->
-    [one] trazer { $value0 } evento
-    [many] trazer { $value0 } de eventos
-   *[other] trazer { $value0 } eventos
+    [one] importar { $value0 } evento
+    [many] importar { $value0 } de eventos
+   *[other] importar { $value0 } eventos
 }
 
 ios.plural.calendarvocabulary.n83 = { $count ->
@@ -1635,9 +1635,9 @@ ios.plural.locationvocabulary.n90 = { $count ->
 }
 
 ios.plural.screenshotsvocabulary.n96 = { $count ->
-    [one] trazer { $value0 } captura de tela
-    [many] trazer { $value0 } de capturas de tela
-   *[other] trazer { $value0 } capturas de tela
+    [one] importar { $value0 } captura de tela
+    [many] importar { $value0 } de capturas de tela
+   *[other] importar { $value0 } capturas de tela
 }
 
 ios.plural.sourceintakeformatting.n124 = { $count ->
@@ -1950,7 +1950,7 @@ ios.screenshots.ascreenshotalreadyinyour = uma captura de tela que já está no 
 
 ios.screenshots.asksiosforaccessto = pede ao ios acesso às suas fotos.
 
-ios.screenshots.choosehowfarbackto = escolha de onde começar e depois traga-as.
+ios.screenshots.choosehowfarbackto = escolha de onde começar e depois importe-as.
 
 ios.screenshots.couldntcountyourscreenshots = não foi possível contar as suas capturas de tela.
 
@@ -1974,7 +1974,7 @@ ios.screenshots.photoaccessisoffin = o acesso às fotos está desativado nos Aju
 
 ios.screenshots.photosareturnedofffor = as fotos estão desativadas para o app solstone por uma restrição neste dispositivo.
 
-ios.screenshots.screenshotsalreadyinyourjournal = capturas de tela que já estão no seu diário não são trazidas de novo.
+ios.screenshots.screenshotsalreadyinyourjournal = capturas de tela que já estão no seu diário não são importadas de novo.
 
 ios.screenshots.screenshotscomeinontheir = capturas de tela que você faz
 
@@ -2076,13 +2076,13 @@ ios.social.join.notready.title = o seu diário ainda não está pronto
 
 ios.social.join.openjournal = abrir o seu diário
 
-ios.social.join.status.needsupdate = verificado agora. o seu diário não consegue abrir este convite.
+ios.social.join.status.needsupdate = verificado agora há pouco. o seu diário não consegue abrir este convite.
 
-ios.social.join.status.notready = verificado agora. o seu diário está sendo configurado ou restaurado.
+ios.social.join.status.notready = verificado agora há pouco. o seu diário está sendo configurado ou restaurado.
 
-ios.social.join.status.stillneedsupdate = verificado agora. o seu diário ainda não consegue abrir este convite.
+ios.social.join.status.stillneedsupdate = verificado agora há pouco. o seu diário ainda não pode abrir este convite.
 
-ios.social.join.status.stillnotready = verificado agora. o seu diário ainda está sendo configurado ou restaurado.
+ios.social.join.status.stillnotready = verificado agora há pouco. o seu diário ainda está em configuração ou restauração.
 
 ios.social.join.status.unreachable = não foi possível verificar o seu diário agora. o convite continua salvo neste dispositivo. tente novamente em instantes.
 
@@ -2100,11 +2100,11 @@ ios.sourcevocabularyswift.ialreadyhaveone = eu já tenho um
 
 ios.sourcevocabularyswift.memoriesareonthisdevice.native = { $value0 }{ $slot0 }lembranças estão neste dispositivo. conecte um diário quando quiser.
 
-ios.sourcevocabularyswift.nothingthisdevicehaskept = nada do que este dispositivo guardou foi para aquele diário por este link. você pode ter analisado o código errado, ou algo não está certo. tente novamente, ou fale com a gente que a gente ajuda.
+ios.sourcevocabularyswift.nothingthisdevicehaskept = nada do que este dispositivo guardou foi para aquele diário por este link. você pode ter escaneado o código errado, ou algo não está certo. tente novamente, ou fale com a gente que a gente ajuda.
 
 ios.sourcevocabularyswift.openthesetuppage = abrir a página de configuração
 
-ios.sourcevocabularyswift.scanitspairingcode = colar um link de pareamento ou analisar um código
+ios.sourcevocabularyswift.scanitspairingcode = colar um link de pareamento ou escanear um código
 
 ios.sourcevocabularyswift.sendyourselfthelink = enviar o link para você
 
