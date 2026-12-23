@@ -108,7 +108,7 @@ ios.app.audiostoppeditself = audio berhenti sendiri
 
 ios.app.awaitingmarkconfirmationline = menunggu Anda mengonfirmasi tanda jurnal Anda
 
-ios.app.awaitingmarkconfirmationsubline = tidak ada yang menunggu yang masuk ke jurnal Anda sebelum Anda mengonfirmasinya.
+ios.app.awaitingmarkconfirmationsubline = yang sedang menunggu tidak masuk ke jurnal Anda sebelum Anda mengonfirmasinya.
 
 ios.app.backgroundsynccardbody = sinkronisasi dapat terus berjalan setelah Anda beralih ke aplikasi lain, selama sistem mengizinkannya.
 
@@ -274,7 +274,7 @@ ios.app.importholdmark = impor menunggu sampai Anda mengonfirmasi tanda jurnal A
 
 ios.app.importholdoffline = menunggu jurnal Anda terhubung kembali.
 
-ios.app.importholdrefused = jurnal Anda berhenti menerima perangkat ini. impor menunggu di sini sampai Anda memasangkan lagi.
+ios.app.importholdrefused = jurnal Anda berhenti menerima perangkat ini. impor menunggu di sini sampai Anda memasangkan perangkat ini lagi.
 
 ios.app.importholdunpaired = impor menunggu di perangkat ini sampai Anda menghubungkan jurnal.
 
@@ -350,7 +350,7 @@ ios.app.importstatusleadready = { $count ->
     *[other] { $count } impor siap ditinjau
 }
 
-ios.app.importstatusleadreadysubline = buka impor untuk meninjau dan memulai.
+ios.app.importstatusleadreadysubline = buka impor untuk meninjau dan memulainya.
 
 ios.app.importstatuspillready = { $count ->
     *[other] { $count } siap ditinjau
@@ -694,7 +694,7 @@ ios.app.relativedaylabel = kemarin
 
 ios.app.repairline = jurnal Anda berhenti menerima perangkat ini
 
-ios.app.repairsubline = apa pun yang menunggu tetap di sini sampai Anda memasangkan lagi.
+ios.app.repairsubline = apa pun yang menunggu tetap di sini sampai Anda memasangkan perangkat ini lagi.
 
 ios.app.reportaproblem = laporkan masalah
 
@@ -746,7 +746,7 @@ ios.app.sourcestatereadytosetuplabel = siap diatur
 
 ios.app.stalllastreached = terakhir dijangkau { $relative }.
 
-ios.app.stallpairagaindetail = periksa apakah jurnal Anda sedang berjalan dan tidak diblokir firewall. jika Anda terhubung langsung, periksa apakah jurnal Anda berada di jaringan yang sama dengan perangkat ini. jika alamatnya berubah, memasangkan lagi akan memperbaruinya.
+ios.app.stallpairagaindetail = periksa apakah jurnal Anda sedang berjalan dan tidak diblokir firewall. jika Anda terhubung langsung, periksa apakah jurnal Anda berada di jaringan yang sama dengan perangkat ini. jika alamat jurnal berubah, pemasangan ulang akan memperbaruinya.
 
 ios.app.stalltrieseveryaddress = aplikasi mencoba setiap alamat yang diberikan jurnal Anda ke perangkat ini.
 
@@ -1372,7 +1372,7 @@ ios.folders.estgloss = file yang diubah dalam rentang 5 menit berbagi satu segme
 
 ios.folders.estheading = perkiraan pekerjaan di jurnal Anda
 
-ios.folders.estoffline = perkiraan jurnal tidak tersedia selama jurnal Anda offline. Anda tetap dapat mengonfirmasi dan file akan menunggu di perangkat ini.
+ios.folders.estoffline = perkiraan jurnal tidak tersedia selama jurnal Anda offline. Anda tetap dapat memberi konfirmasi dan file akan menunggu di perangkat ini.
 
 ios.folders.estsegments = { $count ->
     *[other] ~{ $display } segmen
@@ -1382,7 +1382,7 @@ ios.folders.estthoughts = { $count ->
     *[other] ~{ $display } pemikiran
 }
 
-ios.folders.estunpaired = hubungkan jurnal untuk melihat perkiraan. Anda tetap dapat mengonfirmasi dan file akan menunggu di perangkat ini.
+ios.folders.estunpaired = hubungkan jurnal untuk melihat perkiraan. Anda tetap dapat memberi konfirmasi dan file akan menunggu di perangkat ini.
 
 ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
@@ -1450,7 +1450,7 @@ ios.folders.needattentionmany = { $count } folder perlu perhatian
 
 ios.folders.norepeat = item yang sudah ada di jurnal Anda tidak dimasukkan lagi.
 
-ios.folders.nothinguntilconfirm = tidak ada dari folder ini yang masuk sampai Anda mengonfirmasi.
+ios.folders.nothinguntilconfirm = tidak ada dari folder ini yang masuk sampai Anda memberi konfirmasi.
 
 ios.folders.off = folder ini nonaktif. yang sudah ada di jurnal Anda tetap ada.
 
@@ -1488,7 +1488,7 @@ ios.folders.pausedcount = { $count ->
     *[other] { $display } dijeda
 }
 
-ios.folders.pausedfolder = Anda menjeda sinkronisasi untuk folder ini. perubahan menunggu di perangkat ini sampai Anda melanjutkan.
+ios.folders.pausedfolder = Anda menjeda sinkronisasi untuk folder ini. perubahan menunggu di perangkat ini sampai Anda melanjutkan sinkronisasi.
 
 ios.folders.photos.chooseinjournal = pilih apa yang masuk
 
@@ -1508,7 +1508,7 @@ ios.folders.photos.interpretationnote = koleksi foto pribadi memungkinkan jurnal
 
 ios.folders.photos.keeporiginals = simpan file foto asli
 
-ios.folders.photos.keeporiginalsnote = salinan kecil foto pilihan masuk secara default. mengaktifkan ini menyimpan file asli (hingga 64 MB dalam format yang didukung) mulai sekarang untuk foto yang baru dipilih. foto yang sudah ada di jurnal Anda tetap seperti semula.
+ios.folders.photos.keeporiginalsnote = salinan kecil foto pilihan masuk secara default. mengaktifkan ini menyimpan file asli (maksimal 64 MB dalam format yang didukung) mulai sekarang untuk foto yang baru dipilih. foto yang sudah ada di jurnal Anda tetap seperti semula.
 
 ios.folders.photos.mixed = folder campuran
 
@@ -1974,7 +1974,7 @@ ios.onboarding.starthint = membuka beranda tanpa menghubungkan jurnal
 
 ios.onboarding.startlocal = mari mulai mengingat
 
-ios.onboarding.syncmark = saat Anda mengonfirmasi, kenangan yang menunggu akan masuk ke jurnal ini.
+ios.onboarding.syncmark = saat Anda memberi konfirmasi, kenangan Anda yang menunggu akan masuk ke jurnal ini.
 
 ios.onboarding.windows = Windows
 
@@ -1998,7 +1998,7 @@ ios.pairing.approval.pending = progres Anda berada di perangkat ini. coba lagi u
 
 ios.pairing.approval.unknown = tidak dapat memverifikasi koneksi
 
-ios.pairing.approval.unreadable = tidak dapat menampilkan tanda jurnal Anda. coba lagi sebelum Anda memasangkan.
+ios.pairing.approval.unreadable = tidak dapat menampilkan tanda jurnal Anda. coba lagi sebelum Anda memasangkan perangkat ini.
 
 ios.pairing.back = kembali
 
